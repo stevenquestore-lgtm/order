@@ -1042,3 +1042,49 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 @keyframes bootLoad{0%{transform:translateX(-115%)}100%{transform:translateX(245%)}}
 @media(prefers-reduced-motion:reduce){.boot-mark,.boot-track i{animation:none!important}.boot-screen,.view-enter,.view-leave,.tabs .tab,.more-toggle{transition:none!important;animation:none!important;filter:none!important;transform:none!important}}
 @media(max-width:600px){.view-enter{animation-duration:.25s}.boot-mark{width:58px;height:58px}}
+
+
+/* MUSIC PLAYER FIX — thumb-friendly controls and landscape layout */
+.music-collapse-toggle{cursor:pointer;min-height:48px;gap:11px;padding:9px 12px;touch-action:manipulation}
+.music-collapse-toggle:focus-visible,.music-controls button:focus-visible,.music-playlist:focus-visible{outline:2px solid #d5bd83;outline-offset:2px}
+.music-collapse-toggle>span{width:30px;height:30px;font-size:18px}
+.music-collapse-toggle>small{max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:7px}
+.music-collapse-toggle[aria-expanded="true"]>i{transform:rotate(180deg)}
+.music-collapse-toggle>i{transition:transform .2s ease}
+.music-player-content{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 12px;align-items:center;padding:11px 2px 2px}
+.compact-player .music-now{grid-column:1;grid-row:1;min-width:0}
+.compact-player .music-cover{width:46px;height:46px;font-size:23px}
+.compact-player .music-track-info small{font-size:8px;letter-spacing:.8px}
+.compact-player .music-track-info b{font-size:15px}
+.compact-player .music-track-info span{font-size:8px}
+.compact-player .music-controls{grid-column:2;grid-row:1;display:grid;grid-template-columns:repeat(4,42px);gap:6px;align-items:center}
+.compact-player .music-controls button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;border-radius:10px;font:700 15px Arial,sans-serif;line-height:1;touch-action:manipulation}
+.compact-player .music-controls .music-main-play{width:46px;min-width:46px;height:46px;font-size:17px}
+.compact-player .music-playlist{grid-column:1;grid-row:2;width:100%;min-height:40px;padding:9px 11px;font-size:10px}
+.compact-player .music-volume-wrap{grid-column:2;grid-row:2;display:flex;align-items:center;gap:8px;width:186px;min-height:40px;color:#90a69d;font:700 8px Oswald;letter-spacing:1px}
+.compact-player .music-volume-compact{width:100%;min-width:0;margin:0;accent-color:#c5ad78;touch-action:pan-x}
+.compact-player .music-footnote{grid-column:1/-1;margin:0;padding-top:2px;font-size:9px}
+.compact-player .music-controls #musicShuffle.active{border-color:#b69b62;background:linear-gradient(145deg,#4a3c24,#282719);color:#ffe7ae}
+@media(max-width:520px){
+ .music-player-content{grid-template-columns:minmax(0,1fr);gap:9px}
+ .compact-player .music-now{grid-column:1;grid-row:1}
+ .compact-player .music-controls{grid-column:1;grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:8px}
+ .compact-player .music-controls button,.compact-player .music-controls .music-main-play{width:100%;min-width:0;height:44px;min-height:44px}
+ .compact-player .music-playlist{grid-column:1;grid-row:3}
+ .compact-player .music-volume-wrap{grid-column:1;grid-row:4;width:100%}
+ .compact-player .music-footnote{grid-column:1;grid-row:5}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .music-studio.compact-player{margin:5px 0;padding:7px 9px}
+ .music-collapse-toggle{min-height:39px;padding:5px 9px}
+ .music-player-content{grid-template-columns:minmax(150px,1fr) auto;gap:6px 10px;padding-top:7px}
+ .compact-player .music-now{grid-column:1;grid-row:1}
+ .compact-player .music-cover{width:36px;height:36px;font-size:18px}
+ .compact-player .music-track-info b{font-size:12px}
+ .compact-player .music-controls{grid-column:2;grid-row:1;grid-template-columns:repeat(4,36px);gap:5px}
+ .compact-player .music-controls button,.compact-player .music-controls .music-main-play{width:36px;min-width:36px;height:36px;min-height:36px;font-size:13px}
+ .compact-player .music-playlist{grid-column:1;grid-row:2;min-height:33px;padding:6px 8px}
+ .compact-player .music-volume-wrap{grid-column:2;grid-row:2;width:145px;min-height:33px}
+ .compact-player .music-footnote{grid-column:1/-1;font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){.music-collapse-toggle>i{transition:none}}
