@@ -76,3 +76,9 @@
 /* ALLIED SUPPORT SQUAD */
 .ally-stat{border-left:2px solid #819f9c}.ally-stat b{color:#b6d0c4!important;font-variant-numeric:tabular-nums}.ally-stat small{color:#91aaa0!important}
 @media(pointer:coarse),(max-width:760px){.hud-left{width:130px}.ally-stat{padding:7px}.ally-stat b{font-size:12px}}
+
+
+/* STEEL ARENA UPDATE · mouse turret aim, dodge and villain-mask liveries */
+.dodge-button{width:72px;min-height:60px;display:grid;place-items:center;gap:2px;padding:7px 5px;border:1px solid #8eb6b0;background:linear-gradient(145deg,#243d3c,#101b20);color:#d9eeea;box-shadow:0 0 18px #76bdb51c}.dodge-button b{font-size:20px;line-height:1;color:#a8e1d7}.dodge-button span{font-size:8px;font-weight:900;letter-spacing:1px}.dodge-button small{font-size:6px;color:#8ba9a5;letter-spacing:.5px}.dodge-button.cooling{opacity:.55;border-color:#536665}.dodge-button.dodge-active{background:#386b61;box-shadow:0 0 25px #8ee8d455;transform:scale(.96)}.dodge-button:disabled{cursor:default}
+.paint-choice{grid-template-columns:repeat(4,minmax(0,1fr))}.paint-choice button{min-height:38px}.paint-swatch.overlord{background:linear-gradient(135deg,#9a2938 0 35%,#24151d 35% 68%,#d2a35d 68%)}.paint-swatch.wraith{background:linear-gradient(135deg,#dce5e8 0 32%,#26323d 32% 67%,#9ee8ef 67%)}.paint-swatch.abyss{background:linear-gradient(135deg,#654ca0 0 35%,#151329 35% 68%,#70e1e3 68%)}.paint-swatch.toxin{background:linear-gradient(135deg,#76a83f 0 32%,#15271b 32% 67%,#d4ec62 67%)}
+@media(max-width:760px){.dodge-button{width:57px;min-height:54px;padding:5px 3px}.dodge-button b{font-size:17px}.dodge-button span{font-size:7px}.dodge-button small{font-size:5px}.paint-choice{grid-template-columns:repeat(4,minmax(0,1fr))}.paint-choice button{min-height:34px}}
