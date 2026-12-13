@@ -74,18 +74,18 @@ const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let fla
 
 /* BLOODCHAOS MUSIC STUDIO — 12 original procedural compositions */
 const musicTracks=[
- {name:'Снег над городом',mood:'ЗИМНИЙ ЭМБИЕНТ',genre:'PIANO',bpm:72,root:60,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[7,4,2,4,7,11,9,7,4,2,0,2,4,7,9,7],icon:'❄'},
- {name:'Тихий свет',mood:'ДУШЕВНОЕ ПИАНИНО',genre:'SOFT PIANO',bpm:66,root:57,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[10,2,5,8]],melody:[12,10,8,7,8,10,12,15,12,10,8,5,7,8,10,8],icon:'☾'},
- {name:'После дождя',mood:'СВЕТЛАЯ МЕЛАНХОЛИЯ',genre:'CINEMATIC',bpm:78,root:62,chords:[[0,4,7,9],[7,11,2,5],[9,0,4,7],[5,9,0,4]],melody:[7,9,12,11,9,7,4,7,9,12,14,12,11,9,7,4],icon:'🌧'},
- {name:'Дорога домой',mood:'ТЁПЛАЯ НОСТАЛЬГИЯ',genre:'PIANO & STRINGS',bpm:74,root:55,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,11,12,14,12,11,7,4,7,11,14,16,14,12,11,7],icon:'🏠'},
- {name:'Северное сияние',mood:'АТМОСФЕРНЫЙ КОСМОС',genre:'AMBIENT',bpm:68,root:60,chords:[[0,5,9,12],[7,11,2,5],[9,0,4,7],[5,9,0,4]],melody:[12,16,19,16,14,12,9,12,16,19,21,19,16,14,12,9],icon:'🌌'},
- {name:'Одинокий вокзал',mood:'НОЧНАЯ МЕЛАНХОЛИЯ',genre:'DARK PIANO',bpm:64,root:57,chords:[[0,3,7,10],[5,8,0,3],[10,2,5,8],[8,0,3,7]],melody:[12,10,8,5,8,10,12,15,14,12,10,8,5,8,10,8],icon:'🚉'},
- {name:'Первый снег',mood:'НЕЖНАЯ ЗИМА',genre:'MUSIC BOX',bpm:82,root:65,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[12,16,19,16,14,16,19,21,19,16,14,12,11,12,14,16],icon:'❅'},
- {name:'Между звёзд',mood:'МЕДИТАТИВНЫЙ',genre:'DREAM AMBIENT',bpm:70,root:53,chords:[[0,5,9,12],[3,7,10,14],[8,0,3,7],[5,9,0,4]],melody:[12,14,17,19,17,14,12,9,12,14,17,21,19,17,14,12],icon:'✦'},
- {name:'Старые письма',mood:'СВЕТЛАЯ ГРУСТЬ',genre:'NOSTALGIC PIANO',bpm:69,root:60,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[7,11,2,5]],melody:[7,10,12,10,8,7,5,7,10,12,15,14,12,10,8,7],icon:'✉'},
- {name:'Тёплый вечер',mood:'СПОКОЙНЫЙ ВЕЧЕР',genre:'LOFI KEYS',bpm:84,root:62,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,9,11,14,11,9,7,4,7,9,12,14,12,11,9,7],icon:'🌆'},
- {name:'Последний поезд',mood:'КИНОШНАЯ ТЕМА',genre:'CINEMATIC PIANO',bpm:76,root:55,chords:[[0,3,7,10],[10,2,5,8],[8,0,3,7],[5,8,0,3]],melody:[12,10,7,5,7,10,12,15,17,15,12,10,7,10,12,10],icon:'🚆'},
- {name:'Новый рассвет',mood:'НАДЕЖДА И СПОКОЙСТВИЕ',genre:'PIANO & PAD',bpm:80,root:60,chords:[[0,4,7,11],[5,9,0,4],[9,0,4,7],[7,11,2,5]],melody:[7,11,14,16,14,11,9,7,11,14,16,19,16,14,11,7],icon:'🌅'}
+ {name:'Снег над городом',mood:'ЗИМНИЙ ЭМБИЕНТ',genre:'PIANO',style:'piano',bpm:72,root:60,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[7,4,2,4,7,11,9,7,4,2,0,2,4,7,9,7],icon:'❄'},
+ {name:'Тихий свет',mood:'ДУШЕВНОЕ ПИАНИНО',genre:'SOFT PIANO',style:'piano',bpm:66,root:57,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[10,2,5,8]],melody:[12,10,8,7,8,10,12,15,12,10,8,5,7,8,10,8],icon:'☾'},
+ {name:'После дождя',mood:'СВЕТЛАЯ МЕЛАНХОЛИЯ',genre:'CINEMATIC',style:'cinematic',bpm:78,root:62,chords:[[0,4,7,9],[7,11,2,5],[9,0,4,7],[5,9,0,4]],melody:[7,9,12,11,9,7,4,7,9,12,14,12,11,9,7,4],icon:'🌧'},
+ {name:'Дорога домой',mood:'ТЁПЛАЯ НОСТАЛЬГИЯ',genre:'PIANO & STRINGS',style:'cinematic',bpm:74,root:55,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,11,12,14,12,11,7,4,7,11,14,16,14,12,11,7],icon:'🏠'},
+ {name:'Северное сияние',mood:'АТМОСФЕРНЫЙ КОСМОС',genre:'AMBIENT',style:'pad',bpm:68,root:60,chords:[[0,5,9,12],[7,11,2,5],[9,0,4,7],[5,9,0,4]],melody:[12,16,19,16,14,12,9,12,16,19,21,19,16,14,12,9],icon:'🌌'},
+ {name:'Одинокий вокзал',mood:'НОЧНАЯ МЕЛАНХОЛИЯ',genre:'DARK PIANO',style:'cinematic',bpm:64,root:57,chords:[[0,3,7,10],[5,8,0,3],[10,2,5,8],[8,0,3,7]],melody:[12,10,8,5,8,10,12,15,14,12,10,8,5,8,10,8],icon:'🚉'},
+ {name:'Первый снег',mood:'НЕЖНАЯ ЗИМА',genre:'MUSIC BOX',style:'musicbox',bpm:82,root:65,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[12,16,19,16,14,16,19,21,19,16,14,12,11,12,14,16],icon:'❅'},
+ {name:'Между звёзд',mood:'МЕДИТАТИВНЫЙ',genre:'DREAM AMBIENT',style:'pad',bpm:70,root:53,chords:[[0,5,9,12],[3,7,10,14],[8,0,3,7],[5,9,0,4]],melody:[12,14,17,19,17,14,12,9,12,14,17,21,19,17,14,12],icon:'✦'},
+ {name:'Старые письма',mood:'СВЕТЛАЯ ГРУСТЬ',genre:'NOSTALGIC PIANO',style:'piano',bpm:69,root:60,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[7,11,2,5]],melody:[7,10,12,10,8,7,5,7,10,12,15,14,12,10,8,7],icon:'✉'},
+ {name:'Тёплый вечер',mood:'СПОКОЙНЫЙ ВЕЧЕР',genre:'LOFI KEYS',style:'lofi',bpm:84,root:62,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,9,11,14,11,9,7,4,7,9,12,14,12,11,9,7],icon:'🌆'},
+ {name:'Последний поезд',mood:'КИНОШНАЯ ТЕМА',genre:'CINEMATIC PIANO',style:'cinematic',bpm:76,root:55,chords:[[0,3,7,10],[10,2,5,8],[8,0,3,7],[5,8,0,3]],melody:[12,10,7,5,7,10,12,15,17,15,12,10,7,10,12,10],icon:'🚆'},
+ {name:'Новый рассвет',mood:'НАДЕЖДА И СПОКОЙСТВИЕ',genre:'PIANO & PAD',style:'pad',bpm:80,root:60,chords:[[0,4,7,11],[5,9,0,4],[9,0,4,7],[7,11,2,5]],melody:[7,11,14,16,14,11,9,7,11,14,16,19,16,14,11,7],icon:'🌅'}
 ,
 {name:'Тихий океан',mood:'ГЛУБОКИЙ ЭМБИЕНТ',genre:'WIDE AMBIENT',style:'pad',bpm:62,root:48,chords:[[0,7,12,16],[5,12,16,19],[3,10,14,17],[7,14,19,22]],melody:[19,16,12,9,12,16,21,19,16,12,9,7,9,12,16,14],icon:'🌊'},
  {name:'Ночной город',mood:'НЕОНОВЫЙ СИНТВЕЙВ',genre:'SYNTHWAVE',style:'synth',bpm:96,root:52,chords:[[0,7,12,16],[8,15,20,24],[5,12,17,21],[10,17,22,26]],melody:[12,19,16,14,12,16,19,21,24,21,19,16,14,16,19,12],icon:'🌃'},
@@ -210,7 +210,8 @@ function musicNext(){
 function musicPrevious(){musicChoose(musicIndex===0?musicTracks.length-1:musicIndex-1,musicOn)}
 const musicSelect=document.getElementById('musicPlaylist');
 musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.mood;musicSelect.appendChild(option)});
-musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn));\nconst musicVolume=document.getElementById('musicVolume');musicVolume.addEventListener('change',musicSave);
+musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn));
+const musicVolume=document.getElementById('musicVolume');musicVolume.addEventListener('change',musicSave);
 document.getElementById('music').addEventListener('click',()=>musicOn?stopMusic():startMusic(true));
 document.getElementById('musicNext').addEventListener('click',musicNext);
 document.getElementById('musicPrev').addEventListener('click',musicPrevious);
