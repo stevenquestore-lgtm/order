@@ -155,7 +155,7 @@ function switchView(target,btn){
   tabButtons.forEach(b=>b.classList.toggle('active',b===btn));
   moreToggle.classList.toggle('active',!['home','games','market','profile'].includes(target));
   closeMoreMenu();
-  if(target==='profile'&&typeof paintProfile==='function')paintProfile();
+  if(target==='profile'&&typeof paintProfile==='function')paintProfile();if(target==='profile'&&window.BloodSeasonPass)window.BloodSeasonPass.paintProfile();if(target==='pass'&&window.BloodSeasonPass)window.BloodSeasonPass.paint();
   if(target==='missions'&&typeof paintMissions==='function')paintMissions();
   window.setTimeout(()=>{if(token===viewTransitionToken)next.classList.remove('view-enter')},360);
  },90);
@@ -209,6 +209,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 (()=> {
  const root=document.getElementById('bloodCasino');if(!root)return;
  const $=id=>document.getElementById(id),key='bc_casino_v1',day=()=>new Date().toLocaleDateString('en-CA');
+ const seasonAction=(source,detail={})=>window.dispatchEvent(new CustomEvent('bc:season-action',{detail:{source,...detail}}));
  const blankBJ=()=>({active:false,done:true,bet:0,deck:[],player:[],dealer:[],result:''});
  const defaults=()=>({date:day(),balance:100,spins:0,cases:0,wheelUsed:false,wheelSpins:0,collection:[],history:[],earned:0,foundToday:0,sound:true,bestWin:0,jackpots:0,caseType:'standard',totalSpins:0,totalCases:0,totalWheels:0,totalBlackjack:0,blackjackWins:0,blackjack:blankBJ(),achievements:{},lastAchievement:''});
  let state;try{state={...defaults(),...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){state=defaults()}
@@ -233,6 +234,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const tone=(freq=440,dur=.12,wave='sine')=>{if(!state.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const ctx=new A(),o=ctx.createOscillator(),g=ctx.createGain();o.type=wave;o.frequency.value=freq;g.gain.setValueAtTime(.055,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+dur);o.onended=()=>ctx.close()}catch(e){}};
  const log=msg=>{state.history.unshift({msg,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});state.history=state.history.slice(0,10);save();paintHistory()};
  function paintHistory(){$('casinoHistoryList').innerHTML=state.history.length?state.history.map(x=>'<div class="casino-history-row"><span>'+String(x.msg).replace(/[<>]/g,'')+'</span><small>'+x.time+'</small></div>').join(''):'<small>История пока пуста.</small>'}
+ window.addEventListener('bc:pass-casino-bonus',e=>{const amount=Math.max(0,Math.floor(Number(e.detail?.amount)||0));if(!amount)return;state.balance+=amount;state.earned+=amount;log('Награда BLOOD PASS: +'+amount+' жетонов');paint()});
  const caseCost=()=>({standard:25,premium:50,legendary:80}[state.caseType]);
  function cardValue(c){return c.rank==='A'?11:(['K','Q','J'].includes(c.rank)?10:Number(c.rank))}
  function handScore(hand){let sum=hand.reduce((n,c)=>n+cardValue(c),0),aces=hand.filter(c=>c.rank==='A').length;while(sum>21&&aces-->0)sum-=10;return sum}
@@ -251,15 +253,15 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  root.querySelectorAll('[data-casino-tab]').forEach(x=>x.addEventListener('click',()=>tab(x.dataset.casinoTab)));
  root.querySelectorAll('[data-casino-machine]').forEach(b=>b.addEventListener('click',()=>{root.querySelectorAll('[data-casino-machine]').forEach(x=>x.classList.toggle('active',x===b));$('casinoMachine').dataset.skin=b.dataset.casinoMachine}));
  root.querySelectorAll('[data-case-type]').forEach(b=>b.addEventListener('click',()=>{state.caseType=b.dataset.caseType;save();paint()}));
- $('casinoSpin').addEventListener('click',()=>{if(state.balance<10)return;state.spins++;state.totalSpins++;state.balance-=10;const r=Math.random(),triple=r<.05,pair=r>=.05&&r<.30;let result,payout=0,roll;if(triple){roll=[symbols[4],symbols[4],symbols[4]];payout=100;result='Три одинаковых символа · +100 жетонов'}else if(pair){const v=symbols[Math.floor(Math.random()*symbols.length)];roll=[v,v,symbols[(symbols.indexOf(v)+1)%symbols.length]];payout=20;result='Пара символов · +20 жетонов'}else{roll=[0,1,2].map(()=>symbols[Math.floor(Math.random()*symbols.length)]);while(roll[0]===roll[1]&&roll[1]===roll[2])roll[2]=symbols[(symbols.indexOf(roll[2])+1)%symbols.length];result='Совпадений нет · 0 жетонов'}['casinoReel1','casinoReel2','casinoReel3'].forEach((id,i)=>$(id).textContent=roll[i]);state.balance+=payout;state.earned+=payout;state.bestWin=Math.max(state.bestWin,payout);if(triple){state.jackpots++;$('casinoJackpotValue').textContent='+'+payout;$('casinoJackpot').classList.remove('show');void $('casinoJackpot').offsetWidth;$('casinoJackpot').classList.add('show');setTimeout(()=>$('casinoJackpot').classList.remove('show'),2600)}tone(triple?880:pair?620:220,.18,triple?'triangle':'sine');checkAchievements();$('casinoMachine').classList.remove('casino-spinning');void $('casinoMachine').offsetWidth;$('casinoMachine').classList.add('casino-spinning');$('casinoSlotResult').textContent=result+' · Баланс: '+state.balance;log('Слоты: '+result);paint()});
+ $('casinoSpin').addEventListener('click',()=>{if(state.balance<10)return;state.spins++;state.totalSpins++;state.balance-=10;const r=Math.random(),triple=r<.05,pair=r>=.05&&r<.30;let result,payout=0,roll;if(triple){roll=[symbols[4],symbols[4],symbols[4]];payout=100;result='Три одинаковых символа · +100 жетонов'}else if(pair){const v=symbols[Math.floor(Math.random()*symbols.length)];roll=[v,v,symbols[(symbols.indexOf(v)+1)%symbols.length]];payout=20;result='Пара символов · +20 жетонов'}else{roll=[0,1,2].map(()=>symbols[Math.floor(Math.random()*symbols.length)]);while(roll[0]===roll[1]&&roll[1]===roll[2])roll[2]=symbols[(symbols.indexOf(roll[2])+1)%symbols.length];result='Совпадений нет · 0 жетонов'}['casinoReel1','casinoReel2','casinoReel3'].forEach((id,i)=>$(id).textContent=roll[i]);state.balance+=payout;state.earned+=payout;state.bestWin=Math.max(state.bestWin,payout);seasonAction('slot',{win:payout>0});if(triple){state.jackpots++;$('casinoJackpotValue').textContent='+'+payout;$('casinoJackpot').classList.remove('show');void $('casinoJackpot').offsetWidth;$('casinoJackpot').classList.add('show');setTimeout(()=>$('casinoJackpot').classList.remove('show'),2600)}tone(triple?880:pair?620:220,.18,triple?'triangle':'sine');checkAchievements();$('casinoMachine').classList.remove('casino-spinning');void $('casinoMachine').offsetWidth;$('casinoMachine').classList.add('casino-spinning');$('casinoSlotResult').textContent=result+' · Баланс: '+state.balance;log('Слоты: '+result);paint()});
  const wheelPrizes=[10,20,0,50,15,100,25,5,75,0,30,200];
- $('casinoWheelSpin').addEventListener('click',()=>{if(state.wheelSpins>=5)return;state.wheelSpins++;state.wheelUsed=state.wheelSpins>=5;state.totalWheels++;const index=Math.floor(Math.random()*wheelPrizes.length),value=wheelPrizes[index];$('casinoWheelVisual').style.transform='rotate('+(1440+360-(index*30+15))+'deg)';state.balance+=value;state.earned+=value;state.bestWin=Math.max(state.bestWin,value);tone(value>=75?980:value?740:280,.22,value>=75?'triangle':'sine');$('casinoWheelResult').textContent=value?'СЕКТОР '+(index+1)+' · ПОЛУЧЕНО +'+value+' ЖЕТОНОВ':'СЕКТОР '+(index+1)+' · ПУСТОЙ СЕКТОР';log('Колесо: '+(value?'+'+value+' жетонов':'0 жетонов'));checkAchievements();paint()});
- function settleBJ(result,multiplier){const bj=state.blackjack,bet=bj.bet,payout=Math.floor(bet*multiplier),profit=payout-bet;state.balance+=payout;if(profit>0){state.earned+=profit;state.bestWin=Math.max(state.bestWin,profit)}if(result.startsWith('ПОБЕДА')||result.startsWith('BLACKJACK'))state.blackjackWins++;bj.active=false;bj.done=true;bj.result=result+(payout?' · '+(profit>=0?'+'+profit:'−'+Math.abs(profit))+' жетонов':' · ставка потеряна');checkAchievements();log('Блэкджек: '+bj.result);tone(multiplier>=2?900:multiplier===1?520:180,.24,multiplier>=2?'triangle':'sine');paint()}
+ $('casinoWheelSpin').addEventListener('click',()=>{if(state.wheelSpins>=5)return;state.wheelSpins++;state.wheelUsed=state.wheelSpins>=5;state.totalWheels++;seasonAction('wheel');const index=Math.floor(Math.random()*wheelPrizes.length),value=wheelPrizes[index];$('casinoWheelVisual').style.transform='rotate('+(1440+360-(index*30+15))+'deg)';state.balance+=value;state.earned+=value;state.bestWin=Math.max(state.bestWin,value);tone(value>=75?980:value?740:280,.22,value>=75?'triangle':'sine');$('casinoWheelResult').textContent=value?'СЕКТОР '+(index+1)+' · ПОЛУЧЕНО +'+value+' ЖЕТОНОВ':'СЕКТОР '+(index+1)+' · ПУСТОЙ СЕКТОР';log('Колесо: '+(value?'+'+value+' жетонов':'0 жетонов'));checkAchievements();paint()});
+ function settleBJ(result,multiplier){const bj=state.blackjack,bet=bj.bet,payout=Math.floor(bet*multiplier),profit=payout-bet;state.balance+=payout;seasonAction('blackjack',{win:profit>0});if(profit>0){state.earned+=profit;state.bestWin=Math.max(state.bestWin,profit)}if(result.startsWith('ПОБЕДА')||result.startsWith('BLACKJACK'))state.blackjackWins++;bj.active=false;bj.done=true;bj.result=result+(payout?' · '+(profit>=0?'+'+profit:'−'+Math.abs(profit))+' жетонов':' · ставка потеряна');checkAchievements();log('Блэкджек: '+bj.result);tone(multiplier>=2?900:multiplier===1?520:180,.24,multiplier>=2?'triangle':'sine');paint()}
  function bjHit(){const bj=state.blackjack;if(!bj.active)return;bj.player.push(bj.deck.pop());const score=handScore(bj.player);if(score>21)settleBJ('ПЕРЕБОР · '+score+' ОЧКОВ',0);else{bj.result='У тебя '+score+'. Ещё карту или остановиться?';paint()}}
  function bjStand(){const bj=state.blackjack;if(!bj.active)return;while(handScore(bj.dealer)<17&&bj.deck.length)bj.dealer.push(bj.deck.pop());const p=handScore(bj.player),d=handScore(bj.dealer);if(d>21||p>d)settleBJ('ПОБЕДА · '+p+' ПРОТИВ '+d,2);else if(p===d)settleBJ('НИЧЬЯ · '+p+' : '+d,1);else settleBJ('ДИЛЕР ПОБЕДИЛ · '+d+' ПРОТИВ '+p,0)}
  $('casinoBJDeal').addEventListener('click',()=>{const bet=Math.floor(Number($('casinoBJBet').value));if(!Number.isFinite(bet)||bet<5||bet>state.balance||bet%5!==0){$('casinoBJResult').textContent='Ставка от 5 жетонов, кратная 5. Не больше текущего баланса.';return}state.balance-=bet;state.totalBlackjack++;const deck=makeDeck();state.blackjack={active:true,done:false,bet,deck,player:[deck.pop(),deck.pop()],dealer:[deck.pop(),deck.pop()],result:'Раунд начался · выбери действие.'};const bj=state.blackjack,p=handScore(bj.player),d=handScore(bj.dealer);if(p===21)settleBJ(d===21?'НИЧЬЯ · BLACKJACK У ОБОИХ':'BLACKJACK · 21 ОЧКО',d===21?1:2.5);else if(d===21)settleBJ('ДИЛЕР ОТКРЫЛ BLACKJACK',0);else{checkAchievements();log('Блэкджек: ставка '+bet+' жетонов');paint()}});
  $('casinoBJHit').addEventListener('click',bjHit);$('casinoBJStand').addEventListener('click',bjStand);document.querySelectorAll('[data-bj-bet]').forEach(x=>x.addEventListener('click',()=>{$('casinoBJBet').value=x.dataset.bjBet}));
- $('casinoOpenCase').addEventListener('click',()=>{const cost=caseCost();if(state.cases>=3||state.balance<cost)return;state.balance-=cost;state.cases++;state.totalCases++;const available=items.filter(x=>!state.collection.includes(x.id));if(!available.length){state.balance+=cost;$('casinoCaseResult').textContent='Коллекция собрана полностью. Жетоны возвращены.';paint();return}const weights={standard:{'ОБЫЧНЫЙ':34,'РЕДКИЙ':24,'ЭПИЧЕСКИЙ':12,'ЛЕГЕНДАРНЫЙ':5},premium:{'ОБЫЧНЫЙ':12,'РЕДКИЙ':25,'ЭПИЧЕСКИЙ':22,'ЛЕГЕНДАРНЫЙ':14},legendary:{'ОБЫЧНЫЙ':3,'РЕДКИЙ':12,'ЭПИЧЕСКИЙ':25,'ЛЕГЕНДАРНЫЙ':30}}[state.caseType],pool=available.map(x=>({item:x,weight:weights[x.rarity]||1})),total=pool.reduce((n,x)=>n+x.weight,0);let pick=Math.random()*total,chosen=pool[0].item;for(const x of pool){pick-=x.weight;if(pick<=0){chosen=x.item;break}}state.collection.push(chosen.id);state.foundToday++;$('casinoRarityName').textContent=chosen.name;$('casinoRarityType').textContent=chosen.rarity;$('casinoRarityReveal').className='casino-rarity-reveal rarity-'+chosen.rarity.toLowerCase()+' revealed';tone(chosen.rarity==='ЛЕГЕНДАРНЫЙ'?980:chosen.rarity==='ЭПИЧЕСКИЙ'?760:chosen.rarity==='РЕДКИЙ'?560:380,.28,'triangle');$('casinoCaseVisual').classList.remove('opening');void $('casinoCaseVisual').offsetWidth;$('casinoCaseVisual').classList.add('opening');$('casinoCaseResult').textContent='НАЙДЕНО: '+chosen.name+' · '+chosen.rarity+' · '+({standard:'SUPPLY',premium:'ELITE',legendary:'RELIC'}[state.caseType]);log('Кейс '+state.caseType+': найден предмет '+chosen.name);checkAchievements();paint()});
+ $('casinoOpenCase').addEventListener('click',()=>{const cost=caseCost();if(state.cases>=3||state.balance<cost)return;state.balance-=cost;state.cases++;state.totalCases++;const available=items.filter(x=>!state.collection.includes(x.id));if(!available.length){state.balance+=cost;$('casinoCaseResult').textContent='Коллекция собрана полностью. Жетоны возвращены.';paint();return}const weights={standard:{'ОБЫЧНЫЙ':34,'РЕДКИЙ':24,'ЭПИЧЕСКИЙ':12,'ЛЕГЕНДАРНЫЙ':5},premium:{'ОБЫЧНЫЙ':12,'РЕДКИЙ':25,'ЭПИЧЕСКИЙ':22,'ЛЕГЕНДАРНЫЙ':14},legendary:{'ОБЫЧНЫЙ':3,'РЕДКИЙ':12,'ЭПИЧЕСКИЙ':25,'ЛЕГЕНДАРНЫЙ':30}}[state.caseType],pool=available.map(x=>({item:x,weight:weights[x.rarity]||1})),total=pool.reduce((n,x)=>n+x.weight,0);let pick=Math.random()*total,chosen=pool[0].item;for(const x of pool){pick-=x.weight;if(pick<=0){chosen=x.item;break}}state.collection.push(chosen.id);state.foundToday++;seasonAction('case',{rarity:chosen.rarity});$('casinoRarityName').textContent=chosen.name;$('casinoRarityType').textContent=chosen.rarity;$('casinoRarityReveal').className='casino-rarity-reveal rarity-'+chosen.rarity.toLowerCase()+' revealed';tone(chosen.rarity==='ЛЕГЕНДАРНЫЙ'?980:chosen.rarity==='ЭПИЧЕСКИЙ'?760:chosen.rarity==='РЕДКИЙ'?560:380,.28,'triangle');$('casinoCaseVisual').classList.remove('opening');void $('casinoCaseVisual').offsetWidth;$('casinoCaseVisual').classList.add('opening');$('casinoCaseResult').textContent='НАЙДЕНО: '+chosen.name+' · '+chosen.rarity+' · '+({standard:'SUPPLY',premium:'ELITE',legendary:'RELIC'}[state.caseType]);log('Кейс '+state.caseType+': найден предмет '+chosen.name);checkAchievements();paint()});
  $('casinoSound').addEventListener('click',()=>{state.sound=!state.sound;save();paint();if(state.sound)tone(660,.1)});$('casinoClearHistory').addEventListener('click',()=>{state.history=[];save();paintHistory()});
  window.addEventListener('focus',()=>{if(state.date!==day()){state.date=day();state.cases=0;state.wheelSpins=0;state.wheelUsed=false;state.earned=0;state.foundToday=0;state.balance=Math.max(100,state.balance);paint()}});
  tab('lobby');paint();
@@ -470,37 +472,68 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
 })();
 
 
-/* WINTER SEASON PASS UPDATE · local XP milestones */
+/* LAST BLOOD 2026 · seasonal pass with capped daily participation rewards */
 (()=> {
- const root=document.getElementById('winter-season-pass');if(!root)return;
+ const root=document.getElementById('blood-season-pass');if(!root)return;
+ const key='bc_last_blood_2026',today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const defaults=()=>({xp:0,lastVisit:'',visits:0,day:today(),daily:{},unlocked:[]});
+ let state;try{state={...defaults(),...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){state=defaults()}
+ state.xp=Math.max(0,Number(state.xp)||0);state.visits=Math.max(0,Number(state.visits)||0);state.unlocked=Array.isArray(state.unlocked)?state.unlocked:[];state.daily=state.daily&&typeof state.daily==='object'?state.daily:{};
  const rewards=[
-  {xp:0,level:1,icon:'❄',name:'НОВОБРАНЕЦ',desc:'Начало пути'},
-  {xp:400,level:5,icon:'🎯',name:'МЕТКИЙ',desc:'Первые достижения'},
-  {xp:900,level:10,icon:'⚙',name:'МЕХАНИК',desc:'Мастерская украшений'},
-  {xp:2400,level:25,icon:'🛡',name:'ЗАЩИТНИК',desc:'Редкий декор'},
-  {xp:4900,level:50,icon:'⚔',name:'ДУЭЛЯНТ',desc:'Особые украшения'},
-  {xp:9900,level:100,icon:'🏅',name:'ВЕТЕРАН',desc:'Награда сотого уровня'},
-  {xp:14900,level:150,icon:'👑',name:'ЭЛИТА',desc:'Коллекция элиты'},
-  {xp:19900,level:200,icon:'✦',name:'ЛЕГЕНДА',desc:'Награда 200 уровня'},
-  {xp:29900,level:300,icon:'❖',name:'ПОЛЯРНЫЙ СТРАЖ',desc:'Награда 300 уровня'},
-  {xp:39900,level:400,icon:'♜',name:'КОМАНДОР',desc:'Награда 400 уровня'},
-  {xp:44900,level:450,icon:'✹',name:'КРОВЬ И ЛЁД',desc:'Предпоследний рубеж'},
-  {xp:49900,level:500,icon:'♛',name:'BLOOD LEGEND',desc:'Максимальный уровень'}
+  {id:'frost_recruit',xp:100,icon:'❄',name:'FROST RECRUIT',kind:'ЗНАЧОК',desc:'Первый сезонный знак'},
+  {id:'tokens_100',xp:200,icon:'◆',name:'100 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:100},
+  {id:'winter_recruit',xp:300,icon:'✦',name:'ЗИМНИЙ РЕКРУТ',kind:'ТИТУЛ',desc:'Титул в личное дело'},
+  {id:'tokens_150',xp:400,icon:'◆',name:'150 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:150},
+  {id:'winter_elite_frame',xp:500,icon:'▣',name:'WINTER ELITE',kind:'РАМКА',desc:'Элитная рамка профиля'},
+  {id:'blood_santa',xp:600,icon:'☠',name:'BLOOD SANTA',kind:'ЗНАЧОК',desc:'Сезонная эмблема'},
+  {id:'tokens_200',xp:700,icon:'◆',name:'200 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:200},
+  {id:'crimson_snow',xp:800,icon:'✧',name:'CRIMSON SNOW',kind:'ФОН',desc:'Красно-чёрный фон профиля'},
+  {id:'night_raider',xp:900,icon:'♜',name:'NIGHT RAIDER',kind:'ТИТУЛ',desc:'Титул ночного рейдера'},
+  {id:'last_blood_badge',xp:1000,icon:'♛',name:'LAST BLOOD',kind:'ЗНАЧОК',desc:'Знак середины сезона'},
+  {id:'tokens_250',xp:1100,icon:'◆',name:'250 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:250},
+  {id:'red_command_frame',xp:1200,icon:'▣',name:'RED COMMAND',kind:'РАМКА',desc:'Красная командирская рамка'},
+  {id:'frostbite',xp:1300,icon:'❖',name:'FROSTBITE',kind:'ЗНАЧОК',desc:'Редкая зимняя эмблема'},
+  {id:'tokens_300',xp:1400,icon:'◆',name:'300 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:300},
+  {id:'winter_veteran',xp:1500,icon:'⚔',name:'WINTER VETERAN',kind:'ТИТУЛ',desc:'Титул ветерана'},
+  {id:'blood_emperor',xp:1600,icon:'♛',name:'BLOOD EMPEROR',kind:'ЛЕГЕНДАРНЫЙ ЗНАЧОК',desc:'Легендарная эмблема'},
+  {id:'tokens_400',xp:1700,icon:'◆',name:'400 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:400},
+  {id:'black_label_bg',xp:1800,icon:'▰',name:'BLACK LABEL',kind:'ФОН',desc:'Эксклюзивный фон профиля'},
+  {id:'gold_reaper',xp:1900,icon:'✹',name:'GOLDEN REAPER',kind:'ЗОЛОТАЯ РАМКА',desc:'Золотое оформление профиля'},
+  {id:'last_blood_2026',xp:2000,icon:'☠',name:'LAST BLOOD 2026',kind:'МИФИЧЕСКИЙ КОМПЛЕКТ',desc:'Главный знак, титул и золотая рамка'}
  ];
- const read=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}};
- const $=id=>document.getElementById(id);
- function paint(){
-  const xp=Math.max(0,Number(read().xp)||0),done=rewards.filter(r=>xp>=r.xp).length,next=rewards[done];
-  const level=Math.min(500,1+Math.floor(xp/100));$('seasonPassLevel').textContent=level+' / 500';
-  const previous=done?rewards[done-1].xp:0,target=next?next.xp:rewards[rewards.length-1].xp;
-  const pct=next?Math.max(0,Math.min(100,(xp-previous)/(target-previous)*100)):100;
-  $('seasonPassBar').style.width=pct+'%';
-  $('seasonPassNext').textContent=next?'Уровень '+level+' / 500 · до '+next.level+' уровня («'+next.name+'») осталось '+Math.max(0,next.xp-xp)+' XP':'МАКСИМАЛЬНЫЙ УРОВЕНЬ 500 · открыты все награды.';
-  $('seasonPassTrack').innerHTML=rewards.map((r,i)=>'<i class="season-step '+(xp>=r.xp?'done':'')+'" title="'+r.name+' · '+r.xp+' XP"></i>').join('');
+ const $=id=>document.getElementById(id),save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
+ const owned=()=>rewards.filter(r=>state.unlocked.includes(r.id));
+ function unlock(){for(const r of rewards){if(state.xp>=r.xp&&!state.unlocked.includes(r.id)){state.unlocked.push(r.id);if(r.tokens)window.dispatchEvent(new CustomEvent('bc:pass-casino-bonus',{detail:{amount:r.tokens}}))}}}
+ function addXP(amount){const n=Math.max(0,Math.floor(Number(amount)||0));if(!n)return;state.xp+=n;unlock();save();paint()}
+ const taskRules={slot:{cap:5,xp:4,label:'Сыграть в слоты'},wheel:{cap:5,xp:5,label:'Прокрутить колесо'},case:{cap:2,xp:8,label:'Открыть кейс'},blackjack:{cap:3,xp:5,label:'Сыграть в блэкджек'},arcade:{cap:3,xp:5,label:'Сыграть в другую игру'}};
+ function countTask(source){if(state.day!==today()){state.day=today();state.daily={}}const rule=taskRules[source];if(!rule)return;const count=Math.max(0,Number(state.daily[source])||0);if(count>=rule.cap)return;state.daily[source]=count+1;addXP(rule.xp)}
+ if(state.lastVisit!==today()){state.lastVisit=today();state.visits++;state.day=today();state.daily={};addXP(35)}else if(state.day!==today()){state.day=today();state.daily={}}
+ unlock();save();
+ function renderProfile(){
+  const box=$('profileSeasonRewards');if(!box)return;
+  const list=owned().filter(r=>!r.tokens);
+  box.innerHTML=list.length?list.map(r=>'<div class="season-owned-item '+(r.kind.includes('ЛЕГЕНДАРНЫЙ')||r.kind.includes('МИФИЧЕСКИЙ')?'rare':'')+'"><i>'+r.icon+'</i><span><b>'+r.name+'</b><small>'+r.kind+' · LAST BLOOD 2026</small></span><em>ПОЛУЧЕНО</em></div>').join(''):'<small class="season-empty">Пока нет сезонных предметов. Первую эмблему можно открыть на 1 уровне пропуска.</small>';
+  const title=[...list].reverse().find(r=>r.kind==='ТИТУЛ'||r.kind==='МИФИЧЕСКИЙ КОМПЛЕКТ');
+  const el=$('commanderSeasonTitle');if(el)el.textContent=title?(title.id==='last_blood_2026'?'LAST BLOOD 2026':title.name):'СЕЗОННЫЙ СТАТУС НЕ ПОЛУЧЕН';
  }
- window.addEventListener('bc:xp-awarded',paint);
+ function paint(){
+  const level=Math.min(20,Math.floor(state.xp/100)),within=state.xp%100,next=rewards[level],end=new Date('2027-01-01T00:00:00'),days=Math.max(0,Math.ceil((end-Date.now())/86400000));
+  if($('seasonPassLevel'))$('seasonPassLevel').textContent=level+' / 20';
+  if($('seasonPassXp'))$('seasonPassXp').textContent=state.xp+' / 2 000 XP';
+  if($('seasonPassBar'))$('seasonPassBar').style.width=(level>=20?100:within)+'%';
+  if($('seasonPassNext'))$('seasonPassNext').textContent=level>=20?'ВСЕ 20 УРОВНЕЙ ЗАВЕРШЕНЫ · НАГРАДЫ СОХРАНЕНЫ НАВСЕГДА':(next?'До уровня '+(level+1)+' · '+next.name+' осталось '+(100-within)+' XP':'Следующая награда скоро откроется');
+  if($('seasonPassDays'))$('seasonPassDays').textContent=days+' ДНЕЙ ДО ФИНАЛА';
+  if($('seasonPassVisitCount'))$('seasonPassVisitCount').textContent=state.visits;
+  if($('seasonPassUnlocked'))$('seasonPassUnlocked').textContent=owned().length+' / 20';
+  if($('seasonPassTrack'))$('seasonPassTrack').innerHTML=rewards.map((r,i)=>{const got=state.unlocked.includes(r.id),current=i===level;return '<article class="season-reward '+(got?'claimed':'')+(current?' current':'')+'"><span class="season-reward-level">'+String(i+1).padStart(2,'0')+'</span><i>'+r.icon+'</i><b>'+r.name+'</b><small>'+r.kind+'</small><em>'+(got?'✓ ПОЛУЧЕНО':r.xp+' XP')+'</em></article>'}).join('');
+  if($('seasonDailyTasks'))$('seasonDailyTasks').innerHTML='<div class="season-task"><b>ВХОД В ПРИЛОЖЕНИЕ</b><span>+'+(state.lastVisit===today()?35:0)+' XP · '+(state.lastVisit===today()?'ВЫПОЛНЕНО':'ПРИ ВХОДЕ')+'</span></div>'+Object.entries(taskRules).map(([id,r])=>{const n=Math.min(r.cap,Number(state.daily[id])||0);return '<div class="season-task '+(n>=r.cap?'done':'')+'"><b>'+r.label.toUpperCase()+'</b><span>'+n+' / '+r.cap+' · +'+r.xp+' XP ЗА ДЕЙСТВИЕ</span></div>'}).join('');
+  renderProfile();
+ }
+ window.addEventListener('bc:season-action',e=>countTask(e.detail?.source));
+ window.addEventListener('bc:xp-awarded',()=>countTask('arcade'));
  window.addEventListener('focus',paint);
- document.querySelectorAll('.tab[data-tab="missions"]').forEach(b=>b.addEventListener('click',paint));
+ document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',paint));
+ window.BloodSeasonPass={paint,paintProfile:renderProfile,getState:()=>({xp:state.xp,unlocked:state.unlocked.slice()})};
  paint();
 })();
 
