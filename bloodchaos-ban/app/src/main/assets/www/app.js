@@ -44,60 +44,100 @@ window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
 const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
 
-/* BLOODCHAOS WORK — original cinematic winter synth composition */
-let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicMaster=null;
-const chordProgression=[
- {root:50,chord:[50,57,62,65]},
- {root:46,chord:[46,53,58,62]},
- {root:41,chord:[41,48,53,57]},
- {root:48,chord:[48,55,60,64]}
+/* BLOODCHAOS MUSIC STUDIO — 12 original procedural compositions */
+const musicTracks=[
+ {name:'Снег над городом',mood:'ЗИМНИЙ ЭМБИЕНТ',genre:'PIANO',bpm:72,root:60,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[7,4,2,4,7,11,9,7,4,2,0,2,4,7,9,7],icon:'❄'},
+ {name:'Тихий свет',mood:'ДУШЕВНОЕ ПИАНИНО',genre:'SOFT PIANO',bpm:66,root:57,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[10,2,5,8]],melody:[12,10,8,7,8,10,12,15,12,10,8,5,7,8,10,8],icon:'☾'},
+ {name:'После дождя',mood:'СВЕТЛАЯ МЕЛАНХОЛИЯ',genre:'CINEMATIC',bpm:78,root:62,chords:[[0,4,7,9],[7,11,2,5],[9,0,4,7],[5,9,0,4]],melody:[7,9,12,11,9,7,4,7,9,12,14,12,11,9,7,4],icon:'🌧'},
+ {name:'Дорога домой',mood:'ТЁПЛАЯ НОСТАЛЬГИЯ',genre:'PIANO & STRINGS',bpm:74,root:55,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,11,12,14,12,11,7,4,7,11,14,16,14,12,11,7],icon:'🏠'},
+ {name:'Северное сияние',mood:'АТМОСФЕРНЫЙ КОСМОС',genre:'AMBIENT',bpm:68,root:60,chords:[[0,5,9,12],[7,11,2,5],[9,0,4,7],[5,9,0,4]],melody:[12,16,19,16,14,12,9,12,16,19,21,19,16,14,12,9],icon:'🌌'},
+ {name:'Одинокий вокзал',mood:'НОЧНАЯ МЕЛАНХОЛИЯ',genre:'DARK PIANO',bpm:64,root:57,chords:[[0,3,7,10],[5,8,0,3],[10,2,5,8],[8,0,3,7]],melody:[12,10,8,5,8,10,12,15,14,12,10,8,5,8,10,8],icon:'🚉'},
+ {name:'Первый снег',mood:'НЕЖНАЯ ЗИМА',genre:'MUSIC BOX',bpm:82,root:65,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[12,16,19,16,14,16,19,21,19,16,14,12,11,12,14,16],icon:'❅'},
+ {name:'Между звёзд',mood:'МЕДИТАТИВНЫЙ',genre:'DREAM AMBIENT',bpm:70,root:53,chords:[[0,5,9,12],[3,7,10,14],[8,0,3,7],[5,9,0,4]],melody:[12,14,17,19,17,14,12,9,12,14,17,21,19,17,14,12],icon:'✦'},
+ {name:'Старые письма',mood:'СВЕТЛАЯ ГРУСТЬ',genre:'NOSTALGIC PIANO',bpm:69,root:60,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[7,11,2,5]],melody:[7,10,12,10,8,7,5,7,10,12,15,14,12,10,8,7],icon:'✉'},
+ {name:'Тёплый вечер',mood:'СПОКОЙНЫЙ ВЕЧЕР',genre:'LOFI KEYS',bpm:84,root:62,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,9,11,14,11,9,7,4,7,9,12,14,12,11,9,7],icon:'🌆'},
+ {name:'Последний поезд',mood:'КИНОШНАЯ ТЕМА',genre:'CINEMATIC PIANO',bpm:76,root:55,chords:[[0,3,7,10],[10,2,5,8],[8,0,3,7],[5,8,0,3]],melody:[12,10,7,5,7,10,12,15,17,15,12,10,7,10,12,10],icon:'🚆'},
+ {name:'Новый рассвет',mood:'НАДЕЖДА И СПОКОЙСТВИЕ',genre:'PIANO & PAD',bpm:80,root:60,chords:[[0,4,7,11],[5,9,0,4],[9,0,4,7],[7,11,2,5]],melody:[7,11,14,16,14,11,9,7,11,14,16,19,16,14,11,7],icon:'🌅'}
 ];
-function musicVoice(freq,duration,volume,wave='sine',when=musicCtx.currentTime,detune=0){
+let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicMaster=null,musicIndex=0,musicShuffle=false;
+const musicStore={read(){try{return JSON.parse(localStorage.getItem('bc_music')||'{}')}catch(e){return{}}},save(v){try{localStorage.setItem('bc_music',JSON.stringify(v))}catch(e){}}};
+const musicSaved=musicStore.read();
+musicIndex=Math.max(0,Math.min(musicTracks.length-1,Number(musicSaved.index)||0));
+musicShuffle=!!musicSaved.shuffle;
+function musicFreq(note){return 440*Math.pow(2,(note-69)/12)}
+function musicVoice(note,duration,volume,wave,when,attack=.025,release=.12){
  const osc=musicCtx.createOscillator(),gain=musicCtx.createGain(),filter=musicCtx.createBiquadFilter();
- osc.type=wave;osc.frequency.setValueAtTime(freq,when);osc.detune.value=detune;
- filter.type='lowpass';filter.frequency.setValueAtTime(wave==='sawtooth'?1250:2600,when);filter.Q.value=.7;
- gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.09);
- gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
- osc.connect(filter);filter.connect(gain);gain.connect(musicMaster);osc.start(when);osc.stop(when+duration+.04);
+ osc.type=wave||'sine';osc.frequency.setValueAtTime(musicFreq(note),when);
+ filter.type='lowpass';filter.frequency.setValueAtTime(wave==='triangle'?1900:3200,when);filter.Q.value=.55;
+ gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.00015,volume),when+attack);
+ gain.gain.setTargetAtTime(.0001,when+Math.max(attack+.02,duration-release),Math.max(.035,release/3));
+ osc.connect(filter);filter.connect(gain);gain.connect(musicMaster);osc.start(when);osc.stop(when+duration+.08);
 }
-function musicKick(when){
- const osc=musicCtx.createOscillator(),gain=musicCtx.createGain();
- osc.type='sine';osc.frequency.setValueAtTime(105,when);osc.frequency.exponentialRampToValueAtTime(38,when+.24);
- gain.gain.setValueAtTime(.12,when);gain.gain.exponentialRampToValueAtTime(.0001,when+.28);
- osc.connect(gain);gain.connect(musicMaster);osc.start(when);osc.stop(when+.3);
-}
-function musicPad(notes,when){
- notes.forEach((note,i)=>{musicVoice(440*Math.pow(2,(note-69)/12),1.85,.012,'sawtooth',when,-5);musicVoice(440*Math.pow(2,(note-69)/12),1.85,.009,'triangle',when,5)});
+function musicChord(notes,when){
+ notes.forEach((n,i)=>musicVoice(musicTracks[musicIndex].root+n,2.7,.012,'sine',when+i*.018,.55,.55));
 }
 function musicTick(){
  if(!musicCtx||!musicOn)return;
- const beat=60/88,when=musicCtx.currentTime+.035,step=musicStep%16,bar=Math.floor(musicStep/16)%4;
- const chord=chordProgression[bar];
- if(step===0)musicPad(chord.chord,when);
- if(step%4===0)musicKick(when);
- const bass=440*Math.pow(2,(chord.root-12-69)/12);
- musicVoice(bass,beat*.78,.085,'triangle',when);
- const arp=[0,2,1,3,2,1,3,2][step%8];
- const note=chord.chord[arp]+12;
- musicVoice(440*Math.pow(2,(note-69)/12),beat*.36,.025,'sine',when+.025);
- if(step%2===1)musicVoice(440*Math.pow(2,((chord.chord[(arp+1)%4]+24)-69)/12),beat*.22,.009,'triangle',when+.02);
+ const track=musicTracks[musicIndex],beat=60/track.bpm,when=musicCtx.currentTime+.035,step=musicStep%32,bar=Math.floor(step/8)%4,chord=track.chords[bar];
+ if(step%8===0){musicChord(chord,when);musicVoice(track.root-12+chord[0],1.2,.045,'triangle',when,.08,.28)}
+ if(step%8===4)musicVoice(track.root-12+chord[2],.72,.026,'sine',when,.04,.2);
+ if(step%2===0){
+  const degree=track.melody[(step/2)%track.melody.length],octave=(step%8===6?12:0);
+  musicVoice(track.root+degree+octave,.72,.055,'triangle',when,.012,.22);
+  if(step%8===2)musicVoice(track.root+degree+12,.48,.012,'sine',when+.025,.018,.16);
+ }
  musicStep++;
- musicTimer=setTimeout(musicTick,beat*1000);
+ musicTimer=setTimeout(musicTick,beat*500);
 }
+function musicUpdateUI(){
+ const t=musicTracks[musicIndex],button=document.getElementById('music'),select=document.getElementById('musicPlaylist');
+ document.getElementById('musicCover').textContent=t.icon;
+ document.getElementById('musicMood').textContent=t.mood;
+ document.getElementById('musicTrackName').textContent=t.name;
+ document.getElementById('musicTrackMeta').textContent=t.genre+' · '+t.bpm+' BPM';
+ document.getElementById('musicEqualizer').classList.toggle('playing',musicOn);
+ button.textContent=musicOn?'Ⅱ ПАУЗА':'▶ СЛУШАТЬ';
+ button.setAttribute('aria-pressed',String(musicOn));
+ document.getElementById('musicShuffle').classList.toggle('active',musicShuffle);
+ document.getElementById('musicShuffle').setAttribute('aria-pressed',String(musicShuffle));
+ select.value=String(musicIndex);
+}
+function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle,volume:Number(document.getElementById('musicVolume').value)})}
 function stopMusic(){
- musicOn=false;clearTimeout(musicTimer);
- const button=document.getElementById('music');button.textContent='▶ СЛУШАТЬ ТРЕК';button.setAttribute('aria-pressed','false');
+ musicOn=false;clearTimeout(musicTimer);musicUpdateUI();
+ document.getElementById('musicStatus').textContent='Пауза · композиция сохранена';
 }
-async function startMusic(){
+async function startMusic(reset=true){
  try{
-  if(!musicCtx){musicCtx=new(window.AudioContext||window.webkitAudioContext)();musicMaster=musicCtx.createGain();musicMaster.gain.value=.62;musicMaster.connect(musicCtx.destination)}
+  if(!musicCtx){musicCtx=new(window.AudioContext||window.webkitAudioContext)();musicMaster=musicCtx.createGain();musicMaster.gain.value=(Number(document.getElementById('musicVolume').value)||58)/100;musicMaster.connect(musicCtx.destination)}
   if(musicCtx.state==='suspended')await musicCtx.resume();
-  musicOn=true;musicStep=0;clearTimeout(musicTimer);
-  const button=document.getElementById('music');button.textContent='Ⅱ ПАУЗА';button.setAttribute('aria-pressed','true');musicTick();
- }catch(error){const button=document.getElementById('music');button.textContent='ЗВУК НЕДОСТУПЕН';button.setAttribute('aria-pressed','false')}
+  musicOn=true;if(reset)musicStep=0;clearTimeout(musicTimer);musicUpdateUI();
+  document.getElementById('musicStatus').textContent='Сейчас играет · '+musicTracks[musicIndex].name;
+  musicTick();
+ }catch(error){document.getElementById('musicStatus').textContent='Не удалось запустить звук в этом браузере';}
 }
-document.getElementById('music').addEventListener('click',()=>musicOn?stopMusic():startMusic());
-
+function musicChoose(next,autoplay=musicOn){
+ musicIndex=(next+musicTracks.length)%musicTracks.length;musicStep=0;musicSave();musicUpdateUI();
+ if(autoplay)startMusic(true);else document.getElementById('musicStatus').textContent='Выбрано · нажми «Слушать»';
+}
+function musicNext(){
+ let n=musicIndex;
+ if(musicShuffle&&musicTracks.length>1){while(n===musicIndex)n=Math.floor(Math.random()*musicTracks.length)}
+ else n=(musicIndex+1)%musicTracks.length;
+ musicChoose(n,true);
+}
+function musicPrevious(){musicChoose(musicIndex===0?musicTracks.length-1:musicIndex-1,true)}
+const musicSelect=document.getElementById('musicPlaylist');
+musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.mood;musicSelect.appendChild(option)});
+musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn));
+document.getElementById('music').addEventListener('click',()=>musicOn?stopMusic():startMusic(true));
+document.getElementById('musicNext').addEventListener('click',musicNext);
+document.getElementById('musicPrev').addEventListener('click',musicPrevious);
+document.getElementById('musicShuffle').addEventListener('click',()=>{musicShuffle=!musicShuffle;musicSave();musicUpdateUI()});
+document.getElementById('musicVolume').addEventListener('input',e=>{const value=Number(e.target.value)/100;if(musicMaster)musicMaster.gain.setTargetAtTime(value,musicCtx.currentTime,.04);musicSave()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicOn&&musicCtx)musicCtx.suspend();else if(!document.hidden&&musicOn&&musicCtx)musicCtx.resume()});
+document.getElementById('musicVolume').value=String(Math.max(0,Math.min(100,Number(musicSaved.volume??58))));
+musicUpdateUI();
 const tabButtons=document.querySelectorAll('.tab');
 tabButtons.forEach(btn=>btn.addEventListener('click',()=>{tabButtons.forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.store').forEach(s=>s.classList.toggle('hidden',s.id!==btn.dataset.tab));}));
 function openExternal(url){if(window.BloodChaos&&BloodChaos.openUrl){BloodChaos.openUrl(url)}else{window.open(url,'_blank')}}
