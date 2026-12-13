@@ -1831,7 +1831,7 @@ body.app-booting main{pointer-events:none!important;user-select:none!important}
 .boot-screen{position:fixed!important;inset:0!important;z-index:999999!important;display:grid!important;place-items:center!important;overflow:hidden!important;background:#050306!important;color:#fff!important;opacity:1;visibility:visible}
 .boot-screen-out{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .5s ease,visibility .5s ease}
 .boot-art,.boot-vignette{position:absolute;inset:0}
-.boot-art img{width:100%;height:100%;object-fit:cover;object-position:center 24%;filter:contrast(1.12) saturate(1.22);transform:scale(1.06);animation:bootArtPulse 10s ease-in-out both}
+.boot-art img{width:100%;height:100%;object-fit:cover;object-position:center 24%;filter:contrast(1.12) saturate(1.22);transform:scale(1.06);animation:bootArtPulse 15s ease-in-out both}
 .boot-vignette{background:linear-gradient(180deg,#05030622 0%,#08030855 38%,#050306f5 100%),radial-gradient(ellipse at 50% 30%,#e0002c30,transparent 58%)}
 .boot-content{position:relative;z-index:2;width:min(92vw,460px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 12px 30px}
 .boot-mark{width:46px;height:46px;display:grid;place-items:center;border:1px solid #ff3854;border-radius:13px;background:#10050be8;color:#ff5269;font:900 19px Oswald;box-shadow:0 0 28px #ed123e77}
@@ -1842,17 +1842,18 @@ body.app-booting main{pointer-events:none!important;user-select:none!important}
 .boot-tank.tank-two{width:112px;height:79px;animation-delay:-.35s}
 .boot-tank.tank-three{animation-delay:-.7s}
 .boot-tank i{position:absolute;left:8%;right:8%;bottom:13px;height:28px;border:2px solid #b52a43;border-radius:9px 10px 5px 5px;background:linear-gradient(145deg,#4b1724,#0a0a0e 72%);box-shadow:inset 0 4px #ff526333}
-.boot-tank b{position:absolute;left:35%;bottom:36px;width:34%;height:17px;border-radius:8px 8px 3px 3px;background:linear-gradient(135deg,#86253a,#230b13);border:1px solid #d34459}
+.boot-tank b{position:absolute;left:35%;bottom:36px;width:34%;height:17px;border-radius:8px 8px 3px 3px;background:linear-gradient(135deg,#86253a,#230b13);border:1px solid #d34459;transform-origin:50% 100%;animation:bootTurretDance .72s ease-in-out infinite alternate}
 .boot-tank em{position:absolute;left:61%;bottom:43px;width:38%;height:5px;border-radius:5px;background:#aeb6bd;transform:rotate(-5deg);transform-origin:left center;box-shadow:0 0 8px #ff304a88}
 .boot-tank span{position:absolute;left:4%;right:4%;bottom:4px;height:16px;border:2px solid #70757c;border-radius:9px;background:repeating-linear-gradient(90deg,#1b1b20 0 9px,#7b2738 10px 13px);box-shadow:0 0 8px #e31c3d66}
 .boot-track{width:min(270px,78vw);height:5px;margin-top:8px;overflow:hidden;border-radius:9px;background:#4b1824;box-shadow:0 0 14px #c51c3a55}
-.boot-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#8f1029,#ff4058,#ff9aa7);box-shadow:0 0 12px #ff244b;animation:bootProgress 10s linear forwards}
+.boot-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#8f1029,#ff4058,#ff9aa7);box-shadow:0 0 12px #ff244b;animation:bootProgress 15s linear forwards}
 .boot-countdown{margin-top:13px;color:#ff4058;font:900 28px Oswald;text-shadow:0 0 18px #f21b4388;font-variant-numeric:tabular-nums}
 .boot-content>small{margin-top:3px;color:#bba5aa;font:700 8px Oswald;letter-spacing:2.2px}
 #bootMusic{position:absolute;width:1px;height:1px;left:-10px;bottom:-10px;opacity:0;pointer-events:none}
-@keyframes bootTankDance{0%,100%{transform:translateY(0) rotate(-5deg) scale(1)}25%{transform:translateY(-12px) rotate(5deg) scale(1.03)}50%{transform:translateY(-2px) rotate(-2deg) scale(.99)}75%{transform:translateY(-15px) rotate(7deg) scale(1.04)}}
+@keyframes bootTankDance{0%,100%{transform:translate3d(0,0,0) rotate(-7deg) scale(1)}12%{transform:translate3d(-5px,-13px,0) rotate(8deg) scale(1.06)}25%{transform:translate3d(5px,-3px,0) rotate(-9deg) scale(.98)}38%{transform:translate3d(0,-19px,0) rotate(10deg) scale(1.08)}50%{transform:translate3d(6px,-5px,0) rotate(-6deg) scale(1)}63%{transform:translate3d(-6px,-17px,0) rotate(11deg) scale(1.06)}76%{transform:translate3d(4px,-2px,0) rotate(-10deg) scale(.98)}88%{transform:translate3d(-3px,-12px,0) rotate(6deg) scale(1.04)}}
+@keyframes bootTurretDance{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
 @keyframes bootProgress{to{width:100%}}
 @keyframes bootArtPulse{0%,100%{transform:scale(1.04)}50%{transform:scale(1.12)}}
-@media(prefers-reduced-motion:reduce){.boot-tank,.boot-art img,.boot-track i{animation-duration:10s!important}}
+@media(prefers-reduced-motion:reduce){.boot-tank,.boot-art img,.boot-track i{animation-duration:15s!important}}
 
 .brand .sigil.brand-mask{padding:0;overflow:hidden;background:#13060b;border:1px solid #ff4058}.brand .sigil.brand-mask img{display:block;width:100%;height:100%;object-fit:cover}
