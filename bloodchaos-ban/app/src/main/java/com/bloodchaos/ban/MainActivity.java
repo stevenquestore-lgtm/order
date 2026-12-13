@@ -12,6 +12,9 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
+import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewClientCompat;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
@@ -29,15 +32,26 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
+        WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setAllowFileAccess(true);
-        web.setWebViewClient(new WebViewClient());
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        web.setWebViewClient(new WebViewClientCompat() {
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+                return assetLoader.shouldInterceptRequest(Uri.parse(url));
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
         setContentView(web);
-        web.loadUrl("file:///android_asset/www/index.html");
+        web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(statusReceiver, new IntentFilter(FilterVpnService.ACTION_STATUS), Context.RECEIVER_NOT_EXPORTED); else registerReceiver(statusReceiver, new IntentFilter(FilterVpnService.ACTION_STATUS));
     }
 
