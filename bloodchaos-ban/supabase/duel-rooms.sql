@@ -156,3 +156,60 @@ end;
 $$;
 revoke all on function public.bc_join_duel(text) from public;
 grant execute on function public.bc_join_duel(text) to authenticated;
+
+-- 3) Atomic random matchmaking. Safe to re-run after the original setup.
+alter table public.duel_rooms add column if not exists matchmaking boolean not null default false;
+create index if not exists duel_rooms_matchmaking_waiting_idx
+on public.duel_rooms(created_at)
+where matchmaking = true and status = 'waiting' and guest_id is null;
+
+create or replace function public.bc_find_match()
+returns public.duel_rooms
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_room public.duel_rooms;
+  v_code text;
+begin
+  if auth.uid() is null then
+    raise exception 'Сначала войди в аккаунт.';
+  end if;
+
+  -- Serialize queue operations so two arrivals cannot claim the same room.
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
+
+  select * into v_room
+  from public.duel_rooms
+  where matchmaking = true
+    and status = 'waiting'
+    and guest_id is null
+    and host_id <> auth.uid()
+    and created_at > now() - interval '3 minutes'
+  order by created_at asc
+  limit 1
+  for update;
+
+  if found then
+    update public.duel_rooms
+      set guest_id = auth.uid(), status = 'playing'
+    where id = v_room.id
+    returning * into v_room;
+    return v_room;
+  end if;
+
+  loop
+    v_code := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
+    exit when not exists (select 1 from public.duel_rooms where code = v_code);
+  end loop;
+
+  insert into public.duel_rooms(code, host_id, status, matchmaking)
+  values(v_code, auth.uid(), 'waiting', true)
+  returning * into v_room;
+  return v_room;
+end;
+$$;
+
+revoke all on function public.bc_find_match() from public;
+grant execute on function public.bc_find_match() to authenticated;
