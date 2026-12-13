@@ -152,9 +152,9 @@
  <div class="music-now"><div class="music-cover" id="musicCover">♫</div><div class="music-track-info"><small id="musicMood">ВСТРОЕННЫЙ ПЛЕЕР</small><b id="musicTrackName">Выбери композицию</b><span id="musicTrackMeta">ВОСПРОИЗВЕДЕНИЕ ВНУТРИ BLOODCHAOS</span></div></div>
  <div class="music-controls"><button type="button" id="musicPrev" aria-label="Предыдущая композиция" title="Предыдущая">⏮</button><button type="button" id="music" class="music-main-play" aria-label="Запустить трек" aria-pressed="false" title="Воспроизвести">▶</button><button type="button" id="musicNext" aria-label="Следующая композиция" title="Следующая">⏭</button><button type="button" id="musicShuffle" aria-label="Случайный порядок" title="Случайный порядок" aria-pressed="false">🔀</button></div>
  <select id="musicPlaylist" class="music-playlist" aria-label="Выбрать композицию"></select>
- <div class="music-video-frame" id="musicVideoFrame"><div class="music-video-placeholder" id="musicVideoPlaceholder"><span>♫</span><b>FREE MUSIC ARCHIVE</b><small>Выбери композицию и нажми ▶</small></div><iframe id="musicVideo" title="Музыкальный плеер BLOODCHAOS" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
- <a id="musicOpenTrack" class="music-footnote hidden" href="https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/only-human/" target="_blank" rel="noopener">ОТКРЫТЬ ТРЕК В FREE MUSIC ARCHIVE ↗</a>
- <span class="music-footnote" id="musicStatus">Официальные страницы CC0-треков Free Music Archive. Интернет необходим.</span>
+ <div class="music-video-frame music-offline-visual" id="musicVideoFrame"><div class="music-video-placeholder" id="musicVideoPlaceholder"><span>♫</span><b>FIVE ORIGINAL BLOOD BEATS</b><small>Пять треков · офлайн · случайное интро при входе</small></div><div class="music-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+ <audio id="musicAudio" preload="auto"></audio>
+ <span class="music-footnote" id="musicStatus">Пять оригинальных инструментальных треков встроены в приложение. Интернет не нужен.</span>
 </div>
 </section>
 

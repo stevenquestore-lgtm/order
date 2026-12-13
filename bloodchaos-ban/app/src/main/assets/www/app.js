@@ -71,70 +71,84 @@ window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
 const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
 
-/* BLOODCHAOS MUSIC STUDIO — curated CC0 phonk / gaming playlist */
+/* BLOODCHAOS ORIGINAL PHONK ENGINE · five offline intro tracks */
 const musicTracks=[
- {name:"ONLY HUMAN",artist:"HoliznaCC0",mood:"DARK PHONK · CC0",icon:"🩸",url:"https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/only-human/"},
- {name:"Re Adjustment",artist:"HoliznaCC0",mood:"DARK PHONK · CC0",icon:"🔊",url:"https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/re-adjustment/"},
- {name:"Pantheon",artist:"HoliznaCC0",mood:"DARK PHONK · CC0",icon:"⚔️",url:"https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/pantheon/"},
- {name:"Phonk Remix",artist:"HoliznaCC0",mood:"PHONK · CC0",icon:"🔥",url:"https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/phonk-remix/"},
- {name:"Phonk ish",artist:"HoliznaCC0",mood:"PHONK · CC0",icon:"💀",url:"https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/phonk-ish/"},
- {name:"Level 2",artist:"HoliznaCC0",mood:"GAMING EDM · CC0",icon:"🎮",url:"https://freemusicarchive.org/music/holiznacc0/chiptunes/level-2/"},
- {name:"Red Skies",artist:"HoliznaCC0",mood:"GAMING EDM · CC0",icon:"🌆",url:"https://freemusicarchive.org/music/holiznacc0/chiptunes/red-skies/"},
- {name:"Dance Till You Die",artist:"HoliznaCC0",mood:"DANCE · CC0",icon:"⚡",url:"https://freemusicarchive.org/music/holiznacc0/chiptunes/dance-till-you-die/"},
- {name:"Rising Hero",artist:"HoliznaCC0",mood:"EPIC GAMING · CC0",icon:"🏆",url:"https://freemusicarchive.org/music/holiznacc0/chiptunes/rising-hero/"},
- {name:"Gamer 75",artist:"HoliznaCC0",mood:"GAMING BEAT · CC0",icon:"🕹️",url:"https://freemusicarchive.org/music/holiznacc0/chiptunes/gamer-75/"}
+ {name:"REDLINE DRIFT",artist:"BLOODCHAOS ORIGINAL",mood:"DARK PHONK · 148 BPM",icon:"🏁",file:"audio/redline-drift.wav"},
+ {name:"IRON REIGN",artist:"BLOODCHAOS ORIGINAL",mood:"WAR BASS · 142 BPM",icon:"⚔️",file:"audio/iron-reign.wav"},
+ {name:"NIGHT RAID",artist:"BLOODCHAOS ORIGINAL",mood:"DARK TRAP · 136 BPM",icon:"🌑",file:"audio/night-raid.wav"},
+ {name:"BLOOD DRIVE",artist:"BLOODCHAOS ORIGINAL",mood:"HARD PHONK · 156 BPM",icon:"🩸",file:"audio/blood-drive.wav"},
+ {name:"WAR MACHINE",artist:"BLOODCHAOS ORIGINAL",mood:"ARENA BASS · 150 BPM",icon:"☠️",file:"audio/war-machine.wav"}
 ];
-let musicOn=false,musicIndex=0,musicShuffle=false;
+let musicOn=false,musicIndex=0,musicShuffle=false,introPlaying=false,introFadeTimer=0;
 const musicStore={read(){try{return JSON.parse(localStorage.getItem('bc_music')||'{}')}catch(e){return{}}},save(v){try{localStorage.setItem('bc_music',JSON.stringify(v))}catch(e){}}};
-const musicSaved=musicStore.read();
-musicIndex=Math.max(0,Math.min(musicTracks.length-1,Number(musicSaved.index)||0));
-musicShuffle=!!musicSaved.shuffle;
-const musicSelect=document.getElementById('musicPlaylist');
-const musicFrame=document.getElementById('musicVideo'),musicPlaceholder=document.getElementById('musicVideoPlaceholder');
-musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.artist;musicSelect.appendChild(option)});
+const musicSaved=musicStore.read();musicShuffle=!!musicSaved.shuffle;
+const musicSelect=document.getElementById('musicPlaylist'),musicAudio=document.getElementById('musicAudio');
+musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.mood;musicSelect.appendChild(option)});
 function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle})}
+function musicSetTrack(i){musicIndex=(i+musicTracks.length)%musicTracks.length;musicAudio.src=musicTracks[musicIndex].file;musicAudio.load();musicSave();musicUpdateUI()}
 function musicUpdateUI(){
  const t=musicTracks[musicIndex],button=document.getElementById('music');
  document.getElementById('musicCover').textContent=t.icon;
- document.getElementById('musicMood').textContent=t.mood+' · FREE MUSIC ARCHIVE';
+ document.getElementById('musicMood').textContent=t.mood+' · OFFLINE ORIGINAL';
  document.getElementById('musicTrackName').textContent=t.name;
  document.getElementById('musicTrackMeta').textContent=t.artist;
- button.textContent=musicOn?'↻':'▶';
- button.setAttribute('aria-label',musicOn?'Открыть '+t.name:'Выбрать '+t.name);
+ button.textContent=musicOn?'Ⅱ':'▶';
+ button.setAttribute('aria-label',musicOn?'Пауза: '+t.name:'Воспроизвести '+t.name);
  button.setAttribute('aria-pressed',String(musicOn));
- const meta=document.getElementById('musicCollapseMeta');if(meta)meta.textContent=t.name+' · CC0 / FREE MUSIC ARCHIVE';
+ const meta=document.getElementById('musicCollapseMeta');if(meta)meta.textContent=t.name+' · OFFLINE';
  document.getElementById('musicShuffle').classList.toggle('active',musicShuffle);
  document.getElementById('musicShuffle').setAttribute('aria-pressed',String(musicShuffle));
  musicSelect.value=String(musicIndex);
 }
+function musicPlayFailed(){musicOn=false;introPlaying=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Android не разрешил автозапуск. Нажми ▶ — трек запустится прямо в приложении.'}
 function startMusic(){
- const t=musicTracks[musicIndex];
- musicPlaceholder.classList.add('hidden');
- musicFrame.src=t.url;
+ clearInterval(introFadeTimer);introPlaying=false;
+ musicAudio.loop=true;musicAudio.volume=.82;
+ const result=musicAudio.play();
+ if(result&&result.catch)result.catch(musicPlayFailed);
  musicOn=true;musicUpdateUI();
- document.getElementById('musicStatus').textContent='Открыта официальная страница трека. Нажми Play в плеере Free Music Archive; если встроенная страница не загрузится, открой трек по ссылке ниже.';
- const link=document.getElementById('musicOpenTrack');
- if(link){link.href=t.url;link.classList.remove('hidden')}
+ document.getElementById('musicStatus').textContent='Играет '+musicTracks[musicIndex].name+' · встроенный офлайн-плеер.';
 }
 function stopMusic(){
- musicFrame.src='about:blank';musicPlaceholder.classList.remove('hidden');
- musicOn=false;musicUpdateUI();
- document.getElementById('musicStatus').textContent='Трек выбран. Нажми ▶, чтобы открыть его страницу.';
- const link=document.getElementById('musicOpenTrack');if(link)link.classList.add('hidden');
+ clearInterval(introFadeTimer);introPlaying=false;musicAudio.pause();musicAudio.currentTime=0;
+ musicOn=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Плеер остановлен. Музыка хранится внутри приложения.';
 }
 function musicChoose(next,autoplay=musicOn){
- musicIndex=(next+musicTracks.length)%musicTracks.length;musicSave();musicUpdateUI();
- if(autoplay)startMusic();else{musicFrame.src='about:blank';musicPlaceholder.classList.remove('hidden');const link=document.getElementById('musicOpenTrack');if(link)link.classList.add('hidden')}
+ musicAudio.pause();musicSetTrack(next);
+ if(autoplay)startMusic();else{musicOn=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Выбран '+musicTracks[musicIndex].name+'. Нажми ▶ для воспроизведения.'}
 }
 function musicNext(){musicChoose(musicShuffle?Math.floor(Math.random()*musicTracks.length):(musicIndex+1)%musicTracks.length)}
 function musicPrevious(){musicChoose((musicIndex+musicTracks.length-1)%musicTracks.length)}
-musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn));
+function startIntroMusic(){
+ let previous=-1;try{previous=Number(localStorage.getItem('bc_intro_last_track'))}catch(e){}
+ const pool=musicTracks.map((_,i)=>i).filter(i=>i!==previous);
+ musicSetTrack(pool[Math.floor(Math.random()*pool.length)]);
+ try{localStorage.setItem('bc_intro_last_track',String(musicIndex))}catch(e){}
+ clearInterval(introFadeTimer);musicAudio.loop=false;musicAudio.currentTime=0;musicAudio.volume=.82;
+ const result=musicAudio.play();
+ if(result&&result.catch)result.catch(musicPlayFailed);
+ musicOn=true;introPlaying=true;musicUpdateUI();
+ document.getElementById('musicStatus').textContent='Новое случайное интро: '+musicTracks[musicIndex].name+'.';
+}
+function stopIntroMusic(){
+ if(!introPlaying)return;
+ const start=Date.now(),from=musicAudio.volume;
+ clearInterval(introFadeTimer);
+ introFadeTimer=setInterval(()=>{const k=Math.min(1,(Date.now()-start)/420);musicAudio.volume=from*(1-k);if(k>=1){clearInterval(introFadeTimer);musicAudio.pause();musicAudio.currentTime=0;musicAudio.volume=.82;introPlaying=false;musicOn=false;musicUpdateUI()}},40);
+}
+musicAudio.addEventListener('ended',()=>{if(!introPlaying)musicNext()});
+musicAudio.addEventListener('error',()=>{document.getElementById('musicStatus').textContent='Не удалось загрузить локальный аудиофайл. Проверь целостность установки.'});
+musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn&&!introPlaying));
 document.getElementById('music').addEventListener('click',()=>musicOn?stopMusic():startMusic());
 document.getElementById('musicNext').addEventListener('click',musicNext);
 document.getElementById('musicPrev').addEventListener('click',musicPrevious);
 document.getElementById('musicShuffle').addEventListener('click',()=>{musicShuffle=!musicShuffle;musicSave();musicUpdateUI()});
+musicSetTrack(Math.max(0,Math.min(musicTracks.length-1,Number(musicSaved.index)||0)));
 musicUpdateUI();
-window.BloodChaosStartMusic=()=>startMusic();
+window.BloodChaosStartMusic=startMusic;
+window.BloodChaosStartIntroMusic=startIntroMusic;
+window.BloodChaosStopIntroMusic=stopIntroMusic;
+
 const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
 function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
 let activeView='home',viewTransitionToken=0;
@@ -546,6 +560,7 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
  const bootScreen=document.getElementById('bootScreen'),bootMusic=document.getElementById('bootMusic'),counter=document.getElementById('bootCountdown'),main=document.querySelector('main');
  const duration=10000,started=Date.now();let timer=0,finished=false;
  if(main)main.inert=true;
+ if(window.BloodChaosStartIntroMusic)window.BloodChaosStartIntroMusic();
  const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
  const events=['click','pointerdown','pointerup','touchstart','keydown','keyup','submit'];
  events.forEach(type=>document.addEventListener(type,block,true));
@@ -554,7 +569,7 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
   events.forEach(type=>document.removeEventListener(type,block,true));
   if(main)main.inert=false;
   if(bootMusic)bootMusic.src='about:blank';
-  /* Playlist playback is user-initiated; never force audio during boot. */
+  if(window.BloodChaosStopIntroMusic)window.BloodChaosStopIntroMusic();
   document.body.classList.remove('app-booting');
   if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
  };
