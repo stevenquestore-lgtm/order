@@ -2043,7 +2043,7 @@ body:not(.app-booting)::before{
 #games .range-target.range-scout .range-label{color:#9ce7ed}
 #games .range-target.damaged{filter:brightness(1.6);box-shadow:0 0 20px #ffb34e;animation:range-damaged .12s linear 2}
 @keyframes range-damaged{50%{translate:3px 0}}
-@keyframes range-drift-advanced{from{translate:calc(var(--drift-x, -12px)) calc(var(--drift-y, -7px))}to{translate:calc(var(--drift-x, 12px) * -1) calc(var(--drift-y, 7px) * -1)}}
+@keyframes range-drift-advanced{from{translate:0 0}to{translate:var(--drift-x,12px) var(--drift-y,7px)}}
 .range-shot-miss{position:absolute;width:18px;height:18px;border:1px solid #e66c73;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:rangeMiss .4s ease-out forwards}
 .range-shot-miss:after{content:"";position:absolute;left:8px;top:-4px;width:1px;height:24px;background:#e66c73;transform:rotate(45deg)}
 @keyframes rangeMiss{to{opacity:0;scale:1.8}}
