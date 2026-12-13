@@ -71,102 +71,54 @@ window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
 const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
 
-/* BLOODCHAOS MUSIC STUDIO — 12 original procedural compositions */
-const musicTracks=[{"name":"ПАПИН ТАНК","artist":"MORGENSHTERN","mood":"РУССКИЙ РЭП","genre":"MORGENSHTERN","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🎤","query":"MORGENSHTERN ПАПИН ТАНК"},{"name":"CADILLAC","artist":"MORGENSHTERN & ЭЛДЖЕЙ","mood":"РУССКИЙ РЭП","genre":"MORGENSHTERN & ЭЛДЖЕЙ","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🚘","query":"MORGENSHTERN Элджей CADILLAC"},{"name":"ICE","artist":"MORGENSHTERN","mood":"РУССКИЙ РЭП","genre":"MORGENSHTERN","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🧊","query":"MORGENSHTERN ICE official"},{"name":"RED FLAG","artist":"MACAN","mood":"РУССКИЙ РЭП","genre":"MACAN","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🚩","query":"MACAN RED FLAG"},{"name":"ASPHALT 8","artist":"MACAN","mood":"РУССКИЙ РЭП","genre":"MACAN","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🏁","query":"MACAN ASPHALT 8"}];
-let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicMaster=null,musicTrackGain=null,musicIndex=0,musicShuffle=false;
+/* BLOODCHAOS MUSIC STUDIO — embedded YouTube playback */
+const musicTracks=[
+ {name:"ПАПИН ТАНК",artist:"MORGENSHTERN",mood:"РУССКИЙ РЭП",icon:"🎤",videoId:"r97UjgmNUU4"},
+ {name:"CADILLAC",artist:"MORGENSHTERN & ЭЛДЖЕЙ",mood:"РУССКИЙ РЭП",icon:"🚘",videoId:"-7n4t0cbVD4"},
+ {name:"ICE",artist:"MORGENSHTERN",mood:"РУССКИЙ РЭП",icon:"🧊",videoId:"5e6JkYzYHxY"},
+ {name:"RED FLAG",artist:"MACAN",mood:"РУССКИЙ РЭП",icon:"🚩",videoId:"iMTczje7GCI"},
+ {name:"ASPHALT 8",artist:"MACAN",mood:"РУССКИЙ РЭП",icon:"🏁",videoId:"_Rn4RreKdlg"}
+];
+let musicOn=false,musicIndex=0,musicShuffle=false;
 const musicStore={read(){try{return JSON.parse(localStorage.getItem('bc_music')||'{}')}catch(e){return{}}},save(v){try{localStorage.setItem('bc_music',JSON.stringify(v))}catch(e){}}};
 const musicSaved=musicStore.read();
 musicIndex=Math.max(0,Math.min(musicTracks.length-1,Number(musicSaved.index)||0));
 musicShuffle=!!musicSaved.shuffle;
-function musicFreq(note){return 440*Math.pow(2,(note-69)/12)}
-function musicVoice(note,duration,volume,wave,when,attack=.025,release=.12){
- const osc=musicCtx.createOscillator(),gain=musicCtx.createGain(),filter=musicCtx.createBiquadFilter();
- osc.type=wave||'sine';osc.frequency.setValueAtTime(musicFreq(note),when);
- filter.type='lowpass';filter.frequency.setValueAtTime(wave==='sawtooth'?1250:wave==='triangle'?1900:wave==='square'?1450:3200,when);filter.Q.value=wave==='sawtooth'?1.1:.55;
- gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.00015,volume),when+attack);
- gain.gain.setTargetAtTime(.0001,when+Math.max(attack+.02,duration-release),Math.max(.035,release/3));
- osc.connect(filter);filter.connect(gain);gain.connect(musicTrackGain||musicMaster);osc.start(when);osc.stop(when+duration+.08);
-}
-function musicChord(notes,when,style='piano'){
- notes.forEach((n,i)=>{
-  const wave=style==='cinematic'?'triangle':'sine';
-  const vol=style==='pad'?.009:style==='cinematic'?.014:.012;
-  musicVoice(musicTracks[musicIndex].root+n,style==='pad'?4.2:style==='cinematic'?3.2:2.7,vol,wave,when+i*.024,style==='pad'?.9:.55,.65);
- });
-}
-function musicKick(when){
- const osc=musicCtx.createOscillator(),gain=musicCtx.createGain();
- osc.type='sine';osc.frequency.setValueAtTime(105,when);osc.frequency.exponentialRampToValueAtTime(43,when+.14);
- gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(.12,when+.008);gain.gain.exponentialRampToValueAtTime(.0001,when+.19);
- osc.connect(gain);gain.connect(musicTrackGain||musicMaster);osc.start(when);osc.stop(when+.2);
-}
-function musicNoise(when,duration,volume,cutoff){
- const length=Math.max(1,Math.floor(musicCtx.sampleRate*duration)),buffer=musicCtx.createBuffer(1,length,musicCtx.sampleRate),data=buffer.getChannelData(0);
- for(let i=0;i<length;i++)data[i]=Math.random()*2-1;
- const src=musicCtx.createBufferSource(),filter=musicCtx.createBiquadFilter(),gain=musicCtx.createGain();
- src.buffer=buffer;filter.type='highpass';filter.frequency.value=cutoff||1600;
- gain.gain.setValueAtTime(Math.max(.0001,volume),when);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
- src.connect(filter);filter.connect(gain);gain.connect(musicTrackGain||musicMaster);src.start(when);src.stop(when+duration);
-}
-function musicTick(){
- if(!musicCtx||!musicOn)return;
- const track=musicTracks[musicIndex],beat=60/track.bpm,when=musicCtx.currentTime+.035,step=musicStep%32,bar=Math.floor(step/8)%4,chord=track.chords[bar],style=track.style||'piano';
- const ambient=style==='pad',dark=style==='cinematic'||style==='pulse',bright=style==='musicbox'||style==='pluck';
- if(step%8===0){
-  musicChord(chord,when,style);
-  musicVoice(track.root-12+chord[0],style==='pad'?2.8:1.15,style==='pad'?.022:.04,style==='pad'?'sine':'triangle',when,.08,.42);
- }
- if(style==='lofi'){
-  if(step%8===0)musicKick(when);
-  if(step%8===4){musicNoise(when,.16,.055,700);musicVoice(track.root+7,.12,.018,'triangle',when,.004,.09)}
-  if(step%2===0&&step%8!==0)musicNoise(when,.045,.012,6500);
- }
- if(style==='pulse'){
-  if(step%4===0)musicVoice(track.root-12+chord[0],.22,.052,'square',when,.008,.12);
-  if(step%4===2)musicNoise(when,.07,.012,4200);
- }
- if(style==='synth'&&step%2===0){
-  const arp=[0,7,12,16,19,16,12,7][(step/2)%8];
-  musicVoice(track.root+chord[0]+arp,.34,.026,'sawtooth',when,.012,.16);
- }
- if(step%8===(bright?3:4)&&style!=='lofi')musicVoice(track.root-12+chord[2],.72,style==='pad'?.016:.021,ambient?'sine':'triangle',when,.04,.3);
- if(step%2===0){
-  const degree=track.melody[(step/2)%track.melody.length],octave=(step%8===6?(style==='musicbox'?12:0):0);
-  const wave=style==='synth'?'sawtooth':style==='pulse'?'square':style==='pluck'?'triangle':'sine';
-  const duration=style==='pad'?1.7:style==='musicbox'?.42:style==='pluck'?.32:style==='synth'?.38:.68;
-  const volume=style==='pad'?.025:style==='musicbox'?.05:style==='pulse'?.022:style==='synth'?.025:style==='pluck'?.042:.048;
-  musicVoice(track.root+degree+octave,duration,volume,wave,when,style==='pluck'?.006:.018,style==='pad'?.72:style==='musicbox'?.28:.2);
-  if(style==='cinematic'&&step%8===2)musicVoice(track.root+degree+12,1.3,.014,'triangle',when+.035,.18,.5);
-  if(style==='musicbox'&&step%4===0)musicVoice(track.root+degree+19,.24,.018,'sine',when+.045,.008,.15);
- }
- musicStep++;
- musicTimer=setTimeout(musicTick,beat*500);
-}
+const musicSelect=document.getElementById('musicPlaylist');
+const musicFrame=document.getElementById('musicVideo'),musicPlaceholder=document.getElementById('musicVideoPlaceholder');
+musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.artist;musicSelect.appendChild(option)});
+function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle})}
+function musicEmbedUrl(track,autoplay=true){return 'https://www.youtube-nocookie.com/embed/'+track.videoId+'?autoplay='+(autoplay?'1':'0')+'&playsinline=1&controls=1&rel=0&modestbranding=1'}
 function musicUpdateUI(){
- const t=musicTracks[musicIndex],button=document.getElementById('music'),select=document.getElementById('musicPlaylist');
+ const t=musicTracks[musicIndex],button=document.getElementById('music');
  document.getElementById('musicCover').textContent=t.icon;
- document.getElementById('musicMood').textContent=t.mood;
+ document.getElementById('musicMood').textContent=t.mood+' · ВСТРОЕННЫЙ ПЛЕЕР';
  document.getElementById('musicTrackName').textContent=t.name;
- document.getElementById('musicTrackMeta').textContent=t.artist+' · ВОКАЛ';
- document.getElementById('musicEqualizer').classList.remove('playing');
- button.textContent='↗';button.setAttribute('aria-label','Открыть '+t.name+' в YouTube Music');button.setAttribute('aria-pressed','false');
- const meta=document.getElementById('musicCollapseMeta');if(meta)meta.textContent=t.name+' · YOUTUBE MUSIC';
+ document.getElementById('musicTrackMeta').textContent=t.artist;
+ button.textContent=musicOn?'↻':'▶';
+ button.setAttribute('aria-label',musicOn?'Перезапустить '+t.name:'Воспроизвести '+t.name);
+ button.setAttribute('aria-pressed',String(musicOn));
+ const meta=document.getElementById('musicCollapseMeta');if(meta)meta.textContent=t.name+' · ВНУТРИ ПРИЛОЖЕНИЯ';
  document.getElementById('musicShuffle').classList.toggle('active',musicShuffle);
  document.getElementById('musicShuffle').setAttribute('aria-pressed',String(musicShuffle));
- select.value=String(musicIndex);
-}function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle})}
-function stopMusic(){
- musicOn=false;clearTimeout(musicTimer);if(musicCtx&&musicTrackGain){const now=musicCtx.currentTime;musicTrackGain.gain.cancelScheduledValues(now);musicTrackGain.gain.setTargetAtTime(.0001,now,.045)}musicUpdateUI();
- document.getElementById('musicStatus').textContent='Пауза · композиция сохранена';
+ musicSelect.value=String(musicIndex);
 }
 function startMusic(){
- const track=musicTracks[musicIndex];
- const url='https://music.youtube.com/search?q='+encodeURIComponent(track.query);
- document.getElementById('musicStatus').textContent='Открываю '+track.artist+' - '+track.name+' в YouTube Music';
- openExternal(url);
-}function musicChoose(next,autoplay=musicOn){
- musicIndex=(next+musicTracks.length)%musicTracks.length;musicStep=0;musicSave();musicUpdateUI();
- if(autoplay)startMusic(true);else document.getElementById('musicStatus').textContent='Выбрано · '+musicTracks[musicIndex].name+' · нажми ↗';
+ const t=musicTracks[musicIndex];
+ musicPlaceholder.classList.add('hidden');
+ musicFrame.src=musicEmbedUrl(t,true);
+ musicOn=true;musicUpdateUI();
+ document.getElementById('musicStatus').textContent='Загружается '+t.artist+' — '+t.name+' прямо здесь. Управление воспроизведением — в окне плеера.';
+}
+function stopMusic(){
+ musicFrame.src='about:blank';musicPlaceholder.classList.remove('hidden');
+ musicOn=false;musicUpdateUI();
+ document.getElementById('musicStatus').textContent='Воспроизведение остановлено.';
+}
+function musicChoose(next,autoplay=musicOn){
+ musicIndex=(next+musicTracks.length)%musicTracks.length;musicSave();musicUpdateUI();
+ if(autoplay)startMusic();
+ else document.getElementById('musicStatus').textContent='Выбрано: '+musicTracks[musicIndex].artist+' — '+musicTracks[musicIndex].name+'. Нажми ▶.';
 }
 function musicNext(){
  let n=(musicIndex+1)%musicTracks.length;
@@ -174,16 +126,14 @@ function musicNext(){
  musicChoose(n,musicOn);
 }
 function musicPrevious(){musicChoose(musicIndex===0?musicTracks.length-1:musicIndex-1,musicOn)}
-const musicSelect=document.getElementById('musicPlaylist');
-musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.mood;musicSelect.appendChild(option)});
 musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn));
-document.getElementById('music').addEventListener('click',startMusic);
+document.getElementById('music').addEventListener('click',()=>musicOn?startMusic():startMusic());
 document.getElementById('musicNext').addEventListener('click',musicNext);
 document.getElementById('musicPrev').addEventListener('click',musicPrevious);
 document.getElementById('musicShuffle').addEventListener('click',()=>{musicShuffle=!musicShuffle;musicSave();musicUpdateUI()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicOn&&musicCtx)musicCtx.suspend();else if(!document.hidden&&musicOn&&musicCtx)musicCtx.resume()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicOn){musicFrame.src='about:blank';musicPlaceholder.classList.remove('hidden');musicOn=false;musicUpdateUI()}});
 musicUpdateUI();
-const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
+const tabButtons=const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
 function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
 let activeView='home',viewTransitionToken=0;
 function switchView(target,btn){
