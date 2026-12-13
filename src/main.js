@@ -69,7 +69,15 @@ function completeMission(){
  totalCash+=mission.reward;missionIndex++;
  document.querySelector('#cash').textContent=(2450+totalCash).toLocaleString('ru-RU');
  refreshMission();
- const hint=document.querySelector('#hint');hint.textContent='ЗАДАНИЕ ВЫПОЛНЕНО · +
+ document.querySelector('#hint').textContent='ЗАДАНИЕ ВЫПОЛНЕНО';
+}
+function interact(){
+ const hint=document.querySelector('#hint');
+ if(missionIndex<missions.length&&player.position.distanceTo(marker.position)<3.2){completeMission();return;}
+ if(!driving&&player.position.distanceTo(car.position)<4){driving=true;carSpeed=0;hint.textContent='WASD — управление · E — выйти';return;}
+ if(driving){driving=false;const exit=new THREE.Vector3(2,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);player.position.copy(car.position).add(exit);hint.textContent='WASD — движение · E — действие';return;}
+ hint.textContent='Подойди к машине или красной метке';
+}
 document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#start-screen').classList.add('hidden');document.querySelector('#hud').classList.remove('hidden');document.querySelector('#loading').style.opacity='0';setTimeout(()=>document.querySelector('#loading').remove(),700);});
 const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let touch={x:0,y:0},stickOn=false;
 stick.addEventListener('pointerdown',e=>{stickOn=true;stick.setPointerCapture(e.pointerId);moveStick(e);});stick.addEventListener('pointermove',e=>{if(stickOn)moveStick(e);});stick.addEventListener('pointerup',()=>{stickOn=false;touch={x:0,y:0};knob.style.transform='translate(0,0)';});stick.addEventListener('pointercancel',()=>{stickOn=false;touch={x:0,y:0};knob.style.transform='translate(0,0)';});
