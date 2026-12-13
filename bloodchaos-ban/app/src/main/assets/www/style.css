@@ -445,3 +445,34 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .duel-matchmaking small{font-size:9px;line-height:1.4;color:#91a5ad;text-align:right}
 #duelCreate{width:100%;min-height:34px}
 .duel-matchmake:disabled{opacity:.55;cursor:wait}
+
+/* BLOODCHAOS MUSIC STUDIO */
+.music-studio{position:relative;overflow:hidden;margin:13px 0 16px;padding:14px;border:1px solid #31566a;border-radius:15px;background:radial-gradient(ellipse at 12% 0%,#1d5360aa,transparent 52%),linear-gradient(145deg,#132535,#0a121e 76%);box-shadow:0 15px 34px #0007,inset 0 1px #b5f5ff18}
+.music-studio:after{content:'';position:absolute;inset:auto -25% -65% 20%;height:130px;background:#38c9df12;filter:blur(35px);pointer-events:none}
+.music-studio-head{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #315063}
+.music-brand-mark{width:39px;height:39px;display:grid;place-items:center;border:1px solid #4e9aab;border-radius:11px;background:linear-gradient(145deg,#1d5665,#172b3b);color:#c6f7ff;font-size:23px;box-shadow:0 0 20px #45cfe522}
+.music-studio-head>div:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.music-studio-head small,.music-select-label{font:600 8px Oswald;letter-spacing:1.7px;color:#75d8e9}
+.music-studio-head b{font:700 14px Oswald;letter-spacing:.8px;color:#effaff}
+.music-studio-head span:not(.music-brand-mark){font-size:9px;color:#91a9ba}
+.music-live-dot{padding:5px 6px;border:1px solid #2e6b62;border-radius:5px;color:#8ce4c1!important;font:600 7px Oswald;letter-spacing:.7px;white-space:nowrap}
+.music-now{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
+.music-cover{width:58px;height:58px;flex:none;display:grid;place-items:center;border:1px solid #54788b;border-radius:12px;background:radial-gradient(circle at 50% 35%,#38677a,#17283a 72%);font-size:29px;box-shadow:inset 0 0 22px #8ceeff18,0 5px 16px #0005}
+.music-track-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.music-track-info small{color:#7fdbea;font:600 8px Oswald;letter-spacing:1px}
+.music-track-info b{overflow:hidden;color:#f1f7fc;font:700 17px Oswald;text-overflow:ellipsis;white-space:nowrap}
+.music-track-info span{color:#91a8ba;font:600 8px Oswald;letter-spacing:1px}
+.music-equalizer{height:28px;display:flex;align-items:center;gap:3px}
+.music-equalizer i{display:block;width:3px;height:5px;border-radius:4px;background:#61d5e7}
+.music-equalizer.playing i{animation:musicBars .65s ease-in-out infinite alternate}
+.music-equalizer.playing i:nth-child(2){animation-delay:-.4s}.music-equalizer.playing i:nth-child(3){animation-delay:-.2s}.music-equalizer.playing i:nth-child(4){animation-delay:-.55s}.music-equalizer.playing i:nth-child(5){animation-delay:-.1s}
+@keyframes musicBars{from{height:4px;opacity:.5}to{height:25px;opacity:1}}
+.music-controls{display:grid;grid-template-columns:42px minmax(100px,1fr) 42px 58px;gap:7px}
+.music-controls button{min-height:39px;border:1px solid #3c6174;border-radius:8px;background:linear-gradient(145deg,#1a3548,#102130);color:#ccecf4;font:600 10px Oswald}
+.music-controls .music-main-play{border-color:#4b9aab;background:linear-gradient(100deg,#1c6271,#174050);color:#e1fbff;letter-spacing:1px}
+.music-controls #musicShuffle.active{border-color:#9c8350;background:#3a3020;color:#ffe4a8}
+.music-volume{display:flex;align-items:center;gap:9px;margin:12px 0 10px;color:#7995a9;font:600 8px Oswald;letter-spacing:.8px}
+.music-volume input{flex:1;min-width:0;accent-color:#58cfe0}
+.music-select-label{display:block;margin:4px 0 6px}
+.music-playlist{box-sizing:border-box;width:100%;padding:11px;border:1px solid #35566a;border-radius:8px;background:#0d1b29;color:#d9edf4;font:600 10px Oswald;outline:none}
+.music-footnote{margin-top:8px;color:#7792a5;font-size:9px;line-height:1.4}
