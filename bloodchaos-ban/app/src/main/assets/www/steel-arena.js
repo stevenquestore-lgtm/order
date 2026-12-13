@@ -4,7 +4,7 @@ const root=$('gameRoot'),viewport=$('gameViewport');
 if(!window.THREE){$('loadingScreen').classList.add('hidden');$('errorScreen').classList.remove('hidden');$('errorText').textContent='Не загрузился 3D-движок Three.js. Проверь интернет-соединение и повтори запуск.';return}
 const THREE=window.THREE;
 let renderer,scene,camera,clock;
-let state='menu',raf=0,player=null,enemies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],wave=1,kills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null;
+let state='menu',raf=0,player=null,enemies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null;
 const stats={medium:{hp:100,speed:9,turn:2.25,damage:34,reload:620,color:0x9e9a72},scout:{hp:75,speed:13,turn:2.8,damage:24,reload:440,color:0x769c82},heavy:{hp:145,speed:6.5,turn:1.55,damage:52,reload:900,color:0xb39a69}};
 const mats={ground:new THREE.MeshStandardMaterial({color:0x38483d,roughness:.96}),dark:new THREE.MeshStandardMaterial({color:0x202a27,roughness:.9}),metal:new THREE.MeshStandardMaterial({color:0x65746a,metalness:.55,roughness:.55}),sand:new THREE.MeshStandardMaterial({color:0x81785f,roughness:1}),red:new THREE.MeshStandardMaterial({color:0x9d4439,roughness:.7}),glass:new THREE.MeshStandardMaterial({color:0x9bc2b1,metalness:.4,roughness:.25}),track:new THREE.MeshStandardMaterial({color:0x171d1c,roughness:1}),gold:new THREE.MeshStandardMaterial({color:0xd9ad62,metalness:.55,roughness:.3})};
 function mat(color,metalness=.2,roughness=.7){return new THREE.MeshStandardMaterial({color,metalness,roughness})}
@@ -67,7 +67,7 @@ function setGarageCamera(){if(!camera)return;camera.position.set(13.5,6.6,10.5);
 function selectGarageClass(name){selectedClass=name;spawnPlayer(true)}
 function spawnEnemy(){
  let x=0,z=0;for(let attempt=0;attempt<30;attempt++){const side=Math.floor(Math.random()*4);x=side===0?-38:side===1?38:(Math.random()-.5)*68;z=side===2?-27:side===3?27:(Math.random()-.5)*48;if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22)break}
- const boss=wave%5===0;
+ const boss=wave%5===0&&bossSpawnedWave!==wave;if(boss)bossSpawnedWave=wave;
  let type;
  if(boss){type={role:'boss',label:'ОСАДНЫЙ',color:0x9d4038,hp:260+wave*38,speed:3.15,damage:22,scale:1.3,rate:1.8,range:19,turn:1.35,aim:1.9,flank:0}}
  else{
@@ -149,7 +149,7 @@ function update(dt){
 }
 function render(){if(renderer)renderer.render(scene,camera)}
 function animate(){raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(state==='playing')update(dt);else if(state==='menu'&&garagePreview&&player&&!garageDragging){player.rotation.y+=dt*.16;player.userData.turret.rotation.y=0;}render()}
-function resetBattle(){enemies.forEach(e=>scene.remove(e));shells.forEach(s=>scene.remove(s.mesh));effects.forEach(f=>scene.remove(f.object));enemies=[];shells=[];effects=[];destructibles.forEach(d=>{if(d.mesh.parent)scene.remove(d.mesh)});destructibles=[];for(const p of crateSpawns){const crate=box(scene,.82,1.3,.82,mats.dark,p.x,.65,p.z);crate.rotation.y=p.rotation;destructibles.push({mesh:crate,hp:2})}wave=1;kills=0;spawnTimer=1;fireHeld=false;spawnPlayer(false);paintHud();$('resultScreen').classList.add('hidden');state='playing';}
+function resetBattle(){enemies.forEach(e=>scene.remove(e));shells.forEach(s=>scene.remove(s.mesh));effects.forEach(f=>scene.remove(f.object));enemies=[];shells=[];effects=[];destructibles.forEach(d=>{if(d.mesh.parent)scene.remove(d.mesh)});destructibles=[];bossSpawnedWave=0;for(const p of crateSpawns){const crate=box(scene,.82,1.3,.82,mats.dark,p.x,.65,p.z);crate.rotation.y=p.rotation;destructibles.push({mesh:crate,hp:2})}wave=1;kills=0;spawnTimer=1;fireHeld=false;spawnPlayer(false);paintHud();$('resultScreen').classList.add('hidden');state='playing';}
 function begin(){resetBattle();$('menuScreen').classList.add('hidden');$('resultScreen').classList.add('hidden')}
 function closeGame(){state='closed';cancelAnimationFrame(raf);try{window.parent.postMessage({type:'bc-steel-exit'},'*')}catch(e){}}
 function bindStick(id,onMove){const el=$(id),knob=el.querySelector('i');let active=null;function move(ev){const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=ev.clientX-cx,dy=ev.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy),k=len>max?max/len:1,x=dx*k,y=dy*k;knob.style.transform='translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px))';onMove(x/max,y/max)}function stop(){active=null;knob.style.transform='translate(-50%,-50%)';onMove(0,0)}el.addEventListener('pointerdown',e=>{active=e.pointerId;el.setPointerCapture(active);move(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===active)move(e)});['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,stop))}
