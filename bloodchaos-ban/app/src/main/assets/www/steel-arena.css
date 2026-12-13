@@ -9,3 +9,12 @@
 #gameViewport{z-index:0}
 .menu-screen{z-index:5}
 @media(pointer:coarse),(max-width:760px){.menu-screen{background:linear-gradient(90deg,#070d0bf2 0%,#09110de8 53%,#08100c8a 100%),linear-gradient(0deg,#050907f0,transparent 70%)}.menu-screen .menu-layout{pointer-events:none}.menu-screen button{pointer-events:auto}}
+
+/* DRIVE FEEDBACK — readable speed and gear */
+.speed-readout{display:grid;gap:4px;min-width:88px;margin:0 auto 0 24px;padding:8px 12px;border-left:1px solid #d8b16c66;background:linear-gradient(90deg,#121b15a8,transparent)}
+.speed-readout>small{font-size:7px;letter-spacing:1.5px;color:#93a294}
+.speed-readout>b{font-size:21px;font-weight:600;line-height:1;color:#e8eee6;font-variant-numeric:tabular-nums}
+.speed-readout>b i{font-size:7px;font-style:normal;letter-spacing:1px;color:#b9c5b7}
+#gearValue{color:#d7b16e!important}
+@media(pointer:coarse),(max-width:760px){.speed-readout{min-width:64px;margin-left:4px;margin-right:auto;padding:6px 7px}.speed-readout>b{font-size:17px}.speed-readout>small{font-size:6px}.hud-bottom{gap:7px}.ammo-readout{min-width:115px}}
+@media(max-width:370px){.speed-readout{min-width:54px;margin-left:0;padding:5px}.speed-readout>b{font-size:15px}.ammo-readout{min-width:105px}.fire-button{width:55px;height:55px}}
