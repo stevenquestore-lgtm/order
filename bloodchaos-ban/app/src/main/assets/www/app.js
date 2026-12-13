@@ -170,8 +170,26 @@ document.getElementById('musicVolume').addEventListener('input',e=>{const value=
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicOn&&musicCtx)musicCtx.suspend();else if(!document.hidden&&musicOn&&musicCtx)musicCtx.resume()});
 document.getElementById('musicVolume').value=String(Math.max(0,Math.min(100,Number(musicSaved.volume??58))));
 musicUpdateUI();
-const tabButtons=document.querySelectorAll('.tab');
-tabButtons.forEach(btn=>btn.addEventListener('click',()=>{tabButtons.forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.store').forEach(s=>s.classList.toggle('hidden',s.id!==btn.dataset.tab));}));
+const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
+function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
+tabButtons.forEach(btn=>btn.addEventListener('click',()=>{
+ const target=btn.dataset.tab;
+ tabButtons.forEach(b=>b.classList.toggle('active',b===btn));
+ const isHome=target==='home';
+ homeDashboard.classList.toggle('hidden',!isHome);
+ document.querySelectorAll('.store').forEach(section=>section.classList.toggle('hidden',section.id!==target));
+ moreToggle.classList.toggle('active',!isHome&&!['games','market','profile'].includes(target));
+ closeMoreMenu();
+ if(target==='profile'&&typeof paintProfile==='function')paintProfile();
+ if(target==='missions'&&typeof paintMissions==='function')paintMissions();
+}));
+moreToggle.addEventListener('click',()=>{
+ const open=moreToggle.getAttribute('aria-expanded')==='true';
+ moreToggle.setAttribute('aria-expanded',String(!open));
+ moreMenu.classList.toggle('hidden',open);
+});
+document.addEventListener('click',event=>{if(!event.target.closest('.tabs'))closeMoreMenu()});
+
 function openExternal(url){if(window.BloodChaos&&BloodChaos.openUrl){BloodChaos.openUrl(url)}else{window.open(url,'_blank')}}
 document.querySelectorAll('[data-telegram]').forEach(btn=>btn.addEventListener('click',()=>{const topic=btn.getAttribute('data-telegram');openExternal('https://t.me/spsno?text='+encodeURIComponent('Здравствуйте! Интересует: '+topic+'. Подскажите состав, наличие и условия.'));}));
 document.querySelectorAll('[data-shop]').forEach(btn=>btn.addEventListener('click',()=>openExternal('https://lesta.ru/shop/')));
