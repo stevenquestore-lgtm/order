@@ -88,7 +88,7 @@ const musicSelect=document.getElementById('musicPlaylist');
 const musicFrame=document.getElementById('musicVideo'),musicPlaceholder=document.getElementById('musicVideoPlaceholder');
 musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.artist;musicSelect.appendChild(option)});
 function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle})}
-function musicEmbedUrl(track,autoplay=true){return 'https://www.youtube-nocookie.com/embed/'+track.videoId+'?autoplay='+(autoplay?'1':'0')+'&playsinline=1&controls=1&rel=0&modestbranding=1'}
+function musicEmbedUrl(track,autoplay=true){return 'https://www.youtube-nocookie.com/embed/'+track.videoId+'?autoplay='+(autoplay?'1':'0')+'&playsinline=1&controls=1&rel=0&modestbranding=1&enablejsapi=1&origin=https%3A%2F%2Fappassets.androidplatform.net'}
 function musicUpdateUI(){
  const t=musicTracks[musicIndex],button=document.getElementById('music');
  document.getElementById('musicCover').textContent=t.icon;
@@ -131,8 +131,9 @@ document.getElementById('music').addEventListener('click',()=>musicOn?startMusic
 document.getElementById('musicNext').addEventListener('click',musicNext);
 document.getElementById('musicPrev').addEventListener('click',musicPrevious);
 document.getElementById('musicShuffle').addEventListener('click',()=>{musicShuffle=!musicShuffle;musicSave();musicUpdateUI()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicOn){musicFrame.src='about:blank';musicPlaceholder.classList.remove('hidden');musicOn=false;musicUpdateUI()}});
+// Keep playback alive when the app briefly loses visibility; do not destroy the iframe.
 musicUpdateUI();
+window.BloodChaosStartMusic=()=>startMusic();
 const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
 function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
 let activeView='home',viewTransitionToken=0;
@@ -508,7 +509,7 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
 /* BOOT + SECTION TRANSITIONS */
 (()=> {
  const bootScreen=document.getElementById('bootScreen'),bootMusic=document.getElementById('bootMusic'),counter=document.getElementById('bootCountdown'),main=document.querySelector('main');
- const duration=10000,started=Date.now();let timer=0,finished=false;
+ const duration=15000,started=Date.now();let timer=0,finished=false;
  if(main)main.inert=true;
  const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
  const events=['click','pointerdown','pointerup','touchstart','keydown','keyup','submit'];
@@ -518,6 +519,7 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
   events.forEach(type=>document.removeEventListener(type,block,true));
   if(main)main.inert=false;
   if(bootMusic)bootMusic.src='about:blank';
+  if(typeof window.BloodChaosStartMusic==='function')window.BloodChaosStartMusic();
   document.body.classList.remove('app-booting');
   if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
  };
