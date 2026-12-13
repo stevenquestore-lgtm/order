@@ -80,7 +80,7 @@ async function duelOpenChannel(){
  duelChannel.on('broadcast',{event:'start'},()=>duelStart());
  duelChannel.on('broadcast',{event:'state'},({payload})=>{if(!duelEnemy)return;duelOpponentId=payload.user_id||duelOpponentId;duelEnemy={...duelEnemy,...payload}});
  duelChannel.on('broadcast',{event:'shot'},({payload})=>duelBullets.push({...payload,mine:false}));
- duelChannel.on('broadcast',{event:'damage'},({payload})=>{if(duelEnemy){duelEnemy.hp=payload.hp;duelEnemy.score=payload.score;duelHud()}});
+ duelChannel.on('broadcast',{event:'damage'},({payload})=>{if(duelMe){duelMe.hp=payload.hp}if(duelEnemy){duelEnemy.score=payload.score}duelHud()});
  duelChannel.on('broadcast',{event:'finish'},({payload})=>{if(duelOver)return;duelOver=true;duelStarted=false;clearInterval(duelTimer);say('duelRoomStatus',payload.winner_id===user.id?'ПОБЕДА':'ПОРАЖЕНИЕ');duelSay(payload.winner_id===user.id?'Противник уничтожен. Победа!':'Бой завершён. Противник победил.');});
  await new Promise(resolve=>duelChannel.subscribe(status=>{if(status==='SUBSCRIBED')resolve();if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')resolve()}));
 }
