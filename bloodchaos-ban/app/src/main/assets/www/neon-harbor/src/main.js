@@ -199,10 +199,10 @@ function createPlayer() {
 
 // Mara: a courier's silhouette — coral windbreaker, courier satchel, teal cap.
 function buildMaraModel(root) {
-  const jacket = new THREE.MeshStandardMaterial({ color: 0xe4604f, roughness: 0.82 });
+  const jacket = new THREE.MeshStandardMaterial({ color: 0xb51b35, roughness: 0.82 });
   const jeans = new THREE.MeshStandardMaterial({ color: 0x2f3a52, roughness: 0.9 });
   const skin = new THREE.MeshStandardMaterial({ color: 0xd9a077, roughness: 0.72 });
-  const cap = new THREE.MeshStandardMaterial({ color: 0x2fb5c4, roughness: 0.75 });
+  const cap = new THREE.MeshStandardMaterial({ color: 0x50c9d8, roughness: 0.75 });
   const bag = new THREE.MeshStandardMaterial({ color: 0x3d3a34, roughness: 0.85 });
   const shoe = new THREE.MeshStandardMaterial({ color: 0x22242a, roughness: 0.9 });
 
