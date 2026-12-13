@@ -1,3 +1,11 @@
+const musicCollapseToggle=document.getElementById('musicCollapseToggle'),musicPlayerContent=document.getElementById('musicPlayerContent');
+if(musicCollapseToggle&&musicPlayerContent)musicCollapseToggle.addEventListener('click',()=>{
+ const expanded=musicCollapseToggle.getAttribute('aria-expanded')==='true';
+ musicCollapseToggle.setAttribute('aria-expanded',String(!expanded));
+ musicPlayerContent.classList.toggle('hidden',expanded);
+ musicCollapseToggle.querySelector('small').textContent=expanded?'ОТКРЫТЬ ПЛЕЕР':'СВЕРНУТЬ ПЛЕЕР';
+ musicCollapseToggle.querySelector('i').textContent=expanded?'⌄':'⌃';
+});
 const clusters=[['RU C0','Москва','login0.tanksblitz.ru'],['RU C1','Москва','login1.tanksblitz.ru'],['RU C2','Красноярск','login2.tanksblitz.ru'],['RU C3','Екатеринбург','login3.tanksblitz.ru'],['RU C4','временный','login4.tanksblitz.ru'],['RU C5','временный','login5.tanksblitz.ru']];
 let mode='C2',active=false;
 let blocked=new Set([0,1,3,4,5]);
