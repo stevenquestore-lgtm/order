@@ -8,6 +8,8 @@ import android.util.Log;
 import java.io.FileInputStream;
 import java.net.InetAddress;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.ArrayList;
+import java.util.List;
 
 public class FilterVpnService extends VpnService {
     public static final String ACTION_START = "com.bloodchaos.ban.START";
@@ -37,6 +39,7 @@ public class FilterVpnService extends VpnService {
                 .setMtu(1500);
             int allowed = "C2".equals(mode) ? 2 : ("C3".equals(mode) ? 3 : -1);
             int count = 0;
+            List<String> unresolved = new ArrayList<>();
             for (int i = 0; i < HOSTS.length; i++) {
                 if (allowed == -1 || i != allowed) {
                     try {
@@ -46,10 +49,12 @@ public class FilterVpnService extends VpnService {
                             count++;
                         }
                     } catch (Exception ex) {
+                        unresolved.add(HOSTS[i][0]);
                         Log.w("BloodChaosBan", "DNS lookup failed for " + HOSTS[i][0], ex);
                     }
                 }
             }
+            if (!unresolved.isEmpty()) throw new IllegalStateException("Не удалось определить IP: " + String.join(", ", unresolved) + ". Фильтр не включён, чтобы не показывать ложную блокировку.");
             if (count == 0) throw new IllegalStateException("Не удалось определить IP заблокированных кластеров. Проверьте интернет и повторите.");
             tunnel = builder.establish();
             if (tunnel == null) throw new IllegalStateException("Android не разрешил создать VPN");
