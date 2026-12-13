@@ -70,7 +70,8 @@ export function buildCity(ctx) {
   const sun = new THREE.DirectionalLight(COLORS.sun, 1.05);
   sun.position.set(-120, 190, 130);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(GAME.shadowMapSize, GAME.shadowMapSize);
+  const shadowResolution = window.matchMedia('(pointer: coarse)').matches ? 512 : GAME.shadowMapSize;
+  sun.shadow.mapSize.set(shadowResolution, shadowResolution);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 460;
   sun.shadow.camera.left = -GAME.shadowRange;
