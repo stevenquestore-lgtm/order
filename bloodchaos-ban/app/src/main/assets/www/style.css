@@ -712,3 +712,35 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 @media(max-width:420px){.tabs{gap:4px;padding:5px}.tabs .tab,.more-toggle{min-height:45px;font-size:7px;letter-spacing:.25px}.tabs .tab span,.more-toggle span{font-size:15px}.more-menu{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:650px){.tabs{max-width:760px;margin-left:auto;margin-right:auto}.more-menu{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.more-menu{animation:none}}
+
+
+/* COMMANDER HOME CARD — personal identity, real XP and direct deployment */
+.home-commander{position:relative;overflow:hidden;margin:12px 0 15px;padding:14px;border:1px solid #385464;border-radius:17px;background:radial-gradient(ellipse at 92% 0%,#28556855,transparent 48%),linear-gradient(145deg,#172b38 0%,#101b25 58%,#0b151d 100%);box-shadow:0 16px 35px #0007,inset 0 1px #b5d8e51a}
+.home-commander:after{content:"";position:absolute;top:-55px;right:-35px;width:150px;height:150px;border:1px solid #9dc5c51a;border-radius:50%;box-shadow:0 0 0 16px #9dc5c508,0 0 0 32px #9dc5c505;pointer-events:none}
+.home-commander-top{position:relative;z-index:1;display:flex;align-items:center;gap:11px}
+.home-commander-avatar{display:grid;place-items:center;flex:0 0 51px;height:51px;border:1px solid #b89a5c;border-radius:14px;background:linear-gradient(145deg,#354a48,#172a2c);color:#f3dba1;font:800 17px Oswald;box-shadow:inset 0 0 18px #f4d18c15,0 5px 16px #0005}
+.home-commander-identity{display:grid;min-width:0;flex:1;gap:3px}
+.home-commander-identity small,.home-commander-level small{color:#92aab5;font:700 8px Oswald;letter-spacing:1.35px}
+.home-commander-identity b{overflow:hidden;color:#f1f5ef;font:700 16px Oswald;letter-spacing:.7px;text-overflow:ellipsis;white-space:nowrap}
+.home-commander-identity span{color:#d5bb7d;font:700 8px Oswald;letter-spacing:1px}
+.home-commander-level{display:grid;justify-items:center;gap:3px;min-width:49px;padding:7px 8px;border:1px solid #6b6549;border-radius:10px;background:#28271999}
+.home-commander-level b{color:#f2dda8;font:800 22px Oswald;line-height:1}
+.home-commander-progress{position:relative;z-index:1;margin:14px 0 11px}
+.home-commander-progress-label{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;color:#90a8b2;font:700 7px Oswald;letter-spacing:.75px}
+.home-commander-progress-label b{color:#e2d2a8;font-size:8px;white-space:nowrap}
+.home-commander-track{height:6px;overflow:hidden;border-radius:8px;background:#273a42;box-shadow:inset 0 1px 2px #0008}
+.home-commander-track i{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#4ca6a1,#d4bd7d);box-shadow:0 0 10px #6dd2c466;transition:width .35s ease}
+.home-commander-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.home-commander-stats>div{display:grid;gap:4px;padding:8px 9px;border:1px solid #2b414c;border-radius:9px;background:#09151d88}
+.home-commander-stats small{color:#8199a4;font:700 7px Oswald;letter-spacing:1px}
+.home-commander-stats b{color:#e7eee8;font:700 13px Oswald}
+.home-commander-actions{display:grid;grid-template-columns:1.45fr 1fr;gap:8px;margin-top:11px}
+.home-commander-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid #49616a;border-radius:10px;background:#132530;color:#dce9e8;cursor:pointer}
+.home-deploy{position:relative;overflow:hidden;border-color:#a88c55!important;background:linear-gradient(110deg,#5b4b2c,#263b37)!important;color:#fff0c8!important;box-shadow:0 5px 18px #0004,inset 0 1px #fff3}
+.home-deploy span{font-size:14px}
+.home-deploy b,.home-all-games b{font:800 11px Oswald;letter-spacing:1.2px}
+.home-deploy small{color:#f0d99c;font:700 7px Oswald;letter-spacing:.8px}
+.home-all-games span{font-size:17px;color:#a8d7dc}
+.home-commander-actions button:active{transform:translateY(1px)}
+@media(max-width:390px){.home-commander{padding:11px;border-radius:14px}.home-commander-avatar{flex-basis:45px;height:45px}.home-commander-identity b{font-size:14px}.home-commander-progress-label{font-size:6px}.home-commander-stats>div{padding:7px}.home-commander-stats b{font-size:12px}.home-commander-actions{gap:6px}.home-commander-actions button{min-height:42px}}
+@media(prefers-reduced-motion:reduce){.home-commander-track i{transition:none}}
