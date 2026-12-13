@@ -87,7 +87,24 @@
 <g class="tree-default-star"><path d="m210 8 7 15 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2z" fill="#f5d88e" stroke="#fff0bd" stroke-width="2" filter="url(#bcGlow)"/></g>
 <g class="tree-local-snow" fill="#f1fbff"><circle cx="86" cy="177" r="2"/><circle cx="334" cy="182" r="2"/><circle cx="51" cy="306" r="2.4"/><circle cx="369" cy="313" r="2.2"/><circle cx="116" cy="455" r="2"/><circle cx="302" cy="458" r="2.3"/></g>
 </svg>
-<span class="tree-addon-layer" id="treeAddonLayer"></span></button></div><div class="tree-unlock-toast" id="treeUnlockToast" role="status" aria-live="polite">✦ ОТКРЫТА РЕДКАЯ НАГРАДА</div><div class="tree-toolbar"><div class="tree-look" id="treeLook">НАРЯД: ИЗУМРУДНЫЙ</div><button type="button" class="tree-workshop-toggle" id="treeWorkshopToggle">✦ КОЛЛЕКЦИЯ</button></div><div class="tree-theme-picker" id="treeThemePicker" aria-label="Темы оформления ёлки"></div><div class="tree-workshop hidden" id="treeWorkshop"><div class="workshop-head"><div><small>WINTER GARAGE · COLLECTION</small><b>ГАРАЖ УКРАШЕНИЙ</b></div><span id="treeSlots">0 / 5</span></div><p>Открывай декор за игровой прогресс и собирай свою ёлку.</p><div class="tree-wardrobe" id="treeWardrobe"></div><div class="tree-preview-panel" id="treePreviewPanel" hidden><div><small>ПРЕДПРОСМОТР</small><b id="treePreviewName">Выбери украшение</b></div><div class="tree-preview-actions"><button type="button" id="treePreviewCancel">ОТМЕНА</button><button type="button" id="treePreviewApply">УСТАНОВИТЬ</button></div></div><div class="workshop-foot"><span id="treeUnlockHint">Украшения сохраняются на устройстве</span><button type="button" id="treeClearDecor">СБРОСИТЬ</button></div></div><div class="countdown"><span>ДО НОВОГО ГОДА</span><b id="days">19 ДНЕЙ</b><span class="countdown-spark">✦</span></div></section>
+<span class="tree-addon-layer" id="treeAddonLayer"></span></button></div>
+<div class="tree-experience" id="treeExperience" aria-label="Управление праздничной ёлкой">
+ <div class="tree-experience-top"><span>ПРАЗДНИЧНАЯ ВИТРИНА</span><span id="treeSceneLabel">ТЁПЛЫЙ ВЕЧЕР</span></div>
+ <div class="tree-scene-buttons" role="group" aria-label="Сценарий освещения">
+  <button type="button" class="tree-scene active" data-tree-scene="warm">ТЁПЛЫЙ</button>
+  <button type="button" class="tree-scene" data-tree-scene="aurora">СИЯНИЕ</button>
+  <button type="button" class="tree-scene" data-tree-scene="night">НОЧЬ</button>
+ </div>
+ <div class="tree-view-controls">
+  <button type="button" id="treeRotateLeft" aria-label="Повернуть ёлку влево">↶</button>
+  <button type="button" id="treeRotateRight" aria-label="Повернуть ёлку вправо">↷</button>
+  <label class="tree-zoom-control"><span>МАСШТАБ</span><input id="treeZoom" type="range" min="85" max="125" value="100" aria-label="Масштаб ёлки"></label>
+  <button type="button" id="treeResetView" aria-label="Сбросить вид ёлки">↺</button>
+  <button type="button" id="treeAutoRotate" aria-pressed="false">АВТОПОВОРОТ: ВЫКЛ</button>
+ </div>
+ <small class="tree-view-hint">Перетаскивай ёлку пальцем или мышью, чтобы повернуть.</small>
+</div>
+<div class="tree-unlock-toast" id="treeUnlockToast" role="status" aria-live="polite">✦ ОТКРЫТА РЕДКАЯ НАГРАДА</div><div class="tree-toolbar"><div class="tree-look" id="treeLook">НАРЯД: ИЗУМРУДНЫЙ</div><button type="button" class="tree-workshop-toggle" id="treeWorkshopToggle">✦ КОЛЛЕКЦИЯ</button></div><div class="tree-theme-picker" id="treeThemePicker" aria-label="Темы оформления ёлки"></div><div class="tree-workshop hidden" id="treeWorkshop"><div class="workshop-head"><div><small>WINTER GARAGE · COLLECTION</small><b>ГАРАЖ УКРАШЕНИЙ</b></div><span id="treeSlots">0 / 5</span></div><p>Открывай декор за игровой прогресс и собирай свою ёлку.</p><div class="tree-wardrobe" id="treeWardrobe"></div><div class="tree-preview-panel" id="treePreviewPanel" hidden><div><small>ПРЕДПРОСМОТР</small><b id="treePreviewName">Выбери украшение</b></div><div class="tree-preview-actions"><button type="button" id="treePreviewCancel">ОТМЕНА</button><button type="button" id="treePreviewApply">УСТАНОВИТЬ</button></div></div><div class="workshop-foot"><span id="treeUnlockHint">Украшения сохраняются на устройстве</span><button type="button" id="treeClearDecor">СБРОСИТЬ</button></div></div><div class="countdown"><span>ДО НОВОГО ГОДА</span><b id="days">19 ДНЕЙ</b><span class="countdown-spark">✦</span></div></section>
 <section class="status"><span class="pulse"></span><div><b id="statusTitle">VPN-ФИЛЬТР ОСТАНОВЛЕН</b><small id="statusText">Выберите доступный кластер и включите фильтр</small></div></section>
 <section class="cluster-manager" aria-label="Управление кластерами">
  <button type="button" class="cluster-manager-toggle" id="clusterManagerToggle" aria-expanded="false" aria-controls="clusterManagerDetails">
