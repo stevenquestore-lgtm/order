@@ -43,43 +43,43 @@ CITY.halfZ = CITY.spanZ / 2;
 
 // Sun-soaked palette. All colours are three.js hex ints.
 export const COLORS = {
-  skyTop: 0x2f7fd0,
-  skyHorizon: 0xffd9a8,
-  sun: 0xfff0d0,
-  fog: 0xf6dcc0,
-  asphalt: 0x3c3f46,
-  asphaltLine: 0xf1e6c8,
-  sidewalk: 0xd9cfbb,
-  curb: 0xb8ad98,
-  sand: 0xf0d9a8,
-  water: 0x1e8fa8,
-  waterDeep: 0x136474,
-  grass: 0x6fae63,
-  concrete: 0xbdb5a5,
-  stone: 0x9d9588,
-  wood: 0x8a5f3c,
-  roof: 0x6b6259,
-  palmTrunk: 0x8a6b47,
-  palmLeaf: 0x3f8a45,
-  lampPost: 0x4a4d55,
-  lampGlow: 0xffe6a8,
-  policeLight: 0x3f7bff,
-  policeRed: 0xff3b30,
-  glassDark: 0x1e2a35,
+  skyTop: 0x070b16,
+  skyHorizon: 0x25101f,
+  sun: 0x91a9d2,
+  fog: 0x101725,
+  asphalt: 0x0b111a,
+  asphaltLine: 0xb72b45,
+  sidewalk: 0x1b2531,
+  curb: 0x3b4655,
+  sand: 0x51434a,
+  water: 0x071b2b,
+  waterDeep: 0x06111f,
+  grass: 0x142d27,
+  concrete: 0x202a35,
+  stone: 0x28303b,
+  wood: 0x3b2b2c,
+  roof: 0x101722,
+  palmTrunk: 0x3b2b2a,
+  palmLeaf: 0x16372e,
+  lampPost: 0x101721,
+  lampGlow: 0xf13b59,
+  policeLight: 0x4c9dff,
+  policeRed: 0xff334f,
+  glassDark: 0x091522,
 };
 
 // Facade palettes: [base colour, window colour, lit-window colour].
 export const FACADES = [
-  { base: '#f0d6b4', frame: '#c9a882', glass: '#5f7f93', lit: '#ffe9b0', litChance: 0.32 },
-  { base: '#e7c7a1', frame: '#b99b78', glass: '#4d6f83', lit: '#ffd48a', litChance: 0.26 },
-  { base: '#d7e0dc', frame: '#a9b8b3', glass: '#41616f', lit: '#ffeec2', litChance: 0.22 },
-  { base: '#e9c2bb', frame: '#c49b93', glass: '#4a6a7d', lit: '#ffdca0', litChance: 0.3 },
-  { base: '#cfd8e6', frame: '#a5b2c6', glass: '#3d5d76', lit: '#ffe4ad', litChance: 0.24 },
-  { base: '#efe2c8', frame: '#c4b294', glass: '#587a8c', lit: '#fff0c8', litChance: 0.2 },
+  { base: '#18212e', frame: '#354151', glass: '#0b1c2b', lit: '#f03e5c', litChance: 0.48 },
+  { base: '#20202c', frame: '#43313f', glass: '#101b2a', lit: '#54d6e5', litChance: 0.42 },
+  { base: '#172b35', frame: '#304650', glass: '#0a202d', lit: '#e84763', litChance: 0.5 },
+  { base: '#2b1b2a', frame: '#503041', glass: '#111a2a', lit: '#4dd3df', litChance: 0.4 },
+  { base: '#1a2535', frame: '#3c485a', glass: '#0b1827', lit: '#ff526c', litChance: 0.46 },
+  { base: '#242733', frame: '#424250', glass: '#111b2b', lit: '#69d9e8', litChance: 0.38 },
 ];
 
 // Building tints used for low-rise blocks near the waterfront.
-export const BUILDING_TINTS = [0xffd8b8, 0xf6c9c2, 0xd9e6dc, 0xf3e0bb, 0xd7dcec, 0xf2d4a8];
+export const BUILDING_TINTS = [0x24303d, 0x302432, 0x1c343a, 0x2b2638, 0x1b2939, 0x3b2631];
 
 // --------------------------------------------------------------------- cars
 // Every car the game builds comes from this table. One invented marque
@@ -97,7 +97,7 @@ export const CAR_MODELS = [
     brake: 26,
     turnRate: 2.2,
     grip: 0.9,
-    colors: [0xd94f45, 0xf2b23e, 0x2f6f9f, 0x212429, 0xece4d6],
+    colors: [0x9f1730, 0x252b35, 0x3c6674, 0x0b0e13, 0x5a202d],
   },
   {
     id: 'marlin',
@@ -111,7 +111,7 @@ export const CAR_MODELS = [
     brake: 22,
     turnRate: 1.85,
     grip: 0.86,
-    colors: [0x3b6b4f, 0xb23a2e, 0xe8dcc2, 0x2a3d63, 0x8a5a2b],
+    colors: [0x183e32, 0x9d1830, 0x202a38, 0x10141d, 0x5c2532],
   },
   {
     id: 'coral',
@@ -125,7 +125,7 @@ export const CAR_MODELS = [
     brake: 20,
     turnRate: 2.35,
     grip: 0.92,
-    colors: [0xf6e5b1, 0x7fc4bd, 0xf2a6a0, 0xdfe3e8, 0x5b7f6d],
+    colors: [0x283340, 0x47c7d7, 0xa31c37, 0x161b24, 0x35585e],
   },
   {
     id: 'vista',
@@ -139,7 +139,7 @@ export const CAR_MODELS = [
     brake: 19,
     turnRate: 1.8,
     grip: 0.9,
-    colors: [0x9fbfa8, 0xe6d7c3, 0x6f88a8, 0xc06b58],
+    colors: [0x1a3033, 0x252b35, 0x45657b, 0x8e2038],
   },
   {
     id: 'pelican',
@@ -153,7 +153,7 @@ export const CAR_MODELS = [
     brake: 20,
     turnRate: 1.7,
     grip: 0.84,
-    colors: [0xe0c9a0, 0x5f7d8c, 0x9c4b3c, 0x33413c],
+    colors: [0x303743, 0x1c3038, 0x9f1d35, 0x11151c],
   },
   {
     id: 'sandpiper',
@@ -167,7 +167,7 @@ export const CAR_MODELS = [
     brake: 20,
     turnRate: 2.1,
     grip: 0.8,
-    colors: [0xf2b23e, 0x4fa6b8, 0xd96248, 0xd9d2c2],
+    colors: [0xb91d39, 0x45bfd0, 0x252b35, 0x121722],
   },
 ];
 
