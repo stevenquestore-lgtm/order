@@ -264,3 +264,43 @@ reset();})();
  add('BLOODCHAOS WORK','Локальный журнал событий готов к работе.');
  paint();
 })();
+
+
+/* Winter garage: unlockable tank-themed tree accessories, stored locally */
+(()=> {
+ const tree=document.getElementById('tree'),layer=document.getElementById('treeAddonLayer');
+ if(!tree||!layer)return;
+ const items=[
+  {id:'light',name:'ЛЁГКИЙ ТАНК',kind:'tank-light',xp:50,icon:'tank'},
+  {id:'medium',name:'СРЕДНИЙ ТАНК',kind:'tank-medium',xp:100,icon:'tank'},
+  {id:'heavy',name:'ТЯЖЁЛЫЙ ТАНК',kind:'tank-heavy',xp:200,icon:'tank'},
+  {id:'td',name:'ПТ-САУ',kind:'tank-td',xp:300,icon:'tank'},
+  {id:'shell',name:'ЗОЛОТОЙ СНАРЯД',kind:'shell',xp:400,icon:'💥'},
+  {id:'camo',name:'ЗИМНИЙ КАМУФЛЯЖ',kind:'camo',played:5,icon:'❄'},
+  {id:'medal',name:'МЕДАЛЬ КОМАНДИРА',kind:'medal',wins:3,icon:'🎖'},
+  {id:'crate',name:'ПРАЗДНИЧНЫЙ ЯЩИК',kind:'crate',played:10,icon:'🎁'}
+ ];
+ const $=id=>document.getElementById(id);
+ const readStats=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}};
+ const readSaved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
+ let saved=readSaved(),equipped=Array.isArray(saved.equipped)?saved.equipped.slice(0,5):['camo'];
+ const unlocked=item=>{const s=readStats();return (Number(s.xp)||0)>=(item.xp||0)&&(Number(s.played)||0)>=(item.played||0)&&(Number(s.duelWins)||0)>=(item.wins||0)};
+ const save=()=>{saved.equipped=equipped;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}};
+ const icon=item=>item.icon==='tank'?'<i class="tank-token '+item.kind+'"></i>':'<i class="wardrobe-emoji">'+item.icon+'</i>';
+ function render(){
+  const stats=readStats(),xp=Number(stats.xp)||0,played=Number(stats.played)||0,wins=Number(stats.duelWins)||0;
+  $('treeWardrobe').innerHTML=items.map(item=>{const open=unlocked(item),on=equipped.includes(item.id),need=item.xp?'НУЖНО '+item.xp+' XP':item.played?'НУЖНО '+item.played+' БОЁВ':'НУЖНО '+item.wins+' ПОБЕД';return '<button type="button" class="wardrobe-item '+(on?'equipped':'')+' '+(!open?'locked':'')+'" data-tree-item="'+item.id+'" '+(!open?'disabled':'')+'><span class="wardrobe-icon">'+icon(item)+'</span><b>'+item.name+'</b><small>'+(open?(on?'УСТАНОВЛЕНО':'НАЖМИ, ЧТОБЫ '+(equipped.length>=5?'ЗАМЕНИТЬ':'ДОБАВИТЬ')):need)+'</small></button>'}).join('');
+  $('treeSlots').textContent=equipped.length+' / 5';$('treeUnlockHint').textContent=xp+' XP · '+played+' боёв · '+wins+' побед';
+  layer.innerHTML=equipped.map((id,index)=>{const item=items.find(x=>x.id===id);if(!item)return'';return '<span class="tree-addon addon-pos-'+(index+1)+' '+item.kind+'">'+(item.icon==='tank'?'<i class="tank-token '+item.kind+'"></i>':'<i>'+item.icon+'</i>')+'</span>'}).join('');
+  tree.classList.toggle('tree-decorated',equipped.length>0);
+ }
+ $('treeWorkshopToggle').addEventListener('click',()=>{$('treeWorkshop').classList.toggle('hidden');$('treeWorkshopToggle').classList.toggle('active');render()});
+ $('treeWardrobe').addEventListener('click',event=>{const btn=event.target.closest('[data-tree-item]');if(!btn||btn.disabled)return;const id=btn.dataset.treeItem;equipped=equipped.includes(id)?equipped.filter(x=>x!==id):equipped.length>=5?[...equipped.slice(1),id]:[...equipped,id];save();render();$('treeUnlockHint').textContent='Украшение установлено на ёлку.'});
+ $('treeClearDecor').addEventListener('click',()=>{equipped=[];save();render()});
+ window.addEventListener('storage',render);
+ window.addEventListener('focus',render);
+ const oldAwardEvent=window.addEventListener; 
+ const observer=new MutationObserver(()=>{render()});
+ const statsNode=document.getElementById('playerXp');if(statsNode)observer.observe(statsNode,{childList:true,subtree:true,characterData:true});
+ render();
+})();
