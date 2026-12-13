@@ -51,7 +51,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void stop() {
             runOnUiThread(() -> {
                 stopService(new Intent(MainActivity.this, FilterVpnService.class));
-                notifyWeb("stopped");
             });
         }
         @JavascriptInterface public String appName() { return "BLOODCHAOS BAN"; }
