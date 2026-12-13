@@ -547,3 +547,37 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .arena-setup>summary small{margin-left:auto;color:#748d99;font:500 8px Arial;letter-spacing:0;text-align:right}
 .arena-setup[open]>summary{border-bottom:1px solid #263a44}
 .arena-setup>.arena-map-select,.arena-setup>.tank-class-select,.arena-setup>.arena-mode-select,.arena-setup>.shell-select,.arena-setup>.tank-garage{margin:7px;border-radius:6px}
+
+
+/* LUXURY HD WINTER TREE — vector artwork, crisp at any screen density */
+.tree-stage{height:232px;overflow:visible}
+.tree{width:205px;height:228px;filter:drop-shadow(0 10px 24px #020d0b) drop-shadow(0 0 24px #4c9f7933);animation:float 4.5s ease-in-out infinite}
+.tree-svg{display:block;width:100%;height:100%;overflow:visible}
+.treeart,.tree .star,.tree .ornament,.tree .gift{display:none!important}
+.tree-aura{inset:20px 30px;background:radial-gradient(ellipse,#4eae7a30,transparent 70%);filter:blur(14px)}
+.tree-red-star{transform-origin:120px 18px;animation:redStarPulse 1.6s ease-in-out infinite}
+@keyframes redStarPulse{0%,100%{filter:drop-shadow(0 0 3px #f22a48);transform:scale(1)}50%{filter:drop-shadow(0 0 13px #ff1d42) drop-shadow(0 0 24px #c00);transform:scale(1.13)}}
+.tree-addon-layer{position:absolute;inset:0;pointer-events:none}
+.tree-addon{width:18px;height:18px;border:0;border-radius:0;background:transparent;box-shadow:none;animation:baubleGlow 2.8s ease-in-out infinite}
+.tree-addon>i{font-style:normal;font-size:17px;line-height:1;text-shadow:0 0 9px currentColor}
+.tree-addon.bauble{width:13px;height:13px;border-radius:50%;border:1px solid #fff9;background:radial-gradient(circle at 32% 28%,#fff,#dc5662 30%,#7d172c 80%);box-shadow:0 0 9px #f45a67aa}
+.tree-addon.bauble.gold{background:radial-gradient(circle at 32% 28%,#fff8d8,#f2cf70 35%,#9a672b 85%);box-shadow:0 0 9px #f3cf75aa}
+.tree-addon.bauble>i{display:none}
+.tree-addon.crystal,.tree-addon.snowflake{color:#c6f4ff;text-shadow:0 0 12px #9deaff}
+.tree-addon.bell{color:#f4d17e;text-shadow:0 0 10px #e6b95d}
+.tree-addon.candy{color:#f8e9d8;text-shadow:0 0 8px #f2b5b5}
+.tree-addon.addon-pos-1{left:43%;top:32%}.tree-addon.addon-pos-2{left:61%;top:47%}.tree-addon.addon-pos-3{left:31%;top:58%}.tree-addon.addon-pos-4{left:52%;top:69%}.tree-addon.addon-pos-5{left:70%;top:73%}
+.tree-workshop{padding:9px;border-radius:9px;background:#0d1719;border-color:#314a40;box-shadow:0 8px 18px #0006}
+.tree-workshop>p{margin:4px 0 7px;font-size:8px}
+.tree-wardrobe{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.wardrobe-item{min-height:67px;padding:5px 3px;border-radius:7px;background:#101d1c;border-color:#344b3d}
+.wardrobe-item>b{font-size:7px;letter-spacing:.3px}
+.wardrobe-item>small{font-size:6px}
+.wardrobe-icon{width:25px;height:25px;border:0;background:transparent}
+.wardrobe-emoji{font-size:20px;font-style:normal}
+.wardrobe-emoji.bauble{font-size:0;width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff,#dc5662 35%,#7d172c 82%);border:1px solid #fff9;box-shadow:0 0 10px #e64e5f88}
+.wardrobe-emoji.bauble.gold{background:radial-gradient(circle at 32% 25%,#fff8d8,#f2cf70 35%,#9a672b 85%)}
+.wardrobe-item.equipped{border-color:#b99a61;background:#282719}
+.tree-toolbar{gap:8px;margin:0 auto 4px}
+.tree-workshop-toggle{border-radius:7px;box-shadow:none;background:#14251e;border-color:#547d61}
+@media(max-width:390px){.tree-stage{height:215px}.tree{width:190px;height:212px}.tree-wardrobe{grid-template-columns:repeat(3,minmax(0,1fr))}}
