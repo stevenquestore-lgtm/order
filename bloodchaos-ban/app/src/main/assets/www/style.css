@@ -1985,3 +1985,38 @@ body:not(.app-booting)::before{
 .music-studio.is-playing .music-equalizer{opacity:1}
 .music-studio.is-playing .music-equalizer i{animation-play-state:running}
 @keyframes bcMusicBars{from{height:8px;transform:scaleY(.5)}to{height:66px;transform:scaleY(1)}}
+
+/* BLACK MARKET · token sinks and visible cosmetics */
+.casino-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:620px){.casino-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.bc-market-intro{padding:13px;border:1px solid #66303a;border-radius:11px;background:radial-gradient(ellipse at 90% 10%,#a51e3033,transparent 58%),linear-gradient(120deg,#24151d,#10151d)}
+.bc-market-intro b,.bc-market-events>div:first-child b{display:block;color:#f1d8d8;font:800 16px Oswald;letter-spacing:1px}
+.bc-market-intro p,.bc-market-events p{margin:5px 0 0;color:#a9a0a5;font-size:10px;line-height:1.55}
+.bc-market-items{display:grid;gap:8px;margin:12px 0}
+.bc-market-item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px;border:1px solid #3c3039;border-radius:11px;background:linear-gradient(115deg,#1d2029,#11151d)}
+.bc-market-item>i{display:grid;place-items:center;width:40px;height:40px;border:1px solid #80404a;border-radius:10px;background:#401b26;color:#f2c6c9;font-size:21px;font-style:normal}
+.bc-market-item>div{min-width:0}.bc-market-item b{display:block;color:#f0e9e9;font:800 12px Oswald;letter-spacing:.7px}.bc-market-item small{display:block;margin:3px 0;color:#9da4ae;font-size:9px;line-height:1.35}.bc-market-item em{color:#d8a4a8;font-size:8px;font-style:normal;font-weight:800;letter-spacing:.6px}
+.bc-market-item button{min-width:74px;padding:9px 8px;border:1px solid #85424c;border-radius:8px;background:linear-gradient(120deg,#692632,#351922);color:#ffe7e8;font-size:9px;font-weight:900}
+.bc-market-item.owned{border-color:#69563b}.bc-market-item.owned>i{border-color:#9b8052;background:#332b20;color:#f1d48c}
+.bc-market-status{display:block;margin:8px 0;color:#a9a2a7;font-size:9px;line-height:1.5}
+.bc-market-events{margin-top:15px;padding:13px;border:1px solid #4d3339;border-radius:12px;background:linear-gradient(145deg,#21151d,#10151d)}
+.bc-market-events>div:first-child small{display:block;margin-bottom:4px;color:#c68c94;font-size:8px;letter-spacing:1.5px}
+.bc-market-event-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.bc-market-event-buttons button{display:grid;justify-items:center;gap:5px;min-width:0;padding:10px 4px;border:1px solid #57333d;border-radius:9px;background:#1a1821;color:#f3dfe1}
+.bc-market-event-buttons button span{font-size:21px;color:#ef7886}.bc-market-event-buttons button b{font-size:8px;text-align:center;line-height:1.25}.bc-market-event-buttons button small{color:#d3ad73;font-size:8px}
+.commander-card.bc-market-crimson{border-color:#b52c42!important;box-shadow:0 0 0 1px #b52c4266,0 0 28px #c01d3c44!important}
+.commander-card.bc-market-inferno{position:relative;isolation:isolate;box-shadow:0 0 22px #ef342d55!important}
+.commander-card.bc-market-inferno:after{content:"";position:absolute;inset:-2px;border-radius:inherit;border:1px solid #ef554c;box-shadow:0 0 16px #f13b4555;pointer-events:none;animation:bcInfernoPulse 1.8s ease-in-out infinite}
+@keyframes bcInfernoPulse{50%{opacity:.42;box-shadow:0 0 28px #f13b45aa}}
+.commander-card.bc-market-skull .commander-avatar{position:relative}
+.commander-card.bc-market-skull .commander-avatar:after{content:"☠";position:absolute;right:-11px;top:-12px;display:grid;place-items:center;width:25px;height:25px;border:1px solid #d5b46d;border-radius:50%;background:#15121a;color:#f0d27e;font-size:14px;box-shadow:0 0 12px #d5a74a88;animation:bcSkullFloat 2.2s ease-in-out infinite}
+@keyframes bcSkullFloat{50%{transform:translateY(-5px) rotate(9deg)}}
+.commander-card.bc-market-tycoon{border-color:#c49b4c!important;box-shadow:0 0 22px #d5a94d55!important}
+.bc-market-event{position:fixed;z-index:99999;inset:0;pointer-events:none;display:grid;place-items:center;overflow:hidden;background:#07080b22;animation:bcEventFade 4.5s ease forwards}
+.bc-market-event-content{position:relative;z-index:2;display:grid;gap:8px;text-align:center;padding:22px 34px;border:1px solid #d34855;border-radius:14px;background:linear-gradient(145deg,#260d16ed,#090d14ed);box-shadow:0 0 55px #b51e3f88;animation:bcEventPop .5s ease both}
+.bc-market-event-content small{color:#e6a3a8;font-size:8px;letter-spacing:2px}.bc-market-event-content b{color:#fff;font:900 clamp(23px,7vw,42px) Oswald;letter-spacing:2px;text-shadow:0 0 22px #f33}.bc-market-event-content span{color:#d5b36c;font-size:8px;letter-spacing:1.5px}
+.bc-market-event.blood-rain:before{content:"";position:absolute;inset:-30%;background:repeating-linear-gradient(105deg,transparent 0 35px,#d51e3b88 36px 38px,transparent 40px 72px);animation:bcBloodRain .7s linear infinite}
+.bc-market-event.skull-parade:before{content:"☠   ☠   ☠   ☠   ☠";position:absolute;inset:0;display:grid;place-items:center;color:#e3c16d;font-size:clamp(25px,9vw,60px);letter-spacing:12px;text-shadow:0 0 20px #c22;animation:bcSkullWave 1.4s ease-in-out infinite alternate}
+.bc-market-event.red-alert:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ed1b3222 0 3px,transparent 3px 12px);animation:bcAlert .45s steps(2) infinite}
+@keyframes bcBloodRain{to{transform:translate3d(-35px,90px,0)}}@keyframes bcSkullWave{to{transform:translateX(-22px) scale(1.08);opacity:.5}}@keyframes bcAlert{50%{background-color:#ed1b3222}}@keyframes bcEventPop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}@keyframes bcEventFade{0%,78%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.commander-card.bc-market-inferno:after,.commander-card.bc-market-skull .commander-avatar:after,.bc-market-event:before{animation:none!important}}
