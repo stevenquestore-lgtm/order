@@ -61,13 +61,13 @@ export function buildCity(ctx) {
   const sky = createSky();
   root.add(sky);
 
-  const hemi = new THREE.HemisphereLight(0xbfe4ff, 0xd9b483, 0.85);
+  const hemi = new THREE.HemisphereLight(0x7794c2, 0x10141e, 0.72);
   scene.add(hemi);
 
-  const ambient = new THREE.AmbientLight(0xffe9cf, 0.35);
+  const ambient = new THREE.AmbientLight(0x7487a8, 0.32);
   scene.add(ambient);
 
-  const sun = new THREE.DirectionalLight(COLORS.sun, 2.1);
+  const sun = new THREE.DirectionalLight(COLORS.sun, 1.05);
   sun.position.set(-120, 190, 130);
   sun.castShadow = true;
   sun.shadow.mapSize.set(GAME.shadowMapSize, GAME.shadowMapSize);
@@ -92,7 +92,7 @@ export function buildCity(ctx) {
   const textures = createFacadeTextures(rng);
   const slabGeo = new THREE.BoxGeometry(CITY.block, CITY.curbHeight, CITY.block);
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
-  const sidewalkTex = createPavingTexture(0xd9cfbb);
+  const sidewalkTex = createPavingTexture(0x1b2531);
   sidewalkMat.map = sidewalkTex;
   sidewalkMat.map.wrapS = sidewalkMat.map.wrapT = THREE.RepeatWrapping;
   sidewalkMat.map.repeat.set(6, 6);
@@ -334,7 +334,7 @@ function blockKind(ix, iz) {
 
 function slabMaterialFor(kind, sidewalkMat, rng) {
   if (kind === 'park') return new THREE.MeshStandardMaterial({ color: COLORS.grass, roughness: 1 });
-  if (kind === 'plaza') return new THREE.MeshStandardMaterial({ color: 0xd8cdb6, roughness: 0.9 });
+  if (kind === 'plaza') return new THREE.MeshStandardMaterial({ color: 0x202a35, roughness: 0.9 });
   if (kind === 'warehouse') return new THREE.MeshStandardMaterial({ color: 0xb0a795, roughness: 0.95 });
   return sidewalkMat;
 }
@@ -782,7 +782,7 @@ function addInstancedLamps(root, positions) {
 
   const headGeo = new THREE.BoxGeometry(0.62, 0.2, 0.34);
   const headMat = new THREE.MeshStandardMaterial({
-    color: 0xfff2cf,
+    color: 0x26303c,
     emissive: new THREE.Color(COLORS.lampGlow),
     emissiveIntensity: 1.2,
     roughness: 0.4,
@@ -1203,9 +1203,9 @@ function createSky() {
         float h = clamp(dir.y * 1.35, 0.0, 1.0);
         vec3 col = mix(horizonColor, topColor, pow(h, 0.75));
         float sun = pow(max(dot(dir, sunDirection), 0.0), 220.0);
-        col += vec3(1.0, 0.92, 0.72) * sun * 1.2;
+        col += vec3(0.38, 0.48, 0.72) * sun * 0.8;
         float halo = pow(max(dot(dir, sunDirection), 0.0), 8.0);
-        col += vec3(1.0, 0.75, 0.45) * halo * 0.18;
+        col += vec3(0.85, 0.12, 0.28) * halo * 0.16;
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -1383,7 +1383,7 @@ function createLandmass(rng) {
   const group = new THREE.Group();
   const dirtTex = createSandTexture(rng);
   dirtTex.repeat.set(30, 30);
-  const mat = new THREE.MeshStandardMaterial({ map: dirtTex, color: 0xcfc3a2, roughness: 1 });
+  const mat = new THREE.MeshStandardMaterial({ map: dirtTex, color: 0x62545a, roughness: 1 });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), mat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.04;
@@ -1391,7 +1391,7 @@ function createLandmass(rng) {
   group.add(ground);
 
   // Low scrub and rocks west/north of the grid, so the edge reads as land.
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0xa89c88, roughness: 1, flatShading: true });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x343b49, roughness: 1, flatShading: true });
   const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(2.2, 0), rockMat, 26);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 26; i += 1) {
@@ -1420,12 +1420,12 @@ function createRoadSurface(network, rng) {
   const toPxZ = (z) => ((z + spanZ / 2) / spanZ) * size;
   const scale = size / spanX;
 
-  ctx.fillStyle = '#3c3f46';
+  ctx.fillStyle = '#0b111a';
   ctx.fillRect(0, 0, size, size);
 
   // Asphalt grain.
   for (let i = 0; i < 9000; i += 1) {
-    const v = 40 + Math.floor(rng() * 30);
+    const v = 13 + Math.floor(rng() * 19);
     ctx.fillStyle = `rgba(${v},${v + 2},${v + 6},0.5)`;
     ctx.fillRect(rng() * size, rng() * size, 3, 3);
   }
@@ -1441,7 +1441,7 @@ function createRoadSurface(network, rng) {
   }
 
   // Kerb edge lines and dashed lane divider down the centre of each road.
-  ctx.strokeStyle = 'rgba(245,235,205,0.75)';
+  ctx.strokeStyle = 'rgba(226,43,67,0.52)';
   ctx.lineWidth = Math.max(2, 0.22 * scale);
   for (const x of network.xs) {
     for (const off of [-roadHalf + 0.55, roadHalf - 0.55]) {
@@ -1462,7 +1462,7 @@ function createRoadSurface(network, rng) {
 
   // Dashed centre lines, skipped inside intersections.
   ctx.setLineDash([2.6 * scale, 2.6 * scale]);
-  ctx.strokeStyle = 'rgba(250,236,170,0.8)';
+  ctx.strokeStyle = 'rgba(82,207,222,0.58)';
   ctx.lineWidth = Math.max(2, 0.28 * scale);
   for (const x of network.xs) {
     for (let i = 0; i < network.zs.length - 1; i += 1) {
@@ -1487,7 +1487,7 @@ function createRoadSurface(network, rng) {
   ctx.setLineDash([]);
 
   // Crosswalks (zebra) on all four approaches of every intersection.
-  ctx.fillStyle = 'rgba(245,240,225,0.72)';
+  ctx.fillStyle = 'rgba(168,195,220,0.34)';
   const stripe = 0.62 * scale;
   const stripeGap = 0.75 * scale;
   for (const x of network.xs) {
