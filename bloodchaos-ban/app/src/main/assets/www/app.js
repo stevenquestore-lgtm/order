@@ -19,6 +19,8 @@ function toggleCluster(i){
 }
 function render(){
  list.innerHTML=clusters.map((c,i)=>{const x=blocked.has(i);return '<div class="cluster '+(x?'is-blocked':'is-open')+'"><span class="emoji">'+(x?'⛔':'🟢')+'</span><div class="info"><b>'+c[0]+' · '+c[1]+'</b><small>'+c[2]+':20016</small></div><span class="pill '+(!x?'allowed':'')+'">'+(x?'ЗАБЛОКИРОВАН':'ДОСТУПЕН')+'</span><button type="button" class="cluster-toggle '+(x?'blocked':'unblocked')+'" data-cluster="'+i+'" aria-pressed="'+x+'">'+(x?'РАЗБЛОКИРОВАТЬ':'ЗАБЛОКИРОВАТЬ')+'</button></div>'}).join('');
+ const summary=document.getElementById('clusterManagerSummary');
+ if(summary)summary.textContent=blocked.size+' из '+clusters.length+' серверов заблокировано · '+(mode==='CUSTOM'?'свой режим':mode==='ALL'?'бан всех':'режим RU '+mode);
 }
 function select(m){preset(m);const detail='Выбран '+(m==='ALL'?'режим «БАН ВСЕХ»':'кластер RU '+m.slice(1))+'.';
  if(active)applyCurrentFilter(detail+' Обновляем активный фильтр…');
@@ -26,6 +28,16 @@ function select(m){preset(m);const detail='Выбран '+(m==='ALL'?'режим
 }
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>select(b.dataset.mode)));
 list.addEventListener('click',event=>{const button=event.target.closest('.cluster-toggle');if(!button)return;event.preventDefault();event.stopPropagation();toggleCluster(Number(button.dataset.cluster))});
+const clusterToggle=document.getElementById('clusterManagerToggle'),clusterDetails=document.getElementById('clusterManagerDetails');
+if(clusterToggle&&clusterDetails){
+ clusterToggle.addEventListener('click',()=>{
+  const expanded=clusterToggle.getAttribute('aria-expanded')==='true';
+  clusterToggle.setAttribute('aria-expanded',String(!expanded));
+  clusterDetails.classList.toggle('hidden',expanded);
+  document.getElementById('clusterManagerAction').innerHTML=expanded?'РАСКРЫТЬ <i>⌄</i>':'СВЕРНУТЬ <i>⌃</i>';
+ });
+}
+render();
 
 document.getElementById('start').addEventListener('click',()=>{if(active)return;applyCurrentFilter('Запрашиваем запуск VPN-фильтра…')});
 document.getElementById('stop').addEventListener('click',()=>{if(window.BloodChaos){document.getElementById('statusText').textContent='Отправлена команда остановки VPN-фильтра…';BloodChaos.stop()}else setFilterStatus('stopped')});
