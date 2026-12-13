@@ -30,6 +30,9 @@ export const INPUT_ACTIONS = ACTIONS;
 export function createInput(canvas) {
   const down = new Set();
   const pressed = new Set();
+  const touchDown = new Set();
+  const touchPressed = new Set();
+  const touchAxis = { x: 0, z: 0 };
 
   const mouse = {
     dx: 0,
@@ -72,6 +75,8 @@ export function createInput(canvas) {
   function clearAll() {
     down.clear();
     pressed.clear();
+    touchDown.clear(); touchPressed.clear(); touchAxis.x = 0; touchAxis.z = 0;
+    mouse.dragging = false;
     mouse.left = false;
     mouse.right = false;
     mouse.dragging = false;
@@ -132,14 +137,14 @@ export function createInput(canvas) {
     const codes = ACTIONS[action];
     if (!codes) return down.has(action);
     for (const code of codes) if (down.has(code)) return true;
-    return false;
+    return touchDown.has(action);
   }
 
   function anyPressed(action) {
     const codes = ACTIONS[action];
     if (!codes) return pressed.has(action);
     for (const code of codes) if (pressed.has(code)) return true;
-    return false;
+    return touchPressed.has(action);
   }
 
   const api = {
@@ -160,10 +165,15 @@ export function createInput(canvas) {
     // Raw digital axes: x = right, z = forward.
     axis() {
       return {
-        x: (anyDown('right') ? 1 : 0) - (anyDown('left') ? 1 : 0),
-        z: (anyDown('forward') ? 1 : 0) - (anyDown('back') ? 1 : 0),
+        x: Math.max(-1, Math.min(1, (anyDown('right') ? 1 : 0) - (anyDown('left') ? 1 : 0) + touchAxis.x)),
+        z: Math.max(-1, Math.min(1, (anyDown('forward') ? 1 : 0) - (anyDown('back') ? 1 : 0) + touchAxis.z)),
       };
     },
+    setTouchAxis(x,z){touchAxis.x=Math.max(-1,Math.min(1,x));touchAxis.z=Math.max(-1,Math.min(1,z));},
+    setTouchAction(action,active){if(active){if(!touchDown.has(action))touchPressed.add(action);touchDown.add(action)}else touchDown.delete(action)},
+    touchLookStart(){mouse.dragging=true},
+    touchLook(dx,dy){mouse.dx+=dx;mouse.dy+=dy},
+    touchLookEnd(){mouse.dragging=false},
     sprint() {
       return anyDown('sprint');
     },
@@ -184,6 +194,7 @@ export function createInput(canvas) {
     },
     endFrame() {
       pressed.clear();
+      touchPressed.clear();
       mouse.dx = 0;
       mouse.dy = 0;
       mouse.wheel = 0;
