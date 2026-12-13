@@ -23,6 +23,6 @@ export function t(value){
  if((m=/^Courier run paid — \+\$(\d+)$/.exec(s)))return 'Курьерский заказ оплачен: +$'+m[1];
  if((m=/^You take the (.+)\.$/.exec(s)))return 'Вы садитесь в автомобиль: '+t(m[1])+'.';
  if(s==='<kbd>E</kbd> Get out · <kbd>Space</kbd> handbrake · <kbd>H</kbd> horn')return '<kbd>E</kbd> Выйти · <kbd>Space</kbd> Ручной тормоз · <kbd>H</kbd> Сигнал';
- if(s.startsWith('<kbd>E</kbd> Take the '))return '<kbd>E</kbd> Сесть: '+t(s.slice(21));
+ if(s.startsWith('<kbd>E</kbd> Take the '))return '<kbd>E</kbd> Сесть: '+t(s.slice(22));
  return s;
 }
