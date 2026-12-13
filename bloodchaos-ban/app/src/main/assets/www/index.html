@@ -179,6 +179,39 @@
 <div class="game-card duel-card"><div class="game-top"><span>04 / ТАКТИЧЕСКИЙ БОЙ</span><span class="game-tag">ИИ-ПРОТИВНИК</span></div><h3>ТАКТИЧЕСКАЯ ДУЭЛЬ</h3><p>Считывай намерения противника, выбирай тип снаряда и вовремя уходи в укрытие.</p><div class="duel-arena"><div class="duel-tank"><span>ТВОЙ ТАНК</span><b id="duelPlayerHp">100 HP</b><div class="hp-track"><i id="duelPlayerBar"></i></div></div><div class="duel-vs">VS</div><div class="duel-tank enemy"><span>ТАНК ПРОТИВНИКА</span><b id="duelEnemyHp">100 HP</b><div class="hp-track"><i id="duelEnemyBar"></i></div></div></div><div class="duel-log" id="duelLog">Командир, выбери тактику и начни бой.</div><div class="duel-actions"><button class="duel-action" data-duel="ap">АП · 22 УРОНА</button><button class="duel-action" data-duel="heat">КС · 30 УРОНА</button><button class="duel-action" data-duel="aim">СВЕСТИСЬ</button><button class="duel-action" data-duel="cover">УКРЫТИЕ</button></div><button class="game-btn duel-reset" id="duelReset">НОВЫЙ БОЙ</button></div>
 <div class="game-card medals-card"><div class="game-top"><span>🏅 КОЛЛЕКЦИЯ</span><span class="game-tag">ДОСТИЖЕНИЯ</span></div><h3>ЗНАКИ КОМАНДИРА</h3><div class="medals" id="medals"><div class="medal locked">🔒<small>ПЕРВЫЙ БОЙ</small></div><div class="medal locked">🔒<small>ЭКСПЕРТ</small></div><div class="medal locked">🔒<small>АС</small></div><div class="medal locked">🔒<small>ЛЕГЕНДА</small></div></div></div>
 <div class="game-card tank-arena-card steel-launch-card"><div class="game-top"><span>05 / 3D COMBAT SIMULATION</span><span class="game-tag">THREE.JS</span></div><h3>СТАЛЬНАЯ АРЕНА</h3><p>Полноценная трёхмерная арена с камерой за танком, независимым наведением башни, укрытиями и волнами противников.</p><div class="steel-launch-meta"><span>3D · ОДИНОЧНАЯ ОПЕРАЦИЯ</span><span>ПК + ANDROID</span></div><button type="button" class="game-btn steel-launch-button" id="launchSteelArena">▶ ЗАПУСТИТЬ СТАЛЬНУЮ АРЕНУ</button></div>
+
+<div class="casino-suite" id="bloodCasino">
+ <div class="casino-hero"><div><small>VIRTUAL ARCADE · NO REAL MONEY</small><h3>BLOOD <em>CASINO</em></h3><p>Игровые автоматы, призовое колесо и коллекционные кейсы. Только виртуальные жетоны.</p></div><div class="casino-chip-mark">BC<br><i>✦</i></div></div>
+ <div class="casino-wallet"><div><small>ТВОЙ БАЛАНС</small><b><span id="casinoBalance">100</span> <i>ЖЕТОНОВ</i></b><small id="casinoDailyGrant">Стартовый бесплатный запас</small></div><div class="casino-limit"><small>СЕГОДНЯ</small><b id="casinoPlays">0 / 10</b><small>игровых вращений</small></div></div>
+ <div class="casino-tabs" role="tablist" aria-label="Игры BLOOD Casino"><button type="button" class="casino-tab active" data-casino-tab="slots">СЛОТЫ</button><button type="button" class="casino-tab" data-casino-tab="wheel">КОЛЕСО</button><button type="button" class="casino-tab" data-casino-tab="cases">КЕЙСЫ</button><button type="button" class="casino-tab" data-casino-tab="collection">КОЛЛЕКЦИЯ</button></div>
+ <section class="casino-panel" id="casinoSlots">
+  <div class="casino-panel-head"><div><small>01 / THREE REELS</small><b>NEON SLOTS</b></div><span>10 ЖЕТОНОВ ЗА ИГРУ</span></div>
+  <div class="casino-machine" aria-live="polite"><div class="casino-reel" id="casinoReel1">◆</div><div class="casino-reel" id="casinoReel2">●</div><div class="casino-reel" id="casinoReel3">✦</div></div>
+  <div class="casino-result" id="casinoSlotResult">Совпадение символов приносит виртуальные жетоны. Шансы указаны ниже.</div>
+  <button type="button" class="game-btn casino-play" id="casinoSpin">КРУТИТЬ · 10 ЖЕТОНОВ</button>
+  <div class="casino-odds"><b>ТАБЛИЦА ВЕРОЯТНОСТЕЙ</b><span>Три одинаковых — 5% · пара — 25% · без совпадений — 70%</span><small>Выплаты: 100 / 20 / 0 жетонов соответственно. Фактический результат каждого вращения случайный.</small></div>
+ </section>
+ <section class="casino-panel hidden" id="casinoWheel">
+  <div class="casino-panel-head"><div><small>02 / DAILY PRIZE</small><b>WHEEL OF FORTUNE</b></div><span>1 БЕСПЛАТНЫЙ СПИН В ДЕНЬ</span></div>
+  <div class="casino-wheel-wrap"><div class="casino-wheel-pointer">▼</div><div class="casino-wheel" id="casinoWheelVisual"><span>+10</span><span>+25</span><span>+0</span><span>+50</span><span>+15</span><span>+5</span><span>+30</span><span>+0</span></div></div>
+  <div class="casino-result" id="casinoWheelResult">Ежедневное колесо бесплатно. Никаких ставок.</div>
+  <button type="button" class="game-btn casino-play" id="casinoWheelSpin">БЕСПЛАТНОЕ ВРАЩЕНИЕ</button>
+  <small class="casino-note" id="casinoWheelStatus">Один бесплатный запуск в календарный день. Без серии входов и штрафов за пропуск.</small>
+ </section>
+ <section class="casino-panel hidden" id="casinoCases">
+  <div class="casino-panel-head"><div><small>03 / COLLECTION DROP</small><b>SUPPLY CASES</b></div><span>25 ЖЕТОНОВ ЗА КЕЙС</span></div>
+  <div class="casino-case-visual" id="casinoCaseVisual"><span>BC</span><i>✦</i></div>
+  <div class="casino-result" id="casinoCaseResult">Открывай кейсы ради виртуальных предметов коллекции.</div>
+  <button type="button" class="game-btn casino-play" id="casinoOpenCase">ОТКРЫТЬ КЕЙС · 25 ЖЕТОНОВ</button>
+  <small class="casino-note">Не более 3 кейсов в день. Предметы только косметические, без продажи и обмена.</small>
+ </section>
+ <section class="casino-panel hidden" id="casinoCollection">
+  <div class="casino-panel-head"><div><small>04 / PERSONAL VAULT</small><b>ТВОЯ КОЛЛЕКЦИЯ</b></div><span id="casinoCollectionCount">0 / 8</span></div>
+  <div class="casino-collection-grid" id="casinoCollectionGrid"><div class="casino-empty">Пока нет предметов. Коллекционные находки появляются в кейсах.</div></div>
+ </section>
+ <div class="casino-history"><div><b>ПОСЛЕДНИЕ РЕЗУЛЬТАТЫ</b><button type="button" id="casinoClearHistory">ОЧИСТИТЬ</button></div><div id="casinoHistoryList"><small>История пока пуста.</small></div></div>
+ <div class="casino-responsible"><b>ИГРАЙ В СВОЁМ ТЕМПЕ</b><p>Здесь нет реальных денег, покупок жетонов, вывода средств или обмена призов. Лимиты обновляются раз в календарный день. Можно просто закрыть игру — пропущенные награды не сгорают.</p></div>
+</div>
 <div class="game-foot"><span>🏅 Очки сохраняются на этом устройстве.</span><button id="shareScore" class="share-score">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ ↗</button></div></section>
 
 <section id="online" class="store hidden"><div class="store-head"><small>GLOBAL COMMANDER NETWORK</small><h2>BLOODCHAOS <em>ONLINE</em></h2><p>Общайся, находи напарников и поднимайся в рейтинге.</p></div>
