@@ -25,3 +25,18 @@
 
 /* FIELD UPGRADES — between-wave choice */
 .upgrade-screen{z-index:18;background:rgba(4,9,7,.88);backdrop-filter:blur(9px);display:flex;align-items:center;justify-content:center;padding:18px}.upgrade-panel{width:min(720px,100%);padding:clamp(20px,4vw,36px);background:linear-gradient(145deg,#17211b,#0b100e);border:1px solid #b99a625c;box-shadow:0 24px 80px #000b}.upgrade-panel h2{margin:10px 0 7px;font-size:clamp(25px,5vw,42px);letter-spacing:1px;color:#e5e8df}.upgrade-panel h2 em{color:#d8b16c;font-style:normal}.upgrade-panel>p{margin:0;color:#aab5a8;font-size:12px}.upgrade-wave-line{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px;padding:10px 12px;background:#ffffff08;color:#aeb8ac;font-size:9px;letter-spacing:1.5px}.upgrade-wave-line b{color:#e4c27e;font-size:18px}.upgrade-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.upgrade-card{min-height:155px;padding:15px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;background:#101914;border:1px solid #72806b55;color:#e5e8df;cursor:pointer;transition:border-color .15s,transform .15s}.upgrade-card:active{transform:scale(.98)}.upgrade-card:hover{border-color:#d8b16c}.upgrade-icon{font-size:25px;color:#d8b16c}.upgrade-card b{font-size:11px;letter-spacing:.7px}.upgrade-card small{font-size:10px;line-height:1.45;color:#aab5a8}.upgrade-card i{margin-top:auto;color:#d8b16c;font-size:8px;font-style:normal;letter-spacing:1px}@media(max-width:600px){.upgrade-panel{padding:18px}.upgrade-choices{grid-template-columns:1fr;gap:7px}.upgrade-card{min-height:0;padding:11px;display:grid;grid-template-columns:30px 1fr;column-gap:8px;align-items:center}.upgrade-icon{grid-row:span 2}.upgrade-card small{grid-column:2}.upgrade-card i{grid-column:2;margin-top:0}}
+
+/* PERSISTENT HANGAR — earned credits and vehicle unlocks */
+.garage-balance{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 8px;padding:10px 12px;border:1px solid #d8b16c55;background:linear-gradient(90deg,#d8b16c16,#101914);font-size:8px;letter-spacing:1.4px;color:#b8c5b5}
+.garage-balance>b{white-space:nowrap;color:#e8d09d;font-size:9px}
+.garage-balance i{font-style:normal;color:var(--gold);margin-right:4px}
+.garage-balance strong{font-size:16px;color:#f0d7a4;font-variant-numeric:tabular-nums}
+.tank-choice button.locked{border-style:dashed;border-color:#78827466;background:linear-gradient(145deg,#141b17eb,#0a100def)}
+.tank-choice button.locked b{color:#a7b0a4}
+.tank-choice button.locked>i{color:#899487}
+.garage-lock{color:#d8b16c;font-size:7px;letter-spacing:.7px}
+.garage-pulse{animation:garage-pulse .35s ease}
+@keyframes garage-pulse{50%{color:#f18a72;transform:scale(1.12)}}
+.result-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.result-credit b{color:#e4c27e}
+@media(max-width:600px){.garage-balance{margin:10px 0 6px;padding:8px 10px}.result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.result-stats div:nth-child(2){border-right:0}.result-stats div:nth-child(3){padding-left:0}}
