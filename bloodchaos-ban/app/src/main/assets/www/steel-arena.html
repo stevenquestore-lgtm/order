@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090e12"><title>BLOODCHAOS · STEEL ARENA</title>
+<link rel="stylesheet" href="steel-arena.css">
+</head>
+<body>
+<div id="gameRoot">
+ <div id="gameViewport" aria-label="Трёхмерная танковая арена"></div>
+ <header class="hud-top">
+  <button id="exitGame" class="hud-exit">← ВЫХОД</button>
+  <div class="hud-brand"><small>BLOODCHAOS ARCADE</small><b>STEEL <i>ARENA</i></b></div>
+  <div class="hud-wave">ВОЛНА <b id="waveValue">1</b></div>
+ </header>
+ <div class="hud-left">
+  <div class="hud-stat"><small>БРОНЯ</small><b id="hpValue">100</b><div class="meter"><i id="hpBar"></i></div></div>
+  <div class="hud-stat"><small>УНИЧТОЖЕНО</small><b id="killsValue">0</b></div>
+ </div>
+ <div class="hud-bottom">
+  <div class="ammo-readout"><small>БОЕКОМПЛЕКТ</small><b id="ammoValue">∞ <span>AP</span></b></div>
+  <div class="crosshair-hint" id="aimHint">МЫШЬ — ПРИЦЕЛ · ЛКМ — ОГОНЬ</div>
+  <button id="fireButton" class="fire-button">ОГОНЬ</button>
+ </div>
+ <div class="mobile-controls" id="mobileControls">
+  <div class="stick-wrap"><small>ДВИЖЕНИЕ</small><div class="stick" id="moveStick"><i></i></div></div>
+  <div class="stick-wrap aim-stick-wrap"><small>НАВОДКА</small><div class="stick" id="aimStick"><i></i></div></div>
+ </div>
+ <div id="loadingScreen" class="screen-layer"><div class="panel loading-panel"><small>THREE-D COMBAT SIMULATION</small><h1>STEEL <em>ARENA</em></h1><p id="loadStatus">Загрузка 3D-движка…</p><div class="load-line"><i></i></div></div></div>
+ <div id="menuScreen" class="screen-layer hidden"><div class="panel"><small>ОПЕРАЦИЯ · ПОЛИГОН 09</small><h1>СТАЛЬНАЯ <em>АРЕНА</em></h1><p>Трёхмерный бой. Управляй корпусом, наводи башню независимо и уничтожай волны противника.</p><div class="tank-choice"><button class="selected" data-class="medium"><b>СРЕДНИЙ</b><small>100 HP · баланс</small></button><button data-class="scout"><b>РАЗВЕДЧИК</b><small>75 HP · скорость</small></button><button data-class="heavy"><b>ТЯЖЁЛЫЙ</b><small>145 HP · броня</small></button></div><button id="startGame" class="primary-button">НАЧАТЬ ОПЕРАЦИЮ</button><small class="control-note">ПК: W/S — ход, A/D — поворот, мышь — башня, ЛКМ/ПРОБЕЛ — выстрел. Телефон: два стика и кнопка огня.</small></div></div>
+ <div id="resultScreen" class="screen-layer hidden"><div class="panel"><small>ОПЕРАЦИЯ ЗАВЕРШЕНА</small><h1 id="resultTitle">ТАНК УНИЧТОЖЕН</h1><p id="resultText">Бой окончен.</p><button id="restartGame" class="primary-button">ПОВТОРИТЬ БОЙ</button><button id="backToMenu" class="secondary-button">В ГЛАВНОЕ МЕНЮ</button></div></div>
+ <div id="errorScreen" class="screen-layer hidden"><div class="panel"><small>ГРАФИЧЕСКАЯ СИСТЕМА</small><h1>НЕ УДАЛОСЬ <em>ЗАПУСТИТЬ</em></h1><p id="errorText">Проверь подключение к интернету и поддержку WebGL.</p><button id="errorExit" class="secondary-button">НАЗАД В ПРИЛОЖЕНИЕ</button></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="steel-arena.js"></script>
+</body></html>
