@@ -8,7 +8,7 @@ export function t(value){
  if((m=/^Mission (\d+) failed$/.exec(s)))return 'ЗАДАНИЕ '+m[1]+' ПРОВАЛЕНО';
  if((m=/^Mission (\d+) retry$/.exec(s)))return 'ПОВТОР ЗАДАНИЯ '+m[1];
  if((m=/^Mission (\d+) on ice$/.exec(s)))return 'ЗАДАНИЕ '+m[1]+' ОТЛОЖЕНО';
- if((m=/^(.+) — inbound in (\d+)s$/.exec(s)))return 'Следующее задание: '+t(m[1])+' через '+m[2]+' с';
+ if((m=/^(.+) — inbound in (\d+)s$/.exec(s)))return t(m[1])+' через '+m[2]+' с';
  if((m=/^Back on the job — (.+)$/.exec(s)))return 'Заказ снова активен: '+t(m[1]);
  if((m=/^Collect drop (\d) of 3\.$/.exec(s)))return 'Заберите посылку '+m[1]+' из 3.';
  if((m=/^The scanner is warm — (\d) stars?\.$/.exec(s)))return 'Полиция близко. Уровень розыска: '+m[1]+'/5.';
