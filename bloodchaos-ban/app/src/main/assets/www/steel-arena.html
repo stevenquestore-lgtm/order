@@ -10,25 +10,38 @@
  <div id="gameViewport" aria-label="Трёхмерная танковая арена"></div>\n <div id="damageFlash" aria-hidden="true"></div>
  <div id="hitMarker" aria-hidden="true"></div>
  <header class="hud-top">
-  <button id="exitGame" class="hud-exit">← ВЫХОД</button>
-  <div class="hud-brand"><small>BLOODCHAOS ARCADE</small><b>STEEL <i>ARENA</i></b></div>
-  <div class="hud-wave">ВОЛНА <b id="waveValue">1</b></div>
+  <button id="exitGame" class="hud-exit"><span>←</span> ВЫХОД</button>
+  <div class="hud-brand"><span class="brand-mark">BC</span><span><small>TACTICAL COMBAT DIVISION</small><b>STEEL <i>ARENA</i></b></span></div>
+  <div class="hud-wave"><small>ТЕКУЩАЯ ВОЛНА</small><b id="waveValue">01</b></div>
  </header>
  <div class="hud-left">
-  <div class="hud-stat"><small>БРОНЯ</small><b id="hpValue">100</b><div class="meter"><i id="hpBar"></i></div></div>
-  <div class="hud-stat"><small>УНИЧТОЖЕНО</small><b id="killsValue">0</b></div>
+  <div class="hud-stat armor-stat"><div class="stat-head"><small>СОСТОЯНИЕ БРОНИ</small><b id="hpValue">100</b></div><div class="meter"><i id="hpBar"></i></div></div>
+  <div class="hud-stat"><small>УНИЧТОЖЕНО ЦЕЛЕЙ</small><b id="killsValue">00</b></div>
  </div>
  <div class="hud-bottom">
-  <div class="ammo-readout"><small>БОЕКОМПЛЕКТ · AP</small><b id="ammoValue">∞</b><div class="reload-meter"><i id="reloadBar"></i></div><small id="reloadLabel">ГОТОВ К ВЫСТРЕЛУ</small></div>
-  <div class="crosshair-hint" id="aimHint">МЫШЬ — ПРИЦЕЛ · ЛКМ — ОГОНЬ</div>
-  <button id="fireButton" class="fire-button">ОГОНЬ</button>
+  <div class="ammo-readout"><small>ОСНОВНОЕ ОРУДИЕ <i>· AP</i></small><b id="ammoValue">∞ <span>БОЕКОМПЛЕКТ</span></b><div class="reload-meter"><i id="reloadBar"></i></div><small id="reloadLabel">ОРУДИЕ ГОТОВО</small></div>
+  <div class="crosshair-hint" id="aimHint"><span>ПКМ / КУРСОР</span> НАВЕДЕНИЕ <b>·</b> <span>ЛКМ</span> ОГОНЬ</div>
+  <button id="fireButton" class="fire-button"><span>ОГОНЬ</span><i>●</i></button>
  </div>
- <div class="mobile-controls" id="mobileControls">
-  <div class="stick-wrap"><small>ДВИЖЕНИЕ</small><div class="stick" id="moveStick"><i></i></div></div>
+ <div class="mobile-controls" id="mobileControls"><div class="stick-wrap"><small>ХОД / ПОВОРОТ</small><div class="stick" id="moveStick"><i></i></div></div></div>
+ <div id="loadingScreen" class="screen-layer loading-screen"><div class="loading-brand">BC <span>TACTICAL SYSTEMS</span></div><div class="panel loading-panel"><small>ИНИЦИАЛИЗАЦИЯ ПОЛЯ БОЯ</small><h1>STEEL <em>ARENA</em></h1><p id="loadStatus">Загрузка 3D-движка и боевой среды…</p><div class="load-line"><i></i></div></div></div>
+ <div id="menuScreen" class="screen-layer menu-screen hidden">
+  <div class="menu-topline"><span><i></i> СИСТЕМА ГОТОВА К РАЗВЁРТЫВАНИЮ</span><span>СЕКТОР 09 <b> / </b> RUINED DEPOT</span></div>
+  <div class="menu-layout">
+   <section class="menu-copy"><div class="eyebrow">BLOODCHAOS <b>·</b> ARMORED WARFARE</div><h1>STEEL<br><em>ARENA</em></h1><p class="menu-description">Поле боя не прощает ошибок. Выбери машину, оцени характеристики и выходи на операцию.</p><div class="operation-line"><span>ОПЕРАЦИЯ 001</span><b>ПОЛИГОН «ДЕПО»</b><span class="live-dot">LIVE</span></div>
+    <div class="class-heading"><span>ВЫБОР БОЕВОЙ МАШИНЫ</span><small>01 — 03</small></div>
+    <div class="tank-choice">
+     <button class="selected" data-class="medium"><span class="class-index">01</span><b>СРЕДНИЙ</b><small>УНИВЕРСАЛЬНЫЙ</small><i>100 <small>HP</small></i></button>
+     <button data-class="scout"><span class="class-index">02</span><b>РАЗВЕДЧИК</b><small>МОБИЛЬНЫЙ</small><i>75 <small>HP</small></i></button>
+     <button data-class="heavy"><span class="class-index">03</span><b>ТЯЖЁЛЫЙ</b><small>БРОНИРОВАННЫЙ</small><i>145 <small>HP</small></i></button>
+    </div>
+    <div class="menu-actions"><button id="startGame" class="primary-button"><span>НАЧАТЬ ОПЕРАЦИЮ</span><b>↗</b></button><div class="control-summary"><span>WASD <small>ДВИЖЕНИЕ</small></span><span>MOUSE <small>НАВЕДЕНИЕ</small></span><span>LMB <small>ОГОНЬ</small></span></div></div>
+   </section>
+   <aside class="menu-side"><div class="side-label">TACTICAL BRIEFING <span>09-A</span></div><div class="side-rule"></div><div class="side-metric"><small>ТИП МИССИИ</small><b>ВЫЖИВАНИЕ</b></div><div class="side-metric"><small>ПРОТИВНИКИ</small><b>НЕОГРАНИЧЕННЫЕ ВОЛНЫ</b></div><div class="side-metric"><small>УСЛОВИЕ ПОБЕДЫ</small><b>МАКСИМУМ УНИЧТОЖЕНИЙ</b></div><div class="side-warning"><i>!</i><span>УКРЫТИЯ БЛОКИРУЮТ СНАРЯДЫ. НЕ ОСТАВАЙСЯ НА ОТКРЫТОМ УЧАСТКЕ.</span></div><div class="side-footer">BC / FIELD OPERATIONS<br><small>BUILD 01.10 · COMBAT TEST</small></div></aside>
+  </div>
+  <div class="menu-footer"><span>BLACK OPS INTERFACE <b>—</b> STEEL ARENA</span><span>СИСТЕМА УПРАВЛЕНИЯ АКТИВНА</span></div>
  </div>
- <div id="loadingScreen" class="screen-layer"><div class="panel loading-panel"><small>THREE-D COMBAT SIMULATION</small><h1>STEEL <em>ARENA</em></h1><p id="loadStatus">Загрузка 3D-движка…</p><div class="load-line"><i></i></div></div></div>
- <div id="menuScreen" class="screen-layer hidden"><div class="panel"><small>ОПЕРАЦИЯ · ПОЛИГОН 09</small><h1>СТАЛЬНАЯ <em>АРЕНА</em></h1><p>Трёхмерный бой. Управляй корпусом, наводи башню независимо и уничтожай волны противника.</p><div class="tank-choice"><button class="selected" data-class="medium"><b>СРЕДНИЙ</b><small>100 HP · баланс</small></button><button data-class="scout"><b>РАЗВЕДЧИК</b><small>75 HP · скорость</small></button><button data-class="heavy"><b>ТЯЖЁЛЫЙ</b><small>145 HP · броня</small></button></div><button id="startGame" class="primary-button">НАЧАТЬ ОПЕРАЦИЮ</button><small class="control-note">ПК: W/S — газ и задний ход, A/D — поворот корпуса, курсор мыши — точное наведение пушки, ЛКМ — огонь. Телефон: левый стик — езда, веди пальцем по правой части экрана — наведение, кнопка — огонь.</small></div></div>
- <div id="resultScreen" class="screen-layer hidden"><div class="panel"><small>ОПЕРАЦИЯ ЗАВЕРШЕНА</small><h1 id="resultTitle">ТАНК УНИЧТОЖЕН</h1><p id="resultText">Бой окончен.</p><button id="restartGame" class="primary-button">ПОВТОРИТЬ БОЙ</button><button id="backToMenu" class="secondary-button">В ГЛАВНОЕ МЕНЮ</button></div></div>
+ <div id="resultScreen" class="screen-layer result-screen hidden"><div class="result-panel"><div class="result-kicker">BC <span>· AFTER ACTION REPORT</span></div><div class="result-status">ОТЧЁТ О ВЫПОЛНЕНИИ ОПЕРАЦИИ</div><h1 id="resultTitle">ТАНК УНИЧТОЖЕН</h1><p id="resultText">Бой окончен.</p><div class="result-stats"><div><small>УНИЧТОЖЕНО</small><b id="resultKills">00</b></div><div><small>ДОСТИГНУТАЯ ВОЛНА</small><b id="resultWave">01</b></div><div><small>ПОЛУЧЕНО ОПЫТА</small><b id="resultXp">+000</b></div></div><button id="restartGame" class="primary-button"><span>ПОВТОРИТЬ БОЙ</span><b>↗</b></button><button id="backToMenu" class="secondary-button">В ГЛАВНОЕ МЕНЮ</button></div></div>
  <div id="errorScreen" class="screen-layer hidden"><div class="panel"><small>ГРАФИЧЕСКАЯ СИСТЕМА</small><h1>НЕ УДАЛОСЬ <em>ЗАПУСТИТЬ</em></h1><p id="errorText">Проверь подключение к интернету и поддержку WebGL.</p><button id="errorExit" class="secondary-button">НАЗАД В ПРИЛОЖЕНИЕ</button></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
