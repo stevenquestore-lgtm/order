@@ -509,7 +509,7 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
 /* BOOT + SECTION TRANSITIONS */
 (()=> {
  const bootScreen=document.getElementById('bootScreen'),bootMusic=document.getElementById('bootMusic'),counter=document.getElementById('bootCountdown'),main=document.querySelector('main');
- const duration=15000,started=Date.now();let timer=0,finished=false;
+ const duration=10000,started=Date.now();let timer=0,finished=false;
  if(main)main.inert=true;
  const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
  const events=['click','pointerdown','pointerup','touchstart','keydown','keyup','submit'];
