@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 
 const root=document.querySelector('#game');
+setTimeout(()=>{const splash=document.querySelector('#loading');if(splash){splash.style.opacity='0';setTimeout(()=>splash.remove(),700);}},900);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x090b12);
 scene.fog=new THREE.FogExp2(0x090b12,0.0105);
