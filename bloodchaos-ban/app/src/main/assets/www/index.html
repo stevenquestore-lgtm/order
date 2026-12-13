@@ -182,6 +182,7 @@
 
 <div class="casino-suite" id="bloodCasino">
  <div class="casino-hero"><div><small>VIRTUAL ARCADE · NO REAL MONEY</small><h3>BLOOD <em>CASINO</em></h3><p>Игровые автоматы, призовое колесо и коллекционные кейсы. Только виртуальные жетоны.</p></div><div class="casino-chip-mark">BC<br><i>✦</i></div></div>
+ <div class="casino-daily-stats"><div><small>СЕГОДНЯ ПОЛУЧЕНО</small><b id="casinoEarned">0</b></div><div><small>ПРЕДМЕТОВ НАЙДЕНО</small><b id="casinoFoundToday">0</b></div><button type="button" id="casinoSound" aria-pressed="true">ЗВУК: ВКЛ</button></div>
  <div class="casino-wallet"><div><small>ТВОЙ БАЛАНС</small><b><span id="casinoBalance">100</span> <i>ЖЕТОНОВ</i></b><small id="casinoDailyGrant">Стартовый бесплатный запас</small></div><div class="casino-limit"><small>СЕГОДНЯ</small><b id="casinoPlays">0 / 10</b><small>игровых вращений</small></div></div>
  <div class="casino-tabs" role="tablist" aria-label="Игры BLOOD Casino"><button type="button" class="casino-tab active" data-casino-tab="slots">СЛОТЫ</button><button type="button" class="casino-tab" data-casino-tab="wheel">КОЛЕСО</button><button type="button" class="casino-tab" data-casino-tab="cases">КЕЙСЫ</button><button type="button" class="casino-tab" data-casino-tab="collection">КОЛЛЕКЦИЯ</button></div>
  <section class="casino-panel" id="casinoSlots">
@@ -201,7 +202,7 @@
  <section class="casino-panel hidden" id="casinoCases">
   <div class="casino-panel-head"><div><small>03 / COLLECTION DROP</small><b>SUPPLY CASES</b></div><span>25 ЖЕТОНОВ ЗА КЕЙС</span></div>
   <div class="casino-case-visual" id="casinoCaseVisual"><span>BC</span><i>✦</i></div>
-  <div class="casino-result" id="casinoCaseResult">Открывай кейсы ради виртуальных предметов коллекции.</div>
+  <div class="casino-rarity-reveal" id="casinoRarityReveal" aria-live="polite"><small>ПОСЛЕДНЯЯ НАХОДКА</small><b id="casinoRarityName">ОЖИДАНИЕ</b><span id="casinoRarityType">Открой кейс, чтобы получить предмет</span></div><div class="casino-result" id="casinoCaseResult">Открывай кейсы ради виртуальных предметов коллекции.</div>
   <button type="button" class="game-btn casino-play" id="casinoOpenCase">ОТКРЫТЬ КЕЙС · 25 ЖЕТОНОВ</button>
   <small class="casino-note">Не более 3 кейсов в день. Предметы только косметические, без продажи и обмена.</small>
  </section>
