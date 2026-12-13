@@ -124,21 +124,21 @@ button:disabled{opacity:.42;filter:saturate(.5);cursor:not-allowed}
 
 
 /* COMMUNITY SHOWCASE — clearly marked demo activity and sample feedback */
-.reviews-panel{position:relative;margin-top:18px;padding:15px;border:1px solid #2e5a70;border-radius:16px;background:linear-gradient(145deg,#132a3c,#091521);box-shadow:0 14px 30px #0006}
-.reviews-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+
 .reviews-heading small{color:#75dff2;font:700 9px Oswald;letter-spacing:2px}
 .reviews-heading h3{margin:5px 0;color:#f1f8ff;font:800 22px Oswald;letter-spacing:.8px}
 .reviews-heading h3 em{color:#65dff2;font-style:normal}
 .demo-stamp{flex:0 0 auto;padding:6px 8px;border:1px solid #8a7047;border-radius:20px;background:#302719;color:#f3d18c;font:700 8px Oswald;letter-spacing:.8px}
-.reviews-note{margin:5px 0 12px;color:#91a9bc;font-size:10px;line-height:1.55}
-.reviews-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.review-card{min-width:0;padding:10px;border:1px solid #2b4d62;border-radius:11px;background:linear-gradient(145deg,#172e41,#0c1926);animation:review-in .35s ease both}
-.review-user{display:flex;align-items:center;gap:6px;min-width:0}
-.review-avatar{width:26px;height:26px;flex:0 0 26px;display:grid;place-items:center;border:1px solid #4a9ab1;border-radius:8px;background:#12384b;color:#b9f4ff;font:700 12px Oswald}
+
+
+
+
+
 .review-user b{overflow:hidden;color:#e5f5ff;font:700 10px Oswald;text-overflow:ellipsis}
 .review-user small{margin-left:auto;padding:3px 4px;border-radius:4px;background:#263142;color:#e4c98f;font:700 7px Oswald}
 .review-card p{margin:9px 0 0;color:#b2c4d2;font-size:10px;line-height:1.5}
-.reviews-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;color:#6f91a5;font-size:8px}
+
 .activity-demo{display:flex;align-items:center;gap:11px;margin:12px 0 5px;padding:13px;border:1px solid #34718a;border-radius:13px;background:radial-gradient(ellipse at 0 50%,#1d617355,transparent 58%),linear-gradient(110deg,#142f42,#0b1926)}
 .activity-orb{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid #3ecb9b;border-radius:50%;background:#103b32;color:#53e0ad;font-size:13px;box-shadow:0 0 18px #3ecb9b44;animation:activity-pulse 1.8s infinite}
 .activity-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
@@ -149,9 +149,9 @@ button:disabled{opacity:.42;filter:saturate(.5);cursor:not-allowed}
 .activity-demo>.demo-stamp{font-size:8px}
 .activity-explain{margin:0 0 10px;padding:0 3px;color:#829bae;font-size:9px;line-height:1.5}
 @keyframes activity-pulse{50%{box-shadow:0 0 0 6px #3ecb9b18,0 0 22px #3ecb9b66}}
-@keyframes review-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:560px){.reviews-grid{grid-template-columns:1fr}.review-card{padding:11px}.reviews-heading h3{font-size:20px}.activity-demo{gap:8px;padding:10px}.activity-copy>b{font-size:21px}}
-@media(prefers-reduced-motion:reduce){.activity-orb,.review-card{animation:none!important}}
+to{opacity:1;transform:translateY(0)}}
+@media(max-width:560px){.reviews-heading h3{font-size:20px}.activity-demo{gap:8px;padding:10px}.activity-copy>b{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.activity-orb,}
 
 
 /* BLOODCHAOS WORK — premium winter identity refresh */
@@ -198,7 +198,7 @@ header{border:1px solid #42657b;background:linear-gradient(112deg,#102b40ee,#0a1
 .tabs .tab{border-radius:11px;background:linear-gradient(160deg,#18364a,#0b1725);box-shadow:inset 0 1px #d4f8ff0b}
 .tabs .tab.active{border-color:#7be4f3;background:linear-gradient(145deg,#1c6278,#192c43);box-shadow:inset 0 0 18px #3bc9e622,0 0 18px #2dc8ec25}
 .store{border-radius:17px}
-.reviews-panel{border-color:#375d73}
+
 .demo-stamp{font-size:8px}
 .review-user b{font-size:9px}
 .telegram-bar{border-radius:13px;letter-spacing:.7px}
@@ -332,7 +332,7 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 @media(prefers-reduced-motion:reduce){.tree-workshop,.tree-addon{animation:none!important}}
 
 /* ARCADE REWORK — restrained tactical range and readable combat UI */
-.reviews-panel{display:none!important}
+
 #games .store-head p{max-width:560px}
 #games .game-card{position:relative;overflow:hidden;border:1px solid #2d4559;border-radius:13px;background:linear-gradient(145deg,#142332,#0a121c 78%);box-shadow:0 10px 24px #0005}
 #games .game-card:before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(#75c7d7,#8b7954);opacity:.7}
@@ -372,3 +372,12 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 #games .arena-hint{color:#829aa6}
 @media(max-width:420px){#games .game-controls{gap:8px}#games .game-controls .game-btn{width:100%;margin:2px 0 0}.range-target{width:47px;height:37px}}
 @media(prefers-reduced-motion:reduce){.range-target.fast{animation:none}}
+
+/* FIELD CONTROL UPDATE — direct turret aiming and cleaner target pacing */
+#tankArena{touch-action:pan-y;cursor:crosshair}
+#tankArena:active{cursor:crosshair}
+#games .arena-hint{max-width:620px;margin:9px auto 0;padding:9px 11px;border-left:2px solid #6b9aa5;background:#0d1922;color:#9aadb8;font-size:9px;line-height:1.55}
+#games .range-target{transition:filter .12s,opacity .12s}
+#games .range-target:focus-visible{outline:2px solid #c9d9a5;outline-offset:3px}
+#games .range-target:hover{filter:brightness(1.2)}
+@media(max-width:600px){#tankArena{touch-action:manipulation}.tank-canvas-wrap{overflow:hidden}}
