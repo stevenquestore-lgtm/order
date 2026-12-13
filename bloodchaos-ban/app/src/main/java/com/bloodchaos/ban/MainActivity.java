@@ -2,6 +2,9 @@ package com.bloodchaos.ban;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.net.VpnService;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -14,6 +17,9 @@ public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 41;
     private String pendingMode = "C2";
     private WebView web;
+    private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) { notifyWeb(intent.getStringExtra("status")); }
+    };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -29,6 +35,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
         setContentView(web);
         web.loadUrl("file:///android_asset/www/index.html");
+        registerReceiver(statusReceiver, new IntentFilter(FilterVpnService.ACTION_STATUS), Context.RECEIVER_NOT_EXPORTED);
     }
 
     private class Bridge {
@@ -60,6 +67,8 @@ public class MainActivity extends Activity {
     private void notifyWeb(String status) {
         if (web != null) web.post(() -> web.evaluateJavascript("window.setFilterStatus('" + status + "')", null));
     }
+
+    @Override protected void onDestroy() { try { unregisterReceiver(statusReceiver); } catch (Exception ignored) {} super.onDestroy(); }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
