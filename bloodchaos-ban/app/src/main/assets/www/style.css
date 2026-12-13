@@ -1023,3 +1023,22 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 @media(prefers-reduced-motion:reduce){
  #services .telegram-service-link,#news .event a,#games .game-btn{transition:none}
 }
+
+
+/* BLOODCHAOS CLIENT FEEL — boot sequence and fluid section transitions */
+.boot-screen{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 42%,#173b4c 0%,#0a1823 42%,#070b12 100%);opacity:1;visibility:visible;transition:opacity .38s ease,visibility .38s ease}
+.boot-mark{display:grid;place-items:center;width:66px;height:66px;border:1px solid #78c9d6;border-radius:20px;background:linear-gradient(145deg,#24566a,#102534);box-shadow:0 0 34px #5bd8eb33;color:#f0d99d;font:800 25px Oswald;animation:bootPulse 1.5s ease-in-out infinite}
+.boot-title{color:#eaf1ed;font:700 17px Oswald;letter-spacing:2px}.boot-title i{color:#78d6e3;font-style:normal}
+.boot-track{width:142px;height:3px;overflow:hidden;border-radius:9px;background:#233a45}.boot-track i{display:block;width:45%;height:100%;border-radius:9px;background:linear-gradient(90deg,#7ccbd1,#e4cb8e);animation:bootLoad 1.05s ease-in-out infinite}
+.boot-screen>small{color:#8ea8b1;font:700 8px Oswald;letter-spacing:2px}
+.boot-screen-out{opacity:0;visibility:hidden;pointer-events:none}
+.view-enter{animation:viewEnter .34s cubic-bezier(.2,.75,.25,1) both;will-change:opacity,transform}
+.view-leave{opacity:0!important;transform:translateY(-5px) scale(.995);transition:opacity .09s ease,transform .09s ease;pointer-events:none}
+.tabs .tab,.more-toggle{transition:background .22s ease,border-color .22s ease,color .22s ease,transform .22s ease,box-shadow .22s ease}
+.tabs .tab:active,.more-toggle:active{transform:scale(.97)}
+.store,.home-commander,.cluster-manager,.music-studio{backface-visibility:hidden}
+@keyframes viewEnter{from{opacity:0;transform:translateY(10px) scale(.992);filter:blur(2px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes bootPulse{50%{transform:translateY(-4px);box-shadow:0 0 48px #5bd8eb55}}
+@keyframes bootLoad{0%{transform:translateX(-115%)}100%{transform:translateX(245%)}}
+@media(prefers-reduced-motion:reduce){.boot-mark,.boot-track i{animation:none!important}.boot-screen,.view-enter,.view-leave,.tabs .tab,.more-toggle{transition:none!important;animation:none!important;filter:none!important;transform:none!important}}
+@media(max-width:600px){.view-enter{animation-duration:.25s}.boot-mark{width:58px;height:58px}}
