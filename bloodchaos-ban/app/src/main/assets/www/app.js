@@ -579,8 +579,8 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
  function stopAuto(){if(autoTimer)clearInterval(autoTimer);autoTimer=null}
  function startAuto(){stopAuto();autoTimer=setInterval(()=>{state.turn=state.turn>=24?-24:state.turn+1;tree.style.setProperty('--tree-turn',state.turn+'deg')},90)}
  $('treeAutoRotate').addEventListener('click',()=>{state.auto=!state.auto;if(state.auto)startAuto();else stopAuto();paint();save()});
- stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,turn:state.turn};stage.classList.add('dragging');try{stage.setPointerCapture(e.pointerId)}catch(_){}});
- stage.addEventListener('pointermove',e=>{if(!drag)return;const delta=(e.clientX-drag.x)*.16;state.turn=Math.max(-28,Math.min(28,drag.turn+delta));tree.style.setProperty('--tree-turn',state.turn+'deg')});
+ stage.addEventListener('pointerdown',e=>{if(stage.classList.contains('tree-stage-3d'))return;drag={x:e.clientX,turn:state.turn};stage.classList.add('dragging');try{stage.setPointerCapture(e.pointerId)}catch(_){}});
+ stage.addEventListener('pointermove',e=>{if(stage.classList.contains('tree-stage-3d')||!drag)return;const delta=(e.clientX-drag.x)*.16;state.turn=Math.max(-28,Math.min(28,drag.turn+delta));tree.style.setProperty('--tree-turn',state.turn+'deg')});
  const finish=()=>{if(!drag)return;drag=null;stage.classList.remove('dragging');save()};
  stage.addEventListener('pointerup',finish);stage.addEventListener('pointercancel',finish);stage.addEventListener('lostpointercapture',finish);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.auto){stopAuto()}else if(!document.hidden&&state.auto)startAuto()});
