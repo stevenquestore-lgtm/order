@@ -173,7 +173,7 @@
   if(active)return;active=true;tree.classList.add('tree-3d-hidden');stage.classList.add('tree-stage-3d');
   renderer.domElement.style.display='block';resize();renderLoop();toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');setStatus('3D · ПЕРЕТАСКИВАЙ ДЛЯ ОБЗОРА');
  }
- function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=7.8;camera.position.set(0,2.7,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · РАКУРС СБРОШЕН')}
+ function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · РАКУРС СБРОШЕН')}
  async function start(){
   if(failed){setStatus('3D НЕДОСТУПНО · ПРОВЕРЬ ИНТЕРНЕТ');return}
   if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
@@ -190,7 +190,7 @@
  $('treeRotateRight')?.addEventListener('click',e=>{if(active&&treeGroup){e.stopImmediatePropagation();treeGroup.rotation.y+=.32}},true);
  $('treeZoom')?.addEventListener('input',e=>{if(active&&camera){e.stopImmediatePropagation();zoom=9.4-(Number(e.target.value)-85)/40*2.7;camera.position.z=zoom;camera.lookAt(0,2.85,0)}},true);
  $('treeAutoRotate')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();auto=!auto;setStatus('3D · АВТОПОВОРОТ '+(auto?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН'))}},true);
- $('treeResetView')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();treeGroup.rotation.set(0,0,0);pitch=0;zoom=7.8;camera.position.set(0,2.7,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · ВИД СБРОШЕН')}},true);
+ $('treeResetView')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · ВИД СБРОШЕН')}},true);
  function pointerDown(e){
   if(!active||!renderer)return;const rect=renderer.domElement.getBoundingClientRect(),ndc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
   raycaster.setFromCamera(ndc,camera);const hits=raycaster.intersectObjects([...ornamentGroup.children].flatMap(o=>o.children),true);
