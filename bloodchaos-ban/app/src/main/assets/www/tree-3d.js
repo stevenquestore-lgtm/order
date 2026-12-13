@@ -8,7 +8,7 @@
  const ornamentMeshes=new Map(),materials={};
  const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
  let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
- let holidayGroup=null,santa=null,maidens=[];
+ let holidayGroup=null,santa=null,maidens=[],heroes=[];
  const palette={warm:{bg:0x101b19,fog:0x101b19,key:0xffd69a,fill:0x8bc8ad},aurora:{bg:0x0b2024,fog:0x0b2024,key:0x7dffe0,fill:0x8dcaff},night:{bg:0x0a1020,fog:0x0a1020,key:0x9db7ff,fill:0x7189d8}};
  const saved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
  const equippedIds=()=>Array.isArray(saved().equipped)?saved().equipped.filter(x=>x!=='redstar').slice(0,12):[];
@@ -117,12 +117,55 @@
   root.scale.setScalar(isSanta ? .88 : .62);
   return{root,arms,body:body};
  }
+ function buildHeroCharacter(kind){
+  const root=new THREE.Group(),arms=[],legs=[];
+  const mat=(color,metalness=.04)=>new THREE.MeshStandardMaterial({color,roughness:.48,metalness});
+  const colors={
+   spider:{body:0x123d91,suit:0xc92535,mask:0xc92535,trim:0x111c3b,eye:0xf4f5ff},
+   bat:{body:0x171b27,suit:0x252b38,mask:0x11151e,trim:0xc6a94f,eye:0xffe6a1},
+   hulk:{body:0x248b43,suit:0x4d286f,mask:0x43b95c,trim:0x172b1b,eye:0xf5f2d9}
+  }[kind];
+  const sphere=(r,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);root.add(o);return o};
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(kind==='hulk'?.62:.42,kind==='hulk'?.7:.62,.27),mat(colors.body));torso.position.y=.94;root.add(torso);
+  if(kind==='hulk'){sphere(.23,mat(colors.body),-.28,1.08,0);sphere(.23,mat(colors.body),.28,1.08,0)}
+  const head=sphere(kind==='hulk'?.27:.2,mat(colors.mask),0,1.48,.02);
+  if(kind==='spider'){
+   const eyeMat=mat(colors.eye),eye1=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),eyeMat),eye2=eye1.clone();
+   eye1.position.set(-.085,1.51,.19);eye2.position.set(.085,1.51,.19);eye1.scale.set(.7,1.35,.35);eye2.scale.copy(eye1.scale);root.add(eye1,eye2);
+   const chest=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(0xe9e9ee));chest.position.set(0,1.02,.16);root.add(chest);
+  }else if(kind==='bat'){
+   const earGeo=new THREE.ConeGeometry(.075,.27,4),earMat=mat(0x10131c);
+   [-.12,.12].forEach(x=>{const ear=new THREE.Mesh(earGeo,earMat);ear.position.set(x,1.75,0);ear.rotation.z=x<0?.12:-.12;root.add(ear)});
+   const eyeMat=new THREE.MeshBasicMaterial({color:0xffe4a0});[-.075,.075].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),eyeMat);eye.position.set(x,1.5,.18);root.add(eye)});
+   const cape=new THREE.Mesh(new THREE.ConeGeometry(.43,.88,4),mat(0x090d16));cape.position.set(0,.72,-.2);cape.rotation.x=Math.PI;cape.scale.set(1,.75,.22);root.add(cape);
+   const emblem=new THREE.Mesh(new THREE.BoxGeometry(.13,.06,.025),mat(colors.trim,.35));emblem.position.set(0,1.02,.15);root.add(emblem);
+  }else{
+   const brow=mat(0x175c2c);[-.08,.08].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),brow);eye.position.set(x,1.53,.24);root.add(eye)});
+   const shorts=new THREE.Mesh(new THREE.BoxGeometry(.58,.24,.3),mat(colors.suit));shorts.position.y=.47;root.add(shorts);
+  }
+  for(const side of [-1,1]){
+   const pivot=new THREE.Group();pivot.position.set(side*(kind==='hulk'?.36:.25),1.18,0);root.add(pivot);
+   const upper=new THREE.Mesh(new THREE.CylinderGeometry(kind==='hulk'?.12:.075,kind==='hulk'?.14:.08,.43,10),mat(kind==='spider'?colors.suit:colors.body));upper.position.y=-.2;upper.rotation.z=-side*.16;pivot.add(upper);
+   const fist=new THREE.Mesh(new THREE.SphereGeometry(kind==='hulk'?.14:.085,10,8),mat(colors.mask));fist.position.set(side*.04,-.43,.02);pivot.add(fist);arms.push(pivot);
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.085,.09,.38,9),mat(kind==='hulk'?colors.body:colors.trim));leg.position.set(side*.14,.25,0);root.add(leg);legs.push(leg);
+  }
+  const scale=kind==='hulk'?1.16:.92;root.scale.setScalar(scale);
+  let fart=null;
+  if(kind==='hulk'){
+   fart=new THREE.Group();const green=new THREE.MeshBasicMaterial({color:0x78ed4c,transparent:true,opacity:.38,depthWrite:false});
+   for(let i=0;i<6;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%3)*.035,10,8),green.clone());puff.position.set((i%3-.9)*.13,.48+(i%2)*.08,-.32-(i%2)*.08);fart.add(puff)}
+   root.add(fart);
+  }
+  return{root,arms,legs,torso,fart,kind};
+ }
  function buildHolidayCharacters(){
   holidayGroup=new THREE.Group();scene.add(holidayGroup);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(18,18),makeMat(0x15221f,1,0));ground.rotation.x=-Math.PI/2;ground.position.y=-.17;holidayGroup.add(ground);
   santa=buildHolidayPerson('santa');holidayGroup.add(santa.root);
   const placements=[[-.92,4.55,1.48],[.92,4.72,1.48]];
   maidens=placements.map((p)=>{const m=buildHolidayPerson('maiden');m.root.position.set(p[0],p[1],p[2]);m.baseY=p[1];holidayGroup.add(m.root);return m});
+  const heroSpots=[['spider',-2.28,0,1.22],['bat',0,0,2.48],['hulk',2.28,0,1.22]];
+  heroes=heroSpots.map(([kind,x,y,z])=>{const h=buildHeroCharacter(kind);h.root.position.set(x,y,z);holidayGroup.add(h.root);return h});
  }
  function applySet(name){
   const key=setPalette[name]?name:'classic',p=setPalette[key],data=saved();data.showroomSet=key;
@@ -167,6 +210,7 @@
   const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.65+.55*(.5+.5*Math.sin(time*2.1+b.phase))});
   if(santa){const a=time*.72,r=2.42;santa.root.position.set(Math.sin(a)*r,.04,Math.cos(a)*r);santa.root.rotation.y=a;santa.body.rotation.z=Math.sin(time*3.2)*.07;santa.arms[0].rotation.z=-.95+Math.sin(time*5.2)*.5;santa.arms[1].rotation.z=.95-Math.sin(time*5.2)*.5}
   maidens.forEach((m,i)=>{const beat=time*4.4+i*1.8;m.root.position.y=m.baseY+Math.sin(time*2.6+i)*.13;m.root.rotation.y=Math.sin(time*1.45+i)*.32;m.body.rotation.z=Math.sin(time*3.1+i)*.09;m.arms[0].rotation.z=-.9+Math.sin(beat)*.42;m.arms[1].rotation.z=.9-Math.sin(beat+1)*.42});
+  heroes.forEach((h,i)=>{const beat=time*4.8+i*1.7;h.root.position.y=.04+Math.abs(Math.sin(beat))*.18;h.root.rotation.y=Math.sin(time*1.5+i)*.34;h.torso.rotation.z=Math.sin(time*3.2+i)*.1;h.arms[0].rotation.z=-.7+Math.sin(beat)*.72;h.arms[1].rotation.z=.7-Math.sin(beat+1.1)*.72;h.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(beat+j*Math.PI)*.28});if(h.fart){const pulse=.45+.55*(.5+.5*Math.sin(time*2.8));h.fart.scale.setScalar(.78+pulse*.55);h.fart.position.x=.17+Math.sin(time*1.7)*.09;h.fart.children.forEach((p,j)=>{p.position.y=.46+j*.035+Math.sin(time*2+j)*.035;p.material.opacity=.2+.2*pulse})}});
   renderer.render(scene,camera);
  }
  function show(){
