@@ -17,6 +17,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 41;
     private String pendingMode = "C2";
+    private String pendingBlocked = "0,1,3,4,5";
     private WebView web;
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) { notifyWeb(intent.getStringExtra("status"), intent.getStringExtra("detail")); }
@@ -40,9 +41,10 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
-        @JavascriptInterface public void start(String mode) {
+        @JavascriptInterface public void start(String mode, String blockedCsv) {
             runOnUiThread(() -> {
                 pendingMode = mode;
+                pendingBlocked = blockedCsv == null ? "" : blockedCsv;
                 Intent prepare = VpnService.prepare(MainActivity.this);
                 if (prepare != null) startActivityForResult(prepare, VPN_REQUEST);
                 else launchFilter();
@@ -61,6 +63,7 @@ public class MainActivity extends Activity {
         Intent i = new Intent(this, FilterVpnService.class);
         i.setAction(FilterVpnService.ACTION_START);
         i.putExtra(FilterVpnService.EXTRA_MODE, pendingMode);
+        i.putExtra(FilterVpnService.EXTRA_BLOCKED, pendingBlocked);
         startService(i);
         notifyWeb("starting");
     }
