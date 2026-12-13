@@ -66,8 +66,11 @@ public class MainActivity extends Activity {
         notifyWeb("starting");
     }
 
-    private void notifyWeb(String status) {
-        if (web != null) web.post(() -> web.evaluateJavascript("window.setFilterStatus('" + status + "')", null));
+    private void notifyWeb(String status) { notifyWeb(status, ""); }
+
+    private void notifyWeb(String status, String detail) {
+        String safeDetail = detail == null ? "" : detail.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
+        if (web != null) web.post(() -> web.evaluateJavascript("window.setFilterStatus('" + status + "','" + safeDetail + "')", null));
     }
 
     @Override protected void onDestroy() { try { unregisterReceiver(statusReceiver); } catch (Exception ignored) {} super.onDestroy(); }
