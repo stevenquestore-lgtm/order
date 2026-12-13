@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
     private String pendingMode = "C2";
     private WebView web;
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context context, Intent intent) { notifyWeb(intent.getStringExtra("status")); }
+        @Override public void onReceive(Context context, Intent intent) { notifyWeb(intent.getStringExtra("status"), intent.getStringExtra("detail")); }
     };
 
     @Override public void onCreate(Bundle state) {
