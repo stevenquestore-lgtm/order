@@ -652,3 +652,36 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 
 /* BLOODCHAOS 3D GAME LAUNCHER */
 .steel-launch-card{border-color:#6e876f66;background:linear-gradient(145deg,#17251f,#10161a)}.steel-launch-meta{display:flex;justify-content:space-between;gap:8px;margin:12px 0;color:#9eaf9f;font:700 8px Oswald;letter-spacing:1px}.steel-launch-button{width:100%;border-color:#b99a61;background:linear-gradient(110deg,#3e4935,#272b20);color:#f0d9a5}.steel-arena-overlay{position:fixed;z-index:9999;inset:0;background:#05090b}.steel-arena-overlay.hidden{display:none!important}.steel-arena-overlay iframe{display:block;width:100%;height:100%;border:0;background:#080e12}.steel-arena-overlay>button{position:absolute;z-index:3;top:calc(8px + env(safe-area-inset-top));right:8px;width:34px;height:34px;border:1px solid #d5c18b88;border-radius:50%;background:#111b1dcc;color:#f2dfb6;font-size:23px;line-height:1}.steel-game-open{overflow:hidden}
+
+
+/* APP HOME REFINEMENT — compact cluster drawer and full-scale natural winter tree */
+.cluster-manager{margin:12px 0 14px;border:1px solid #314b40;border-radius:15px;overflow:hidden;background:linear-gradient(145deg,#101d19,#0a1213);box-shadow:0 12px 28px #0005}
+.cluster-manager-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:12px 14px;border:0;background:transparent;color:#eef6ef;text-align:left;cursor:pointer}
+.cluster-manager-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border:1px solid #52735a;border-radius:11px;background:linear-gradient(145deg,#1d3828,#101d18);color:#d8c18a;font-size:21px}
+.cluster-manager-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.cluster-manager-copy b{font:700 12px Oswald;letter-spacing:1.15px}
+.cluster-manager-copy small{color:#93aa9a;font-size:10px}
+.cluster-manager-action{display:flex;align-items:center;gap:7px;color:#d9c18a;font:700 9px Oswald;letter-spacing:.8px;white-space:nowrap}
+.cluster-manager-action i{font-style:normal;font-size:17px}
+.cluster-manager-toggle[aria-expanded="true"]{border-bottom:1px solid #2b4034;background:#13221b}
+.cluster-manager-details{padding:0 11px 12px;animation:cluster-reveal .2s ease-out}
+@keyframes cluster-reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.cluster-manager-details .actions{margin:11px 0 9px}
+.cluster-manager-details .mode{min-height:68px;padding:9px 4px}
+.cluster-manager-details .mode b{font-size:15px}
+.cluster-manager-details .clusters{border-color:#2b4235;background:#0b1511}
+.cluster-manager-details .cluster{gap:8px;padding:10px 7px;border-color:#1e3328}
+.cluster-manager-details .cluster .emoji{font-size:14px}
+.cluster-manager-details .cluster b{font-size:11px}
+.cluster-manager-details .cluster small{font-size:8px}
+.cluster-manager-details .pill{font-size:7px;padding:4px 5px}
+.cluster-manager-details .cluster-toggle{max-width:112px;padding:7px 6px;font-size:7px}
+.cluster-manager-details #start,.cluster-manager-details .stop{margin-top:9px}
+.tree-stage{height:430px;min-height:430px;display:grid;place-items:center;overflow:visible;margin:3px 0 4px}
+.tree{width:min(88vw,370px);height:430px;margin:0 auto;filter:drop-shadow(0 16px 30px #020b07) drop-shadow(0 0 30px #4c9f7930);animation:tree-sway 7s ease-in-out infinite;transform-origin:50% 95%}
+.tree-svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes tree-sway{0%,100%{transform:rotate(-.25deg)}50%{transform:rotate(.25deg)}}
+.tree-toolbar{margin-top:4px}
+.tree-garland-lights circle{filter:drop-shadow(0 0 5px currentColor)}
+@media(max-width:390px){.tree-stage{height:390px;min-height:390px}.tree{width:min(94vw,340px);height:390px}.cluster-manager-details{padding-left:7px;padding-right:7px}.cluster-manager-details .cluster{gap:5px}.cluster-manager-details .cluster-toggle{max-width:98px;font-size:6px}}
+@media(prefers-reduced-motion:reduce){.tree{animation:none!important}.cluster-manager-details{animation:none!important}}
