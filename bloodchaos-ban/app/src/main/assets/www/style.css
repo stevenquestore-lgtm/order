@@ -1219,3 +1219,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .hero.tree-scene-night .tree{filter:drop-shadow(0 15px 20px #000b) drop-shadow(0 0 32px rgba(115,146,238,.36))}
 @media(max-width:420px){.tree-view-controls{gap:4px}.tree-view-controls>button{min-width:29px;padding:5px}.tree-view-controls #treeAutoRotate{font-size:6px;padding:5px}.tree-zoom-control{gap:3px;font-size:6px}}
 @media(prefers-reduced-motion:reduce){.tree{animation:none!important;transition:none!important}}
+
+/* Preserve showroom rotation and zoom while the tree gently floats */
+@keyframes treeDrift{0%,100%{transform:translateY(0) rotate(var(--tree-turn,0deg)) scale(var(--tree-zoom,1))}50%{transform:translateY(-5px) rotate(calc(var(--tree-turn,0deg) + .35deg)) scale(var(--tree-zoom,1))}}
