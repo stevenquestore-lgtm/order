@@ -1964,3 +1964,8 @@ body:not(.app-booting)::before{
 .season-empty{display:block;padding:10px;color:#a98f99;font-size:10px;line-height:1.4}
 .commander-season-title{display:block;margin-top:8px;color:#ffd36b;font:700 9px Oswald;letter-spacing:1px}
 @media(max-width:360px){.season-daily-tasks{grid-template-columns:1fr}.season-reward-grid{gap:6px}.season-reward{min-height:118px}}
+
+.commander-card.season-frame-winter{border-color:#a9eaff;box-shadow:0 0 0 1px #a9eaff55,0 0 22px #55c8ff33,inset 0 0 22px #5dbce51a}
+.commander-card.season-frame-red{border-color:#f04b69;box-shadow:0 0 0 1px #f04b6977,0 0 24px #f04b6944,inset 0 0 20px #f04b691a}
+.commander-card.season-frame-gold{border-color:#ffd36b;box-shadow:0 0 0 1px #ffd36b88,0 0 26px #e9b64d55,inset 0 0 24px #e9b64d22}
+.commander-card.season-bg-black{background:linear-gradient(130deg,#24101b,#09090d 75%);background-image:radial-gradient(ellipse at 90% 0%,#d12b4b22,transparent 55%),linear-gradient(130deg,#24101b,#09090d 75%)}
