@@ -520,7 +520,7 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
   events.forEach(type=>document.removeEventListener(type,block,true));
   if(main)main.inert=false;
   if(bootMusic)bootMusic.src='about:blank';
-  if(typeof window.BloodChaosStartMusic==='function')window.BloodChaosStartMusic();
+  /* Playlist playback is user-initiated; never force audio during boot. */
   document.body.classList.remove('app-booting');
   if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
  };
