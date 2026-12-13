@@ -50,7 +50,9 @@
 <div class="duel-hub">
  <div class="duel-hub-head"><div><small>REALTIME COMBAT · 1 VS 1</small><b>ТАНКОВАЯ ДУЭЛЬ</b></div><span id="duelNetState">НЕ В БОЮ</span></div>
  <div class="duel-lobby" id="duelLobby">
-  <button class="game-btn" id="duelCreate">СОЗДАТЬ КОМНАТУ</button>
+  <button class="game-btn duel-matchmake" id="duelMatchmake">⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА</button>
+  <div class="duel-matchmaking"><span>АВТОПОДБОР</span><small>Сервер найдёт свободного командира и соединит вас автоматически.</small></div>
+  <button class="online-link" id="duelCreate">СОЗДАТЬ КОМНАТУ ПО КОДУ</button>
   <div class="duel-join"><input id="duelCodeInput" maxlength="6" placeholder="КОД КОМНАТЫ"><button class="game-btn" id="duelJoin">ВОЙТИ</button></div>
   <small id="duelStatus">Создай комнату и отправь код другу. Оба игрока должны войти в аккаунт.</small>
  </div>
