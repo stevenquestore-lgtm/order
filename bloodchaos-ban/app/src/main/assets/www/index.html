@@ -101,12 +101,12 @@
  </div>
 </section>
 <section class="music-studio compact-player" aria-label="Музыка BLOODCHAOS">
- <button type="button" class="music-collapse-toggle" id="musicCollapseToggle" aria-expanded="false"><span>♫</span><b>МУЗЫКА BLOODCHAOS</b><small>ОТКРЫТЬ ПЛЕЕР</small><i>⌄</i></button>
+ <button type="button" class="music-collapse-toggle" id="musicCollapseToggle" aria-expanded="false"><span>♫</span><b>МУЗЫКА BLOODCHAOS</b><small id="musicCollapseMeta">СНЕГ НАД ГОРОДОМ · ПАУЗА</small><i>⌄</i></button>
  <div class="music-player-content hidden" id="musicPlayerContent">
  <div class="music-now"><div class="music-cover" id="musicCover">❄</div><div class="music-track-info"><small id="musicMood">ЗИМНИЙ ЭМБИЕНТ</small><b id="musicTrackName">Снег над городом</b><span id="musicTrackMeta">PIANO · 72 BPM</span></div></div>
- <div class="music-controls"><button type="button" id="musicPrev" aria-label="Предыдущая композиция">Ⅱ◀</button><button type="button" id="music" class="music-main-play" aria-pressed="false">▶</button><button type="button" id="musicNext" aria-label="Следующая композиция">▶Ⅱ</button><button type="button" id="musicShuffle" aria-pressed="false">⤨</button></div>
+ <div class="music-controls"><button type="button" id="musicPrev" aria-label="Предыдущая композиция" title="Предыдущая">⏮</button><button type="button" id="music" class="music-main-play" aria-label="Включить музыку" aria-pressed="false" title="Воспроизвести">▶</button><button type="button" id="musicNext" aria-label="Следующая композиция" title="Следующая">⏭</button><button type="button" id="musicShuffle" aria-label="Случайный порядок" title="Случайный порядок" aria-pressed="false">🔀</button></div>
  <select id="musicPlaylist" class="music-playlist" aria-label="Выбрать композицию"></select>
- <input id="musicVolume" class="music-volume-compact" type="range" min="0" max="100" value="58" aria-label="Громкость музыки">
+ <label class="music-volume-wrap" aria-label="Громкость музыки"><span>VOL</span><input id="musicVolume" class="music-volume-compact" type="range" min="0" max="100" value="58"></label>
  <span class="music-equalizer" id="musicEqualizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
  <span class="music-footnote" id="musicStatus">Выбери композицию и нажми ▶</span>
 </div>
