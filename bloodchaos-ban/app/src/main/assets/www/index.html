@@ -174,10 +174,14 @@
 </div></section>
 
 <section id="profile" class="store hidden"><div class="store-head"><small>COMMANDER IDENTITY</small><h2>ТВОЙ <em>ПРОФИЛЬ</em></h2><p>Локальная карточка командира и достижения на этом устройстве.</p></div>
-<div class="commander-card"><div class="commander-avatar" id="commanderAvatar">BC</div><div class="commander-identity"><small>COMMANDER PROFILE · LOCAL</small><b id="commanderName">КОМАНДИР</b><span id="commanderRank">НОВОБРАНЕЦ</span></div><div class="commander-level"><small>УРОВЕНЬ</small><b id="commanderLevel">1</b></div></div>
+<div class="profile-overview">
+ <div class="profile-overview-label"><span>▰ ЛИЧНОЕ ДЕЛО</span><span>BC · COMMANDER ID</span></div>
+ <div class="commander-card"><div class="commander-avatar" id="commanderAvatar">BC</div><div class="commander-identity"><small>COMMANDER PROFILE · LOCAL</small><b id="commanderName">КОМАНДИР</b><span id="commanderRank">НОВОБРАНЕЦ</span></div><div class="commander-level"><small>УРОВЕНЬ</small><b id="commanderLevel">1</b></div></div>
+ <div class="profile-progress"><div class="progress-heading"><b>ПРОГРЕСС УРОВНЯ</b><span id="commanderXpLabel">0 / 100 XP</span></div><div class="progress-track"><i id="commanderXpBar"></i></div></div>
+ <div class="profile-stats"><div><small>ВСЕГО XP</small><b id="profileXp">0</b></div><div><small>СЫГРАНО</small><b id="profilePlayed">0</b></div><div><small>РЕКОРД</small><b id="profileBest">0</b></div><div><small>ПОБЕД В ДУЭЛЯХ</small><b id="profileWins">0</b></div></div>
+ <div class="profile-shortcuts"><span>ДАННЫЕ СОХРАНЕНЫ НА ЭТОМ УСТРОЙСТВЕ</span><button type="button" id="profileToGames">ПЕРЕЙТИ К ИГРАМ ↗</button></div>
+</div>
 <div class="profile-edit"><label for="commanderNick">ИГРОВОЙ ПОЗЫВНОЙ</label><input id="commanderNick" maxlength="18" placeholder="Введи свой ник"><div class="avatar-choices" aria-label="Выбор эмблемы"><button type="button" data-avatar="BC" class="avatar-choice active">BC</button><button type="button" data-avatar="✦" class="avatar-choice">✦</button><button type="button" data-avatar="⚔" class="avatar-choice">⚔</button><button type="button" data-avatar="❄" class="avatar-choice">❄</button></div><button class="game-btn" id="saveCommander">СОХРАНИТЬ ПРОФИЛЬ</button><small id="profileSaveStatus">Профиль хранится локально и не публикуется в сети.</small></div>
-<div class="profile-progress"><div class="progress-heading"><b>ПРОГРЕСС УРОВНЯ</b><span id="commanderXpLabel">0 / 100 XP</span></div><div class="progress-track"><i id="commanderXpBar"></i></div></div>
-<div class="profile-stats"><div><small>ВСЕГО XP</small><b id="profileXp">0</b></div><div><small>СЫГРАНО</small><b id="profilePlayed">0</b></div><div><small>РЕКОРД</small><b id="profileBest">0</b></div><div><small>ПОБЕД В ДУЭЛЯХ</small><b id="profileWins">0</b></div></div>
 <div class="game-card"><div class="game-top"><span>🏅 КОЛЛЕКЦИЯ</span><span class="game-tag">ЛОКАЛЬНЫЕ ДОСТИЖЕНИЯ</span></div><h3>ЗНАКИ КОМАНДИРА</h3><div class="achievement-grid" id="profileAchievements"></div></div></section>
 <section id="missions" class="store hidden"><div class="store-head"><small>OPERATIONS · SEASON 2027</small><h2>ЦЕЛИ <em>КОМАНДИРА</em></h2><p>Задания отслеживают реальную статистику мини-игр на устройстве.</p></div>
 <div class="mission-feature"><span>✦ DAILY OPERATION</span><b>ПЕРВЫЙ ВЫХОД</b><p>Сыграй в любую мини-игру сегодня. За первое завершённое задание дня начисляется +25 XP.</p><strong id="missionDailyState">ПРОВЕРКА…</strong></div>
