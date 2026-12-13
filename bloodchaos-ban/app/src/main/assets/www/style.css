@@ -1703,3 +1703,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Brand monogram and final control polish */
+.brand .sigil{font:800 13px Oswald,Arial,sans-serif;letter-spacing:-1px}
+.quiz-answers .answer,.damage-options .answer,.duel-action{
+ border-color:#69404a!important;background:linear-gradient(145deg,#281820,#171217)!important;color:#f2dfe4!important
+}
+.quiz-answers .answer:active,.damage-options .answer:active,.duel-action:active{border-color:#d94b62!important;background:#4b1927!important}
+.online-user{border-color:#49313a!important;background:linear-gradient(110deg,#21171e,#131015)!important}
+.online-user b{color:#f4e8eb!important}
+.online-user button,.online-link{border-color:#854052!important;background:#2c151e!important;color:#f2dce1!important}
+.system-card,.system-check,.system-result,.bc-admin-entry,.bc-admin-panel,.bc-admin-row{
+ border-color:#49313a!important;background:linear-gradient(145deg,#21171e,#121015)!important;color:#eee4e8!important
+}
+.system-card b,.system-check b,.bc-admin-entry b,.bc-admin-panel b{color:#f6edf0!important}
+.system-card small,.system-check small,.bc-admin-entry small{color:#ad9ca4!important}
+@media(hover:hover){
+ .game-card,.deal,.service,.event{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+ .game-card:hover,.deal:hover,.service:hover,.event:hover{transform:translateY(-2px);border-color:#8e3b4e!important;box-shadow:0 16px 30px #0008,0 0 18px #a71f3a12!important}
+}
