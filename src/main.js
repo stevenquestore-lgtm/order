@@ -20,9 +20,10 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),new THREE.MeshStand
 
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const asphalt=mat(0x17191e),sidewalk=mat(0x454247),concrete=mat(0x55535a),darkGlass=new THREE.MeshStandardMaterial({color:0x101a25,roughness:.2,metalness:.55}),brick=[0x3b3438,0x484047,0x30343c,0x4c4142,0x33343a].map(c=>mat(c)),windowMats=[0x526477,0x9b6a4c,0x283d50].map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.45,roughness:.25}));
+const solidBuildings=[];
 const box=(w,h,d,material,x,y,z,parent=scene)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
 for(let z=-100;z<=100;z+=40){box(12,.12,220,asphalt,0,.04,z);for(let x=-100;x<=100;x+=40){box(220,.12,12,asphalt,x,.04,z);}}
-for(let x=-100;x<=100;x+=40)for(let z=-100;z<=100;z+=40){for(let sideX of [-1,1])for(let sideZ of [-1,1]){const bx=x+sideX*12,bz=z+sideZ*12,w=12+Math.random()*5,d=12+Math.random()*5,h=10+Math.random()*30;const b=box(w,h,d,brick[Math.floor(Math.random()*brick.length)],bx,h/2,bz);b.rotation.y=(Math.random()-.5)*.08;
+for(let x=-100;x<=100;x+=40)for(let z=-100;z<=100;z+=40){for(let sideX of [-1,1])for(let sideZ of [-1,1]){const bx=x+sideX*12,bz=z+sideZ*12,w=12+Math.random()*5,d=12+Math.random()*5,h=10+Math.random()*30;const b=box(w,h,d,brick[Math.floor(Math.random()*brick.length)],bx,h/2,bz);b.rotation.y=(Math.random()-.5)*.08;solidBuildings.push({minX:bx-w/2-.7,maxX:bx+w/2+.7,minZ:bz-d/2-.7,maxZ:bz+d/2+.7});
 for(let yy=3;yy<h-2;yy+=3.4)for(let xx=-w/2+1.3;xx<w/2-1;xx+=2.8){const win=box(.95,1.35,.12,windowMats[Math.floor(Math.random()*3)],bx+xx,yy,bz+d/2+.08);win.castShadow=false;}
 box(w+.5,.45,d+.5,concrete,bx,h+.2,bz);
 }}
@@ -60,10 +61,76 @@ function refreshMission(){
 }
 refreshMission();
 let started=false,driving=false,yaw=0,pitch=.18,velocity=new THREE.Vector3(),carSpeed=0;
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&started)interact();});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&started&&!e.repeat)interact();});addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>700)renderer.domElement.requestPointerLock?.();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0015,-.15,.65);}});
-function interact(){if(!driving&&player.position.distanceTo(car.position)<4){driving=true;document.querySelector('#hint').textContent='WASD — управление · E — выйти';}else if(driving){driving=false;player.position.copy(car.position).add(new THREE.Vector3(2,0,0));document.querySelector('#hint').textContent='WASD — движение · E — сесть в машину';}}
+function completeMission(){
+ const mission=missions[missionIndex];if(!mission)return;
+ totalCash+=mission.reward;missionIndex++;
+ document.querySelector('#cash').textContent=(2450+totalCash).toLocaleString('ru-RU');
+ refreshMission();
+ const hint=document.querySelector('#hint');hint.textContent='ЗАДАНИЕ ВЫПОЛНЕНО · +
+document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#start-screen').classList.add('hidden');document.querySelector('#hud').classList.remove('hidden');document.querySelector('#loading').style.opacity='0';setTimeout(()=>document.querySelector('#loading').remove(),700);});
+const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let touch={x:0,y:0},stickOn=false;
+stick.addEventListener('pointerdown',e=>{stickOn=true;stick.setPointerCapture(e.pointerId);moveStick(e);});stick.addEventListener('pointermove',e=>{if(stickOn)moveStick(e);});stick.addEventListener('pointerup',()=>{stickOn=false;touch={x:0,y:0};knob.style.transform='translate(0,0)';});stick.addEventListener('pointercancel',()=>{stickOn=false;touch={x:0,y:0};knob.style.transform='translate(0,0)';});
+function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),s=Math.min(1,48/(len||1));touch={x:dx*s/48,y:dy*s/48};knob.style.transform=`translate(${touch.x*42}px,${touch.y*42}px)`;}
+document.querySelector('#sprint').addEventListener('pointerdown',()=>keys.ShiftLeft=true);document.querySelector('#sprint').addEventListener('pointerup',()=>keys.ShiftLeft=false);document.querySelector('#action').addEventListener('click',interact);
+const mini=document.querySelector('#minimap'),mc=mini.getContext('2d');
+function drawMap(){const w=mini.width,h=mini.height;mc.clearRect(0,0,w,h);mc.fillStyle='#10141b';mc.fillRect(0,0,w,h);mc.save();mc.translate(w/2,h/2);mc.strokeStyle='#62616a';mc.lineWidth=7;for(let n=-3;n<=3;n++){mc.beginPath();mc.moveTo(n*42,-100);mc.lineTo(n*42,100);mc.stroke();mc.beginPath();mc.moveTo(-100,n*42);mc.lineTo(100,n*42);mc.stroke();}mc.fillStyle='#e72b48';mc.beginPath();mc.arc((marker.position.x-player.position.x)*1.6,(marker.position.z-player.position.z)*1.6,5,0,Math.PI*2);mc.fill();mc.fillStyle='#fff';mc.beginPath();mc.arc(0,0,4,0,Math.PI*2);mc.fill();mc.restore();}
+function circleHitsBuilding(x,z,radius){
+ if(Math.abs(x)>112||Math.abs(z)>112)return true;
+ for(const b of solidBuildings){
+  const px=THREE.MathUtils.clamp(x,b.minX,b.maxX),pz=THREE.MathUtils.clamp(z,b.minZ,b.maxZ);
+  if((x-px)*(x-px)+(z-pz)*(z-pz)<radius*radius)return true;
+ }
+ return false;
+}
+const clock=new THREE.Clock();const cameraTarget=new THREE.Vector3();
+function update(dt){if(!started)return;const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-touch.y;const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.x;
+if(driving){
+ carSpeed=THREE.MathUtils.clamp(carSpeed+((forward*13)-carSpeed*(Math.abs(forward)>.05?1.5:2.8))*dt,-11,22);
+ if(Math.abs(carSpeed)>.25)car.rotation.y-=side*dt*(.65+Math.abs(carSpeed)*.035);
+ const nextCar=car.position.clone();nextCar.x-=Math.sin(car.rotation.y)*carSpeed*dt;nextCar.z-=Math.cos(car.rotation.y)*carSpeed*dt;
+ if(!circleHitsBuilding(nextCar.x,nextCar.z,1.25)){car.position.copy(nextCar);}else{carSpeed*=-.18;}
+ player.position.copy(car.position);yaw=car.rotation.y;
+}else{
+ const dir=new THREE.Vector3(side,0,-forward);if(dir.lengthSq()>1)dir.normalize();
+ const moving=dir.lengthSq()>.01;const speed=(keys.ShiftLeft||keys.ShiftRight?7.2:4.2);
+ dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ velocity.x=THREE.MathUtils.damp(velocity.x,dir.x*speed, moving?12:8,dt);velocity.z=THREE.MathUtils.damp(velocity.z,dir.z*speed,moving?12:8,dt);
+ const nextX=player.position.x+velocity.x*dt,nextZ=player.position.z+velocity.z*dt;
+ if(!circleHitsBuilding(nextX,player.position.z,.48))player.position.x=nextX;else velocity.x=0;
+ if(!circleHitsBuilding(player.position.x,nextZ,.48))player.position.z=nextZ;else velocity.z=0;
+ if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);
+ leg1.rotation.x=moving?Math.sin(clock.elapsedTime*11)*.48:THREE.MathUtils.damp(leg1.rotation.x,0,10,dt);
+ leg2.rotation.x=moving?-Math.sin(clock.elapsedTime*11)*.48:THREE.MathUtils.damp(leg2.rotation.x,0,10,dt);
+ arms[0].rotation.x=moving?-Math.sin(clock.elapsedTime*11)*.28:THREE.MathUtils.damp(arms[0].rotation.x,0,10,dt);
+ arms[1].rotation.x=moving?Math.sin(clock.elapsedTime*11)*.28:THREE.MathUtils.damp(arms[1].rotation.x,0,10,dt);
+}
+const dist=player.position.distanceTo(marker.position);
+if(missionIndex<missions.length){
+ document.querySelector('#mission-distance').textContent=missions[missionIndex].desc+' · '+Math.round(dist)+' М';
+}
+if(missionIndex<missions.length){
+ const hint=document.querySelector('#hint');
+ if(driving)hint.textContent='WASD — руль · E — выйти';
+ else if(dist<3.2)hint.textContent='НАЖМИ E — ВЫПОЛНИТЬ ЗАДАНИЕ';
+ else if(player.position.distanceTo(car.position)<4)hint.textContent='НАЖМИ E — СЕСТЬ В МАШИНУ';
+ else hint.textContent='WASD — движение · SHIFT — бег · E — действие';
+}
+marker.rotation.y+=dt*.55;const offset=new THREE.Vector3(Math.sin(yaw)*10,5.2+pitch*5,Math.cos(yaw)*10);cameraTarget.copy(player.position).add(new THREE.Vector3(0,1.3,0));const desired=cameraTarget.clone().add(offset);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(cameraTarget);
+drawMap();}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera);}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));});
++mission.reward.toLocaleString('ru-RU');
+}
+function interact(){
+ const hint=document.querySelector('#hint');
+ if(missionIndex<missions.length&&player.position.distanceTo(marker.position)<3.2){completeMission();return;}
+ if(!driving&&player.position.distanceTo(car.position)<4){driving=true;carSpeed=0;hint.textContent='WASD — управление · E — выйти';return;}
+ if(driving){driving=false;const exit=new THREE.Vector3(2,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);player.position.copy(car.position).add(exit);hint.textContent='WASD — движение · E — взаимодействие';return;}
+ hint.textContent='Подойди к машине или красной метке, чтобы взаимодействовать';
+}
 document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#start-screen').classList.add('hidden');document.querySelector('#hud').classList.remove('hidden');document.querySelector('#loading').style.opacity='0';setTimeout(()=>document.querySelector('#loading').remove(),700);});
 const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let touch={x:0,y:0},stickOn=false;
 stick.addEventListener('pointerdown',e=>{stickOn=true;stick.setPointerCapture(e.pointerId);moveStick(e);});stick.addEventListener('pointermove',e=>{if(stickOn)moveStick(e);});stick.addEventListener('pointerup',()=>{stickOn=false;touch={x:0,y:0};knob.style.transform='translate(0,0)';});stick.addEventListener('pointercancel',()=>{stickOn=false;touch={x:0,y:0};knob.style.transform='translate(0,0)';});
