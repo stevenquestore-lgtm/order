@@ -627,7 +627,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  function launchFireworks(origin){
   if(!fireworksCanvas){
    fireworksCanvas=document.createElement('canvas');fireworksCanvas.setAttribute('aria-hidden','true');
-   fireworksCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:10001;pointer-events:none';
+   fireworksCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:1000000;pointer-events:none';
    document.body.appendChild(fireworksCanvas);fireworksCtx=fireworksCanvas.getContext('2d');
   }
   const dpr=Math.min(2,window.devicePixelRatio||1);fireworksCanvas.width=Math.floor(innerWidth*dpr);fireworksCanvas.height=Math.floor(innerHeight*dpr);fireworksCtx.setTransform(dpr,0,0,dpr,0,0);
@@ -660,7 +660,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  if(previewButton)previewButton.addEventListener('click',()=>playBootJingle(true));
 
  if(main)main.inert=true;
- playBootJingle();
+ window.setTimeout(()=>playBootJingle(),350);
  const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
  const events=['click','pointerdown','pointerup','touchstart','keydown','keyup','submit'];
  events.forEach(type=>document.addEventListener(type,block,true));
