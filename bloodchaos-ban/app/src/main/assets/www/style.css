@@ -135,9 +135,9 @@ button:disabled{opacity:.42;filter:saturate(.5);cursor:not-allowed}
 
 
 
-.review-user b{overflow:hidden;color:#e5f5ff;font:700 10px Oswald;text-overflow:ellipsis}
-.review-user small{margin-left:auto;padding:3px 4px;border-radius:4px;background:#263142;color:#e4c98f;font:700 7px Oswald}
-.review-card p{margin:9px 0 0;color:#b2c4d2;font-size:10px;line-height:1.5}
+
+
+
 
 .activity-demo{display:flex;align-items:center;gap:11px;margin:12px 0 5px;padding:13px;border:1px solid #34718a;border-radius:13px;background:radial-gradient(ellipse at 0 50%,#1d617355,transparent 58%),linear-gradient(110deg,#142f42,#0b1926)}
 .activity-orb{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid #3ecb9b;border-radius:50%;background:#103b32;color:#53e0ad;font-size:13px;box-shadow:0 0 18px #3ecb9b44;animation:activity-pulse 1.8s infinite}
@@ -200,7 +200,7 @@ header{border:1px solid #42657b;background:linear-gradient(112deg,#102b40ee,#0a1
 .store{border-radius:17px}
 
 .demo-stamp{font-size:8px}
-.review-user b{font-size:9px}
+
 .telegram-bar{border-radius:13px;letter-spacing:.7px}
 footer{letter-spacing:1.5px}
 @media(max-width:390px){.hero{padding:15px 12px}.tree{height:130px}.treeart{font-size:92px}.music-panel{grid-template-columns:1fr}.music{width:100%}.hero .title{font-size:38px}}
