@@ -68,12 +68,15 @@
  </div>
 </section>
 <section class="music-studio compact-player" aria-label="Музыка BLOODCHAOS">
+ <button type="button" class="music-collapse-toggle" id="musicCollapseToggle" aria-expanded="false"><span>♫</span><b>МУЗЫКА BLOODCHAOS</b><small>ОТКРЫТЬ ПЛЕЕР</small><i>⌄</i></button>
+ <div class="music-player-content hidden" id="musicPlayerContent">
  <div class="music-now"><div class="music-cover" id="musicCover">❄</div><div class="music-track-info"><small id="musicMood">ЗИМНИЙ ЭМБИЕНТ</small><b id="musicTrackName">Снег над городом</b><span id="musicTrackMeta">PIANO · 72 BPM</span></div></div>
  <div class="music-controls"><button type="button" id="musicPrev" aria-label="Предыдущая композиция">Ⅱ◀</button><button type="button" id="music" class="music-main-play" aria-pressed="false">▶</button><button type="button" id="musicNext" aria-label="Следующая композиция">▶Ⅱ</button><button type="button" id="musicShuffle" aria-pressed="false">⤨</button></div>
  <select id="musicPlaylist" class="music-playlist" aria-label="Выбрать композицию"></select>
  <input id="musicVolume" class="music-volume-compact" type="range" min="0" max="100" value="58" aria-label="Громкость музыки">
  <span class="music-equalizer" id="musicEqualizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
  <span class="music-footnote" id="musicStatus">Выбери композицию и нажми ▶</span>
+</div>
 </section><nav class="tabs"><button class="tab active" data-tab="market">✦ МАРКЕТ</button><button class="tab" data-tab="games">🎮 ИГРЫ</button><button class="tab" data-tab="services">⚒ УСЛУГИ</button><button class="tab" data-tab="news">❄ СОБЫТИЯ</button><button class="tab" data-tab="online">🌐 ONLINE</button><button class="tab" data-tab="profile">👤 ПРОФИЛЬ</button><button class="tab" data-tab="missions">🎯 ЗАДАНИЯ</button><button class="tab" data-tab="system">⚙ СИСТЕМА</button></nav>
 <section id="market" class="store"><div class="store-head"><small>BLOODCHAOS PRIVATE OFFERS</small><h2>ВЫГОДНЫЕ <em>НАБОРЫ</em></h2><p>Один каталог вместо десятков карточек. Состав, актуальность и условия каждого предложения уточняются лично.</p></div>
 <div class="featured-offer">
