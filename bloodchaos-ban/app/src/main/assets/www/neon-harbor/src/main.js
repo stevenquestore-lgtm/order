@@ -74,6 +74,26 @@ camera.position.set(CITY.playerStart.x, 3.2, CITY.playerStart.z + 8);
 
 const events = createEmitter();
 const input = createInput(canvas);
+const touchControls=document.getElementById('touch-controls'),touchStick=document.getElementById('touch-stick'),touchKnob=document.getElementById('touch-stick-knob'),touchLook=document.getElementById('touch-look');
+let stickPointer=null,lookPointer=null;
+function bindTouchControls(){
+ if(!touchControls)return;
+ touchStick?.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();stickPointer=e.pointerId;touchStick.setPointerCapture?.(e.pointerId);moveStick(e)});
+ function moveStick(e){if(stickPointer!==e.pointerId)return;const r=touchStick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const radius=43,len=Math.hypot(dx,dy);if(len>radius){dx=dx/len*radius;dy=dy/len*radius}input.setTouchAxis(dx/radius,-dy/radius);if(touchKnob)touchKnob.style.transform='translate('+dx+'px,'+dy+'px)'}
+ touchStick?.addEventListener('pointermove',moveStick);
+ const releaseStick=e=>{if(stickPointer!==e.pointerId)return;stickPointer=null;input.setTouchAxis(0,0);if(touchKnob)touchKnob.style.transform='translate(0,0)'};
+ touchStick?.addEventListener('pointerup',releaseStick);touchStick?.addEventListener('pointercancel',releaseStick);touchStick?.addEventListener('lostpointercapture',releaseStick);
+ touchLook?.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();lookPointer=e.pointerId;touchLook.setPointerCapture?.(e.pointerId);input.touchLookStart()});
+ touchLook?.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;e.preventDefault();input.touchLook(e.movementX||0,e.movementY||0)});
+ const releaseLook=e=>{if(lookPointer!==e.pointerId)return;lookPointer=null;input.touchLookEnd()};
+ touchLook?.addEventListener('pointerup',releaseLook);touchLook?.addEventListener('pointercancel',releaseLook);touchLook?.addEventListener('lostpointercapture',releaseLook);
+ touchControls.querySelectorAll('[data-touch-action]').forEach(button=>{const action=button.dataset.touchAction;
+  button.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();e.stopPropagation();button.setPointerCapture?.(e.pointerId);button.classList.add('active');input.setTouchAction(action,true)});
+  const release=e=>{e.preventDefault();button.classList.remove('active');input.setTouchAction(action,false)};
+  button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
+ });
+}
+bindTouchControls();
 
 const ctx = {
   scene,
@@ -933,6 +953,7 @@ function frame(now) {
   }
 
   handleKeys();
+  if(touchControls)touchControls.classList.toggle('active',activity.mode==='playing');
 
   if (activity.mode === 'playing') {
     activity.playTime += dt;
