@@ -666,7 +666,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('bloodchaos_music_v1',1);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('tracks'))d.createObjectStore('tracks',{keyPath:'id',autoIncrement:true})}});
    const tracks=await new Promise((resolve,reject)=>{const req=db.transaction('tracks','readonly').objectStore('tracks').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});
    db.close();
-   const papa=tracks.find(t=>/папин\\s*танк/i.test(t.name||''));
+   const papa=tracks.find(t=>/папин\s*танк/i.test(t.name||''));
    if(!papa||!papa.blob){playBootJingle();return}
    const audio=new Audio();audio.preload='auto';audio.volume=.82;audio.src=URL.createObjectURL(papa.blob);
    window.__bcBootAudio=audio;
