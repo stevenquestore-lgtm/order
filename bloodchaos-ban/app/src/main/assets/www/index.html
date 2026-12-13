@@ -8,13 +8,13 @@
 <section class="clusters" id="clusters"></section>
 <button type="button" class="game-btn" id="start">▶ ВКЛЮЧИТЬ ФИЛЬТР</button>
 <button type="button" class="stop" id="stop" disabled>■ &nbsp; ОСТАНОВИТЬ VPN-ФИЛЬТР</button>
-<section class="music-studio" aria-label="Музыкальный центр BLOODCHAOS">
- <div class="music-studio-head"><div class="music-brand-mark">♫</div><div><small>ORIGINAL SOUND COLLECTION</small><b>МУЗЫКАЛЬНАЯ КОМНАТА</b><span>12 авторских мелодий · без интернета</span></div><span class="music-live-dot">LOCAL AUDIO</span></div>
- <div class="music-now"><div class="music-cover" id="musicCover">❄</div><div class="music-track-info"><small id="musicMood">ЗИМНИЙ ЭМБИЕНТ</small><b id="musicTrackName">Снег над городом</b><span id="musicTrackMeta">PIANO · 72 BPM</span></div><div class="music-equalizer" id="musicEqualizer"><i></i><i></i><i></i><i></i><i></i></div></div>
- <div class="music-controls"><button type="button" id="musicPrev" aria-label="Предыдущая композиция">Ⅱ◀</button><button type="button" id="music" class="music-main-play" aria-pressed="false">▶ СЛУШАТЬ</button><button type="button" id="musicNext" aria-label="Следующая композиция">▶Ⅱ</button><button type="button" id="musicShuffle" aria-pressed="false">⤨ MIX</button></div>
- <div class="music-volume"><span>ТИШЕ</span><input id="musicVolume" type="range" min="0" max="100" value="58" aria-label="Громкость музыки"><span>ГРОМЧЕ</span></div>
- <label class="music-select-label" for="musicPlaylist">ВЫБЕРИ МЕЛОДИЮ</label><select id="musicPlaylist" class="music-playlist"></select>
- <div class="music-footnote" id="musicStatus">Нажми «Слушать» — музыка создаётся прямо в приложении.</div>
+<section class="music-studio compact-player" aria-label="Музыка BLOODCHAOS">
+ <div class="music-now"><div class="music-cover" id="musicCover">❄</div><div class="music-track-info"><small id="musicMood">ЗИМНИЙ ЭМБИЕНТ</small><b id="musicTrackName">Снег над городом</b><span id="musicTrackMeta">PIANO · 72 BPM</span></div></div>
+ <div class="music-controls"><button type="button" id="musicPrev" aria-label="Предыдущая композиция">Ⅱ◀</button><button type="button" id="music" class="music-main-play" aria-pressed="false">▶</button><button type="button" id="musicNext" aria-label="Следующая композиция">▶Ⅱ</button><button type="button" id="musicShuffle" aria-pressed="false">⤨</button></div>
+ <select id="musicPlaylist" class="music-playlist" aria-label="Выбрать композицию"></select>
+ <input id="musicVolume" class="music-volume-compact" type="range" min="0" max="100" value="58" aria-label="Громкость музыки">
+ <span class="music-equalizer" id="musicEqualizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+ <span class="music-footnote" id="musicStatus">Выбери композицию и нажми ▶</span>
 </section><nav class="tabs"><button class="tab active" data-tab="market">✦ МАРКЕТ</button><button class="tab" data-tab="games">🎮 ИГРЫ</button><button class="tab" data-tab="services">⚒ УСЛУГИ</button><button class="tab" data-tab="news">❄ СОБЫТИЯ</button><button class="tab" data-tab="online">🌐 ONLINE</button><button class="tab" data-tab="profile">👤 ПРОФИЛЬ</button><button class="tab" data-tab="missions">🎯 ЗАДАНИЯ</button><button class="tab" data-tab="system">⚙ СИСТЕМА</button></nav>
 <section id="market" class="store"><div class="store-head"><small>BLOODCHAOS PRIVATE OFFERS</small><h2>ВЫГОДНЫЕ <em>НАБОРЫ</em></h2><p>Один каталог вместо десятков карточек. Состав, актуальность и условия каждого предложения уточняются лично.</p></div>
 <div class="featured-offer">
