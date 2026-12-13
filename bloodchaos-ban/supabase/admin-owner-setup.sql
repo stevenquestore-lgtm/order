@@ -1,7 +1,7 @@
 -- BLOODCHAOS OWNER ROLE SETUP
+-- Replace BOTH occurrences of YOUR_AUTH_USER_UUID with your auth.users UUID.
 -- Run once in Supabase Dashboard -> SQL Editor -> New query.
--- This grants the owner role only to the supplied auth.users UUID.
--- Authorization is stored in a private-to-clients table; users cannot self-promote.
+-- Never store a user's UUID in a public source repository.
 
 create table if not exists public.bc_admin_roles (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -12,11 +12,10 @@ create table if not exists public.bc_admin_roles (
 alter table public.bc_admin_roles enable row level security;
 revoke all on table public.bc_admin_roles from anon, authenticated;
 
--- Only the database owner/service role should manage role assignments.
--- No client-facing SELECT/INSERT/UPDATE/DELETE policies are created.
+-- No client-facing policies: users cannot read or modify role assignments.
 
 insert into public.bc_admin_roles (user_id, role)
-values ('53de3136-09b4-4756-a42c-6d8184f74882'::uuid, 'owner')
+values ('YOUR_AUTH_USER_UUID'::uuid, 'owner')
 on conflict (user_id) do update set role = 'owner';
 
 create or replace function public.bc_current_admin_role()
@@ -53,8 +52,7 @@ revoke all on function public.bc_is_admin() from public;
 revoke all on function public.bc_is_admin() from anon;
 grant execute on function public.bc_is_admin() to authenticated;
 
--- Verification: run while signed in as the owner in the app session.
--- In SQL Editor auth.uid() is normally NULL, so verify assignment directly:
+-- Verification: replace the placeholder here too, then run this SELECT:
 select user_id, role
 from public.bc_admin_roles
-where user_id = '53de3136-09b4-4756-a42c-6d8184f74882'::uuid;
+where user_id = 'YOUR_AUTH_USER_UUID'::uuid;
