@@ -565,8 +565,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   'МИССИЯ ПРОСТАЯ: ВЫЖИТЬ ДО СЛЕДУЮЩЕГО «ПОСЛЕДНЕГО БОЯ».'
  ];
  const meme=document.getElementById('bootMemeText');let memeIndex=Math.floor(Math.random()*bootMemes.length);
- const paintBootMeme=()=>{if(!meme)return;meme.classList.remove('meme-pop');void meme.offsetWidth;meme.textContent=bootMemes[memeIndex++%bootMemes.length];meme.classList.add('meme-pop')};
- paintBootMeme();memeTimer=window.setInterval(paintBootMeme,1350);
+ const speakBootMeme=(phrase)=>{if(!soundEnabled())return;if(window.BloodChaos&&typeof window.BloodChaos.speakBootMeme==='function'){window.BloodChaos.speakBootMeme(phrase)}};
+ const paintBootMeme=()=>{if(!meme)return;const phrase=bootMemes[memeIndex++%bootMemes.length];meme.classList.remove('meme-pop');void meme.offsetWidth;meme.textContent=phrase;meme.classList.add('meme-pop');speakBootMeme(phrase)};
+ paintBootMeme();memeTimer=window.setInterval(paintBootMeme,4500);
  function selectedTrack(){
   const requested=(()=>{try{return localStorage.getItem('bc_intro_music')||'random'}catch(e){return'random'}})();
   const tracks=["winter","bells","aurora","clair","moonlight","fur_elise","canon","gymnopedie","swan","sugar","ave","nocturne","prelude","greensleeves","turkish"];
@@ -666,6 +667,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  events.forEach(type=>document.addEventListener(type,block,true));
  const finish=()=>{
   if(finished)return;finished=true;clearInterval(timer);clearInterval(memeTimer);
+  if(window.BloodChaos&&typeof window.BloodChaos.stopBootMemeSpeech==='function')window.BloodChaos.stopBootMemeSpeech();
   events.forEach(type=>document.removeEventListener(type,block,true));
   if(main)main.inert=false;
   document.body.classList.remove('app-booting');
