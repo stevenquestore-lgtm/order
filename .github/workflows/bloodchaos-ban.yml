@@ -76,7 +76,7 @@ jobs:
           APK_NAME="BLOODCHAOS-${VERSION_NAME}.apk"
           mkdir -p release
           cp bloodchaos-ban/app/build/outputs/apk/release/app-release.apk "release/$APK_NAME"
-          printf '{"versionName":"%s","versionCode":%s,"apkUrl":"https://github.com/stevenquestore-lgtm/order/releases/download/v%s/%s","releaseNotes":"Обновление BLOODCHAOS %s"}\\n' "$VERSION_NAME" "$VERSION_CODE" "$VERSION_NAME" "$APK_NAME" "$VERSION_NAME" > bloodchaos-ban/app/src/main/assets/www/../latest.json
+          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_NAME="$APK_NAME" node -e "const fs=require('fs'); const v=process.env.VERSION_NAME; const c=Number(process.env.VERSION_CODE); const a=process.env.APK_NAME; fs.writeFileSync('bloodchaos-ban/latest.json', JSON.stringify({versionName:v,versionCode:c,apkUrl:'https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/'+a,releaseNotes:'Обновление BLOODCHAOS '+v}, null, 2)+'\\n');"
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
