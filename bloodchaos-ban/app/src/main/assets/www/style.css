@@ -1326,3 +1326,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .casino-personal-records>div{display:grid;gap:3px}.casino-personal-records small{font-size:7px;letter-spacing:.8px;color:#8fa3b1}.casino-personal-records b{font:800 20px Rajdhani;color:#f0d48a}.casino-personal-records p{grid-column:1/-1;margin:0;color:#778b99;font-size:8px}
 @media(max-width:390px){.casino-machine-showcase,.casino-case-options{gap:5px}.casino-machine-choice{padding:7px 3px}.machine-art{height:46px}.casino-case-choice{padding:8px 2px}.casino-case-choice>em{font-size:5px}}
 @media(prefers-reduced-motion:reduce){.casino-jackpot.show{animation:none}}
+
+.casino-case-odds{display:block;margin:0 0 9px;padding:8px 10px;border:1px solid #344552;border-radius:8px;background:#111b24;color:#a8b8c2;font-size:8px;line-height:1.55;text-align:center}
