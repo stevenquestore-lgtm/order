@@ -129,7 +129,12 @@ public class FilterVpnService extends VpnService {
         }
         if (response == null) return;
         byte[] responsePacket = buildUdpIpPacket(dstIp, srcIp, dstPort, srcPort, response);
-        synchronized (output) { output.write(responsePacket); output.flush(); }
+        try {
+            synchronized (output) { output.write(responsePacket); output.flush(); }
+        } catch (java.io.IOException e) {
+            Log.e(TAG, "Cannot write DNS response to VPN tunnel", e);
+            running.set(false);
+        }
     }
 
     private String parseDnsDomain(byte[] dns) {
