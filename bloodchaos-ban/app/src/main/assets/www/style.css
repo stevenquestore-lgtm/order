@@ -86,3 +86,38 @@ button:disabled{opacity:.42;filter:saturate(.5);cursor:not-allowed}
 .music-panel{padding:10px;border:1px solid #29475b;border-radius:12px;background:#0d1b28}
 .tabs{margin-top:12px}
 @media(max-width:390px){main{padding-left:10px;padding-right:10px}.cluster{grid-template-columns:25px minmax(0,1fr) auto;padding:10px 8px;gap:6px}.cluster .pill{font-size:7px;padding:4px 5px}.mode b{font-size:15px}.mode span{font-size:8px}}
+
+
+/* Single featured offer — animated premium showcase */
+.featured-offer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:center;margin-top:15px;padding:14px;border:1px solid #326078;border-radius:18px;background:radial-gradient(ellipse at 18% 18%,#1d526788,transparent 52%),linear-gradient(145deg,#142c40,#091522 78%);box-shadow:0 18px 38px #0008,inset 0 1px #b8f5ff18}
+.offer-visual{position:relative;min-height:260px;display:grid;place-items:center;overflow:hidden;border:1px solid #2b5369;border-radius:14px;background:radial-gradient(circle at 50% 48%,#23617a66,transparent 48%),linear-gradient(145deg,#102b3e,#08131f)}
+.offer-visual:before,.offer-visual:after{content:'';position:absolute;width:190px;height:190px;border:1px solid #4bd7f033;border-radius:50%;box-shadow:0 0 35px #31c6e51b;animation:offer-pulse 4s ease-in-out infinite}
+.offer-visual:after{width:230px;height:230px;animation-delay:-2s}
+.offer-orbit{position:absolute;width:205px;height:75px;border:1px solid #60def04a;border-radius:50%;transform:rotate(-28deg);animation:offer-orbit 9s linear infinite}
+.orbit-two{width:220px;height:88px;transform:rotate(54deg);animation-direction:reverse;border-color:#c49bff3b}
+.offer-crate{position:relative;z-index:2;width:126px;height:126px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;border:1px solid #75e8fa;border-radius:20px;background:linear-gradient(145deg,#2c7890,#15364e 52%,#0b1c2b);box-shadow:0 0 28px #42d9f055,inset 0 0 25px #c4faff24;transform:rotate(-7deg);animation:crate-float 3.8s ease-in-out infinite}
+.crate-glow{position:absolute;inset:8px;border:1px solid #b5f6ff77;border-radius:14px}
+.crate-mark{font:800 40px Oswald;color:#e3fbff;letter-spacing:3px;text-shadow:0 0 18px #65e9ff}
+.crate-label{font:700 9px Oswald;letter-spacing:2px;text-align:center;color:#a8eefa}
+.crate-spark{position:absolute;top:-13px;right:-12px;color:#fff1b7;font-size:26px;text-shadow:0 0 15px #fff}
+.offer-chip{position:absolute;bottom:13px;padding:7px 12px;border:1px solid #4e8299;border-radius:30px;background:#071723d9;color:#9beaff;font:700 9px Oswald;letter-spacing:2px}
+.offer-kicker,.service-kicker{color:#7ee4f5;font:700 9px Oswald;letter-spacing:2px}
+.offer-copy h3,.telegram-service h3{margin:8px 0;color:#f1f8ff;font:800 clamp(23px,5vw,34px)/1.02 Oswald;letter-spacing:1px}
+.offer-copy h3 em,.telegram-service h3 em{color:#65dff2;font-style:normal;text-shadow:0 0 18px #4bd6f044}
+.offer-copy p,.telegram-service p{color:#a8bdce;font-size:12px;line-height:1.65}
+.offer-points{display:grid;gap:7px;margin:13px 0;color:#b9d9e7;font:600 10px Rajdhani;letter-spacing:.3px}
+.offer-points span:before{color:#62dfef}
+.offer-cta,.telegram-service-link{display:flex;justify-content:center;align-items:center;min-height:48px;margin-top:12px;padding:12px 15px;border:1px solid #56cde5;border-radius:10px;background:linear-gradient(100deg,#15536a,#19334b);color:#e1fbff;text-decoration:none;text-align:center;font:700 11px Oswald;letter-spacing:1px;box-shadow:0 7px 22px #26b8d42b}
+.offer-disclaimer{display:block;margin-top:11px;color:#829bae;font-size:9px;line-height:1.55}
+.telegram-service{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:14px;padding:26px 18px;border:1px solid #326078;border-radius:17px;background:radial-gradient(ellipse at 50% 0,#1b526b88,transparent 58%),linear-gradient(145deg,#142d41,#091522);box-shadow:0 16px 34px #0007}
+.telegram-service-icon{width:68px;height:68px;display:grid;place-items:center;margin-bottom:14px;border:1px solid #55d4ed;border-radius:20px;background:linear-gradient(145deg,#17617a,#102a40);color:#c8f7ff;font-size:32px;box-shadow:0 0 30px #39cce533;animation:telegram-bob 3s ease-in-out infinite}
+.telegram-service h3{font-size:29px}
+.telegram-service p{max-width:380px}
+.telegram-service-link{width:100%;max-width:330px}
+.telegram-service>small{max-width:360px;margin-top:12px;color:#829bae;font-size:9px;line-height:1.5}
+@keyframes crate-float{0%,100%{transform:translateY(0) rotate(-7deg)}50%{transform:translateY(-9px) rotate(-3deg)}}
+@keyframes offer-orbit{to{transform:rotate(332deg)}}
+@keyframes offer-pulse{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:.9;transform:scale(1.05)}}
+@keyframes telegram-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(max-width:560px){.featured-offer{grid-template-columns:1fr;gap:14px;padding:11px}.offer-visual{min-height:220px}.offer-crate{width:112px;height:112px}.offer-copy h3{font-size:29px}.telegram-service{padding:22px 14px}}
+@media(prefers-reduced-motion:reduce){.offer-visual:before,.offer-visual:after,.offer-orbit,.offer-crate,.telegram-service-icon{animation:none!important}}
