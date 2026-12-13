@@ -200,12 +200,11 @@ function musicChoose(next,autoplay=musicOn){
  if(autoplay)startMusic(true);else document.getElementById('musicStatus').textContent='Выбрано · '+musicTracks[musicIndex].name+' · нажми ▶';
 }
 function musicNext(){
- let n=musicIndex;
- if(musicShuffle&&musicTracks.length>1){while(n===musicIndex)n=Math.floor(Math.random()*musicTracks.length)}
- else n=(musicIndex+1)%musicTracks.length;
- musicChoose(n,true);
+ let n=(musicIndex+1)%musicTracks.length;
+ if(musicShuffle&&musicTracks.length>1)n=(musicIndex+1+Math.floor(Math.random()*(musicTracks.length-1)))%musicTracks.length;
+ musicChoose(n,musicOn);
 }
-function musicPrevious(){musicChoose(musicIndex===0?musicTracks.length-1:musicIndex-1,true)}
+function musicPrevious(){musicChoose(musicIndex===0?musicTracks.length-1:musicIndex-1,musicOn)}
 const musicSelect=document.getElementById('musicPlaylist');
 musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.mood;musicSelect.appendChild(option)});
 musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn));\nconst musicVolume=document.getElementById('musicVolume');musicVolume.addEventListener('change',musicSave);
