@@ -29,26 +29,74 @@ list.addEventListener('click',event=>{const button=event.target.closest('.cluste
 
 document.getElementById('start').addEventListener('click',()=>{if(active)return;applyCurrentFilter('Запрашиваем запуск VPN-фильтра…')});
 document.getElementById('stop').addEventListener('click',()=>{if(window.BloodChaos){document.getElementById('statusText').textContent='Отправлена команда остановки VPN-фильтра…';BloodChaos.stop()}else setFilterStatus('stopped')});
-document.getElementById('tree').addEventListener('click',()=>{document.getElementById('tree').classList.toggle('lit');document.querySelector('.hero').classList.toggle('sparkle')});
+const treeLooks=[['look-emerald','ИЗУМРУДНЫЙ'],['look-gold','ЗОЛОТОЙ'],['look-frost','ЛЕДЯНОЙ'],['look-crimson','РУБИНОВЫЙ'],['look-neon','НЕОНОВЫЙ']];
+let treeLookIndex=0;
+document.getElementById('tree').addEventListener('click',()=>{
+ const tree=document.getElementById('tree');
+ treeLookIndex=(treeLookIndex+1)%treeLooks.length;
+ tree.classList.remove(...treeLooks.map(x=>x[0]),'lit');
+ tree.classList.add(treeLooks[treeLookIndex][0],'lit');
+ document.getElementById('treeLook').textContent='НАРЯД: '+treeLooks[treeLookIndex][1];
+ document.querySelector('.hero').classList.add('sparkle');
+ setTimeout(()=>document.querySelector('.hero').classList.remove('sparkle'),850);
+});
 window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Выбери кластер и нажми «ВКЛЮЧИТЬ ФИЛЬТР»');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
 const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
 
-let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0;
-const musicPatterns={
- techno:{bpm:128,notes:[55,55,82.41,55,65.41,55,98,55],lead:[440,523.25,659.25,523.25,392,440,523.25,659.25]},
- dark:{bpm:120,notes:[46.25,46.25,69.3,46.25,55,46.25,82.4,46.25],lead:[349.23,392,466.16,392,311.13,349.23,392,466.16]},
- synth:{bpm:110,notes:[65.41,65.41,98,65.41,73.42,73.42,110,73.42],lead:[523.25,659.25,783.99,659.25,440,523.25,659.25,783.99]},
- winter:{bpm:82,notes:[130.81,164.81,196,164.81,146.83,174.61,220,174.61],lead:[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46]}
-};
-function tone(freq,duration,gain,type='sine',when=musicCtx.currentTime){const o=musicCtx.createOscillator(),g=musicCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,when);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(gain,when+.012);g.gain.exponentialRampToValueAtTime(.0001,when+duration);o.connect(g);g.connect(musicCtx.destination);o.start(when);o.stop(when+duration+.025)}
-function kick(when){const o=musicCtx.createOscillator(),g=musicCtx.createGain();o.type='sine';o.frequency.setValueAtTime(125,when);o.frequency.exponentialRampToValueAtTime(42,when+.16);g.gain.setValueAtTime(.22,when);g.gain.exponentialRampToValueAtTime(.001,when+.18);o.connect(g);g.connect(musicCtx.destination);o.start(when);o.stop(when+.2)}
-function hat(when){const n=musicCtx.createBufferSource(),b=musicCtx.createBuffer(1,Math.floor(musicCtx.sampleRate*.045),musicCtx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const f=musicCtx.createBiquadFilter();f.type='highpass';f.frequency.value=7500;const g=musicCtx.createGain();g.gain.value=.035;n.connect(f);f.connect(g);g.connect(musicCtx.destination);n.start(when)}
-function musicBar(){if(!musicCtx||!musicOn)return;const p=musicPatterns[document.getElementById('musicTrack').value]||musicPatterns.techno,beat=60/p.bpm,when=musicCtx.currentTime+.03,step=musicStep++%8;if(document.getElementById('musicTrack').value!=='winter'){if(step%2===0)kick(when);hat(when);if(step%2===0)tone(p.notes[step],beat*.8,.055,'sawtooth',when);tone(p.lead[step],beat*.42,.018,'square',when+beat*.5)}else{tone(p.notes[step],beat*2,.035,'triangle',when);tone(p.lead[step],beat*2,.012,'sine',when+.12)}musicTimer=setTimeout(musicBar,beat*1000)}
-function stopMusic(){musicOn=false;clearTimeout(musicTimer);document.getElementById('music').textContent='♫ ВКЛЮЧИТЬ МУЗЫКУ'}
-async function startMusic(){if(!musicCtx)musicCtx=new(window.AudioContext||window.webkitAudioContext)();if(musicCtx.state==='suspended')await musicCtx.resume();musicOn=true;musicStep=0;clearTimeout(musicTimer);document.getElementById('music').textContent='♫ ВЫКЛЮЧИТЬ МУЗЫКУ';musicBar()}
+/* BLOODCHAOS WORK — original cinematic winter synth composition */
+let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicMaster=null;
+const chordProgression=[
+ {root:50,chord:[50,57,62,65]},
+ {root:46,chord:[46,53,58,62]},
+ {root:41,chord:[41,48,53,57]},
+ {root:48,chord:[48,55,60,64]}
+];
+function musicVoice(freq,duration,volume,wave='sine',when=musicCtx.currentTime,detune=0){
+ const osc=musicCtx.createOscillator(),gain=musicCtx.createGain(),filter=musicCtx.createBiquadFilter();
+ osc.type=wave;osc.frequency.setValueAtTime(freq,when);osc.detune.value=detune;
+ filter.type='lowpass';filter.frequency.setValueAtTime(wave==='sawtooth'?1250:2600,when);filter.Q.value=.7;
+ gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.09);
+ gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+ osc.connect(filter);filter.connect(gain);gain.connect(musicMaster);osc.start(when);osc.stop(when+duration+.04);
+}
+function musicKick(when){
+ const osc=musicCtx.createOscillator(),gain=musicCtx.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(105,when);osc.frequency.exponentialRampToValueAtTime(38,when+.24);
+ gain.gain.setValueAtTime(.12,when);gain.gain.exponentialRampToValueAtTime(.0001,when+.28);
+ osc.connect(gain);gain.connect(musicMaster);osc.start(when);osc.stop(when+.3);
+}
+function musicPad(notes,when){
+ notes.forEach((note,i)=>{musicVoice(440*Math.pow(2,(note-69)/12),1.85,.012,'sawtooth',when,-5);musicVoice(440*Math.pow(2,(note-69)/12),1.85,.009,'triangle',when,5)});
+}
+function musicTick(){
+ if(!musicCtx||!musicOn)return;
+ const beat=60/88,when=musicCtx.currentTime+.035,step=musicStep%16,bar=Math.floor(musicStep/16)%4;
+ const chord=chordProgression[bar];
+ if(step===0)musicPad(chord.chord,when);
+ if(step%4===0)musicKick(when);
+ const bass=440*Math.pow(2,(chord.root-12-69)/12);
+ musicVoice(bass,beat*.78,.085,'triangle',when);
+ const arp=[0,2,1,3,2,1,3,2][step%8];
+ const note=chord.chord[arp]+12;
+ musicVoice(440*Math.pow(2,(note-69)/12),beat*.36,.025,'sine',when+.025);
+ if(step%2===1)musicVoice(440*Math.pow(2,((chord.chord[(arp+1)%4]+24)-69)/12),beat*.22,.009,'triangle',when+.02);
+ musicStep++;
+ musicTimer=setTimeout(musicTick,beat*1000);
+}
+function stopMusic(){
+ musicOn=false;clearTimeout(musicTimer);
+ const button=document.getElementById('music');button.textContent='▶ СЛУШАТЬ ТРЕК';button.setAttribute('aria-pressed','false');
+}
+async function startMusic(){
+ try{
+  if(!musicCtx){musicCtx=new(window.AudioContext||window.webkitAudioContext)();musicMaster=musicCtx.createGain();musicMaster.gain.value=.62;musicMaster.connect(musicCtx.destination)}
+  if(musicCtx.state==='suspended')await musicCtx.resume();
+  musicOn=true;musicStep=0;clearTimeout(musicTimer);
+  const button=document.getElementById('music');button.textContent='Ⅱ ПАУЗА';button.setAttribute('aria-pressed','true');musicTick();
+ }catch(error){const button=document.getElementById('music');button.textContent='ЗВУК НЕДОСТУПЕН';button.setAttribute('aria-pressed','false')}
+}
 document.getElementById('music').addEventListener('click',()=>musicOn?stopMusic():startMusic());
-document.getElementById('musicTrack').addEventListener('change',()=>{if(musicOn)startMusic()});
 
 const tabButtons=document.querySelectorAll('.tab');
 tabButtons.forEach(btn=>btn.addEventListener('click',()=>{tabButtons.forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.store').forEach(s=>s.classList.toggle('hidden',s.id!==btn.dataset.tab));}));
@@ -126,45 +174,9 @@ const fire=document.getElementById('arenaFire');fire.addEventListener('pointerdo
 reset();})();
 
 
-/* DEMO COMMUNITY WIDGETS — visibly labelled, never presented as verified activity */
-(()=>{'use strict';
-const count=document.getElementById('demoOnlineCount');
-if(count){
- let value=32;
- const update=()=>{
-  const delta=Math.floor(Math.random()*7)-3;
-  value=Math.max(20,Math.min(50,value+(delta===0?(Math.random()<.5?-1:1):delta)));
-  count.textContent=String(value);
-  const note=document.getElementById('demoOnlineUpdated');
-  if(note)note.textContent='Демо-значение обновлено · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-  setTimeout(update,18000+Math.floor(Math.random()*22000));
- };
+
+/* DEMO VISITOR COUNTER — clearly marked as illustrative, not live users */
+(()=>{const count=document.getElementById('demoOnlineCount');if(!count)return;let value=32;
+ const update=()=>{const delta=Math.floor(Math.random()*7)-3;value=Math.max(20,Math.min(50,value+(delta||1)));count.textContent=String(value);const note=document.getElementById('demoOnlineUpdated');if(note)note.textContent='Демо-показатель · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});setTimeout(update,18000+Math.floor(Math.random()*22000));};
  setTimeout(update,9000);
-}
-const box=document.getElementById('demoReviews');
-if(box){
- const first=['Steel','Night','V0LK','Frost','Shadow','Turbo','Ghost','Arctic','Raven','Blitz','Nova','Storm'];
- const second=['Fox','Rider','Wolf','Commander','Tiger','Pilot','Hunter','Ace','Viper','Bear','One','X'];
- const samples=[
-  '«Сначала уточнили наличие и подробно объяснили условия. Так и должно быть.»',
-  '«Показали состав предложения до оплаты, ответили на все вопросы.»',
-  '«Общение спокойное, без давления. Условия обсудили заранее.»',
-  '«Понравилось, что ничего не обещают без проверки доступности.»',
-  '«Попросил подробности по набору — всё расписали в Telegram.»',
-  '«Удобно, что можно узнать детали и спокойно принять решение.»',
-  '«Перед договорённостью уточнили способ получения и итоговую стоимость.»',
-  '«На вопросы ответили нормально, объяснили возможные ограничения.»',
-  '«Хорошо, что заранее предупреждают о проверке наличия.»',
-  '«Сначала обсудили детали, никаких паролей и кодов не просили.»'
- ];
- const makeNick=()=>first[Math.floor(Math.random()*first.length)]+second[Math.floor(Math.random()*second.length)]+(10+Math.floor(Math.random()*989));
- const render=()=>{
-  const chosen=[...samples].sort(()=>Math.random()-.5).slice(0,3);
-  box.innerHTML=chosen.map((s,i)=>'<article class="review-card"><div class="review-user"><span class="review-avatar">'+(i===0?'✦':i===1?'◆':'★')+'</span><b>'+makeNick()+'</b><small>ДЕМО</small></div><p>'+s+'</p></article>').join('');
-  const status=document.getElementById('reviewRotation');
-  if(status)status.textContent='Демонстрационные примеры · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
- };
- setTimeout(render,7000);
- setInterval(render,16000);
-}
 })();
