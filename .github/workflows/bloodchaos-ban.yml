@@ -1,4 +1,5 @@
-name: Build BLOODCHAOS BAN Android APK
+name: Build and publish BLOODCHAOS Android updates
+
 on:
   push:
     branches: [main]
@@ -6,43 +7,102 @@ on:
       - 'bloodchaos-ban/**'
       - '.github/workflows/bloodchaos-ban.yml'
   workflow_dispatch:
+
 permissions:
-  contents: read
+  contents: write
+
 jobs:
   android:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: bloodchaos-ban
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           accept-android-sdk-licenses: true
+
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Check release signing secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || (echo "Missing ANDROID_KEYSTORE_BASE64 repository secret" && exit 1)
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing ANDROID_KEYSTORE_PASSWORD repository secret" && exit 1)
+          test -n "$ANDROID_KEY_ALIAS" || (echo "Missing ANDROID_KEY_ALIAS repository secret" && exit 1)
+          test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing ANDROID_KEY_PASSWORD repository secret" && exit 1)
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bloodchaos-release.jks"
+          test -s "$RUNNER_TEMP/bloodchaos-release.jks"
+
       - name: Inject Supabase public client configuration
+        working-directory: bloodchaos-ban
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           node -e "const fs=require('fs'); const url=process.env.SUPABASE_URL||''; const key=process.env.SUPABASE_ANON_KEY||''; const cfg=url&&key?{url,key}:null; fs.writeFileSync('app/src/main/assets/www/supabase-config.js','window.BC_SUPABASE_CONFIG = '+JSON.stringify(cfg)+';');"
-      - name: Build debug APK
-        run: gradle assembleDebug
-      - name: Upload BLOODCHAOS BAN APK
+
+      - name: Build signed release APK
+        working-directory: bloodchaos-ban
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/bloodchaos-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease
+
+      - name: Read version and prepare release metadata
+        id: meta
+        run: |
+          VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" bloodchaos-ban/app/build.gradle)
+          VERSION_CODE=$(sed -n 's/.*versionCode \\([0-9]*\\).*/\\1/p' bloodchaos-ban/app/build.gradle)
+          APK_NAME="BLOODCHAOS-${VERSION_NAME}.apk"
+          mkdir -p release
+          cp bloodchaos-ban/app/build/outputs/apk/release/app-release.apk "release/$APK_NAME"
+          printf '{"versionName":"%s","versionCode":%s,"apkUrl":"https://github.com/stevenquestore-lgtm/order/releases/download/v%s/%s","releaseNotes":"Обновление BLOODCHAOS %s"}\\n' "$VERSION_NAME" "$VERSION_CODE" "$VERSION_NAME" "$APK_NAME" "$VERSION_NAME" > bloodchaos-ban/app/src/main/assets/www/../latest.json
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bloodchaos-ban/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: publish BLOODCHAOS v$VERSION_NAME metadata [skip ci]"
+            git push
+          fi
+          echo "target=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BLOODCHAOS-BAN-Android-APK
-          path: bloodchaos-ban/app/build/outputs/apk/debug/app-debug.apk
+          name: BLOODCHAOS-${{ steps.meta.outputs.version }}-signed
+          path: release/${{ steps.meta.outputs.apk }}
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          target_commitish: ${{ steps.meta.outputs.target }}
+          name: BLOODCHAOS v${{ steps.meta.outputs.version }}
+          body: "Новое обновление BLOODCHAOS для Android. Скачивание доступно прямо из приложения."
+          files: release/${{ steps.meta.outputs.apk }}
+          make_latest: true
