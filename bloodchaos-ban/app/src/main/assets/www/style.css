@@ -2020,3 +2020,33 @@ body:not(.app-booting)::before{
 .bc-market-event.red-alert:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ed1b3222 0 3px,transparent 3px 12px);animation:bcAlert .45s steps(2) infinite}
 @keyframes bcBloodRain{to{transform:translate3d(-35px,90px,0)}}@keyframes bcSkullWave{to{transform:translateX(-22px) scale(1.08);opacity:.5}}@keyframes bcAlert{50%{background-color:#ed1b3222}}@keyframes bcEventPop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}@keyframes bcEventFade{0%,78%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.commander-card.bc-market-inferno:after,.commander-card.bc-market-skull .commander-avatar:after,.bc-market-event:before{animation:none!important}}
+
+/* ADVANCED RANGE + TACTICAL EXAM */
+#games .quiz-visual{margin:10px 0 12px;overflow:hidden;border:1px solid #435b69;border-radius:10px;background:#101a24;box-shadow:inset 0 0 30px #0007}
+#games .quiz-visual svg{display:block;width:100%;height:auto;max-height:230px}
+#games .quiz-visual-placeholder{min-height:130px;display:grid;place-content:center;text-align:center;color:#e3c58a;font:800 17px Oswald;letter-spacing:1.5px;background:radial-gradient(ellipse at center,#293b49,#101720 72%)}
+#games .quiz-visual-placeholder small{margin-top:7px;color:#93a9b5;font:600 9px Rajdhani;letter-spacing:1px}
+#games #quizQuestion{font-size:13px;line-height:1.55;color:#d9e3e8}
+#games #quizAnswers{grid-template-columns:1fr}
+#games #quizAnswers .answer{text-align:left;min-height:43px;padding:11px 13px;font-size:12px;line-height:1.4;border-color:#435b6d;background:linear-gradient(110deg,#1b2c3b,#121c28)}
+#games #quizAnswers .answer:disabled{opacity:.7}
+#games .range-target{width:58px;height:44px;border-radius:6px;box-shadow:0 0 0 1px #0008,0 6px 15px #000a}
+#games .range-target.fast{animation:range-enter .16s ease-out,range-drift-advanced .72s ease-in-out infinite alternate}
+#games .range-target .range-hull{height:16px;bottom:7px}
+#games .range-target .range-turret{left:22px;top:7px;width:15px;height:12px}
+#games .range-target .range-label{bottom:-17px;font-size:7px}
+#games .range-target.range-heavy{border:2px solid #d5a75f;background:linear-gradient(145deg,#8b6541,#3b2a25);box-shadow:0 0 13px #d49b4c66}
+#games .range-target.range-heavy .range-hull{background:linear-gradient(#c0a276,#70563d);border-color:#e4c58e}
+#games .range-target.range-heavy .range-armor{position:absolute;right:-7px;top:-8px;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#c78d42;color:#1b1510;font:900 10px Oswald}
+#games .range-target.range-scout{border-color:#70c8d6;background:linear-gradient(145deg,#2c6874,#152c3a);transform:translate(-50%,-50%) scale(.78)}
+#games .range-target.range-scout .range-hull{background:linear-gradient(#8acbd1,#326a77)}
+#games .range-target.range-scout .range-label{color:#9ce7ed}
+#games .range-target.damaged{filter:brightness(1.6);box-shadow:0 0 20px #ffb34e;animation:range-damaged .12s linear 2}
+@keyframes range-damaged{50%{translate:3px 0}}
+@keyframes range-drift-advanced{from{translate:calc(var(--drift-x, -12px)) calc(var(--drift-y, -7px))}to{translate:calc(var(--drift-x, 12px) * -1) calc(var(--drift-y, 7px) * -1)}}
+.range-shot-miss{position:absolute;width:18px;height:18px;border:1px solid #e66c73;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:rangeMiss .4s ease-out forwards}
+.range-shot-miss:after{content:"";position:absolute;left:8px;top:-4px;width:1px;height:24px;background:#e66c73;transform:rotate(45deg)}
+@keyframes rangeMiss{to{opacity:0;scale:1.8}}
+#games #arcadeBoard{height:250px;background:radial-gradient(ellipse at 50% 40%,#314756,#0b111b 75%);background-image:linear-gradient(#7894a122 1px,transparent 1px),linear-gradient(90deg,#7894a122 1px,transparent 1px),radial-gradient(ellipse at 50% 40%,#314756,#0b111b 75%);background-size:28px 28px,28px 28px,auto}
+#games #arcadeThreat{color:#f18a72}
+@media(max-width:420px){#games #arcadeBoard{height:220px}#games .range-target{width:49px;height:39px}}
