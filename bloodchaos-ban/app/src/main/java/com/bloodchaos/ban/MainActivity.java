@@ -9,6 +9,9 @@ import android.content.IntentFilter;
 import android.database.Cursor;
 import android.net.Uri;
 import android.net.VpnService;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
@@ -29,6 +32,8 @@ public class MainActivity extends Activity {
     private DownloadManager downloadManager;
     private long pendingDownloadId = -1L;
     private Uri pendingInstallUri;
+    private volatile AudioTrack introAudioTrack;
+    private volatile AudioTrack effectAudioTrack;
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -122,6 +127,103 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void downloadUpdate(String url) {
             runOnUiThread(() -> beginUpdateDownload(url));
         }
+        @JavascriptInterface public void playIntroMusic(String style) {
+            runOnUiThread(() -> playNativeIntro(style));
+        }
+        @JavascriptInterface public void playFireworkSound() {
+            runOnUiThread(MainActivity.this::playNativeFirework);
+        }
+    }
+
+    private void playNativeIntro(String style) {
+        stopTrack(introAudioTrack);
+        final String selected = style == null ? "winter" : style;
+        new Thread(() -> {
+            final int rate = 22050;
+            final int count = rate * 7;
+            double[] notes;
+            double[][] chords;
+            if ("bells".equals(selected)) {
+                notes = new double[]{659.25,783.99,880,783.99,659.25,587.33,659.25,783.99,880,1046.5,880,783.99,659.25,587.33};
+                chords = new double[][]{{293.66,369.99,440},{246.94,311.13,369.99},{220,277.18,329.63},{246.94,311.13,369.99}};
+            } else if ("aurora".equals(selected)) {
+                notes = new double[]{392,493.88,587.33,659.25,587.33,493.88,440,392,523.25,659.25,783.99,659.25,523.25,493.88};
+                chords = new double[][]{{196,246.94,293.66},{174.61,220,261.63},{164.81,207.65,246.94},{196,246.94,293.66}};
+            } else {
+                notes = new double[]{523.25,659.25,783.99,659.25,587.33,659.25,523.25,392,440,523.25,587.33,523.25,440,392};
+                chords = new double[][]{{261.63,329.63,392},{220,261.63,329.63},{196,246.94,293.66},{220,277.18,329.63}};
+            }
+            short[] pcm = new short[count];
+            for (int i = 0; i < count; i++) {
+                double t = i / (double) rate;
+                int chordIndex = Math.min(3, (int) (t / 1.75));
+                double sample = 0;
+                for (double hz : chords[chordIndex]) sample += Math.sin(2 * Math.PI * hz * t) * 0.035;
+                int noteIndex = (int) ((t - 0.18) / 0.445);
+                if (noteIndex >= 0 && noteIndex < notes.length) {
+                    double local = (t - 0.18) - noteIndex * 0.445;
+                    double envelope = Math.min(1.0, local / 0.035) * Math.exp(-local * 5.2);
+                    sample += Math.sin(2 * Math.PI * notes[noteIndex] * t) * envelope * 0.19;
+                    if (!"aurora".equals(selected)) sample += Math.sin(2 * Math.PI * notes[noteIndex] * 2.01 * t) * envelope * 0.045;
+                }
+                double fade = Math.min(1.0, t / 0.65) * Math.min(1.0, (7.0 - t) / 0.9);
+                sample *= fade * 0.72;
+                pcm[i] = (short) (Math.max(-1, Math.min(1, sample)) * 32767);
+            }
+            playPcm(pcm, true);
+        }, "BLOODCHAOS-Intro-Music").start();
+    }
+
+    private void playNativeFirework() {
+        stopTrack(effectAudioTrack);
+        new Thread(() -> {
+            final int rate = 22050;
+            final int count = (int) (rate * 0.62);
+            short[] pcm = new short[count];
+            java.util.Random random = new java.util.Random();
+            for (int i = 0; i < count; i++) {
+                double t = i / (double) rate;
+                double noise = (random.nextDouble() * 2 - 1) * Math.exp(-t * 8.5) * 0.23;
+                double boom = Math.sin(2 * Math.PI * (155 - 105 * Math.min(1, t / 0.55)) * t) * Math.exp(-Math.max(0, t - 0.08) * 8) * (t > 0.07 ? 0.22 : 0);
+                double sample = (noise + boom) * 0.52;
+                pcm[i] = (short) (Math.max(-1, Math.min(1, sample)) * 32767);
+            }
+            playPcm(pcm, false);
+        }, "BLOODCHAOS-Firework-Sound").start();
+    }
+
+    private synchronized void playPcm(short[] pcm, boolean intro) {
+        AudioTrack track = null;
+        try {
+            track = new AudioTrack(AudioManager.STREAM_MUSIC, 22050, AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, pcm.length * 2, AudioTrack.MODE_STATIC);
+            if (track.getState() != AudioTrack.STATE_INITIALIZED) {
+                track.release();
+                return;
+            }
+            if (intro) introAudioTrack = track; else effectAudioTrack = track;
+            track.setVolume(0.72f);
+            track.write(pcm, 0, pcm.length);
+            track.play();
+            while (track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING &&
+                    track.getPlaybackHeadPosition() < pcm.length) {
+                Thread.sleep(80);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (track != null) {
+                try { track.stop(); } catch (Exception ignored) {}
+                try { track.release(); } catch (Exception ignored) {}
+            }
+            if (intro && introAudioTrack == track) introAudioTrack = null;
+            if (!intro && effectAudioTrack == track) effectAudioTrack = null;
+        }
+    }
+
+    private void stopTrack(AudioTrack track) {
+        if (track == null) return;
+        try { track.pause(); track.flush(); track.stop(); } catch (Exception ignored) {}
+        try { track.release(); } catch (Exception ignored) {}
     }
 
     private void beginUpdateDownload(String url) {
@@ -197,6 +299,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         try { unregisterReceiver(statusReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
+        stopTrack(introAudioTrack); stopTrack(effectAudioTrack);
         super.onDestroy();
     }
 
