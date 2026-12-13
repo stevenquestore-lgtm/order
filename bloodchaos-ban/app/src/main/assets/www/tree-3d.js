@@ -118,54 +118,151 @@
   return{root,arms,body:body};
  }
  function buildHeroCharacter(kind){
+  // Полностью процедурные персонажи: гладкие объёмы, анатомия и отдельные детали костюмов.
   const root=new THREE.Group(),arms=[],legs=[];
-  const mat=(color,metalness=.04)=>new THREE.MeshStandardMaterial({color,roughness:.48,metalness});
-  const colors={
-   spider:{body:0x123d91,suit:0xc92535,mask:0xc92535,trim:0x111c3b,eye:0xf4f5ff},
-   bat:{body:0x171b27,suit:0x252b38,mask:0x11151e,trim:0xc6a94f,eye:0xffe6a1},
-   hulk:{body:0x248b43,suit:0x4d286f,mask:0x43b95c,trim:0x172b1b,eye:0xf5f2d9}
-  }[kind];
-  const sphere=(r,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);root.add(o);return o};
-  const torso=new THREE.Mesh(new THREE.BoxGeometry(kind==='hulk'?.62:.42,kind==='hulk'?.7:.62,.27),mat(colors.body));torso.position.y=.94;root.add(torso);
-  if(kind==='hulk'){sphere(.23,mat(colors.body),-.28,1.08,0);sphere(.23,mat(colors.body),.28,1.08,0)}
-  const head=sphere(kind==='hulk'?.27:.2,mat(colors.mask),0,1.48,.02);
+  const standard=(color,roughness=.48,metalness=.04)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+  const spiderRed=standard(0xb51e2d,.36,.08),spiderBlue=standard(0x102f72,.4,.12),webMat=standard(0x17202b,.72,0);
+  const batBlack=standard(0x111722,.38,.16),batArmor=standard(0x303947,.32,.28),batGold=standard(0xc69b42,.3,.62);
+  const hulkGreen=standard(0x278b43,.62,0),hulkLight=standard(0x36a94e,.58,0),purple=standard(0x422451,.72,0);
+  const ivory=standard(0xf0eee4,.25,.04),dark=standard(0x090d14,.35,.08);
+  const ellipsoid=(parent,material,pos,scale,segments=22)=>{
+   const m=new THREE.Mesh(new THREE.SphereGeometry(1,segments,16),material);
+   m.position.set(pos[0],pos[1],pos[2]);m.scale.set(scale[0],scale[1],scale[2]);parent.add(m);return m;
+  };
+  const segment=(parent,from,to,r1,r2,material)=>{
+   const p1=new THREE.Vector3(...from),p2=new THREE.Vector3(...to),d=p2.clone().sub(p1);
+   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),16,1),material);
+   mesh.position.copy(p1).add(p2).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(mesh);
+   ellipsoid(parent,material,from,[r1,r1,r1],16);ellipsoid(parent,material,to,[r2,r2,r2],16);return mesh;
+  };
+  const line=(parent,points,material,r=.008)=>{
+   const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+   const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,points.length*5),r,5,false),material);parent.add(mesh);return mesh;
+  };
+  const frontShape=(parent,points,z,material)=>{
+   const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);points.slice(1).forEach(p=>shape.lineTo(p[0],p[1]));shape.closePath();
+   const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),material);mesh.position.z=z;parent.add(mesh);return mesh;
+  };
+  const face=ellipsoid(root,kind==='spider'?spiderRed:kind==='bat'?batBlack:hulkGreen,[0,1.58,.025],kind==='hulk'?[.29,.3,.25]:[.205,.245,.2]);
   if(kind==='spider'){
-   const eyeMat=mat(colors.eye),eye1=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),eyeMat),eye2=eye1.clone();
-   eye1.position.set(-.085,1.51,.19);eye2.position.set(.085,1.51,.19);eye1.scale.set(.7,1.35,.35);eye2.scale.copy(eye1.scale);root.add(eye1,eye2);
-   const chest=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(0xe9e9ee));chest.position.set(0,1.02,.16);root.add(chest);
+   // Атлетичный красно-синий костюм с рельефной грудью и сеткой паутины.
+   ellipsoid(root,spiderBlue,[0,.99,0],[.34,.48,.22]);
+   ellipsoid(root,spiderRed,[0,1.12,.025],[.355,.31,.235]);
+   ellipsoid(root,spiderBlue,[-.245,1.03,0],[.13,.37,.19]);ellipsoid(root,spiderBlue,[.245,1.03,0],[.13,.37,.19]);
+   ellipsoid(root,spiderRed,[0,1.59,.01],[.212,.25,.205]);
+   const eyeMat=new THREE.MeshPhysicalMaterial({color:0xf7fbff,roughness:.12,metalness:.18,clearcoat:1});
+   for(const side of [-1,1]){
+    const eye=frontShape(root,[[side*.035,1.61],[side*.075,1.69],[side*.16,1.68],[side*.145,1.59],[side*.09,1.55]],.205,eyeMat);
+    eye.scale.set(side<0?-1:1,1,1);
+   }
+   // Паутина на маске и груди — тонкие изогнутые линии, а не наклейка-квадрат.
+   const web=standard(0x541a24,.7,0);
+   for(let j=-2;j<=2;j++){
+    const x=j*.065;
+    line(root,[[x,1.78,.17],[x*.85,1.68,.22],[x*.65,1.56,.225],[x*.4,1.46,.21]],web,.0045);
+   }
+   for(let y=1.49;y<=1.75;y+=.055){
+    const w=.19*(1-Math.abs(y-1.62)*.7);
+    line(root,[[-w,y,.208],[-w*.5,y+.012,.22],[0,y+.016,.225],[w*.5,y+.012,.22],[w,y,.208]],web,.0035);
+   }
+   for(let side of [-1,1]){
+    line(root,[[side*.02,1.31,.215],[side*.12,1.24,.22],[side*.2,1.14,.2]],web,.005);
+    line(root,[[side*.02,1.31,.215],[side*.08,1.18,.225],[side*.12,1.07,.22]],web,.005);
+   }
+   // Эмблема-паук с телом и восемью лапами.
+   ellipsoid(root,dark,[0,1.14,.236],[.035,.075,.014],14);
+   for(let s of [-1,1])for(let n=0;n<4;n++){
+    const yy=1.19-n*.035,reach=.08+n*.018;
+    line(root,[[s*.018,yy,.245],[s*reach,yy+.035,.245],[s*(reach+.035),yy+.085-(n%2)*.025,.235]],dark,.006);
+   }
   }else if(kind==='bat'){
-   const earGeo=new THREE.ConeGeometry(.075,.27,4),earMat=mat(0x10131c);
-   [-.12,.12].forEach(x=>{const ear=new THREE.Mesh(earGeo,earMat);ear.position.set(x,1.75,0);ear.rotation.z=x<0?.12:-.12;root.add(ear)});
-   const eyeMat=new THREE.MeshBasicMaterial({color:0xffe4a0});[-.075,.075].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),eyeMat);eye.position.set(x,1.5,.18);root.add(eye)});
-   const cape=new THREE.Mesh(new THREE.ConeGeometry(.43,.88,4),mat(0x090d16));cape.position.set(0,.72,-.2);cape.rotation.x=Math.PI;cape.scale.set(1,.75,.22);root.add(cape);
-   const emblem=new THREE.Mesh(new THREE.BoxGeometry(.13,.06,.025),mat(colors.trim,.35));emblem.position.set(0,1.02,.15);root.add(emblem);
+   // Бронекостюм с анатомической грудью, панелями и настоящим силуэтом плаща.
+   ellipsoid(root,batArmor,[0,1.02,0],[.37,.48,.23]);
+   ellipsoid(root,batBlack,[0,1.58,.01],[.22,.25,.2]);
+   for(const side of [-1,1]){
+    ellipsoid(root,batBlack,[side*.19,1.15,.005],[.15,.25,.19]);
+    const ear=new THREE.Mesh(new THREE.ConeGeometry(.075,.34,5),batBlack);ear.position.set(side*.13,1.88,-.005);ear.rotation.z=-side*.16;root.add(ear);
+    const eye=frontShape(root,[[side*.035,1.62],[side*.075,1.66],[side*.15,1.64],[side*.12,1.605]],.19,ivory);
+   }
+   // Скульптурные грудные пластины, рёбра брони и сегменты пресса.
+   for(const side of [-1,1]){
+    ellipsoid(root,batBlack,[side*.145,1.17,.19],[.16,.13,.075]);
+    for(let n=0;n<3;n++)ellipsoid(root,batArmor,[side*.105,.94-n*.105,.205],[.09,.043,.045],16);
+   }
+   const batSymbol=standard(0x080c12,.28,.2);
+   frontShape(root,[[-.16,1.27],[-.1,1.31],[-.045,1.26],[0,1.3],[.045,1.26],[.1,1.31],[.16,1.27],[.11,1.19],[.04,1.22],[0,1.16],[-.04,1.22],[-.11,1.19]],.255,batSymbol);
+   // Плащ с широкими плечами и рваным волнистым нижним краем.
+   const capeShape=new THREE.Shape();capeShape.moveTo(-.19,1.36);capeShape.quadraticCurveTo(-.42,1.28,-.48,.78);
+   capeShape.lineTo(-.39,.67);capeShape.lineTo(-.29,.76);capeShape.lineTo(-.19,.64);capeShape.lineTo(-.08,.75);
+   capeShape.lineTo(0,.62);capeShape.lineTo(.1,.75);capeShape.lineTo(.2,.64);capeShape.lineTo(.3,.76);
+   capeShape.lineTo(.4,.66);capeShape.quadraticCurveTo(.47,1.22,.19,1.36);capeShape.closePath();
+   const cape=new THREE.Mesh(new THREE.ShapeGeometry(capeShape,12),new THREE.MeshStandardMaterial({color:0x080d16,side:THREE.DoubleSide,roughness:.72}));
+   cape.position.set(0,0,-.17);root.add(cape);
+   // Золотой пояс и отдельные подсумки.
+   const belt=new THREE.Mesh(new THREE.TorusGeometry(.245,.035,8,32),batGold);belt.rotation.x=Math.PI/2;belt.position.y=.69;root.add(belt);
+   for(let i=-2;i<=2;i++){const pouch=ellipsoid(root,batGold,[i*.085,.69,.205],[.035,.045,.025],12)}
   }else{
-   const brow=mat(0x175c2c);[-.08,.08].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),brow);eye.position.set(x,1.53,.24);root.add(eye)});
-   const shorts=new THREE.Mesh(new THREE.BoxGeometry(.58,.24,.3),mat(colors.suit));shorts.position.y=.47;root.add(shorts);
+   // Халк: крупный торс, трапеции, грудные мышцы, пресс, мощные руки и ноги.
+   ellipsoid(root,hulkGreen,[0,1.12,0],[.48,.53,.29]);
+   ellipsoid(root,hulkLight,[-.205,1.22,.205],[.255,.19,.12]);
+   ellipsoid(root,hulkLight,[.205,1.22,.205],[.255,.19,.12]);
+   ellipsoid(root,hulkGreen,[0,1.49,-.015],[.3,.19,.24]);
+   for(let row=0;row<3;row++)for(let side of [-1,1]){
+    ellipsoid(root,hulkLight,[side*.105,.99-row*.105,.247],[.09,.052,.045],16);
+   }
+   // Широкая шея, челюсть, тяжёлые надбровья и сжатая гримаса.
+   ellipsoid(root,hulkGreen,[0,1.52,-.04],[.18,.19,.18]);
+   ellipsoid(root,hulkLight,[0,1.43,.19],[.17,.105,.1]);
+   for(let side of [-1,1]){
+    ellipsoid(root,dark,[side*.105,1.64,.225],[.075,.035,.025],12);
+    ellipsoid(root,ivory,[side*.09,1.59,.23],[.025,.014,.012],10);
+   }
+   line(root,[[-.1,1.48,.27],[0,1.455,.29],[.1,1.48,.27]],dark,.012);
+   // Рваные фиолетовые шорты.
+   const shorts=new THREE.Mesh(new THREE.CylinderGeometry(.34,.32,.29,18,1,true),purple);shorts.position.y=.57;root.add(shorts);
+   ellipsoid(root,purple,[0,.43,.01],[.34,.12,.25]);
+   for(let side of [-1,1]){
+    frontShape(root,[[side*.02,.53],[side*.31,.53],[side*.29,.39],[side*.19,.34],[side*.1,.4]],.23,purple);
+   }
   }
+  // Динамические плечевые узлы, предплечья и кисти; вся геометрия скруглена.
   for(const side of [-1,1]){
-   const pivot=new THREE.Group();pivot.position.set(side*(kind==='hulk'?.36:.25),1.18,0);root.add(pivot);
-   const upper=new THREE.Mesh(new THREE.CylinderGeometry(kind==='hulk'?.12:.075,kind==='hulk'?.14:.08,.43,10),mat(kind==='spider'?colors.suit:colors.body));upper.position.y=-.2;upper.rotation.z=-side*.16;pivot.add(upper);
-   const fist=new THREE.Mesh(new THREE.SphereGeometry(kind==='hulk'?.14:.085,10,8),mat(colors.mask));fist.position.set(side*.04,-.43,.02);pivot.add(fist);arms.push(pivot);
-   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.085,.09,.38,9),mat(kind==='hulk'?colors.body:colors.trim));leg.position.set(side*.14,.25,0);root.add(leg);legs.push(leg);
+   const isHulk=kind==='hulk',isBat=kind==='bat',armMat=kind==='spider'?spiderRed:kind==='bat'?batArmor:hulkGreen;
+   const pivot=new THREE.Group();pivot.position.set(side*(isHulk?.39:.29),1.31,0);root.add(pivot);
+   const shoulder=ellipsoid(pivot,armMat,[0,0,0],[isHulk?.22:.14,isHulk?.2:.15,isHulk?.17:.15]);
+   segment(pivot,[0,-.04,0],[side*(isHulk?.1:.045),-.31,.015],isHulk?.17:.105,isHulk?.135:.075,armMat);
+   ellipsoid(pivot,armMat,[side*(isHulk?.1:.045),-.31,.015],[isHulk?.14:.085,isHulk?.14:.085,isHulk?.13:.08]);
+   segment(pivot,[side*(isHulk?.1:.045),-.31,.015],[side*(isHulk?.13:.065),-.57,.07],isHulk?.14:.085,isHulk?.16:.085,armMat);
+   const fist=ellipsoid(pivot,isHulk?hulkLight:kind==='spider'?spiderRed:batBlack,[side*(isHulk?.13:.065),-.66,.09],[isHulk?.18:.105,isHulk?.14:.095,isHulk?.15:.1]);
+   if(isHulk)for(let k=0;k<3;k++)ellipsoid(pivot,hulkGreen,[side*(.04+k*.08),-.68,.2],[.045,.075,.045],12);
+   if(isBat){const gauntlet=ellipsoid(pivot,batBlack,[side*.07,-.52,.07],[.1,.12,.11]);}
+   if(kind==='spider'){
+    const cuff=ellipsoid(pivot,spiderBlue,[side*.055,-.49,.04],[.09,.09,.095]);
+   }
+   arms.push(pivot);
+   const legGroup=new THREE.Group();legGroup.position.set(side*(isHulk?.2:.13),.52,0);root.add(legGroup);
+   const legMat=kind==='hulk'?hulkGreen:kind==='spider'?spiderBlue:batBlack;
+   segment(legGroup,[0,0,0],[side*.015,-.28,.015],isHulk?.16:.105,isHulk?.14:.085,legMat);
+   segment(legGroup,[side*.015,-.28,.015],[side*.02,-.52,.045],isHulk?.14:.09,isHulk?.12:.08,legMat);
+   ellipsoid(legGroup,kind==='hulk'?purple:legMat,[side*.02,-.57,.11],[isHulk?.16:.105,.075,.19]);
+   legs.push(legGroup);
   }
-  const scale=kind==='hulk'?1.16:.92;root.scale.setScalar(scale);
-  let fart=null;
-  if(kind==='hulk'){
-   fart=new THREE.Group();const green=new THREE.MeshBasicMaterial({color:0x78ed4c,transparent:true,opacity:.38,depthWrite:false});
-   for(let i=0;i<6;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%3)*.035,10,8),green.clone());puff.position.set((i%3-.9)*.13,.48+(i%2)*.08,-.32-(i%2)*.08);fart.add(puff)}
+  // Контурные детали костюма и блики подчёркивают форму при вращении.
+  if(kind==='spider'){
+   for(let side of [-1,1])line(root,[[side*.22,1.28,.1],[side*.3,1.02,.12],[side*.2,.78,.13]],spiderRed,.018);
+  }
+  if(kind==='bat'){
+   const shoulderMark=standard(0x596271,.38,.35);
+   for(let side of [-1,1])ellipsoid(root,shoulderMark,[side*.3,1.3,.02],[.13,.07,.14]);
+  }
+  const fart=kind==='hulk'?new THREE.Group():null;
+  if(fart){
+   const greenGlow=new THREE.MeshBasicMaterial({color:0x83ef4f,transparent:true,opacity:.32,depthWrite:false});
+   for(let i=0;i<7;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%3)*.035,12,10),greenGlow.clone());puff.position.set((i%3-.9)*.13,.46+(i%2)*.08,-.32-(i%2)*.08);fart.add(puff)}
    root.add(fart);
   }
-  return{root,arms,legs,torso,fart,kind};
- }
- function buildHolidayCharacters(){
-  holidayGroup=new THREE.Group();scene.add(holidayGroup);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(18,18),makeMat(0x15221f,1,0));ground.rotation.x=-Math.PI/2;ground.position.y=-.17;holidayGroup.add(ground);
-  santa=buildHolidayPerson('santa');holidayGroup.add(santa.root);
-  const placements=[[-.92,4.55,1.48],[.92,4.72,1.48]];
-  maidens=placements.map((p)=>{const m=buildHolidayPerson('maiden');m.root.position.set(p[0],p[1],p[2]);m.baseY=p[1];holidayGroup.add(m.root);return m});
-  const heroSpots=[['spider',-2.28,0,1.22],['bat',0,0,2.48],['hulk',2.28,0,1.22]];
-  heroes=heroSpots.map(([kind,x,y,z])=>{const h=buildHeroCharacter(kind);h.root.position.set(x,y,z);holidayGroup.add(h.root);return h});
+  root.scale.setScalar(kind==='hulk'?1.12:.94);
+  return{root,arms,legs,torso:face,fart,kind};
  }
  function applySet(name){
   const key=setPalette[name]?name:'classic',p=setPalette[key],data=saved();data.showroomSet=key;
