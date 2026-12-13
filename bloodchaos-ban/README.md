@@ -24,6 +24,6 @@ The online module needs a Supabase project. The Android app does not contain a s
 4. Build and install the latest APK. Open ONLINE, paste the URL and public key, and press Connect.
 5. Register with email, password (8+ characters), and nickname. If email confirmation is enabled, confirm the email first, then sign in.
 
-The online module includes a general chat, private messages, player directory, XP leaderboard, reporting, blocking, and live presence. The first release uses a single general room; additional rooms and tournament events can be added later. XP leaderboard sync is capped at 100 server-accepted XP per account per day to reduce trivial score abuse. It is not cheat-proof.
+The online module includes four chat rooms (general, platoons, trade, recruiting), private messages, player directory, XP leaderboard, reporting, blocking, and live presence. Tournament events and moderation tooling can be expanded in later releases. XP leaderboard sync is capped at 100 server-accepted XP per account per day to reduce trivial score abuse. It is not cheat-proof.
 
 For production, configure Supabase Auth email settings and moderation procedures. Never put a Supabase service-role/secret key in the APK, repository, or chat.
