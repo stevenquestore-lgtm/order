@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
@@ -55,7 +56,7 @@ public class MainActivity extends Activity {
                 stopService(new Intent(MainActivity.this, FilterVpnService.class));
             });
         }
-        @JavascriptInterface public String appName() { return "BLOODCHAOS BAN"; }
+        @JavascriptInterface public String appName() { return "BLOODCHAOS"; }
         @JavascriptInterface public void openUrl(String url) { runOnUiThread(() -> { try { Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)); startActivity(i); } catch (Exception e) { Toast.makeText(MainActivity.this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show(); } }); }
     }
 
