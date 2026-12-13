@@ -180,3 +180,71 @@ reset();})();
  const update=()=>{const delta=Math.floor(Math.random()*7)-3;value=Math.max(20,Math.min(50,value+(delta||1)));count.textContent=String(value);const note=document.getElementById('demoOnlineUpdated');if(note)note.textContent='Демо-показатель · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});setTimeout(update,18000+Math.floor(Math.random()*22000));};
  setTimeout(update,9000);
 })();
+
+
+/* BLOODCHAOS WORK 2.0 — local commander profile, missions and safe diagnostics */
+(()=> {
+ const readStats=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{"xp":0,"best":0,"played":0,"duelWins":0}')}catch(e){return{xp:0,best:0,played:0,duelWins:0}}};
+ const readProfile=()=>{try{return JSON.parse(localStorage.getItem('bc_commander')||'{}')}catch(e){return{}}};
+ let profile=readProfile();
+ const $=id=>document.getElementById(id);
+ const safeWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}};
+ const rankFor=level=>level>=20?'ЛЕГЕНДА':level>=10?'ЭЛИТНЫЙ КОМАНДИР':level>=5?'ВЕТЕРАН':level>=2?'БОЕЦ':'НОВОБРАНЕЦ';
+ function paintProfile(){
+  const s=readStats(),xp=Math.max(0,Number(s.xp)||0),level=1+Math.floor(xp/100),into=xp%100;
+  $('commanderAvatar').textContent=profile.avatar||'BC';$('commanderName').textContent=(profile.nick||'КОМАНДИР').toUpperCase();
+  $('commanderRank').textContent=rankFor(level);$('commanderLevel').textContent=level;
+  $('commanderXpLabel').textContent=into+' / 100 XP';$('commanderXpBar').style.width=into+'%';
+  $('profileXp').textContent=xp;$('profilePlayed').textContent=s.played||0;$('profileBest').textContent=s.best||0;$('profileWins').textContent=s.duelWins||0;
+  $('commanderNick').value=profile.nick||'';
+  document.querySelectorAll('.avatar-choice').forEach(b=>b.classList.toggle('active',b.dataset.avatar===(profile.avatar||'BC')));
+  const items=[
+   ['ПЕРВЫЙ ВЫХОД','Сыграть одну мини-игру',(s.played||0)>=1,'🎮'],
+   ['ПЕРВЫЙ УРОВЕНЬ','Набрать 100 XP',xp>=100,'✦'],
+   ['МЕТКИЙ СТРЕЛОК','Набрать 100 очков за раунд',(s.best||0)>=100,'🎯'],
+   ['ДУЭЛЯНТ','Победить в трёх дуэлях',(s.duelWins||0)>=3,'⚔'],
+   ['ВЕТЕРАН','Сыграть 10 раундов',(s.played||0)>=10,'🏅']
+  ];
+  $('profileAchievements').innerHTML=items.map(x=>'<div class="achievement '+(x[2]?'unlocked':'')+'"><span>'+(x[2]?x[3]:'🔒')+'</span><b>'+x[0]+'</b><small>'+x[1]+'</small><em>'+(x[2]?'ОТКРЫТО':'ЗАКРЫТО')+'</em></div>').join('');
+ }
+ document.querySelectorAll('.avatar-choice').forEach(b=>b.addEventListener('click',()=>{profile.avatar=b.dataset.avatar;paintProfile()}));
+ $('saveCommander').addEventListener('click',()=>{const nick=$('commanderNick').value.trim().replace(/[<>]/g,'').slice(0,18);if(!nick){$('profileSaveStatus').textContent='Введи позывной перед сохранением.';return}profile.nick=nick;if(!safeWrite('bc_commander',profile)){$('profileSaveStatus').textContent='Не удалось сохранить: хранилище недоступно.';return}$('profileSaveStatus').textContent='Профиль сохранён на этом устройстве.';paintProfile()});
+ function paintMissions(){
+  const s=readStats(),daily=(()=>{try{return JSON.parse(localStorage.getItem('bc_daily')||'{}')}catch(e){return{}}})();
+  $('missionDailyState').textContent=daily.done?'✓ ВЫПОЛНЕНО · +25 XP':'ОЖИДАЕТ ВЫПОЛНЕНИЯ';
+  const missions=[
+   ['СЕРИЯ БОЁВ','Заверши 3 мини-игры',Math.min(3,s.played||0),3],
+   ['НАКОПИТЬ ОПЫТ','Заработай 100 XP',Math.min(100,s.xp||0),100],
+   ['МЕТКИЙ ВЫСТРЕЛ','Установи рекорд 100 очков',Math.min(100,s.best||0),100],
+   ['ТАНКОВАЯ ДУЭЛЬ','Одержи 1 победу над ботом',Math.min(1,s.duelWins||0),1]
+  ];
+  $('missionList').innerHTML=missions.map(m=>{const done=m[2]>=m[3],pct=Math.min(100,Math.round(m[2]/m[3]*100));return '<article class="mission-row '+(done?'complete':'')+'"><div><b>'+m[0]+'</b><small>'+m[1]+'</small></div><strong>'+(done?'✓ ГОТОВО':m[2]+' / '+m[3])+'</strong><div class="mission-progress"><i style="width:'+pct+'%"></i></div></article>'}).join('');
+ }
+ const diagRow=(name,value,ok)=>'<div class="diagnostic-row"><span>'+name+'</span><b class="'+(ok===true?'ok':ok===false?'bad':'')+'">'+value+'</b></div>';
+ async function runDiagnostics(){
+  const btn=$('runDiagnostics');btn.disabled=true;btn.textContent='ПРОВЕРЯЕМ…';
+  $('diagnosticSummary').innerHTML='<span class="diagnostic-dot checking"></span><b>ВЫПОЛНЯЕТСЯ ПРОВЕРКА</b><small>Не закрывай раздел до завершения.</small>';
+  const rows=[];const online=navigator.onLine;rows.push(diagRow('Состояние сети',online?'Система сообщает: онлайн':'Система сообщает: офлайн',online));
+  const bridge=!!(window.BloodChaos&&typeof window.BloodChaos.start==='function');rows.push(diagRow('Android-мост',bridge?'Доступен':'Не обнаружен',bridge));
+  let storage=false;try{const k='bc_diag_test';localStorage.setItem(k,'1');storage=localStorage.getItem(k)==='1';localStorage.removeItem(k)}catch(e){}rows.push(diagRow('Локальное хранилище',storage?'Работает':'Недоступно',storage));
+  const graphics=!!(document.createElement('canvas').getContext('2d'));const audio=!!(window.AudioContext||window.webkitAudioContext);rows.push(diagRow('Графика',graphics?'Canvas доступен':'Canvas недоступен',graphics));rows.push(diagRow('Аудио',audio?'Web Audio доступен':'Web Audio недоступен',audio));
+  let net='Не проверено',netOk=null;
+  if(online){try{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),6500);await fetch('https://www.google.com/generate_204',{mode:'no-cors',cache:'no-store',signal:controller.signal});clearTimeout(timeout);net='Внешний узел ответил';netOk=true}catch(e){net='Нет ответа от тестового узла';netOk=false}}
+  else{net='Устройство офлайн';netOk=false}
+  rows.unshift(diagRow('Тест интернет-доступа',net,netOk));
+  const vpn=$('statusTitle').textContent;rows.push(diagRow('VPN-фильтр',vpn,true));
+  $('diagnosticList').innerHTML=rows.join('');
+  const failed=rows.filter(x=>x.includes('class="bad"')).length;
+  $('diagnosticSummary').innerHTML='<span class="diagnostic-dot '+(failed?'warning':'')+'"></span><b>'+(failed?'ЕСТЬ ПУНКТЫ ДЛЯ ПРОВЕРКИ':'ПРОВЕРКА ЗАВЕРШЕНА')+'</b><small>'+rows.length+' тестов · '+failed+' предупреждений</small>';
+  btn.disabled=false;btn.textContent='ПОВТОРИТЬ ДИАГНОСТИКУ';
+ }
+ $('runDiagnostics').addEventListener('click',runDiagnostics);
+ const snow=$('snowToggle'),motion=$('motionToggle'),canvas=$('snow');
+ let settings={snow:true,motion:false};try{settings=Object.assign(settings,JSON.parse(localStorage.getItem('bc_visual_settings')||'{}'))}catch(e){}
+ snow.checked=settings.snow;motion.checked=settings.motion;
+ function applyVisual(){canvas.style.display=snow.checked?'block':'none';document.body.classList.toggle('reduced-motion',motion.checked);settings={snow:snow.checked,motion:motion.checked};safeWrite('bc_visual_settings',settings)}
+ snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
+ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
+ window.addEventListener('focus',()=>{paintProfile();paintMissions()});
+ paintProfile();paintMissions();
+})();
