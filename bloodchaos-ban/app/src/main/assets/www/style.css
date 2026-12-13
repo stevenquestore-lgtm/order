@@ -1088,3 +1088,24 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
  .compact-player .music-footnote{grid-column:1/-1;font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){.music-collapse-toggle>i{transition:none}}
+
+/* BLOODCHAOS admin center */
+.bc-admin-entry,.bc-admin-panel{margin:14px 0;padding:14px;border:1px solid rgba(190,166,112,.25);border-radius:13px;background:linear-gradient(145deg,rgba(20,27,27,.96),rgba(9,14,18,.98));}
+.bc-admin-entry{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bc-admin-entry small,.bc-admin-head small,.bc-admin-stats small{display:block;color:#a99b78;font-size:9px;letter-spacing:1.2px}
+.bc-admin-panel h3{margin:18px 0 8px;color:#d4c49b;font-size:11px;letter-spacing:1.4px}
+.bc-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bc-admin-head b{display:block;margin-top:4px;color:#e8e4d8;font-size:17px}
+.bc-admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.bc-admin-stats>div{padding:10px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(255,255,255,.025)}
+.bc-admin-stats b{display:block;margin-top:5px;color:#f1dfb5;font-size:18px}
+.bc-admin-tools{display:flex;justify-content:flex-end}
+.bc-admin-list{display:grid;gap:7px}
+.bc-admin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid rgba(255,255,255,.07);border-radius:8px;background:rgba(0,0,0,.16);min-width:0}
+.bc-admin-row>div{min-width:0}
+.bc-admin-row b,.bc-admin-row small{display:block;overflow-wrap:anywhere}
+.bc-admin-row b{color:#e7e4dc;font-size:12px}
+.bc-admin-row small,.bc-admin-row>span{margin-top:4px;color:#9da59e;font-size:10px}
+.bc-admin-row button{flex-shrink:0}
+.bc-admin-status{display:block;margin-top:12px;color:#b9b19e;line-height:1.5}
+@media(max-width:520px){.bc-admin-entry{align-items:flex-start;flex-direction:column}.bc-admin-stats{gap:5px}.bc-admin-stats>div{padding:8px}.bc-admin-row{align-items:flex-start}.bc-admin-row>span{display:none}}
