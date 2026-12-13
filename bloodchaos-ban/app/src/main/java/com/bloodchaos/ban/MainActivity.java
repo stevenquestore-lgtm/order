@@ -1,0 +1,71 @@
+package com.bloodchaos.ban;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.VpnService;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+public class MainActivity extends Activity {
+    private static final int VPN_REQUEST = 41;
+    private String pendingMode = "C2";
+    private WebView web;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
+        getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
+        web = new WebView(this);
+        web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Bridge(), "BloodChaos");
+        setContentView(web);
+        web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    private class Bridge {
+        @JavascriptInterface public void start(String mode) {
+            runOnUiThread(() -> {
+                pendingMode = mode;
+                Intent prepare = VpnService.prepare(MainActivity.this);
+                if (prepare != null) startActivityForResult(prepare, VPN_REQUEST);
+                else launchFilter();
+            });
+        }
+        @JavascriptInterface public void stop() {
+            runOnUiThread(() -> {
+                stopService(new Intent(MainActivity.this, FilterVpnService.class));
+                notifyWeb("stopped");
+            });
+        }
+        @JavascriptInterface public String appName() { return "BLOODCHAOS BAN"; }
+    }
+
+    private void launchFilter() {
+        Intent i = new Intent(this, FilterVpnService.class);
+        i.setAction(FilterVpnService.ACTION_START);
+        i.putExtra(FilterVpnService.EXTRA_MODE, pendingMode);
+        startService(i);
+        notifyWeb("starting");
+    }
+
+    private void notifyWeb(String status) {
+        if (web != null) web.post(() -> web.evaluateJavascript("window.setFilterStatus('" + status + "')", null));
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == VPN_REQUEST) {
+            if (result == RESULT_OK) launchFilter();
+            else { Toast.makeText(this, "Разрешение VPN не выдано", Toast.LENGTH_LONG).show(); notifyWeb("denied"); }
+        }
+    }
+}
