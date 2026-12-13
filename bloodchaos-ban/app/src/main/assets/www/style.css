@@ -1252,3 +1252,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .tree-3d-canvas:active{cursor:grabbing}
 .tree.tree-3d-hidden{visibility:hidden!important;pointer-events:none!important}
 @media(max-width:420px){.tree-stage-3d{height:300px!important;min-height:300px}.tree-3d-toolbar{gap:6px}#tree3dToggle{font-size:8px;padding:6px 9px}}
+
+/* WINTER COLLECTION · selectable 3D decoration sets */
+.tree-set-picker{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.tree-set-picker>span{color:#819d91;font:700 7px Oswald;letter-spacing:1px;margin-right:3px}
+.tree-set-picker button{min-height:27px;padding:5px 9px;border:1px solid #45665d;border-radius:7px;background:#10241f;color:#a8c9bb;font:700 8px Oswald;letter-spacing:.6px}
+.tree-set-picker button.active{border-color:#e0c17d;background:linear-gradient(135deg,#594827,#18372e);color:#ffe7b0;box-shadow:0 0 12px #d7b86b22}
+.tree-stage-3d:after{content:"";position:absolute;inset:auto 10% 4% 10%;height:16%;border-radius:50%;background:radial-gradient(ellipse,#c3d6c633,transparent 70%);pointer-events:none;z-index:3}
