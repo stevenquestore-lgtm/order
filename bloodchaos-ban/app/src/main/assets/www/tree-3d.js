@@ -108,10 +108,11 @@
  window.addEventListener('resize',resize);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf)}else if(active)renderLoop()});
  document.querySelectorAll('[data-tree-scene]').forEach(btn=>btn.addEventListener('click',()=>{if(renderer)applyScene(btn.dataset.treeScene)}));
- $('treeRotateLeft')?.addEventListener('click',()=>{if(active&&treeGroup)treeGroup.rotation.y-=.32},true);
- $('treeRotateRight')?.addEventListener('click',()=>{if(active&&treeGroup)treeGroup.rotation.y+=.32},true);
- $('treeZoom')?.addEventListener('input',e=>{if(active&&camera){zoom=9.4-(Number(e.target.value)-85)/40*2.7;camera.position.z=zoom;camera.lookAt(0,2.45,0)}},true);
- $('treeAutoRotate')?.addEventListener('click',()=>{if(active){auto=!auto;setStatus('3D · АВТОПОВОРОТ '+(auto?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН'))}},true);
+ $('treeRotateLeft')?.addEventListener('click',e=>{if(active&&treeGroup){e.stopImmediatePropagation();treeGroup.rotation.y-=.32}},true);
+ $('treeRotateRight')?.addEventListener('click',e=>{if(active&&treeGroup){e.stopImmediatePropagation();treeGroup.rotation.y+=.32}},true);
+ $('treeZoom')?.addEventListener('input',e=>{if(active&&camera){e.stopImmediatePropagation();zoom=9.4-(Number(e.target.value)-85)/40*2.7;camera.position.z=zoom;camera.lookAt(0,2.45,0)}},true);
+ $('treeAutoRotate')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();auto=!auto;setStatus('3D · АВТОПОВОРОТ '+(auto?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН'))}},true);
+ $('treeResetView')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();treeGroup.rotation.set(0,0,0);pitch=0;zoom=7.8;camera.position.set(0,2.7,zoom);camera.lookAt(0,2.45,0);auto=false;setStatus('3D · ВИД СБРОШЕН')}},true);
  function pointerDown(e){
   if(!active||!renderer)return;const rect=renderer.domElement.getBoundingClientRect(),ndc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
   raycaster.setFromCamera(ndc,camera);const hits=raycaster.intersectObjects([...ornamentGroup.children].flatMap(o=>o.children),true);
