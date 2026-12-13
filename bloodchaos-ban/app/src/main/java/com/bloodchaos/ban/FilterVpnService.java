@@ -31,6 +31,11 @@ public class FilterVpnService extends VpnService {
         if (intent == null || !ACTION_START.equals(intent.getAction())) return START_NOT_STICKY;
         String mode = intent.getStringExtra(EXTRA_MODE);
         if (mode == null) mode = "C2";
+        if (!"C2".equals(mode) && !"C3".equals(mode) && !"ALL".equals(mode)) {
+            sendStatus("error", "Неизвестный режим фильтра: " + mode);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         stopTunnel();
         try {
             Builder builder = new Builder()
@@ -55,7 +60,8 @@ public class FilterVpnService extends VpnService {
                     }
                 }
             }
-            if (count == 0) throw new IllegalStateException("DNS не нашёл IP заблокированных кластеров: " + String.join(", ", unresolved) + ". Проверьте интернет, DNS или отключите частный DNS/VPN и повторите.");
+            if (!unresolved.isEmpty()) throw new IllegalStateException("Фильтр не запущен: DNS не разрешил адреса " + String.join(", ", unresolved) + ". Частичная блокировка небезопасна. Проверь интернет/DNS и попробуй снова.");
+            if (count == 0) throw new IllegalStateException("DNS не нашёл IP заблокированных кластеров. Проверьте интернет и DNS.");
             tunnel = builder.establish();
             if (tunnel == null) throw new IllegalStateException("Android не разрешил создать VPN");
             running.set(true);
@@ -73,8 +79,7 @@ public class FilterVpnService extends VpnService {
                 } catch (Exception e) { if (running.get()) Log.e("BloodChaosBan", "VPN packet loop", e); }
             }, "BloodChaosBan-drop-filter");
             worker.start();
-            String message = "Фильтр включён · " + mode + " · адресов: " + count;
-            if (!unresolved.isEmpty()) message += " · DNS недоступен: " + String.join(", ", unresolved);
+            String message = "Фильтр включён · " + mode + " · заблокированных IP: " + count;
             android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Log.e("BloodChaosBan", "Cannot start filter", e);
