@@ -172,7 +172,9 @@ function musicUpdateUI(){
  document.getElementById('musicTrackName').textContent=t.name;
  document.getElementById('musicTrackMeta').textContent=t.genre+' · '+t.bpm+' BPM';
  document.getElementById('musicEqualizer').classList.toggle('playing',musicOn);
- button.textContent=musicOn?'Ⅱ ПАУЗА':'▶ СЛУШАТЬ';
+ button.textContent=musicOn?'Ⅱ':'▶';
+ button.setAttribute('aria-label',musicOn?'Поставить музыку на паузу':'Включить музыку');
+ const collapseMeta=document.getElementById('musicCollapseMeta');if(collapseMeta)collapseMeta.textContent=t.name+' · '+(musicOn?'СЕЙЧАС ИГРАЕТ':'ПАУЗА');
  button.setAttribute('aria-pressed',String(musicOn));
  document.getElementById('musicShuffle').classList.toggle('active',musicShuffle);
  document.getElementById('musicShuffle').setAttribute('aria-pressed',String(musicShuffle));
@@ -184,6 +186,7 @@ function stopMusic(){
  document.getElementById('musicStatus').textContent='Пауза · композиция сохранена';
 }
 async function startMusic(reset=true){
+ clearTimeout(musicTimer);
  try{
   if(!musicCtx){musicCtx=new(window.AudioContext||window.webkitAudioContext)();musicMaster=musicCtx.createGain();musicMaster.gain.value=Math.max(0,Math.min(1,Number(document.getElementById('musicVolume').value)/100));musicMaster.connect(musicCtx.destination)}
   if(musicCtx.state==='suspended')await musicCtx.resume();
