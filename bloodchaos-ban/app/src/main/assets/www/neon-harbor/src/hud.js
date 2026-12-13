@@ -107,7 +107,7 @@ export function createHud(ctx) {
     },
     setBustedText(text, fine) {
       if (el.bustedText && text) el.bustedText.textContent = t(text);
-      if (el.bustedFine) el.bustedFine.textContent = `Fine ${formatCash(fine)}`;
+      if (el.bustedFine) el.bustedFine.textContent = `ШТРАФ ${formatCash(fine)}`;
     },
     setCompleteStats(stats) {
       if (el.completeCash) el.completeCash.textContent = formatCash(stats.cash ?? 0);
@@ -287,7 +287,7 @@ export function createHud(ctx) {
     const driving = Boolean(car && player.onFoot === false);
     if (el.vehicleHud) el.vehicleHud.classList.toggle('show', driving);
     if (!driving) return;
-    if (el.vehicleName) el.vehicleName.textContent = car.name ?? 'Car';
+    if (el.vehicleName) el.vehicleName.textContent = t(car.name ?? 'Car');
     if (el.speed) el.speed.textContent = String(Math.round(Math.abs(car.speed) * 3.6));
     if (el.carHealth) el.carHealth.style.width = `${clamp(car.health ?? 1, 0, 1) * 100}%`;
   }
