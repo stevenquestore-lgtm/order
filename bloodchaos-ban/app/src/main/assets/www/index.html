@@ -187,7 +187,13 @@
  <div class="casino-tabs" role="tablist" aria-label="Игры BLOOD Casino"><button type="button" class="casino-tab active" data-casino-tab="slots">СЛОТЫ</button><button type="button" class="casino-tab" data-casino-tab="wheel">КОЛЕСО</button><button type="button" class="casino-tab" data-casino-tab="cases">КЕЙСЫ</button><button type="button" class="casino-tab" data-casino-tab="collection">КОЛЛЕКЦИЯ</button></div>
  <section class="casino-panel" id="casinoSlots">
   <div class="casino-panel-head"><div><small>01 / THREE REELS</small><b>NEON SLOTS</b></div><span>10 ЖЕТОНОВ ЗА ИГРУ</span></div>
+  <div class="casino-machine-showcase" role="group" aria-label="Витрина автоматов">
+   <button type="button" class="casino-machine-choice active" data-casino-machine="neon"><span class="machine-art machine-art-neon">◆<i>●</i><b>✦</b></span><b>NEON</b><small>КЛАССИКА</small></button>
+   <button type="button" class="casino-machine-choice" data-casino-machine="frost"><span class="machine-art machine-art-frost">❄<i>✧</i><b>●</b></span><b>FROST</b><small>СЕВЕРНЫЙ СВЕТ</small></button>
+   <button type="button" class="casino-machine-choice" data-casino-machine="royal"><span class="machine-art machine-art-royal">♛<i>✦</i><b>◆</b></span><b>ROYAL</b><small>ЗОЛОТАЯ СЕРИЯ</small></button>
+  </div>
   <div class="casino-machine" id="casinoMachine" aria-live="polite"><div class="casino-reel" id="casinoReel1">◆</div><div class="casino-reel" id="casinoReel2">●</div><div class="casino-reel" id="casinoReel3">✦</div></div>
+  <div class="casino-jackpot" id="casinoJackpot" role="status" aria-live="polite"><span>✦ JACKPOT ✦</span><b id="casinoJackpotValue">+100</b><small>ТРИ ОДИНАКОВЫХ СИМВОЛА</small></div>
   <div class="casino-result" id="casinoSlotResult">Совпадение символов приносит виртуальные жетоны. Шансы указаны ниже.</div>
   <button type="button" class="game-btn casino-play" id="casinoSpin">КРУТИТЬ · 10 ЖЕТОНОВ</button>
   <div class="casino-odds"><b>ТАБЛИЦА ВЕРОЯТНОСТЕЙ</b><span>Три одинаковых — 5% · пара — 25% · без совпадений — 70%</span><small>Выплаты: 100 / 20 / 0 жетонов соответственно. Фактический результат каждого вращения случайный.</small></div>
@@ -201,6 +207,11 @@
  </section>
  <section class="casino-panel hidden" id="casinoCases">
   <div class="casino-panel-head"><div><small>03 / COLLECTION DROP</small><b>SUPPLY CASES</b></div><span>25 ЖЕТОНОВ ЗА КЕЙС</span></div>
+  <div class="casino-case-options" role="group" aria-label="Выбор кейса">
+   <button type="button" class="casino-case-choice active" data-case-type="standard"><span>▣</span><b>SUPPLY</b><small>25 ЖЕТОНОВ</small><em>БАЗОВЫЙ ДРОП</em></button>
+   <button type="button" class="casino-case-choice" data-case-type="premium"><span>◈</span><b>ELITE</b><small>50 ЖЕТОНОВ</small><em>БОЛЬШЕ РЕДКОГО</em></button>
+   <button type="button" class="casino-case-choice" data-case-type="legendary"><span>✦</span><b>RELIC</b><small>80 ЖЕТОНОВ</small><em>АКЦЕНТ НА ЭПИКУ</em></button>
+  </div>
   <div class="casino-case-visual" id="casinoCaseVisual"><span>BC</span><i>✦</i></div>
   <div class="casino-rarity-reveal" id="casinoRarityReveal" aria-live="polite"><small>ПОСЛЕДНЯЯ НАХОДКА</small><b id="casinoRarityName">ОЖИДАНИЕ</b><span id="casinoRarityType">Открой кейс, чтобы получить предмет</span></div><div class="casino-result" id="casinoCaseResult">Открывай кейсы ради виртуальных предметов коллекции.</div>
   <button type="button" class="game-btn casino-play" id="casinoOpenCase">ОТКРЫТЬ КЕЙС · 25 ЖЕТОНОВ</button>
@@ -210,6 +221,11 @@
   <div class="casino-panel-head"><div><small>04 / PERSONAL VAULT</small><b>ТВОЯ КОЛЛЕКЦИЯ</b></div><span id="casinoCollectionCount">0 / 8</span></div>
   <div class="casino-collection-grid" id="casinoCollectionGrid"><div class="casino-empty">Пока нет предметов. Коллекционные находки появляются в кейсах.</div></div>
  </section>
+ <div class="casino-personal-records" aria-label="Личные рекорды казино">
+  <div><small>ЛИЧНЫЙ РЕКОРД ВЫПЛАТЫ</small><b id="casinoBestWin">—</b></div>
+  <div><small>ДЖЕКПОТЫ</small><b id="casinoJackpotCount">0</b></div>
+  <p>Результаты сохраняются только на этом устройстве.</p>
+ </div>
  <div class="casino-history"><div><b>ПОСЛЕДНИЕ РЕЗУЛЬТАТЫ</b><button type="button" id="casinoClearHistory">ОЧИСТИТЬ</button></div><div id="casinoHistoryList"><small>История пока пуста.</small></div></div>
  <div class="casino-responsible"><b>ИГРАЙ В СВОЁМ ТЕМПЕ</b><p>Здесь нет реальных денег, покупок жетонов, вывода средств или обмена призов. Лимиты обновляются раз в календарный день. Можно просто закрыть игру — пропущенные награды не сгорают.</p></div>
 </div>
