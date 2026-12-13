@@ -1724,3 +1724,49 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 
 /* Build sync: Black Label command deck final pass */
+
+/* Consistency pass: missions, diagnostics, administration and BLOOD AI */
+#missions .mission-feature{
+ border-color:#71303f!important;
+ background:radial-gradient(ellipse at 0 0,#a5243b25,transparent 60%),linear-gradient(120deg,#28171e,#141015)!important
+}
+#missions .mission-feature>span,#missions .mission-feature strong{color:#f0a0ad!important}
+#missions .mission-feature>b{color:#fff!important}
+#missions .mission-feature strong{border-color:#71303f!important;background:#35151f!important}
+#missions .mission-list>*{border-color:#49313a!important;background:linear-gradient(145deg,#21171e,#121015)!important}
+#missions .mission-row b{color:#f5e9ed!important}
+#missions .mission-row small{color:#ac9da4!important}
+#missions .mission-row strong{color:#f0a0ad!important}
+#missions .mission-row.complete{border-color:#438568!important}
+#missions .season-pass-track{border-color:#49313a!important}
+#missions .season-pass-track i{background:linear-gradient(90deg,#9e1d36,#ef5269)!important}
+#system .system-notifications,#system .system-settings{
+ border-color:#49313a!important;background:linear-gradient(145deg,#21171e,#121015)!important
+}
+#system .system-settings b{color:#f6edf0!important}
+#system .system-settings small,#system .system-note,#system .notification-disclaimer{color:#aa9ba2!important}
+.bc-admin-entry,.bc-admin-panel{border-color:#69303e!important;background:linear-gradient(145deg,#25171e,#120f14)!important}
+.bc-admin-entry small,.bc-admin-head small,.bc-admin-stats small{color:#d58a98!important}
+.bc-admin-head b,.bc-admin-row b{color:#f7edf0!important}
+.bc-admin-panel h3{color:#ef9eaa!important}
+.bc-admin-stats>div,.bc-admin-row{border-color:#49313a!important;background:#1a141a!important}
+.bc-admin-stats b{color:#fff!important}
+.bc-admin-xp input{border-color:#65404a!important;background:#100d12!important;color:#fff!important}
+.bc-admin-xp button{border-color:#8c394c!important;background:#35151f!important;color:#f5dce1!important}
+.blood-ai-lock,.blood-ai-workspace{border-color:#57313b!important;background:linear-gradient(155deg,#21171e,#100e12)!important}
+.blood-ai-lock-icon{border-color:#a93b50!important;background:radial-gradient(circle,#9c203a55,#211219 70%)!important;color:#ffbdc7!important;box-shadow:0 0 25px #d32b4a2a!important}
+.blood-ai-lock>b,.blood-ai-top b{color:#f2a0ad!important}
+.blood-ai-lock p,.blood-ai-welcome p{color:#b4a5ac!important}
+.blood-ai-top{border-color:#49313a!important;background:#1a141a!important}
+.blood-ai-live{background:#e04a62!important;box-shadow:0 0 10px #e04a62!important}
+.blood-ai-top>button{border-color:#633541!important;background:#24151b!important;color:#e3c2ca!important}
+.blood-ai-avatar{border-color:#9c344a!important;background:linear-gradient(145deg,#772036,#28121b)!important;color:#fff!important}
+.blood-ai-suggestions button{border-color:#603541!important;background:#27161d!important;color:#f0d7dd!important}
+.blood-ai-messages{border-color:#3e2932!important;background:#0d0a0e!important}
+.blood-ai-msg{border-color:#4b303a!important;background:#21171e!important;color:#eee3e7!important}
+.blood-ai-msg.user{border-color:#9b3b50!important;background:#421824!important;color:#fff!important}
+.blood-ai-composer{background:#171217!important}
+.blood-ai-composer textarea{border-color:#5a3944!important;background:#0e0b10!important;color:#fff!important}
+.blood-ai-composer textarea:focus{border-color:#e14a62!important;box-shadow:0 0 0 2px #d42d4a22!important}
+.blood-ai-composer>button{border-color:#e04b63!important;background:linear-gradient(145deg,#bd2845,#67182b)!important;color:#fff!important}
+.blood-ai-foot,.blood-ai-disclaimer{color:#98868f!important}
