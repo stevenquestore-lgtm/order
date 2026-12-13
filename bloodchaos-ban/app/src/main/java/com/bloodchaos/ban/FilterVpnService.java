@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class FilterVpnService extends VpnService {
     public static final String ACTION_START = "com.bloodchaos.ban.START";
+    public static final String ACTION_STATUS = "com.bloodchaos.ban.STATUS";
     public static final String EXTRA_MODE = "mode";
     private ParcelFileDescriptor tunnel;
     private Thread worker;
@@ -41,7 +42,7 @@ public class FilterVpnService extends VpnService {
                     try {
                         for (InetAddress address : InetAddress.getAllByName(HOSTS[i][0])) {
                             byte[] raw = address.getAddress();
-                            builder.addRoute(address, raw.length == 4 ? 32 : 128);
+                            builder.addRoute(address.getHostAddress(), raw.length == 4 ? 32 : 128);
                             count++;
                         }
                     } catch (Exception ex) {
@@ -53,6 +54,7 @@ public class FilterVpnService extends VpnService {
             tunnel = builder.establish();
             if (tunnel == null) throw new IllegalStateException("Android не разрешил создать VPN");
             running.set(true);
+            sendStatus("active");
             final ParcelFileDescriptor active = tunnel;
             worker = new Thread(() -> {
                 byte[] packet = new byte[32767];
@@ -69,11 +71,14 @@ public class FilterVpnService extends VpnService {
             android.widget.Toast.makeText(this, "Фильтр включён · " + mode + " · адресов: " + count, android.widget.Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Log.e("BloodChaosBan", "Cannot start filter", e);
+            sendStatus("error");
             android.widget.Toast.makeText(this, "Ошибка VPN: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
             stopSelf();
         }
         return START_STICKY;
     }
+
+    private void sendStatus(String status) { Intent i = new Intent(ACTION_STATUS); i.setPackage(getPackageName()); i.putExtra("status", status); sendBroadcast(i); }
 
     private void stopTunnel() {
         running.set(false);
@@ -81,6 +86,6 @@ public class FilterVpnService extends VpnService {
         tunnel = null;
         if (worker != null) { worker.interrupt(); worker = null; }
     }
-    @Override public void onDestroy() { stopTunnel(); super.onDestroy(); }
+    @Override public void onDestroy() { stopTunnel(); sendStatus("stopped"); super.onDestroy(); }
     @Override public IBinder onBind(Intent intent) { return super.onBind(intent); }
 }
