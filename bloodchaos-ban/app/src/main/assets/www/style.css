@@ -635,3 +635,17 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .wardrobe-item.rarity-мифический{background:linear-gradient(145deg,#32151d,#111b1b);border-color:#a43b4d}
 .wardrobe-item.rarity-легендарный{background:linear-gradient(145deg,#282416,#111d1a);border-color:#9c8047}
 @media(max-width:390px){.tree-theme-picker{gap:4px}.tree-theme-chip{padding:4px 5px;font-size:6px}}
+
+
+/* TREE ITEM LIVE PREVIEW */
+.tree-preview-panel{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:8px 9px;border:1px solid #6b6545;border-radius:7px;background:linear-gradient(110deg,#25251b,#111c1a)}
+.tree-preview-panel[hidden]{display:none}
+.tree-preview-panel>div:first-child{display:grid;gap:3px;min-width:0}
+.tree-preview-panel small{color:#d0b879;font:700 7px Oswald;letter-spacing:1.2px}
+.tree-preview-panel b{overflow:hidden;color:#f0e5c7;font:700 9px Oswald;text-overflow:ellipsis;white-space:nowrap}
+.tree-preview-actions{display:flex;gap:5px;flex:none}
+.tree-preview-actions button{min-height:28px;padding:5px 8px;border:1px solid #46534a;border-radius:5px;background:#17231e;color:#b8c8bc;font:700 7px Oswald;letter-spacing:.5px}
+.tree-preview-actions #treePreviewApply{border-color:#9c8655;background:#3a321f;color:#f4dfad}
+.wardrobe-item.previewing{outline:1px solid #e4c879;outline-offset:1px;background:linear-gradient(145deg,#38321e,#111d1a)}
+.tree-addon.preview-addon{filter:drop-shadow(0 0 7px #fff3bd);transform:scale(1.3);z-index:2}
+@media(max-width:390px){.tree-preview-panel{padding:7px}.tree-preview-actions button{padding:5px 6px;font-size:6px}}
