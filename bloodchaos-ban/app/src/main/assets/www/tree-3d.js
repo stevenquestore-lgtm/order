@@ -4,7 +4,7 @@
  if(!stage||!tree||!toggle)return;
  const status=document.getElementById('tree3dStatus'),$=id=>document.getElementById(id);
  let THREE=null,renderer=null,scene=null,camera=null,treeGroup=null,ornamentGroup=null,raf=0,active=false,loading=false,failed=false;
- let yaw=0,pitch=0,zoom=7.8,auto=false,drag=null,raycaster=null,pointer=new (window.PointerEvent||MouseEvent)('pointermove');
+ let pitch=0,zoom=7.8,auto=false,drag=null,raycaster=null;
  const ornamentMeshes=new Map(),materials={};
  const palette={warm:{bg:0x101b19,fog:0x101b19,key:0xffd69a,fill:0x8bc8ad},aurora:{bg:0x0b2024,fog:0x0b2024,key:0x7dffe0,fill:0x8dcaff},night:{bg:0x0a1020,fog:0x0a1020,key:0x9db7ff,fill:0x7189d8}};
  const saved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
@@ -17,7 +17,7 @@
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
   camera=new THREE.PerspectiveCamera(36,1,.1,60);camera.position.set(0,2.7,zoom);camera.lookAt(0,2.45,0);
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
-  renderer.domElement.className='tree-3d-canvas';renderer.domElement.setAttribute('aria-label','Интерактивная трёхмерная новогодняя ёлка');stage.appendChild(renderer.domElement);
+  renderer.domElement.className='tree-3d-canvas';renderer.domElement.setAttribute('aria-label','Интерактивная трёхмерная новогодняя ёлка');stage.appendChild(renderer.domElement);renderer.domElement.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();zoom=Math.max(6,Math.min(11,zoom+e.deltaY*.008));camera.position.z=zoom;camera.lookAt(0,2.45,0)},{passive:false});
   scene.add(new THREE.HemisphereLight(0xcfe8e0,0x18251d,2.05));
   const keyLight=new THREE.DirectionalLight(0xffdfb1,3.2);keyLight.position.set(-4,7,5);scene.add(keyLight);
   const fillLight=new THREE.PointLight(0x74d9c0,24,12);fillLight.position.set(4,3,2);scene.add(fillLight);
@@ -37,10 +37,10 @@
    }
   }
   // Fine needles: clustered low-poly sprays on visible boughs.
-  const needleGeo=new THREE.ConeGeometry(.045,.34,4);
+  const needleGeo=new THREE.ConeGeometry(.045,.34,4),needleMats=greens.map(color=>makeMat(color,1,0));
   for(let i=0;i<250;i++){
    const y=.95+Math.random()*3.65,level=(y-.78)/.49,r=Math.max(.12,1.62-level*.177),a=Math.random()*Math.PI*2,rr=Math.sqrt(Math.random())*r*.92;
-   const needle=new THREE.Mesh(needleGeo,makeMat(greens[Math.floor(Math.random()*greens.length)],1,0));
+   const needle=new THREE.Mesh(needleGeo,needleMats[Math.floor(Math.random()*needleMats.length)]);
    needle.position.set(Math.cos(a)*rr,y,Math.sin(a)*rr);needle.rotation.z=(Math.random()-.5)*.8;needle.rotation.x=(Math.random()-.5)*.8;needle.rotation.y=a;treeGroup.add(needle);
   }
   // Snow caps on branch tiers.
@@ -129,6 +129,5 @@
  }
  function pointerUp(){drag=null}
  stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);stage.addEventListener('pointerup',pointerUp);stage.addEventListener('pointercancel',pointerUp);
- renderer?.domElement?.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();zoom=Math.max(6,Math.min(11,zoom+e.deltaY*.008));camera.position.z=zoom;camera.lookAt(0,2.45,0)},{passive:false});
  setStatus('3D · ГОТОВА К ЗАПУСКУ');
 })();
