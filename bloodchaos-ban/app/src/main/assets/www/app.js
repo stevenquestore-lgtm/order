@@ -29,17 +29,25 @@ list.addEventListener('click',event=>{const button=event.target.closest('.cluste
 
 document.getElementById('start').addEventListener('click',()=>{if(active)return;applyCurrentFilter('Запрашиваем запуск VPN-фильтра…')});
 document.getElementById('stop').addEventListener('click',()=>{if(window.BloodChaos){document.getElementById('statusText').textContent='Отправлена команда остановки VPN-фильтра…';BloodChaos.stop()}else setFilterStatus('stopped')});
-const treeLooks=[['look-emerald','ИЗУМРУДНЫЙ'],['look-gold','ЗОЛОТОЙ'],['look-frost','ЛЕДЯНОЙ'],['look-crimson','РУБИНОВЫЙ'],['look-neon','НЕОНОВЫЙ']];
+const treeLooks=[
+ {id:'emerald',cls:'look-emerald',name:'ИЗУМРУД',unlock:0,desc:'Классическая ель'},
+ {id:'gold',cls:'look-gold',name:'ЗОЛОТО',unlock:200,desc:'Тёплое золото'},
+ {id:'frost',cls:'look-frost',name:'ЛЁД',unlock:400,desc:'Северный иней'},
+ {id:'crimson',cls:'look-crimson',name:'РУБИН',unlock:700,desc:'Красный бархат'},
+ {id:'neon',cls:'look-neon',name:'СИЯНИЕ',unlock:1100,desc:'Полярный свет'}
+];
 let treeLookIndex=0;
-document.getElementById('tree').addEventListener('click',()=>{
- const tree=document.getElementById('tree');
- treeLookIndex=(treeLookIndex+1)%treeLooks.length;
- tree.classList.remove(...treeLooks.map(x=>x[0]),'lit');
- tree.classList.add(treeLooks[treeLookIndex][0],'lit');
- document.getElementById('treeLook').textContent='НАРЯД: '+treeLooks[treeLookIndex][1];
- document.querySelector('.hero').classList.add('sparkle');
+const treeLookSaved=(()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})();
+function applyTreeLook(id,save=true){
+ const choice=treeLooks.find(x=>x.id===id)||treeLooks[0],tree=document.getElementById('tree');
+ tree.classList.remove(...treeLooks.map(x=>x.cls),'lit');tree.classList.add(choice.cls,'lit');
+ treeLookIndex=treeLooks.indexOf(choice);document.getElementById('treeLook').textContent='ТЕМА: '+choice.name;
+ if(save)try{localStorage.setItem('bc_tree_look',choice.id)}catch(e){}
+ document.querySelector('.hero').classList.remove('sparkle');void document.querySelector('.hero').offsetWidth;document.querySelector('.hero').classList.add('sparkle');
  setTimeout(()=>document.querySelector('.hero').classList.remove('sparkle'),850);
-});
+}
+document.getElementById('tree').addEventListener('click',()=>{const stats=(()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}})();const xp=Number(stats.xp)||0;const next=treeLooks[(treeLookIndex+1)%treeLooks.length];if(xp>=next.unlock)applyTreeLook(next.id);});
+applyTreeLook(treeLookSaved,false);
 window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Выбери кластер и нажми «ВКЛЮЧИТЬ ФИЛЬТР»');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
 const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
@@ -330,12 +338,14 @@ reset();})();
   {id:'snow',name:'СНЕЖИНКА',kind:'snowflake',played:5,icon:'❄',rarity:'ЭПИЧЕСКИЙ'},
   {id:'sapphire',name:'САПФИРОВАЯ КАПЛЯ',kind:'sapphire',xp:700,icon:'♦',rarity:'ЭПИЧЕСКИЙ'},
   {id:'halo',name:'СЕВЕРНОЕ СИЯНИЕ',kind:'halo',xp:1000,icon:'✧',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'redstar',name:'КРАСНАЯ ЗВЕЗДА · УР. 15',kind:'topper',xp:1400,icon:'★',topper:true,rarity:'МИФИЧЕСКИЙ'}
+  {id:'redstar',name:'КРАСНАЯ ЗВЕЗДА · УР. 15',kind:'topper',xp:1400,icon:'★',topper:true,rarity:'МИФИЧЕСКИЙ'},
+  {id:'comet',name:'ЗОЛОТОЙ КОМЕТНЫЙ ШАР',kind:'comet',xp:1800,icon:'✦',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'crown',name:'КОРОНА ПОЛЯРНОЙ НОЧИ',kind:'crown',xp:2200,icon:'♛',rarity:'МИФИЧЕСКИЙ'}
  ];
  const $=id=>document.getElementById(id);
  const readStats=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}};
  const readSaved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
- let saved=readSaved(),equipped=Array.isArray(saved.equipped)?saved.equipped.filter(id=>['ruby','gold','ice','bell','candy','snow','sapphire','halo'].includes(id)).slice(0,5):[];
+ let saved=readSaved(),equipped=Array.isArray(saved.equipped)?saved.equipped.filter(id=>['ruby','gold','ice','bell','candy','snow','sapphire','halo','comet','crown'].includes(id)).slice(0,5):[];
  const unlocked=item=>{const s=readStats();return (Number(s.xp)||0)>=(item.xp||0)&&(Number(s.played)||0)>=(item.played||0)&&(Number(s.duelWins)||0)>=(item.wins||0)};
  const save=()=>{saved.equipped=equipped;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}};
  let lastStarXp=Number(saved.starXpSeen)||0;
@@ -344,6 +354,7 @@ reset();})();
   const stats=readStats(),xp=Number(stats.xp)||0,played=Number(stats.played)||0,wins=Number(stats.duelWins)||0;
   $('treeWardrobe').innerHTML=items.map(item=>{const open=unlocked(item),on=item.topper?open:equipped.includes(item.id),need=item.topper?'ОТКРОЕТСЯ НА 15 УРОВНЕ':item.xp?'НУЖНО '+item.xp+' XP':item.played?'НУЖНО '+item.played+' БОЁВ':'НУЖНО '+item.wins+' ПОБЕД';return '<button type="button" class="wardrobe-item rarity-'+(item.rarity||'common').toLowerCase().replace('ё','e')+' '+(on?'equipped':'')+' '+(!open?'locked':'')+'" data-tree-item="'+item.id+'" '+(!open?'disabled':'')+'><span class="wardrobe-icon">'+icon(item)+'</span><b>'+item.name+'</b><small>'+(open?(on?'УСТАНОВЛЕНО':'НАЖМИ, ЧТОБЫ '+(equipped.length>=5?'ЗАМЕНИТЬ':'ДОБАВИТЬ')):need)+' · '+(item.rarity||'ОБЫЧНЫЙ')+'</small></button>'}).join('');
   $('treeSlots').textContent=equipped.length+' / 5';$('treeUnlockHint').textContent='УРОВЕНЬ '+(1+Math.floor(xp/100))+' · '+xp+' XP';
+  const themePicker=$('treeThemePicker');themePicker.innerHTML=treeLooks.map(t=>{const open=xp>=t.unlock,active=tree.classList.contains(t.cls);return '<button type="button" class="tree-theme-chip '+(active?'active':'')+' '+(!open?'locked':'')+'" data-tree-theme="'+t.id+'" '+(!open?'disabled':'')+'><span class="theme-swatch '+t.id+'"></span><b>'+t.name+'</b>'+(open?'':'<small>УР. '+(1+Math.floor(t.unlock/100))+'</small>')+'</button>'}).join('');
   layer.innerHTML=equipped.filter(id=>id!=='redstar').map((id,index)=>{const item=items.find(x=>x.id===id);if(!item)return'';return '<span class="tree-addon addon-pos-'+(index+1)+' '+item.kind+'"><i>'+item.icon+'</i></span>'}).join('');
   const starUnlocked=xp>=1400;const starEquipped=starUnlocked;
   const redStar=document.getElementById('treeRedStar'),defaultStar=tree.querySelector('.tree-default-star');
@@ -352,6 +363,7 @@ reset();})();
   tree.classList.toggle('tree-decorated',equipped.length>0);
  }
  $('treeWorkshopToggle').addEventListener('click',()=>{$('treeWorkshop').classList.toggle('hidden');$('treeWorkshopToggle').classList.toggle('active');render()});
+ $('treeThemePicker').addEventListener('click',event=>{const btn=event.target.closest('[data-tree-theme]');if(!btn||btn.disabled)return;applyTreeLook(btn.dataset.treeTheme);render()});
  $('treeWardrobe').addEventListener('click',event=>{const btn=event.target.closest('[data-tree-item]');if(!btn||btn.disabled)return;const id=btn.dataset.treeItem;if(id==='redstar')return;equipped=equipped.includes(id)?equipped.filter(x=>x!==id):equipped.length>=5?[...equipped.slice(1),id]:[...equipped,id];save();render();$('treeUnlockHint').textContent='Украшение установлено на ёлку.'});
  $('treeClearDecor').addEventListener('click',()=>{equipped=[];save();render()});
  window.addEventListener('storage',render);
