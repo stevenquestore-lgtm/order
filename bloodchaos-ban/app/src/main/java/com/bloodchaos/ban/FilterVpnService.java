@@ -59,7 +59,7 @@ public class FilterVpnService extends VpnService {
                 int allowed = "C2".equals(mode) ? 2 : ("C3".equals(mode) ? 3 : -1);
                 for (int i = 0; i < HOSTS.length; i++) if (allowed == -1 || i != allowed) blockedIndexes.add(i);
             }
-            if (blockedIndexes.isEmpty()) throw new IllegalStateException("Ни один сервер не выбран для блокировки.");
+            // An empty selection is valid: keep the DNS tunnel active while allowing every listed cluster.
             for (int index : blockedIndexes) blockedHosts.add(HOSTS[index][0]);
 
             // DNS interception: no startup DNS lookup of the game cluster hostnames is needed.
