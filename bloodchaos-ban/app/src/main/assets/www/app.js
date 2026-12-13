@@ -645,7 +645,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
    fireworksCtx.globalAlpha=1;fireworksCtx.shadowBlur=0;
    if(fireworkParticles.length){requestAnimationFrame(draw)}else{fireworksRunning=false;fireworksCtx.clearRect(0,0,innerWidth,innerHeight)}
   };
-  if(!fireworksRunning)requestAnimationFrame(draw);
+  requestAnimationFrame(draw);
  }
  window.BloodChaosLaunchFireworks=launchFireworks;
  const musicSelect=document.getElementById('bcIntroMusicSelect'),soundToggle=document.getElementById('bcSoundToggle'),previewButton=document.getElementById('bcMusicPreview');
