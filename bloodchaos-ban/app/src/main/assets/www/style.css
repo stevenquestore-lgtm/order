@@ -1190,3 +1190,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 @media(min-width:650px){main{max-width:720px}.tree-stage{height:310px}.tree{width:276px;height:300px}}
 @media(max-width:420px){main{padding:14px 11px 26px}.tree-stage{height:252px}.tree{width:226px;height:244px}.upgrade-deck{padding:10px}.upgrade-accordion>summary{gap:8px;padding:8px}.upgrade-accordion>summary em{display:none}.upgrade-accordion-body{padding-left:43px}.upgrade-deck-foot{flex-direction:column;gap:4px}.upgrade-deck-foot small{text-align:left}}
 @media(prefers-reduced-motion:reduce){.tree,.tree-garland-lights circle,.upgrade-accordion-body{animation:none!important}.upgrade-accordion>summary:after{transition:none}}
+
+
+/* WINTER ROOM · interactive tree showroom */
+.tree-stage{perspective:900px;touch-action:pan-y;cursor:grab}
+.tree-stage.dragging{cursor:grabbing}
+.tree{--tree-zoom:1;--tree-turn:0deg;transform:translateY(0) rotate(var(--tree-turn)) scale(var(--tree-zoom));transition:filter .35s ease,transform .28s ease}
+.tree-stage:not(.dragging) .tree{animation:treeDrift 6s ease-in-out infinite}
+.tree-experience{margin:8px 0 5px;padding:10px;border:1px solid rgba(138,190,169,.2);border-radius:13px;background:linear-gradient(145deg,rgba(11,26,25,.92),rgba(7,15,19,.96));box-shadow:inset 0 1px #ffffff0b}
+.tree-experience-top{display:flex;justify-content:space-between;gap:8px;color:#8eb4a3;font:700 8px Oswald;letter-spacing:1.2px}
+.tree-experience-top span:last-child{color:#e0c58c}
+.tree-scene-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
+.tree-scene,.tree-view-controls>button{min-height:31px;padding:6px 8px;border:1px solid rgba(139,181,190,.18);border-radius:8px;background:#101d22;color:#9eb4b4;font:700 8px Oswald;letter-spacing:.6px;cursor:pointer}
+.tree-scene.active{border-color:#d4b879;background:linear-gradient(130deg,#453a27,#1a3736);color:#f2dfb5;box-shadow:0 0 13px #d4b87920}
+.tree-view-controls{display:flex;align-items:center;gap:6px;margin-top:8px}
+.tree-view-controls>button{min-width:32px;font-size:12px}
+.tree-view-controls>button[aria-pressed=true]{border-color:#75c9c4;color:#d9fffa;background:#143333}
+.tree-zoom-control{display:flex;align-items:center;gap:6px;flex:1;min-width:70px;color:#789b9c;font:700 7px Oswald;letter-spacing:.5px}
+.tree-zoom-control input{width:100%;min-width:45px;height:4px;accent-color:#d5bb7d}
+#treeAutoRotate{flex:1;white-space:nowrap;font-size:7px}
+.tree-view-hint{display:block;margin-top:7px;color:#718d89;font-size:8px;text-align:center}
+.hero.tree-scene-aurora{background:radial-gradient(ellipse at 50% 46%,rgba(55,181,162,.23),transparent 54%),linear-gradient(155deg,#102b30,#09171e 76%);border-color:#397e79}
+.hero.tree-scene-night{background:radial-gradient(ellipse at 50% 45%,rgba(80,113,183,.2),transparent 56%),linear-gradient(155deg,#111b37,#080f1c 76%);border-color:#42527d}
+.hero.tree-scene-warm{background:radial-gradient(ellipse at 50% 58%,rgba(60,128,95,.15),transparent 56%),linear-gradient(155deg,rgba(17,35,31,.85),rgba(8,17,18,.96))}
+.hero.tree-scene-aurora .tree-stage:before{background:radial-gradient(ellipse,rgba(67,222,190,.34),rgba(42,112,89,.1) 48%,transparent 72%)}
+.hero.tree-scene-night .tree-stage:before{background:radial-gradient(ellipse,rgba(112,145,226,.3),rgba(42,76,135,.1) 48%,transparent 72%)}
+.hero.tree-scene-aurora .tree{filter:drop-shadow(0 15px 20px #000b) drop-shadow(0 0 34px rgba(76,226,194,.4))}
+.hero.tree-scene-night .tree{filter:drop-shadow(0 15px 20px #000b) drop-shadow(0 0 32px rgba(115,146,238,.36))}
+@media(max-width:420px){.tree-view-controls{gap:4px}.tree-view-controls>button{min-width:29px;padding:5px}.tree-view-controls #treeAutoRotate{font-size:6px;padding:5px}.tree-zoom-control{gap:3px;font-size:6px}}
+@media(prefers-reduced-motion:reduce){.tree{animation:none!important;transition:none!important}}
