@@ -399,14 +399,14 @@ export function createHud(ctx) {
     mapCtx.save();
     mapCtx.clearRect(0, 0, mapSize, mapSize);
 
-    // Base: warm sand-toned land.
-    mapCtx.fillStyle = '#2a3440';
+    // Base: dark BLOODCHAOS city map.
+    mapCtx.fillStyle = '#0c131d';
     mapCtx.fillRect(0, 0, mapSize, mapSize);
 
     // Water east of the waterline, drawn as one band.
     const waterX = p.x(CITY.waterEdgeX);
     if (waterX < mapSize) {
-      mapCtx.fillStyle = '#1b4b5c';
+      mapCtx.fillStyle = '#071f30';
       mapCtx.fillRect(Math.max(0, waterX), 0, mapSize - Math.max(0, waterX), mapSize);
     }
 
@@ -414,12 +414,12 @@ export function createHud(ctx) {
     for (const block of roads.blocks) {
       const r = p.rect(block);
       if (r.x > mapSize || r.x + r.w < 0 || r.y > mapSize || r.y + r.h < 0) continue;
-      mapCtx.fillStyle = block.kind === 'park' || block.kind === 'plaza' ? '#33543f' : '#3a3f47';
+      mapCtx.fillStyle = block.kind === 'park' || block.kind === 'plaza' ? '#16362d' : '#1a2532';
       mapCtx.fillRect(r.x, r.y, r.w, r.h);
     }
 
     // Roads: every grid line, full length, so the grid reads at a glance.
-    mapCtx.strokeStyle = '#67707c';
+    mapCtx.strokeStyle = '#3b4b5c';
     mapCtx.lineWidth = Math.max(2, roads.roadWidth * p.scale * 0.62);
     mapCtx.lineCap = 'butt';
     mapCtx.beginPath();
@@ -438,7 +438,7 @@ export function createHud(ctx) {
     mapCtx.stroke();
 
     // The pier.
-    mapCtx.fillStyle = '#8a6b47';
+    mapCtx.fillStyle = '#713047';
     for (const pier of roads.piers) {
       const r = p.rect(pier);
       mapCtx.fillRect(r.x, r.y, r.w, Math.max(2, r.h));
@@ -454,7 +454,7 @@ export function createHud(ctx) {
       if (cx < 0 || cx > mapSize || cy < 0 || cy > mapSize) continue;
       if (car.role === 'police') continue;
       if (car === player.car) continue;
-      mapCtx.fillStyle = 'rgba(232, 226, 210, 0.7)';
+      mapCtx.fillStyle = 'rgba(119, 191, 208, 0.78)';
       mapCtx.beginPath();
       mapCtx.arc(cx, cy, 2.6, 0, Math.PI * 2);
       mapCtx.fill();
@@ -465,7 +465,7 @@ export function createHud(ctx) {
       const cy = p.y(car.z);
       if (cx < -10 || cx > mapSize + 10 || cy < -10 || cy > mapSize + 10) continue;
       // Alternating blue/red so a pursuit reads on the map.
-      mapCtx.fillStyle = Math.floor(clock * 4) % 2 === 0 ? '#3f7bff' : '#ff5b47';
+      mapCtx.fillStyle = Math.floor(clock * 4) % 2 === 0 ? '#4c9dff' : '#ff334f';
       mapCtx.beginPath();
       mapCtx.arc(cx, cy, 4.4, 0, Math.PI * 2);
       mapCtx.fill();
@@ -480,7 +480,7 @@ export function createHud(ctx) {
       const cx = p.x(ped.x);
       const cy = p.y(ped.z);
       if (cx < 0 || cx > mapSize || cy < 0 || cy > mapSize) continue;
-      mapCtx.fillStyle = 'rgba(255, 240, 214, 0.28)';
+      mapCtx.fillStyle = 'rgba(93, 179, 196, 0.3)';
       mapCtx.beginPath();
       mapCtx.arc(cx, cy, 1.7, 0, Math.PI * 2);
       mapCtx.fill();
@@ -495,7 +495,7 @@ export function createHud(ctx) {
       const inside = mx >= edge && mx <= mapSize - edge && my >= edge && my <= mapSize - edge;
       mx = clamp(mx, edge, mapSize - edge);
       my = clamp(my, edge, mapSize - edge);
-      const color = marker.kind === 'pickup' ? '#7fe3c6' : marker.kind === 'escape' ? '#ff8a72' : '#ffd166';
+      const color = marker.kind === 'pickup' ? '#55d5e4' : marker.kind === 'escape' ? '#ff4058' : '#e8b3c0';
       const pulse = 1 + Math.sin(clock * 4) * 0.16;
 
       mapCtx.strokeStyle = color;
@@ -530,8 +530,8 @@ export function createHud(ctx) {
     mapCtx.save();
     mapCtx.translate(half, half);
     mapCtx.rotate(-heading + Math.PI);
-    mapCtx.fillStyle = '#fff6e2';
-    mapCtx.strokeStyle = 'rgba(20, 28, 38, 0.9)';
+    mapCtx.fillStyle = '#eafaff';
+    mapCtx.strokeStyle = 'rgba(5, 10, 18, 0.95)';
     mapCtx.lineWidth = 2;
     mapCtx.beginPath();
     mapCtx.moveTo(0, -11);
@@ -553,7 +553,7 @@ export function createHud(ctx) {
     mapCtx.restore();
   }
 
-  if (el.district) el.district.textContent = districtName;
+  if (el.district) el.district.textContent = t(districtName);
   ctx.hud = hud;
   return hud;
 }
