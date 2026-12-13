@@ -10,7 +10,7 @@ create table if not exists public.profiles (
 );
 create table if not exists public.chat_messages (
   id bigint generated always as identity primary key,
-  room_id text not null default 'general' check (room_id = 'general'),
+  room_id text not null default 'general' check (room_id in ('general','squad','trade','recruit')),
   user_id uuid not null references public.profiles(id) on delete cascade,
   username text not null,
   content text not null check (char_length(content) between 1 and 1000),
@@ -99,9 +99,9 @@ create policy "profiles readable by authenticated" on public.profiles for select
 drop policy if exists "users update own profile" on public.profiles;
 create policy "users update own profile" on public.profiles for update to authenticated using (auth.uid()=id) with check (auth.uid()=id and xp >= 0);
 drop policy if exists "authenticated read general chat" on public.chat_messages;
-create policy "authenticated read general chat" on public.chat_messages for select to authenticated using (room_id='general');
+create policy "authenticated read general chat" on public.chat_messages for select to authenticated using (room_id in ('general','squad','trade','recruit'));
 drop policy if exists "authenticated send general chat" on public.chat_messages;
-create policy "authenticated send general chat" on public.chat_messages for insert to authenticated with check (auth.uid()=user_id and room_id='general' and char_length(content) between 1 and 1000 and username=(select p.username from public.profiles p where p.id=auth.uid()));
+create policy "authenticated send general chat" on public.chat_messages for insert to authenticated with check (auth.uid()=user_id and room_id in ('general','squad','trade','recruit') and char_length(content) between 1 and 1000 and username=(select p.username from public.profiles p where p.id=auth.uid()));
 drop policy if exists "participants read direct messages" on public.direct_messages;
 create policy "participants read direct messages" on public.direct_messages for select to authenticated using ((auth.uid()=sender_id or auth.uid()=recipient_id) and not exists(select 1 from public.user_blocks b where (b.blocker_id=auth.uid() and b.blocked_id=case when auth.uid()=sender_id then recipient_id else sender_id end) or (b.blocker_id=case when auth.uid()=sender_id then recipient_id else sender_id end and b.blocked_id=auth.uid())));
 drop policy if exists "send direct messages" on public.direct_messages;
