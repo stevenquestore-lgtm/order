@@ -4,6 +4,8 @@ android {
     namespace 'com.bloodchaos.ban'
     compileSdk 35
 
+    buildFeatures { buildConfig true }
+
     defaultConfig {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
