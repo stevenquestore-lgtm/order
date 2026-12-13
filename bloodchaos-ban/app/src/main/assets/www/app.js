@@ -516,3 +516,43 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
   if(tab)tab.click();
  });
 })();
+
+
+/* WINTER ROOM · tree rotation, zoom and lighting scenes */
+(()=>{
+ const tree=document.getElementById('tree'),stage=tree?.closest('.tree-stage'),hero=document.querySelector('.hero');
+ if(!tree||!stage||!hero)return;
+ const $=id=>document.getElementById(id);
+ const key='bc_tree_view_v1';
+ const scenes={warm:'ТЁПЛЫЙ ВЕЧЕР',aurora:'СЕВЕРНОЕ СИЯНИЕ',night:'ПОЛЯРНАЯ НОЧЬ'};
+ let state={turn:0,zoom:100,scene:'warm',auto:false};
+ try{state={...state,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){}
+ let drag=null,autoTimer=null;
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
+ function paint(){
+  tree.style.setProperty('--tree-turn',state.turn+'deg');
+  tree.style.setProperty('--tree-zoom',state.zoom/100);
+  hero.classList.remove('tree-scene-warm','tree-scene-aurora','tree-scene-night');
+  hero.classList.add('tree-scene-'+state.scene);
+  $('treeZoom').value=String(state.zoom);
+  $('treeSceneLabel').textContent=scenes[state.scene];
+  document.querySelectorAll('[data-tree-scene]').forEach(b=>b.classList.toggle('active',b.dataset.treeScene===state.scene));
+  $('treeAutoRotate').setAttribute('aria-pressed',String(state.auto));
+  $('treeAutoRotate').textContent='АВТОПОВОРОТ: '+(state.auto?'ВКЛ':'ВЫКЛ');
+ }
+ function rotate(delta){state.turn=Math.max(-28,Math.min(28,state.turn+delta));paint();save()}
+ $('treeRotateLeft').addEventListener('click',()=>rotate(-8));
+ $('treeRotateRight').addEventListener('click',()=>rotate(8));
+ $('treeZoom').addEventListener('input',e=>{state.zoom=Number(e.target.value);paint();save()});
+ $('treeResetView').addEventListener('click',()=>{state.turn=0;state.zoom=100;state.scene='warm';state.auto=false;stopAuto();paint();save()});
+ document.querySelectorAll('[data-tree-scene]').forEach(b=>b.addEventListener('click',()=>{state.scene=b.dataset.treeScene;paint();save()}));
+ function stopAuto(){if(autoTimer)clearInterval(autoTimer);autoTimer=null}
+ function startAuto(){stopAuto();autoTimer=setInterval(()=>{state.turn=state.turn>=24?-24:state.turn+1;tree.style.setProperty('--tree-turn',state.turn+'deg')},90)}
+ $('treeAutoRotate').addEventListener('click',()=>{state.auto=!state.auto;if(state.auto)startAuto();else stopAuto();paint();save()});
+ stage.addEventListener('pointerdown',e=>{if(e.target.closest('button')&&e.target!==tree)return;drag={x:e.clientX,turn:state.turn};stage.classList.add('dragging');try{stage.setPointerCapture(e.pointerId)}catch(_){}});
+ stage.addEventListener('pointermove',e=>{if(!drag)return;const delta=(e.clientX-drag.x)*.16;state.turn=Math.max(-28,Math.min(28,drag.turn+delta));tree.style.setProperty('--tree-turn',state.turn+'deg')});
+ const finish=()=>{if(!drag)return;drag=null;stage.classList.remove('dragging');save()};
+ stage.addEventListener('pointerup',finish);stage.addEventListener('pointercancel',finish);stage.addEventListener('lostpointercapture',finish);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.auto){stopAuto()}else if(!document.hidden&&state.auto)startAuto()});
+ paint();if(state.auto)startAuto();
+})();
