@@ -23,7 +23,8 @@ public class FilterVpnService extends VpnService {
         {"login1.tanksblitz.ru", "RU C1 · Москва"},
         {"login2.tanksblitz.ru", "RU C2 · Красноярск"},
         {"login3.tanksblitz.ru", "RU C3 · Екатеринбург"},
-        {"login4.tanksblitz.ru", "RU C4 · Новосибирск"}
+        {"login4.tanksblitz.ru", "RU C4 · временный"},
+        {"login5.tanksblitz.ru", "RU C5 · временный"}
     };
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -54,7 +55,7 @@ public class FilterVpnService extends VpnService {
                     }
                 }
             }
-            if (count == 0) throw new IllegalStateException("Не удалось определить IP ни одного заблокированного кластера. Проверьте интернет/DNS и повторите.");
+            if (count == 0) throw new IllegalStateException("DNS не нашёл IP заблокированных кластеров: " + String.join(", ", unresolved) + ". Проверьте интернет, DNS или отключите частный DNS/VPN и повторите.");
             tunnel = builder.establish();
             if (tunnel == null) throw new IllegalStateException("Android не разрешил создать VPN");
             running.set(true);
@@ -77,14 +78,15 @@ public class FilterVpnService extends VpnService {
             android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Log.e("BloodChaosBan", "Cannot start filter", e);
-            sendStatus("error");
+            sendStatus("error", e.getMessage());
             android.widget.Toast.makeText(this, "Ошибка VPN: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
             stopSelf();
         }
         return START_STICKY;
     }
 
-    private void sendStatus(String status) { Intent i = new Intent(ACTION_STATUS); i.setPackage(getPackageName()); i.putExtra("status", status); sendBroadcast(i); }
+    private void sendStatus(String status) { sendStatus(status, ""); }
+    private void sendStatus(String status, String detail) { Intent i = new Intent(ACTION_STATUS); i.setPackage(getPackageName()); i.putExtra("status", status); i.putExtra("detail", detail); sendBroadcast(i); }
 
     private void stopTunnel() {
         running.set(false);
