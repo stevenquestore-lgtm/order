@@ -10,8 +10,8 @@
  let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
  const palette={warm:{bg:0x101b19,fog:0x101b19,key:0xffd69a,fill:0x8bc8ad},aurora:{bg:0x0b2024,fog:0x0b2024,key:0x7dffe0,fill:0x8dcaff},night:{bg:0x0a1020,fog:0x0a1020,key:0x9db7ff,fill:0x7189d8}};
  const saved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
- const equippedIds=()=>Array.isArray(saved().equipped)?saved().equipped.filter(x=>x!=='redstar').slice(0,5):[];
- const placement=(id,index)=>{const p=saved().placements?.[id];return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:Math.max(8,Math.min(92,p.x)),y:Math.max(8,Math.min(88,p.y))}:{x:[43,61,31,52,70][index]||50,y:[32,47,58,69,73][index]||50}};
+ const equippedIds=()=>Array.isArray(saved().equipped)?saved().equipped.filter(x=>x!=='redstar').slice(0,12):[];
+ const placement=(id,index)=>{const p=saved().placements?.[id];return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:Math.max(8,Math.min(92,p.x)),y:Math.max(8,Math.min(88,p.y))}:{x:[43,61,31,52,70,23,77,39,63,16,84,50][index]||50,y:[32,47,58,69,73,24,28,58,60,74,76,16][index]||50}};
  function setStatus(s){if(status)status.textContent=s}
  function loadThree(){return new Promise((resolve,reject)=>{if(window.THREE){resolve(window.THREE);return}const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js';script.async=true;script.onload=()=>window.THREE?resolve(window.THREE):reject(new Error('THREE unavailable'));script.onerror=()=>reject(new Error('CDN unavailable'));document.head.appendChild(script)})}
  function makeMat(color,roughness=.72,metalness=.02){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
@@ -26,31 +26,12 @@
   const rim=new THREE.PointLight(0x9ec9ff,18,11);rim.position.set(-3,4,-3);scene.add(rim);
   treeGroup=new THREE.Group();scene.add(treeGroup);ornamentGroup=new THREE.Group();treeGroup.add(ornamentGroup);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,.8,12),makeMat(0x68452d));trunk.position.y=.38;treeGroup.add(trunk);
-  const greens=[0x123d2c,0x174a32,0x1d5638,0x245d3c,0x19452f];
-  for(let i=0;i<8;i++){
-   const y=.78+i*.49,r=1.62-i*.177,h=1.2-i*.055;
-   const geo=new THREE.ConeGeometry(r,h,18,2);const mesh=new THREE.Mesh(geo,makeMat(greens[i%greens.length],.92,0));
-   mesh.position.y=y+h*.34;mesh.rotation.y=(i%2)*.12;treeGroup.add(mesh);
-   // Uneven branch tips give the silhouette a natural fir profile.
-   const count=12;
-   for(let b=0;b<count;b++){
-    const a=(b/count)*Math.PI*2+i*.27,rad=r*.84,branch=new THREE.Mesh(new THREE.ConeGeometry(.15+i*.004,.52+i*.018,5),makeMat(greens[(i+b)%greens.length],.95,0));
-    branch.position.set(Math.cos(a)*rad,y-.03,Math.sin(a)*rad);branch.rotation.z=Math.cos(a)*-.48;branch.rotation.x=Math.sin(a)*.48;branch.rotation.y=-a;treeGroup.add(branch);
-   }
-  }
-  // Fine needles: clustered low-poly sprays on visible boughs.
-  const needleGeo=new THREE.ConeGeometry(.045,.34,4),needleMats=greens.map(color=>makeMat(color,1,0));
-  for(let i=0;i<250;i++){
-   const y=.95+Math.random()*3.65,level=(y-.78)/.49,r=Math.max(.12,1.62-level*.177),a=Math.random()*Math.PI*2,rr=Math.sqrt(Math.random())*r*.92;
-   const needle=new THREE.Mesh(needleGeo,needleMats[Math.floor(Math.random()*needleMats.length)]);
-   needle.position.set(Math.cos(a)*rr,y,Math.sin(a)*rr);needle.rotation.z=(Math.random()-.5)*.8;needle.rotation.x=(Math.random()-.5)*.8;needle.rotation.y=a;treeGroup.add(needle);
-  }
-  // Snow caps on branch tiers.
-  for(let i=0;i<7;i++){
-   const y=1.15+i*.51,r=1.5-i*.19;
-   const snow=new THREE.Mesh(new THREE.TorusGeometry(r*.75,.035,4,36),makeMat(0xdcebe2,.88));
-   snow.rotation.x=Math.PI/2;snow.position.y=y+.25;treeGroup.add(snow);
-  }
+  const greens=[0x0d3527,0x12432d,0x1a5034,0x225b3b,0x17472f],branchMat=greens.map(color=>makeMat(color,.96,0));
+  const branchGeo=new THREE.CylinderGeometry(.012,.052,1,5,1),twigGeo=new THREE.CylinderGeometry(.004,.023,1,4,1);
+  const orient=(mesh,start,end)=>{const d=new THREE.Vector3().subVectors(end,start);mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.scale.y=d.length();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())};
+  for(let tier=0;tier<9;tier++){const y=.72+tier*.45,rad=1.82-tier*.195,branchCount=10+(tier<3?4:0),drop=.32+(8-tier)*.025;for(let b=0;b<branchCount;b++){const angle=(b/branchCount)*Math.PI*2+tier*.31+(Math.random()-.5)*.11,dir=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle)),start=new THREE.Vector3(0,y,0),mid=new THREE.Vector3(dir.x*rad*.55,y-drop*.42,dir.z*rad*.55),tip=new THREE.Vector3(dir.x*rad,y-drop,dir.z*rad);const main=new THREE.Mesh(branchGeo,branchMat[(tier+b)%branchMat.length]);orient(main,start,mid);treeGroup.add(main);const outer=new THREE.Mesh(branchGeo,branchMat[(tier+b+2)%branchMat.length]);outer.scale.set(.72,1,.72);orient(outer,mid,tip);treeGroup.add(outer);for(let twig=0;twig<3;twig++){const u=.3+twig*.22,base=start.clone().lerp(tip,u),side=dir.clone().multiplyScalar(.13+u*.16),tangent=new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar((twig%2?1:-1)*(.08+u*.035)),end=base.clone().add(side).add(tangent);end.y=base.y-.08;const sprig=new THREE.Mesh(twigGeo,branchMat[(tier+twig+b)%branchMat.length]);orient(sprig,base,end);treeGroup.add(sprig)}}}
+  const needleGeo=new THREE.ConeGeometry(.035,.22,4),needleInst=new THREE.InstancedMesh(needleGeo,makeMat(0x285e3b,1,0),1100),dummy=new THREE.Object3D();
+  for(let i=0;i<1100;i++){const y=.85+Math.random()*4.1,level=(y-.72)/.45,rad=Math.max(.08,1.82-level*.195),angle=Math.random()*Math.PI*2,r=rad*(.58+Math.random()*.43);dummy.position.set(Math.cos(angle)*r,y+(Math.random()-.5)*.15,Math.sin(angle)*r);dummy.rotation.set((Math.random()-.5)*.9,angle,(Math.random()-.5)*.9);const scale=.55+Math.random()*.85;dummy.scale.set(scale,scale,scale);dummy.updateMatrix();needleInst.setMatrixAt(i,dummy.matrix)}treeGroup.add(needleInst);
   const floor=new THREE.Mesh(new THREE.CylinderGeometry(1.95,2.1,.12,48),makeMat(0x263a32,.5,.18));floor.position.y=-.08;treeGroup.add(floor);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.55,.018,6,64),new THREE.MeshStandardMaterial({color:0xd9bd7a,metalness:.8,roughness:.28,emissive:0x4a2d0b}));ring.rotation.x=Math.PI/2;ring.position.y=.04;treeGroup.add(ring);
   const star=new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd77e,metalness:.72,roughness:.18,emissive:0x9c5e17,emissiveIntensity:.7}));star.position.y=5.05;treeGroup.add(star);
@@ -60,7 +41,7 @@
   syncOrnaments();resize();
  }
  function ornamentMaterial(id){
-  const colors={ruby:0xd7354c,gold:0xe9bd58,ice:0xa9e7f5,bell:0xe6bf68,candy:0xf4e8d8,snow:0xdff7ff,sapphire:0x38a9e5,halo:0x9affd5,comet:0xe9c56c,crown:0xd9b7ff};
+  const colors={ruby:0xd7354c,gold:0xe9bd58,ice:0xa9e7f5,bell:0xe6bf68,candy:0xf4e8d8,snow:0xdff7ff,sapphire:0x38a9e5,halo:0x9affd5,comet:0xe9c56c,crown:0xd9b7ff,lantern:0xffa64d,snowglobe:0xe5f7ff,sapphirestar:0x76caff,moon:0xe7d9a8,rubyheart:0xe64b67,icecrown:0x9beaff,goldenbell:0xf2c96f,auroraring:0x9affd5,crystalwing:0xb8caff,bloodorb:0xe23a58,frostfire:0x8feaff,royalcrest:0xe8c878,polarstar:0xd7f3ff,bloodcrown:0xd34b60};
   return new THREE.MeshPhysicalMaterial({color:colors[id]||0xe4c77e,metalness:id==='gold'||id==='bell'?.68:.28,roughness:.12,clearcoat:1,clearcoatRoughness:.06,reflectivity:1});
  }
  function mapPos(id,index){const p=placement(id,index),angle=(p.x/100-.5)*Math.PI*1.38,y=4.82-(p.y/100)*4.05,rad=Math.max(.16,1.62*(1-y/5.45))+.07;return{x:Math.sin(angle)*rad,y,z:Math.cos(angle)*rad,angle}}
@@ -113,9 +94,12 @@
    if(!obj){
     obj=new THREE.Group();obj.userData.ornamentId=id;
     let mesh;
-    if(id==='bell'){mesh=new THREE.Mesh(new THREE.SphereGeometry(.13,18,14,0,Math.PI*2,0,Math.PI*.78),ornamentMaterial(id));const rim=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,20),ornamentMaterial(id));rim.position.y=-.09;obj.add(rim)}
-    else if(id==='ice'||id==='snow'||id==='sapphire'||id==='halo'){mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),ornamentMaterial(id))}
-    else if(id==='crown'){mesh=new THREE.Mesh(new THREE.TorusKnotGeometry(.105,.035,48,8),ornamentMaterial(id))}
+    if(id==='bell'||id==='goldenbell'){mesh=new THREE.Mesh(new THREE.SphereGeometry(.13,18,14,0,Math.PI*2,0,Math.PI*.78),ornamentMaterial(id));const rim=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,20),ornamentMaterial(id));rim.position.y=-.09;obj.add(rim)}
+    else if(['ice','snow','sapphire','halo','sapphirestar','icecrown','crystalwing','polarstar','frostfire'].includes(id)){mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.16,1),ornamentMaterial(id))}
+    else if(['crown','bloodcrown','royalcrest'].includes(id)){mesh=new THREE.Mesh(new THREE.TorusKnotGeometry(.105,.035,48,8),ornamentMaterial(id))}
+    else if(id==='auroraring'){mesh=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,10,32),ornamentMaterial(id))}
+    else if(id==='moon'){mesh=new THREE.Mesh(new THREE.TorusGeometry(.14,.045,10,24,Math.PI*1.6),ornamentMaterial(id))}
+    else if(id==='lantern'||id==='snowglobe'){mesh=new THREE.Mesh(new THREE.SphereGeometry(.17,24,20),ornamentMaterial(id));const cage=new THREE.Mesh(new THREE.TorusGeometry(.18,.018,6,24),ornamentMaterial(id));obj.add(cage)}
     else{mesh=new THREE.Mesh(new THREE.SphereGeometry(.14,24,18),ornamentMaterial(id))}
     mesh.userData.ornamentId=id;obj.add(mesh);
     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.055,8),makeMat(0xd8bd7d,.25,.85));cap.position.y=.145;obj.add(cap);
@@ -139,15 +123,15 @@
  }
  function show(){
   if(active)return;active=true;tree.classList.add('tree-3d-hidden');stage.classList.add('tree-stage-3d');
-  renderer.domElement.style.display='block';resize();renderLoop();toggle.textContent='ВЕРНУТЬ 2D-ВИД';toggle.setAttribute('aria-pressed','true');setStatus('3D · ПЕРЕТАСКИВАЙ ДЛЯ ОБЗОРА');
+  renderer.domElement.style.display='block';resize();renderLoop();toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');setStatus('3D · ПЕРЕТАСКИВАЙ ДЛЯ ОБЗОРА');
  }
- function hide(){active=false;cancelAnimationFrame(raf);tree.classList.remove('tree-3d-hidden');stage.classList.remove('tree-stage-3d');if(renderer)renderer.domElement.style.display='none';toggle.textContent='ОТКРЫТЬ 3D-ВИТРИНУ';toggle.setAttribute('aria-pressed','false');setStatus('3D · СЦЕНА ГОТОВА')}
+ function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=7.8;camera.position.set(0,2.7,zoom);camera.lookAt(0,2.45,0);auto=false;setStatus('3D · РАКУРС СБРОШЕН')}
  async function start(){
   if(failed){setStatus('3D НЕДОСТУПНО · ПРОВЕРЬ ИНТЕРНЕТ');return}
   if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
   if(renderer)show();
  }
- toggle.addEventListener('click',()=>active?hide():start());
+ toggle.addEventListener('click',()=>active?resetView():start());
  window.addEventListener('bc-tree-3d-change',syncOrnaments);
  window.addEventListener('storage',syncOrnaments);
  window.addEventListener('resize',resize);
@@ -175,5 +159,5 @@
  }
  function pointerUp(){drag=null}
  stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);stage.addEventListener('pointerup',pointerUp);stage.addEventListener('pointercancel',pointerUp);
- setStatus('3D · ГОТОВА К ЗАПУСКУ');
+ setStatus('3D · ЗАГРУЗКА РЕАЛИСТИЧНОЙ ЁЛКИ…');toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');start();
 })();
