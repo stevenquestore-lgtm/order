@@ -13,11 +13,16 @@ function mat(color,metalness=.2,roughness=.7){return new THREE.MeshStandardMater
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,r1,r2,h,material,x,y,z,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function buildTank(color,isPlayer=false,scale=1){
- const group=new THREE.Group(),paint=mat(color,.35,.64),trim=mat(0x29332f,.25,.85),steel=mat(0x718078,.7,.42),dark= mats.track;
+ const group=new THREE.Group(),paint=mat(isPlayer?(garagePaintColors[garageSave.paint]||color):color,.35,.64),trim=mat(0x29332f,.25,.85),steel=mat(0x718078,.7,.42),dark= mats.track,camouflage=mat(isPlayer?(garagePaintAccents[garageSave.paint]||0x59644b):0x59644b,.18,.82);
  const hull=new THREE.Group();group.add(hull);
  box(hull,2.35,.72,3.55,paint,0,.92,0);
  box(hull,2.12,.16,2.8,steel,0,1.31,-.08);
  box(hull,1.65,.18,1.8,paint,0,1.42,.25);
+ // Modular field silhouette and painted panels make each owned class visually distinct.
+ if(isPlayer&&selectedClass==='heavy'){for(const side of [-1,1]){const plate=box(hull,.18,.48,1.45,steel,side*1.23,1.05,.05);plate.rotation.z=side*-.08;box(hull,.2,.16,.72,camouflage,side*1.34,1.18,-.15)}}
+ if(isPlayer&&selectedClass==='scout'){for(const side of [-1,1]){const pod=box(hull,.34,.3,.78,camouflage,side*1.08,1.22,.55);pod.rotation.y=side*.08}const sensor=cylinder(hull,.11,.14,.28,mats.gold,0,1.55,.8,10);sensor.rotation.x=Math.PI/2}
+ if(isPlayer&&selectedClass==='medium'){for(const side of [-1,1]){const pack=box(hull,.42,.34,.48,camouflage,side*.82,1.32,.82);pack.rotation.y=side*.12}}
+ if(isPlayer){for(let i=0;i<3;i++){const stripe=box(hull,.18,.035,.68,camouflage,-.58+i*.58,1.415,-.22);stripe.rotation.y=-.12}}
  for(const side of [-1,1]){
   box(hull,.42,.9,3.8,dark,side*1.25,.78,0);
   box(hull,.12,.58,3.35,steel,side*1.25,.78,0);
@@ -86,14 +91,18 @@ function spawnPlayer(preview=false){if(player)scene.remove(player);const s=stats
 function setGarageCamera(){if(!camera)return;camera.position.set(13.5,6.6,10.5);camera.lookAt(12,1.05,0)}
 const GARAGE_KEY='bc_steel_garage_v1';
 const garageCosts={medium:0,scout:350,heavy:700};
-let garageSave={credits:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium'};
+const garagePaintCosts={olive:0,desert:250,arctic:250,digital:500};
+const garagePaintColors={olive:0x9e9a72,desert:0xb39a69,arctic:0xaebfc0,digital:0x65745d};
+const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital:0x303d31};
+let garageSave={credits:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false}};
 function loadGarage(){
- try{const saved=JSON.parse(localStorage.getItem(GARAGE_KEY)||'null');if(saved&&typeof saved==='object'){garageSave.credits=Math.max(0,Number(saved.credits)||0);garageSave.unlocked={medium:true,scout:!!saved.unlocked?.scout,heavy:!!saved.unlocked?.heavy};garageSave.selected=garageSave.unlocked[saved.selected]?saved.selected:'medium'}}catch(e){}
+ try{const saved=JSON.parse(localStorage.getItem(GARAGE_KEY)||'null');if(saved&&typeof saved==='object'){garageSave.credits=Math.max(0,Number(saved.credits)||0);garageSave.unlocked={medium:true,scout:!!saved.unlocked?.scout,heavy:!!saved.unlocked?.heavy};garageSave.selected=garageSave.unlocked[saved.selected]?saved.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!saved.unlockedPaints?.desert,arctic:!!saved.unlockedPaints?.arctic,digital:!!saved.unlockedPaints?.digital};garageSave.paint=garageSave.unlockedPaints[saved.paint]?saved.paint:'olive'}}catch(e){}
  selectedClass=garageSave.selected;refreshGarage();
 }
 function saveGarage(){try{localStorage.setItem(GARAGE_KEY,JSON.stringify(garageSave))}catch(e){}}
 function refreshGarage(){
  const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.credits);
+ document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
  document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=(name==='medium'?'01':name==='scout'?'02':'03')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
 }
 function selectGarageClass(name){
@@ -208,6 +217,7 @@ function init(){
  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(viewport.clientWidth||innerWidth,viewport.clientHeight||innerHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.appendChild(renderer.domElement);makeEnvironment();clock=new THREE.Clock();loadGarage();spawnPlayer(true);setGarageCamera();$('loadingScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden');animate()}catch(e){$('loadingScreen').classList.add('hidden');$('errorScreen').classList.remove('hidden');$('errorText').textContent='WebGL недоступен на этом устройстве: '+(e.message||'ошибка графики')}}
 $('startGame').addEventListener('click',begin);$('restartGame').addEventListener('click',begin);$('backToMenu').addEventListener('click',()=>{$('resultScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden');state='menu';spawnPlayer(true)});$('exitGame').addEventListener('click',closeGame);$('errorExit').addEventListener('click',closeGame);
 document.querySelectorAll('[data-class]').forEach(b=>b.addEventListener('click',()=>{if(!selectGarageClass(b.dataset.class))return;document.querySelectorAll('[data-class]').forEach(x=>x.classList.toggle('selected',x===b));const hp=stats[selectedClass].hp;const stat=b.querySelector('i');if(stat)stat.innerHTML=hp+' <small>HP</small>';}));
+document.querySelectorAll('[data-paint]').forEach(b=>b.addEventListener('click',()=>{const name=b.dataset.paint,cost=garagePaintCosts[name]||0;if(!garageSave.unlockedPaints[name]){if(garageSave.credits<cost){const balance=$('garageCredits');if(balance){balance.classList.remove('garage-pulse');void balance.offsetWidth;balance.classList.add('garage-pulse')}return}garageSave.credits-=cost;garageSave.unlockedPaints[name]=true}garageSave.paint=name;saveGarage();refreshGarage();spawnPlayer(true)}));
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{keys={};fireHeld=false});
 rendererPointer();
 function rendererPointer(){viewport.addEventListener('pointermove',e=>{if(state==='menu'&&garageDragging){player.rotation.y+=(e.clientX-garageLastX)*.012;garageLastX=e.clientX}});viewport.addEventListener('pointerdown',e=>{if(state==='menu'&&e.pointerType==='mouse'){garageDragging=true;garageLastX=e.clientX;viewport.setPointerCapture(e.pointerId);return}if(state!=='playing')return;if(e.pointerType==='mouse'&&e.button===0){fireHeld=true;viewport.setPointerCapture(e.pointerId)}});['pointerup','pointercancel','lostpointercapture'].forEach(n=>viewport.addEventListener(n,e=>{if(state==='menu')garageDragging=false;if(e.pointerType==='mouse')fireHeld=false}))}
