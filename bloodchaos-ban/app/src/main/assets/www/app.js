@@ -110,7 +110,7 @@ function stopMusic(){
 }
 async function startMusic(reset=true){
  try{
-  if(!musicCtx){musicCtx=new(window.AudioContext||window.webkitAudioContext)();musicMaster=musicCtx.createGain();musicMaster.gain.value=(Number(document.getElementById('musicVolume').value)||58)/100;musicMaster.connect(musicCtx.destination)}
+  if(!musicCtx){musicCtx=new(window.AudioContext||window.webkitAudioContext)();musicMaster=musicCtx.createGain();musicMaster.gain.value=Math.max(0,Math.min(1,Number(document.getElementById('musicVolume').value)/100));musicMaster.connect(musicCtx.destination)}
   if(musicCtx.state==='suspended')await musicCtx.resume();
   const now=musicCtx.currentTime;
   if(musicTrackGain){musicTrackGain.gain.cancelScheduledValues(now);musicTrackGain.gain.setTargetAtTime(.0001,now,.035)}
