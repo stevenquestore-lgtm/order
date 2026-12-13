@@ -22,3 +22,5 @@ tabButtons.forEach(btn=>btn.addEventListener('click',()=>{tabButtons.forEach(b=>
 function openExternal(url){if(window.BloodChaos&&BloodChaos.openUrl){BloodChaos.openUrl(url)}else{window.open(url,'_blank')}}
 document.querySelectorAll('[data-telegram]').forEach(btn=>btn.addEventListener('click',()=>{const topic=btn.getAttribute('data-telegram');openExternal('https://t.me/spsno?text='+encodeURIComponent('Здравствуйте! Интересует: '+topic+'. Подскажите состав, наличие и условия.'));}));
 document.querySelectorAll('[data-shop]').forEach(btn=>btn.addEventListener('click',()=>openExternal('https://lesta.ru/shop/')));
+
+document.querySelectorAll('a.telegram-bar,.event a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openExternal(a.href)}));
