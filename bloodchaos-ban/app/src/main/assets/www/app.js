@@ -124,3 +124,47 @@ window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','Arr
 document.querySelectorAll('[data-drive]').forEach(b=>{const k=b.dataset.drive;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>keys[k]=false))});
 const fire=document.getElementById('arenaFire');fire.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;fire.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(n=>fire.addEventListener(n,()=>fireHeld=false));
 reset();})();
+
+
+/* DEMO COMMUNITY WIDGETS — visibly labelled, never presented as verified activity */
+(()=>{'use strict';
+const count=document.getElementById('demoOnlineCount');
+if(count){
+ let value=32;
+ const update=()=>{
+  const delta=Math.floor(Math.random()*7)-3;
+  value=Math.max(20,Math.min(50,value+(delta===0?(Math.random()<.5?-1:1):delta)));
+  count.textContent=String(value);
+  const note=document.getElementById('demoOnlineUpdated');
+  if(note)note.textContent='Демо-значение обновлено · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  setTimeout(update,18000+Math.floor(Math.random()*22000));
+ };
+ setTimeout(update,9000);
+}
+const box=document.getElementById('demoReviews');
+if(box){
+ const first=['Steel','Night','V0LK','Frost','Shadow','Turbo','Ghost','Arctic','Raven','Blitz','Nova','Storm'];
+ const second=['Fox','Rider','Wolf','Commander','Tiger','Pilot','Hunter','Ace','Viper','Bear','One','X'];
+ const samples=[
+  '«Сначала уточнили наличие и подробно объяснили условия. Так и должно быть.»',
+  '«Показали состав предложения до оплаты, ответили на все вопросы.»',
+  '«Общение спокойное, без давления. Условия обсудили заранее.»',
+  '«Понравилось, что ничего не обещают без проверки доступности.»',
+  '«Попросил подробности по набору — всё расписали в Telegram.»',
+  '«Удобно, что можно узнать детали и спокойно принять решение.»',
+  '«Перед договорённостью уточнили способ получения и итоговую стоимость.»',
+  '«На вопросы ответили нормально, объяснили возможные ограничения.»',
+  '«Хорошо, что заранее предупреждают о проверке наличия.»',
+  '«Сначала обсудили детали, никаких паролей и кодов не просили.»'
+ ];
+ const makeNick=()=>first[Math.floor(Math.random()*first.length)]+second[Math.floor(Math.random()*second.length)]+(10+Math.floor(Math.random()*989));
+ const render=()=>{
+  const chosen=[...samples].sort(()=>Math.random()-.5).slice(0,3);
+  box.innerHTML=chosen.map((s,i)=>'<article class="review-card"><div class="review-user"><span class="review-avatar">'+(i===0?'✦':i===1?'◆':'★')+'</span><b>'+makeNick()+'</b><small>ДЕМО</small></div><p>'+s+'</p></article>').join('');
+  const status=document.getElementById('reviewRotation');
+  if(status)status.textContent='Демонстрационные примеры · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+ };
+ setTimeout(render,7000);
+ setInterval(render,16000);
+}
+})();
