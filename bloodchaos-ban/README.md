@@ -12,3 +12,18 @@
 
 ## Сборка
 GitHub Actions workflow **BLOODCHAOS BAN Android APK** собирает debug APK и публикует его в Artifacts.
+
+
+## BLOODCHAOS ONLINE (chat, profiles, DMs, leaderboard)
+
+The online module needs a Supabase project. The Android app does not contain a service-role key.
+
+1. Create a free project at https://supabase.com/dashboard.
+2. Open SQL Editor > New query, paste the contents of `supabase/schema.sql`, and run it.
+3. Open Project Settings > API (or Connect). Copy the Project URL and the public anon/publishable key. Never use or share the service_role / secret key.
+4. Build and install the latest APK. Open ONLINE, paste the URL and public key, and press Connect.
+5. Register with email, password (8+ characters), and nickname. If email confirmation is enabled, confirm the email first, then sign in.
+
+The online module includes a general chat, private messages, player directory, XP leaderboard, reporting, blocking, and live presence. The first release uses a single general room; additional rooms and tournament events can be added later. XP leaderboard sync is capped at 100 server-accepted XP per account per day to reduce trivial score abuse. It is not cheat-proof.
+
+For production, configure Supabase Auth email settings and moderation procedures. Never put a Supabase service-role/secret key in the APK, repository, or chat.
