@@ -744,3 +744,73 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .home-commander-actions button:active{transform:translateY(1px)}
 @media(max-width:390px){.home-commander{padding:11px;border-radius:14px}.home-commander-avatar{flex-basis:45px;height:45px}.home-commander-identity b{font-size:14px}.home-commander-progress-label{font-size:6px}.home-commander-stats>div{padding:7px}.home-commander-stats b{font-size:12px}.home-commander-actions{gap:6px}.home-commander-actions button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){.home-commander-track i{transition:none}}
+
+
+/* PROFILE COMMAND CENTER — consistent with the home commander dashboard */
+#profile{max-width:900px;margin-left:auto;margin-right:auto;padding-bottom:24px}
+#profile .store-head{position:relative;margin-bottom:12px;padding:15px 16px 13px;border:1px solid #2c4b5c;border-radius:15px;background:linear-gradient(110deg,#142a38,#0b1722 78%);box-shadow:0 10px 24px #0005}
+#profile .store-head:after{content:"BC";position:absolute;right:13px;top:3px;color:#d6e8ed0b;font:800 48px Oswald;pointer-events:none}
+#profile .store-head h2{position:relative;z-index:1;margin:4px 0;font:800 clamp(22px,5vw,29px) Oswald;letter-spacing:1px}
+#profile .store-head p{position:relative;z-index:1;max-width:75%;margin:0;color:#9bb0bd;font-size:11px}
+.profile-overview{overflow:hidden;margin:12px 0;border:1px solid #36566a;border-radius:16px;background:linear-gradient(150deg,#122b3b,#0a1722 75%);box-shadow:0 14px 30px #0006}
+.profile-overview-label{display:flex;justify-content:space-between;gap:8px;padding:11px 13px 0;color:#91acb8;font:700 8px Oswald;letter-spacing:1.1px}
+.profile-overview-label span:first-child{color:#d8c28e}
+#profile .commander-card{margin:0;padding:14px 13px 12px;border:0;border-radius:0;background:radial-gradient(ellipse at 5% 50%,#34728a66,transparent 58%),linear-gradient(110deg,#142e40,#0c1a26);box-shadow:none}
+#profile .commander-avatar{width:60px;height:60px;flex-basis:60px;border-radius:15px;border-color:#b69b61;background:linear-gradient(145deg,#354b4a,#17272c);color:#f2dda5;box-shadow:inset 0 0 18px #f4d18c18,0 6px 15px #0005}
+#profile .commander-identity b{font-size:clamp(15px,4vw,20px);letter-spacing:.8px}
+#profile .commander-level{min-width:57px;padding:8px 10px;border-color:#746b4c;background:#28271999}
+#profile .commander-level b{font-size:26px;color:#f2dda5}
+#profile .profile-progress{margin:0;padding:9px 14px 13px;border:0;border-radius:0;background:#0b1a25}
+#profile .progress-heading{display:flex;justify-content:space-between;gap:8px;color:#94aeb9;font:700 8px Oswald;letter-spacing:.7px}
+#profile .progress-heading span{color:#e4d1a2;white-space:nowrap}
+#profile .progress-track{height:7px;margin-top:7px;border-radius:8px;background:#293b43}
+#profile .progress-track i{border-radius:8px;background:linear-gradient(90deg,#4caaa4,#d6bd7d);box-shadow:0 0 12px #61c6b455;transition:width .35s ease}
+#profile .profile-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:0;padding:1px;background:#304b56}
+#profile .profile-stats>div{display:grid;gap:4px;min-width:0;padding:10px 8px;background:#101f2a}
+#profile .profile-stats small{color:#8da5b0;font:700 7px Oswald;letter-spacing:.7px}
+#profile .profile-stats b{overflow:hidden;color:#eff4ed;font:700 17px Oswald;text-overflow:ellipsis}
+.profile-shortcuts{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:#0b1720}
+.profile-shortcuts span{color:#809aa5;font:700 7px Oswald;letter-spacing:.55px}
+.profile-shortcuts button{padding:7px 9px;border:1px solid #466579;border-radius:8px;background:#142b38;color:#c5e8eb;font:700 8px Oswald;letter-spacing:.55px;cursor:pointer}
+#profile .profile-edit{margin:12px 0;padding:14px;border-color:#2d4d5e;background:linear-gradient(145deg,#122737,#0b1722)}
+#profile .profile-edit>label{color:#d8c18a}
+#profile .profile-edit input:focus{border-color:#71cbd1;box-shadow:0 0 0 3px #4ccbd01c}
+#profile .avatar-choice{transition:transform .16s ease,border-color .16s ease,background .16s ease}
+#profile .avatar-choice:active{transform:scale(.94)}
+#profile #saveCommander{width:100%;min-height:43px;border:1px solid #9a8457;border-radius:10px;background:linear-gradient(110deg,#56482c,#263d3b);color:#fff0c8;font:800 10px Oswald;letter-spacing:1px}
+#profile .game-card{margin-top:13px;border-color:#344f5e;background:linear-gradient(145deg,#122737,#0a1722)}
+#profile .achievement{min-height:115px;padding:12px;border-color:#304958;background:linear-gradient(145deg,#142432,#0b1721);transition:border-color .2s ease,transform .2s ease,opacity .2s ease}
+#profile .achievement.unlocked{border-color:#628e78;background:linear-gradient(145deg,#183d3a,#10252c);box-shadow:inset 0 1px #b4e6d015}
+#profile .achievement>span{display:grid;place-items:center;width:32px;height:32px;border:1px solid #3c5862;border-radius:9px;background:#07151e;font-size:17px}
+#profile .achievement.unlocked>span{border-color:#8e8057;background:#2c3024}
+#profile .achievement b{font-size:11px;letter-spacing:.45px}
+#profile .achievement small{font-size:10px}
+#profile .achievement em{margin-top:auto}
+.store:not(.hidden){animation:section-arrive .2s ease-out both}
+@keyframes section-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:480px){
+ #profile .store-head{padding:13px}
+ #profile .store-head p{max-width:85%;font-size:10px}
+ #profile .commander-card{gap:9px;padding:12px 10px}
+ #profile .commander-avatar{width:52px;height:52px;flex-basis:52px}
+ #profile .commander-level{min-width:49px;padding:7px}
+ #profile .profile-stats>div{padding:9px 5px}
+ #profile .profile-stats small{font-size:6px;letter-spacing:.35px}
+ #profile .profile-stats b{font-size:15px}
+ .profile-shortcuts{align-items:flex-start;flex-direction:column}
+ .profile-shortcuts span{font-size:6px}
+ .profile-shortcuts button{width:100%;min-height:35px}
+ #profile .achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #profile .achievement{min-height:112px;padding:9px}
+}
+@media(max-width:340px){
+ #profile .profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #profile .profile-stats small{font-size:7px}
+ #profile .commander-identity b{font-size:13px}
+ #profile .achievement-grid{grid-template-columns:1fr}
+ #profile .achievement{min-height:unset}
+}
+@media(prefers-reduced-motion:reduce){
+ .store:not(.hidden){animation:none}
+ #profile .progress-track i,#profile .avatar-choice,#profile .achievement{transition:none}
+}
