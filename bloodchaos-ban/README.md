@@ -1,29 +1,28 @@
 # BLOODCHAOS BAN
 
-Отдельное Android-приложение для локальной фильтрации адресов игровых кластеров через Android VpnService.
+Отдельное Android-приложение для локальной фильтрации адресов серверов Tanks Blitz через Android VpnService.
 
 ## Режимы
-- Только RU C2: маршруты остальных четырёх кластеров направляются в локальный VPN и отбрасываются.
-- Только RU C3: аналогично, RU C3 остаётся вне блок-листа.
-- Бан всех: блокируются маршруты всех пяти перечисленных хостов.
-- Остановить VPN-фильтр: завершает локальный VPN.
+- **Только RU C2** — оставляет RU C2 вне блок-листа; остальные найденные адреса RU C0–C1 и RU C3–C5 направляются в локальный VPN и отбрасываются.
+- **Только RU C3** — оставляет RU C3 вне блок-листа; остальные найденные адреса RU C0–C2 и RU C4–C5 направляются в локальный VPN и отбрасываются.
+- **Бан всех** — блокирует найденные адреса RU C0–C5.
+- **Остановить VPN-фильтр** — завершает локальный VPN.
 
-Фильтр работает по IP-адресам, полученным при DNS-разрешении хостов при запуске. Если IP кластера изменится, DNS-ответ не обновится до перезапуска фильтра. Фильтрация действует на уровне устройства и может затронуть другие приложения, обращающиеся к тем же IP. Это не снимает игровые санкции и не гарантирует доступ к серверу.
+Используются официальные DNS-имена login0–login5.tanksblitz.ru. IP-адреса определяются при запуске фильтра; если DNS не разрешает ни одного адреса, приложение покажет список имён, которые не удалось найти. После изменения DNS/IP перезапусти фильтр. Фильтрация действует на уровне устройства и может затронуть другие приложения, обращающиеся к тем же IP. Она не снимает игровые санкции и не гарантирует, что все игровые соединения используют только эти адреса.
 
 ## Сборка
 GitHub Actions workflow **BLOODCHAOS BAN Android APK** собирает debug APK и публикует его в Artifacts.
 
+## BLOODCHAOS ONLINE
 
-## BLOODCHAOS ONLINE (chat, profiles, DMs, leaderboard)
+Онлайн-модулю нужен отдельный проект Supabase. Подключение Supabase к ChatGPT само по себе не передаёт настройки в APK.
 
-The online module needs a Supabase project. The Android app does not contain a service-role key.
+1. В Supabase открой SQL Editor → New query, вставь `supabase/schema.sql` и выполни скрипт.
+2. В Project Settings → API (или Connect) скопируй **Project URL** и публичный **anon/publishable key**. Не используй `service_role` / `secret key`.
+3. В GitHub открой репозиторий `stevenquestore-lgtm/order` → Settings → Secrets and variables → Actions → New repository secret.
+4. Создай два секрета с точными именами `SUPABASE_URL` и `SUPABASE_ANON_KEY`. Вставь в них Project URL и публичный ключ соответственно.
+5. После этого каждый новый APK BLOODCHAOS BAN будет автоматически получать настройки Supabase при сборке. В приложении останется регистрация игрока по email, паролю (от 8 символов) и игровому нику. Если включено подтверждение email, подтверди адрес перед входом.
 
-1. Create a free project at https://supabase.com/dashboard.
-2. Open SQL Editor > New query, paste the contents of `supabase/schema.sql`, and run it.
-3. Open Project Settings > API (or Connect). Copy the Project URL and the public anon/publishable key. Never use or share the service_role / secret key.
-4. Build and install the latest APK. Open ONLINE, paste the URL and public key, and press Connect.
-5. Register with email, password (8+ characters), and nickname. If email confirmation is enabled, confirm the email first, then sign in.
+Если GitHub Secrets не заданы, приложение оставит ручную настройку URL/ключа. В APK используется только публичный anon/publishable key; секретный service-role key нельзя помещать в приложение, репозиторий или чат.
 
-The online module includes four chat rooms (general, platoons, trade, recruiting), private messages, player directory, XP leaderboard, reporting, blocking, and live presence. Tournament events and moderation tooling can be expanded in later releases. XP leaderboard sync is capped at 100 server-accepted XP per account per day to reduce trivial score abuse. It is not cheat-proof.
-
-For production, configure Supabase Auth email settings and moderation procedures. Never put a Supabase service-role/secret key in the APK, repository, or chat.
+Онлайн-модуль включает общий чат, комнаты взводов/торговли/поиска команды, личные сообщения, список игроков, рейтинг XP, жалобы, блокировки и присутствие онлайн. Начисление XP с сервера ограничено 100 XP в сутки на аккаунт и не является защитой от всех видов накрутки.
