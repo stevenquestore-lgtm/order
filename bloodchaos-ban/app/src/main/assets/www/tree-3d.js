@@ -14,7 +14,7 @@
  const equippedIds=()=>Array.isArray(saved().equipped)?saved().equipped.filter(x=>x!=='redstar').slice(0,12):[];
  const placement=(id,index)=>{const p=saved().placements?.[id];return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:Math.max(8,Math.min(92,p.x)),y:Math.max(8,Math.min(88,p.y))}:{x:[43,61,31,52,70,23,77,39,63,16,84,50][index]||50,y:[32,47,58,69,73,24,28,58,60,74,76,16][index]||50}};
  function setStatus(s){if(status)status.textContent=s}
- function loadThree(){return new Promise((resolve,reject)=>{if(window.THREE){resolve(window.THREE);return}const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js';script.async=true;script.onload=()=>window.THREE?resolve(window.THREE):reject(new Error('THREE unavailable'));script.onerror=()=>reject(new Error('CDN unavailable'));document.head.appendChild(script)})}
+ function loadThree(){return new Promise((resolve,reject)=>{if(THREE){resolve(THREE);return}import('./neon-harbor/vendor/three.module.min.js').then(module=>resolve(module)).catch(reject)})}
  function makeMat(color,roughness=.72,metalness=.02){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
@@ -255,14 +255,27 @@
    const shoulderMark=standard(0x596271,.38,.35);
    for(let side of [-1,1])ellipsoid(root,shoulderMark,[side*.3,1.3,.02],[.13,.07,.14]);
   }
-  const fart=kind==='hulk'?new THREE.Group():null;
-  if(fart){
-   const greenGlow=new THREE.MeshBasicMaterial({color:0x83ef4f,transparent:true,opacity:.32,depthWrite:false});
-   for(let i=0;i<7;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%3)*.035,12,10),greenGlow.clone());puff.position.set((i%3-.9)*.13,.46+(i%2)*.08,-.32-(i%2)*.08);fart.add(puff)}
-   root.add(fart);
-  }
   root.scale.setScalar(kind==='hulk'?1.12:.94);
-  return{root,arms,legs,torso:face,fart,kind};
+  return{root,arms,legs,torso:face,kind};
+ }
+ function buildHolidayCharacters(){
+  holidayGroup=new THREE.Group();treeGroup.add(holidayGroup);
+  // Дед Мороз и Снегурочка — отдельные полноценные 3D-модели у подножия ели.
+  santa=buildHolidayPerson('santa');
+  santa.root.scale.setScalar(1.02);santa.root.position.set(-2.28,.02,1.45);santa.root.rotation.y=.12;holidayGroup.add(santa.root);
+  const snowMaiden=buildHolidayPerson('maiden');
+  snowMaiden.root.scale.setScalar(.92);snowMaiden.root.position.set(2.28,.02,1.45);snowMaiden.root.rotation.y=-.12;holidayGroup.add(snowMaiden.root);
+  maidens.push({...snowMaiden,baseY:.02});
+  // Три узнаваемых героя в костюмах: Человек-паук, Бэтмен и Халк.
+  const placements=[
+   {kind:'spider',x:-1.55,z:2.55,scale:.82},
+   {kind:'bat',x:0,z:2.82,scale:.82},
+   {kind:'hulk',x:1.55,z:2.55,scale:.86}
+  ];
+  placements.forEach(p=>{
+   const hero=buildHeroCharacter(p.kind);hero.root.scale.multiplyScalar(p.scale);
+   hero.root.position.set(p.x,.02,p.z);hero.root.rotation.y=0;holidayGroup.add(hero.root);heroes.push(hero);
+  });
  }
  function applySet(name){
   const key=setPalette[name]?name:'classic',p=setPalette[key],data=saved();data.showroomSet=key;
@@ -307,7 +320,7 @@
   const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.65+.55*(.5+.5*Math.sin(time*2.1+b.phase))});
   if(santa){const a=time*.72,r=2.42;santa.root.position.set(Math.sin(a)*r,.04,Math.cos(a)*r);santa.root.rotation.y=a;santa.body.rotation.z=Math.sin(time*3.2)*.07;santa.arms[0].rotation.z=-.95+Math.sin(time*5.2)*.5;santa.arms[1].rotation.z=.95-Math.sin(time*5.2)*.5}
   maidens.forEach((m,i)=>{const beat=time*4.4+i*1.8;m.root.position.y=m.baseY+Math.sin(time*2.6+i)*.13;m.root.rotation.y=Math.sin(time*1.45+i)*.32;m.body.rotation.z=Math.sin(time*3.1+i)*.09;m.arms[0].rotation.z=-.9+Math.sin(beat)*.42;m.arms[1].rotation.z=.9-Math.sin(beat+1)*.42});
-  heroes.forEach((h,i)=>{const beat=time*4.8+i*1.7;h.root.position.y=.04+Math.abs(Math.sin(beat))*.18;h.root.rotation.y=Math.sin(time*1.5+i)*.34;h.torso.rotation.z=Math.sin(time*3.2+i)*.1;h.arms[0].rotation.z=-.7+Math.sin(beat)*.72;h.arms[1].rotation.z=.7-Math.sin(beat+1.1)*.72;h.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(beat+j*Math.PI)*.28});if(h.fart){const pulse=.45+.55*(.5+.5*Math.sin(time*2.8));h.fart.scale.setScalar(.78+pulse*.55);h.fart.position.x=.17+Math.sin(time*1.7)*.09;h.fart.children.forEach((p,j)=>{p.position.y=.46+j*.035+Math.sin(time*2+j)*.035;p.material.opacity=.2+.2*pulse})}});
+  heroes.forEach((h,i)=>{const beat=time*4.8+i*1.7;h.root.position.y=.04+Math.abs(Math.sin(beat))*.18;h.root.rotation.y=Math.sin(time*1.5+i)*.34;h.torso.rotation.z=Math.sin(time*3.2+i)*.1;h.arms[0].rotation.z=-.7+Math.sin(beat)*.72;h.arms[1].rotation.z=.7-Math.sin(beat+1.1)*.72;h.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(beat+j*Math.PI)*.28})});
   renderer.render(scene,camera);
  }
  function show(){
@@ -321,6 +334,8 @@
   if(renderer)show();
  }
  toggle.addEventListener('click',()=>active?resetView():start());
+ // Витрина сразу открывается при входе: 3D-ель не спрятана за дополнительным нажатием.
+ window.setTimeout(()=>{if(!document.hidden)start()},650);
  window.addEventListener('bc-tree-3d-change',syncOrnaments);
  window.addEventListener('storage',syncOrnaments);
  window.addEventListener('resize',resize);
