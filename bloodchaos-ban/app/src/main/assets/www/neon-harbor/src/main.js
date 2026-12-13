@@ -75,7 +75,7 @@ camera.position.set(CITY.playerStart.x, 3.2, CITY.playerStart.z + 8);
 const events = createEmitter();
 const input = createInput(canvas);
 const touchControls=document.getElementById('touch-controls'),touchStick=document.getElementById('touch-stick'),touchKnob=document.getElementById('touch-stick-knob'),touchLook=document.getElementById('touch-look');
-let stickPointer=null,lookPointer=null;
+let stickPointer=null,lookPointer=null,lastLookX=0,lastLookY=0;
 function bindTouchControls(){
  if(!touchControls)return;
  touchStick?.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();stickPointer=e.pointerId;touchStick.setPointerCapture?.(e.pointerId);moveStick(e)});
@@ -83,8 +83,8 @@ function bindTouchControls(){
  touchStick?.addEventListener('pointermove',moveStick);
  const releaseStick=e=>{if(stickPointer!==e.pointerId)return;stickPointer=null;input.setTouchAxis(0,0);if(touchKnob)touchKnob.style.transform='translate(0,0)'};
  touchStick?.addEventListener('pointerup',releaseStick);touchStick?.addEventListener('pointercancel',releaseStick);touchStick?.addEventListener('lostpointercapture',releaseStick);
- touchLook?.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();lookPointer=e.pointerId;touchLook.setPointerCapture?.(e.pointerId);input.touchLookStart()});
- touchLook?.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;e.preventDefault();input.touchLook(e.movementX||0,e.movementY||0)});
+ touchLook?.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;touchLook.setPointerCapture?.(e.pointerId);input.touchLookStart()});
+ touchLook?.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;e.preventDefault();input.touchLook(e.clientX-lastLookX,e.clientY-lastLookY);lastLookX=e.clientX;lastLookY=e.clientY});
  const releaseLook=e=>{if(lookPointer!==e.pointerId)return;lookPointer=null;input.touchLookEnd()};
  touchLook?.addEventListener('pointerup',releaseLook);touchLook?.addEventListener('pointercancel',releaseLook);touchLook?.addEventListener('lostpointercapture',releaseLook);
  touchControls.querySelectorAll('[data-touch-action]').forEach(button=>{const action=button.dataset.touchAction;
