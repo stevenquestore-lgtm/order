@@ -256,6 +256,12 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
  const $=id=>document.getElementById(id);
  const safeWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}};
  const rankFor=level=>level>=20?'ЛЕГЕНДА':level>=10?'ЭЛИТНЫЙ КОМАНДИР':level>=5?'ВЕТЕРАН':level>=2?'БОЕЦ':'НОВОБРАНЕЦ';
+ function paintHomeCommander(){
+  const s=readStats(),xp=Math.max(0,Number(s.xp)||0),level=1+Math.floor(xp/100),into=xp%100;
+  const values={homeCommanderAvatar:profile.avatar||'BC',homeCommanderName:(profile.nick||'КОМАНДИР').toUpperCase(),homeCommanderRank:rankFor(level),homeCommanderLevel:level,homeCommanderXp:into+' / 100 XP',homeCommanderTotalXp:xp+' XP',homeCommanderPlayed:s.played||0,homeCommanderBest:s.best||0};
+  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=value});
+  const bar=$('homeCommanderBar');if(bar)bar.style.width=into+'%';
+ }
  function paintProfile(){
   const s=readStats(),xp=Math.max(0,Number(s.xp)||0),level=1+Math.floor(xp/100),into=xp%100;
   $('commanderAvatar').textContent=profile.avatar||'BC';$('commanderName').textContent=(profile.nick||'КОМАНДИР').toUpperCase();
@@ -272,7 +278,11 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
    ['ВЕТЕРАН','Сыграть 10 раундов',(s.played||0)>=10,'🏅']
   ];
   $('profileAchievements').innerHTML=items.map(x=>'<div class="achievement '+(x[2]?'unlocked':'')+'"><span>'+(x[2]?x[3]:'🔒')+'</span><b>'+x[0]+'</b><small>'+x[1]+'</small><em>'+(x[2]?'ОТКРЫТО':'ЗАКРЫТО')+'</em></div>').join('');
+  paintHomeCommander();
  }
+ const homeDeploy=$('homeDeploy'),homeAllGames=$('homeAllGames');
+ if(homeDeploy)homeDeploy.addEventListener('click',()=>{const launch=$('launchSteelArena');if(launch)launch.click();else document.querySelector('.tab[data-tab="games"]')?.click()});
+ if(homeAllGames)homeAllGames.addEventListener('click',()=>$('moreToggle')&&document.querySelector('.tab[data-tab="games"]')?.click());
  document.querySelectorAll('.avatar-choice').forEach(b=>b.addEventListener('click',()=>{const typed=$('commanderNick').value;profile.avatar=b.dataset.avatar;paintProfile();$('commanderNick').value=typed}));
  $('saveCommander').addEventListener('click',()=>{const nick=$('commanderNick').value.trim().replace(/[<>]/g,'').slice(0,18);if(!nick){$('profileSaveStatus').textContent='Введи позывной перед сохранением.';return}profile.nick=nick;if(!safeWrite('bc_commander',profile)){$('profileSaveStatus').textContent='Не удалось сохранить: хранилище недоступно.';return}$('profileSaveStatus').textContent='Профиль сохранён на этом устройстве.';paintProfile()});
  function paintMissions(){
@@ -312,7 +322,8 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
  snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
- paintProfile();paintMissions();
+ window.addEventListener('bc:xp-awarded',()=>{paintHomeCommander();paintProfile()});
+  paintProfile();paintMissions();
 })();
 
 
