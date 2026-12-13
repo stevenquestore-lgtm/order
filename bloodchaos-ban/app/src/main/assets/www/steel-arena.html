@@ -26,8 +26,8 @@
  </div>
  <div class="hud-bottom">
   <div class="ammo-readout"><small>ОСНОВНОЕ ОРУДИЕ <i>· AP</i></small><b id="ammoValue">∞ <span>БОЕКОМПЛЕКТ</span></b><div class="reload-meter"><i id="reloadBar"></i></div><small id="reloadLabel">ОРУДИЕ ГОТОВО</small></div>
-  <div class="crosshair-hint" id="aimHint"><span>КОРПУС + ПУШКА</span> ЕДИНОЕ НАПРАВЛЕНИЕ <b>·</b> <span>ЛКМ</span> ОГОНЬ</div><div class="speed-readout"><small>СКОРОСТЬ</small><b><span id="speedValue">0</span> <i>КМ/Ч</i></b><small id="gearValue">N · НЕЙТРАЛЬ</small></div>
-  <button id="fireButton" class="fire-button"><span>ОГОНЬ</span><i>●</i></button>
+  <div class="crosshair-hint" id="aimHint"><span>МЫШЬ</span> СВОБОДНОЕ НАВЕДЕНИЕ <b>·</b> <span>ЛКМ</span> ОГОНЬ</div><div class="speed-readout"><small>СКОРОСТЬ</small><b><span id="speedValue">0</span> <i>КМ/Ч</i></b><small id="gearValue">N · НЕЙТРАЛЬ</small></div>
+  <button id="dodgeButton" class="dodge-button" type="button"><b>↗</b><span>УВОРОТ</span><small>SHIFT / УКЛОН</small></button><button id="fireButton" class="fire-button"><span>ОГОНЬ</span><i>●</i></button>
  </div>
  <div class="mobile-controls" id="mobileControls"><div class="stick-wrap"><small>ДВИЖЕНИЕ / ПОВОРОТ</small><div class="stick" id="moveStick"><i></i></div></div></div>
  <div id="loadingScreen" class="screen-layer loading-screen"><div class="loading-brand">BC <span>TACTICAL SYSTEMS</span></div><div class="panel loading-panel"><small>ИНИЦИАЛИЗАЦИЯ ПОЛЯ БОЯ</small><h1>STEEL <em>ARENA</em></h1><p id="loadStatus">Загрузка 3D-движка и боевой среды…</p><div class="load-line"><i></i></div></div></div>
@@ -49,6 +49,10 @@
      <button data-paint="desert"><i class="paint-swatch desert"></i><span>ПЕСОК</span><small>250 ◆</small></button>
      <button data-paint="arctic"><i class="paint-swatch arctic"></i><span>АРКТИКА</span><small>250 ◆</small></button>
      <button data-paint="digital"><i class="paint-swatch digital"></i><span>ЦИФРА</span><small>500 ◆</small></button>
+     <button data-paint="overlord"><i class="paint-swatch overlord"></i><span>ТИРАН</span><small>650 ◆</small></button>
+     <button data-paint="wraith"><i class="paint-swatch wraith"></i><span>ПРИЗРАК</span><small>700 ◆</small></button>
+     <button data-paint="abyss"><i class="paint-swatch abyss"></i><span>БЕЗДНА</span><small>800 ◆</small></button>
+     <button data-paint="toxin"><i class="paint-swatch toxin"></i><span>ТОКСИН</span><small>650 ◆</small></button>
     </div>
     <div class="menu-actions"><button id="startGame" class="primary-button"><span>НАЧАТЬ ОПЕРАЦИЮ</span><b>↗</b></button><div class="control-summary"><span>W / S <small>ВПЕРЁД / НАЗАД</small></span><span>A / D <small>ПОВОРОТ</small></span><span>LMB <small>ВЫСТРЕЛ</small></span></div></div>
    </section>
