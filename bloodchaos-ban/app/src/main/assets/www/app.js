@@ -616,7 +616,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
    ng.gain.setValueAtTime(.0001,now);ng.gain.exponentialRampToValueAtTime(.11,now+.12);ng.gain.exponentialRampToValueAtTime(.0001,now+.52);
    noise.connect(filter);filter.connect(ng);ng.connect(master);noise.start(now);
    const boom=ctx.createOscillator(),bg=ctx.createGain();boom.type='sine';boom.frequency.setValueAtTime(170,now+.1);boom.frequency.exponentialRampToValueAtTime(48,now+.48);bg.gain.setValueAtTime(.0001,now+.1);bg.gain.exponentialRampToValueAtTime(.10,now+.14);bg.gain.exponentialRampToValueAtTime(.0001,now+.55);boom.connect(bg);bg.connect(master);boom.start(now+.1);boom.stop(now+.58);
-   window.setTimeout(()=>ctx.close().catch(()=>{}),750);
+   ctx.resume().catch(()=>{});window.setTimeout(()=>ctx.close().catch(()=>{}),750);
   }catch(e){}
  }
  let fireworksCanvas=null,fireworksCtx=null,fireworkParticles=[],fireworksRunning=false;
