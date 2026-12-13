@@ -18,6 +18,23 @@
 </nav>
 
 <div id="homeDashboard">
+<div class="home-commander" aria-label="Карточка командира">
+ <div class="home-commander-top">
+  <div class="home-commander-avatar" id="homeCommanderAvatar">BC</div>
+  <div class="home-commander-identity"><small>ВАШ ЛИЧНЫЙ ШТАБ</small><b id="homeCommanderName">КОМАНДИР</b><span id="homeCommanderRank">НОВОБРАНЕЦ</span></div>
+  <div class="home-commander-level"><small>УРОВЕНЬ</small><b id="homeCommanderLevel">1</b></div>
+ </div>
+ <div class="home-commander-progress"><div class="home-commander-progress-label"><span>ПРОГРЕСС К СЛЕДУЮЩЕМУ УРОВНЮ</span><b id="homeCommanderXp">0 / 100 XP</b></div><div class="home-commander-track"><i id="homeCommanderBar"></i></div></div>
+ <div class="home-commander-stats">
+  <div><small>ОПЫТ</small><b id="homeCommanderTotalXp">0 XP</b></div>
+  <div><small>СЫГРАНО</small><b id="homeCommanderPlayed">0</b></div>
+  <div><small>РЕКОРД</small><b id="homeCommanderBest">0</b></div>
+ </div>
+ <div class="home-commander-actions">
+  <button type="button" class="home-deploy" id="homeDeploy"><span>▶</span><b>В БОЙ</b><small>СТАЛЬНАЯ АРЕНА</small></button>
+  <button type="button" class="home-all-games" id="homeAllGames"><span>▣</span><b>ВСЕ ИГРЫ</b></button>
+ </div>
+</div>
 <section class="hero"><div class="hero-topline"><span class="season">✧ LUXURY WINTER 2027</span><span class="hero-edition">SPECIAL EDITION</span></div><div class="tree-stage"><button class="tree look-emerald" id="tree" aria-label="Посмотреть ёлку">
 <svg class="tree-svg" viewBox="0 0 420 560" role="img" aria-label="Большая натуральная заснеженная ель с гирляндами" xmlns="http://www.w3.org/2000/svg">
 <defs>
