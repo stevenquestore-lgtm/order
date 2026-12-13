@@ -18,9 +18,29 @@ export function t(value){
  if((m=/^(\d+) m to (?:the marker|go)\.$/.exec(s)))return 'До цели: '+m[1]+' м.';
  if((m=/^Drop (\d) of 3 — keep moving\.$/.exec(s)))return 'Передача '+m[1]+' из 3. Не останавливайтесь.';
  if((m=/^(.+) failed — (.+)$/.exec(s)))return 'Задание провалено: '+t(m[2]);
- if((m=/^(.+) complete — \+\$(\d+)$/.exec(s)))return t(m[1])+' завершено. Награда: $'+m[2];
+ if((m=/^(.+) complete — \+\$(\d+)$/.exec(s)))return 'Задание «'+t(m[1])+'» выполнено. Награда: 
  if((m=/^\+(\d+) respect$/.exec(s)))return '+'+m[1]+' к репутации';
  if((m=/^Courier run paid — \+\$(\d+)$/.exec(s)))return 'Курьерский заказ оплачен: +$'+m[1];
+ if((m=/^(\d+)\/3 missions · \$(\d+) · (.+)$/.exec(s)))return 'Выполнено заданий: '+m[1]+'/3 · return 'Вы садитесь в автомобиль: '+t(m[1])+'.';
+ if(s==='<kbd>E</kbd> Get out · <kbd>Space</kbd> handbrake · <kbd>H</kbd> horn')return '<kbd>E</kbd> Выйти · <kbd>Space</kbd> Ручной тормоз · <kbd>H</kbd> Сигнал';
+ if(s.startsWith('<kbd>E</kbd> Take the '))return '<kbd>E</kbd> Сесть: '+t(s.slice(22));
+ return s;
+}
++m[2]+' · '+m[3];
+ if((m=/^You take the (.+)\.$/.exec(s)))return 'Вы садитесь в автомобиль: '+t(m[1])+'.';
+ if(s==='<kbd>E</kbd> Get out · <kbd>Space</kbd> handbrake · <kbd>H</kbd> horn')return '<kbd>E</kbd> Выйти · <kbd>Space</kbd> Ручной тормоз · <kbd>H</kbd> Сигнал';
+ if(s.startsWith('<kbd>E</kbd> Take the '))return '<kbd>E</kbd> Сесть: '+t(s.slice(22));
+ return s;
+}
++m[2];
+ if((m=/^\+(\d+) respect$/.exec(s)))return '+'+m[1]+' к репутации';
+ if((m=/^Courier run paid — \+\$(\d+)$/.exec(s)))return 'Курьерский заказ оплачен: +$'+m[1];
+ if((m=/^(\d+)\/3 missions · \$(\d+) · (.+)$/.exec(s)))return 'Выполнено заданий: '+m[1]+'/3 · return 'Вы садитесь в автомобиль: '+t(m[1])+'.';
+ if(s==='<kbd>E</kbd> Get out · <kbd>Space</kbd> handbrake · <kbd>H</kbd> horn')return '<kbd>E</kbd> Выйти · <kbd>Space</kbd> Ручной тормоз · <kbd>H</kbd> Сигнал';
+ if(s.startsWith('<kbd>E</kbd> Take the '))return '<kbd>E</kbd> Сесть: '+t(s.slice(22));
+ return s;
+}
++m[2]+' · '+m[3];
  if((m=/^You take the (.+)\.$/.exec(s)))return 'Вы садитесь в автомобиль: '+t(m[1])+'.';
  if(s==='<kbd>E</kbd> Get out · <kbd>Space</kbd> handbrake · <kbd>H</kbd> horn')return '<kbd>E</kbd> Выйти · <kbd>Space</kbd> Ручной тормоз · <kbd>H</kbd> Сигнал';
  if(s.startsWith('<kbd>E</kbd> Take the '))return '<kbd>E</kbd> Сесть: '+t(s.slice(22));
