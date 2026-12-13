@@ -79,7 +79,7 @@ let stickPointer=null,lookPointer=null,lastLookX=0,lastLookY=0;
 function bindTouchControls(){
  if(!touchControls)return;
  touchStick?.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();stickPointer=e.pointerId;touchStick.setPointerCapture?.(e.pointerId);moveStick(e)});
- function moveStick(e){if(stickPointer!==e.pointerId)return;const r=touchStick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const radius=43,len=Math.hypot(dx,dy);if(len>radius){dx=dx/len*radius;dy=dy/len*radius}input.setTouchAxis(dx/radius,-dy/radius);if(touchKnob)touchKnob.style.transform='translate('+dx+'px,'+dy+'px)'}
+ function moveStick(e){if(stickPointer!==e.pointerId)return;const r=touchStick.querySelector('.touch-stick-ring').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const radius=43,len=Math.hypot(dx,dy);if(len>radius){dx=dx/len*radius;dy=dy/len*radius}input.setTouchAxis(dx/radius,-dy/radius);if(touchKnob)touchKnob.style.transform='translate('+dx+'px,'+dy+'px)'}
  touchStick?.addEventListener('pointermove',moveStick);
  const releaseStick=e=>{if(stickPointer!==e.pointerId)return;stickPointer=null;input.setTouchAxis(0,0);if(touchKnob)touchKnob.style.transform='translate(0,0)'};
  touchStick?.addEventListener('pointerup',releaseStick);touchStick?.addEventListener('pointercancel',releaseStick);touchStick?.addEventListener('lostpointercapture',releaseStick);
