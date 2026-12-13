@@ -2,6 +2,7 @@ package com.bloodchaos.ban;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.IntentFilter;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -54,6 +55,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public String appName() { return "BLOODCHAOS BAN"; }
+        @JavascriptInterface public void openUrl(String url) { runOnUiThread(() -> { try { Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)); startActivity(i); } catch (Exception e) { Toast.makeText(MainActivity.this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show(); } }); }
     }
 
     private void launchFilter() {
