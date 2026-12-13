@@ -207,7 +207,7 @@ reset();})();
   ];
   $('profileAchievements').innerHTML=items.map(x=>'<div class="achievement '+(x[2]?'unlocked':'')+'"><span>'+(x[2]?x[3]:'🔒')+'</span><b>'+x[0]+'</b><small>'+x[1]+'</small><em>'+(x[2]?'ОТКРЫТО':'ЗАКРЫТО')+'</em></div>').join('');
  }
- document.querySelectorAll('.avatar-choice').forEach(b=>b.addEventListener('click',()=>{profile.avatar=b.dataset.avatar;paintProfile()}));
+ document.querySelectorAll('.avatar-choice').forEach(b=>b.addEventListener('click',()=>{const typed=$('commanderNick').value;profile.avatar=b.dataset.avatar;paintProfile();$('commanderNick').value=typed}));
  $('saveCommander').addEventListener('click',()=>{const nick=$('commanderNick').value.trim().replace(/[<>]/g,'').slice(0,18);if(!nick){$('profileSaveStatus').textContent='Введи позывной перед сохранением.';return}profile.nick=nick;if(!safeWrite('bc_commander',profile)){$('profileSaveStatus').textContent='Не удалось сохранить: хранилище недоступно.';return}$('profileSaveStatus').textContent='Профиль сохранён на этом устройстве.';paintProfile()});
  function paintMissions(){
   const s=readStats(),daily=(()=>{try{return JSON.parse(localStorage.getItem('bc_daily')||'{}')}catch(e){return{}}})();
@@ -232,7 +232,7 @@ reset();})();
   if(online){try{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),6500);await fetch('https://www.google.com/generate_204',{mode:'no-cors',cache:'no-store',signal:controller.signal});clearTimeout(timeout);net='Внешний узел ответил';netOk=true}catch(e){net='Нет ответа от тестового узла';netOk=false}}
   else{net='Устройство офлайн';netOk=false}
   rows.unshift(diagRow('Тест интернет-доступа',net,netOk));
-  const vpn=$('statusTitle').textContent;rows.push(diagRow('VPN-фильтр',vpn,true));
+  const vpn=$('statusTitle').textContent;rows.push(diagRow('VPN-фильтр','Текущий статус: '+vpn,null));
   $('diagnosticList').innerHTML=rows.join('');
   const failed=rows.filter(x=>x.includes('class="bad"')).length;
   $('diagnosticSummary').innerHTML='<span class="diagnostic-dot '+(failed?'warning':'')+'"></span><b>'+(failed?'ЕСТЬ ПУНКТЫ ДЛЯ ПРОВЕРКИ':'ПРОВЕРКА ЗАВЕРШЕНА')+'</b><small>'+rows.length+' тестов · '+failed+' предупреждений</small>';
