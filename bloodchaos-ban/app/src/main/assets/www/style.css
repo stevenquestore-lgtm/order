@@ -1259,3 +1259,31 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .tree-set-picker button{min-height:27px;padding:5px 9px;border:1px solid #45665d;border-radius:7px;background:#10241f;color:#a8c9bb;font:700 8px Oswald;letter-spacing:.6px}
 .tree-set-picker button.active{border-color:#e0c17d;background:linear-gradient(135deg,#594827,#18372e);color:#ffe7b0;box-shadow:0 0 12px #d7b86b22}
 .tree-stage-3d:after{content:"";position:absolute;inset:auto 10% 4% 10%;height:16%;border-radius:50%;background:radial-gradient(ellipse,#c3d6c633,transparent 70%);pointer-events:none;z-index:3}
+
+
+/* BLOOD AI · local assistant */
+.blood-ai{overflow:hidden}.blood-ai .store-head{margin-bottom:14px}
+.blood-ai-lock{padding:25px 18px;text-align:center;border:1px solid #344354;border-radius:16px;background:linear-gradient(145deg,#172231,#0c131d);box-shadow:0 16px 38px #0005}
+.blood-ai-lock-icon{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 13px;border:1px solid #b99b62;border-radius:18px;color:#e8c981;font-size:28px;background:radial-gradient(circle,#9c7d3a33,#182231 70%);box-shadow:0 0 25px #d7b46b22}
+.blood-ai-lock>b{display:block;color:#f0d79f;font:700 13px Oswald;letter-spacing:1px}.blood-ai-lock p{max-width:290px;margin:9px auto 16px;color:#9eafc2;font-size:11px;line-height:1.6}
+.blood-ai-workspace{border:1px solid #304153;border-radius:15px;overflow:hidden;background:linear-gradient(160deg,#111b29,#0a1019);box-shadow:0 18px 42px #0006}
+.blood-ai-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 13px;border-bottom:1px solid #293849;background:#151f2c}
+.blood-ai-top>div{display:flex;align-items:center;gap:7px;min-width:0}.blood-ai-top b{font:700 10px Oswald;letter-spacing:1.2px;color:#d9c18c}.blood-ai-top small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#7f94a9;font-size:9px}
+.blood-ai-live{width:7px;height:7px;border-radius:50%;background:#71c5a0;box-shadow:0 0 10px #71c5a0}
+.blood-ai-top>button{flex:none;border:1px solid #3b4b5c;border-radius:7px;padding:7px 8px;background:#111a25;color:#8fa4b8;font:600 8px Oswald;letter-spacing:.7px}
+.blood-ai-welcome{display:flex;gap:11px;padding:15px 14px 11px}.blood-ai-avatar{position:relative;flex:none;width:39px;height:39px;display:grid;place-items:center;border:1px solid #9a8050;border-radius:12px;background:linear-gradient(145deg,#273445,#101720);color:#e6c77e;font:700 15px Oswald}.blood-ai-avatar span{position:absolute;right:-5px;bottom:-5px;color:#f1d58f;font-size:12px}
+.blood-ai-welcome b{color:#e5edf5;font:600 13px Oswald;letter-spacing:.4px}.blood-ai-welcome p{margin:5px 0 0;color:#91a2b6;font-size:10px;line-height:1.55}
+.blood-ai-suggestions{display:flex;gap:6px;flex-wrap:wrap;padding:0 13px 12px}.blood-ai-suggestions button{border:1px solid #35485b;border-radius:20px;padding:7px 9px;background:#172333;color:#b9c9d8;font:600 8px Oswald;letter-spacing:.35px}
+.blood-ai-messages{display:flex;flex-direction:column;gap:9px;min-height:170px;max-height:390px;overflow:auto;padding:13px;border-top:1px solid #243446;border-bottom:1px solid #243446;background:#0a111a}
+.blood-ai-msg{max-width:91%;padding:10px 11px;border:1px solid #2b3c4d;border-radius:11px 11px 11px 3px;background:#172331;color:#d7e1eb;font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.blood-ai-msg.user{align-self:flex-end;border-color:#71613e;border-radius:11px 11px 3px 11px;background:#29271f;color:#f0dfb8}
+.blood-ai-msg small{display:block;margin-top:5px;color:#74879a;font-size:8px;letter-spacing:.5px}
+.blood-ai-empty{margin:auto;color:#687d91;text-align:center;font-size:10px;line-height:1.6}
+.blood-ai-composer{display:flex;align-items:flex-end;gap:8px;padding:11px;background:#111a25}
+.blood-ai-composer textarea{flex:1;min-width:0;resize:vertical;max-height:110px;min-height:42px;padding:11px;border:1px solid #34475b;border-radius:10px;outline:none;background:#0a111a;color:#e4edf5;font:11px/1.45 Arial,sans-serif}
+.blood-ai-composer textarea:focus{border-color:#b89a60;box-shadow:0 0 0 2px #c5a66b18}
+.blood-ai-composer>button{width:43px;height:42px;flex:none;border:1px solid #a68b55;border-radius:10px;background:linear-gradient(145deg,#d9bd7d,#80643a);color:#101720;font-size:19px}
+.blood-ai-composer>button:disabled{opacity:.4}
+.blood-ai-foot{display:flex;justify-content:space-between;gap:8px;padding:0 13px 9px;color:#64788c;font:600 7px Oswald;letter-spacing:.65px}
+.blood-ai-disclaimer{padding:9px 13px;border-top:1px solid #202f3f;color:#687d91;font-size:9px;line-height:1.5}
+@media(max-width:380px){.blood-ai-top small{max-width:90px}.blood-ai-suggestions button{font-size:7px}.blood-ai-messages{max-height:330px}}
