@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#09090c"><title>BLOODCHAOS</title><link rel="stylesheet" href="style.css"></head>
-<body class="app-booting"><div class="boot-screen" id="bootScreen" role="status" aria-live="polite"><div class="boot-art"><img src="bloodchaos-mask.webp" alt=""></div><div class="boot-vignette"></div><div class="boot-content"><div class="boot-mark">BC</div><div class="boot-title">BLOODCHAOS</div><div class="boot-subtitle">СИСТЕМА ЗАПУСКАЕТСЯ</div><div class="boot-tanks" aria-hidden="true"><div class="boot-tank tank-one"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-two"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-three"><i></i><b></b><span></span><em></em></div></div><div class="boot-track"><i></i></div><b class="boot-countdown" id="bootCountdown">15</b><small>ПРИГОТОВЬСЯ К БОЮ</small></div><iframe id="bootMusic" title="BLOODCHAOS startup music" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" loading="eager"></iframe></div><canvas id="snow"></canvas><div class="aurora"></div><main>
+<body class="app-booting"><div class="boot-screen" id="bootScreen" role="status" aria-live="polite"><div class="boot-art"><img src="bloodchaos-mask.webp" alt=""></div><div class="boot-vignette"></div><div class="boot-content"><div class="boot-mark">BC</div><div class="boot-title">BLOODCHAOS</div><div class="boot-subtitle">СИСТЕМА ЗАПУСКАЕТСЯ</div><div class="boot-tanks" aria-hidden="true"><div class="boot-tank tank-one"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-two"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-three"><i></i><b></b><span></span><em></em></div></div><div class="boot-track"><i></i></div><b class="boot-countdown" id="bootCountdown">7</b><small>ПРИГОТОВЬСЯ К БОЮ</small></div></div><canvas id="snow"></canvas><div class="aurora"></div><main>
 <header><div class="brand"><span class="sigil brand-mask" aria-hidden="true"><img src="bloodchaos-mask.webp" alt=""></span><div><small>COMMAND DECK · 2027</small><b>BLOODCHAOS</b></div></div><div class="clock" id="clock">07:56</div></header>
 <nav class="tabs" aria-label="Основная навигация">
  <button class="tab active" data-tab="home"><span>⌂</span>ГЛАВНАЯ</button>
@@ -114,7 +114,7 @@
 <g class="tree-default-star"><path d="m210 8 7 15 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2z" fill="#f5d88e" stroke="#fff0bd" stroke-width="2" filter="url(#bcGlow)"/></g>
 <g class="tree-local-snow" fill="#f1fbff"><circle cx="86" cy="177" r="2"/><circle cx="334" cy="182" r="2"/><circle cx="51" cy="306" r="2.4"/><circle cx="369" cy="313" r="2.2"/><circle cx="116" cy="455" r="2"/><circle cx="302" cy="458" r="2.3"/></g>
 </svg>
-<span class="tree-addon-layer" id="treeAddonLayer"></span></button></div>
+<span class="tree-addon-layer" id="treeAddonLayer"></span></button><div class="tree-meme-banner" aria-live="polite"><span>ЭКИПАЖНЫЙ ЮМОР</span><b id="treeMemeText">ТАНКИСТ НЕ ОПОЗДАЛ — ОН ВЫЕЗЖАЛ ИЗ АНГАРА.</b></div></div>
 <div class="tree-experience" id="treeExperience" aria-label="Управление праздничной ёлкой">
  <div class="tree-experience-top"><span>ПРАЗДНИЧНАЯ ВИТРИНА</span><span id="treeSceneLabel">ТЁПЛЫЙ ВЕЧЕР</span></div>
  <div class="tree-3d-toolbar"><button type="button" id="tree3dToggle" aria-pressed="false">ОТКРЫТЬ 3D-ВИТРИНУ</button><span id="tree3dStatus">3D · РЕАЛИСТИЧНАЯ СЦЕНА</span></div>
@@ -146,17 +146,7 @@
   <button type="button" class="stop" id="stop" disabled>■ &nbsp; ОСТАНОВИТЬ VPN-ФИЛЬТР</button>
  </div>
 </section>
-<section class="music-studio compact-player" aria-label="Музыка BLOODCHAOS">
- <button type="button" class="music-collapse-toggle" id="musicCollapseToggle" aria-expanded="false"><span>♫</span><b>МУЗЫКА BLOODCHAOS</b><small id="musicCollapseMeta">10 ТРЕКОВ · PHONK / GAMING · CC0</small><i>⌄</i></button>
- <div class="music-player-content hidden" id="musicPlayerContent">
- <div class="music-now"><div class="music-cover" id="musicCover">♫</div><div class="music-track-info"><small id="musicMood">ВСТРОЕННЫЙ ПЛЕЕР</small><b id="musicTrackName">Выбери композицию</b><span id="musicTrackMeta">ВОСПРОИЗВЕДЕНИЕ ВНУТРИ BLOODCHAOS</span></div></div>
- <div class="music-controls"><button type="button" id="musicPrev" aria-label="Предыдущая композиция" title="Предыдущая">⏮</button><button type="button" id="music" class="music-main-play" aria-label="Запустить трек" aria-pressed="false" title="Воспроизвести">▶</button><button type="button" id="musicNext" aria-label="Следующая композиция" title="Следующая">⏭</button><button type="button" id="musicShuffle" aria-label="Случайный порядок" title="Случайный порядок" aria-pressed="false">🔀</button></div>
- <select id="musicPlaylist" class="music-playlist" aria-label="Выбрать композицию"></select>
- <div class="music-video-frame music-offline-visual" id="musicVideoFrame"><div class="music-offline-label"><span>♫</span><b>FIVE ORIGINAL BLOOD BEATS</b><small>Пять треков · офлайн · случайное интро при входе</small></div><div class="music-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
- <audio id="musicAudio" preload="auto"></audio>
- <span class="music-footnote" id="musicStatus">Пять оригинальных инструментальных треков встроены в приложение. Интернет не нужен.</span>
-</div>
-</section>
+
 
  
 </div>
