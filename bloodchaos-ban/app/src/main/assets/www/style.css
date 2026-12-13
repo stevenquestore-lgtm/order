@@ -2106,3 +2106,23 @@ body:not(.app-booting)::before{
 .tree-stage{position:relative}
 .tree-meme-banner .meme-pop{animation:bcMemePop .48s cubic-bezier(.16,1,.3,1) both}
 @media(max-width:420px){.tree-meme-banner{bottom:2%;width:94%;padding:7px 9px}.tree-meme-banner b{font-size:11px}.boot-meme-card{margin-top:12px;padding:10px 12px}}
+
+/* BLOODCHAOS · winter audio, fireworks and update center */
+.update-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0 12px;padding:12px;border:1px solid #9a7547;border-radius:12px;background:linear-gradient(110deg,#35291b,#152331 72%);box-shadow:0 8px 24px #0006,0 0 20px #e4bd6c1a}
+.update-banner>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.update-banner b{color:#ffe2a5;font:700 11px Oswald;letter-spacing:1px}
+.update-banner small{color:#c4d2dd;font-size:10px;line-height:1.35}
+.update-banner button{flex:0 0 auto;min-height:37px;padding:8px 12px;border:1px solid #d5ad68;border-radius:7px;background:linear-gradient(110deg,#604522,#392a1b);color:#ffedc8;font:700 10px Oswald;letter-spacing:.8px}
+.update-banner button:disabled,.system-update-card button:disabled{opacity:.55}
+.system-audio-setting{align-items:center;flex-wrap:wrap}
+.system-audio-setting select{width:100%;padding:11px 12px;border:1px solid #426176;border-radius:8px;background:#081724;color:#d9f3f7;font:600 10px Oswald;letter-spacing:.6px}
+.system-preview-button{width:100%;margin-top:9px}
+.system-update-card{margin-top:12px;padding:14px;border:1px solid #456176;border-radius:12px;background:linear-gradient(145deg,#152b3c,#0b1723);box-shadow:inset 0 1px #bdefff0b}
+.system-update-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.system-update-heading>div{display:flex;flex-direction:column;gap:4px}
+.system-update-heading b{color:#eaf8ff;font:700 12px Oswald;letter-spacing:1px}
+.system-update-heading small{color:#91a9bc;font-size:9px}
+.system-update-card p{color:#a8bdce;font-size:10px;line-height:1.5;margin:10px 0}
+.system-update-card button{width:100%}
+.update-live-dot{width:8px;height:8px;border-radius:50%;background:#79d9a8;box-shadow:0 0 12px #79d9a8aa}
+@media(max-width:390px){.update-banner{align-items:flex-start;flex-direction:column}.update-banner button{width:100%}}
