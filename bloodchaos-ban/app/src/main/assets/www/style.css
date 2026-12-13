@@ -1403,3 +1403,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 @media(max-width:480px){.casino-bj-table{grid-template-columns:1fr 35px 1fr;padding:10px 4px}.casino-bj-card{width:30px;height:47px;font-size:10px}.casino-bj-card i{font-size:13px}.casino-bj-actions{grid-template-columns:1fr 1fr}.casino-bj-actions .game-btn{grid-column:1/-1}.casino-wheel-wrap{width:210px;height:210px}.tree-stage,.tree-stage-3d{min-height:360px}.casino-lobby-grid{grid-template-columns:1fr 1fr}}
 
 /* BLOODCHAOS UPDATE 5 · final 500-level 3D tree build sync */
+
+
+/* PANZER MARSHAL · external game test */
+.panzer-marshal-card{border-color:#6d775d;background:radial-gradient(ellipse at 92% 0,#a99b6420,transparent 58%),linear-gradient(145deg,#242a22,#10161a)}.external-game-open{position:absolute;z-index:3;top:calc(10px + env(safe-area-inset-top));left:10px;padding:9px 12px;border:1px solid #c5b47c88;border-radius:20px;background:#111b1dcc;color:#f0dfb2;text-decoration:none;font:700 10px Oswald,Arial,sans-serif;letter-spacing:.7px;backdrop-filter:blur(8px)}.external-game-open:active{transform:scale(.97)}
