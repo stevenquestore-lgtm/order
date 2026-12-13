@@ -503,3 +503,38 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .season-pass-foot{margin-top:10px;padding-top:9px;border-top:1px solid #31444b;color:#829ba4;font-size:8px;line-height:1.45}
 @media(max-width:390px){.winter-season-pass{padding:10px}.season-pass-track{gap:5px}.season-pass-reward{min-height:84px;padding:6px 2px}.season-pass-reward>b{font-size:7px}.season-pass-head b{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.season-pass-progress i{transition:none}}
+
+
+/* COMPACT COMMAND UI — less clutter, tighter hierarchy */
+.music-studio.compact-player{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;margin:7px 0 10px;padding:9px 11px;border:1px solid #263d4a;border-radius:10px;background:linear-gradient(110deg,#111f2a,#0b131b);box-shadow:none}
+.compact-player .music-now{min-width:0;gap:9px;padding:0}
+.compact-player .music-cover{width:38px;height:38px;border-radius:8px;font-size:20px;box-shadow:none}
+.compact-player .music-track-info{gap:2px}
+.compact-player .music-track-info small{font-size:7px}
+.compact-player .music-track-info b{font-size:13px}
+.compact-player .music-track-info span{font-size:7px}
+.compact-player .music-controls{grid-column:2;grid-row:1;display:flex;gap:4px}
+.compact-player .music-controls button{width:32px;min-width:32px;min-height:32px;padding:0;border-radius:6px;background:#15232d;border-color:#304652;font-size:9px}
+.compact-player .music-controls .music-main-play{background:#1b5360;border-color:#3a8190}
+.compact-player .music-playlist{grid-column:1;grid-row:2;min-width:0;padding:7px 9px;border-radius:6px;font-size:9px;background:#0b151d;border-color:#263e49}
+.compact-player .music-volume-compact{grid-column:2;grid-row:2;width:78px;max-width:100%;margin:0;accent-color:#70aeb8}
+.compact-player .music-equalizer{display:none}
+.compact-player .music-footnote{grid-column:1/-1;margin:0;font-size:8px;line-height:1.2;color:#708895}
+.compact-player .music-live-dot,.compact-player .music-studio-head{display:none}
+.season-pass-track{display:flex;gap:5px;margin-top:8px}
+.season-step{display:block;flex:1;height:4px;border-radius:4px;background:#263a43}
+.season-step.done{background:#b49b69}
+.winter-season-pass{margin:9px 0;padding:10px;border-radius:9px;box-shadow:none}
+.season-pass-head b{font-size:15px}
+.season-pass-progress{height:5px;margin:8px 0 5px}
+.season-pass-foot{display:none}
+.store{padding:12px}
+.store-head{margin-bottom:10px}
+.store-head p{margin:5px 0;font-size:11px;line-height:1.4}
+.game-card{margin:9px 0;padding:11px}
+.game-card>p{margin:5px 0 9px;font-size:11px;line-height:1.4}
+.player-stats{margin:8px 0}
+.daily-mission{margin:8px 0;padding:9px}
+.tabs{gap:5px;margin-top:8px}
+.tab{min-height:34px;padding:7px 8px;font-size:9px}
+@media(max-width:420px){.music-studio.compact-player{gap:7px;padding:8px}.compact-player .music-controls{gap:3px}.compact-player .music-controls button{width:29px;min-width:29px;min-height:29px}.compact-player .music-track-info b{font-size:12px}.compact-player .music-volume-compact{width:65px}.store{padding:9px}.game-card{padding:9px}.store-head h2{font-size:24px}}
