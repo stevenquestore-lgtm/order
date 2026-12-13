@@ -18,6 +18,7 @@
 
 import { HUD, CITY } from './config.js';
 import { clamp, formatCash, formatTime, dist2D } from './util.js';
+import { t } from './i18n.js';
 
 const MAP_REDRAW = 1 / 9; // seconds between minimap redraws
 const TOAST_LIMIT = 4;
@@ -102,10 +103,10 @@ export function createHud(ctx) {
     setMuteLabel,
     setDistrict(name) {
       districtName = name;
-      if (el.district) el.district.textContent = name;
+      if (el.district) el.district.textContent = t(name);
     },
     setBustedText(text, fine) {
-      if (el.bustedText && text) el.bustedText.textContent = text;
+      if (el.bustedText && text) el.bustedText.textContent = t(text);
       if (el.bustedFine) el.bustedFine.textContent = `Fine ${formatCash(fine)}`;
     },
     setCompleteStats(stats) {
@@ -162,12 +163,12 @@ export function createHud(ctx) {
   }
 
   function setSaveInfo(text, canContinue) {
-    if (el.startInfo) el.startInfo.textContent = text;
+    if (el.startInfo) el.startInfo.textContent = t(text);
     if (el.continueButton) el.continueButton.disabled = !canContinue;
   }
 
   function setMuteLabel(muted) {
-    if (el.muteButton) el.muteButton.textContent = muted ? 'Sound: Off' : 'Sound: On';
+    if (el.muteButton) el.muteButton.textContent = muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ';
   }
 
   // ------------------------------------------------------------------- toasts
@@ -176,7 +177,7 @@ export function createHud(ctx) {
     if (!el.toasts || !text) return;
     const node = document.createElement('div');
     node.className = `toast${kind ? ` ${kind}` : ''}`;
-    node.textContent = text;
+    node.textContent = t(text);
     el.toasts.appendChild(node);
     while (el.toasts.children.length > TOAST_LIMIT) el.toasts.removeChild(el.toasts.firstChild);
     window.setTimeout(() => {
@@ -191,8 +192,8 @@ export function createHud(ctx) {
 
   function banner(kicker, name) {
     if (!el.missionBanner) return;
-    if (el.missionKicker) el.missionKicker.textContent = kicker ?? 'Mission';
-    if (el.missionName) el.missionName.textContent = name ?? '';
+    if (el.missionKicker) el.missionKicker.textContent = t(kicker ?? 'Mission');
+    if (el.missionName) el.missionName.textContent = t(name ?? '');
     el.missionBanner.classList.add('show');
     bannerTimer = 2.8;
   }
@@ -209,7 +210,7 @@ export function createHud(ctx) {
   function prompt(html) {
     if (!el.prompt) return;
     if (promptText !== html) {
-      el.prompt.innerHTML = html;
+      el.prompt.innerHTML = t(html);
       promptText = html;
     }
     if (!promptShown) {
@@ -300,17 +301,17 @@ export function createHud(ctx) {
     }
     if (!show) return;
 
-    const text = objective.text ?? '';
+    const text = t(objective.text ?? '');
     if (text !== lastObjective) {
       lastObjective = text;
       if (el.objectiveText) el.objectiveText.textContent = text;
     }
     if (el.objectiveTag) {
-      const tag = objective.tag || 'Mission';
+      const tag = t(objective.tag || 'Mission');
       if (el.objectiveTag.textContent !== tag) el.objectiveTag.textContent = tag;
     }
     if (el.objectiveSub) {
-      const sub = objective.sub || '';
+      const sub = t(objective.sub || '');
       if (el.objectiveSub.textContent !== sub) el.objectiveSub.textContent = sub;
     }
     if (el.objectiveTimer) {
