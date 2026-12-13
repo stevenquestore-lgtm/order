@@ -31,6 +31,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Inject Supabase public client configuration
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          node -e "const fs=require('fs'); const url=process.env.SUPABASE_URL||''; const key=process.env.SUPABASE_ANON_KEY||''; const cfg=url&&key?{url,key}:null; fs.writeFileSync('app/src/main/assets/www/supabase-config.js','window.BC_SUPABASE_CONFIG = '+JSON.stringify(cfg)+';');"
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload BLOODCHAOS BAN APK
