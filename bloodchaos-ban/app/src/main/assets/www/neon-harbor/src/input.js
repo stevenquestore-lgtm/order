@@ -47,6 +47,7 @@ export function createInput(canvas) {
 
   let lastX = 0;
   let lastY = 0;
+  let touchLookActive = false;
 
   function onKeyDown(event) {
     if (event.repeat) {
@@ -77,12 +78,14 @@ export function createInput(canvas) {
     pressed.clear();
     touchDown.clear(); touchPressed.clear(); touchAxis.x = 0; touchAxis.z = 0;
     mouse.dragging = false;
+    touchLookActive = false;
     mouse.left = false;
     mouse.right = false;
     mouse.dragging = false;
   }
 
   function onPointerDown(event) {
+    if (event.pointerType !== 'mouse') return;
     lastX = event.clientX;
     lastY = event.clientY;
     if (event.button === 0) {
@@ -94,6 +97,7 @@ export function createInput(canvas) {
   }
 
   function onPointerUp(event) {
+    if (event.pointerType !== 'mouse') return;
     if (event.button === 0) {
       mouse.left = false;
       mouse.dragging = false;
@@ -102,6 +106,7 @@ export function createInput(canvas) {
   }
 
   function onPointerMove(event) {
+    if (touchLookActive || event.pointerType !== 'mouse') return;
     if (mouse.locked) {
       mouse.dx += event.movementX || 0;
       mouse.dy += event.movementY || 0;
@@ -171,9 +176,9 @@ export function createInput(canvas) {
     },
     setTouchAxis(x,z){touchAxis.x=Math.max(-1,Math.min(1,x));touchAxis.z=Math.max(-1,Math.min(1,z));},
     setTouchAction(action,active){if(active){if(!touchDown.has(action))touchPressed.add(action);touchDown.add(action)}else touchDown.delete(action)},
-    touchLookStart(){mouse.dragging=true},
-    touchLook(dx,dy){mouse.dx+=dx;mouse.dy+=dy},
-    touchLookEnd(){mouse.dragging=false},
+    touchLookStart(){touchLookActive=true;mouse.dragging=true},
+    touchLook(dx,dy){mouse.dx+=dx*1.35;mouse.dy+=dy*1.35},
+    touchLookEnd(){touchLookActive=false;mouse.dragging=false},
     sprint() {
       return anyDown('sprint');
     },
