@@ -2126,3 +2126,10 @@ body:not(.app-booting)::before{
 .system-update-card button{width:100%}
 .update-live-dot{width:8px;height:8px;border-radius:50%;background:#79d9a8;box-shadow:0 0 12px #79d9a8aa}
 @media(max-width:390px){.update-banner{align-items:flex-start;flex-direction:column}.update-banner button{width:100%}}
+
+/* BLOODCHAOS urgent update alert */
+.update-banner.update-alert{border:1px solid #b51e35;background:linear-gradient(112deg,#310b14 0%,#180d16 58%,#101722 100%);box-shadow:0 0 0 1px #e3263b30,0 8px 26px #0009,0 0 22px #e3263b35;animation:bcUpdatePulse 2.4s ease-in-out infinite}
+.update-alert .update-alert-brand,.update-alert b{color:#ff334d;text-shadow:0 0 12px #e3263b75;font:800 12px Oswald,sans-serif;letter-spacing:1px}
+.update-alert small{color:#ffe0e4;font-size:11px;line-height:1.45}
+.update-alert button{border:1px solid #ff5268;background:linear-gradient(120deg,#b5122b,#690b1c);color:#fff;font:800 10px Oswald;letter-spacing:.7px;box-shadow:0 0 14px #e3263b35}
+@keyframes bcUpdatePulse{0%,100%{box-shadow:0 0 0 1px #e3263b25,0 8px 26px #0009,0 0 14px #e3263b22}50%{box-shadow:0 0 0 1px #e3263b70,0 8px 28px #000b,0 0 25px #e3263b55}}
