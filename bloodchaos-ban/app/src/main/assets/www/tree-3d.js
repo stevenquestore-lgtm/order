@@ -8,11 +8,24 @@
  const ornamentMeshes=new Map(),materials={};
  const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
  let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
- let holidayGroup=null,santa=null,maidens=[],heroes=[];
+ let holidayGroup=null,santa=null,maidens=[],heroes=[],foliageMaterials=[],leaderMaterial=null;
  const palette={warm:{bg:0x101b19,fog:0x101b19,key:0xffd69a,fill:0x8bc8ad},aurora:{bg:0x0b2024,fog:0x0b2024,key:0x7dffe0,fill:0x8dcaff},night:{bg:0x0a1020,fog:0x0a1020,key:0x9db7ff,fill:0x7189d8}};
  const saved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
  const equippedIds=()=>Array.isArray(saved().equipped)?saved().equipped.filter(x=>x!=='redstar').slice(0,12):[];
  const placement=(id,index)=>{const p=saved().placements?.[id];return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:Math.max(8,Math.min(92,p.x)),y:Math.max(8,Math.min(88,p.y))}:{x:[43,61,31,52,70,23,77,39,63,16,84,50][index]||50,y:[32,47,58,69,73,24,28,58,60,74,76,16][index]||50}};
+ function applyFoliageLook(id){
+  const looks={
+   emerald:[0x0d3527,0x12432d,0x1a5034,0x225b3b,0x17472f,0x28543a],
+   gold:[0x51421e,0x77602a,0x9b7b32,0x665020,0x89703a,0x493717],
+   frost:[0x174052,0x1e6177,0x2d8198,0x367f91,0x24566d,0x173b4c],
+   crimson:[0x451522,0x6e1d30,0x92263c,0x59172b,0x7d2637,0x35101c],
+   neon:[0x123b39,0x14615c,0x16877c,0x214d79,0x1a6a72,0x102e36]
+  };
+  const colors=looks[id]||looks.emerald;
+  foliageMaterials.forEach((mat,i)=>mat.color.setHex(colors[i%5]));
+  if(leaderMaterial)leaderMaterial.color.setHex(colors[5]);
+ }
+ window.BloodChaosTreeSetColor=applyFoliageLook;
  function setStatus(s){if(status)status.textContent=s}
  function loadThree(){return new Promise((resolve,reject)=>{if(THREE){resolve(THREE);return}import('./neon-harbor/vendor/three.module.min.js').then(module=>resolve(module)).catch(reject)})}
  function makeMat(color,roughness=.72,metalness=.02){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
@@ -27,9 +40,9 @@
   const rim=new THREE.PointLight(0x9ec9ff,18,11);rim.position.set(-3,4,-3);scene.add(rim);
   treeGroup=new THREE.Group();scene.add(treeGroup);ornamentGroup=new THREE.Group();treeGroup.add(ornamentGroup);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,.8,12),makeMat(0x68452d));trunk.position.y=.38;treeGroup.add(trunk);
-  const greens=[0x0d3527,0x12432d,0x1a5034,0x225b3b,0x17472f],branchMat=greens.map(color=>makeMat(color,.96,0));
+  const greens=[0x0d3527,0x12432d,0x1a5034,0x225b3b,0x17472f],branchMat=greens.map(color=>makeMat(color,.96,0));foliageMaterials=branchMat;
   const branchGeo=new THREE.CylinderGeometry(.012,.052,1,5,1),twigGeo=new THREE.CylinderGeometry(.004,.023,1,4,1);
-  const leader=new THREE.Mesh(new THREE.CylinderGeometry(.018,.105,4.55,8),makeMat(0x28543a,.92,0));leader.position.y=2.78;treeGroup.add(leader);
+  leaderMaterial=makeMat(0x28543a,.92,0);const leader=new THREE.Mesh(new THREE.CylinderGeometry(.018,.105,4.55,8),leaderMaterial);leader.position.y=2.78;treeGroup.add(leader);
   const orient=(mesh,start,end)=>{const d=new THREE.Vector3().subVectors(end,start);mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.scale.y=d.length();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())};
   for(let tier=0;tier<9;tier++){const y=.72+tier*.45,rad=1.82-tier*.195,branchCount=10+(tier<3?4:0),drop=.32+(8-tier)*.025;for(let b=0;b<branchCount;b++){const angle=(b/branchCount)*Math.PI*2+tier*.31+(Math.random()-.5)*.11,dir=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle)),start=new THREE.Vector3(0,y,0),mid=new THREE.Vector3(dir.x*rad*.55,y-drop*.42,dir.z*rad*.55),tip=new THREE.Vector3(dir.x*rad,y-drop,dir.z*rad);const main=new THREE.Mesh(branchGeo,branchMat[(tier+b)%branchMat.length]);orient(main,start,mid);treeGroup.add(main);const outer=new THREE.Mesh(branchGeo,branchMat[(tier+b+2)%branchMat.length]);outer.scale.set(.72,1,.72);orient(outer,mid,tip);treeGroup.add(outer);for(let twig=0;twig<3;twig++){const u=.3+twig*.22,base=start.clone().lerp(tip,u),side=dir.clone().multiplyScalar(.13+u*.16),tangent=new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar((twig%2?1:-1)*(.08+u*.035)),end=base.clone().add(side).add(tangent);end.y=base.y-.08;const sprig=new THREE.Mesh(twigGeo,branchMat[(tier+twig+b)%branchMat.length]);orient(sprig,base,end);treeGroup.add(sprig)}}}
   const needleGeo=new THREE.ConeGeometry(.035,.22,4),needleInst=new THREE.InstancedMesh(needleGeo,makeMat(0x285e3b,1,0),1100),dummy=new THREE.Object3D();
@@ -330,7 +343,7 @@
  function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · РАКУРС СБРОШЕН')}
  async function start(){
   if(failed){setStatus('3D НЕДОСТУПНО · ПРОВЕРЬ ИНТЕРНЕТ');return}
-  if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
+  if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();applyFoliageLook((()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})());}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
   if(renderer)show();
  }
  toggle.addEventListener('click',()=>active?resetView():start());
