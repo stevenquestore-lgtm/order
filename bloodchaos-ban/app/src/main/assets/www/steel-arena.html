@@ -7,7 +7,8 @@
 </head>
 <body>
 <div id="gameRoot">
- <div id="gameViewport" aria-label="Трёхмерная танковая арена"></div>\n <div id="damageFlash" aria-hidden="true"></div>
+ <div id="gameViewport" aria-label="Трёхмерная танковая арена"></div>
+ <div id="damageFlash" aria-hidden="true"></div>
  <div id="hitMarker" aria-hidden="true"></div>
  <header class="hud-top">
   <button id="exitGame" class="hud-exit"><span>←</span> ВЫХОД</button>
@@ -20,10 +21,10 @@
  </div>
  <div class="hud-bottom">
   <div class="ammo-readout"><small>ОСНОВНОЕ ОРУДИЕ <i>· AP</i></small><b id="ammoValue">∞ <span>БОЕКОМПЛЕКТ</span></b><div class="reload-meter"><i id="reloadBar"></i></div><small id="reloadLabel">ОРУДИЕ ГОТОВО</small></div>
-  <div class="crosshair-hint" id="aimHint"><span>ПКМ / КУРСОР</span> НАВЕДЕНИЕ <b>·</b> <span>ЛКМ</span> ОГОНЬ</div>
+  <div class="crosshair-hint" id="aimHint"><span>КОРПУС + ПУШКА</span> ЕДИНОЕ НАПРАВЛЕНИЕ <b>·</b> <span>ЛКМ</span> ОГОНЬ</div>
   <button id="fireButton" class="fire-button"><span>ОГОНЬ</span><i>●</i></button>
  </div>
- <div class="mobile-controls" id="mobileControls"><div class="stick-wrap"><small>ХОД / ПОВОРОТ</small><div class="stick" id="moveStick"><i></i></div></div></div>
+ <div class="mobile-controls" id="mobileControls"><div class="stick-wrap"><small>ДВИЖЕНИЕ / ПОВОРОТ</small><div class="stick" id="moveStick"><i></i></div></div></div>
  <div id="loadingScreen" class="screen-layer loading-screen"><div class="loading-brand">BC <span>TACTICAL SYSTEMS</span></div><div class="panel loading-panel"><small>ИНИЦИАЛИЗАЦИЯ ПОЛЯ БОЯ</small><h1>STEEL <em>ARENA</em></h1><p id="loadStatus">Загрузка 3D-движка и боевой среды…</p><div class="load-line"><i></i></div></div></div>
  <div id="menuScreen" class="screen-layer menu-screen hidden">
   <div class="menu-topline"><span><i></i> СИСТЕМА ГОТОВА К РАЗВЁРТЫВАНИЮ</span><span>СЕКТОР 09 <b> / </b> RUINED DEPOT</span></div>
@@ -35,7 +36,7 @@
      <button data-class="scout"><span class="class-index">02</span><b>РАЗВЕДЧИК</b><small>МОБИЛЬНЫЙ</small><i>75 <small>HP</small></i></button>
      <button data-class="heavy"><span class="class-index">03</span><b>ТЯЖЁЛЫЙ</b><small>БРОНИРОВАННЫЙ</small><i>145 <small>HP</small></i></button>
     </div>
-    <div class="menu-actions"><button id="startGame" class="primary-button"><span>НАЧАТЬ ОПЕРАЦИЮ</span><b>↗</b></button><div class="control-summary"><span>WASD <small>ДВИЖЕНИЕ</small></span><span>MOUSE <small>НАВЕДЕНИЕ</small></span><span>LMB <small>ОГОНЬ</small></span></div></div>
+    <div class="menu-actions"><button id="startGame" class="primary-button"><span>НАЧАТЬ ОПЕРАЦИЮ</span><b>↗</b></button><div class="control-summary"><span>W / S <small>ВПЕРЁД / НАЗАД</small></span><span>A / D <small>ПОВОРОТ</small></span><span>LMB <small>ВЫСТРЕЛ</small></span></div></div>
    </section>
    <aside class="menu-side"><div class="side-label">TACTICAL BRIEFING <span>09-A</span></div><div class="side-rule"></div><div class="side-metric"><small>ТИП МИССИИ</small><b>ВЫЖИВАНИЕ</b></div><div class="side-metric"><small>ПРОТИВНИКИ</small><b>НЕОГРАНИЧЕННЫЕ ВОЛНЫ</b></div><div class="side-metric"><small>УСЛОВИЕ ПОБЕДЫ</small><b>МАКСИМУМ УНИЧТОЖЕНИЙ</b></div><div class="side-warning"><i>!</i><span>УКРЫТИЯ БЛОКИРУЮТ СНАРЯДЫ. НЕ ОСТАВАЙСЯ НА ОТКРЫТОМ УЧАСТКЕ.</span></div><div class="side-footer">BC / FIELD OPERATIONS<br><small>BUILD 01.10 · COMBAT TEST</small></div><div class="garage-hint"><i>↻</i> ПЕРЕТАСКИВАЙ МЫШЬЮ, ЧТОБЫ ОСМОТРЕТЬ ТАНК</div></aside>
   </div>
