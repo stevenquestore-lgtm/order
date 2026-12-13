@@ -20,6 +20,7 @@
   <button class="tab" data-tab="pass"><span>♛</span>BLOOD PASS</button>
   <button class="tab" data-tab="system"><span>⚙</span>СИСТЕМА</button>
   <button class="tab" data-tab="ai"><span>✦</span>BLOOD AI</button>
+  <button class="tab" data-tab="music"><span>♫</span>BLOODCHAOS MUSIC</button>
  </div>
 </nav>
 
@@ -155,6 +156,21 @@
  
 </div>
 
+<section id="music" class="store bc-music-page hidden">
+ <div class="store-head"><small>OFFLINE AUDIO PLAYER · YOUR LIBRARY</small><h2>BLOODCHAOS <em>MUSIC</em></h2><p>Твоя музыка. Без интернета. Переключай разделы приложения — воспроизведение продолжится.</p></div>
+ <div class="bc-player-card">
+  <div class="bc-player-art"><span>BC</span><i>♫</i></div>
+  <div class="bc-player-now"><small>СЕЙЧАС ИГРАЕТ</small><b id="bcTrackTitle">ТРЕК НЕ ВЫБРАН</b><span id="bcTrackArtist">Добавь MP3 в свою библиотеку</span></div>
+  <div class="bc-player-progress"><span id="bcTimeCurrent">0:00</span><input id="bcSeek" type="range" min="0" max="1000" value="0" aria-label="Перемотка"><span id="bcTimeDuration">0:00</span></div>
+  <div class="bc-player-controls"><button type="button" id="bcPrevTrack" aria-label="Предыдущий трек">|◀</button><button type="button" id="bcPlayTrack" class="bc-play-main" aria-label="Воспроизвести">▶</button><button type="button" id="bcNextTrack" aria-label="Следующий трек">▶|</button></div>
+  <div class="bc-player-options"><button type="button" id="bcShuffle" aria-pressed="false">⇄ ПЕРЕМЕШАТЬ</button><button type="button" id="bcRepeat" aria-pressed="false">↻ ПОВТОР</button><label>ГРОМКОСТЬ <input id="bcVolume" type="range" min="0" max="100" value="85"></label></div>
+  <audio id="bcAudio" preload="metadata"></audio>
+ </div>
+ <div class="bc-library-head"><div><small>LOCAL COLLECTION</small><b>МОЯ БИБЛИОТЕКА <span id="bcTrackCount">0</span></b></div><label class="bc-add-tracks">＋ ДОБАВИТЬ MP3<input id="bcMusicFiles" type="file" accept=".mp3,audio/mpeg,audio/*" multiple></label></div>
+ <div class="bc-library-hint">Выбери MP3-файлы на устройстве. Они сохранятся внутри BLOODCHAOS и будут доступны офлайн. Если скачал ZIP-подборку — сначала распакуй её.</div>
+ <div id="bcPlaylist" class="bc-playlist"><div class="bc-empty-library">♫<b>БИБЛИОТЕКА ПОКА ПУСТА</b><span>Добавь свои MP3, чтобы начать слушать.</span></div></div>
+ <button type="button" id="bcClearMusic" class="bc-clear-library">ОЧИСТИТЬ БИБЛИОТЕКУ</button>
+</section>
 <section id="market" class="store hidden"><div class="store-head"><small>BLOODCHAOS PRIVATE OFFERS</small><h2>ВЫГОДНЫЕ <em>НАБОРЫ</em></h2><p>Один каталог вместо десятков карточек. Состав, актуальность и условия каждого предложения уточняются лично.</p></div>
 <div class="market-trust-row">
  <div><span>01</span><b>ПОДБОР</b><small>Под запрос</small></div>
