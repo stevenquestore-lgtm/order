@@ -418,3 +418,21 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 #duelLeave{justify-self:end}
 @media(min-width:650px){.duel-controls{display:none}}
 @media(max-width:420px){.duel-hub{padding:9px}.duel-hub-head b{font-size:14px}.duel-controls button{min-width:52px;min-height:48px}}
+
+
+/* STEEL WARFARE UPDATE 115 */
+.arena-mode-select,.shell-select{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0;padding:9px;border:1px solid #293f4b;background:#0a141c}
+.arena-mode-select>span,.shell-select>span{width:100%;font-size:8px;letter-spacing:1.2px;color:#8da6b4}
+.arena-mode,.shell-choice{flex:1;min-width:110px;padding:9px 7px;border:1px solid #34505e;background:#10212c;color:#b9cbd3;font:700 9px Oswald,sans-serif;cursor:pointer}
+.arena-mode.active,.shell-choice.active{border-color:#b89b62;background:#302b20;color:#f2dda9}
+.shell-select small{width:100%;font-size:9px;color:#9eb2bb}
+.tank-garage{margin:10px 0;padding:11px;border:1px solid #465044;background:linear-gradient(145deg,#17231f,#0b1318)}
+.garage-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.garage-title>div{display:grid;gap:3px}.garage-title small{font-size:8px;letter-spacing:1.3px;color:#9cae9c}.garage-title>div>b{font:700 14px Oswald;color:#e3e8d8;letter-spacing:1px}
+.garage-title>span{font-size:9px;color:#d4c08f}.garage-title>span b{font:700 15px monospace;color:#f5dda0}
+.garage-upgrades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.garage-upgrades>div{display:grid;gap:5px;padding:8px 5px;background:#101b1c;border:1px solid #34463d;text-align:center}
+.garage-upgrades span{font-size:8px;color:#a6b8aa;letter-spacing:.6px}.garage-upgrades b{font:700 10px Oswald;color:#e9d8a8}
+.garage-upgrades button{padding:7px 3px;border:1px solid #796742;background:#30291c;color:#f2dca6;font:700 8px Oswald;cursor:pointer}
+.tank-garage>small{display:block;margin-top:8px;font-size:9px;line-height:1.4;color:#8fa59a}
+@media(max-width:390px){.garage-upgrades{gap:4px}.garage-upgrades>div{padding:7px 2px}.garage-upgrades button{font-size:7px}.arena-mode,.shell-choice{font-size:8px}}
