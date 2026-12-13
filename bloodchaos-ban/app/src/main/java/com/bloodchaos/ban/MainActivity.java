@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
         setContentView(web);
         web.loadUrl("file:///android_asset/www/index.html");
-        registerReceiver(statusReceiver, new IntentFilter(FilterVpnService.ACTION_STATUS), Context.RECEIVER_NOT_EXPORTED);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(statusReceiver, new IntentFilter(FilterVpnService.ACTION_STATUS), Context.RECEIVER_NOT_EXPORTED); else registerReceiver(statusReceiver, new IntentFilter(FilterVpnService.ACTION_STATUS));
     }
 
     private class Bridge {
