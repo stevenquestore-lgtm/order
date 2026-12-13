@@ -172,17 +172,30 @@ document.getElementById('musicVolume').value=String(Math.max(0,Math.min(100,Numb
 musicUpdateUI();
 const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
 function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
-tabButtons.forEach(btn=>btn.addEventListener('click',()=>{
- const target=btn.dataset.tab;
- tabButtons.forEach(b=>b.classList.toggle('active',b===btn));
- const isHome=target==='home';
- homeDashboard.classList.toggle('hidden',!isHome);
- document.querySelectorAll('.store').forEach(section=>section.classList.toggle('hidden',section.id!==target));
- moreToggle.classList.toggle('active',!isHome&&!['games','market','profile'].includes(target));
- closeMoreMenu();
- if(target==='profile'&&typeof paintProfile==='function')paintProfile();
- if(target==='missions'&&typeof paintMissions==='function')paintMissions();
-}));
+let activeView='home',viewTransitionToken=0;
+function switchView(target,btn){
+ if(!target||target===activeView)return;
+ const token=++viewTransitionToken;
+ const current=activeView==='home'?homeDashboard:document.getElementById(activeView);
+ const next=target==='home'?homeDashboard:document.getElementById(target);
+ if(!next)return;
+ if(current)current.classList.add('view-leave');
+ window.setTimeout(()=>{
+  if(token!==viewTransitionToken)return;
+  if(current){current.classList.add('hidden');current.classList.remove('view-leave','view-enter')}
+  document.querySelectorAll('.store').forEach(section=>section.classList.toggle('hidden',section.id!==target));
+  homeDashboard.classList.toggle('hidden',target!=='home');
+  next.classList.remove('view-leave');next.classList.add('view-enter');
+  activeView=target;
+  tabButtons.forEach(b=>b.classList.toggle('active',b===btn));
+  moreToggle.classList.toggle('active',!['home','games','market','profile'].includes(target));
+  closeMoreMenu();
+  if(target==='profile'&&typeof paintProfile==='function')paintProfile();
+  if(target==='missions'&&typeof paintMissions==='function')paintMissions();
+  window.setTimeout(()=>{if(token===viewTransitionToken)next.classList.remove('view-enter')},360);
+ },90);
+}
+tabButtons.forEach(btn=>btn.addEventListener('click',()=>switchView(btn.dataset.tab,btn)));
 moreToggle.addEventListener('click',()=>{
  const open=moreToggle.getAttribute('aria-expanded')==='true';
  moreToggle.setAttribute('aria-expanded',String(!open));
@@ -428,3 +441,7 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
 
 /* STEEL ARENA · isolated full-screen game page */
 (()=>{const launch=document.getElementById('launchSteelArena'),overlay=document.getElementById('steelArenaOverlay'),frame=document.getElementById('steelArenaFrame'),close=document.getElementById('steelArenaClose');if(!launch||!overlay||!frame||!close)return;function hide(){overlay.classList.add('hidden');frame.src='about:blank';document.body.classList.remove('steel-game-open')}function show(){overlay.classList.remove('hidden');document.body.classList.add('steel-game-open');if(!frame.src||frame.src==='about:blank')frame.src='steel-arena.html'}launch.addEventListener('click',show);close.addEventListener('click',hide);window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='bc-steel-exit')hide();if(event.data.type==='bc-steel-score'){const points=Math.max(0,Math.min(5000,Number(event.data.points)||0)),kills=Math.max(0,Number(event.data.kills)||0);if(typeof award==='function')award(points);if(typeof arcadeData!=='undefined'&&typeof arcadeStore!=='undefined'){arcadeData.best=Math.max(Number(arcadeData.best)||0,kills);arcadeStore.write(arcadeData);if(typeof paintStats==='function')paintStats()}}})})();
+
+
+/* BOOT + SECTION TRANSITIONS */
+(()=>{const bootScreen=document.getElementById('bootScreen');const finishBoot=()=>{document.body.classList.remove('app-booting');if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),420)}};if(document.readyState==='complete')window.setTimeout(finishBoot,120);else window.addEventListener('load',()=>window.setTimeout(finishBoot,120),{once:true});})();
