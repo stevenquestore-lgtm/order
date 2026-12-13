@@ -17,7 +17,7 @@
  function makeMat(color,roughness=.72,metalness=.02){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
-  camera=new THREE.PerspectiveCamera(36,1,.1,60);camera.position.set(0,2.7,zoom);camera.lookAt(0,2.45,0);
+  camera=new THREE.PerspectiveCamera(40,1,.1,60);camera.position.set(0,2.7,zoom);camera.lookAt(0,2.45,0);
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
   renderer.domElement.className='tree-3d-canvas';renderer.domElement.setAttribute('aria-label','Интерактивная трёхмерная новогодняя ёлка');stage.appendChild(renderer.domElement);renderer.domElement.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();zoom=Math.max(6,Math.min(11,zoom+e.deltaY*.008));camera.position.z=zoom;camera.lookAt(0,2.45,0)},{passive:false});
   scene.add(new THREE.HemisphereLight(0xcfe8e0,0x18251d,2.05));
@@ -28,6 +28,7 @@
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,.8,12),makeMat(0x68452d));trunk.position.y=.38;treeGroup.add(trunk);
   const greens=[0x0d3527,0x12432d,0x1a5034,0x225b3b,0x17472f],branchMat=greens.map(color=>makeMat(color,.96,0));
   const branchGeo=new THREE.CylinderGeometry(.012,.052,1,5,1),twigGeo=new THREE.CylinderGeometry(.004,.023,1,4,1);
+  const leader=new THREE.Mesh(new THREE.CylinderGeometry(.018,.105,4.55,8),makeMat(0x28543a,.92,0));leader.position.y=2.78;treeGroup.add(leader);
   const orient=(mesh,start,end)=>{const d=new THREE.Vector3().subVectors(end,start);mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.scale.y=d.length();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())};
   for(let tier=0;tier<9;tier++){const y=.72+tier*.45,rad=1.82-tier*.195,branchCount=10+(tier<3?4:0),drop=.32+(8-tier)*.025;for(let b=0;b<branchCount;b++){const angle=(b/branchCount)*Math.PI*2+tier*.31+(Math.random()-.5)*.11,dir=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle)),start=new THREE.Vector3(0,y,0),mid=new THREE.Vector3(dir.x*rad*.55,y-drop*.42,dir.z*rad*.55),tip=new THREE.Vector3(dir.x*rad,y-drop,dir.z*rad);const main=new THREE.Mesh(branchGeo,branchMat[(tier+b)%branchMat.length]);orient(main,start,mid);treeGroup.add(main);const outer=new THREE.Mesh(branchGeo,branchMat[(tier+b+2)%branchMat.length]);outer.scale.set(.72,1,.72);orient(outer,mid,tip);treeGroup.add(outer);for(let twig=0;twig<3;twig++){const u=.3+twig*.22,base=start.clone().lerp(tip,u),side=dir.clone().multiplyScalar(.13+u*.16),tangent=new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar((twig%2?1:-1)*(.08+u*.035)),end=base.clone().add(side).add(tangent);end.y=base.y-.08;const sprig=new THREE.Mesh(twigGeo,branchMat[(tier+twig+b)%branchMat.length]);orient(sprig,base,end);treeGroup.add(sprig)}}}
   const needleGeo=new THREE.ConeGeometry(.035,.22,4),needleInst=new THREE.InstancedMesh(needleGeo,makeMat(0x285e3b,1,0),1100),dummy=new THREE.Object3D();
