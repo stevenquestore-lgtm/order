@@ -115,7 +115,7 @@ async function duelJoinRoom(){
 async function duelLeave(){
  if(duelTimer)clearInterval(duelTimer);duelTimer=null;if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=null;duelStarted=false;duelOver=true;duelQueueActive=false;$('duelMatchmake').disabled=false;$('duelMatchmake').textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';
  if(duelChannel){await client.removeChannel(duelChannel);duelChannel=null}
- if(duelRoom&&duelHost&&!duelRoom.guest_id)await client.from('duel_rooms').update({status:'cancelled'}).eq('id',duelRoom.id);
+ if(duelRoom&&duelHost){const {data:roomState}=await client.from('duel_rooms').select('guest_id,status').eq('id',duelRoom.id).maybeSingle();if(roomState?.status==='waiting'&&!roomState.guest_id)await client.from('duel_rooms').update({status:'cancelled'}).eq('id',duelRoom.id)}
  duelRoom=null;duelMe=null;duelEnemy=null;duelOpponentId=null;duelBullets=[];duelShowRoom(false);say('duelNetState','НЕ В БОЮ');duelSay('Ты вышел из комнаты.');
 }
 $('duelMatchmake').onclick=duelFindMatch;$('duelCreate').onclick=duelCreateRoom;$('duelJoin').onclick=duelJoinRoom;$('duelLeave').onclick=duelLeave;
