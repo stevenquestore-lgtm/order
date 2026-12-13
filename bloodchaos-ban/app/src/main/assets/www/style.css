@@ -611,3 +611,27 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .wardrobe-emoji.sapphire{color:#7edcff;text-shadow:0 0 10px #35a9ef}
 .wardrobe-emoji.halo{color:#c4f6e5;text-shadow:0 0 13px #79ffcb}
 @media(prefers-reduced-motion:reduce){.tree-garland-lights circle,.tree-local-snow circle,.tree-red-star,.tree-unlock-toast.show{animation:none!important}}
+
+
+/* TREE THEMES SELECTOR + COLLECTOR REWARDS */
+.tree-theme-picker{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:2px auto 8px;max-width:330px}
+.tree-theme-chip{display:flex;align-items:center;gap:4px;min-height:27px;padding:4px 7px;border:1px solid #354c47;border-radius:6px;background:#101b1a;color:#a9b9b1;font:700 7px Oswald;letter-spacing:.5px}
+.tree-theme-chip.active{border-color:#d4b16b;background:#282719;color:#f1d99f;box-shadow:0 0 10px #d4b16b22}
+.tree-theme-chip.locked{opacity:.42;filter:grayscale(.7)}
+.tree-theme-chip small{font-size:6px;color:#8da3a0}
+.theme-swatch{display:block;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#9fe0ad,#176044 70%)}
+.theme-swatch.gold{background:radial-gradient(circle at 30% 25%,#fff0ad,#bb8532 70%)}
+.theme-swatch.frost{background:radial-gradient(circle at 30% 25%,#e7fcff,#65b5d1 70%)}
+.theme-swatch.crimson{background:radial-gradient(circle at 30% 25%,#ffb1b8,#8e233d 70%)}
+.theme-swatch.neon{background:radial-gradient(circle at 30% 25%,#d1fff1,#23a99b 70%)}
+.tree.look-gold .tree-svg{filter:sepia(.52) saturate(1.55) hue-rotate(350deg) brightness(1.06)}
+.tree.look-frost .tree-svg{filter:hue-rotate(145deg) saturate(.72) brightness(1.22)}
+.tree.look-crimson .tree-svg{filter:hue-rotate(305deg) saturate(1.35) brightness(.95)}
+.tree.look-neon .tree-svg{filter:hue-rotate(85deg) saturate(1.7) brightness(1.12) drop-shadow(0 0 8px #7af6e4)}
+.tree-addon.comet{color:#f5dc8c;text-shadow:0 0 14px #ffe4a0}
+.tree-addon.crown{color:#ff8da2;text-shadow:0 0 15px #ff355e}
+.wardrobe-emoji.comet{color:#f5dc8c;text-shadow:0 0 12px #ffe4a0}
+.wardrobe-emoji.crown{color:#ff8da2;text-shadow:0 0 13px #ff355e}
+.wardrobe-item.rarity-мифический{background:linear-gradient(145deg,#32151d,#111b1b);border-color:#a43b4d}
+.wardrobe-item.rarity-легендарный{background:linear-gradient(145deg,#282416,#111d1a);border-color:#9c8047}
+@media(max-width:390px){.tree-theme-picker{gap:4px}.tree-theme-chip{padding:4px 5px;font-size:6px}}
