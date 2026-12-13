@@ -2050,3 +2050,50 @@ body:not(.app-booting)::before{
 #games #arcadeBoard{height:250px;background:radial-gradient(ellipse at 50% 40%,#314756,#0b111b 75%);background-image:linear-gradient(#7894a122 1px,transparent 1px),linear-gradient(90deg,#7894a122 1px,transparent 1px),radial-gradient(ellipse at 50% 40%,#314756,#0b111b 75%);background-size:28px 28px,28px 28px,auto}
 #games #arcadeThreat{color:#f18a72}
 @media(max-width:420px){#games #arcadeBoard{height:220px}#games .range-target{width:49px;height:39px}}
+
+
+/* BLOODCHAOS · RANKS, DAILY OPS AND FOCUSED GAME SHELL */
+.player-stats-premium{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.player-stats-premium>div{position:relative;min-width:0;min-height:77px;display:flex;flex-direction:column;justify-content:center;gap:4px;overflow:hidden}
+.player-stats-premium .rank-stat{grid-column:span 2;text-align:left;padding-left:13px;border-color:#82404b;background:linear-gradient(125deg,#391520,#17121c)}
+.player-stats-premium .rank-stat b{font-size:15px;color:#ffe0a2}
+.rank-mini-emblem{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:38px;border:2px solid #d6ad61;border-radius:11px;background:linear-gradient(145deg,#54301f,#21151a);color:#ffe7a4;font-size:23px;box-shadow:0 0 17px #e6b24a44}
+.rank-progress-panel{display:flex;align-items:center;gap:12px;padding:12px;margin:9px 0 12px;border:1px solid #71404a;border-radius:12px;background:radial-gradient(ellipse at 10% 0%,#8c263733,transparent 58%),linear-gradient(125deg,#21111a,#10131b)}
+.rank-emblem-large{width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;border:2px solid #d8b36a;border-radius:18px;background:linear-gradient(145deg,#684326,#26151d);color:#ffebad;font:900 36px Oswald;text-shadow:0 0 18px #ffd36b99;box-shadow:inset 0 0 18px #ffd36b22,0 0 20px #dcae4b33;clip-path:polygon(50% 0,91% 18%,100% 52%,78% 88%,50% 100%,22% 88%,0 52%,9% 18%)}
+.rank-progress-copy{flex:1;min-width:0;display:grid;gap:5px}
+.rank-progress-copy>b{color:#ffe5a7;font:800 13px Oswald;letter-spacing:1px}
+.rank-progress-copy>small{color:#bba5ad;font-size:9px}
+.rank-progress-track,.daily-challenge-copy>span{display:block;height:7px;overflow:hidden;border-radius:20px;background:#39212c}
+.rank-progress-track i,.daily-challenge-copy>span i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#9f203e,#f24a67,#ffd36b);box-shadow:0 0 12px #f0446288}
+.rank-level-mark{color:#f3c86e;font:800 10px Oswald;white-space:nowrap}
+.daily-challenges{padding:12px;margin:10px 0 14px;border:1px solid #5b303d;border-radius:12px;background:linear-gradient(145deg,#1d1119,#10121a)}
+.daily-challenges-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.daily-challenges-head>div{display:grid;gap:3px}
+.daily-challenges-head small{color:#cf8792;font:700 8px Oswald;letter-spacing:1.6px}
+.daily-challenges-head b{color:#f4e0e4;font:800 13px Oswald;letter-spacing:.8px}
+.daily-challenges-head>span{color:#ffd36b;font:800 13px Oswald}
+.daily-challenge-list{display:grid;gap:7px}
+.daily-challenge{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px;border:1px solid #392833;border-radius:9px;background:#130f17}
+.daily-challenge.complete{border-color:#8b6a3d;background:linear-gradient(110deg,#2c2118,#17131a)}
+.daily-challenge-icon{display:grid;place-items:center;width:29px;height:29px;border:1px solid #75404b;border-radius:8px;background:#321923;color:#ff9aaa;font-size:15px}
+.daily-challenge.complete .daily-challenge-icon{border-color:#d6ad61;background:#3a2a19;color:#ffe5a0}
+.daily-challenge-copy{display:grid;gap:3px;min-width:0}
+.daily-challenge-copy b{color:#e9d8dd;font:800 9px Oswald;letter-spacing:.5px}
+.daily-challenge-copy small{color:#a9949d;font-size:9px;line-height:1.3}
+.daily-challenge-copy>span{height:4px;margin-top:3px}
+.daily-challenge>strong{color:#eacb87;font:700 9px Oswald;white-space:nowrap}
+.daily-challenge-foot{display:block;margin-top:9px;color:#c69ca6;font-size:9px;text-align:center}
+.game-card .game-top{align-items:center;gap:7px;flex-wrap:wrap}
+.bc-game-open{margin-left:auto;padding:7px 10px;border:1px solid #9a4856;border-radius:7px;background:linear-gradient(120deg,#6e1d31,#2b1520);color:#ffe5e8;font:800 9px Oswald;letter-spacing:.7px;white-space:nowrap}
+body.bc-game-focus{overflow:hidden}
+body.bc-game-focus:after{content:"";position:fixed;inset:0;z-index:9000;background:#030308ed;backdrop-filter:blur(12px)}
+.game-card.bc-game-expanded{position:fixed!important;z-index:9001!important;inset:12px!important;width:auto!important;max-width:980px!important;height:calc(100dvh - 24px)!important;max-height:none!important;margin:auto!important;padding:18px!important;overflow-y:auto!important;overscroll-behavior:contain;border:1px solid #a34a59!important;border-radius:16px!important;background:radial-gradient(ellipse at 50% 0%,#59203355,transparent 45%),linear-gradient(150deg,#1a111a,#0b0e16 72%)!important;box-shadow:0 25px 90px #000!important;animation:bcGameOpen .24s cubic-bezier(.2,.8,.2,1) both}
+.game-card.bc-game-expanded .arcade-board{height:min(42vh,390px)!important;min-height:230px}
+.game-card.bc-game-expanded .quiz-visual svg{max-height:34vh}
+.game-card.bc-game-expanded h3{font-size:clamp(22px,4vw,30px)}
+.game-card.bc-game-expanded .game-card p{font-size:13px}
+.bc-game-close{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;margin:-5px 0 12px;padding:10px 13px;border:1px solid #a14a5a;border-radius:9px;background:#2c111c;color:#ffe4e8;font:800 11px Oswald;box-shadow:0 5px 15px #0008}
+.bc-game-close:first-letter{font-size:20px}
+@keyframes bcGameOpen{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.player-stats-premium{grid-template-columns:repeat(2,minmax(0,1fr))}.player-stats-premium .rank-stat{grid-column:span 2}.rank-progress-panel{gap:9px;padding:10px}.rank-emblem-large{width:54px;height:54px;flex-basis:54px;font-size:29px}.rank-level-mark{font-size:8px}.game-card.bc-game-expanded{inset:7px!important;width:auto!important;height:calc(100dvh - 14px)!important;padding:13px!important}.game-card.bc-game-expanded .arcade-board{height:34vh!important;min-height:210px}}
+@media(prefers-reduced-motion:reduce){.game-card.bc-game-expanded{animation:none}}
