@@ -1401,3 +1401,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .tree-3d-canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block!important;touch-action:pan-y}
 .tree-3d-toolbar button{min-width:155px}
 @media(max-width:480px){.casino-bj-table{grid-template-columns:1fr 35px 1fr;padding:10px 4px}.casino-bj-card{width:30px;height:47px;font-size:10px}.casino-bj-card i{font-size:13px}.casino-bj-actions{grid-template-columns:1fr 1fr}.casino-bj-actions .game-btn{grid-column:1/-1}.casino-wheel-wrap{width:210px;height:210px}.tree-stage,.tree-stage-3d{min-height:360px}.casino-lobby-grid{grid-template-columns:1fr 1fr}}
+
+/* BLOODCHAOS UPDATE 5 · final 500-level 3D tree build sync */
