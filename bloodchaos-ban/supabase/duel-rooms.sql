@@ -24,8 +24,13 @@ declare
 begin
   v_name := left(regexp_replace(coalesce(new.raw_user_meta_data->>'username','Commander'), '[^A-Za-zА-Яа-яЁё0-9_ -]', '', 'g'), 20);
   if char_length(v_name) < 3 then v_name := 'Pilot' || substr(new.id::text,1,6); end if;
-  insert into public.profiles(id, username) values(new.id, v_name)
-  on conflict (id) do nothing;
+  begin
+    insert into public.profiles(id, username) values(new.id, v_name)
+    on conflict (id) do nothing;
+  exception when unique_violation then
+    insert into public.profiles(id, username) values(new.id, left(v_name,13) || '_' || substr(new.id::text,1,6))
+    on conflict (id) do nothing;
+  end;
   return new;
 end;
 $$;
@@ -97,6 +102,9 @@ create table if not exists public.user_blocks (
   check (blocker_id <> blocked_id)
 );
 alter table public.user_blocks enable row level security;
+drop policy if exists "players can see block relationships involving them" on public.user_blocks;
+create policy "players can see block relationships involving them" on public.user_blocks
+for select to authenticated using (auth.uid() = blocker_id or auth.uid() = blocked_id);
 drop policy if exists "players manage own blocks" on public.user_blocks;
 create policy "players manage own blocks" on public.user_blocks for all to authenticated using (auth.uid() = blocker_id) with check (auth.uid() = blocker_id);
 grant select, insert, delete on public.user_blocks to authenticated;
