@@ -18,8 +18,6 @@ import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.Voice;
 import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
@@ -37,8 +35,6 @@ public class MainActivity extends Activity {
     private Uri pendingInstallUri;
     private volatile AudioTrack introAudioTrack;
     private volatile AudioTrack effectAudioTrack;
-    private TextToSpeech memeTts;
-    private volatile boolean memeTtsReady = false;
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -74,24 +70,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
         downloadManager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-        memeTts = new TextToSpeech(this, status -> {
-            if (status != TextToSpeech.SUCCESS || memeTts == null) return;
-            try {
-                Voice offlineRussian = null;
-                for (Voice voice : memeTts.getVoices()) {
-                    if ("ru".equalsIgnoreCase(voice.getLocale().getLanguage())
-                            && !voice.isNetworkConnectionRequired()) {
-                        offlineRussian = voice;
-                        break;
-                    }
-                }
-                if (offlineRussian != null && memeTts.setVoice(offlineRussian) == TextToSpeech.SUCCESS) {
-                    memeTtsReady = true;
-                } else {
-                    memeTtsReady = false;
-                }
-            } catch (Exception ignored) { memeTtsReady = false; }
-        });
+
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
@@ -152,16 +131,6 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void playIntroMusic(String style) {
             runOnUiThread(() -> playNativeIntro(style));
-        }
-        @JavascriptInterface public void speakBootMeme(String phrase) {
-            runOnUiThread(() -> {
-                if (memeTtsReady && memeTts != null && phrase != null) {
-                    memeTts.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "bloodchaos-boot-meme");
-                }
-            });
-        }
-        @JavascriptInterface public void stopBootMemeSpeech() {
-            runOnUiThread(() -> { if (memeTts != null) memeTts.stop(); });
         }
         @JavascriptInterface public void playFireworkSound() {
             runOnUiThread(MainActivity.this::playNativeFirework);
@@ -257,15 +226,25 @@ public class MainActivity extends Activity {
         stopTrack(effectAudioTrack);
         new Thread(() -> {
             final int rate = 22050;
-            final int count = (int) (rate * 0.62);
+            final int count = (int) (rate * 1.75);
             short[] pcm = new short[count];
             java.util.Random random = new java.util.Random();
+            final double[] bursts = {0.05, 0.62, 1.18};
             for (int i = 0; i < count; i++) {
                 double t = i / (double) rate;
-                double noise = (random.nextDouble() * 2 - 1) * Math.exp(-t * 8.5) * 0.23;
-                double boom = Math.sin(2 * Math.PI * (155 - 105 * Math.min(1, t / 0.55)) * t) * Math.exp(-Math.max(0, t - 0.08) * 8) * (t > 0.07 ? 0.22 : 0);
-                double sample = (noise + boom) * 0.52;
-                pcm[i] = (short) (Math.max(-1, Math.min(1, sample)) * 32767);
+                double sample = 0.0;
+                for (int b = 0; b < bursts.length; b++) {
+                    double local = t - bursts[b];
+                    if (local < 0) continue;
+                    double decay = Math.exp(-local * (b == 0 ? 3.8 : 4.8));
+                    double boom = Math.sin(2 * Math.PI * (118 - 66 * Math.min(1.0, local / 0.48)) * local)
+                            * Math.exp(-local * 5.2) * 0.34;
+                    double crackle = (random.nextDouble() * 2 - 1) * Math.exp(-local * 7.2) * 0.17;
+                    double sparkle = Math.sin(2 * Math.PI * (720 + 430 * Math.sin(local * 17 + b)) * local)
+                            * Math.exp(-local * 5.8) * 0.045;
+                    sample += (boom + crackle + sparkle) * decay;
+                }
+                pcm[i] = (short) (Math.max(-1, Math.min(1, sample * 0.72)) * 32767);
             }
             playPcm(pcm, false);
         }, "BLOODCHAOS-Firework-Sound").start();
@@ -379,7 +358,6 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(statusReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
         stopTrack(introAudioTrack); stopTrack(effectAudioTrack);
-        if (memeTts != null) { memeTts.stop(); memeTts.shutdown(); memeTts = null; }
         super.onDestroy();
     }
 
