@@ -364,7 +364,7 @@
   if(!active||!renderer)return;const rect=renderer.domElement.getBoundingClientRect(),ndc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
   raycaster.setFromCamera(ndc,camera);const hits=raycaster.intersectObjects([...ornamentGroup.children].flatMap(o=>o.children),true);
   const hit=hits.find(h=>h.object.userData.ornamentId);
-  drag={x:e.clientX,y:e.clientY,ornament:hit?.object.userData.ornamentId||null};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();
+  drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,ornament:hit?.object.userData.ornamentId||null};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();
  }
  function pointerMove(e){
   if(!drag||!active)return;
@@ -374,7 +374,7 @@
    const data=saved();data.placements=data.placements||{};data.placements[id]={x,y};try{localStorage.setItem('bc_tree_garage',JSON.stringify(data))}catch(err){}syncOrnaments();window.dispatchEvent(new Event('bc-tree-3d-change'));
   }else{treeGroup.rotation.y+=(e.clientX-drag.x)*.009;pitch=Math.max(-.35,Math.min(.35,pitch+(e.clientY-drag.y)*.003));treeGroup.rotation.x=pitch;drag.x=e.clientX;drag.y=e.clientY}
  }
- function pointerUp(){drag=null}
+ function pointerUp(e){if(drag&&!drag.ornament&&Math.hypot((e.clientX??drag.x)-drag.startX,(e.clientY??drag.y)-drag.startY)<7&&window.BloodChaosCycleTreeLook)window.BloodChaosCycleTreeLook();drag=null}
  stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);stage.addEventListener('pointerup',pointerUp);stage.addEventListener('pointercancel',pointerUp);
  setStatus('3D · ЗАГРУЗКА РЕАЛИСТИЧНОЙ ЁЛКИ…');toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');start();
 })();
