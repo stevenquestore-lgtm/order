@@ -4,7 +4,7 @@ const cfgKey='bc_supabase_config';
 let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,playersCache=[],activeRoom='general';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
-const config=()=>{try{return JSON.parse(localStorage.getItem(cfgKey)||'null')}catch{return null}};
+const config=()=>{try{return JSON.parse(localStorage.getItem(cfgKey)||'null')||window.BC_SUPABASE_CONFIG||null}catch{return window.BC_SUPABASE_CONFIG||null}};
 function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
 function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
 function formatTime(s){return new Date(s).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
