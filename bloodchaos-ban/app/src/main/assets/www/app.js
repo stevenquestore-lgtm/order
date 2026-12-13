@@ -59,7 +59,7 @@ const musicTracks=[
  {name:'Последний поезд',mood:'КИНОШНАЯ ТЕМА',genre:'CINEMATIC PIANO',bpm:76,root:55,chords:[[0,3,7,10],[10,2,5,8],[8,0,3,7],[5,8,0,3]],melody:[12,10,7,5,7,10,12,15,17,15,12,10,7,10,12,10],icon:'🚆'},
  {name:'Новый рассвет',mood:'НАДЕЖДА И СПОКОЙСТВИЕ',genre:'PIANO & PAD',bpm:80,root:60,chords:[[0,4,7,11],[5,9,0,4],[9,0,4,7],[7,11,2,5]],melody:[7,11,14,16,14,11,9,7,11,14,16,19,16,14,11,7],icon:'🌅'}
 ];
-let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicMaster=null,musicIndex=0,musicShuffle=false;
+let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicMaster=null,musicTrackGain=null,musicIndex=0,musicShuffle=false;
 const musicStore={read(){try{return JSON.parse(localStorage.getItem('bc_music')||'{}')}catch(e){return{}}},save(v){try{localStorage.setItem('bc_music',JSON.stringify(v))}catch(e){}}};
 const musicSaved=musicStore.read();
 musicIndex=Math.max(0,Math.min(musicTracks.length-1,Number(musicSaved.index)||0));
@@ -71,7 +71,7 @@ function musicVoice(note,duration,volume,wave,when,attack=.025,release=.12){
  filter.type='lowpass';filter.frequency.setValueAtTime(wave==='triangle'?1900:3200,when);filter.Q.value=.55;
  gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.00015,volume),when+attack);
  gain.gain.setTargetAtTime(.0001,when+Math.max(attack+.02,duration-release),Math.max(.035,release/3));
- osc.connect(filter);filter.connect(gain);gain.connect(musicMaster);osc.start(when);osc.stop(when+duration+.08);
+ osc.connect(filter);filter.connect(gain);gain.connect(musicTrackGain||musicMaster);osc.start(when);osc.stop(when+duration+.08);
 }
 function musicChord(notes,when){
  notes.forEach((n,i)=>musicVoice(musicTracks[musicIndex].root+n,2.7,.012,'sine',when+i*.018,.55,.55));
@@ -79,12 +79,13 @@ function musicChord(notes,when){
 function musicTick(){
  if(!musicCtx||!musicOn)return;
  const track=musicTracks[musicIndex],beat=60/track.bpm,when=musicCtx.currentTime+.035,step=musicStep%32,bar=Math.floor(step/8)%4,chord=track.chords[bar];
- if(step%8===0){musicChord(chord,when);musicVoice(track.root-12+chord[0],1.2,.045,'triangle',when,.08,.28)}
- if(step%8===4)musicVoice(track.root-12+chord[2],.72,.026,'sine',when,.04,.2);
+ const ambient=/AMBIENT|DREAM/.test(track.genre),dark=/DARK|CINEMATIC/.test(track.genre),bright=/MUSIC BOX|LOFI/.test(track.genre);
+ if(step%8===0){musicChord(chord,when);musicVoice(track.root-12+chord[0],ambient?2.1:1.15,ambient?.025:.045,ambient?'sine':'triangle',when,.08,.32)}
+ if(step%8===(bright?3:4))musicVoice(track.root-12+chord[2],.68,.022,ambient?'sine':'triangle',when,.04,.22);
  if(step%2===0){
-  const degree=track.melody[(step/2)%track.melody.length],octave=(step%8===6?12:0);
-  musicVoice(track.root+degree+octave,.72,.055,'triangle',when,.012,.22);
-  if(step%8===2)musicVoice(track.root+degree+12,.48,.012,'sine',when+.025,.018,.16);
+  const degree=track.melody[(step/2)%track.melody.length],octave=(step%8===6?(bright?12:0):0),wave=ambient?'sine':dark?'sine':bright?'sine':'triangle';
+  musicVoice(track.root+degree+octave,ambient?1.05:.68,ambient?.038:bright?.047:.055,wave,when,.018,ambient?.42:.22);
+  if(step%8===(dark?4:2))musicVoice(track.root+degree+(bright?19:12),.42,ambient?.009:.014,'sine',when+.035,.025,.18);
  }
  musicStep++;
  musicTimer=setTimeout(musicTick,beat*500);
@@ -104,13 +105,16 @@ function musicUpdateUI(){
 }
 function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle,volume:Number(document.getElementById('musicVolume').value)})}
 function stopMusic(){
- musicOn=false;clearTimeout(musicTimer);musicUpdateUI();
+ musicOn=false;clearTimeout(musicTimer);if(musicCtx&&musicTrackGain){const now=musicCtx.currentTime;musicTrackGain.gain.cancelScheduledValues(now);musicTrackGain.gain.setTargetAtTime(.0001,now,.045)}musicUpdateUI();
  document.getElementById('musicStatus').textContent='Пауза · композиция сохранена';
 }
 async function startMusic(reset=true){
  try{
   if(!musicCtx){musicCtx=new(window.AudioContext||window.webkitAudioContext)();musicMaster=musicCtx.createGain();musicMaster.gain.value=(Number(document.getElementById('musicVolume').value)||58)/100;musicMaster.connect(musicCtx.destination)}
   if(musicCtx.state==='suspended')await musicCtx.resume();
+  const now=musicCtx.currentTime;
+  if(musicTrackGain){musicTrackGain.gain.cancelScheduledValues(now);musicTrackGain.gain.setTargetAtTime(.0001,now,.035)}
+  musicTrackGain=musicCtx.createGain();musicTrackGain.gain.setValueAtTime(.0001,now);musicTrackGain.gain.linearRampToValueAtTime(1,now+.22);musicTrackGain.connect(musicMaster);
   musicOn=true;if(reset)musicStep=0;clearTimeout(musicTimer);musicUpdateUI();
   document.getElementById('musicStatus').textContent='Сейчас играет · '+musicTracks[musicIndex].name;
   musicTick();
@@ -118,7 +122,7 @@ async function startMusic(reset=true){
 }
 function musicChoose(next,autoplay=musicOn){
  musicIndex=(next+musicTracks.length)%musicTracks.length;musicStep=0;musicSave();musicUpdateUI();
- if(autoplay)startMusic(true);else document.getElementById('musicStatus').textContent='Выбрано · нажми «Слушать»';
+ if(autoplay)startMusic(true);else document.getElementById('musicStatus').textContent='Выбрано · '+musicTracks[musicIndex].name+' · нажми ▶';
 }
 function musicNext(){
  let n=musicIndex;
@@ -374,7 +378,7 @@ reset();})();
   const pct=next?Math.max(0,Math.min(100,(xp-previous)/(target-previous)*100)):100;
   $('seasonPassBar').style.width=pct+'%';
   $('seasonPassNext').textContent=next?'До «'+next.name+'» осталось '+Math.max(0,next.xp-xp)+' XP · следующий рубеж '+next.xp+' XP':'Сезон завершён — открыты все награды.';
-  $('seasonPassTrack').innerHTML=rewards.map((r,i)=>{const open=xp>=r.xp;return '<div class="season-pass-reward '+(open?'unlocked':'')+'"><i>'+(open?r.icon:'🔒')+'</i><b>'+r.name+'</b><small>'+(open?'ОТКРЫТО':r.xp+' XP')+'</small></div>'}).join('');
+  $('seasonPassTrack').innerHTML=rewards.map((r,i)=>'<i class="season-step '+(xp>=r.xp?'done':'')+'" title="'+r.name+' · '+r.xp+' XP"></i>').join('');
  }
  window.addEventListener('bc:xp-awarded',paint);
  window.addEventListener('focus',paint);
