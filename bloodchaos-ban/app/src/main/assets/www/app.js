@@ -65,7 +65,7 @@ function applyTreeLook(id,save=true){
  document.querySelector('.hero').classList.remove('sparkle');void document.querySelector('.hero').offsetWidth;document.querySelector('.hero').classList.add('sparkle');
  setTimeout(()=>document.querySelector('.hero').classList.remove('sparkle'),850);
 }
-document.getElementById('tree').addEventListener('click',()=>{const stats=(()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}})();const xp=Number(stats.xp)||0;const next=treeLooks[(treeLookIndex+1)%treeLooks.length];if(xp>=next.unlock)applyTreeLook(next.id);});
+document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;const stats=(()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}})();const xp=Number(stats.xp)||0;const next=treeLooks[(treeLookIndex+1)%treeLooks.length];if(xp>=next.unlock)applyTreeLook(next.id);});
 applyTreeLook(treeLookSaved,false);
 window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Выбери кластер и нажми «ВКЛЮЧИТЬ ФИЛЬТР»');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
@@ -427,9 +427,9 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
  const $=id=>document.getElementById(id);
  const readStats=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}};
  const readSaved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
- let saved=readSaved(),previewId=null,equipped=Array.isArray(saved.equipped)?saved.equipped.filter(id=>['ruby','gold','ice','bell','candy','snow','sapphire','halo','comet','crown'].includes(id)).slice(0,5):[];
+ let saved=readSaved(),previewId=null,equipped=Array.isArray(saved.equipped)?saved.equipped.filter(id=>['ruby','gold','ice','bell','candy','snow','sapphire','halo','comet','crown'].includes(id)).slice(0,5):[],placements=saved.placements&&typeof saved.placements==='object'?saved.placements:{};
  const unlocked=item=>{const s=readStats();return (Number(s.xp)||0)>=(item.xp||0)&&(Number(s.played)||0)>=(item.played||0)&&(Number(s.duelWins)||0)>=(item.wins||0)};
- const save=()=>{saved.equipped=equipped;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}};
+ const save=()=>{saved.equipped=equipped;saved.placements=placements;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}};
  let lastStarXp=Number(saved.starXpSeen)||0;
  const icon=item=>'<i class="wardrobe-emoji '+item.kind+'">'+item.icon+'</i>';
  function render(){
@@ -437,7 +437,7 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
   $('treeWardrobe').innerHTML=items.map(item=>{const open=unlocked(item),on=item.topper?open:equipped.includes(item.id),preview=previewId===item.id,need=item.topper?'ОТКРОЕТСЯ НА 15 УРОВНЕ':item.xp?'НУЖНО '+item.xp+' XP':item.played?'НУЖНО '+item.played+' БОЁВ':'НУЖНО '+item.wins+' ПОБЕД';return '<button type="button" class="wardrobe-item rarity-'+(item.rarity||'common').toLowerCase().replace('ё','e')+' '+(on?'equipped':'')+' '+(preview?'previewing':'')+' '+(!open?'locked':'')+'" data-tree-item="'+item.id+'" '+(!open?'disabled':'')+'><span class="wardrobe-icon">'+icon(item)+'</span><b>'+item.name+'</b><small>'+(open?(preview?'ПРЕДПРОСМОТР':on?'УСТАНОВЛЕНО':'ПОСМОТРЕТЬ')+' · '+(item.rarity||'ОБЫЧНЫЙ'):need+' · '+(item.rarity||'ОБЫЧНЫЙ'))+'</small></button>'}).join('');
   $('treeSlots').textContent=equipped.length+' / 5';$('treeUnlockHint').textContent='УРОВЕНЬ '+(1+Math.floor(xp/100))+' · '+xp+' XP';
   const themePicker=$('treeThemePicker');themePicker.innerHTML=treeLooks.map(t=>{const open=xp>=t.unlock,active=tree.classList.contains(t.cls);return '<button type="button" class="tree-theme-chip '+(active?'active':'')+' '+(!open?'locked':'')+'" data-tree-theme="'+t.id+'" '+(!open?'disabled':'')+'><span class="theme-swatch '+t.id+'"></span><b>'+t.name+'</b>'+(open?'':'<small>УР. '+(1+Math.floor(t.unlock/100))+'</small>')+'</button>'}).join('');
-  const displayIds=equipped.filter(id=>id!=='redstar');if(previewId&&!displayIds.includes(previewId)&&previewId!=='redstar')displayIds.push(previewId);layer.innerHTML=displayIds.map((id,index)=>{const item=items.find(x=>x.id===id);if(!item)return'';const isPreview=id===previewId&&!equipped.includes(id),position=isPreview&&equipped.length>=5?5:index+1;return '<span class="tree-addon addon-pos-'+position+' '+item.kind+(isPreview?' preview-addon':'')+'"><i>'+item.icon+'</i></span>'}).join('');
+  const displayIds=equipped.filter(id=>id!=='redstar');if(previewId&&!displayIds.includes(previewId)&&previewId!=='redstar')displayIds.push(previewId);layer.innerHTML=displayIds.map((id,index)=>{const item=items.find(x=>x.id===id);if(!item)return'';const isPreview=id===previewId&&!equipped.includes(id),position=isPreview&&equipped.length>=5?5:index+1,placed=placements[id]||{},left=Number.isFinite(placed.x)?Math.max(8,Math.min(92,placed.x)):null,top=Number.isFinite(placed.y)?Math.max(8,Math.min(88,placed.y)):null,style=left!==null&&top!==null?' style="left:'+left+'%;top:'+top+'%"':'';return '<span class="tree-addon addon-pos-'+position+' '+item.kind+(isPreview?' preview-addon':'')+'" data-tree-ornament="'+id+'" role="button" tabindex="0" aria-label="Переместить украшение '+item.name+'"'+style+'><i>'+item.icon+'</i><span class="ornament-glint"></span></span>'}).join('');
   const starUnlocked=xp>=1400;const starEquipped=starUnlocked;
   const redStar=document.getElementById('treeRedStar'),defaultStar=tree.querySelector('.tree-default-star');
   if(starUnlocked){redStar.setAttribute('opacity','1');defaultStar.style.opacity='0';if(lastStarXp<1400){tree.classList.remove('star-unlock-burst');void tree.offsetWidth;tree.classList.add('star-unlock-burst');const toast=$('treeUnlockToast');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3600)}lastStarXp=Math.max(lastStarXp,xp);saved.starXpSeen=lastStarXp;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}}
@@ -450,6 +450,35 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
  $('treePreviewCancel').addEventListener('click',()=>{previewId=null;$('treePreviewPanel').hidden=true;render()});
  $('treePreviewApply').addEventListener('click',()=>{if(!previewId)return;if(previewId==='redstar'){previewId=null;$('treePreviewPanel').hidden=true;render();return;}if(!equipped.includes(previewId))equipped=equipped.length>=5?[...equipped.slice(1),previewId]:[...equipped,previewId];save();const item=items.find(x=>x.id===previewId);previewId=null;$('treePreviewPanel').hidden=true;render();$('treeUnlockHint').textContent=(item?item.name:'Украшение')+' установлено на ёлку.'});
  $('treeClearDecor').addEventListener('click',()=>{equipped=[];previewId=null;$('treePreviewPanel').hidden=true;save();render()});
+
+ // Drag equipped ornaments directly on the tree; custom positions persist locally.
+ let ornamentDrag=null,ignoreTreeClickUntil=0;
+ layer.addEventListener('pointerdown',event=>{
+  const ornament=event.target.closest('[data-tree-ornament]');if(!ornament)return;
+  event.preventDefault();event.stopPropagation();
+  const rect=layer.getBoundingClientRect();ornamentDrag={id:ornament.dataset.treeOrnament,el:ornament,rect,pointerId:event.pointerId};
+  ornament.setPointerCapture(event.pointerId);ornament.classList.add('is-moving');
+ });
+ layer.addEventListener('pointermove',event=>{
+  if(!ornamentDrag||event.pointerId!==ornamentDrag.pointerId)return;
+  const x=Math.max(8,Math.min(92,(event.clientX-ornamentDrag.rect.left)/ornamentDrag.rect.width*100));
+  const y=Math.max(8,Math.min(88,(event.clientY-ornamentDrag.rect.top)/ornamentDrag.rect.height*100));
+  ornamentDrag.el.style.left=x+'%';ornamentDrag.el.style.top=y+'%';
+  placements[ornamentDrag.id]={x,y};
+ });
+ const finishOrnamentDrag=event=>{
+  if(!ornamentDrag||event.pointerId!==ornamentDrag.pointerId)return;
+  ornamentDrag.el.classList.remove('is-moving');ornamentDrag=null;ignoreTreeClickUntil=Date.now()+450;save();
+ };
+ layer.addEventListener('pointerup',finishOrnamentDrag);layer.addEventListener('pointercancel',finishOrnamentDrag);
+ layer.addEventListener('keydown',event=>{
+  const el=event.target.closest('[data-tree-ornament]');if(!el||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))return;
+  event.preventDefault();const id=el.dataset.treeOrnament,rect=layer.getBoundingClientRect(),current=placements[id]||{x:(el.offsetLeft+el.offsetWidth/2)/rect.width*100,y:(el.offsetTop+el.offsetHeight/2)/rect.height*100},step=2;
+  current.x=Math.max(8,Math.min(92,current.x+(event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0)));
+  current.y=Math.max(8,Math.min(88,current.y+(event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0)));
+  placements[id]=current;el.style.left=current.x+'%';el.style.top=current.y+'%';save();
+ });
+
  window.addEventListener('storage',render);
  window.addEventListener('focus',render);
  const observer=new MutationObserver(()=>{render()});
