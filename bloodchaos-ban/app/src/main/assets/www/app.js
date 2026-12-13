@@ -2,14 +2,33 @@ const clusters=[['RU C0','Москва','login0.tanksblitz.ru'],['RU C1','Мос
 let mode='C2',active=false;
 let blocked=new Set([0,1,3,4,5]);
 const list=document.getElementById('clusters');
+function applyCurrentFilter(message='Применяем настройки кластеров…'){
+ if(!window.BloodChaos){setFilterStatus('denied');return}
+ setFilterStatus('starting',message);
+ try{BloodChaos.start(mode,Array.from(blocked).sort((a,b)=>a-b).join(','))}
+ catch(error){setFilterStatus('error','Не удалось отправить команду Android: '+(error&&error.message?error.message:'неизвестная ошибка'))}
+}
 function preset(m){mode=m;blocked=new Set(clusters.map((_,i)=>i).filter(i=>m==='ALL'||i!==(m==='C2'?2:3)));document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));render()}
-function toggleCluster(i){if(active||!Number.isInteger(i)||i<0||i>=clusters.length)return;if(blocked.has(i))blocked.delete(i);else blocked.add(i);mode='CUSTOM';document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));render();document.getElementById('statusText').textContent='Индивидуальная настройка: заблокировано серверов '+blocked.size+' из '+clusters.length+'.'}
-function render(){list.innerHTML=clusters.map((c,i)=>{const x=blocked.has(i);return '<div class="cluster"><span class="emoji">'+(x?'⛔':'🟢')+'</span><div class="info"><b>'+c[0]+' · '+c[1]+'</b><small>'+c[2]+':20016</small></div><span class="pill '+(!x?'allowed':'')+'">'+(x?'ЗАБЛОКИРОВАН':'ДОСТУПЕН')+'</span><button type="button" class="cluster-toggle '+(x?'blocked':'unblocked')+'" data-cluster="'+i+'" aria-pressed="'+x+'" '+(active?'disabled':'')+'>'+(x?'РАЗБЛОКИРОВАТЬ':'ЗАБЛОКИРОВАТЬ')+'</button></div>'}).join('');list.querySelectorAll('.cluster-toggle').forEach(button=>{button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleCluster(Number(button.dataset.cluster))})})}
-function select(m){if(active)return;preset(m);document.getElementById('statusText').textContent='Выбран '+(m==='ALL'?'режим «БАН ВСЕХ»':'кластер RU '+m.slice(1))+'. Можно изменить каждый сервер отдельно. Нажми «ВКЛЮЧИТЬ ФИЛЬТР».'}
+function toggleCluster(i){
+ if(!Number.isInteger(i)||i<0||i>=clusters.length)return;
+ if(blocked.has(i))blocked.delete(i);else blocked.add(i);
+ mode='CUSTOM';document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));render();
+ const detail='Индивидуальный режим · заблокировано '+blocked.size+' из '+clusters.length+' серверов.';
+ if(active)applyCurrentFilter(detail+' Перезапускаем DNS-фильтр с новым списком…');
+ else document.getElementById('statusText').textContent=detail+' Изменения вступят в силу после запуска фильтра.';
+}
+function render(){
+ list.innerHTML=clusters.map((c,i)=>{const x=blocked.has(i);return '<div class="cluster '+(x?'is-blocked':'is-open')+'"><span class="emoji">'+(x?'⛔':'🟢')+'</span><div class="info"><b>'+c[0]+' · '+c[1]+'</b><small>'+c[2]+':20016</small></div><span class="pill '+(!x?'allowed':'')+'">'+(x?'ЗАБЛОКИРОВАН':'ДОСТУПЕН')+'</span><button type="button" class="cluster-toggle '+(x?'blocked':'unblocked')+'" data-cluster="'+i+'" aria-pressed="'+x+'">'+(x?'РАЗБЛОКИРОВАТЬ':'ЗАБЛОКИРОВАТЬ')+'</button></div>'}).join('');
+}
+function select(m){preset(m);const detail='Выбран '+(m==='ALL'?'режим «БАН ВСЕХ»':'кластер RU '+m.slice(1))+'.';
+ if(active)applyCurrentFilter(detail+' Обновляем активный фильтр…');
+ else document.getElementById('statusText').textContent=detail+' Можно изменить серверы отдельно и включить фильтр.';
+}
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>select(b.dataset.mode)));
+list.addEventListener('click',event=>{const button=event.target.closest('.cluster-toggle');if(!button)return;event.preventDefault();event.stopPropagation();toggleCluster(Number(button.dataset.cluster))});
 
-document.getElementById('start').addEventListener('click',()=>{if(active)return;if(window.BloodChaos){setFilterStatus('starting');BloodChaos.start(mode,Array.from(blocked).join(','))}else setFilterStatus('denied')});
-document.getElementById('stop').addEventListener('click',()=>{if(window.BloodChaos)BloodChaos.stop();else setFilterStatus('stopped')});
+document.getElementById('start').addEventListener('click',()=>{if(active)return;applyCurrentFilter('Запрашиваем запуск VPN-фильтра…')});
+document.getElementById('stop').addEventListener('click',()=>{if(window.BloodChaos){document.getElementById('statusText').textContent='Отправлена команда остановки VPN-фильтра…';BloodChaos.stop()}else setFilterStatus('stopped')});
 document.getElementById('tree').addEventListener('click',()=>{document.getElementById('tree').classList.toggle('lit');document.querySelector('.hero').classList.toggle('sparkle')});
 window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Выбери кластер и нажми «ВКЛЮЧИТЬ ФИЛЬТР»');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
