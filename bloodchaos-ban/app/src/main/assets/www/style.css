@@ -2191,3 +2191,16 @@ footer{color:#70636a!important}
 @media(min-width:650px){main{padding-bottom:112px}.tabs{bottom:14px!important}}
 @media(max-width:390px){main{padding-left:12px;padding-right:12px}.tabs{width:calc(100vw - 16px);gap:3px!important;padding:6px!important}.tabs .tab,.tabs .more-toggle{min-height:49px;font-size:7px!important}.tabs .tab span,.tabs .more-toggle span{font-size:15px!important}.more-menu{gap:5px!important;padding:8px!important}.more-menu .tab{font-size:8px!important}}
 @media(prefers-reduced-motion:reduce){.tabs,.tabs *,.more-menu{animation:none!important;transition:none!important}}
+
+
+/* BLOODCHAOS 1.1.3 HOTFIX · restore mobile layout and navigation */
+html,body{width:100%;min-width:0;min-height:100%;overflow-x:hidden}
+body{display:block!important}
+main{display:block!important;width:min(100%,520px)!important;max-width:520px!important;min-height:100vh;padding:12px 12px calc(92px + env(safe-area-inset-bottom))!important;margin:0 auto!important;overflow:visible!important}
+#homeDashboard{display:block!important;width:100%;min-width:0;visibility:visible}
+#homeDashboard.hidden{display:none!important}
+nav.tabs{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(490px,calc(100vw - 20px))!important;height:68px!important;min-height:68px!important;max-height:68px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important;justify-items:stretch!important;gap:4px!important;margin:0!important;padding:6px!important;box-sizing:border-box!important;overflow:visible!important}
+nav.tabs>.tab,nav.tabs>.more-toggle{position:relative!important;inset:auto!important;display:flex!important;align-self:stretch!important;justify-self:stretch!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:none!important;margin:0!important;padding:4px 1px!important;transform:none!important;writing-mode:horizontal-tb!important;white-space:normal!important;overflow:hidden!important}
+nav.tabs>.tab.active{outline:0!important;box-shadow:inset 0 1px #ffffff12,0 4px 14px #0005!important}
+nav.tabs>.more-menu{position:absolute!important;left:auto!important;right:0!important;top:auto!important;bottom:calc(100% + 9px)!important;width:min(330px,calc(100vw - 28px))!important;height:auto!important;max-height:60vh!important;overflow:auto!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(max-width:600px){main{padding-left:12px!important;padding-right:12px!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}nav.tabs{width:calc(100vw - 20px)!important}}
