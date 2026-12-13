@@ -361,8 +361,7 @@ if(duel.enemy===0){duelPaint();duelMessage(log+' Цель уничтожена.'
 let incoming=duel.enemyIntent==='fire'?24:duel.enemyIntent==='aim'?0:12;if(duel.covered&&incoming){incoming=Math.ceil(incoming*.25);duel.covered=false}duel.player=Math.max(0,duel.player-incoming);duel.enemyIntent=['aim','fire','reload'][Math.floor(Math.random()*3)];duel.turn++;duelPaint();duelMessage(log+' '+(incoming?'Ответный огонь: −'+incoming+' HP. ':'Противник не стреляет. ')+duelIntent()+'.');if(duel.player===0)duelFinish(false)}
 document.querySelectorAll('.duel-action').forEach(b=>b.addEventListener('click',()=>duelTurn(b.dataset.duel)));
 document.getElementById('duelReset').addEventListener('click',()=>{duel={player:100,enemy:100,aimed:false,covered:false,over:false,enemyIntent:'aim',turn:1};document.querySelectorAll('.duel-action').forEach(b=>b.disabled=false);duelPaint();duelMessage('Новый бой. '+duelIntent()+'. Сначала оцени угрозу.')});
-function paintMedals(){const wins=arcadeData.duelWins||0,xp=arcadeData.xp;const items=[wins>=1,wins>=5,xp>=500,xp>=1500];document.getElementById('medals').innerHTML=items.map((ok,i)=>'<div class="medal '+(ok?'earned':'locked')+'">'+(ok?['🥉','🥈','🥇','👑'][i]:'🔒')+'<small>'+['ПЕРВЫЙ БОЙ','5 ПОБЕД','500 XP','1500 XP'][i]+'</small></div>').join('')}
-paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
+duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
 
 /* DEMO VISITOR COUNTER — clearly marked as illustrative, not live users */
 (()=>{const count=document.getElementById('demoOnlineCount');if(!count)return;let value=32;
@@ -393,14 +392,6 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
   $('profileXp').textContent=xp;$('profilePlayed').textContent=s.played||0;$('profileBest').textContent=s.best||0;$('profileWins').textContent=s.duelWins||0;
   $('commanderNick').value=profile.nick||'';
   document.querySelectorAll('.avatar-choice').forEach(b=>b.classList.toggle('active',b.dataset.avatar===(profile.avatar||'BC')));
-  const items=[
-   ['ПЕРВЫЙ ВЫХОД','Сыграть одну мини-игру',(s.played||0)>=1,'🎮'],
-   ['ПЕРВЫЙ УРОВЕНЬ','Набрать 100 XP',xp>=100,'✦'],
-   ['МЕТКИЙ СТРЕЛОК','Набрать 100 очков за раунд',(s.best||0)>=100,'🎯'],
-   ['ДУЭЛЯНТ','Победить в трёх дуэлях',(s.duelWins||0)>=3,'⚔'],
-   ['ВЕТЕРАН','Сыграть 10 раундов',(s.played||0)>=10,'🏅']
-  ];
-  $('profileAchievements').innerHTML=items.map(x=>'<div class="achievement '+(x[2]?'unlocked':'')+'"><span>'+(x[2]?x[3]:'🔒')+'</span><b>'+x[0]+'</b><small>'+x[1]+'</small><em>'+(x[2]?'ОТКРЫТО':'ЗАКРЫТО')+'</em></div>').join('');
   paintHomeCommander();
  }
  const profileToGames=$('profileToGames');
