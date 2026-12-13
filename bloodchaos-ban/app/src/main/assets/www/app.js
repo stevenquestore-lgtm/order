@@ -494,3 +494,25 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
 
 /* BOOT + SECTION TRANSITIONS */
 (()=>{const bootScreen=document.getElementById('bootScreen');const finishBoot=()=>{document.body.classList.remove('app-booting');if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),420)}};if(document.readyState==='complete')window.setTimeout(finishBoot,120);else window.addEventListener('load',()=>window.setTimeout(finishBoot,120),{once:true});})();
+
+
+/* NEXT GENERATION · collapsible upgrade center */
+(()=>{
+ const groups=[...document.querySelectorAll('[data-bc-accordion]')];
+ groups.forEach(group=>group.addEventListener('toggle',()=>{
+  if(!group.open)return;
+  groups.forEach(other=>{if(other!==group)other.open=false});
+ }));
+ const openTree=document.getElementById('upgradeOpenTree');
+ if(openTree)openTree.addEventListener('click',()=>{
+  const toggle=document.getElementById('treeWorkshopToggle');
+  const panel=document.getElementById('treeWorkshop');
+  if(toggle&&panel&&panel.classList.contains('hidden'))toggle.click();
+  if(panel)panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
+ });
+ const openProfile=document.getElementById('upgradeOpenProfile');
+ if(openProfile)openProfile.addEventListener('click',()=>{
+  const tab=document.querySelector('.tabs .tab[data-tab="profile"]');
+  if(tab)tab.click();
+ });
+})();
