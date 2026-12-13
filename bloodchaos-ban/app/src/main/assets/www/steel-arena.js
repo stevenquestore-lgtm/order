@@ -231,12 +231,12 @@ function update(dt){
   if(eu.role==='flanker')desired=Math.atan2(-(targetX-e.position.x),-(targetZ-e.position.z));
   else if(eu.role==='heavy'||eu.role==='boss')desired=dist>desiredRange+2?ang:dist<desiredRange-3?ang+Math.PI:ang;
   else desired=dist>desiredRange?ang:dist<desiredRange-2?ang+Math.PI:ang;
-  const step=(eu.boss?bossSpeed:eu.speed)*dt;
   if(eu.bossKind==='hunter'){
    eu.dashTimer-=dt;if(eu.dashTimer<=0&&dist>5){eu.dashTime=.72;eu.dashTimer=4.8}
    eu.dashTime=Math.max(0,eu.dashTime-dt);
   }
   const bossSpeed=eu.bossKind==='hunter'&&eu.dashTime>0?eu.speed*2.15:eu.speed;
+  const step=(eu.boss?bossSpeed:eu.speed)*dt;
   const shouldMove=eu.role==='flanker'?targetDist>3.5:(eu.role==='boss'&&eu.bossKind==='hunter'?dist>3.4:(eu.role==='heavy'||eu.role==='boss'?Math.abs(dist-desiredRange)>2.5:Math.abs(dist-desiredRange)>1.8));
   if(shouldMove){
    let heading=desired;
