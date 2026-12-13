@@ -71,8 +71,8 @@ jobs:
       - name: Read version and prepare release metadata
         id: meta
         run: |
-          VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" bloodchaos-ban/app/build.gradle)
-          VERSION_CODE=$(sed -n 's/.*versionCode \\([0-9]*\\).*/\\1/p' bloodchaos-ban/app/build.gradle)
+          VERSION_NAME=$(node -e "const s=require('fs').readFileSync('bloodchaos-ban/app/build.gradle','utf8'); process.stdout.write(s.match(/versionName '([^']+)'/)[1])")
+          VERSION_CODE=$(node -e "const s=require('fs').readFileSync('bloodchaos-ban/app/build.gradle','utf8'); process.stdout.write(s.match(/versionCode ([0-9]+)/)[1])")
           APK_NAME="BLOODCHAOS-${VERSION_NAME}.apk"
           mkdir -p release
           cp bloodchaos-ban/app/build/outputs/apk/release/app-release.apk "release/$APK_NAME"
