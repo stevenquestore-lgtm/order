@@ -685,3 +685,12 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .tree-garland-lights circle{filter:drop-shadow(0 0 5px currentColor)}
 @media(max-width:390px){.tree-stage{height:390px;min-height:390px}.tree{width:min(94vw,340px);height:390px}.cluster-manager-details{padding-left:7px;padding-right:7px}.cluster-manager-details .cluster{gap:5px}.cluster-manager-details .cluster-toggle{max-width:98px;font-size:6px}}
 @media(prefers-reduced-motion:reduce){.tree{animation:none!important}.cluster-manager-details{animation:none!important}}
+
+
+/* Compact landing: music stays tucked away until requested */
+.music-collapse-toggle{display:flex;align-items:center;gap:10px;width:100%;min-height:43px;padding:8px 12px;border:1px solid #293d35;border-radius:11px;background:linear-gradient(110deg,#111e19,#0c1515);color:#e5eee5;text-align:left}
+.music-collapse-toggle>span{display:grid;place-items:center;width:25px;height:25px;border:1px solid #536a4c;border-radius:8px;color:#e4c985;font-size:16px}
+.music-collapse-toggle>b{flex:1;font:700 10px Oswald;letter-spacing:1px}
+.music-collapse-toggle>small{color:#9eaf9f;font:700 8px Oswald;letter-spacing:.6px}
+.music-collapse-toggle>i{color:#d8c18a;font-style:normal;font-size:17px}
+.music-player-content{padding-top:8px}
