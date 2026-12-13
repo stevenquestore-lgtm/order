@@ -111,7 +111,7 @@ const arcadeStore={read(){try{return JSON.parse(localStorage.getItem('bc_arcade'
 let arcadeData=arcadeStore.read(),arcadeTimer=null,arcadeLeft=30,arcadePoints=0,arcadeRunning=false,quizIndex=0,quizPoints=0,quizSet=[];
 const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ ВЫПОЛНЕНО · +25 XP ПОЛУЧЕНО':'НАГРАДА ЖДЁТ ТЕБЯ'}paintDaily();
 function paintStats(){document.getElementById('playerLevel').textContent=1+Math.floor(arcadeData.xp/100);document.getElementById('playerXp').textContent=arcadeData.xp+' XP';document.getElementById('playerBest').textContent=arcadeData.best}
-function award(points){let bonus=0;if(!dailyData.done){dailyData.done=true;bonus=25;try{localStorage.setItem('bc_daily',JSON.stringify(dailyData))}catch(e){}paintDaily()}arcadeData.xp+=points+bonus;arcadeData.played++;arcadeStore.write(arcadeData);paintStats()}
+function award(points){let bonus=0;if(!dailyData.done){dailyData.done=true;bonus=25;try{localStorage.setItem('bc_daily',JSON.stringify(dailyData))}catch(e){}paintDaily()}arcadeData.xp+=points+bonus;arcadeData.played++;arcadeStore.write(arcadeData);paintStats();window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:points,bonus:bonus,total:points+bonus}}))}
 paintStats();
 function endArcade(){arcadeRunning=false;clearInterval(arcadeTimer);if(arcadePoints>arcadeData.best){arcadeData.best=arcadePoints;arcadeStore.write(arcadeData)}award(arcadePoints);document.getElementById('arcadeReady').innerHTML='🏁<br><b>БОЙ ОКОНЧЕН</b><small>Результат: '+arcadePoints+' очков · +' +arcadePoints+' XP</small>';document.getElementById('arcadeReady').style.display='block';document.getElementById('arcadeTime').textContent='0';document.getElementById('arcadeStart').textContent='ЕЩЁ РАЗ'}
 function spawnTarget(){const board=document.getElementById('arcadeBoard');board.querySelectorAll('.target').forEach(x=>x.remove());const t=document.createElement('button');t.className='target';t.type='button';t.textContent=['🚜','🎯','💥','🛡️'][Math.floor(Math.random()*4)];t.style.left=(5+Math.random()*75)+'%';t.style.top=(8+Math.random()*65)+'%';t.addEventListener('click',()=>{if(!arcadeRunning)return;arcadePoints+=10;document.getElementById('arcadeScore').textContent=arcadePoints;t.remove();spawnTarget()});board.appendChild(t)}
@@ -247,4 +247,20 @@ reset();})();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
  paintProfile();paintMissions();
+})();
+
+
+/* Local notification center — only real on-device events, no fake push status */
+(()=> {
+ const list=document.getElementById('systemNotifications');if(!list)return;
+ const key='bc_notifications';
+ const read=()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return[]}};
+ const write=v=>{try{localStorage.setItem(key,JSON.stringify(v.slice(0,20)))}catch(e){}};
+ const time=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+ function add(title,detail,kind='info'){const items=read();items.unshift({title,detail,kind,time:time(),id:Date.now()});write(items);paint()}
+ function paint(){const items=read();list.innerHTML=items.length?items.map(n=>'<article class="notification-item '+(n.kind==='reward'?'reward':'')+'"><span class="notification-icon">'+(n.kind==='reward'?'✦':'◈')+'</span><div><b>'+String(n.title).replace(/[<>]/g,'')+'</b><p>'+String(n.detail).replace(/[<>]/g,'')+'</p><small>'+n.time+'</small></div></article>').join(''):'<div class="notifications-empty">Пока нет новых событий. Прогресс и награды появятся здесь.</div>'}
+ document.getElementById('clearNotifications').addEventListener('click',()=>{write([]);paint()});
+ window.addEventListener('bc:xp-awarded',e=>{const d=e.detail||{};add('ОПЫТ ПОЛУЧЕН','Начислено '+d.total+' XP'+(d.bonus?' · бонус задания дня +'+d.bonus+' XP':''), 'reward')});
+ add('BLOODCHAOS WORK','Локальный журнал событий готов к работе.');
+ paint();
 })();
