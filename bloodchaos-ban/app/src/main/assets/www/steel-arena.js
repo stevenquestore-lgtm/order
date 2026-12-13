@@ -73,8 +73,8 @@ function update(dt){
  const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),turn=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);
  // Tracked drive: build speed progressively, then coast and brake instead of jumping to full speed.
  u.hullAngle=(u.hullAngle??player.rotation.y)+turn*(Math.abs(u.driveVelocity||0)>.35?2.0:2.55)*dt;player.rotation.y=u.hullAngle;
- const targetVelocity=forward*s.speed,accel=forward===0?10:forward*Math.sign(targetVelocity-(u.driveVelocity||0))<0?22:13;
- u.driveVelocity=THREE.MathUtils.damp(u.driveVelocity||0,targetVelocity,accel,dt);
+ const targetVelocity=forward*s.speed,currentVelocity=u.driveVelocity||0,accel=forward===0?10:(Math.sign(currentVelocity)!==0&&Math.sign(currentVelocity)!==forward?22:13);
+ u.driveVelocity=currentVelocity+(targetVelocity-currentVelocity)*(1-Math.exp(-accel*dt));
  const move=u.driveVelocity*dt,dx=Math.sin(u.hullAngle)*move,dz=-Math.cos(u.hullAngle)*move;
  const blockedByTank=(x,z)=>enemies.some(e=>Math.hypot(e.position.x-x,e.position.z-z)<2.65);
  // Slide along walls so a small collision does not freeze all movement.
@@ -102,10 +102,10 @@ $('startGame').addEventListener('click',begin);$('restartGame').addEventListener
 document.querySelectorAll('[data-class]').forEach(b=>b.addEventListener('click',()=>{selectedClass=b.dataset.class;document.querySelectorAll('[data-class]').forEach(x=>x.classList.toggle('selected',x===b))}));
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{keys={};fireHeld=false});
 rendererPointer();
-function rendererPointer(){viewport.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&state==='playing'){updatePointer(e);aimActive=true}});viewport.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0&&state==='playing'){updatePointer(e);fireHeld=true;viewport.setPointerCapture(e.pointerId)}});['pointerup','pointercancel','lostpointercapture'].forEach(n=>viewport.addEventListener(n,()=>fireHeld=false))}
+function rendererPointer(){let touchAimId=null;viewport.addEventListener('pointermove',e=>{if(state==='playing'&&(e.pointerType==='mouse'||e.pointerId===touchAimId)){updatePointer(e);aimActive=true}});viewport.addEventListener('pointerdown',e=>{if(state!=='playing')return;if(e.pointerType==='mouse'&&e.button===0){updatePointer(e);fireHeld=true;viewport.setPointerCapture(e.pointerId)}else if(e.pointerType!=='mouse'&&e.clientX>innerWidth*.42){touchAimId=e.pointerId;updatePointer(e);viewport.setPointerCapture(e.pointerId)}});['pointerup','pointercancel','lostpointercapture'].forEach(n=>viewport.addEventListener(n,e=>{if(e.pointerId===touchAimId)touchAimId=null;if(e.pointerType==='mouse')fireHeld=false}))}
 $('fireButton').addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;$('fireButton').setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(n=>$('fireButton').addEventListener(n,()=>fireHeld=false));
 bindStick('moveStick',(x,y)=>{keys.KeyW=y<-.25;keys.KeyS=y>.25;keys.KeyA=x<-.25;keys.KeyD=x>.25});
-bindStick('aimStick',(x,y)=>{if(player&&Math.hypot(x,y)>.12){const a=Math.atan2(x,-y);player.userData.turretAngle=a-player.rotation.y;player.userData.aimSet=true}});
+
 window.addEventListener('resize',()=>{if(renderer){const w=viewport.clientWidth||innerWidth,h=viewport.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}});
 init();
 })();
