@@ -814,3 +814,108 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
  .store:not(.hidden){animation:none}
  #profile .progress-track i,#profile .avatar-choice,#profile .achievement{transition:none}
 }
+
+
+/* MARKET + ONLINE — shared premium command-center language */
+#market,#online{max-width:920px;margin-left:auto;margin-right:auto;padding:12px}
+#market .store-head,#online .store-head{padding:15px 15px 13px;border:1px solid #2d4d5e;border-radius:15px;background:linear-gradient(110deg,#142b39,#0a1721 82%);box-shadow:0 10px 24px #0005;text-align:left}
+#market .store-head h2,#online .store-head h2{font-size:clamp(23px,5vw,30px);letter-spacing:.8px}
+#market .store-head p,#online .store-head p{max-width:620px;margin:5px 0 0;color:#9eb3bd;line-height:1.55}
+#market .store-head h2 em,#online .store-head h2 em{color:#d7c18e;text-shadow:0 0 16px #d7c18e20}
+.market-trust-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:11px 0}
+.market-trust-row>div{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:7px;row-gap:2px;min-width:0;padding:9px;border:1px solid #304a56;border-radius:10px;background:linear-gradient(145deg,#142733,#0c1821)}
+.market-trust-row span{grid-row:span 2;color:#d4bd85;font:800 13px Oswald}
+.market-trust-row b{color:#e1ecec;font:700 9px Oswald;letter-spacing:.65px}
+.market-trust-row small{color:#839da8;font-size:8px}
+#market .featured-offer{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:14px;align-items:center;margin-top:12px;padding:14px;border:1px solid #3c5961;border-radius:16px;background:radial-gradient(ellipse at 12% 35%,#315b5744,transparent 58%),linear-gradient(145deg,#152b32,#0b171e 76%);box-shadow:0 14px 30px #0006}
+#market .offer-visual{min-height:220px;border:1px solid #3b5d5e;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#8c75413d,transparent 55%),linear-gradient(145deg,#1d3535,#0b171b)}
+#market .offer-chip{border-color:#766846;background:#282719;color:#e5d5a5}
+#market .offer-copy{min-width:0}
+#market .offer-kicker{color:#d5c18e;font:700 8px Oswald;letter-spacing:1.5px}
+#market .offer-copy h3{margin:8px 0;color:#f0f5ef;font:800 clamp(19px,4vw,27px) Oswald;line-height:1.13}
+#market .offer-copy h3 em{color:#d8c18d;font-style:normal}
+#market .offer-copy p{color:#a0b4b8;font-size:11px;line-height:1.6}
+#market .offer-points{display:grid;gap:6px;margin:12px 0;color:#b9c9c4;font-size:10px}
+#market .offer-cta{display:flex;align-items:center;justify-content:center;min-height:43px;border-color:#8f7950;border-radius:9px;background:linear-gradient(110deg,#51452c,#253b36);color:#f5e6bf;font-size:10px;letter-spacing:1px;text-decoration:none}
+#market .offer-disclaimer{display:block;margin-top:10px;color:#82989b;font-size:8px;line-height:1.55}
+#online .network-intro{display:flex;align-items:center;gap:12px;margin:11px 0;padding:13px;border:1px solid #345363;border-radius:14px;background:radial-gradient(ellipse at 0 50%,#28607044,transparent 60%),linear-gradient(110deg,#142d39,#0a1821)}
+.network-emblem{position:relative;display:grid;place-items:center;flex:0 0 48px;height:48px;border:1px solid #8e805c;border-radius:13px;background:linear-gradient(145deg,#3b463c,#15272a);box-shadow:inset 0 0 18px #f0d99c14}
+.network-emblem span{color:#ead9aa;font:800 16px Oswald;letter-spacing:1px}
+.network-emblem i{position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border:2px solid #0e1c24;border-radius:50%;background:#79b9a1}
+.network-intro-copy{display:grid;min-width:0;flex:1;gap:3px}
+.network-intro-copy small{color:#d1bd8d;font:700 7px Oswald;letter-spacing:1.2px}
+.network-intro-copy b{color:#edf4ef;font:800 clamp(12px,3vw,16px) Oswald;letter-spacing:.6px}
+.network-intro-copy>span{color:#8fa8ae;font-size:9px}
+.network-protocol{padding-left:9px;border-left:1px solid #3b5660;color:#9eb3ae;font:700 7px/1.6 Oswald;letter-spacing:1px;text-align:right}
+#online .activity-demo{margin:10px 0 5px;border-color:#304d55;background:linear-gradient(110deg,#122630,#0a171f)}
+#online .activity-orb{color:#b4a16d}
+#online .demo-stamp{padding:5px 7px;border:1px solid #675c43;border-radius:5px;background:#28251c;color:#c9b986;font:700 7px Oswald;letter-spacing:1px}
+#online .activity-explain{margin:5px 0 12px;padding:8px 10px;border-left:2px solid #6d6246;background:#101b21;color:#879da2;font-size:9px;line-height:1.5}
+#online .online-setup,#online .online-account,#online .online-pane,#online .online-profile{padding:13px;border-color:#304b57;border-radius:12px;background:linear-gradient(145deg,#132833,#0b171f);box-shadow:inset 0 1px #d0eeee09}
+#online .online-setup>b,#online .online-account>b,#online .online-pane>b{color:#d8c28e;font:800 12px Oswald;letter-spacing:1.1px}
+#online .online-setup input,#online .online-account input,#online .online-pane input{border-color:#34505a;border-radius:8px;background:#08151c;color:#e7f0eb}
+#online .online-setup input:focus,#online .online-account input:focus,#online .online-pane input:focus{border-color:#78aeb2;box-shadow:0 0 0 3px #79b8b21c}
+#online .online-setup .game-btn,#online .online-account .game-btn,#online .duel-matchmake{border-color:#8e7a50;background:linear-gradient(110deg,#4d432d,#203a37);color:#f1e4c3;box-shadow:none}
+#online .online-stats{gap:7px}
+#online .online-stats>div{border-color:#314a53;border-radius:10px;background:linear-gradient(145deg,#172e38,#0c1921)}
+#online .online-stats small{color:#8fa9ac;font-size:7px;letter-spacing:.5px}
+#online .online-stats b{color:#e1d0a4;font-size:20px}
+#online .duel-hub{padding:13px;border-color:#3a555c;border-radius:13px;background:linear-gradient(145deg,#14272e,#0a151b);box-shadow:0 12px 26px #0005}
+#online .duel-hub-head b{font-size:17px}
+#online .duel-hub-head>span{padding:5px 8px;border:1px solid #40565a;border-radius:6px;background:#0b1b20;color:#a6c2b9;font-size:8px}
+#online .duel-matchmaking{border-color:#30464b;border-radius:8px;background:#0d1b20}
+#online .duel-matchmaking span{color:#d1bd8b}
+#online .duel-lobby>small{color:#91a7a9}
+#online .duel-join input{border-color:#354f56;border-radius:8px;background:#08151b}
+#online .duel-room{padding:10px;border:1px solid #344d54;border-radius:10px;background:#0b171d}
+#online .duel-room-meta{border-color:#2d454b;border-radius:7px;background:#071116}
+#online .duel-hud{padding:8px;border:1px solid #263d43;border-radius:7px;background:#0c1a20}
+#online .duel-controls button{border-color:#40575b;border-radius:8px;background:#182c31;color:#dce8df}
+#online .duel-controls button[data-duel-key=fire]{border-color:#8c7146;background:#382d1d;color:#f3dfb2}
+#online .online-tabs{gap:6px;margin:12px 0 8px;padding:5px;border:1px solid #304953;border-radius:10px;background:#09171e}
+#online .online-tab{min-height:36px;border-color:transparent;border-radius:7px;background:transparent;color:#91a9ac;font-size:8px;letter-spacing:.45px}
+#online .online-tab.active{border-color:#6e674f;background:#26302a;color:#e4d4a9;box-shadow:inset 0 0 12px #d5bd8b10}
+#online .room-switch{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+#online .room-btn{padding:7px 9px;border:1px solid #304a52;border-radius:6px;background:#10212a;color:#9eb4b5;font:700 8px Oswald}
+#online .room-btn.active{border-color:#8b7b55;background:#2c2a20;color:#e8d8ae}
+#online .chat-head{color:#e2d0a1}
+#online .chat-head span{color:#8bb9a5}
+#online .chat-log{border-color:#263e46;border-radius:9px;background:#07131a}
+#online .chat-msg{border-color:#314953;border-radius:9px;background:#152a33}
+#online .chat-msg.mine{border-color:#786b4c;background:#29281f}
+#online .chat-msg b{color:#e2cf9d}
+#online .chat-compose input{min-height:42px}
+#online .chat-compose button{border-color:#8b774e;border-radius:8px;background:#342d20;color:#f0dfb8}
+#online .online-user{border-color:#304a53;border-radius:9px;background:#132630}
+#online .online-user b{color:#e5d5aa}
+#online .online-user button{border-color:#766c4f;background:#2b291f;color:#dfd0a6}
+#online .online-moderation .online-link{border-color:#68454a;background:#25191c}
+#online .online-note{border:1px solid #2d454c;border-radius:9px;background:#101e24;color:#8da3a5;line-height:1.6}
+@media(max-width:600px){
+ #market,#online{padding:9px}
+ #market .featured-offer{grid-template-columns:1fr;gap:11px;padding:10px}
+ #market .offer-visual{min-height:170px}
+ #market .offer-copy h3{font-size:22px}
+ .market-trust-row{gap:5px}
+ .market-trust-row>div{padding:7px 6px;column-gap:5px}
+ .market-trust-row b{font-size:8px}
+ .market-trust-row small{font-size:7px}
+ #online .network-intro{gap:8px;padding:10px}
+ .network-emblem{flex-basis:40px;height:40px}
+ .network-protocol{font-size:6px;padding-left:6px}
+ #online .online-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #online .online-tab{padding:8px 1px;font-size:7px}
+ #online .online-stats{gap:5px}
+ #online .online-stats>div{padding:9px 3px}
+ #online .online-stats small{font-size:6px}
+ #online .online-stats b{font-size:17px}
+}
+@media(max-width:350px){
+ .market-trust-row>div{grid-template-columns:1fr;gap:2px}
+ .market-trust-row span{grid-row:auto;font-size:10px}
+ .market-trust-row small{font-size:6px}
+ #online .network-protocol{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #market .deal,#online .online-tab{transition:none}
+}
