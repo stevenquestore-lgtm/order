@@ -2,6 +2,21 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#080a11"><title>BLOODCHAOS WORK</title><link rel="stylesheet" href="style.css"></head>
 <body><canvas id="snow"></canvas><div class="aurora"></div><main>
 <header><div class="brand"><span class="sigil" aria-hidden="true">◆</span><div><small>WINTER EDITION · 2027</small><b>BLOODCHAOS <i>WORK</i></b></div></div><div class="clock" id="clock">07:56</div></header>
+<nav class="tabs" aria-label="Основная навигация">
+ <button class="tab active" data-tab="home"><span>⌂</span>ГЛАВНАЯ</button>
+ <button class="tab" data-tab="games"><span>▣</span>ИГРЫ</button>
+ <button class="tab" data-tab="market"><span>✦</span>МАРКЕТ</button>
+ <button class="tab" data-tab="profile"><span>◉</span>ПРОФИЛЬ</button>
+ <button type="button" class="more-toggle" id="moreToggle" aria-expanded="false" aria-controls="moreMenu"><span>•••</span>ЕЩЁ</button>
+ <div class="more-menu hidden" id="moreMenu">
+  <button class="tab" data-tab="services"><span>↗</span>УСЛУГИ</button>
+  <button class="tab" data-tab="news"><span>✧</span>СОБЫТИЯ</button>
+  <button class="tab" data-tab="online"><span>◎</span>ONLINE</button>
+  <button class="tab" data-tab="missions"><span>⚑</span>ЗАДАНИЯ</button>
+  <button class="tab" data-tab="system"><span>⚙</span>СИСТЕМА</button>
+ </div>
+</nav>
+
 <div id="homeDashboard">
 <section class="hero"><div class="hero-topline"><span class="season">✧ LUXURY WINTER 2027</span><span class="hero-edition">SPECIAL EDITION</span></div><div class="tree-stage"><button class="tree look-emerald" id="tree" aria-label="Посмотреть ёлку">
 <svg class="tree-svg" viewBox="0 0 420 560" role="img" aria-label="Большая натуральная заснеженная ель с гирляндами" xmlns="http://www.w3.org/2000/svg">
@@ -80,20 +95,7 @@
 </div>
 </section>
 </div>
-<nav class="tabs" aria-label="Основная навигация">
- <button class="tab active" data-tab="home"><span>⌂</span>ГЛАВНАЯ</button>
- <button class="tab" data-tab="games"><span>▣</span>ИГРЫ</button>
- <button class="tab" data-tab="market"><span>✦</span>МАРКЕТ</button>
- <button class="tab" data-tab="profile"><span>◉</span>ПРОФИЛЬ</button>
- <button type="button" class="more-toggle" id="moreToggle" aria-expanded="false" aria-controls="moreMenu"><span>•••</span>ЕЩЁ</button>
- <div class="more-menu hidden" id="moreMenu">
-  <button class="tab" data-tab="services"><span>↗</span>УСЛУГИ</button>
-  <button class="tab" data-tab="news"><span>✧</span>СОБЫТИЯ</button>
-  <button class="tab" data-tab="online"><span>◎</span>ONLINE</button>
-  <button class="tab" data-tab="missions"><span>⚑</span>ЗАДАНИЯ</button>
-  <button class="tab" data-tab="system"><span>⚙</span>СИСТЕМА</button>
- </div>
-</nav>
+
 <section id="market" class="store hidden"><div class="store-head"><small>BLOODCHAOS PRIVATE OFFERS</small><h2>ВЫГОДНЫЕ <em>НАБОРЫ</em></h2><p>Один каталог вместо десятков карточек. Состав, актуальность и условия каждого предложения уточняются лично.</p></div>
 <div class="featured-offer">
  <div class="offer-visual" aria-label="Анимированная презентация набора"><div class="offer-orbit orbit-one"></div><div class="offer-orbit orbit-two"></div><div class="offer-crate"><span class="crate-glow"></span><span class="crate-mark">BC</span><span class="crate-label">SPECIAL<br>DROP</span><span class="crate-spark">✦</span></div><div class="offer-chip">LIMITED OFFERS</div></div>
