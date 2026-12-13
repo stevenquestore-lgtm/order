@@ -18,9 +18,12 @@ import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 41;
@@ -34,6 +37,8 @@ public class MainActivity extends Activity {
     private Uri pendingInstallUri;
     private volatile AudioTrack introAudioTrack;
     private volatile AudioTrack effectAudioTrack;
+    private TextToSpeech memeTts;
+    private volatile boolean memeTtsReady = false;
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -69,6 +74,24 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
         downloadManager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        memeTts = new TextToSpeech(this, status -> {
+            if (status != TextToSpeech.SUCCESS || memeTts == null) return;
+            try {
+                Voice offlineRussian = null;
+                for (Voice voice : memeTts.getVoices()) {
+                    if ("ru".equalsIgnoreCase(voice.getLocale().getLanguage())
+                            && !voice.isNetworkConnectionRequired()) {
+                        offlineRussian = voice;
+                        break;
+                    }
+                }
+                if (offlineRussian != null && memeTts.setVoice(offlineRussian) == TextToSpeech.SUCCESS) {
+                    memeTtsReady = true;
+                } else {
+                    memeTtsReady = false;
+                }
+            } catch (Exception ignored) { memeTtsReady = false; }
+        });
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
@@ -129,6 +152,16 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void playIntroMusic(String style) {
             runOnUiThread(() -> playNativeIntro(style));
+        }
+        @JavascriptInterface public void speakBootMeme(String phrase) {
+            runOnUiThread(() -> {
+                if (memeTtsReady && memeTts != null && phrase != null) {
+                    memeTts.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "bloodchaos-boot-meme");
+                }
+            });
+        }
+        @JavascriptInterface public void stopBootMemeSpeech() {
+            runOnUiThread(() -> { if (memeTts != null) memeTts.stop(); });
         }
         @JavascriptInterface public void playFireworkSound() {
             runOnUiThread(MainActivity.this::playNativeFirework);
@@ -346,6 +379,7 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(statusReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
         stopTrack(introAudioTrack); stopTrack(effectAudioTrack);
+        if (memeTts != null) { memeTts.stop(); memeTts.shutdown(); memeTts = null; }
         super.onDestroy();
     }
 
