@@ -86,6 +86,15 @@ const musicTracks=[
  {name:'Тёплый вечер',mood:'СПОКОЙНЫЙ ВЕЧЕР',genre:'LOFI KEYS',bpm:84,root:62,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,9,11,14,11,9,7,4,7,9,12,14,12,11,9,7],icon:'🌆'},
  {name:'Последний поезд',mood:'КИНОШНАЯ ТЕМА',genre:'CINEMATIC PIANO',bpm:76,root:55,chords:[[0,3,7,10],[10,2,5,8],[8,0,3,7],[5,8,0,3]],melody:[12,10,7,5,7,10,12,15,17,15,12,10,7,10,12,10],icon:'🚆'},
  {name:'Новый рассвет',mood:'НАДЕЖДА И СПОКОЙСТВИЕ',genre:'PIANO & PAD',bpm:80,root:60,chords:[[0,4,7,11],[5,9,0,4],[9,0,4,7],[7,11,2,5]],melody:[7,11,14,16,14,11,9,7,11,14,16,19,16,14,11,7],icon:'🌅'}
+,
+{name:'Тихий океан',mood:'ГЛУБОКИЙ ЭМБИЕНТ',genre:'WIDE AMBIENT',style:'pad',bpm:62,root:48,chords:[[0,7,12,16],[5,12,16,19],[3,10,14,17],[7,14,19,22]],melody:[19,16,12,9,12,16,21,19,16,12,9,7,9,12,16,14],icon:'🌊'},
+ {name:'Ночной город',mood:'НЕОНОВЫЙ СИНТВЕЙВ',genre:'SYNTHWAVE',style:'synth',bpm:96,root:52,chords:[[0,7,12,16],[8,15,20,24],[5,12,17,21],[10,17,22,26]],melody:[12,19,16,14,12,16,19,21,24,21,19,16,14,16,19,12],icon:'🌃'},
+ {name:'Тёплый винил',mood:'СПОКОЙНЫЙ LO-FI БИТ',genre:'LO-FI BEATS',style:'lofi',bpm:86,root:57,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[10,2,5,8]],melody:[12,10,7,10,14,12,10,7,5,7,10,12,15,14,12,10],icon:'📻'},
+ {name:'Последний свет',mood:'ОРКЕСТРОВАЯ МЕЛОДИЯ',genre:'CINEMATIC STRINGS',style:'cinematic',bpm:74,root:50,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[16,14,12,11,9,11,12,16,19,16,14,12,11,9,7,9],icon:'🎻'},
+ {name:'Хрустальный сон',mood:'ХРУСТАЛЬНАЯ ШКАТУЛКА',genre:'MUSIC BOX',style:'musicbox',bpm:90,root:64,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[19,16,14,16,21,19,16,14,12,14,16,19,23,21,19,16],icon:'💎'},
+ {name:'Пульс мегаполиса',mood:'ЭЛЕКТРОННЫЙ ПУЛЬС',genre:'DARK ELECTRO',style:'pulse',bpm:112,root:45,chords:[[0,7,12,15],[3,10,15,19],[5,12,17,20],[8,15,20,24]],melody:[12,12,19,15,12,22,19,15,10,10,17,14,10,19,17,14],icon:'⚡'},
+ {name:'Ветер в соснах',mood:'ЛЕСНАЯ ТИШИНА',genre:'NATURE AMBIENT',style:'pad',bpm:58,root:55,chords:[[0,5,9,12],[7,12,16,19],[3,8,12,15],[5,9,12,16]],melody:[16,12,9,12,14,16,19,16,12,9,7,9,12,14,16,12],icon:'🌲'},
+ {name:'Дальняя дорога',mood:'ТЁПЛАЯ ДОРОЖНАЯ ТЕМА',genre:'SOFT PLUCK',style:'pluck',bpm:92,root:52,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,11,14,16,14,11,9,7,4,7,11,14,16,19,16,14],icon:'🚗'}
 ];
 let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicMaster=null,musicTrackGain=null,musicIndex=0,musicShuffle=false;
 const musicStore={read(){try{return JSON.parse(localStorage.getItem('bc_music')||'{}')}catch(e){return{}}},save(v){try{localStorage.setItem('bc_music',JSON.stringify(v))}catch(e){}}};
@@ -96,24 +105,62 @@ function musicFreq(note){return 440*Math.pow(2,(note-69)/12)}
 function musicVoice(note,duration,volume,wave,when,attack=.025,release=.12){
  const osc=musicCtx.createOscillator(),gain=musicCtx.createGain(),filter=musicCtx.createBiquadFilter();
  osc.type=wave||'sine';osc.frequency.setValueAtTime(musicFreq(note),when);
- filter.type='lowpass';filter.frequency.setValueAtTime(wave==='triangle'?1900:3200,when);filter.Q.value=.55;
+ filter.type='lowpass';filter.frequency.setValueAtTime(wave==='sawtooth'?1250:wave==='triangle'?1900:wave==='square'?1450:3200,when);filter.Q.value=wave==='sawtooth'?1.1:.55;
  gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.00015,volume),when+attack);
  gain.gain.setTargetAtTime(.0001,when+Math.max(attack+.02,duration-release),Math.max(.035,release/3));
  osc.connect(filter);filter.connect(gain);gain.connect(musicTrackGain||musicMaster);osc.start(when);osc.stop(when+duration+.08);
 }
-function musicChord(notes,when){
- notes.forEach((n,i)=>musicVoice(musicTracks[musicIndex].root+n,2.7,.012,'sine',when+i*.018,.55,.55));
+function musicChord(notes,when,style='piano'){
+ notes.forEach((n,i)=>{
+  const wave=style==='cinematic'?'triangle':'sine';
+  const vol=style==='pad'?.009:style==='cinematic'?.014:.012;
+  musicVoice(musicTracks[musicIndex].root+n,style==='pad'?4.2:style==='cinematic'?3.2:2.7,vol,wave,when+i*.024,style==='pad'?.9:.55,.65);
+ });
+}
+function musicKick(when){
+ const osc=musicCtx.createOscillator(),gain=musicCtx.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(105,when);osc.frequency.exponentialRampToValueAtTime(43,when+.14);
+ gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(.12,when+.008);gain.gain.exponentialRampToValueAtTime(.0001,when+.19);
+ osc.connect(gain);gain.connect(musicTrackGain||musicMaster);osc.start(when);osc.stop(when+.2);
+}
+function musicNoise(when,duration,volume,cutoff){
+ const length=Math.max(1,Math.floor(musicCtx.sampleRate*duration)),buffer=musicCtx.createBuffer(1,length,musicCtx.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)data[i]=Math.random()*2-1;
+ const src=musicCtx.createBufferSource(),filter=musicCtx.createBiquadFilter(),gain=musicCtx.createGain();
+ src.buffer=buffer;filter.type='highpass';filter.frequency.value=cutoff||1600;
+ gain.gain.setValueAtTime(Math.max(.0001,volume),when);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+ src.connect(filter);filter.connect(gain);gain.connect(musicTrackGain||musicMaster);src.start(when);src.stop(when+duration);
 }
 function musicTick(){
  if(!musicCtx||!musicOn)return;
- const track=musicTracks[musicIndex],beat=60/track.bpm,when=musicCtx.currentTime+.035,step=musicStep%32,bar=Math.floor(step/8)%4,chord=track.chords[bar];
- const ambient=/AMBIENT|DREAM/.test(track.genre),dark=/DARK|CINEMATIC/.test(track.genre),bright=/MUSIC BOX|LOFI/.test(track.genre);
- if(step%8===0){musicChord(chord,when);musicVoice(track.root-12+chord[0],ambient?2.1:1.15,ambient?.025:.045,ambient?'sine':'triangle',when,.08,.32)}
- if(step%8===(bright?3:4))musicVoice(track.root-12+chord[2],.68,.022,ambient?'sine':'triangle',when,.04,.22);
+ const track=musicTracks[musicIndex],beat=60/track.bpm,when=musicCtx.currentTime+.035,step=musicStep%32,bar=Math.floor(step/8)%4,chord=track.chords[bar],style=track.style||'piano';
+ const ambient=style==='pad',dark=style==='cinematic'||style==='pulse',bright=style==='musicbox'||style==='pluck';
+ if(step%8===0){
+  musicChord(chord,when,style);
+  musicVoice(track.root-12+chord[0],style==='pad'?2.8:1.15,style==='pad'?.022:.04,style==='pad'?'sine':'triangle',when,.08,.42);
+ }
+ if(style==='lofi'){
+  if(step%8===0)musicKick(when);
+  if(step%8===4){musicNoise(when,.16,.055,700);musicVoice(track.root+7,.12,.018,'triangle',when,.004,.09)}
+  if(step%2===0&&step%8!==0)musicNoise(when,.045,.012,6500);
+ }
+ if(style==='pulse'){
+  if(step%4===0)musicVoice(track.root-12+chord[0],.22,.052,'square',when,.008,.12);
+  if(step%4===2)musicNoise(when,.07,.012,4200);
+ }
+ if(style==='synth'&&step%2===0){
+  const arp=[0,7,12,16,19,16,12,7][(step/2)%8];
+  musicVoice(track.root+chord[0]+arp,.34,.026,'sawtooth',when,.012,.16);
+ }
+ if(step%8===(bright?3:4)&&style!=='lofi')musicVoice(track.root-12+chord[2],.72,style==='pad'?.016:.021,ambient?'sine':'triangle',when,.04,.3);
  if(step%2===0){
-  const degree=track.melody[(step/2)%track.melody.length],octave=(step%8===6?(bright?12:0):0),wave=ambient?'sine':dark?'sine':bright?'sine':'triangle';
-  musicVoice(track.root+degree+octave,ambient?1.05:.68,ambient?.038:bright?.047:.055,wave,when,.018,ambient?.42:.22);
-  if(step%8===(dark?4:2))musicVoice(track.root+degree+(bright?19:12),.42,ambient?.009:.014,'sine',when+.035,.025,.18);
+  const degree=track.melody[(step/2)%track.melody.length],octave=(step%8===6?(style==='musicbox'?12:0):0);
+  const wave=style==='synth'?'sawtooth':style==='pulse'?'square':style==='pluck'?'triangle':'sine';
+  const duration=style==='pad'?1.7:style==='musicbox'?.42:style==='pluck'?.32:style==='synth'?.38:.68;
+  const volume=style==='pad'?.025:style==='musicbox'?.05:style==='pulse'?.022:style==='synth'?.025:style==='pluck'?.042:.048;
+  musicVoice(track.root+degree+octave,duration,volume,wave,when,style==='pluck'?.006:.018,style==='pad'?.72:style==='musicbox'?.28:.2);
+  if(style==='cinematic'&&step%8===2)musicVoice(track.root+degree+12,1.3,.014,'triangle',when+.035,.18,.5);
+  if(style==='musicbox'&&step%4===0)musicVoice(track.root+degree+19,.24,.018,'sine',when+.045,.008,.15);
  }
  musicStep++;
  musicTimer=setTimeout(musicTick,beat*500);
@@ -146,7 +193,7 @@ async function startMusic(reset=true){
   musicOn=true;if(reset)musicStep=0;clearTimeout(musicTimer);musicUpdateUI();
   document.getElementById('musicStatus').textContent='Сейчас играет · '+musicTracks[musicIndex].name;
   musicTick();
- }catch(error){document.getElementById('musicStatus').textContent='Не удалось запустить звук в этом браузере';}
+ }catch(error){musicOn=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Не удалось запустить звук. Проверь разрешение на воспроизведение.';}
 }
 function musicChoose(next,autoplay=musicOn){
  musicIndex=(next+musicTracks.length)%musicTracks.length;musicStep=0;musicSave();musicUpdateUI();
@@ -161,12 +208,12 @@ function musicNext(){
 function musicPrevious(){musicChoose(musicIndex===0?musicTracks.length-1:musicIndex-1,true)}
 const musicSelect=document.getElementById('musicPlaylist');
 musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.mood;musicSelect.appendChild(option)});
-musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn));
+musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn));\nconst musicVolume=document.getElementById('musicVolume');musicVolume.addEventListener('change',musicSave);
 document.getElementById('music').addEventListener('click',()=>musicOn?stopMusic():startMusic(true));
 document.getElementById('musicNext').addEventListener('click',musicNext);
 document.getElementById('musicPrev').addEventListener('click',musicPrevious);
 document.getElementById('musicShuffle').addEventListener('click',()=>{musicShuffle=!musicShuffle;musicSave();musicUpdateUI()});
-document.getElementById('musicVolume').addEventListener('input',e=>{const value=Number(e.target.value)/100;if(musicMaster)musicMaster.gain.setTargetAtTime(value,musicCtx.currentTime,.04);musicSave()});
+document.getElementById('musicVolume').addEventListener('input',e=>{const value=Math.max(0,Math.min(1,Number(e.target.value)/100));if(musicMaster&&musicCtx)musicMaster.gain.setTargetAtTime(value,musicCtx.currentTime,.04);musicSave()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicOn&&musicCtx)musicCtx.suspend();else if(!document.hidden&&musicOn&&musicCtx)musicCtx.resume()});
 document.getElementById('musicVolume').value=String(Math.max(0,Math.min(100,Number(musicSaved.volume??58))));
 musicUpdateUI();
