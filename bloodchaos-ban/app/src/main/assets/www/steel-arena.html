@@ -16,7 +16,7 @@
  <header class="hud-top">
   <button id="exitGame" class="hud-exit"><span>←</span> ВЫХОД</button>
   <div class="hud-brand"><span class="brand-mark">BC</span><span><small>TACTICAL COMBAT DIVISION</small><b>STEEL <i>ARENA</i></b></span></div>
-  <div class="hud-wave"><small>ТЕКУЩАЯ ВОЛНА</small><b id="waveValue">01</b></div>
+  <div class="hud-wave"><small>ТЕКУЩАЯ ВОЛНА</small><b id="waveValue">01</b><span id="waveTimerValue">15s</span></div>
  </header>
  <div class="hud-left">
   <div class="hud-stat objective-stat"><small id="objectiveLabel">ЗАДАЧА ОПЕРАЦИИ</small><b id="objectiveValue">УНИЧТОЖЬ ВСЕХ</b><div class="meter objective-meter"><i id="objectiveBar"></i></div><small id="objectiveHint">ВЫЖИВАНИЕ · БЕСКОНЕЧНЫЕ ВОЛНЫ</small></div>
@@ -27,7 +27,7 @@
  </div>
  <div class="hud-bottom">
   <div class="ammo-readout"><small>ОСНОВНОЕ ОРУДИЕ <i>· AP</i></small><b id="ammoValue">∞ <span>БОЕКОМПЛЕКТ</span></b><div class="reload-meter"><i id="reloadBar"></i></div><small id="reloadLabel">ОРУДИЕ ГОТОВО</small></div>
-  <div class="crosshair-hint" id="aimHint"><span>МЫШЬ</span> СВОБОДНОЕ НАВЕДЕНИЕ <b>·</b> <span>ЛКМ</span> ОГОНЬ</div><div class="speed-readout"><small>СКОРОСТЬ</small><b><span id="speedValue">0</span> <i>КМ/Ч</i></b><small id="gearValue">N · НЕЙТРАЛЬ</small></div>
+  <div class="crosshair-hint" id="aimHint"><span>МЫШЬ</span> ПОВОРОТ КАМЕРЫ <b>·</b> <span>ЛКМ</span> ОГОНЬ <b>·</b> ПКМ / ЗАЖАТЬ ДЛЯ ОБЗОРА</div><div class="speed-readout"><small>СКОРОСТЬ</small><b><span id="speedValue">0</span> <i>КМ/Ч</i></b><small id="gearValue">N · НЕЙТРАЛЬ</small></div>
   <button id="dodgeButton" class="dodge-button" type="button"><b>↗</b><span>УВОРОТ</span><small>SHIFT / УКЛОН</small></button><button id="fireButton" class="fire-button"><span>ОГОНЬ</span><i>●</i></button>
  </div>
  <div class="mobile-controls" id="mobileControls"><div class="stick-wrap"><small>ДВИЖЕНИЕ / ПОВОРОТ</small><div class="stick" id="moveStick"><i></i></div></div></div>
