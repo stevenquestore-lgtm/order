@@ -271,3 +271,62 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .notification-item small{color:#6f91a5;font-size:8px}
 .notifications-empty{padding:16px;border:1px dashed #34576b;border-radius:9px;color:#829bae;font-size:9px;text-align:center}
 .notification-disclaimer{display:block;margin-top:9px;color:#718da0;font-size:8px;line-height:1.45}
+
+
+/* WINTER GARAGE — compact header and collectible tree ornaments */
+.hero{padding:10px 12px 12px}
+.hero .title,.hero .subtitle{display:none}
+.hero-topline{margin-bottom:0}
+.hero .season{font-size:8px;letter-spacing:1.4px}
+.hero-edition{font-size:7px;padding:4px 7px}
+.tree-stage{position:relative;width:100%;height:151px;display:grid;place-items:center;overflow:visible}
+.tree{width:154px;height:145px;margin:0 auto}
+.treeart{font-size:100px}
+.tree-toolbar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:0 auto 5px}
+.tree-look{margin:0;color:#a6e9f4;font-size:8px;letter-spacing:1.2px}
+.tree-workshop-toggle{min-height:32px;padding:7px 12px;border:1px solid #6acfe1;border-radius:20px;background:linear-gradient(110deg,#174d62,#172b40);color:#e2fbff;font:700 9px Oswald;letter-spacing:.8px;box-shadow:0 0 15px #3ecce522}
+.tree-workshop-toggle.active{border-color:#f0d18d;background:linear-gradient(110deg,#514126,#253449);color:#ffe8b5}
+.tree-workshop{margin:10px 0 8px;padding:12px;border:1px solid #47748a;border-radius:14px;background:linear-gradient(145deg,#132d41f5,#091724f5);box-shadow:0 12px 28px #0008;text-align:left;animation:garage-in .22s ease-out}
+@keyframes garage-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.workshop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.workshop-head>div{display:flex;flex-direction:column;gap:3px}
+.workshop-head small{color:#75dff2;font:700 7px Oswald;letter-spacing:1.6px}
+.workshop-head b{color:#f2fbff;font:800 15px Oswald;letter-spacing:.7px}
+.workshop-head>span{padding:5px 8px;border:1px solid #6e6348;border-radius:20px;background:#302a20;color:#f5d99e;font:700 9px Oswald}
+.tree-workshop>p{margin:6px 0 10px;color:#91aabd;font-size:9px}
+.tree-wardrobe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.wardrobe-item{display:flex;min-width:0;min-height:88px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 4px;border:1px solid #355a70;border-radius:10px;background:linear-gradient(145deg,#18364a,#0c1a28);color:#e9f8ff}
+.wardrobe-item.equipped{border-color:#72dce9;background:linear-gradient(145deg,#1a5262,#122c3e);box-shadow:inset 0 0 15px #55d9e522,0 0 12px #42cce51c}
+.wardrobe-item.locked{opacity:.48;filter:saturate(.55)}
+.wardrobe-item:disabled{cursor:not-allowed}
+.wardrobe-icon{height:31px;display:grid;place-items:center;color:#d9faff}
+.wardrobe-item>b{font:700 7px Oswald;letter-spacing:.25px;text-align:center;line-height:1.2}
+.wardrobe-item>small{color:#93b4c6;font:700 6px Oswald;text-align:center;line-height:1.25}
+.wardrobe-item.equipped>small{color:#b4f2db}
+.wardrobe-emoji{font-style:normal;font-size:22px;line-height:1}
+.tank-token{position:relative;display:inline-block;width:29px;height:17px;vertical-align:middle}
+.tank-token:before{content:'';position:absolute;left:3px;right:3px;bottom:4px;height:7px;border-radius:3px 5px 2px 2px;background:linear-gradient(180deg,#c4d6ce,#668d88);border:1px solid #d5f1e8}
+.tank-token:after{content:'';position:absolute;left:10px;top:1px;width:10px;height:7px;border-radius:5px 5px 1px 1px;background:#9fc6bb;box-shadow:9px 3px 0 -2px #dcece4}
+.tank-token{filter:drop-shadow(0 2px 2px #0009)}
+.tank-token.tank-light:before{left:6px;right:6px;height:5px;background:linear-gradient(#b7e0d1,#4e927e)}
+.tank-token.tank-light:after{left:12px;width:7px}
+.tank-token.tank-medium:before{background:linear-gradient(#c9d5bd,#718b63)}
+.tank-token.tank-heavy:before{left:1px;right:1px;height:9px;background:linear-gradient(#d3c7a0,#927344)}
+.tank-token.tank-heavy:after{left:9px;width:13px;height:8px;background:#b49a65}
+.tank-token.tank-td:before{left:2px;right:2px;height:6px;background:linear-gradient(#c4cbd7,#65778f)}
+.tank-token.tank-td:after{left:7px;top:0;width:16px;height:5px;border-radius:3px 2px 0 0;background:#aebfd2}
+.tree-addon{position:absolute;z-index:5;display:grid;place-items:center;width:25px;height:25px;border:1px solid #b7e9f0;border-radius:50%;background:radial-gradient(circle at 35% 25%,#386f82,#102a3b);box-shadow:0 0 12px #65dff277;animation:addon-pop .35s cubic-bezier(.2,.8,.2,1) both}
+.tree-addon>i:not(.tank-token){font-style:normal;font-size:15px;line-height:1}
+.tree-addon .tank-token{transform:scale(.82)}
+.addon-pos-1{left:21%;top:43%}.addon-pos-2{right:18%;top:49%}.addon-pos-3{left:37%;top:68%}.addon-pos-4{right:32%;top:76%}.addon-pos-5{left:50%;top:27%}
+.tree-addon.shell{border-color:#f2d18a;background:radial-gradient(circle,#9c6a2d,#3d2c1b);box-shadow:0 0 13px #ffcf7a88}
+.tree-addon.camo{border-color:#b4e5e9;background:radial-gradient(circle,#6babb2,#244c5c)}
+.tree-addon.medal{border-color:#f5d69c;background:radial-gradient(circle,#99703a,#47341e)}
+.tree-addon.crate{border-color:#e4b979;background:radial-gradient(circle,#956333,#412a1b)}
+@keyframes addon-pop{from{opacity:0;transform:scale(.35) rotate(-25deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.workshop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.workshop-foot span{color:#86a8ba;font-size:8px}
+.workshop-foot button{padding:6px 9px;border:1px solid #526c7c;border-radius:7px;background:#132638;color:#b9d1df;font:700 7px Oswald}
+.countdown{margin-top:5px}
+@media(max-width:390px){.hero{padding:9px 9px 10px}.tree-stage{height:140px}.tree{height:138px}.treeart{font-size:94px}.tree-wardrobe{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.wardrobe-item{min-height:82px;padding:6px 2px}.wardrobe-item>b{font-size:6px}.wardrobe-item>small{font-size:5.5px}}
+@media(prefers-reduced-motion:reduce){.tree-workshop,.tree-addon{animation:none!important}}
