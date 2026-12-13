@@ -116,6 +116,23 @@ function spawnAllies(){
  for(let i=0;i<squad.length;i++){const spec=squad[i],a=buildTank(spec.color,false,.78);a.position.set(player.position.x+spec.side*5,0,player.position.z+5);a.rotation.y=0;a.userData.ally=true;a.userData.allySide=spec.side;a.userData.hp=105;a.userData.maxHp=105;a.userData.damage=17;a.userData.speed=5.1;a.userData.fireCd=.6+i*.45;a.userData.aimRate=2.8;allies.push(a);scene.add(a)}updateAllyCount();
 }
 function updateAllyCount(){const node=$('alliesValue');if(node)node.textContent=String(allies.length).padStart(2,'0')+' / 02'}
+
+function drawTacticalRadar(){
+ const canvas=$('tacticalRadar');if(!canvas||!player)return;const ctx=canvas.getContext('2d');if(!ctx)return;
+ const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,px=player.position.x,pz=player.position.z,scale=Math.min((w-18)/86,(h-18)/62);
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#07100c';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#526c583f';ctx.lineWidth=1;
+ for(let r=1;r<=3;r++){ctx.beginPath();ctx.arc(cx,cy,r*22,0,Math.PI*2);ctx.stroke()}
+ ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.moveTo(0,cy);ctx.lineTo(w,cy);ctx.stroke();
+ const point=(x,z)=>({x:cx+(x-px)*scale,y:cy+(z-pz)*scale});
+ if(selectedMode==='capture'){const o=point(0,0);ctx.strokeStyle='#d7cf8b';ctx.beginPath();ctx.arc(o.x,o.y,7*scale,0,Math.PI*2);ctx.stroke()}
+ for(const a of allies){const p=point(a.position.x,a.position.z);ctx.fillStyle='#80c5a1';ctx.beginPath();ctx.arc(p.x,p.y,3.2,0,Math.PI*2);ctx.fill()}
+ for(const e of enemies){const p=point(e.position.x,e.position.z);ctx.fillStyle=e.userData.boss?'#ff9b56':'#e36c57';ctx.save();ctx.translate(p.x,p.y);ctx.rotate(e.rotation.y);ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(4,4);ctx.lineTo(-4,4);ctx.closePath();ctx.fill();ctx.restore()}
+ for(const sh of shells){if(!sh.enemy)continue;const p=point(sh.mesh.position.x,sh.mesh.position.z);ctx.fillStyle='#ffb16b';ctx.fillRect(p.x-1.5,p.y-1.5,3,3)}
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(player.rotation.y);ctx.fillStyle='#f0d58f';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.restore();
+ const near=enemies.reduce((best,e)=>Math.min(best,e.position.distanceTo(player.position)),Infinity),label=$('radarThreat');
+ if(label){label.textContent=near<12?'УГРОЗА РЯДОМ':enemies.length?('ЦЕЛЕЙ: '+String(enemies.length).padStart(2,'0')):'СЕКТОР ЧИСТ';label.classList.toggle('alert',near<12)}
+}
+
 function updateAllies(dt){
  for(const a of [...allies]){const au=a.userData;if(au.healthBar){au.healthBar.quaternion.copy(camera.quaternion);const ratio=THREE.MathUtils.clamp(au.hp/au.maxHp,0,1);au.healthFill.scale.x=ratio;au.healthFill.position.x=-(1-ratio)*.89;au.healthFill.material.color.set(ratio>.55?0x75b77c:ratio>.25?0xd4a451:0xd45b4b)}
  const fx=player.position.x+au.allySide*5,fz=player.position.z+5,fd=Math.hypot(fx-a.position.x,fz-a.position.z);if(fd>3.1){const heading=Math.atan2(-(fx-a.position.x),-(fz-a.position.z)),delta=Math.atan2(Math.sin(heading-a.rotation.y),Math.cos(heading-a.rotation.y));a.rotation.y+=THREE.MathUtils.clamp(delta,-2.4*dt,2.4*dt);const step=Math.min(fd-2.7,au.speed*dt),nx=a.position.x-Math.sin(a.rotation.y)*step,nz=a.position.z-Math.cos(a.rotation.y)*step;if(!blocked(nx,nz,1.45)){a.position.x=nx;a.position.z=nz}}
@@ -227,6 +244,7 @@ function applyUpgrade(id){
  const notice=$('waveNotice');if(notice){notice.textContent='ВОЛНА '+String(wave).padStart(2,'0');notice.classList.add('show');setTimeout(()=>notice.classList.remove('show'),1500)}
 }
 function finish(){hideBossIntro();state='over';$('resultTitle').textContent=operationWon?'ОПЕРАЦИЯ ВЫПОЛНЕНА':'МАШИНА ПОТЕРЯНА';$('resultText').textContent=operationWon?'Цель операции достигнута. Данные переданы в командный центр.':'Боевой выезд завершён. Данные операции переданы в командный центр.';$('resultKills').textContent=String(kills).padStart(2,'0');$('resultWave').textContent=String(wave).padStart(2,'0');const xp=Math.max(10,kills*12+wave*8),credits=Math.max(25,kills*35+wave*30);garageSave.credits+=credits;saveGarage();refreshGarage();$('resultXp').textContent='+'+xp;const creditNode=$('resultCredits');if(creditNode)creditNode.textContent='+'+credits;$('resultScreen').classList.remove('hidden');try{window.parent.postMessage({type:'bc-steel-score',points:xp,kills,wave},'*')}catch(e){}}
+let radarClock=0;
 function update(dt){
  if(state!=='playing')return;const s=stats[selectedClass],u=player.userData;
  const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),turn=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);u.dodgeTime=Math.max(0,(u.dodgeTime||0)-dt);u.dodgeCooldown=Math.max(0,(u.dodgeCooldown||0)-dt);const dodgeButton=$('dodgeButton');if(dodgeButton){dodgeButton.disabled=u.dodgeCooldown>0;dodgeButton.classList.toggle('cooling',u.dodgeCooldown>0);dodgeButton.querySelector('small').textContent=u.dodgeCooldown>0?u.dodgeCooldown.toFixed(1)+' СЕК':'SHIFT / УКЛОН';}
@@ -297,6 +315,7 @@ function update(dt){
  if(selectedMode==='defense'){objectiveTime=Math.max(0,objectiveTime-dt);if(objectiveTime<=0){operationWon=true;finish()}}
  if(selectedMode!=='survival'){spawnTimer-=dt;if(spawnTimer<=0&&enemies.length<Math.min(3+Math.ceil(wave*.7),8)){spawnEnemy();spawnTimer=Math.max(1.05,2.45-wave*.06)}}
  else if(waveBreak>0){waveBreak-=dt;if(waveBreak<=0)showUpgradeScreen()}else{spawnTimer-=dt;if(spawnTimer<=0&&enemies.length<Math.min(2+Math.ceil(wave*.8),9)){spawnEnemy();spawnTimer=Math.max(.7,2.7-wave*.1)}if(waveKills>=waveTarget&&enemies.length===0){waveBreak=.35;spawnTimer=99}}
+ radarClock+=dt;if(radarClock>=.12){radarClock=0;drawTacticalRadar()}
  updateObjectiveHud();
  if(u.hp<=0)finish();
  const speedFactor=Math.min(1,Math.abs(u.driveVelocity||0)/(s.speed*(1+(u.speedBonus||0))));const desired=new THREE.Vector3(player.position.x+Math.sin(player.rotation.y)*13,9.2+speedFactor*1.4,player.position.z+Math.cos(player.rotation.y)*17);camera.position.lerp(desired,1-Math.pow(.00035,dt));camera.lookAt(player.position.x-Math.sin(player.rotation.y)*3,1.05,player.position.z-Math.cos(player.rotation.y)*3);
