@@ -56,3 +56,14 @@
 .paint-swatch.digital{background:linear-gradient(135deg,#65745d 0 25%,#303d31 25% 50%,#a0a17b 50% 75%,#303d31 75%)}
 @media(pointer:coarse),(max-width:760px){.paint-heading{margin:10px 0 6px;font-size:7px}.paint-choice{gap:4px;margin-bottom:10px}.paint-choice button{padding:6px 4px;grid-template-columns:18px 1fr;column-gap:4px}.paint-swatch{width:17px;height:17px}.paint-choice button>span{font-size:6px}.paint-choice button>small{font-size:5px}}
 @media(orientation:landscape) and (max-height:560px){.paint-choice{margin-bottom:8px}.paint-choice button{padding:5px}.paint-heading{margin:8px 0 5px}}
+
+/* BOSS ENCOUNTER — command threat display */
+.boss-alert{position:absolute;z-index:7;top:calc(82px + env(safe-area-inset-top));left:50%;width:min(390px,52vw);padding:10px 13px 11px;transform:translate(-50%,-12px);opacity:0;pointer-events:none;border:1px solid #d36b4c88;background:linear-gradient(100deg,#170d0deF,#211713eF 55%,#100e0ceF);box-shadow:0 10px 36px #0009,0 0 24px #a33b2530;transition:opacity .25s,transform .25s}
+.boss-alert.show{opacity:1;transform:translate(-50%,0)}
+.boss-alert-head{display:flex;align-items:center;gap:12px;font-size:8px;letter-spacing:1.4px;color:#d9a06b}
+.boss-alert-head b{font-size:11px;letter-spacing:1.8px;color:#f0e2d2}
+.boss-alert-head strong{margin-left:auto;font-size:12px;color:#f2b27c;font-variant-numeric:tabular-nums}
+.boss-health{height:5px;margin-top:8px;background:#4b2925;overflow:hidden}
+.boss-health i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#9d342b,#e78a4c);box-shadow:0 0 10px #df7045;transition:width .12s linear}
+.wave-notice.boss-notice{border-color:#d86d4e;color:#ffc08b;background:#210e0ced;box-shadow:0 0 35px #d04c2e55}
+@media(pointer:coarse),(max-width:760px){.boss-alert{top:calc(78px + env(safe-area-inset-top));width:min(320px,74vw);padding:8px 10px}.boss-alert-head{font-size:7px;gap:8px}.boss-alert-head b{font-size:9px}.boss-alert-head strong{font-size:10px}}
