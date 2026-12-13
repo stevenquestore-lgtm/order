@@ -436,3 +436,12 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .garage-upgrades button{padding:7px 3px;border:1px solid #796742;background:#30291c;color:#f2dca6;font:700 8px Oswald;cursor:pointer}
 .tank-garage>small{display:block;margin-top:8px;font-size:9px;line-height:1.4;color:#8fa59a}
 @media(max-width:390px){.garage-upgrades{gap:4px}.garage-upgrades>div{padding:7px 2px}.garage-upgrades button{font-size:7px}.arena-mode,.shell-choice{font-size:8px}}
+
+
+/* UPDATE 116 · QUICK MATCH */
+.duel-matchmake{width:100%;min-height:48px;margin:2px 0 8px;border:1px solid #b89a5c;background:linear-gradient(110deg,#3b3020,#6a4e27);color:#fff0c7;font-weight:800;letter-spacing:.6px}
+.duel-matchmaking{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;margin-bottom:8px;border:1px solid #2d4148;background:#101b22}
+.duel-matchmaking span{font-size:9px;font-weight:800;letter-spacing:1px;color:#c5a96f;white-space:nowrap}
+.duel-matchmaking small{font-size:9px;line-height:1.4;color:#91a5ad;text-align:right}
+#duelCreate{width:100%;min-height:34px}
+.duel-matchmake:disabled{opacity:.55;cursor:wait}
