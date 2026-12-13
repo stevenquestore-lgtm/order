@@ -1,10 +1,3 @@
-const musicCollapseToggle=document.getElementById('musicCollapseToggle'),musicPlayerContent=document.getElementById('musicPlayerContent');
-if(musicCollapseToggle&&musicPlayerContent)musicCollapseToggle.addEventListener('click',()=>{
- const expanded=musicCollapseToggle.getAttribute('aria-expanded')==='true';
- musicCollapseToggle.setAttribute('aria-expanded',String(!expanded));
- musicPlayerContent.classList.toggle('hidden',expanded);
- musicCollapseToggle.querySelector('i').textContent=expanded?'⌄':'⌃';
-});
 const clusters=[['RU C0','Москва','login0.tanksblitz.ru'],['RU C1','Москва','login1.tanksblitz.ru'],['RU C2','Красноярск','login2.tanksblitz.ru'],['RU C3','Екатеринбург','login3.tanksblitz.ru'],['RU C4','временный','login4.tanksblitz.ru'],['RU C5','временный','login5.tanksblitz.ru']];
 let mode='C2',active=false;
 let blocked=new Set([0,1,3,4,5]);
@@ -60,99 +53,27 @@ const treeLookSaved=(()=>{try{return localStorage.getItem('bc_tree_look')||'emer
 function applyTreeLook(id,save=true){
  const choice=treeLooks.find(x=>x.id===id)||treeLooks[0],tree=document.getElementById('tree');
  tree.classList.remove(...treeLooks.map(x=>x.cls),'lit');tree.classList.add(choice.cls,'lit');
- treeLookIndex=treeLooks.indexOf(choice);document.getElementById('treeLook').textContent='ТЕМА: '+choice.name;
+ treeLookIndex=treeLooks.indexOf(choice);document.getElementById('treeLook').textContent='ТЕМА: '+choice.name;if(window.BloodChaosTreeSetColor)window.BloodChaosTreeSetColor(choice.id);
  if(save)try{localStorage.setItem('bc_tree_look',choice.id)}catch(e){}
  document.querySelector('.hero').classList.remove('sparkle');void document.querySelector('.hero').offsetWidth;document.querySelector('.hero').classList.add('sparkle');
  setTimeout(()=>document.querySelector('.hero').classList.remove('sparkle'),850);
 }
-document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;const stats=(()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}})();const xp=Number(stats.xp)||0;const next=treeLooks[(treeLookIndex+1)%treeLooks.length];if(xp>=next.unlock)applyTreeLook(next.id);});
+document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;const next=treeLooks[(treeLookIndex+1)%treeLooks.length];applyTreeLook(next.id);});
 applyTreeLook(treeLookSaved,false);
 window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Выбери кластер и нажми «ВКЛЮЧИТЬ ФИЛЬТР»');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
-const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
-
-/* BLOODCHAOS ORIGINAL PHONK ENGINE · five offline intro tracks */
-const musicTracks=[
- {name:"REDLINE DRIFT",artist:"BLOODCHAOS ORIGINAL",mood:"DARK PHONK · 148 BPM",icon:"🏁",file:"audio/redline-drift.wav"},
- {name:"IRON REIGN",artist:"BLOODCHAOS ORIGINAL",mood:"WAR BASS · 142 BPM",icon:"⚔️",file:"audio/iron-reign.wav"},
- {name:"NIGHT RAID",artist:"BLOODCHAOS ORIGINAL",mood:"DARK TRAP · 136 BPM",icon:"🌑",file:"audio/night-raid.wav"},
- {name:"BLOOD DRIVE",artist:"BLOODCHAOS ORIGINAL",mood:"HARD PHONK · 156 BPM",icon:"🩸",file:"audio/blood-drive.wav"},
- {name:"WAR MACHINE",artist:"BLOODCHAOS ORIGINAL",mood:"ARENA BASS · 150 BPM",icon:"☠️",file:"audio/war-machine.wav"}
+const treeTankMemes=[
+ 'ТАНКИСТ НЕ ОПОЗДАЛ — ОН ВЫЕЗЖАЛ ИЗ АНГАРА.',
+ 'ЕСЛИ МИШЕНИ НЕТ — ЗНАЧИТ, ОНА ЗА КАМНЕМ.',
+ 'ЭКИПАЖ, ДЕРЖИМСЯ. РЕМОНТ УЖЕ ПОЧТИ ДОЕХАЛ.',
+ 'ПЛАН НА БОЙ БЫЛ ИДЕАЛЬНЫЙ. ПОТОМ ПОЯВИЛАСЬ АРТИЛЛЕРИЯ.',
+ 'НЕ ПРОМАХНУЛСЯ. ПРОСТО ПРОВЕРИЛ БРОНЮ ВОЗДУХА.',
+ 'КОМАНДИР СКАЗАЛ «ЕЩЁ ОДИН БОЙ». СОЛНЦЕ УЖЕ ВСТАЛО.'
 ];
-let musicOn=false,musicIndex=0,musicShuffle=false,introPlaying=false,introFadeTimer=0;
-const musicStore={read(){try{return JSON.parse(localStorage.getItem('bc_music')||'{}')}catch(e){return{}}},save(v){try{localStorage.setItem('bc_music',JSON.stringify(v))}catch(e){}}};
-const musicSaved=musicStore.read();musicShuffle=!!musicSaved.shuffle;
-const musicSelect=document.getElementById('musicPlaylist'),musicAudio=document.getElementById('musicAudio');
-musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.mood;musicSelect.appendChild(option)});
-function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle})}
-let playlistIndex=Math.max(0,Math.min(musicTracks.length-1,Number(musicSaved.index)||0));
-function musicSetTrack(i,persist=true){musicIndex=(i+musicTracks.length)%musicTracks.length;musicAudio.src=musicTracks[musicIndex].file;musicAudio.load();if(persist){playlistIndex=musicIndex;musicSave()}musicUpdateUI()}
-function musicRestorePlaylist(){musicAudio.pause();musicAudio.currentTime=0;musicAudio.volume=.82;introPlaying=false;musicOn=false;musicSetTrack(playlistIndex,false);musicUpdateUI()}
-function musicUpdateUI(){
- const t=musicTracks[musicIndex],button=document.getElementById('music');
- document.getElementById('musicCover').textContent=t.icon;
- document.getElementById('musicMood').textContent=t.mood+' · OFFLINE ORIGINAL';
- document.getElementById('musicTrackName').textContent=t.name;
- document.getElementById('musicTrackMeta').textContent=t.artist;
- button.textContent=musicOn?'Ⅱ':'▶';
- button.setAttribute('aria-label',musicOn?'Пауза: '+t.name:'Воспроизвести '+t.name);
- button.setAttribute('aria-pressed',String(musicOn));
- const meta=document.getElementById('musicCollapseMeta');if(meta)meta.textContent=t.name+' · OFFLINE';
- document.getElementById('musicShuffle').classList.toggle('active',musicShuffle);
- document.getElementById('musicShuffle').setAttribute('aria-pressed',String(musicShuffle));
- musicSelect.value=String(musicIndex);
- const studio=document.querySelector('.music-studio');if(studio)studio.classList.toggle('is-playing',musicOn);
-}
-function musicPlayFailed(){if(introPlaying)musicRestorePlaylist();else{musicOn=false;musicUpdateUI()}document.getElementById('musicStatus').textContent='Android не разрешил автозапуск. Нажми ▶ — трек запустится прямо в приложении.'}
-function startMusic(){
- clearInterval(introFadeTimer);introPlaying=false;
- musicAudio.loop=true;musicAudio.volume=.82;
- const result=musicAudio.play();
- if(result&&result.catch)result.catch(musicPlayFailed);
- musicOn=true;musicUpdateUI();
- document.getElementById('musicStatus').textContent='Играет '+musicTracks[musicIndex].name+' · встроенный офлайн-плеер.';
-}
-function stopMusic(){
- clearInterval(introFadeTimer);introPlaying=false;musicAudio.pause();musicAudio.currentTime=0;
- musicOn=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Плеер остановлен. Музыка хранится внутри приложения.';
-}
-function musicChoose(next,autoplay=musicOn){
- musicAudio.pause();musicSetTrack(next);
- if(autoplay)startMusic();else{musicOn=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Выбран '+musicTracks[musicIndex].name+'. Нажми ▶ для воспроизведения.'}
-}
-function musicNext(){let next=(musicIndex+1)%musicTracks.length;if(musicShuffle&&musicTracks.length>1){const pool=musicTracks.map((_,i)=>i).filter(i=>i!==musicIndex);next=pool[Math.floor(Math.random()*pool.length)]}musicChoose(next)}
-function musicPrevious(){musicChoose((musicIndex+musicTracks.length-1)%musicTracks.length)}
-function startIntroMusic(){
- let previous=-1;try{const raw=localStorage.getItem('bc_intro_last_track');previous=raw===null?-1:Number(raw)}catch(e){}
- let pool=musicTracks.map((_,i)=>i).filter(i=>i!==previous&&i!==playlistIndex);
- if(!pool.length)pool=musicTracks.map((_,i)=>i).filter(i=>i!==previous);
- if(!pool.length)pool=musicTracks.map((_,i)=>i);
- musicSetTrack(pool[Math.floor(Math.random()*pool.length)],false);
- try{localStorage.setItem('bc_intro_last_track',String(musicIndex))}catch(e){}
- clearInterval(introFadeTimer);musicAudio.loop=false;musicAudio.currentTime=0;musicAudio.volume=.82;
- const result=musicAudio.play();
- if(result&&result.catch)result.catch(musicPlayFailed);
- musicOn=true;introPlaying=true;musicUpdateUI();
- document.getElementById('musicStatus').textContent='ИНТРО: '+musicTracks[musicIndex].name+' · ПЛЕЙЛИСТ ОСТАНЕТСЯ ОТДЕЛЬНЫМ.';
-}
-function stopIntroMusic(){
- if(!introPlaying)return;
- const start=Date.now(),from=musicAudio.volume;
- clearInterval(introFadeTimer);
- introFadeTimer=setInterval(()=>{const k=Math.min(1,(Date.now()-start)/420);musicAudio.volume=from*(1-k);if(k>=1){clearInterval(introFadeTimer);musicAudio.pause();musicAudio.currentTime=0;musicAudio.volume=.82;musicRestorePlaylist();document.getElementById('musicStatus').textContent='Интро завершено. Плейлист готов: '+musicTracks[playlistIndex].name+'.'}},40);
-}
-musicAudio.addEventListener('ended',()=>{if(!introPlaying)musicNext()});
-musicAudio.addEventListener('error',()=>{document.getElementById('musicStatus').textContent='Не удалось загрузить локальный аудиофайл. Проверь целостность установки.'});
-musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn&&!introPlaying));
-document.getElementById('music').addEventListener('click',()=>musicOn?stopMusic():startMusic());
-document.getElementById('musicNext').addEventListener('click',musicNext);
-document.getElementById('musicPrev').addEventListener('click',musicPrevious);
-document.getElementById('musicShuffle').addEventListener('click',()=>{musicShuffle=!musicShuffle;musicSave();musicUpdateUI()});
-musicSetTrack(playlistIndex,false);
-musicUpdateUI();
-window.BloodChaosStartMusic=startMusic;
-window.BloodChaosStartIntroMusic=startIntroMusic;
-window.BloodChaosStopIntroMusic=stopIntroMusic;
+let treeMemeIndex=Math.floor(Math.random()*treeTankMemes.length);
+function paintTreeMeme(){const node=document.getElementById('treeMemeText');if(!node)return;node.classList.remove('meme-pop');void node.offsetWidth;node.textContent=treeTankMemes[treeMemeIndex%treeTankMemes.length];treeMemeIndex++;node.classList.add('meme-pop')}
+paintTreeMeme();window.setInterval(paintTreeMeme,4600);
+const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
 
 const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
 function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
@@ -260,20 +181,6 @@ document.getElementById('quizStart').addEventListener('click',startQuiz);
 document.getElementById('shareScore').addEventListener('click',()=>{const msg='Мой результат в BLOODCHAOS ARCADE: '+arcadeData.xp+' XP, уровень '+(1+Math.floor(arcadeData.xp/100))+', рекорд арены '+arcadeData.best+'. Сможешь побить? https://t.me/spsno';openExternal('https://t.me/share/url?url='+encodeURIComponent('https://t.me/spsno')+'&text='+encodeURIComponent(msg))});
 
 
-
-// BLOODCHAOS GAME SHELL · expand a selected game into a clean focused screen
-(function(){
- const gameRoot=document.getElementById('games');if(!gameRoot)return;
- const cards=[...gameRoot.querySelectorAll('.game-card')].filter(card=>card.querySelector('#arcadeBoard,#quizQuestion,#launchSteelArena'));
- let savedScroll=0;
- function closeGame(card){if(!card)return;card.classList.remove('bc-game-expanded');document.body.classList.remove('bc-game-focus');const x=card.querySelector('.bc-game-close');if(x)x.remove();window.scrollTo({top:savedScroll,behavior:'smooth'});}
- cards.forEach((card,index)=>{
-  const top=card.querySelector('.game-top');if(!top)return;
-  const open=document.createElement('button');open.type='button';open.className='bc-game-open';open.textContent='РАЗВЕРНУТЬ ↗';open.setAttribute('aria-label','Открыть игру на весь экран');top.appendChild(open);
-  open.addEventListener('click',()=>{if(card.classList.contains('bc-game-expanded'))return;savedScroll=window.scrollY;cards.forEach(other=>other.classList.remove('bc-game-expanded'));document.body.classList.add('bc-game-focus');card.classList.add('bc-game-expanded');const close=document.createElement('button');close.type='button';close.className='bc-game-close';close.innerHTML='‹ <span>К ИГРАМ</span>';close.addEventListener('click',()=>closeGame(card));card.prepend(close);card.scrollTop=0;});
- });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){const active=cards.find(x=>x.classList.contains('bc-game-expanded'));if(active)closeGame(active)}});
-})();
 
 /* BLOOD CASINO UPDATE 5 · unlimited slots, 5 daily wheels and blackjack */
 (()=> {
@@ -646,33 +553,61 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 /* STEEL ARENA · isolated full-screen game page */
 (()=>{const launch=document.getElementById('launchSteelArena'),overlay=document.getElementById('steelArenaOverlay'),frame=document.getElementById('steelArenaFrame'),close=document.getElementById('steelArenaClose');if(!launch||!overlay||!frame||!close)return;function hide(){overlay.classList.add('hidden');frame.src='about:blank';document.body.classList.remove('steel-game-open')}function show(){overlay.classList.remove('hidden');document.body.classList.add('steel-game-open');if(!frame.src||frame.src==='about:blank')frame.src='steel-arena.html'}launch.addEventListener('click',show);close.addEventListener('click',hide);window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='bc-steel-exit')hide();if(event.data.type==='bc-steel-score'){const points=Math.max(0,Math.min(5000,Number(event.data.points)||0)),kills=Math.max(0,Number(event.data.kills)||0);if(typeof award==='function')award(points);if(typeof arcadeData!=='undefined'&&typeof arcadeStore!=='undefined'){arcadeData.best=Math.max(Number(arcadeData.best)||0,kills);arcadeStore.write(arcadeData);if(typeof paintStats==='function')paintStats()}}})})();
 
-/* BOOT + SECTION TRANSITIONS */
-(()=> {
- const bootScreen=document.getElementById('bootScreen'),bootMusic=document.getElementById('bootMusic'),counter=document.getElementById('bootCountdown'),main=document.querySelector('main');
- const duration=10000,started=Date.now();let timer=0,finished=false;
+/* BOOT · 7-second cinematic entry + original melodic sting */
+(()=>{
+ const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown'),main=document.querySelector('main');
+ const duration=7000,started=Date.now();let timer=0,finished=false,memeTimer=0;
+ const bootMemes=[
+  'ЭКИПАЖ НА МЕСТЕ. КОФЕ В БАКЕ. ПОЕХАЛИ.',
+  'КОМАНДИР: «ТИХО И АККУРАТНО». ТАНК: «ПОНЯЛ, ТАРАНЮ».',
+  'ПРОБИТИЕ ЕСТЬ. ПЛАНА НЕТ. НО ЕСТЬ УВЕРЕННОСТЬ.',
+  'ТАНКИСТЫ НЕ СПЯТ — ОНИ СТОЯТ В ОЧЕРЕДИ НА РЕМОНТ.',
+  'МИССИЯ ПРОСТАЯ: ВЫЖИТЬ ДО СЛЕДУЮЩЕГО «ПОСЛЕДНЕГО БОЯ».'
+ ];
+ const meme=document.getElementById('bootMemeText');let memeIndex=Math.floor(Math.random()*bootMemes.length);
+ const paintBootMeme=()=>{if(!meme)return;meme.classList.remove('meme-pop');void meme.offsetWidth;meme.textContent=bootMemes[memeIndex++%bootMemes.length];meme.classList.add('meme-pop')};
+ paintBootMeme();memeTimer=window.setInterval(paintBootMeme,1350);
+ function playBootJingle(){
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+  try{
+   const ctx=new AudioCtx(),master=ctx.createGain(),filter=ctx.createBiquadFilter();
+   master.gain.setValueAtTime(.0001,ctx.currentTime);master.gain.exponentialRampToValueAtTime(.19,ctx.currentTime+.45);
+   master.gain.setValueAtTime(.19,ctx.currentTime+5.9);master.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+7.05);
+   filter.type='lowpass';filter.frequency.value=3200;master.connect(filter);filter.connect(ctx.destination);
+   const chords=[[220,277.18,329.63],[196,246.94,293.66],[174.61,220,261.63],[196,246.94,329.63]];
+   chords.forEach((chord,i)=>chord.forEach((hz,j)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=hz;
+    gain.gain.setValueAtTime(.0001,ctx.currentTime+i*1.72);gain.gain.linearRampToValueAtTime(.018,ctx.currentTime+i*1.72+.35);gain.gain.setValueAtTime(.018,ctx.currentTime+i*1.72+1.35);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*1.72+1.75);
+    osc.connect(gain);gain.connect(master);osc.start(ctx.currentTime+i*1.72);osc.stop(ctx.currentTime+i*1.72+1.8);
+   }));
+   const melody=[392,440,523.25,659.25,587.33,523.25,440,392,493.88,587.33,659.25,783.99,659.25,587.33,523.25,659.25];
+   melody.forEach((hz,i)=>{
+    const at=ctx.currentTime+.18+i*.405,osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type='triangle';osc.frequency.setValueAtTime(hz,at);gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.075,at+.035);gain.gain.exponentialRampToValueAtTime(.0001,at+.34);
+    osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+.36);
+    const bell=ctx.createOscillator(),bellGain=ctx.createGain();bell.type='sine';bell.frequency.value=hz*2.01;
+    bellGain.gain.setValueAtTime(.0001,at);bellGain.gain.exponentialRampToValueAtTime(.022,at+.018);bellGain.gain.exponentialRampToValueAtTime(.0001,at+.55);
+    bell.connect(bellGain);bellGain.connect(master);bell.start(at);bell.stop(at+.56);
+   });
+   ctx.resume().catch(()=>{});window.setTimeout(()=>ctx.close().catch(()=>{}),7600);
+  }catch(e){}
+ }
  if(main)main.inert=true;
- if(window.BloodChaosStartIntroMusic)window.BloodChaosStartIntroMusic();
+ playBootJingle();
  const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
  const events=['click','pointerdown','pointerup','touchstart','keydown','keyup','submit'];
  events.forEach(type=>document.addEventListener(type,block,true));
  const finish=()=>{
-  if(finished)return;finished=true;clearInterval(timer);
+  if(finished)return;finished=true;clearInterval(timer);clearInterval(memeTimer);
   events.forEach(type=>document.removeEventListener(type,block,true));
   if(main)main.inert=false;
-  if(bootMusic)bootMusic.src='about:blank';
-  if(window.BloodChaosStopIntroMusic)window.BloodChaosStopIntroMusic();
   document.body.classList.remove('app-booting');
   if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
  };
- const tick=()=>{
-  const left=Math.max(0,duration-(Date.now()-started));
-  if(counter)counter.textContent=String(Math.ceil(left/1000));
-  if(left<=0)finish();
- };
- tick();timer=window.setInterval(tick,100);
+ const tick=()=>{const left=Math.max(0,duration-(Date.now()-started));if(counter)counter.textContent=String(Math.ceil(left/1000));if(left<=0)finish()};
+ tick();timer=window.setInterval(tick,80);
 })();
-
-
+ 
 /* NEXT GENERATION · collapsible upgrade center */
 (()=>{
  const groups=[...document.querySelectorAll('[data-bc-accordion]')];
