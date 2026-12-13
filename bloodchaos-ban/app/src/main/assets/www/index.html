@@ -201,7 +201,7 @@
   </div>
   <div class="casino-lobby-progress"><div><small>ПРОГРЕСС КОЛЛЕКЦИИ</small><b id="casinoLobbyProgressLabel">0 / 8</b><span class="casino-lobby-progress-track"><i id="casinoLobbyProgressBar"></i></span></div><div class="casino-lobby-daily"><small>БЕСПЛАТНОЕ КОЛЕСО</small><b id="casinoLobbyDaily">0 / 5</b><span>вращений использовано сегодня</span></div></div>
  </section>
- <div class="casino-tabs" role="tablist" aria-label="Разделы BLOOD Casino"><button type="button" class="casino-tab active" data-casino-tab="lobby">ЗАЛ</button><button type="button" class="casino-tab" data-casino-tab="slots">СЛОТЫ</button><button type="button" class="casino-tab" data-casino-tab="wheel">КОЛЕСО</button><button type="button" class="casino-tab" data-casino-tab="blackjack">БЛЭКДЖЕК</button><button type="button" class="casino-tab" data-casino-tab="cases">КЕЙСЫ</button><button type="button" class="casino-tab" data-casino-tab="collection">КОЛЛЕКЦИЯ</button></div>
+ <div class="casino-tabs" role="tablist" aria-label="Разделы BLOOD Casino"><button type="button" class="casino-tab active" data-casino-tab="lobby">ЗАЛ</button><button type="button" class="casino-tab" data-casino-tab="slots">СЛОТЫ</button><button type="button" class="casino-tab" data-casino-tab="wheel">КОЛЕСО</button><button type="button" class="casino-tab" data-casino-tab="blackjack">БЛЭКДЖЕК</button><button type="button" class="casino-tab" data-casino-tab="cases">КЕЙСЫ</button><button type="button" class="casino-tab" data-casino-tab="collection">КОЛЛЕКЦИЯ</button><button type="button" class="casino-tab" data-casino-tab="market">BLACK MARKET</button></div>
  <section class="casino-panel hidden" id="casinoSlots">
   <div class="casino-panel-head"><div><small>01 / THREE REELS</small><b>NEON SLOTS</b></div><span>10 ЖЕТОНОВ ЗА ВРАЩЕНИЕ · БЕЗ ЛИМИТА</span></div>
   <div class="casino-machine-showcase" role="group" aria-label="Витрина автоматов">
@@ -253,6 +253,20 @@
  <section class="casino-panel hidden" id="casinoCollection">
   <div class="casino-panel-head"><div><small>04 / PERSONAL VAULT</small><b>ТВОЯ КОЛЛЕКЦИЯ</b></div><span id="casinoCollectionCount">0 / 8</span></div>
   <div class="casino-collection-summary"><span>АРХИВ ПРЕДМЕТОВ</span><b id="casinoCollectionProgress">0 / 8 СОБРАНО</b></div><div class="casino-collection-grid" id="casinoCollectionGrid"><div class="casino-empty">Пока нет предметов. Коллекционные находки появляются в кейсах.</div></div><div class="casino-achievement-head"><div><small>ПУТЬ К МАСТЕРСТВУ</small><b>ДОСТИЖЕНИЯ</b></div><span id="casinoAchievementCount">0 / 8</span></div><div class="casino-achievement-notice hidden" id="casinoAchievementNotice" role="status" aria-live="polite"></div><div class="casino-achievement-grid" id="casinoAchievementGrid"></div>
+ </section>
+ <section class="casino-panel hidden" id="casinoMarket">
+  <div class="casino-panel-head"><div><small>05 / COMMANDER CUSTOMIZATION</small><b>BLACK MARKET</b></div><span>ПОКУПКИ НАВСЕГДА</span></div>
+  <div class="bc-market-intro"><b>ПОТРАТЬ ЖЕТОНЫ С ПОЛЬЗОЙ</b><p>Открывай косметику для профиля или запускай короткие визуальные события. Всё оплачивается только виртуальными жетонами.</p></div>
+  <div class="bc-market-items" id="casinoMarketItems"></div>
+  <div class="bc-market-status" id="casinoMarketStatus">Купленные предметы можно надевать и снимать. Они сохраняются на этом устройстве.</div>
+  <div class="bc-market-events"><div><small>ONE-SHOT SHOWS</small><b>ЗАПУСТИ СОБЫТИЕ</b><p>Эффект появится поверх твоего экрана на несколько секунд.</p></div>
+   <div class="bc-market-event-buttons" id="casinoMarketEventButtons">
+    <button type="button" data-market-event="rain"><span>☄</span><b>КРОВАВЫЙ ДОЖДЬ</b><small>120 ЖЕТОНОВ</small></button>
+    <button type="button" data-market-event="skulls"><span>☠</span><b>SKULL PARADE</b><small>180 ЖЕТОНОВ</small></button>
+    <button type="button" data-market-event="alert"><span>⚠</span><b>RED ALERT</b><small>90 ЖЕТОНОВ</small></button>
+   </div>
+   <small id="casinoMarketEventStatus" class="bc-market-status">Выбери эффект для запуска.</small>
+  </div>
  </section>
  <div class="casino-personal-records" aria-label="Личные рекорды казино">
   <div><small>ЛИЧНЫЙ РЕКОРД ВЫПЛАТЫ</small><b id="casinoBestWin">—</b></div>
