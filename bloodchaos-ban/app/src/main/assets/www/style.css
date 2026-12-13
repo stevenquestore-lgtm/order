@@ -2097,3 +2097,15 @@ body.bc-game-focus:after{content:"";position:fixed;inset:0;z-index:9000;backgrou
 @keyframes bcGameOpen{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:480px){.player-stats-premium{grid-template-columns:repeat(2,minmax(0,1fr))}.player-stats-premium .rank-stat{grid-column:span 2}.rank-progress-panel{gap:9px;padding:10px}.rank-emblem-large{width:54px;height:54px;flex-basis:54px;font-size:29px}.rank-level-mark{font-size:8px}.game-card.bc-game-expanded{inset:7px!important;width:auto!important;height:calc(100dvh - 14px)!important;padding:13px!important}.game-card.bc-game-expanded .arcade-board{height:34vh!important;min-height:210px}}
 @media(prefers-reduced-motion:reduce){.game-card.bc-game-expanded{animation:none}}
+
+
+/* NEON HARBOR · isolated full-screen local game */
+.neon-harbor-launch-card{border-color:#397e85;background:radial-gradient(ellipse at 90% 0%,#1d6a7044,transparent 58%),linear-gradient(145deg,#172b31,#0c151c)}
+.neon-harbor-launch-card .game-tag{color:#7fe4dc}
+.neon-harbor-launch-button{width:100%;border-color:#4ca6a2;background:linear-gradient(110deg,#17616a,#15333b);color:#e0ffff}
+.neon-harbor-overlay{position:fixed;z-index:10001;inset:0;background:#071015}
+.neon-harbor-overlay.hidden{display:none!important}
+.neon-harbor-overlay iframe{display:block;width:100%;height:100%;border:0;background:#1a2430}
+.neon-harbor-overlay>button{position:absolute;z-index:4;top:calc(8px + env(safe-area-inset-top));right:8px;width:38px;height:38px;border:1px solid #8ad5d188;border-radius:50%;background:#10232add;color:#e5ffff;font-size:25px;line-height:1;box-shadow:0 3px 14px #0008}
+.neon-game-open{overflow:hidden}
+@media(max-width:600px){.neon-harbor-overlay>button{top:calc(5px + env(safe-area-inset-top));right:5px;width:34px;height:34px}}
