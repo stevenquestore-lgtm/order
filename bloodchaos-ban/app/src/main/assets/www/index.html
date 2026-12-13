@@ -2,7 +2,30 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#080a11"><title>BLOODCHAOS WORK</title><link rel="stylesheet" href="style.css"></head>
 <body><canvas id="snow"></canvas><div class="aurora"></div><main>
 <header><div class="brand"><span class="sigil" aria-hidden="true">◆</span><div><small>WINTER EDITION · 2027</small><b>BLOODCHAOS <i>WORK</i></b></div></div><div class="clock" id="clock">07:56</div></header>
-<section class="hero"><div class="hero-topline"><span class="season">✧ LUXURY WINTER 2027</span><span class="hero-edition">SPECIAL EDITION</span></div><div class="tree-stage"><button class="tree look-emerald" id="tree" aria-label="Посмотреть ёлку"><span class="tree-aura"></span><span class="star">✦</span><span class="treeart">🎄</span><span class="ornament ornament-a">●</span><span class="ornament ornament-b">●</span><span class="ornament ornament-c">●</span><span class="gift">🎁</span><span class="tree-addon-layer" id="treeAddonLayer"></span></button></div><div class="tree-toolbar"><div class="tree-look" id="treeLook">НАРЯД: ИЗУМРУДНЫЙ</div><button type="button" class="tree-workshop-toggle" id="treeWorkshopToggle">✦ НАРЯДИТЬ ЁЛКУ</button></div><div class="tree-workshop hidden" id="treeWorkshop"><div class="workshop-head"><div><small>WINTER GARAGE · COLLECTION</small><b>ГАРАЖ УКРАШЕНИЙ</b></div><span id="treeSlots">0 / 5</span></div><p>Открывай декор за игровой прогресс и собирай свою ёлку.</p><div class="tree-wardrobe" id="treeWardrobe"></div><div class="workshop-foot"><span id="treeUnlockHint">Украшения сохраняются на устройстве</span><button type="button" id="treeClearDecor">СБРОСИТЬ</button></div></div><div class="countdown"><span>ДО НОВОГО ГОДА</span><b id="days">19 ДНЕЙ</b><span class="countdown-spark">✦</span></div></section>
+<section class="hero"><div class="hero-topline"><span class="season">✧ LUXURY WINTER 2027</span><span class="hero-edition">SPECIAL EDITION</span></div><div class="tree-stage"><button class="tree look-emerald" id="tree" aria-label="Посмотреть ёлку">
+<svg class="tree-svg" viewBox="0 0 240 270" role="img" aria-label="Нарядная зимняя ель" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="bcNeedles" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f9b72"/><stop offset=".48" stop-color="#176044"/><stop offset="1" stop-color="#082d28"/></linearGradient>
+ <linearGradient id="bcEdge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8bd0a0"/><stop offset="1" stop-color="#164b3c"/></linearGradient>
+ <radialGradient id="bcBall"><stop stop-color="#fff5d5"/><stop offset=".28" stop-color="#d94b55"/><stop offset="1" stop-color="#761a2b"/></radialGradient>
+ <radialGradient id="bcGold"><stop stop-color="#fff6c8"/><stop offset=".35" stop-color="#eac66d"/><stop offset="1" stop-color="#95672c"/></radialGradient>
+ <filter id="bcGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="120" cy="252" rx="66" ry="9" fill="#7bd3d9" opacity=".14"/>
+<path d="M108 207h24v42h-24z" fill="#68472d"/><path d="M111 210h18v34h-18z" fill="#9b7044"/>
+<path d="M120 12 82 78h20L63 126h25L48 178h144l-40-52h25l-39-48h20z" fill="url(#bcNeedles)" stroke="#8ac69b" stroke-opacity=".38" stroke-width="2"/>
+<path d="M120 20 91 77h14l-32 48h18l-34 48h126l-34-48h18l-32-48h14z" fill="url(#bcEdge)" opacity=".42"/>
+<path d="M120 27 96 76l24-10 24 10-24-54" fill="#4e9b71" opacity=".28"/>
+<path d="M80 105q40 24 80 0M66 151q54 28 108 0M89 190q31 14 62 0" fill="none" stroke="#b8e4b7" stroke-opacity=".36" stroke-width="2"/>
+<path d="M93 85q27 17 54 0M74 139q46 25 92 0M60 174q60 28 120 0" fill="none" stroke="#e8d59c" stroke-opacity=".52" stroke-width="1.7" stroke-linecap="round"/>
+<g fill="#f6d78e" filter="url(#bcGlow)"><circle cx="120" cy="57" r="2.8"/><circle cx="95" cy="101" r="2.5"/><circle cx="145" cy="119" r="2.8"/><circle cx="83" cy="157" r="2.6"/><circle cx="157" cy="165" r="2.8"/><circle cx="120" cy="188" r="2.5"/></g>
+<g class="tree-red-star" id="treeRedStar" opacity="0">
+ <path d="m120 0 5.7 12.2 13.2 1.5-9.8 9.1 2.7 13-11.8-6.7-11.8 6.7 2.7-13-9.8-9.1 13.2-1.5z" fill="#ff344d" stroke="#ffd0d5" stroke-width="1.8" filter="url(#bcGlow)"/>
+ <circle cx="120" cy="18" r="3" fill="#fff1f2"/>
+</g>
+<g class="tree-default-star"><path d="m120 7 4.5 9.5 10.4 1.2-7.7 7.1 2.1 10.2-9.3-5.3-9.3 5.3 2.1-10.2-7.7-7.1 10.4-1.2z" fill="#f5d88e" stroke="#fff0bd" stroke-width="1.2" filter="url(#bcGlow)"/></g>
+</svg>
+<span class="tree-addon-layer" id="treeAddonLayer"></span></button></div><div class="tree-toolbar"><div class="tree-look" id="treeLook">НАРЯД: ИЗУМРУДНЫЙ</div><button type="button" class="tree-workshop-toggle" id="treeWorkshopToggle">✦ НАРЯДИТЬ ЁЛКУ</button></div><div class="tree-workshop hidden" id="treeWorkshop"><div class="workshop-head"><div><small>WINTER GARAGE · COLLECTION</small><b>ГАРАЖ УКРАШЕНИЙ</b></div><span id="treeSlots">0 / 5</span></div><p>Открывай декор за игровой прогресс и собирай свою ёлку.</p><div class="tree-wardrobe" id="treeWardrobe"></div><div class="workshop-foot"><span id="treeUnlockHint">Украшения сохраняются на устройстве</span><button type="button" id="treeClearDecor">СБРОСИТЬ</button></div></div><div class="countdown"><span>ДО НОВОГО ГОДА</span><b id="days">19 ДНЕЙ</b><span class="countdown-spark">✦</span></div></section>
 <section class="status"><span class="pulse"></span><div><b id="statusTitle">VPN-ФИЛЬТР ОСТАНОВЛЕН</b><small id="statusText">Выберите доступный кластер и включите фильтр</small></div></section>
 <section class="actions" aria-label="Выбор режима фильтра"><button type="button" data-mode="C2" class="mode active"><small>ТОЛЬКО</small><b>RU C2</b><span>🎁 Красноярск</span></button><button type="button" data-mode="C3" class="mode"><small>ТОЛЬКО</small><b>RU C3</b><span>❄ Екатеринбург</span></button><button type="button" data-mode="ALL" class="mode danger"><small>РЕЖИМ</small><b>БАН ВСЕХ</b><span>⛔ Все кластеры</span></button></section>
 <section class="clusters" id="clusters"></section>
