@@ -73,7 +73,7 @@ const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let fla
 
 /* BLOODCHAOS MUSIC STUDIO — embedded YouTube playback */
 const musicTracks=[
- {name:"ПАПИН ТАНК",artist:"MORGENSHTERN",mood:"РУССКИЙ РЭП",icon:"🎤",videoId:"r97UjgmNUU4"},
+ {name:"ЧЁРНЫЙ ПАПИН ТАНК",artist:"MORGENSHTERN",mood:"РУССКИЙ РЭП",icon:"🎤",videoId:"r97UjgmNUU4"},
  {name:"CADILLAC",artist:"MORGENSHTERN & ЭЛДЖЕЙ",mood:"РУССКИЙ РЭП",icon:"🚘",videoId:"-7n4t0cbVD4"},
  {name:"ICE",artist:"MORGENSHTERN",mood:"РУССКИЙ РЭП",icon:"🧊",videoId:"5e6JkYzYHxY"},
  {name:"RED FLAG",artist:"MACAN",mood:"РУССКИЙ РЭП",icon:"🚩",videoId:"iMTczje7GCI"},
@@ -133,7 +133,7 @@ document.getElementById('musicPrev').addEventListener('click',musicPrevious);
 document.getElementById('musicShuffle').addEventListener('click',()=>{musicShuffle=!musicShuffle;musicSave();musicUpdateUI()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicOn){musicFrame.src='about:blank';musicPlaceholder.classList.remove('hidden');musicOn=false;musicUpdateUI()}});
 musicUpdateUI();
-const tabButtons=const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
+const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
 function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
 let activeView='home',viewTransitionToken=0;
 function switchView(target,btn){
@@ -284,7 +284,7 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
 })();
 
 
-/* BLOODCHAOS WORK 2.0 — local commander profile, missions and safe diagnostics */
+/* BLOODCHAOS 2.0 — local commander profile, missions and safe diagnostics */
 (()=> {
  const readStats=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{"xp":0,"best":0,"played":0,"duelWins":0}')}catch(e){return{xp:0,best:0,played:0,duelWins:0}}};
  const readProfile=()=>{try{return JSON.parse(localStorage.getItem('bc_commander')||'{}')}catch(e){return{}}};
@@ -368,7 +368,7 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
  function paint(){const items=read();list.innerHTML=items.length?items.map(n=>'<article class="notification-item '+(n.kind==='reward'?'reward':'')+'"><span class="notification-icon">'+(n.kind==='reward'?'✦':'◈')+'</span><div><b>'+String(n.title).replace(/[<>]/g,'')+'</b><p>'+String(n.detail).replace(/[<>]/g,'')+'</p><small>'+n.time+'</small></div></article>').join(''):'<div class="notifications-empty">Пока нет новых событий. Прогресс и награды появятся здесь.</div>'}
  document.getElementById('clearNotifications').addEventListener('click',()=>{write([]);paint()});
  window.addEventListener('bc:xp-awarded',e=>{const d=e.detail||{};add('ОПЫТ ПОЛУЧЕН','Начислено '+d.total+' XP'+(d.bonus?' · бонус задания дня +'+d.bonus+' XP':''), 'reward')});
- add('BLOODCHAOS WORK','Локальный журнал событий готов к работе.');
+ add('BLOODCHAOS','Локальный журнал событий готов к работе.');
  paint();
 })();
 
@@ -506,7 +506,28 @@ duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
 (()=>{const launch=document.getElementById('launchSteelArena'),overlay=document.getElementById('steelArenaOverlay'),frame=document.getElementById('steelArenaFrame'),close=document.getElementById('steelArenaClose');if(!launch||!overlay||!frame||!close)return;function hide(){overlay.classList.add('hidden');frame.src='about:blank';document.body.classList.remove('steel-game-open')}function show(){overlay.classList.remove('hidden');document.body.classList.add('steel-game-open');if(!frame.src||frame.src==='about:blank')frame.src='steel-arena.html'}launch.addEventListener('click',show);close.addEventListener('click',hide);window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='bc-steel-exit')hide();if(event.data.type==='bc-steel-score'){const points=Math.max(0,Math.min(5000,Number(event.data.points)||0)),kills=Math.max(0,Number(event.data.kills)||0);if(typeof award==='function')award(points);if(typeof arcadeData!=='undefined'&&typeof arcadeStore!=='undefined'){arcadeData.best=Math.max(Number(arcadeData.best)||0,kills);arcadeStore.write(arcadeData);if(typeof paintStats==='function')paintStats()}}})})();
 
 /* BOOT + SECTION TRANSITIONS */
-(()=>{const bootScreen=document.getElementById('bootScreen');const finishBoot=()=>{document.body.classList.remove('app-booting');if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),420)}};if(document.readyState==='complete')window.setTimeout(finishBoot,120);else window.addEventListener('load',()=>window.setTimeout(finishBoot,120),{once:true});})();
+(()=> {
+ const bootScreen=document.getElementById('bootScreen'),bootMusic=document.getElementById('bootMusic'),counter=document.getElementById('bootCountdown'),main=document.querySelector('main');
+ const duration=10000,started=Date.now();let timer=0,finished=false;
+ if(main)main.inert=true;
+ const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
+ const events=['click','pointerdown','pointerup','touchstart','keydown','keyup','submit'];
+ events.forEach(type=>document.addEventListener(type,block,true));
+ const finish=()=>{
+  if(finished)return;finished=true;clearInterval(timer);
+  events.forEach(type=>document.removeEventListener(type,block,true));
+  if(main)main.inert=false;
+  if(bootMusic)bootMusic.src='about:blank';
+  document.body.classList.remove('app-booting');
+  if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
+ };
+ const tick=()=>{
+  const left=Math.max(0,duration-(Date.now()-started));
+  if(counter)counter.textContent=String(Math.ceil(left/1000));
+  if(left<=0)finish();
+ };
+ tick();timer=window.setInterval(tick,100);
+})();
 
 
 /* NEXT GENERATION · collapsible upgrade center */
