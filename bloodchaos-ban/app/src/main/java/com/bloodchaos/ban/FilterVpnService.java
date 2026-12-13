@@ -141,7 +141,7 @@ public class FilterVpnService extends VpnService {
                         JSONObject answer = answers.optJSONObject(i);
                         if (answer != null && answer.optInt("type") == 1) {
                             String ip = answer.optString("data", "");
-                            if (ip.matches("[0-9]{1,3}(\\\\.[0-9]{1,3}){3}")) result.add(ip);
+                            if (ip.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) result.add(ip);
                         }
                     }
                 }
