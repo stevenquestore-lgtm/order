@@ -133,6 +133,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void playFireworkSound() {
             runOnUiThread(MainActivity.this::playNativeFirework);
         }
+        @JavascriptInterface public void playUpdateAlertSound() {
+            runOnUiThread(MainActivity.this::playNativeTankShot);
+        }
     }
 
     private void playNativeIntro(String style) {
@@ -172,6 +175,27 @@ public class MainActivity extends Activity {
             }
             playPcm(pcm, true);
         }, "BLOODCHAOS-Intro-Music").start();
+    }
+
+    private void playNativeTankShot() {
+        stopTrack(effectAudioTrack);
+        new Thread(() -> {
+            final int rate = 22050;
+            final int count = (int) (rate * 0.95);
+            short[] pcm = new short[count];
+            java.util.Random random = new java.util.Random();
+            for (int i = 0; i < count; i++) {
+                double t = i / (double) rate;
+                double attack = Math.min(1.0, t / 0.012);
+                double low = Math.sin(2 * Math.PI * (82 - 34 * Math.min(1.0, t / 0.8)) * t)
+                        * Math.exp(-t * 3.8) * 0.72;
+                double crack = (random.nextDouble() * 2 - 1) * Math.exp(-t * 24) * 0.32;
+                double tail = Math.sin(2 * Math.PI * 43 * t) * Math.exp(-t * 5.2) * 0.28;
+                double sample = (low + crack + tail) * attack * 0.68;
+                pcm[i] = (short) (Math.max(-1, Math.min(1, sample)) * 32767);
+            }
+            playPcm(pcm, false);
+        }, "BLOODCHAOS-Tank-Update-Alert").start();
     }
 
     private void playNativeFirework() {
