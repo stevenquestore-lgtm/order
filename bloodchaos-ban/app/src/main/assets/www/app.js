@@ -72,29 +72,7 @@ function tick(){const d=new Date();document.getElementById('clock').textContent=
 const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
 
 /* BLOODCHAOS MUSIC STUDIO — 12 original procedural compositions */
-const musicTracks=[
- {name:'Снег над городом',mood:'ЗИМНИЙ ЭМБИЕНТ',genre:'PIANO',style:'piano',bpm:72,root:60,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[7,4,2,4,7,11,9,7,4,2,0,2,4,7,9,7],icon:'❄'},
- {name:'Тихий свет',mood:'ДУШЕВНОЕ ПИАНИНО',genre:'SOFT PIANO',style:'piano',bpm:66,root:57,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[10,2,5,8]],melody:[12,10,8,7,8,10,12,15,12,10,8,5,7,8,10,8],icon:'☾'},
- {name:'После дождя',mood:'СВЕТЛАЯ МЕЛАНХОЛИЯ',genre:'CINEMATIC',style:'cinematic',bpm:78,root:62,chords:[[0,4,7,9],[7,11,2,5],[9,0,4,7],[5,9,0,4]],melody:[7,9,12,11,9,7,4,7,9,12,14,12,11,9,7,4],icon:'🌧'},
- {name:'Дорога домой',mood:'ТЁПЛАЯ НОСТАЛЬГИЯ',genre:'PIANO & STRINGS',style:'cinematic',bpm:74,root:55,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,11,12,14,12,11,7,4,7,11,14,16,14,12,11,7],icon:'🏠'},
- {name:'Северное сияние',mood:'АТМОСФЕРНЫЙ КОСМОС',genre:'AMBIENT',style:'pad',bpm:68,root:60,chords:[[0,5,9,12],[7,11,2,5],[9,0,4,7],[5,9,0,4]],melody:[12,16,19,16,14,12,9,12,16,19,21,19,16,14,12,9],icon:'🌌'},
- {name:'Одинокий вокзал',mood:'НОЧНАЯ МЕЛАНХОЛИЯ',genre:'DARK PIANO',style:'cinematic',bpm:64,root:57,chords:[[0,3,7,10],[5,8,0,3],[10,2,5,8],[8,0,3,7]],melody:[12,10,8,5,8,10,12,15,14,12,10,8,5,8,10,8],icon:'🚉'},
- {name:'Первый снег',mood:'НЕЖНАЯ ЗИМА',genre:'MUSIC BOX',style:'musicbox',bpm:82,root:65,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[12,16,19,16,14,16,19,21,19,16,14,12,11,12,14,16],icon:'❅'},
- {name:'Между звёзд',mood:'МЕДИТАТИВНЫЙ',genre:'DREAM AMBIENT',style:'pad',bpm:70,root:53,chords:[[0,5,9,12],[3,7,10,14],[8,0,3,7],[5,9,0,4]],melody:[12,14,17,19,17,14,12,9,12,14,17,21,19,17,14,12],icon:'✦'},
- {name:'Старые письма',mood:'СВЕТЛАЯ ГРУСТЬ',genre:'NOSTALGIC PIANO',style:'piano',bpm:69,root:60,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[7,11,2,5]],melody:[7,10,12,10,8,7,5,7,10,12,15,14,12,10,8,7],icon:'✉'},
- {name:'Тёплый вечер',mood:'СПОКОЙНЫЙ ВЕЧЕР',genre:'LOFI KEYS',style:'lofi',bpm:84,root:62,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,9,11,14,11,9,7,4,7,9,12,14,12,11,9,7],icon:'🌆'},
- {name:'Последний поезд',mood:'КИНОШНАЯ ТЕМА',genre:'CINEMATIC PIANO',style:'cinematic',bpm:76,root:55,chords:[[0,3,7,10],[10,2,5,8],[8,0,3,7],[5,8,0,3]],melody:[12,10,7,5,7,10,12,15,17,15,12,10,7,10,12,10],icon:'🚆'},
- {name:'Новый рассвет',mood:'НАДЕЖДА И СПОКОЙСТВИЕ',genre:'PIANO & PAD',style:'pad',bpm:80,root:60,chords:[[0,4,7,11],[5,9,0,4],[9,0,4,7],[7,11,2,5]],melody:[7,11,14,16,14,11,9,7,11,14,16,19,16,14,11,7],icon:'🌅'}
-,
-{name:'Тихий океан',mood:'ГЛУБОКИЙ ЭМБИЕНТ',genre:'WIDE AMBIENT',style:'pad',bpm:62,root:48,chords:[[0,7,12,16],[5,12,16,19],[3,10,14,17],[7,14,19,22]],melody:[19,16,12,9,12,16,21,19,16,12,9,7,9,12,16,14],icon:'🌊'},
- {name:'Ночной город',mood:'НЕОНОВЫЙ СИНТВЕЙВ',genre:'SYNTHWAVE',style:'synth',bpm:96,root:52,chords:[[0,7,12,16],[8,15,20,24],[5,12,17,21],[10,17,22,26]],melody:[12,19,16,14,12,16,19,21,24,21,19,16,14,16,19,12],icon:'🌃'},
- {name:'Тёплый винил',mood:'СПОКОЙНЫЙ LO-FI БИТ',genre:'LO-FI BEATS',style:'lofi',bpm:86,root:57,chords:[[0,3,7,10],[8,0,3,7],[5,8,0,3],[10,2,5,8]],melody:[12,10,7,10,14,12,10,7,5,7,10,12,15,14,12,10],icon:'📻'},
- {name:'Последний свет',mood:'ОРКЕСТРОВАЯ МЕЛОДИЯ',genre:'CINEMATIC STRINGS',style:'cinematic',bpm:74,root:50,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[16,14,12,11,9,11,12,16,19,16,14,12,11,9,7,9],icon:'🎻'},
- {name:'Хрустальный сон',mood:'ХРУСТАЛЬНАЯ ШКАТУЛКА',genre:'MUSIC BOX',style:'musicbox',bpm:90,root:64,chords:[[0,4,7,11],[9,0,4,7],[5,9,0,4],[7,11,2,5]],melody:[19,16,14,16,21,19,16,14,12,14,16,19,23,21,19,16],icon:'💎'},
- {name:'Пульс мегаполиса',mood:'ЭЛЕКТРОННЫЙ ПУЛЬС',genre:'DARK ELECTRO',style:'pulse',bpm:112,root:45,chords:[[0,7,12,15],[3,10,15,19],[5,12,17,20],[8,15,20,24]],melody:[12,12,19,15,12,22,19,15,10,10,17,14,10,19,17,14],icon:'⚡'},
- {name:'Ветер в соснах',mood:'ЛЕСНАЯ ТИШИНА',genre:'NATURE AMBIENT',style:'pad',bpm:58,root:55,chords:[[0,5,9,12],[7,12,16,19],[3,8,12,15],[5,9,12,16]],melody:[16,12,9,12,14,16,19,16,12,9,7,9,12,14,16,12],icon:'🌲'},
- {name:'Дальняя дорога',mood:'ТЁПЛАЯ ДОРОЖНАЯ ТЕМА',genre:'SOFT PLUCK',style:'pluck',bpm:92,root:52,chords:[[0,4,7,11],[5,9,0,4],[2,5,9,0],[7,11,2,5]],melody:[7,11,14,16,14,11,9,7,4,7,11,14,16,19,16,14],icon:'🚗'}
-];
+const musicTracks=[{"name":"ПАПИН ТАНК","artist":"MORGENSHTERN","mood":"РУССКИЙ РЭП","genre":"MORGENSHTERN","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🎤","query":"MORGENSHTERN ПАПИН ТАНК"},{"name":"CADILLAC","artist":"MORGENSHTERN & ЭЛДЖЕЙ","mood":"РУССКИЙ РЭП","genre":"MORGENSHTERN & ЭЛДЖЕЙ","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🚘","query":"MORGENSHTERN Элджей CADILLAC"},{"name":"ICE","artist":"MORGENSHTERN","mood":"РУССКИЙ РЭП","genre":"MORGENSHTERN","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🧊","query":"MORGENSHTERN ICE official"},{"name":"RED FLAG","artist":"MACAN","mood":"РУССКИЙ РЭП","genre":"MACAN","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🚩","query":"MACAN RED FLAG"},{"name":"ASPHALT 8","artist":"MACAN","mood":"РУССКИЙ РЭП","genre":"MACAN","bpm":0,"root":60,"chords":[],"melody":[],"style":"external","icon":"🏁","query":"MACAN ASPHALT 8"}];
 let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicMaster=null,musicTrackGain=null,musicIndex=0,musicShuffle=false;
 const musicStore={read(){try{return JSON.parse(localStorage.getItem('bc_music')||'{}')}catch(e){return{}}},save(v){try{localStorage.setItem('bc_music',JSON.stringify(v))}catch(e){}}};
 const musicSaved=musicStore.read();
@@ -169,35 +147,24 @@ function musicUpdateUI(){
  document.getElementById('musicCover').textContent=t.icon;
  document.getElementById('musicMood').textContent=t.mood;
  document.getElementById('musicTrackName').textContent=t.name;
- document.getElementById('musicTrackMeta').textContent=t.genre+' · '+t.bpm+' BPM';
- document.getElementById('musicEqualizer').classList.toggle('playing',musicOn);
- button.textContent=musicOn?'Ⅱ':'▶';
- button.setAttribute('aria-label',musicOn?'Поставить музыку на паузу':'Включить музыку');
- const collapseMeta=document.getElementById('musicCollapseMeta');if(collapseMeta)collapseMeta.textContent=t.name+' · '+(musicOn?'СЕЙЧАС ИГРАЕТ':'ПАУЗА');
- button.setAttribute('aria-pressed',String(musicOn));
+ document.getElementById('musicTrackMeta').textContent=t.artist+' · ВОКАЛ';
+ document.getElementById('musicEqualizer').classList.remove('playing');
+ button.textContent='↗';button.setAttribute('aria-label','Открыть '+t.name+' в YouTube Music');button.setAttribute('aria-pressed','false');
+ const meta=document.getElementById('musicCollapseMeta');if(meta)meta.textContent=t.name+' · YOUTUBE MUSIC';
  document.getElementById('musicShuffle').classList.toggle('active',musicShuffle);
  document.getElementById('musicShuffle').setAttribute('aria-pressed',String(musicShuffle));
  select.value=String(musicIndex);
-}
-function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle,volume:Number(document.getElementById('musicVolume').value)})}
+}function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle})}
 function stopMusic(){
  musicOn=false;clearTimeout(musicTimer);if(musicCtx&&musicTrackGain){const now=musicCtx.currentTime;musicTrackGain.gain.cancelScheduledValues(now);musicTrackGain.gain.setTargetAtTime(.0001,now,.045)}musicUpdateUI();
  document.getElementById('musicStatus').textContent='Пауза · композиция сохранена';
 }
-async function startMusic(reset=true){
- clearTimeout(musicTimer);
- try{
-  if(!musicCtx){musicCtx=new(window.AudioContext||window.webkitAudioContext)();musicMaster=musicCtx.createGain();musicMaster.gain.value=Math.max(0,Math.min(1,Number(document.getElementById('musicVolume').value)/100));musicMaster.connect(musicCtx.destination)}
-  if(musicCtx.state==='suspended')await musicCtx.resume();
-  const now=musicCtx.currentTime;
-  if(musicTrackGain){musicTrackGain.gain.cancelScheduledValues(now);musicTrackGain.gain.setTargetAtTime(.0001,now,.035)}
-  musicTrackGain=musicCtx.createGain();musicTrackGain.gain.setValueAtTime(.0001,now);musicTrackGain.gain.linearRampToValueAtTime(1,now+.22);musicTrackGain.connect(musicMaster);
-  musicOn=true;if(reset)musicStep=0;clearTimeout(musicTimer);musicUpdateUI();
-  document.getElementById('musicStatus').textContent='Сейчас играет · '+musicTracks[musicIndex].name;
-  musicTick();
- }catch(error){musicOn=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Не удалось запустить звук. Проверь разрешение на воспроизведение.';}
-}
-function musicChoose(next,autoplay=musicOn){
+function startMusic(){
+ const track=musicTracks[musicIndex];
+ const url='https://music.youtube.com/search?q='+encodeURIComponent(track.query);
+ document.getElementById('musicStatus').textContent='Открываю '+track.artist+' - '+track.name+' в YouTube Music';
+ openExternal(url);
+}function musicChoose(next,autoplay=musicOn){
  musicIndex=(next+musicTracks.length)%musicTracks.length;musicStep=0;musicSave();musicUpdateUI();
  if(autoplay)startMusic(true);else document.getElementById('musicStatus').textContent='Выбрано · '+musicTracks[musicIndex].name+' · нажми ▶';
 }
@@ -210,14 +177,11 @@ function musicPrevious(){musicChoose(musicIndex===0?musicTracks.length-1:musicIn
 const musicSelect=document.getElementById('musicPlaylist');
 musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.mood;musicSelect.appendChild(option)});
 musicSelect.addEventListener('change',()=>musicChoose(Number(musicSelect.value),musicOn));
-const musicVolume=document.getElementById('musicVolume');musicVolume.addEventListener('change',musicSave);
-document.getElementById('music').addEventListener('click',()=>musicOn?stopMusic():startMusic(true));
+document.getElementById('music').addEventListener('click',startMusic);
 document.getElementById('musicNext').addEventListener('click',musicNext);
 document.getElementById('musicPrev').addEventListener('click',musicPrevious);
 document.getElementById('musicShuffle').addEventListener('click',()=>{musicShuffle=!musicShuffle;musicSave();musicUpdateUI()});
-document.getElementById('musicVolume').addEventListener('input',e=>{const value=Math.max(0,Math.min(1,Number(e.target.value)/100));if(musicMaster&&musicCtx)musicMaster.gain.setTargetAtTime(value,musicCtx.currentTime,.04);musicSave()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicOn&&musicCtx)musicCtx.suspend();else if(!document.hidden&&musicOn&&musicCtx)musicCtx.resume()});
-document.getElementById('musicVolume').value=String(Math.max(0,Math.min(100,Number(musicSaved.volume??58))));
 musicUpdateUI();
 const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
 function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
