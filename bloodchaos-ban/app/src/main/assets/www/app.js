@@ -797,3 +797,38 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 /* BLOOD CASINO UPDATE 5 · release sync */
 
 /* BLOODCHAOS UPDATE 5 · final 3D tree renderer build sync */
+
+
+/* BLOODCHAOS MUSIC · offline IndexedDB player */
+(()=> {
+ const $=id=>document.getElementById(id);
+ const audio=$('bcAudio'); if(!audio)return;
+ const DB='bloodchaos_music_v1', STORE='tracks';
+ let db=null, tracks=[], current=-1, shuffle=false, repeat=false, objectUrl=null;
+ const saved=key=>{try{return localStorage.getItem('bc_music_'+key)}catch(e){return null}};
+ const persist=(key,value)=>{try{localStorage.setItem('bc_music_'+key,String(value))}catch(e){}};
+ const fmt=n=>{if(!Number.isFinite(n)||n<0)n=0;return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')};
+ function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+ function tx(mode,fn){return new Promise((resolve,reject)=>{const t=db.transaction(STORE,mode),s=t.objectStore(STORE);let result;try{result=fn(s)}catch(e){reject(e);return}t.oncomplete=()=>resolve(result&&result.result);t.onerror=()=>reject(t.error)})}
+ async function refresh(){tracks=await new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});render();if(current<0&&tracks.length){const id=Number(saved('trackId'));current=Math.max(0,tracks.findIndex(t=>t.id===id));if(current<0)current=0;loadCurrent(false)}}
+ function render(){ $('bcTrackCount').textContent=tracks.length;$('bcPlaylist').innerHTML=tracks.length?tracks.map((t,i)=>'<button type="button" class="bc-track-row '+(i===current?'active':'')+'" data-index="'+i+'"><span class="bc-track-number">'+String(i+1).padStart(2,'0')+'</span><span class="bc-track-copy"><b>'+escapeHtml(t.name.replace(/\.mp3$/i,''))+'</b><small>MP3 · офлайн</small></span><span class="bc-track-play">'+(i===current&&!audio.paused?'Ⅱ':'▶')+'</span></button>').join(''):'<div class="bc-empty-library">♫<b>БИБЛИОТЕКА ПОКА ПУСТА</b><span>Добавь свои MP3, чтобы начать слушать.</span></div>'}
+ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function loadCurrent(autoplay){if(!tracks.length||current<0||current>=tracks.length)return;const t=tracks[current];if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(t.blob);audio.src=objectUrl;$('bcTrackTitle').textContent=t.name.replace(/\.mp3$/i,'');$('bcTrackArtist').textContent='ЛОКАЛЬНЫЙ ФАЙЛ · '+(current+1)+' / '+tracks.length;persist('trackId',t.id);render();if(autoplay)audio.play().catch(()=>{$('bcPlayTrack').textContent='▶'})}
+ function play(){if(!tracks.length){$('bcMusicFiles').click();return}if(!audio.src)loadCurrent(false);audio.play().then(()=>{$('bcPlayTrack').textContent='Ⅱ';render()}).catch(()=>{$('bcTrackArtist').textContent='Нажми PLAY ещё раз, чтобы разрешить звук'})}
+ function next(){if(!tracks.length)return;current=shuffle&&tracks.length>1?(()=>{let n=current;while(n===current)n=Math.floor(Math.random()*tracks.length);return n})():(current+1)%tracks.length;loadCurrent(true)}
+ function prev(){if(audio.currentTime>3){audio.currentTime=0;return}if(!tracks.length)return;current=(current-1+tracks.length)%tracks.length;loadCurrent(true)}
+ $('bcMusicFiles').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]).filter(f=>f.type==='audio/mpeg'||/\.mp3$/i.test(f.name));for(const file of files)await tx('readwrite',s=>s.add({name:file.name,blob:file,added:Date.now()}));await refresh();if(files.length&&current<0){current=0;loadCurrent(false)}e.target.value=''});
+ $('bcPlaylist').addEventListener('click',e=>{const row=e.target.closest('[data-index]');if(!row)return;const i=Number(row.dataset.index);if(i===current&&!audio.paused){audio.pause();$('bcPlayTrack').textContent='▶';render()}else{current=i;loadCurrent(true)}});
+ $('bcPlayTrack').addEventListener('click',()=>audio.paused?play():(audio.pause(),$('bcPlayTrack').textContent='▶',render()));
+ $('bcNextTrack').addEventListener('click',next);$('bcPrevTrack').addEventListener('click',prev);
+ $('bcShuffle').addEventListener('click',()=>{shuffle=!shuffle;$('bcShuffle').setAttribute('aria-pressed',String(shuffle))});
+ $('bcRepeat').addEventListener('click',()=>{repeat=!repeat;audio.loop=repeat;$('bcRepeat').setAttribute('aria-pressed',String(repeat))});
+ $('bcVolume').addEventListener('input',e=>audio.volume=Number(e.target.value)/100);audio.volume=.85;
+ $('bcSeek').addEventListener('input',e=>{if(audio.duration)audio.currentTime=audio.duration*Number(e.target.value)/1000});
+ audio.addEventListener('timeupdate',()=>{if(!audio.duration)return;$('bcSeek').value=String(Math.round(audio.currentTime/audio.duration*1000));$('bcTimeCurrent').textContent=fmt(audio.currentTime);persist('position',audio.currentTime)});
+ audio.addEventListener('loadedmetadata',()=>{$('bcTimeDuration').textContent=fmt(audio.duration);const p=Number(saved('position'));if(Number.isFinite(p)&&p>0&&p<audio.duration)audio.currentTime=p});
+ audio.addEventListener('play',()=>{$('bcPlayTrack').textContent='Ⅱ';render()});audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime);render()});audio.addEventListener('ended',()=>{if(!repeat)next()});
+ $('bcClearMusic').addEventListener('click',async()=>{if(!tracks.length)return;if(!confirm('Удалить все MP3 из библиотеки BLOODCHAOS?'))return;audio.pause();audio.removeAttribute('src');audio.load();if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;await tx('readwrite',s=>s.clear());tracks=[];current=-1;persist('trackId','');persist('position','0');$('bcTrackTitle').textContent='ТРЕК НЕ ВЫБРАН';$('bcTrackArtist').textContent='Добавь MP3 в свою библиотеку';render()});
+ openDB().then(async d=>{db=d;await refresh();const pos=Number(saved('position'));if(current>=0&&pos>0){audio.addEventListener('loadedmetadata',()=>{if(pos<audio.duration)audio.currentTime=pos},{once:true})}}).catch(()=>{$('bcTrackArtist').textContent='Не удалось открыть локальную библиотеку на этом устройстве'});
+})();
+
