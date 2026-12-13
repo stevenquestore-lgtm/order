@@ -638,3 +638,5 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.auto){stopAuto()}else if(!document.hidden&&state.auto)startAuto()});
  paint();if(state.auto)startAuto();
 })();
+
+/* BLOOD CASINO UPDATE 5 · release sync */
