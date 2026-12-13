@@ -165,7 +165,7 @@
   raf=requestAnimationFrame(renderLoop);
   if(auto&&!drag)treeGroup.rotation.y+=.0025;
   const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.65+.55*(.5+.5*Math.sin(time*2.1+b.phase))});
-  if(santa){const a=time*.72,r=2.42;santa.root.position.set(Math.sin(a)*r,.04,Math.cos(a)*r);santa.root.rotation.y=a+Math.PI/2;santa.body.rotation.z=Math.sin(time*3.2)*.07;santa.arms[0].rotation.z=-.95+Math.sin(time*5.2)*.5;santa.arms[1].rotation.z=.95-Math.sin(time*5.2)*.5}
+  if(santa){const a=time*.72,r=2.42;santa.root.position.set(Math.sin(a)*r,.04,Math.cos(a)*r);santa.root.rotation.y=a;santa.body.rotation.z=Math.sin(time*3.2)*.07;santa.arms[0].rotation.z=-.95+Math.sin(time*5.2)*.5;santa.arms[1].rotation.z=.95-Math.sin(time*5.2)*.5}
   maidens.forEach((m,i)=>{const beat=time*4.4+i*1.8;m.root.position.y=m.baseY+Math.sin(time*2.6+i)*.13;m.root.rotation.y=Math.sin(time*1.45+i)*.32;m.body.rotation.z=Math.sin(time*3.1+i)*.09;m.arms[0].rotation.z=-.9+Math.sin(beat)*.42;m.arms[1].rotation.z=.9-Math.sin(beat+1)*.42});
   renderer.render(scene,camera);
  }
