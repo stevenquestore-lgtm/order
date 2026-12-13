@@ -330,3 +330,45 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .countdown{margin-top:5px}
 @media(max-width:390px){.hero{padding:9px 9px 10px}.tree-stage{height:140px}.tree{height:138px}.treeart{font-size:94px}.tree-wardrobe{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.wardrobe-item{min-height:82px;padding:6px 2px}.wardrobe-item>b{font-size:6px}.wardrobe-item>small{font-size:5.5px}}
 @media(prefers-reduced-motion:reduce){.tree-workshop,.tree-addon{animation:none!important}}
+
+/* ARCADE REWORK — restrained tactical range and readable combat UI */
+.reviews-panel{display:none!important}
+#games .store-head p{max-width:560px}
+#games .game-card{position:relative;overflow:hidden;border:1px solid #2d4559;border-radius:13px;background:linear-gradient(145deg,#142332,#0a121c 78%);box-shadow:0 10px 24px #0005}
+#games .game-card:before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(#75c7d7,#8b7954);opacity:.7}
+#games .game-top{color:#a9c5d2;font-size:8px;letter-spacing:1.35px}
+#games .game-tag{color:#8ac8d5}
+#games .game-card h3{font-size:17px;letter-spacing:1.2px;color:#e5edf1}
+#games .game-card p{color:#9baebb;line-height:1.55}
+#games .game-btn{border:1px solid #52788a;border-radius:6px;background:linear-gradient(110deg,#17485a,#122a3a);color:#d9f4f7;letter-spacing:.8px}
+#games .answer{border-color:#344d5e;border-radius:6px;background:#101e2a;color:#d9e7ed}
+#games .answer:disabled{opacity:.42}
+#games .quiz-feedback{color:#a9d8c6;min-height:24px}
+#games .arcade-board{height:220px;border-color:#314a5a;border-radius:8px;background:linear-gradient(0deg,#101d25,#172a32);cursor:crosshair}
+.range-grid{position:absolute;inset:0;opacity:.38;background-image:linear-gradient(#7894a122 1px,transparent 1px),linear-gradient(90deg,#7894a122 1px,transparent 1px);background-size:28px 28px}
+.range-target{position:absolute;width:52px;height:40px;border:1px solid #9a6e61;border-radius:4px;background:linear-gradient(145deg,#65433e,#2a3033);box-shadow:0 3px 12px #0008;transform:translate(-50%,-50%);animation:range-enter .16s ease-out;z-index:2}
+.range-target.fast{animation:range-enter .16s ease-out,range-drift 1.35s ease-in-out infinite alternate}
+.range-hull{position:absolute;left:7px;right:7px;bottom:8px;height:13px;border:1px solid #b6a18a;border-radius:3px;background:linear-gradient(#8a8b7b,#4e625c)}
+.range-turret{position:absolute;left:20px;top:9px;width:13px;height:10px;border:1px solid #c0b59b;border-radius:4px;background:#8b8b79}
+.range-turret:after{content:'';position:absolute;left:10px;top:4px;width:13px;height:3px;background:#c1c5b6}
+.range-label{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);font:700 6px Oswald;letter-spacing:1px;color:#e3a18f;white-space:nowrap}
+.range-decoy{border-color:#6f8490;background:linear-gradient(145deg,#354957,#1d2932)}
+.range-decoy .range-hull{background:linear-gradient(#7895a1,#3d5965)}
+.range-decoy .range-label{color:#a9c5d2}
+@keyframes range-enter{from{opacity:0;scale:.7}to{opacity:1;scale:1}}
+@keyframes range-drift{from{translate:-9px 0}to{translate:9px 0}}
+#games .game-controls{gap:12px}
+#games .game-controls b{font:700 9px Oswald;color:#9eb4c0;letter-spacing:.6px}
+#games .game-controls b span{color:#e2c88e;font-size:13px;margin-left:3px}
+#games .duel-arena{border:1px solid #2f4a5b;border-radius:8px;background:linear-gradient(110deg,#10212c,#17232d)}
+#games .duel-vs{color:#a6bbc4}
+#games .duel-action{border:1px solid #3b5c6e;border-radius:6px;background:#132735;color:#cfe2e9;font:700 9px Oswald;letter-spacing:.45px}
+#games .duel-action:disabled{opacity:.35}
+#games .duel-log{border-left:2px solid #77b8c5;background:#0d1a24;color:#b9cbd2}
+#games .tank-canvas-wrap{border:1px solid #3a5663;border-radius:8px;background:#111b20}
+#games .arena-overlay{background:#07121ddd;backdrop-filter:blur(3px)}
+#games .arena-overlay b{color:#e1edf0;letter-spacing:1.5px}
+#games .arena-controls button{border-radius:7px}
+#games .arena-hint{color:#829aa6}
+@media(max-width:420px){#games .game-controls{gap:8px}#games .game-controls .game-btn{width:100%;margin:2px 0 0}.range-target{width:47px;height:37px}}
+@media(prefers-reduced-motion:reduce){.range-target.fast{animation:none}}
