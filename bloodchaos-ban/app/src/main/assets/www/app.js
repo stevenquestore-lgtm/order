@@ -280,6 +280,8 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
   $('profileAchievements').innerHTML=items.map(x=>'<div class="achievement '+(x[2]?'unlocked':'')+'"><span>'+(x[2]?x[3]:'🔒')+'</span><b>'+x[0]+'</b><small>'+x[1]+'</small><em>'+(x[2]?'ОТКРЫТО':'ЗАКРЫТО')+'</em></div>').join('');
   paintHomeCommander();
  }
+ const profileToGames=$('profileToGames');
+ if(profileToGames)profileToGames.addEventListener('click',()=>document.querySelector('.tab[data-tab="games"]')?.click());
  const homeDeploy=$('homeDeploy'),homeAllGames=$('homeAllGames');
  if(homeDeploy)homeDeploy.addEventListener('click',()=>{const launch=$('launchSteelArena');if(launch)launch.click();else document.querySelector('.tab[data-tab="games"]')?.click()});
  if(homeAllGames)homeAllGames.addEventListener('click',()=>$('moreToggle')&&document.querySelector('.tab[data-tab="games"]')?.click());
