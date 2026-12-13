@@ -681,13 +681,18 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const banner=document.getElementById('updateBanner'),bannerText=document.getElementById('updateBannerText');
  const status=document.getElementById('updateStatus'),versionLabel=document.getElementById('currentAppVersion');
  const downloadButton=document.getElementById('downloadUpdateButton'),checkButton=document.getElementById('checkUpdatesButton');
- let updateUrl='';
+ let updateUrl='',alertPlayed=false;
  const native=!!(window.BloodChaos&&typeof window.BloodChaos.appVersionCode==='function');
  const currentCode=native?Number(window.BloodChaos.appVersionCode())||0:0;
  const currentName=native?String(window.BloodChaos.appVersionName()||''): 'Браузерный режим';
  if(versionLabel)versionLabel.textContent='Установлена версия '+(currentName||'неизвестна')+(native?' · код '+currentCode:'');
  function setStatus(message){if(status)status.textContent=message;if(bannerText)bannerText.textContent=message}
  window.BloodChaosUpdateStatus=setStatus;
+ function playUpdateAlert(){
+  if(alertPlayed)return;alertPlayed=true;
+  if(native&&typeof window.BloodChaos.playUpdateAlertSound==='function'){window.BloodChaos.playUpdateAlertSound();return}
+  if(window.BloodChaos&&typeof window.BloodChaos.playFireworkSound==='function')window.BloodChaos.playFireworkSound();
+ }
  async function checkUpdates(){
   if(checkButton){checkButton.disabled=true;checkButton.textContent='ПРОВЕРЯЕМ…'}
   setStatus('Проверяем сервер обновлений…');
@@ -700,9 +705,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(native&&latestCode>currentCode){
     updateUrl=meta.apkUrl;
     if(banner)banner.classList.remove('hidden');
-    const text='Доступна версия '+(meta.versionName||'')+'. '+(meta.releaseNotes||'');
+    const text='BLOODCHAOS · ОБНОВИТЕ, ЧТОБЫ НЕ ПРОПУСТИТЬ! Доступна версия '+(meta.versionName||'')+'. '+(meta.releaseNotes||'');
     setStatus(text);if(bannerText)bannerText.textContent=text;
-    if(downloadButton)downloadButton.textContent='ОБНОВИТЬ';
+    if(downloadButton)downloadButton.textContent='СКАЧАТЬ ОБНОВЛЕНИЕ';
+    playUpdateAlert();
    }else{
     updateUrl='';
     if(banner)banner.classList.add('hidden');
@@ -717,7 +723,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(downloadButton){downloadButton.disabled=true;downloadButton.textContent='ЗАГРУЗКА…'}
   setStatus('Передаём APK системному загрузчику Android…');
   window.BloodChaos.downloadUpdate(updateUrl);
-  window.setTimeout(()=>{if(downloadButton){downloadButton.disabled=false;downloadButton.textContent='ОБНОВИТЬ'}},4500);
+  window.setTimeout(()=>{if(downloadButton){downloadButton.disabled=false;downloadButton.textContent='СКАЧАТЬ ОБНОВЛЕНИЕ'}},4500);
  }
  if(downloadButton)downloadButton.addEventListener('click',startDownload);
  if(checkButton)checkButton.addEventListener('click',checkUpdates);
