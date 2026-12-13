@@ -620,7 +620,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   }catch(e){}
  }
  let fireworksCanvas=null,fireworksCtx=null,fireworkParticles=[],fireworksRunning=false;
- function launchFireworks(){
+ function launchFireworks(origin){
   if(!fireworksCanvas){
    fireworksCanvas=document.createElement('canvas');fireworksCanvas.setAttribute('aria-hidden','true');
    fireworksCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:10001;pointer-events:none';
@@ -628,7 +628,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   }
   const dpr=Math.min(2,window.devicePixelRatio||1);fireworksCanvas.width=Math.floor(innerWidth*dpr);fireworksCanvas.height=Math.floor(innerHeight*dpr);fireworksCtx.setTransform(dpr,0,0,dpr,0,0);
   const tree=document.getElementById('tree'),rect=tree?tree.getBoundingClientRect():{left:innerWidth/2-80,top:innerHeight/2,width:160,height:240};
-  const baseX=rect.left+rect.width/2,baseY=Math.max(70,rect.top+rect.height*.25);
+  const baseX=origin&&Number.isFinite(origin.x)?origin.x:rect.left+rect.width/2;
+  const baseY=origin&&Number.isFinite(origin.y)?origin.y:Math.max(70,rect.top+rect.height*.25);
   function burst(x,y,hue){
    for(let i=0;i<54;i++){const angle=Math.PI*2*i/54+Math.random()*.08,speed=1.1+Math.random()*3.5,life=48+Math.random()*26;fireworkParticles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life,max:life,hue:hue+(Math.random()*24-12),size:1+Math.random()*1.8})}
   }
@@ -648,6 +649,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   requestAnimationFrame(draw);
  }
  window.BloodChaosLaunchFireworks=launchFireworks;
+ launchFireworks({x:innerWidth*.5,y:innerHeight*.34});
  const musicSelect=document.getElementById('bcIntroMusicSelect'),soundToggle=document.getElementById('bcSoundToggle'),previewButton=document.getElementById('bcMusicPreview');
  if(musicSelect){try{musicSelect.value=localStorage.getItem('bc_intro_music')||'random'}catch(e){}musicSelect.addEventListener('change',()=>{try{localStorage.setItem('bc_intro_music',musicSelect.value)}catch(e){}})}
  if(soundToggle){soundToggle.checked=soundEnabled();soundToggle.addEventListener('change',()=>{try{localStorage.setItem('bc_sound_enabled',String(soundToggle.checked))}catch(e){}})}
