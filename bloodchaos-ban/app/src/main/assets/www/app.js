@@ -328,27 +328,27 @@ reset();})();
   {id:'bell',name:'ЗОЛОТОЙ КОЛОКОЛЬЧИК',kind:'bell',played:3,icon:'♟'},
   {id:'candy',name:'СЕВЕРНАЯ КОНФЕТА',kind:'candy',xp:120,icon:'❄'},
   {id:'snow',name:'СНЕЖИНКА',kind:'snowflake',played:5,icon:'❄'},
-  {id:'redstar',name:'КРАСНАЯ ЗВЕЗДА',kind:'topper',xp:15,icon:'★',topper:true}
+  {id:'redstar',name:'КРАСНАЯ ЗВЕЗДА · УР. 15',kind:'topper',xp:1400,icon:'★',topper:true}
  ];
  const $=id=>document.getElementById(id);
  const readStats=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}};
  const readSaved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
- let saved=readSaved(),equipped=Array.isArray(saved.equipped)?saved.equipped.slice(0,5):[];
+ let saved=readSaved(),equipped=Array.isArray(saved.equipped)?saved.equipped.filter(id=>['ruby','gold','ice','bell','candy','snow'].includes(id)).slice(0,5):[];
  const unlocked=item=>{const s=readStats();return (Number(s.xp)||0)>=(item.xp||0)&&(Number(s.played)||0)>=(item.played||0)&&(Number(s.duelWins)||0)>=(item.wins||0)};
  const save=()=>{saved.equipped=equipped;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}};
  const icon=item=>'<i class="wardrobe-emoji '+item.kind+'">'+item.icon+'</i>';
  function render(){
   const stats=readStats(),xp=Number(stats.xp)||0,played=Number(stats.played)||0,wins=Number(stats.duelWins)||0;
-  $('treeWardrobe').innerHTML=items.map(item=>{const open=unlocked(item),on=equipped.includes(item.id),need=item.xp?'НУЖНО '+item.xp+' XP':item.played?'НУЖНО '+item.played+' БОЁВ':'НУЖНО '+item.wins+' ПОБЕД';return '<button type="button" class="wardrobe-item '+(on?'equipped':'')+' '+(!open?'locked':'')+'" data-tree-item="'+item.id+'" '+(!open?'disabled':'')+'><span class="wardrobe-icon">'+icon(item)+'</span><b>'+item.name+'</b><small>'+(open?(on?'УСТАНОВЛЕНО':'НАЖМИ, ЧТОБЫ '+(equipped.length>=5?'ЗАМЕНИТЬ':'ДОБАВИТЬ')):need)+'</small></button>'}).join('');
+  $('treeWardrobe').innerHTML=items.map(item=>{const open=unlocked(item),on=item.topper?open:equipped.includes(item.id),need=item.topper?'ОТКРОЕТСЯ НА 15 УРОВНЕ':item.xp?'НУЖНО '+item.xp+' XP':item.played?'НУЖНО '+item.played+' БОЁВ':'НУЖНО '+item.wins+' ПОБЕД';return '<button type="button" class="wardrobe-item '+(on?'equipped':'')+' '+(!open?'locked':'')+'" data-tree-item="'+item.id+'" '+(!open?'disabled':'')+'><span class="wardrobe-icon">'+icon(item)+'</span><b>'+item.name+'</b><small>'+(open?(on?'УСТАНОВЛЕНО':'НАЖМИ, ЧТОБЫ '+(equipped.length>=5?'ЗАМЕНИТЬ':'ДОБАВИТЬ')):need)+'</small></button>'}).join('');
   $('treeSlots').textContent=equipped.length+' / 5';$('treeUnlockHint').textContent=xp+' XP · '+played+' боёв · '+wins+' побед';
   layer.innerHTML=equipped.filter(id=>id!=='redstar').map((id,index)=>{const item=items.find(x=>x.id===id);if(!item)return'';return '<span class="tree-addon addon-pos-'+(index+1)+' '+item.kind+'"><i>'+item.icon+'</i></span>'}).join('');
-  const starUnlocked=xp>=15;const starEquipped=equipped.includes('redstar')&&starUnlocked;
+  const starUnlocked=xp>=1400;const starEquipped=starUnlocked;
   const redStar=document.getElementById('treeRedStar'),defaultStar=tree.querySelector('.tree-default-star');
   redStar.setAttribute('opacity',starEquipped?'1':'0');defaultStar.style.opacity=starEquipped?'0':'1';
   tree.classList.toggle('tree-decorated',equipped.length>0);
  }
  $('treeWorkshopToggle').addEventListener('click',()=>{$('treeWorkshop').classList.toggle('hidden');$('treeWorkshopToggle').classList.toggle('active');render()});
- $('treeWardrobe').addEventListener('click',event=>{const btn=event.target.closest('[data-tree-item]');if(!btn||btn.disabled)return;const id=btn.dataset.treeItem;equipped=equipped.includes(id)?equipped.filter(x=>x!==id):equipped.length>=5?[...equipped.slice(1),id]:[...equipped,id];save();render();$('treeUnlockHint').textContent='Украшение установлено на ёлку.'});
+ $('treeWardrobe').addEventListener('click',event=>{const btn=event.target.closest('[data-tree-item]');if(!btn||btn.disabled)return;const id=btn.dataset.treeItem;if(id==='redstar')return;equipped=equipped.includes(id)?equipped.filter(x=>x!==id):equipped.length>=5?[...equipped.slice(1),id]:[...equipped,id];save();render();$('treeUnlockHint').textContent='Украшение установлено на ёлку.'});
  $('treeClearDecor').addEventListener('click',()=>{equipped=[];save();render()});
  window.addEventListener('storage',render);
  window.addEventListener('focus',render);
