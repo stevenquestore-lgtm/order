@@ -1403,10 +1403,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 
 /* BLOODCHAOS UPDATE 5 · final 500-level 3D tree build sync */
 
-
-/* PANZER MARSHAL · external game test */
-.panzer-marshal-card{border-color:#6d775d;background:radial-gradient(ellipse at 92% 0,#a99b6420,transparent 58%),linear-gradient(145deg,#242a22,#10161a)}.external-game-open{position:absolute;z-index:3;top:calc(10px + env(safe-area-inset-top));left:10px;padding:9px 12px;border:1px solid #c5b47c88;border-radius:20px;background:#111b1dcc;color:#f0dfb2;text-decoration:none;font:700 10px Oswald,Arial,sans-serif;letter-spacing:.7px;backdrop-filter:blur(8px)}.external-game-open:active{transform:scale(.97)}
-
 /* BLOODCHAOS · BLACK LABEL DESIGN SYSTEM */
 :root{
  --bc-ink:#070709;
@@ -1614,9 +1610,7 @@ header{
 .player-stats b{color:#fff!important}
 .medal{border-color:#4c303a!important;background:#1a141a!important}
 .tank-arena-card{border-color:#74404b!important;background:linear-gradient(145deg,#25171f,#111015)!important}
-.steel-launch-button{border-color:#a43c50!important;background:linear-gradient(110deg,#792038,#351520)!important;color:#ffe8ec!important}
-.panzer-marshal-card{border-color:#74404b!important;background:radial-gradient(ellipse at 92% 0,#a9233b20,transparent 58%),linear-gradient(145deg,#25171f,#111015)!important}
-.profile-overview{border-color:#63303e!important;background:linear-gradient(150deg,#271720,#111015 75%)!important}
+.steel-launch-button{border-color:#a43c50!important;background:linear-gradient(110deg,#792038,#351520)!important;color:#ffe8ec!important}.profile-overview{border-color:#63303e!important;background:linear-gradient(150deg,#271720,#111015 75%)!important}
 .profile-overview-label,.profile-overview-label span:first-child{color:#e5a0ac!important}
 .profile-edit,.profile-progress{border-color:#4b303a!important;background:linear-gradient(145deg,#21171e,#121015)!important}
 .profile-edit>label{color:#e58c9a!important}
