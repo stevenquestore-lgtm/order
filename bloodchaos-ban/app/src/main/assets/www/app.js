@@ -429,7 +429,7 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
  const readSaved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
  let saved=readSaved(),previewId=null,equipped=Array.isArray(saved.equipped)?saved.equipped.filter(id=>['ruby','gold','ice','bell','candy','snow','sapphire','halo','comet','crown'].includes(id)).slice(0,5):[],placements=saved.placements&&typeof saved.placements==='object'?saved.placements:{};
  const unlocked=item=>{const s=readStats();return (Number(s.xp)||0)>=(item.xp||0)&&(Number(s.played)||0)>=(item.played||0)&&(Number(s.duelWins)||0)>=(item.wins||0)};
- const save=()=>{saved.equipped=equipped;saved.placements=placements;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}};
+ const save=()=>{saved.equipped=equipped;saved.placements=placements;try{const current=JSON.parse(localStorage.getItem('bc_tree_garage')||'{}');saved.showroomSet=current.showroomSet||saved.showroomSet;localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}};
  let lastStarXp=Number(saved.starXpSeen)||0;
  const icon=item=>'<i class="wardrobe-emoji '+item.kind+'">'+item.icon+'</i>';
  function render(){
