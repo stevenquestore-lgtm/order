@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Neon Harbor — Solmar Bay</title>
+<title>BLOODCHAOS // NEON HARBOR — СОЛМАР-БЭЙ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316202b'/%3E%3Cpath d='M6 21h20M9 21v-5h4l3-4h6l4 4v5' stroke='%23ffcf5c' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
-<meta name="description" content="Neon Harbor: an original open-world crime game set in Solmar Bay. Runs offline on three.js." />
+<meta name="description" content="BLOODCHAOS: Neon Harbor — открытый мир Солмар-Бэй." />
 <style>
   :root {
     --sun: #ffd98f;
@@ -619,7 +619,39 @@
     .start-card { padding: 24px; }
     .controls-grid { display: none; }
   }
-</style>
+
+/* BLOODCHAOS mobile edition */
+:root{--sun:#e22b43;--sun-deep:#9f1029;--ink:#080b10;--ink-soft:#141923;--cream:#f3f5f8;--teal:#55d5e4;--coral:#ff5268;--gold:#e7b6bd;--wanted:#ff4058}
+body{background:#07090e;color:#f3f5f8}.panel{background:linear-gradient(155deg,rgba(8,11,17,.88),rgba(17,21,30,.78));border:1px solid rgba(226,43,67,.32);box-shadow:0 12px 30px #0008}
+#cash{color:#ff8795;text-shadow:0 0 14px #c51e3a55}#respect-fill{background:linear-gradient(90deg,#b51d37,#53d5e4)}#condition-fill{background:linear-gradient(90deg,#45c7a6,#8de7cf)}
+#objective-tag{color:#ff7387;background:#a7193028;border-color:#e22b4355}button.btn{border-color:#6b2635;background:#0d1119;color:#f5e9ec}button.btn.primary{background:linear-gradient(120deg,#f0445b,#a80f2a);color:white;box-shadow:0 8px 26px #a20d2c55}
+.start-card,.pause-card{background:linear-gradient(155deg,rgba(10,13,20,.98),rgba(17,20,29,.97));border:1px solid #7d2538;box-shadow:0 26px 70px #000b}
+h1.title{background:linear-gradient(96deg,#fff,#ff657b 55%,#a7f5fa);-webkit-background-clip:text;background-clip:text}.subtitle,.brand-line{color:#f18a9a}
+#touch-controls{display:none;position:fixed;inset:0;z-index:18;pointer-events:none;touch-action:none}#touch-controls.active{display:block}
+#touch-stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:142px;height:142px;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px}
+.touch-stick-ring{width:116px;height:116px;border:2px solid #f04b625e;border-radius:50%;background:radial-gradient(circle,#19202cbb,#080b10aa);box-shadow:inset 0 0 22px #0009,0 0 22px #d91e3b25;display:grid;place-items:center}
+#touch-stick-knob{width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#ed405a,#80152b);border:2px solid #ff9aa8;box-shadow:0 5px 16px #0009;transform:translate(0,0)}
+#touch-stick>span,#touch-look>span{font:800 8px var(--hud-font);letter-spacing:1.5px;color:#ffdce1;text-shadow:0 2px 6px #000;white-space:nowrap}
+#touch-look{position:absolute;right:0;top:17%;width:43%;height:39%;pointer-events:auto;touch-action:none;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;opacity:.38}
+#touch-actions{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:188px;height:190px;pointer-events:none}
+.touch-btn{position:absolute;pointer-events:auto;touch-action:none;border:1px solid #f04b6288;border-radius:50%;background:linear-gradient(145deg,#1b202bdf,#080b10ed);color:#fff;font:900 9px var(--hud-font);letter-spacing:.5px;box-shadow:0 6px 18px #0009,inset 0 0 16px #d51c3822;display:grid;place-items:center;padding:0;user-select:none;-webkit-user-select:none}
+.touch-btn:active,.touch-btn.active{background:linear-gradient(145deg,#f0445b,#8d1028);border-color:#ffb1bc;transform:scale(.96)}
+.touch-interact{width:74px;height:74px;right:4px;bottom:2px}.touch-punch{width:58px;height:58px;right:90px;bottom:12px}.touch-sprint{width:58px;height:58px;right:91px;bottom:86px}.touch-brake{width:56px;height:56px;right:5px;bottom:92px}.touch-horn{width:48px;height:48px;right:137px;bottom:5px;font-size:8px}.touch-pause{width:38px;height:38px;right:5px;top:0;font-size:17px}
+@media (pointer:coarse),(max-width:820px){
+ html,body{overscroll-behavior:none;touch-action:none}
+ #status{top:max(8px,env(safe-area-inset-top));right:8px;width:154px;padding:8px 9px;gap:6px;border-radius:10px}#cash{font-size:20px}
+ #cash-label,.tiny-label,#condition-label{font-size:8px;letter-spacing:1px}#respect-row{font-size:10px;gap:5px}#wanted{font-size:17px}#condition-bar{height:5px}
+ #objective-box{top:max(8px,env(safe-area-inset-top));left:8px;max-width:calc(100vw - 176px);padding:8px 9px;border-radius:10px}
+ #objective-text{font-size:11px;line-height:1.25}#objective-sub{font-size:9px}#objective-tag{font-size:8px;letter-spacing:1px}
+ #minimap-wrap{right:8px;bottom:calc(160px + env(safe-area-inset-bottom));padding:5px}#minimap{width:104px;height:104px}#district{font-size:8px;letter-spacing:1px;top:-14px}#minimap-label{font-size:7px;left:10px;bottom:9px}
+ #vehicle-hud{left:8px;bottom:calc(158px + env(safe-area-inset-bottom));width:132px;padding:8px 10px}#vehicle-name{font-size:10px}#speed{font-size:22px}#speed-unit{font-size:8px}
+ #prompt{bottom:calc(145px + env(safe-area-inset-bottom));font-size:10px;max-width:50vw}#toasts{top:42%;max-width:75vw}
+ .start-card{width:min(94vw,560px);max-height:88dvh;overflow:auto;padding:20px 18px}.start-card .title{font-size:clamp(38px,12vw,58px)}#story{font-size:12px;line-height:1.45}
+ .menu-row{gap:7px;margin-top:14px}button.btn{font-size:11px;padding:11px 13px}button.btn.small{font-size:9px;padding:8px 10px}.controls-grid{display:none}
+ .pause-card{width:92vw;padding:22px 14px}.pause-card .menu-row{gap:6px}.big-card{padding:18px}#complete-stats{gap:12px;font-size:9px}#complete-stats b{font-size:19px}
+}
+@media (max-height:560px) and (pointer:coarse){#touch-stick{transform:scale(.78);transform-origin:left bottom;bottom:8px}#touch-actions{transform:scale(.78);transform-origin:right bottom;bottom:8px}#minimap-wrap{display:none}#vehicle-hud{bottom:112px}}
+\n</style>
 </head>
 <body>
 <div id="app"><canvas id="scene" tabindex="0"></canvas></div>
@@ -627,7 +659,7 @@
 <div id="hud">
   <div id="objective-box" class="panel">
     <div id="objective-header">
-      <span id="objective-tag">Mission</span>
+      <span id="objective-tag">ЗАДАНИЕ</span>
       <span id="objective-timer" class="hidden">0:00</span>
     </div>
     <div id="objective-text">Explore Solmar Bay.</div>
@@ -636,11 +668,11 @@
 
   <div id="status" class="panel">
     <div>
-      <div class="tiny-label">Cash</div>
+      <div class="tiny-label">ДЕНЬГИ</div>
       <div id="cash-row"><div id="cash">$0</div></div>
     </div>
     <div id="respect-row">
-      <span class="tiny-label">Respect</span>
+      <span class="tiny-label">РЕПУТАЦИЯ</span>
       <div id="respect-bar"><div id="respect-fill"></div></div>
       <span id="respect-value">0</span>
     </div>
@@ -648,20 +680,20 @@
       <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
     </div>
     <div id="condition-row">
-      <span id="condition-label">Condition</span>
+      <span id="condition-label">СОСТОЯНИЕ</span>
       <div id="condition-bar"><div id="condition-fill"></div></div>
     </div>
   </div>
 
   <div id="minimap-wrap" class="panel">
-    <div id="district">Solmar Bay</div>
+    <div id="district">СОЛМАР-БЭЙ</div>
     <canvas id="minimap" width="380" height="380"></canvas>
     <div id="minimap-label">N</div>
   </div>
 
   <div id="vehicle-hud" class="panel">
     <div id="vehicle-name">—</div>
-    <div id="speed-row"><div id="speed">0</div><div id="speed-unit">KM/H</div></div>
+    <div id="speed-row"><div id="speed">0</div><div id="speed-unit">КМ/Ч</div></div>
     <div id="car-health"><div id="car-health-fill"></div></div>
   </div>
 
@@ -670,8 +702,13 @@
   <div id="crosshair"></div>
 </div>
 
-<div id="mission-banner">
-  <div class="kicker">Mission</div>
+<div id="touch-controls" aria-label="Сенсорное управление">
+<div id="touch-stick" class="touch-stick" aria-label="Джойстик движения"><div class="touch-stick-ring"><div id="touch-stick-knob"></div></div><span>ДВИЖЕНИЕ</span></div>
+<div id="touch-look" aria-label="Проведите пальцем, чтобы повернуть камеру"><span>ПОВОРОТ КАМЕРЫ</span></div>
+<div id="touch-actions">
+<button class="touch-btn touch-sprint" data-touch-action="sprint">БЕГ</button><button class="touch-btn touch-interact" data-touch-action="enter">СЕСТЬ / ВЫЙТИ</button><button class="touch-btn touch-punch" data-touch-action="punch">УДАР</button><button class="touch-btn touch-brake" data-touch-action="handbrake">ТОРМОЗ</button><button class="touch-btn touch-horn" data-touch-action="horn">СИГНАЛ</button><button class="touch-btn touch-pause" data-touch-action="pause">Ⅱ</button>
+</div></div>\n<div id="mission-banner">
+  <div class="kicker">ЗАДАНИЕ</div>
   <div class="name">Cold Package</div>
   <div class="rule"></div>
 </div>
@@ -682,58 +719,52 @@
 <div id="start-screen" class="overlay visible">
   <div class="start-card">
     <div class="brand-line">
-      <span>Solmar Bay · 4:12 PM</span>
+      <span>СОЛМАР-БЭЙ · 16:12</span>
       <span class="rule"></span>
-      <span>An original open-world crime story</span>
+      <span>ИСТОРИЯ ОТКРЫТОГО МИРА</span>
     </div>
     <h1 class="title">Neon Harbor</h1>
-    <div class="subtitle">Last light on the coast</div>
+    <div class="subtitle">ПОСЛЕДНИЙ СВЕТ НА ПОБЕРЕЖЬЕ</div>
 
     <p id="story">
-      Mara Velez runs packages across Solmar Bay on a bike that is older than she is.
-      She knows every alley from the marina to the ridge, and she has spent four years
-      staying invisible — no names, no receipts, no friends in the wrong rooms.
-      That ends on a Tuesday, when an old debt walks into her favourite diner and slides
-      a sealed crate across the table. <em>Three deliveries,</em> it says. <em>Then we're square.</em>
-      The crate is cold. The police scanner is already busy. And somewhere past the pier,
-      the lighthouse is coming on for the night.
+      Мара Велес развозит посылки по Солмар-Бэй на старом мотоцикле. Она знает каждый переулок от марины до холмов и четыре года старалась оставаться незаметной. Но однажды старый долг находит её в любимом кафе и оставляет запечатанный ящик. «Три доставки — и мы в расчёте». Груз холодный. Полицейский эфир уже трещит от вызовов. А за пирсом загорается маяк.
     </p>
 
     <div class="menu-row">
-      <button id="btn-new" class="btn primary" type="button">New Game</button>
-      <button id="btn-continue" class="btn" type="button" disabled>Continue</button>
-      <button id="btn-help" class="btn small" type="button">Controls</button>
+      <button id="btn-new" class="btn primary" type="button">НОВАЯ ИГРА</button>
+      <button id="btn-continue" class="btn" type="button" disabled>ПРОДОЛЖИТЬ</button>
+      <button id="btn-help" class="btn small" type="button">УПРАВЛЕНИЕ</button>
       <span id="save-info">No save yet</span>
     </div>
 
     <div class="controls-grid">
-      <div><b>W A S D</b><span>Move / drive</span></div>
-      <div><b>Mouse drag</b><span>Orbit camera</span></div>
-      <div><b>Shift</b><span>Sprint</span></div>
-      <div><b>E</b><span>Enter / exit car</span></div>
-      <div><b>F · Click</b><span>Punch</span></div>
-      <div><b>Space</b><span>Handbrake</span></div>
-      <div><b>Esc · P</b><span>Pause</span></div>
-      <div><b>M</b><span>Mute</span></div>
-      <div><b>H</b><span>Horn</span></div>
+      <div><b>W A S D</b><span>Движение / вождение</span></div>
+      <div><b>Мышь</b><span>Поворот камеры</span></div>
+      <div><b>Shift</b><span>Бег</span></div>
+      <div><b>E</b><span>Сесть / выйти из авто</span></div>
+      <div><b>F · Клик</b><span>Удар</span></div>
+      <div><b>Space</b><span>Ручной тормоз</span></div>
+      <div><b>Esc · P</b><span>Пауза</span></div>
+      <div><b>M</b><span>Звук</span></div>
+      <div><b>H</b><span>Сигнал</span></div>
     </div>
-    <div id="loading-note">Click New Game to enter the city</div>
+    <div id="loading-note">НАЖМИТЕ «НОВАЯ ИГРА», ЧТОБЫ ВОЙТИ В ГОРОД</div>
   </div>
 </div>
 
 <!-- ------------------------------------------------------------ pause -->
 <div id="pause-screen" class="overlay">
   <div class="pause-card">
-    <h2>Paused</h2>
-    <p>Solmar Bay keeps its own time.</p>
+    <h2>ПАУЗА</h2>
+    <p>У Солмар-Бэй свои правила.</p>
     <div class="menu-row">
-      <button id="btn-resume" class="btn primary" type="button">Resume</button>
-      <button id="btn-save" class="btn" type="button">Save</button>
-      <button id="btn-restart" class="btn" type="button">Restart</button>
+      <button id="btn-resume" class="btn primary" type="button">ПРОДОЛЖИТЬ</button>
+      <button id="btn-save" class="btn" type="button">СОХРАНИТЬ</button>
+      <button id="btn-restart" class="btn" type="button">ЗАНОВО</button>
     </div>
     <div class="menu-row" style="margin-top:14px">
-      <button id="btn-mute" class="btn small" type="button">Sound: On</button>
-      <button id="btn-quit" class="btn small" type="button">Quit to title</button>
+      <button id="btn-mute" class="btn small" type="button">ЗВУК: ВКЛ</button>
+      <button id="btn-quit" class="btn small" type="button">В ГЛАВНОЕ МЕНЮ</button>
     </div>
   </div>
 </div>
@@ -741,11 +772,11 @@
 <!-- ------------------------------------------------------------ busted -->
 <div id="busted-screen" class="overlay">
   <div class="big-card">
-    <h2>Busted</h2>
-    <p id="busted-text">The SBPD had the block closed before you cleared the lights.</p>
-    <div class="fine" id="busted-fine">Fine $250</div>
+    <h2>ПОЙМАНЫ</h2>
+    <p id="busted-text">Полиция перекрыла квартал раньше, чем вы успели скрыться.</p>
+    <div class="fine" id="busted-fine">ШТРАФ $250</div>
     <div class="menu-row" style="justify-content:center">
-      <button id="btn-busted-continue" class="btn primary" type="button">Walk It Off</button>
+      <button id="btn-busted-continue" class="btn primary" type="button">ВЕРНУТЬСЯ В ГОРОД</button>
     </div>
   </div>
 </div>
@@ -753,7 +784,7 @@
 <!-- -------------------------------------------------------- story end -->
 <div id="complete-screen" class="overlay">
   <div class="big-card">
-    <h2>Story Complete</h2>
+    <h2>ИСТОРИЯ ЗАВЕРШЕНА</h2>
     <p>
       The crate is on the boat, the harbour lights are behind you, and for the first
       time in four years nobody is looking for Mara Velez. Solmar Bay will find
@@ -765,8 +796,8 @@
       <div><b id="complete-time">0:00</b>On the clock</div>
     </div>
     <div class="menu-row" style="justify-content:center">
-      <button id="btn-free-roam" class="btn primary" type="button">Keep Driving</button>
-      <button id="btn-credits" class="btn" type="button">Title Screen</button>
+      <button id="btn-free-roam" class="btn primary" type="button">ПРОДОЛЖИТЬ ПОЕЗДКУ</button>
+      <button id="btn-credits" class="btn" type="button">ГЛАВНОЕ МЕНЮ</button>
     </div>
   </div>
 </div>
