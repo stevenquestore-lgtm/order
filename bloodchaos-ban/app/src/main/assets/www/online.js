@@ -137,19 +137,30 @@ async function bcAdminCheck(){
 function bcAdminStatus(message){say('bcAdminStatus',message)}
 async function bcAdminLoad(){
  bcAdminStatus('Загружаем данные…');
- const [players,reports]=await Promise.all([
+ const [players,reports,chat,dms]=await Promise.all([
   client.rpc('bc_admin_list_players'),
-  client.rpc('bc_admin_list_reports')
+  client.rpc('bc_admin_list_reports'),
+  client.rpc('bc_admin_list_chat'),
+  client.rpc('bc_admin_list_direct_messages')
  ]);
- if(players.error){bcAdminStatus('Ошибка списка игроков: '+players.error.message);return}
- if(reports.error){bcAdminStatus('Ошибка жалоб: '+reports.error.message);return}
- const ps=players.data||[],rs=reports.data||[];
- say('bcAdminPlayerCount',ps.length);say('bcAdminReportCount',rs.length);
- $('bcAdminPlayers').innerHTML=ps.map(p=>'<div class="bc-admin-row"><div><b>'+esc(p.username)+'</b><small>'+esc(p.user_id)+' · '+Number(p.xp||0)+' XP · '+esc(p.role||'player')+'</small></div><span>'+esc(p.created_at?new Date(p.created_at).toLocaleDateString('ru-RU'):'—')+'</span></div>').join('')||'<small>Игроков пока нет.</small>';
- $('bcAdminReports').innerHTML=rs.map(r=>'<div class="bc-admin-row"><div><b>'+esc(r.reporter_username||'Игрок')+' → '+esc(r.reported_username||'Игрок')+'</b><small>'+esc(r.reason)+' · '+esc(r.created_at?new Date(r.created_at).toLocaleString('ru-RU'):'')+'</small></div><button class="online-link" data-report-resolve="'+Number(r.id)+'">ЗАКРЫТЬ</button></div>').join('')||'<small>Новых жалоб нет.</small>';
+ for(const [label,result] of [['игроков',players],['жалоб',reports],['чата',chat],['личных сообщений',dms]]){
+  if(result.error){bcAdminStatus('Ошибка загрузки '+label+': '+result.error.message);return}
+ }
+ const ps=players.data||[],rs=reports.data||[],cs=chat.data||[],ds=dms.data||[];
+ say('bcAdminPlayerCount',ps.length);say('bcAdminReportCount',rs.filter(r=>r.status==='open').length);
+ $('bcAdminPlayers').innerHTML=ps.map(p=>'<div class="bc-admin-row bc-admin-player"><div><b>'+esc(p.username)+'</b><small>'+esc(p.user_id)+' · '+Number(p.xp||0)+' XP · '+esc(p.role||'player')+'</small><div class="bc-admin-xp"><input type="number" min="0" step="1" value="1000" data-xp-amount="'+esc(p.user_id)+'" aria-label="Количество XP"><button data-xp-action="add" data-xp-user="'+esc(p.user_id)+'">+ XP</button><button data-xp-action="subtract" data-xp-user="'+esc(p.user_id)+'">− XP</button><button data-xp-action="set" data-xp-user="'+esc(p.user_id)+'">УСТАНОВИТЬ</button></div></div><span>'+esc(p.created_at?new Date(p.created_at).toLocaleDateString('ru-RU'):'—')+'</span></div>').join('')||'<small>Игроков пока нет.</small>';
+ $('bcAdminPlayers').querySelectorAll('[data-xp-action]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.xpUser,field=$('bcAdminPlayers').querySelector('[data-xp-amount="'+uid+'"]'),amount=field?.value;if(!/^[0-9]+$/.test(amount||'')){bcAdminStatus('Введи целое неотрицательное число XP.');return}b.disabled=true;const {error}=await client.rpc('bc_admin_adjust_xp',{p_user_id:uid,p_amount:amount,p_mode:b.dataset.xpAction});b.disabled=false;if(error){bcAdminStatus('Не удалось изменить XP: '+error.message);return}bcAdminStatus('XP игрока обновлён.');await bcAdminLoad()});
+ $('bcAdminChat').innerHTML=cs.map(m=>'<div class="bc-admin-row"><div><b>'+esc(m.username)+' · '+esc(m.room_id)+'</b><small>'+esc(m.content)+' · '+esc(new Date(m.created_at).toLocaleString('ru-RU'))+'</small></div><button class="online-link" data-chat-delete="'+Number(m.id)+'">УДАЛИТЬ</button></div>').join('')||'<small>Сообщений нет.</small>';
+ $('bcAdminChat').querySelectorAll('[data-chat-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить это сообщение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_delete_chat_message',{p_message_id:Number(b.dataset.chatDelete)});if(error){bcAdminStatus('Ошибка удаления: '+error.message);b.disabled=false;return}await bcAdminLoad()});
+ $('bcAdminDM').innerHTML=ds.map(m=>'<div class="bc-admin-row"><div><b>'+esc(m.sender_username)+' → '+esc(m.recipient_username)+'</b><small>'+esc(m.content)+' · '+esc(new Date(m.created_at).toLocaleString('ru-RU'))+'</small></div><button class="online-link" data-dm-delete="'+Number(m.id)+'">УДАЛИТЬ</button></div>').join('')||'<small>Личных сообщений нет.</small>';
+ $('bcAdminDM').querySelectorAll('[data-dm-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить это личное сообщение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_delete_direct_message',{p_message_id:Number(b.dataset.dmDelete)});if(error){bcAdminStatus('Ошибка удаления: '+error.message);b.disabled=false;return}await bcAdminLoad()});
+ $('bcAdminReports').innerHTML=rs.map(r=>'<div class="bc-admin-row"><div><b>'+esc(r.reporter_username||'Игрок')+' → '+esc(r.reported_username||'Игрок')+'</b><small>'+esc(r.reason)+' · '+esc(r.created_at?new Date(r.created_at).toLocaleString('ru-RU'):'')+'</small></div><button class="online-link" data-report-resolve="'+Number(r.id)+'">ЗАКРЫТЬ</button></div>').join('')||'<small>Жалоб нет.</small>';
  $('bcAdminReports').querySelectorAll('[data-report-resolve]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc('bc_admin_resolve_report',{p_report_id:Number(b.dataset.reportResolve)});if(error){bcAdminStatus('Не удалось закрыть жалобу: '+error.message);b.disabled=false;return}await bcAdminLoad()});
- bcAdminStatus('Данные обновлены. Для изменения ролей и блокировок добавим отдельные защищённые операции.');
+ bcAdminStatus('Данные обновлены. XP, удаление сообщений и массовая очистка доступны владельцу/администратору.');
 }
+$('bcAdminClearChat').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ сообщения общего чата во всех комнатах? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_chat');if(error){bcAdminStatus('Ошибка очистки чата: '+error.message);return}bcAdminStatus('Удалено сообщений: '+data);await bcAdminLoad()};
+$('bcAdminClearDM').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ личные сообщения всех игроков? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_direct_messages');if(error){bcAdminStatus('Ошибка очистки личных сообщений: '+error.message);return}bcAdminStatus('Удалено личных сообщений: '+data);await bcAdminLoad()};
+
 $('bcAdminOpen').onclick=async()=>{$('bcAdminPanel').classList.remove('online-hidden');await bcAdminLoad()};
 $('bcAdminClose').onclick=()=>$('bcAdminPanel').classList.add('online-hidden');
 $('bcAdminRefresh').onclick=bcAdminLoad;
