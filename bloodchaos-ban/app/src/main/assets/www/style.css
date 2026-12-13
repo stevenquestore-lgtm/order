@@ -1222,3 +1222,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 
 /* Preserve showroom rotation and zoom while the tree gently floats */
 @keyframes treeDrift{0%,100%{transform:translateY(0) rotate(var(--tree-turn,0deg)) scale(var(--tree-zoom,1))}50%{transform:translateY(-5px) rotate(calc(var(--tree-turn,0deg) + .35deg)) scale(var(--tree-zoom,1))}}
+
+/* GLASS ORNAMENTS · polished 2.5D reflections and touch placement */
+.tree-addon-layer{pointer-events:none}
+.tree-addon{pointer-events:auto;touch-action:none;cursor:grab;transform-style:preserve-3d;perspective:120px;filter:drop-shadow(0 3px 4px #0009);transition:filter .18s ease,scale .18s ease}
+.tree-addon.is-moving{cursor:grabbing;z-index:20;scale:1.28;filter:drop-shadow(0 5px 8px #000b) drop-shadow(0 0 9px #fff8)}
+.tree-addon.bauble{width:17px;height:17px;border:1px solid rgba(255,255,255,.78);border-radius:50%;background:radial-gradient(ellipse at 29% 23%,#fff 0%,#fff9 5%,#f7b7b9 11%,#d94c5b 27%,#8d1c32 58%,#3b0d1c 100%);box-shadow:inset -3px -4px 5px #16030b99,inset 2px 2px 3px #fff9,0 0 9px #f17b7b55}
+.tree-addon.bauble.gold{background:radial-gradient(ellipse at 29% 23%,#fff 0%,#fffbdc 7%,#ffe8a0 15%,#e8b94f 35%,#9a6425 72%,#402713 100%);box-shadow:inset -3px -4px 5px #24130499,inset 2px 2px 3px #fff9,0 0 10px #f6d47c66}
+.tree-addon.sapphire{color:#8ce7ff;text-shadow:0 0 3px #fff,0 0 10px #42caff;filter:drop-shadow(0 2px 4px #0009)}
+.tree-addon.crystal{color:#d9f9ff;text-shadow:0 0 3px #fff,0 0 10px #8ce8ff}
+.tree-addon.halo{color:#b7ffe8;text-shadow:0 0 4px #fff,0 0 12px #63ffce}
+.tree-addon .ornament-glint{position:absolute;left:25%;top:16%;width:30%;height:19%;border-radius:50%;background:linear-gradient(90deg,#fff0,#fff,#fff0);filter:blur(.5px);transform:rotate(-35deg);pointer-events:none}
+.tree-addon.bauble .ornament-glint{left:23%;top:18%;width:5px;height:3px;background:#fff;border-radius:50%;box-shadow:0 0 4px 2px #fff9}
+.tree-addon.addon-pos-1{left:43%;top:32%}.tree-addon.addon-pos-2{left:61%;top:47%}.tree-addon.addon-pos-3{left:31%;top:58%}.tree-addon.addon-pos-4{left:52%;top:69%}.tree-addon.addon-pos-5{left:70%;top:73%}
+.tree-addon.preview-addon{animation:ornamentPreview 1s ease-in-out infinite alternate}
+@keyframes ornamentPreview{from{filter:drop-shadow(0 0 4px #fff6)}to{filter:drop-shadow(0 0 12px #ffe4a0)}}
+.tree-addon-layer{z-index:5}
+.tree-stage{user-select:none;-webkit-user-select:none}
+@media(prefers-reduced-motion:reduce){.tree-addon,.tree-addon.preview-addon{animation:none!important;transition:none!important}}
