@@ -179,6 +179,15 @@
 <div id="directChat" class="online-pane online-hidden"><b>✉ ЛИЧНЫЕ СООБЩЕНИЯ</b><input id="dmTarget" placeholder="Ник игрока"><button class="game-btn" id="openDm">ОТКРЫТЬ ДИАЛОГ</button><div class="chat-log" id="directMessages"></div><div class="chat-compose"><input id="directInput" maxlength="1000" placeholder="Личное сообщение…"><button id="sendDirect">➤</button></div><small id="dmStatus">Укажи точный ник игрока.</small></div>
 <div id="players" class="online-pane online-hidden"><b>🟢 КОМАНДИРЫ</b><div id="playersList" class="online-list"></div></div>
 <div id="ranking" class="online-pane online-hidden"><b>🏆 ГЛОБАЛЬНЫЙ РЕЙТИНГ</b><div id="rankingList" class="online-list"></div></div>
+<div class="bc-admin-entry online-hidden" id="bcAdminEntry"><button class="game-btn" id="bcAdminOpen">◆ ЦЕНТР АДМИНИСТРАТОРА</button><small id="bcAdminRoleLabel">ПРОВЕРКА ПРАВ…</small></div>
+<div class="bc-admin-panel online-hidden" id="bcAdminPanel">
+ <div class="bc-admin-head"><div><small>OWNER CONTROL · SECURE SERVER CHECK</small><b>ЦЕНТР УПРАВЛЕНИЯ</b></div><button class="online-link" id="bcAdminClose">ЗАКРЫТЬ</button></div>
+ <div class="bc-admin-stats"><div><small>ИГРОКИ</small><b id="bcAdminPlayerCount">—</b></div><div><small>ЖАЛОБЫ</small><b id="bcAdminReportCount">—</b></div><div><small>ТВОЯ РОЛЬ</small><b id="bcAdminRole">—</b></div></div>
+ <div class="bc-admin-tools"><button class="game-btn" id="bcAdminRefresh">ОБНОВИТЬ ДАННЫЕ</button></div>
+ <h3>ИГРОКИ</h3><div class="bc-admin-list" id="bcAdminPlayers"><small>Загрузка…</small></div>
+ <h3>ЖАЛОБЫ</h3><div class="bc-admin-list" id="bcAdminReports"><small>Загрузка…</small></div>
+ <small class="bc-admin-status" id="bcAdminStatus">Действия администратора проверяются сервером.</small>
+</div>
 <div class="online-moderation"><button id="reportUser" class="online-link">ПОЖАЛОВАТЬСЯ НА ИГРОКА</button><button id="blockUser" class="online-link">ЗАБЛОКИРОВАТЬ ИГРОКА</button></div>
 <div class="online-note">Не публикуй пароли, номера телефонов, адреса и личные данные. Сообщения проходят через сервер Supabase. За нарушение правил можно пожаловаться или заблокировать пользователя.</div>
 </div></section>
