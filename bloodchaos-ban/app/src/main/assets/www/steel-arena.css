@@ -40,3 +40,19 @@
 .result-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
 .result-credit b{color:#e4c27e}
 @media(max-width:600px){.garage-balance{margin:10px 0 6px;padding:8px 10px}.result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.result-stats div:nth-child(2){border-right:0}.result-stats div:nth-child(3){padding-left:0}}
+
+/* GARAGE PAINT SHOP + DISTINCT VEHICLE SILHOUETTES */
+.paint-heading{display:flex;justify-content:space-between;align-items:center;margin:14px 0 7px;font-size:8px;letter-spacing:1.5px;color:#c4d0c0}
+.paint-heading small{font-size:7px;color:#7f8e7d;letter-spacing:.8px}
+.paint-choice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 14px}
+.paint-choice button{min-width:0;padding:7px 6px;border:1px solid #87977b44;background:#101914;color:#d4dfd1;text-align:left;display:grid;grid-template-columns:22px 1fr;column-gap:6px;align-items:center}
+.paint-choice button.selected{border-color:var(--gold);background:#51452c55}
+.paint-choice button.locked{border-style:dashed;opacity:.8}
+.paint-choice button>span{font-size:7px;letter-spacing:.7px;white-space:nowrap}
+.paint-choice button>small{grid-column:2;font-size:6px;color:#d8b16c;letter-spacing:.6px}
+.paint-swatch{grid-row:span 2;width:20px;height:20px;border:1px solid #ffffff55;display:block;background:#9e9a72}
+.paint-swatch.desert{background:linear-gradient(135deg,#b39a69 0 40%,#75664b 40% 65%,#c2b28b 65%)}
+.paint-swatch.arctic{background:linear-gradient(135deg,#aebfc0 0 35%,#687d83 35% 65%,#e0e5df 65%)}
+.paint-swatch.digital{background:linear-gradient(135deg,#65745d 0 25%,#303d31 25% 50%,#a0a17b 50% 75%,#303d31 75%)}
+@media(pointer:coarse),(max-width:760px){.paint-heading{margin:10px 0 6px;font-size:7px}.paint-choice{gap:4px;margin-bottom:10px}.paint-choice button{padding:6px 4px;grid-template-columns:18px 1fr;column-gap:4px}.paint-swatch{width:17px;height:17px}.paint-choice button>span{font-size:6px}.paint-choice button>small{font-size:5px}}
+@media(orientation:landscape) and (max-height:560px){.paint-choice{margin-bottom:8px}.paint-choice button{padding:5px}.paint-heading{margin:8px 0 5px}}
