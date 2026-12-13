@@ -660,7 +660,23 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  if(previewButton)previewButton.addEventListener('click',()=>playBootJingle(true));
 
  if(main)main.inert=true;
- window.setTimeout(()=>playBootJingle(),350);
+ async function playPapaTankAtBoot(){
+  if(!soundEnabled())return;
+  try{
+   const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('bloodchaos_music_v1',1);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('tracks'))d.createObjectStore('tracks',{keyPath:'id',autoIncrement:true})}});
+   const tracks=await new Promise((resolve,reject)=>{const req=db.transaction('tracks','readonly').objectStore('tracks').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});
+   db.close();
+   const papa=tracks.find(t=>/папин\\s*танк/i.test(t.name||''));
+   if(!papa||!papa.blob){playBootJingle();return}
+   const audio=new Audio();audio.preload='auto';audio.volume=.82;audio.src=URL.createObjectURL(papa.blob);
+   window.__bcBootAudio=audio;
+   const stop=()=>{audio.pause();audio.currentTime=0;const src=audio.src;audio.removeAttribute('src');URL.revokeObjectURL(src);if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
+   audio.addEventListener('ended',stop,{once:true});
+   const cutoff=window.setTimeout(stop,7000);
+   try{await audio.play()}catch(e){window.clearTimeout(cutoff);stop();playBootJingle()}
+  }catch(e){playBootJingle()}
+ }
+ window.setTimeout(()=>playPapaTankAtBoot(),350);
  const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
  const events=['click','pointerdown','pointerup','touchstart','keydown','keyup','submit'];
  events.forEach(type=>document.addEventListener(type,block,true));
