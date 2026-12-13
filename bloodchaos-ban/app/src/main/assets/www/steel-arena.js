@@ -67,7 +67,7 @@ function buildTank(color,isPlayer=false,scale=1){
 }
 function makeEnvironment(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x91a49a);scene.fog=new THREE.Fog(0x91a49a,32,105);
- camera=new THREE.PerspectiveCamera(58,1,.1,180);camera.position.set(0,15,19);
+ camera=new THREE.PerspectiveCamera(64,1,.1,220);camera.position.set(0,15,19);
  const hemi=new THREE.HemisphereLight(0xcbded0,0x29352f,2.1);scene.add(hemi);
  const sun=new THREE.DirectionalLight(0xffe3b4,2.3);sun.position.set(-18,32,15);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
  buildArena();
@@ -315,11 +315,11 @@ function update(dt){
  if(selectedMode==='capture'){const inZone=Math.hypot(player.position.x,player.position.z)<7.1,contested=enemies.some(e=>Math.hypot(e.position.x,e.position.z)<9);if(inZone&&!contested)objectiveProgress=Math.min(100,objectiveProgress+dt*2.6);else if(contested)objectiveProgress=Math.max(0,objectiveProgress-dt*1.1);if(objectiveProgress>=100){operationWon=true;finish()}}
  if(selectedMode==='defense'){objectiveTime=Math.max(0,objectiveTime-dt);if(objectiveTime<=0){operationWon=true;finish()}}
  if(selectedMode!=='survival'){spawnTimer-=dt;if(spawnTimer<=0&&enemies.length<Math.min(3+Math.ceil(wave*.7),8)){spawnEnemy();spawnTimer=Math.max(1.05,2.45-wave*.06)}}
- else if(waveBreak>0){waveBreak-=dt;if(waveBreak<=0)showUpgradeScreen()}else{waveTimer=Math.max(0,waveTimer-dt);spawnTimer-=dt;if(waveTimer>0&&spawnTimer<=0&&enemies.length<Math.min(2+Math.ceil(wave*.8),9)){spawnEnemy();spawnTimer=Math.max(.7,2.7-wave*.1)}if(waveTimer<=0&&enemies.length===0){waveBreak=.35;spawnTimer=99}}
- radarClock+=dt;if(radarClock>=.12){radarClock=0;drawTacticalRadar()}const waveTimerNode=$('waveTimerValue');if(waveTimerNode)waveTimerNode.textContent=String(Math.ceil(waveTimer)).padStart(2,'0')+'s';
+ else if(waveBreak>0){waveBreak-=dt;if(waveBreak<=0){const autoUpgrade=upgradePool[Math.floor(Math.random()*upgradePool.length)];applyUpgrade(autoUpgrade.id)}}else{waveTimer=Math.max(0,waveTimer-dt);spawnTimer-=dt;if(waveTimer>0&&spawnTimer<=0&&enemies.length<Math.min(2+Math.ceil(wave*.8),9)){spawnEnemy();spawnTimer=Math.max(.7,2.7-wave*.1)}if(waveTimer<=0){waveBreak=5;spawnTimer=99}}
+ radarClock+=dt;if(radarClock>=.12){radarClock=0;drawTacticalRadar()}const waveTimerNode=$('waveTimerValue');if(waveTimerNode){if(waveBreak>0)waveTimerNode.textContent='СЛЕД. ВОЛНА '+String(Math.ceil(waveBreak)).padStart(2,'0')+'s';else if(waveTimer<=0)waveTimerNode.textContent='ЗАЧИСТКА · '+enemies.length;else waveTimerNode.textContent='ДО ВОЛНЫ '+String(Math.ceil(waveTimer)).padStart(2,'0')+'s';}
  updateObjectiveHud();
  if(u.hp<=0)finish();
- const speedFactor=Math.min(1,Math.abs(u.driveVelocity||0)/(s.speed*(1+(u.speedBonus||0))));const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*13,9.2+speedFactor*1.4,player.position.z+Math.cos(cameraYaw)*17);camera.position.lerp(desired,1-Math.pow(.00035,dt));camera.lookAt(player.position.x,1.05,player.position.z);
+ const speedFactor=Math.min(1,Math.abs(u.driveVelocity||0)/(s.speed*(1+(u.speedBonus||0))));const targetYaw=player.rotation.y;const yawDelta=Math.atan2(Math.sin(targetYaw-cameraYaw),Math.cos(targetYaw-cameraYaw));cameraYaw+=yawDelta*(1-Math.exp(-4.8*dt));const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*17,12.2+speedFactor*1.8,player.position.z+Math.cos(cameraYaw)*22);camera.position.lerp(desired,1-Math.pow(.00012,dt));camera.lookAt(player.position.x,1.15,player.position.z);
 }
 function render(){if(renderer)renderer.render(scene,camera)}
 function animate(){raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(state==='playing')update(dt);else if(state==='menu'&&garagePreview&&player&&!garageDragging){player.rotation.y+=dt*.16;player.userData.turret.rotation.y=0;}render()}
