@@ -1813,3 +1813,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .music-video-placeholder.hidden{display:none!important}
 .music-footnote{display:block;margin-top:7px;color:#a997a0;font-size:9px;line-height:1.45}
 @media(max-width:600px){.music-video-frame{border-radius:8px}}
+
+/* Music layout: expanded player uses the full command-deck width */
+.music-studio.compact-player>.music-collapse-toggle,
+.music-studio.compact-player>.music-player-content{grid-column:1/-1;width:100%;min-width:0}
+.music-studio.compact-player>.music-player-content{grid-template-columns:minmax(0,1fr) auto}
+.music-studio.compact-player .music-video-frame,
+.music-studio.compact-player .music-footnote{grid-column:1/-1;width:100%;min-width:0}
+@media(max-width:520px){.music-studio.compact-player>.music-player-content{grid-template-columns:minmax(0,1fr)}}
