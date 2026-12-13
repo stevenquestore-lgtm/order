@@ -1,0 +1,9 @@
+{
+  "appId": "com.bloodchaos.order",
+  "appName": "BLOODCHAOS ORDER",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
