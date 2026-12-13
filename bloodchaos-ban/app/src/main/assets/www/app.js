@@ -667,3 +667,5 @@ paintMedals();duelPaint();duelMessage('Бой готов. '+duelIntent()+'.');
 })();
 
 /* BLOOD CASINO UPDATE 5 · release sync */
+
+/* BLOODCHAOS UPDATE 5 · final 3D tree renderer build sync */
