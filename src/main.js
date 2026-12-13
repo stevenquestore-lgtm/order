@@ -47,7 +47,19 @@ box(2.2,.65,4,mat(0x771326,.32,.5),0,.8,0,car);box(1.8,.7,2.1,darkGlass,0,1.42,-
 for(const x of [-1,1])for(const z of [-1.3,1.3]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,16),mat(0x09090b));wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.12,.48,z);car.add(wheel);}
 for(const x of [-.7,.7]){const lamp=new THREE.PointLight(0xffe6c2,8,16);lamp.position.set(x,.8,-2.1);car.add(lamp);box(.42,.18,.06,new THREE.MeshBasicMaterial({color:0xffe7bf}),x,.83,-2.03,car);}
 function makeMarker(){const group=new THREE.Group();group.position.set(8,0,-22);scene.add(group);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.09,8,48),new THREE.MeshBasicMaterial({color:0xf02342}));ring.rotation.x=Math.PI/2;ring.position.y=.12;group.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.8,5,16,1,true),new THREE.MeshBasicMaterial({color:0xf02342,transparent:true,opacity:.13,side:THREE.DoubleSide}));beam.position.y=2.5;group.add(beam);const top=new THREE.Mesh(new THREE.OctahedronGeometry(.55),new THREE.MeshBasicMaterial({color:0xff3854}));top.position.y=5.3;group.add(top);return group;}const marker=makeMarker();
-let started=false,driving=false,yaw=0,pitch=.18,velocity=new THREE.Vector3(),carSpeed=0,missionDone=false;
+const missions=[
+ {x:8,z:-22,title:'ЗАЙТИ В THE LAST BAR',desc:'Найди вход в бар и забери конверт',reward:3200},
+ {x:-35,z:-25,title:'ПЕРЕДАТЬ КОНВЕРТ',desc:'Доберись до отмеченного двора',reward:4800},
+ {x:35,z:35,title:'УЙТИ С РАЙОНА',desc:'Доберись до точки эвакуации',reward:6500}
+];
+let missionIndex=0,totalCash=0;
+function refreshMission(){
+ const m=missions[missionIndex];
+ if(m){marker.position.set(m.x,0,m.z);document.querySelector('#mission-title').textContent=m.title;document.querySelector('#mission-distance').textContent=m.desc;}
+ else{marker.visible=false;document.querySelector('#mission-title').textContent='ЦЕПОЧКА ЗАДАНИЙ ПРОЙДЕНА';document.querySelector('#mission-distance').textContent='РАЙОН ПОКА В БЕЗОПАСНОСТИ';}
+}
+refreshMission();
+let started=false,driving=false,yaw=0,pitch=.18,velocity=new THREE.Vector3(),carSpeed=0;
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&started)interact();});addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>700)renderer.domElement.requestPointerLock?.();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0015,-.15,.65);}});
@@ -63,7 +75,16 @@ const clock=new THREE.Clock();const cameraTarget=new THREE.Vector3();
 function update(dt){if(!started)return;const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-touch.y;const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.x;
 if(driving){carSpeed+=(forward*15-carSpeed*1.7)*dt;car.rotation.y-=side*dt*(.9+Math.abs(carSpeed)*.06);car.position.x-=Math.sin(car.rotation.y)*carSpeed*dt;car.position.z-=Math.cos(car.rotation.y)*carSpeed*dt;player.position.copy(car.position);yaw=car.rotation.y;}
 else{const dir=new THREE.Vector3(side,0,-forward);if(dir.lengthSq()>1)dir.normalize();const speed=(keys.ShiftLeft||keys.ShiftRight?8:4.8);dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);velocity.x=THREE.MathUtils.damp(velocity.x,dir.x*speed,10,dt);velocity.z=THREE.MathUtils.damp(velocity.z,dir.z*speed,10,dt);player.position.addScaledVector(velocity,dt);if(dir.lengthSq()>.01)player.rotation.y=Math.atan2(-dir.x,-dir.z);const moving=dir.lengthSq()>.01;leg1.rotation.x=moving?Math.sin(clock.elapsedTime*12)*.55:0;leg2.rotation.x=moving?-Math.sin(clock.elapsedTime*12)*.55:0;arms[0].rotation.x=moving?-Math.sin(clock.elapsedTime*12)*.35:0;arms[1].rotation.x=moving?Math.sin(clock.elapsedTime*12)*.35:0;}
-const dist=player.position.distanceTo(marker.position);document.querySelector('#mission-distance').textContent='ЦЕЛЬ: '+Math.round(dist)+' М';if(dist<3&&!missionDone){missionDone=true;document.querySelector('#mission-title').textContent='ВЫ НА МЕСТЕ — ЗАДАНИЕ ВЫПОЛНЕНО';document.querySelector('#cash').textContent='3 200';}
+const dist=player.position.distanceTo(marker.position);
+ if(missionIndex<missions.length){
+  document.querySelector('#mission-distance').textContent=missions[missionIndex].desc+' · '+Math.round(dist)+' М';
+  if(dist<3){
+   totalCash+=missions[missionIndex].reward;
+   missionIndex++;
+   document.querySelector('#cash').textContent=totalCash.toLocaleString('ru-RU');
+   refreshMission();
+  }
+ }
 marker.rotation.y+=dt*.55;const offset=new THREE.Vector3(Math.sin(yaw)*10,5.2+pitch*5,Math.cos(yaw)*10);cameraTarget.copy(player.position).add(new THREE.Vector3(0,1.3,0));const desired=cameraTarget.clone().add(offset);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(cameraTarget);
 drawMap();}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera);}animate();
