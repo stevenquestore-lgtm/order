@@ -8,6 +8,7 @@
  const ornamentMeshes=new Map(),materials={};
  const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
  let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
+ let holidayGroup=null,santa=null,maidens=[];
  const palette={warm:{bg:0x101b19,fog:0x101b19,key:0xffd69a,fill:0x8bc8ad},aurora:{bg:0x0b2024,fog:0x0b2024,key:0x7dffe0,fill:0x8dcaff},night:{bg:0x0a1020,fog:0x0a1020,key:0x9db7ff,fill:0x7189d8}};
  const saved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
  const equippedIds=()=>Array.isArray(saved().equipped)?saved().equipped.filter(x=>x!=='redstar').slice(0,12):[];
@@ -37,7 +38,7 @@
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.55,.018,6,64),new THREE.MeshStandardMaterial({color:0xd9bd7a,metalness:.8,roughness:.28,emissive:0x4a2d0b}));ring.rotation.x=Math.PI/2;ring.position.y=.04;treeGroup.add(ring);
   const star=new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd77e,metalness:.72,roughness:.18,emissive:0x9c5e17,emissiveIntensity:.7}));star.position.y=5.05;treeGroup.add(star);
   const starGlow=new THREE.PointLight(0xffd58b,5,3);starGlow.position.y=5.1;treeGroup.add(starGlow);
-  buildFestiveDecor();applySet(saved().showroomSet||'classic');
+  buildFestiveDecor();applySet(saved().showroomSet||'classic');buildHolidayCharacters();
   raycaster=new THREE.Raycaster();
   syncOrnaments();resize();
  }
@@ -78,6 +79,50 @@
    const bow2=bow1.clone();bow2.position.x=.08;bow2.rotation.z=Math.PI-.4;g.add(bow2);
    const a=i*Math.PI/2+.35,r=.85+(i%2)*.35;g.position.set(Math.cos(a)*r,.02,Math.sin(a)*r);g.rotation.y=-a;giftGroup.add(g);
   }
+ }
+ function buildHolidayPerson(kind){
+  const isSanta=kind==='santa',root=new THREE.Group(),coat=makeMat(isSanta?0x9d1c2d:0x1d5eaa,.5,.08),trim=makeMat(0xf0eee5,.42,.02),skin=makeMat(0xe4b18e,.7,0),dark=makeMat(0x10131a,.35,.1),gold=makeMat(0xe9c66e,.25,.72);
+  const sphere=(r,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),mat);m.position.set(x,y,z);root.add(m);return m};
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.19,.29,.68,12),coat);body.position.y=.79;root.add(body);
+  const belt=new THREE.Mesh(new THREE.CylinderGeometry(.245,.245,.07,12),isSanta?dark:trim);belt.position.y=.62;root.add(belt);
+  const head=sphere(.19,skin,0,1.34,.015);
+  sphere(.027,dark,-.065,1.37,.18);sphere(.027,dark,.065,1.37,.18);
+  if(isSanta){
+   const beard=new THREE.Mesh(new THREE.ConeGeometry(.15,.32,9),trim);beard.position.set(0,1.16,.13);root.add(beard);
+   sphere(.09,trim,-.085,1.25,.16);sphere(.09,trim,.085,1.25,.16);
+   const brim=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.07,14),trim);brim.position.y=1.53;root.add(brim);
+   const hat=new THREE.Mesh(new THREE.ConeGeometry(.145,.32,10),makeMat(0xb51f36,.5,.04));hat.position.set(0,1.7,0);hat.rotation.z=-.12;root.add(hat);sphere(.065,trim,-.025,1.87,0);
+   const buckle=new THREE.Mesh(new THREE.BoxGeometry(.075,.055,.025),gold);buckle.position.set(0,.62,.25);root.add(buckle);
+  }else{
+   const skirt=new THREE.Mesh(new THREE.ConeGeometry(.34,.55,12),coat);skirt.position.y=.53;skirt.rotation.x=Math.PI;root.add(skirt);
+   sphere(.12,makeMat(0x8c4c35,.8,0),-.16,1.32,-.005);sphere(.12,makeMat(0x8c4c35,.8,0),.16,1.32,-.005);
+   const fur=new THREE.Mesh(new THREE.TorusGeometry(.205,.045,7,18),trim);fur.position.y=1.51;root.add(fur);
+   const crown=new THREE.Mesh(new THREE.ConeGeometry(.17,.24,7),coat);crown.position.y=1.66;root.add(crown);
+   const crownBand=new THREE.Mesh(new THREE.TorusGeometry(.16,.025,6,16),gold);crownBand.position.y=1.58;root.add(crownBand);
+   sphere(.035,trim,0,1.79,0);
+   const collar=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,7,18),trim);collar.position.y=1.12;root.add(collar);
+  }
+  const arms=[];
+  for(const side of [-1,1]){
+   const pivot=new THREE.Group();pivot.position.set(side*.22,1.05,0);root.add(pivot);
+   const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.065,.085,.43,9),coat);sleeve.position.set(side*.045,-.18,0);sleeve.rotation.z=-side*.28;pivot.add(sleeve);
+   const glove=new THREE.Mesh(new THREE.SphereGeometry(.075,10,9),isSanta?trim:skin);glove.position.set(side*.105,-.4,.015);pivot.add(glove);
+   if(isSanta){const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.07,9),trim);cuff.position.set(side*.075,-.34,0);pivot.add(cuff)}
+   arms.push(pivot);
+  }
+  for(const side of [-1,1]){
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.065,.07,.34,8),dark);leg.position.set(side*.12,.25,0);root.add(leg);
+   const boot=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),dark);boot.position.set(side*.12,.09,.055);boot.scale.set(1,.65,1.35);root.add(boot);
+  }
+  root.scale.setScalar(isSanta?.88:.62);
+  return{root,arms,body:body};
+ }
+ function buildHolidayCharacters(){
+  holidayGroup=new THREE.Group();scene.add(holidayGroup);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(18,18),makeMat(0x15221f,1,0));ground.rotation.x=-Math.PI/2;ground.position.y=-.17;holidayGroup.add(ground);
+  santa=buildHolidayPerson('santa');holidayGroup.add(santa.root);
+  const placements=[[-.92,4.55,1.48],[.92,4.72,1.48]];
+  maidens=placements.map((p)=>{const m=buildHolidayPerson('maiden');m.root.position.set(p[0],p[1],p[2]);m.baseY=p[1];holidayGroup.add(m.root);return m});
  }
  function applySet(name){
   const key=setPalette[name]?name:'classic',p=setPalette[key],data=saved();data.showroomSet=key;
@@ -120,6 +165,8 @@
   raf=requestAnimationFrame(renderLoop);
   if(auto&&!drag)treeGroup.rotation.y+=.0025;
   const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.65+.55*(.5+.5*Math.sin(time*2.1+b.phase))});
+  if(santa){const a=time*.72,r=2.42;santa.root.position.set(Math.sin(a)*r,.04,Math.cos(a)*r);santa.root.rotation.y=a+Math.PI/2;santa.body.rotation.z=Math.sin(time*3.2)*.07;santa.arms[0].rotation.z=-.95+Math.sin(time*5.2)*.5;santa.arms[1].rotation.z=.95-Math.sin(time*5.2)*.5}
+  maidens.forEach((m,i)=>{const beat=time*4.4+i*1.8;m.root.position.y=m.baseY+Math.sin(time*2.6+i)*.13;m.root.rotation.y=Math.sin(time*1.45+i)*.32;m.body.rotation.z=Math.sin(time*3.1+i)*.09;m.arms[0].rotation.z=-.9+Math.sin(beat)*.42;m.arms[1].rotation.z=.9-Math.sin(beat+1)*.42});
   renderer.render(scene,camera);
  }
  function show(){
