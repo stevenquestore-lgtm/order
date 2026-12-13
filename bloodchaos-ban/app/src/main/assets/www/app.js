@@ -58,7 +58,7 @@ function applyTreeLook(id,save=true){
  document.querySelector('.hero').classList.remove('sparkle');void document.querySelector('.hero').offsetWidth;document.querySelector('.hero').classList.add('sparkle');
  setTimeout(()=>document.querySelector('.hero').classList.remove('sparkle'),850);
 }
-window.BloodChaosCycleTreeLook=()=>{const next=treeLooks[(treeLookIndex+1)%treeLooks.length];applyTreeLook(next.id);};document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;window.BloodChaosCycleTreeLook();});
+window.BloodChaosCycleTreeLook=()=>{const next=treeLooks[(treeLookIndex+1)%treeLooks.length];applyTreeLook(next.id);};document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks();});
 applyTreeLook(treeLookSaved,false);
 window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Выбери кластер и нажми «ВКЛЮЧИТЬ ФИЛЬТР»');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
@@ -567,31 +567,92 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const meme=document.getElementById('bootMemeText');let memeIndex=Math.floor(Math.random()*bootMemes.length);
  const paintBootMeme=()=>{if(!meme)return;meme.classList.remove('meme-pop');void meme.offsetWidth;meme.textContent=bootMemes[memeIndex++%bootMemes.length];meme.classList.add('meme-pop')};
  paintBootMeme();memeTimer=window.setInterval(paintBootMeme,1350);
- function playBootJingle(){
+ function selectedTrack(){
+  const requested=(()=>{try{return localStorage.getItem('bc_intro_music')||'random'}catch(e){return'random'}})();
+  if(requested!=='random')return requested;
+  const tracks=['winter','bells','aurora'];let previous='';
+  try{previous=localStorage.getItem('bc_last_intro_music')||''}catch(e){}
+  const pool=tracks.filter(x=>x!==previous),picked=pool[Math.floor(Math.random()*pool.length)]||tracks[0];
+  try{localStorage.setItem('bc_last_intro_music',picked)}catch(e){}
+  return picked;
+ }
+ function soundEnabled(){try{return localStorage.getItem('bc_sound_enabled')!=='false'}catch(e){return true}}
+ function playBootJingle(preview=false){
+  if(!preview&&!soundEnabled())return;
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
   try{
-   const ctx=new AudioCtx(),master=ctx.createGain(),filter=ctx.createBiquadFilter();
-   master.gain.setValueAtTime(.0001,ctx.currentTime);master.gain.exponentialRampToValueAtTime(.19,ctx.currentTime+.45);
-   master.gain.setValueAtTime(.19,ctx.currentTime+5.9);master.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+7.05);
-   filter.type='lowpass';filter.frequency.value=3200;master.connect(filter);filter.connect(ctx.destination);
-   const chords=[[220,277.18,329.63],[196,246.94,293.66],[174.61,220,261.63],[196,246.94,329.63]];
-   chords.forEach((chord,i)=>chord.forEach((hz,j)=>{
+   const ctx=new AudioCtx(),now=ctx.currentTime,master=ctx.createGain(),filter=ctx.createBiquadFilter();
+   const track=selectedTrack();
+   const tunes={
+    winter:{notes:[523.25,659.25,783.99,659.25,587.33,659.25,523.25,392,440,523.25,587.33,523.25,440,392],chords:[[261.63,329.63,392],[220,261.63,329.63],[196,246.94,293.66],[220,277.18,329.63]]},
+    bells:{notes:[659.25,783.99,880,783.99,659.25,587.33,659.25,783.99,880,1046.5,880,783.99,659.25,587.33],chords:[[293.66,369.99,440],[246.94,311.13,369.99],[220,277.18,329.63],[246.94,311.13,369.99]]},
+    aurora:{notes:[392,493.88,587.33,659.25,587.33,493.88,440,392,523.25,659.25,783.99,659.25,523.25,493.88],chords:[[196,246.94,293.66],[174.61,220,261.63],[164.81,207.65,246.94],[196,246.94,293.66]]}
+   };
+   const tune=tunes[track]||tunes.winter;
+   master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.105,now+.65);master.gain.setValueAtTime(.105,now+5.9);master.gain.exponentialRampToValueAtTime(.0001,now+7.05);
+   filter.type='lowpass';filter.frequency.value=track==='bells'?4200:2600;master.connect(filter);filter.connect(ctx.destination);
+   tune.chords.forEach((chord,i)=>chord.forEach(hz=>{
     const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=hz;
-    gain.gain.setValueAtTime(.0001,ctx.currentTime+i*1.72);gain.gain.linearRampToValueAtTime(.018,ctx.currentTime+i*1.72+.35);gain.gain.setValueAtTime(.018,ctx.currentTime+i*1.72+1.35);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*1.72+1.75);
-    osc.connect(gain);gain.connect(master);osc.start(ctx.currentTime+i*1.72);osc.stop(ctx.currentTime+i*1.72+1.8);
+    const at=now+i*1.72;gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(.012,at+.55);gain.gain.setValueAtTime(.012,at+1.25);gain.gain.exponentialRampToValueAtTime(.0001,at+1.8);
+    osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+1.85);
    }));
-   const melody=[392,440,523.25,659.25,587.33,523.25,440,392,493.88,587.33,659.25,783.99,659.25,587.33,523.25,659.25];
-   melody.forEach((hz,i)=>{
-    const at=ctx.currentTime+.18+i*.405,osc=ctx.createOscillator(),gain=ctx.createGain();
-    osc.type='triangle';osc.frequency.setValueAtTime(hz,at);gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.075,at+.035);gain.gain.exponentialRampToValueAtTime(.0001,at+.34);
-    osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+.36);
-    const bell=ctx.createOscillator(),bellGain=ctx.createGain();bell.type='sine';bell.frequency.value=hz*2.01;
-    bellGain.gain.setValueAtTime(.0001,at);bellGain.gain.exponentialRampToValueAtTime(.022,at+.018);bellGain.gain.exponentialRampToValueAtTime(.0001,at+.55);
-    bell.connect(bellGain);bellGain.connect(master);bell.start(at);bell.stop(at+.56);
+   tune.notes.forEach((hz,i)=>{
+    const at=now+.2+i*.445,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=track==='aurora'?'triangle':'sine';osc.frequency.value=hz;
+    gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(track==='bells'?.055:.038,at+.045);gain.gain.exponentialRampToValueAtTime(.0001,at+.42);
+    osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+.44);
+    if(track!=='aurora'){const overtone=ctx.createOscillator(),og=ctx.createGain();overtone.type='sine';overtone.frequency.value=hz*2.01;og.gain.setValueAtTime(.0001,at);og.gain.exponentialRampToValueAtTime(.012,at+.025);og.gain.exponentialRampToValueAtTime(.0001,at+.6);overtone.connect(og);og.connect(master);overtone.start(at);overtone.stop(at+.62)}
    });
    ctx.resume().catch(()=>{});window.setTimeout(()=>ctx.close().catch(()=>{}),7600);
   }catch(e){}
  }
+ window.BloodChaosPlayIntroMusic=()=>playBootJingle(true);
+ function playFireworkSound(){
+  if(!soundEnabled())return;const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+  try{
+   const ctx=new AudioCtx(),now=ctx.currentTime,master=ctx.createGain();master.gain.value=.48;master.connect(ctx.destination);
+   const length=Math.floor(ctx.sampleRate*.52),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+   for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+   const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),ng=ctx.createGain();noise.buffer=buffer;filter.type='bandpass';filter.frequency.value=1350;filter.Q.value=.55;
+   ng.gain.setValueAtTime(.0001,now);ng.gain.exponentialRampToValueAtTime(.11,now+.12);ng.gain.exponentialRampToValueAtTime(.0001,now+.52);
+   noise.connect(filter);filter.connect(ng);ng.connect(master);noise.start(now);
+   const boom=ctx.createOscillator(),bg=ctx.createGain();boom.type='sine';boom.frequency.setValueAtTime(170,now+.1);boom.frequency.exponentialRampToValueAtTime(48,now+.48);bg.gain.setValueAtTime(.0001,now+.1);bg.gain.exponentialRampToValueAtTime(.10,now+.14);bg.gain.exponentialRampToValueAtTime(.0001,now+.55);boom.connect(bg);bg.connect(master);boom.start(now+.1);boom.stop(now+.58);
+   window.setTimeout(()=>ctx.close().catch(()=>{}),750);
+  }catch(e){}
+ }
+ let fireworksCanvas=null,fireworksCtx=null,fireworkParticles=[],fireworksRunning=false;
+ function launchFireworks(){
+  if(!fireworksCanvas){
+   fireworksCanvas=document.createElement('canvas');fireworksCanvas.setAttribute('aria-hidden','true');
+   fireworksCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:10001;pointer-events:none';
+   document.body.appendChild(fireworksCanvas);fireworksCtx=fireworksCanvas.getContext('2d');
+  }
+  const dpr=Math.min(2,window.devicePixelRatio||1);fireworksCanvas.width=Math.floor(innerWidth*dpr);fireworksCanvas.height=Math.floor(innerHeight*dpr);fireworksCtx.setTransform(dpr,0,0,dpr,0,0);
+  const tree=document.getElementById('tree'),rect=tree?tree.getBoundingClientRect():{left:innerWidth/2-80,top:innerHeight/2,width:160,height:240};
+  const baseX=rect.left+rect.width/2,baseY=Math.max(70,rect.top+rect.height*.25);
+  function burst(x,y,hue){
+   for(let i=0;i<54;i++){const angle=Math.PI*2*i/54+Math.random()*.08,speed=1.1+Math.random()*3.5,life=48+Math.random()*26;fireworkParticles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life,max:life,hue:hue+(Math.random()*24-12),size:1+Math.random()*1.8})}
+  }
+  burst(baseX,baseY,42);window.setTimeout(()=>burst(baseX-48,baseY+35,350),180);window.setTimeout(()=>burst(baseX+52,baseY+12,190),390);
+  playFireworkSound();
+  if(fireworksRunning)return;fireworksRunning=true;
+  const draw=()=>{
+   fireworksCtx.clearRect(0,0,innerWidth,innerHeight);
+   for(let i=fireworkParticles.length-1;i>=0;i--){
+    const p=fireworkParticles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.045;p.vx*=.992;p.vy*=.992;p.life--;
+    if(p.life<=0){fireworkParticles.splice(i,1);continue}
+    fireworksCtx.globalAlpha=Math.max(0,p.life/p.max);fireworksCtx.fillStyle='hsl('+p.hue+' 100% 70%)';fireworksCtx.shadowBlur=10;fireworksCtx.shadowColor=fireworksCtx.fillStyle;fireworksCtx.beginPath();fireworksCtx.arc(p.x,p.y,p.size,0,Math.PI*2);fireworksCtx.fill();
+   }
+   fireworksCtx.globalAlpha=1;fireworksCtx.shadowBlur=0;
+   if(fireworkParticles.length){requestAnimationFrame(draw)}else{fireworksRunning=false;fireworksCtx.clearRect(0,0,innerWidth,innerHeight)}
+  };
+  if(!fireworksRunning)requestAnimationFrame(draw);
+ }
+ window.BloodChaosLaunchFireworks=launchFireworks;
+ const musicSelect=document.getElementById('bcIntroMusicSelect'),soundToggle=document.getElementById('bcSoundToggle'),previewButton=document.getElementById('bcMusicPreview');
+ if(musicSelect){try{musicSelect.value=localStorage.getItem('bc_intro_music')||'random'}catch(e){}musicSelect.addEventListener('change',()=>{try{localStorage.setItem('bc_intro_music',musicSelect.value)}catch(e){}})}
+ if(soundToggle){soundToggle.checked=soundEnabled();soundToggle.addEventListener('change',()=>{try{localStorage.setItem('bc_sound_enabled',String(soundToggle.checked))}catch(e){}})}
+ if(previewButton)previewButton.addEventListener('click',()=>playBootJingle(true));
+
  if(main)main.inert=true;
  playBootJingle();
  const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
