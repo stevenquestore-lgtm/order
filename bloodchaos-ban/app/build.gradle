@@ -2,6 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.bloodchaos.ban'
     compileSdk 35
+    dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
     defaultConfig {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
