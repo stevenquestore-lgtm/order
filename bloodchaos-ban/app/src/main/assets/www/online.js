@@ -31,5 +31,87 @@ async function moderate(kind){const nick=prompt(kind==='report'?'Ник игро
 $('reportUser').onclick=()=>moderate('report');$('blockUser').onclick=()=>moderate('block');
 window.BloodChaosOnline={async syncXp(){if(!client||!user)return;try{const local=JSON.parse(localStorage.getItem('bc_arcade')||'{}');const {data,error}=await client.rpc('bc_add_xp',{p_amount:Math.max(0,Math.min(100,Number(local.xp||0)-Number(profile.xp||0)))});if(!error&&data!==null){profile.xp=data;say('myOnlineXp',data);loadRanking()}}catch(e){}}};
 window.addEventListener('online',()=>{if(client&&user)loadGlobal()});
+
+/* BLOODCHAOS REALTIME TANK DUEL */
+let duelRoom=null,duelChannel=null,duelTimer=null,duelFrame=0,duelLastSend=0,duelKeys={},duelBullets=[],duelMe=null,duelEnemy=null,duelStarted=false,duelOver=false,duelHost=false;
+const duelCanvas=$('onlineDuelCanvas'),duelCtx=duelCanvas?.getContext('2d');
+const duelSay=(s)=>say('duelStatus',s);
+function duelCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function duelShowRoom(show){$('duelLobby').classList.toggle('hidden',show);$('duelRoom').classList.toggle('hidden',!show)}
+function duelHud(){say('duelMyHp',Math.max(0,Math.ceil(duelMe?.hp||0)));say('duelEnemyHp',Math.max(0,Math.ceil(duelEnemy?.hp||0)));say('duelScore',(duelMe?.score||0)+' : '+(duelEnemy?.score||0))}
+function duelDraw(){
+ if(!duelCtx)return;const c=duelCtx;c.clearRect(0,0,720,420);c.fillStyle='#182a27';c.fillRect(0,0,720,420);
+ c.strokeStyle='#31443b';c.lineWidth=1;for(let x=0;x<720;x+=36){c.beginPath();c.moveTo(x,0);c.lineTo(x,420);c.stroke()}for(let y=0;y<420;y+=36){c.beginPath();c.moveTo(0,y);c.lineTo(720,y);c.stroke()}
+ c.fillStyle='#46544a';[[245,90,70,50],[400,270,85,55],[315,185,48,42],[90,300,55,45],[570,85,60,40]].forEach(a=>c.fillRect(...a));
+ const tank=(p,color)=>{if(!p)return;c.save();c.translate(p.x,p.y);c.rotate(p.a||0);c.fillStyle='#080d10';c.fillRect(-20,-15,40,30);c.fillStyle=color;c.fillRect(-16,-12,32,24);c.fillStyle='#c1c8b7';c.fillRect(-5,-6,12,12);c.fillStyle='#d5c6a0';c.fillRect(0,-3,27,6);c.restore()};
+ tank(duelMe,duelHost?'#c3a15d':'#65a8a0');tank(duelEnemy,duelHost?'#65a8a0':'#c3a15d');
+ for(const b of duelBullets){c.fillStyle=b.mine?'#ffe0a0':'#f28a64';c.beginPath();c.arc(b.x,b.y,4,0,Math.PI*2);c.fill()}
+ c.fillStyle='#dbe4dc';c.font='11px sans-serif';c.fillText(duelStarted?'LIVE DUEL':'WAITING FOR OPPONENT',14,20);
+}
+function duelBroadcast(event,payload){if(duelChannel)duelChannel.send({type:'broadcast',event,payload})}
+function duelStart(){
+ if(duelStarted||!duelRoom)return;duelStarted=true;duelOver=false;duelBullets=[];duelKeys={};
+ duelMe={x:duelHost?115:605,y:210,a:duelHost?0:Math.PI,hp:100,score:0,lastShot:0};
+ duelEnemy={x:duelHost?605:115,y:210,a:duelHost?Math.PI:0,hp:100,score:0};
+ say('duelRoomStatus','БОЙ ИДЁТ');say('duelNetState','● LIVE MATCH');duelHud();duelSay('Соединение установлено. Уничтожь танк противника!');
+ if(duelTimer)clearInterval(duelTimer);duelTimer=setInterval(duelTick,33);duelFrame=requestAnimationFrame(duelDraw);
+}
+function duelTick(){
+ if(!duelStarted||duelOver||!duelMe)return;const now=Date.now(),speed=2.7;
+ let dx=(duelKeys.right?1:0)-(duelKeys.left?1:0),dy=(duelKeys.down?1:0)-(duelKeys.up?1:0);
+ if(dx||dy){const n=Math.hypot(dx,dy);dx/=n;dy/=n;duelMe.x=Math.max(24,Math.min(696,duelMe.x+dx*speed));duelMe.y=Math.max(24,Math.min(396,duelMe.y+dy*speed));duelMe.a=Math.atan2(dy,dx)}
+ if(duelKeys.fire&&now-duelMe.lastShot>650){duelMe.lastShot=now;duelBullets.push({x:duelMe.x+Math.cos(duelMe.a)*28,y:duelMe.y+Math.sin(duelMe.a)*28,vx:Math.cos(duelMe.a)*6.5,vy:Math.sin(duelMe.a)*6.5,mine:true});duelBroadcast('shot',{x:duelMe.x+Math.cos(duelMe.a)*28,y:duelMe.y+Math.sin(duelMe.a)*28,vx:Math.cos(duelMe.a)*6.5,vy:Math.sin(duelMe.a)*6.5})}
+ for(const b of duelBullets){b.x+=b.vx;b.y+=b.vy;b.life=(b.life??90)-1;if(b.mine&&duelEnemy&&Math.hypot(b.x-duelEnemy.x,b.y-duelEnemy.y)<22){b.life=0;duelMe.score++;duelBroadcast('damage',{hp:Math.max(0,duelEnemy.hp-20),score:duelMe.score});duelEnemy.hp=Math.max(0,duelEnemy.hp-20);duelHud();if(duelEnemy.hp<=0)duelFinish(true)}else if(!b.mine&&Math.hypot(b.x-duelMe.x,b.y-duelMe.y)<22){b.life=0;duelMe.hp=Math.max(0,duelMe.hp-20);duelHud();if(duelMe.hp<=0)duelFinish(false)}}
+ duelBullets=duelBullets.filter(b=>b.life>0&&b.x>0&&b.x<720&&b.y>0&&b.y<420);
+ if(now-duelLastSend>85){duelLastSend=now;duelBroadcast('state',{x:duelMe.x,y:duelMe.y,a:duelMe.a,hp:duelMe.hp,score:duelMe.score})}
+ duelDraw();
+}
+function duelFinish(win){
+ if(duelOver)return;duelOver=true;duelStarted=false;clearInterval(duelTimer);duelTimer=null;
+ const winner=win?user.id:duelRoom.guest_id===user.id?duelRoom.host_id:duelRoom.guest_id;
+ duelBroadcast('finish',{winner_id:winner});
+ client.from('duel_rooms').update({status:'finished',winner_id:winner}).eq('id',duelRoom.id).then(()=>{});
+ const stats=JSON.parse(localStorage.getItem('bc_arcade')||'{}');stats.duelWins=Number(stats.duelWins||0)+(win?1:0);stats.duelPlayed=Number(stats.duelPlayed||0)+1;stats.xp=Number(stats.xp||0)+(win?50:10);localStorage.setItem('bc_arcade',JSON.stringify(stats));
+ say('duelRoomStatus',win?'ПОБЕДА':'ПОРАЖЕНИЕ');duelSay(win?'Победа! +50 XP за бой.':'Танк уничтожен. +10 XP за участие.');duelHud();duelDraw();
+}
+async function duelOpenChannel(){
+ duelChannel=client.channel('bc-duel-'+duelRoom.id,{config:{broadcast:{self:false}}});
+ duelChannel.on('broadcast',{event:'ready'},()=>{if(duelHost&&!duelStarted){duelBroadcast('start',{host:user.id});duelStart()}});
+ duelChannel.on('broadcast',{event:'start'},()=>duelStart());
+ duelChannel.on('broadcast',{event:'state'},({payload})=>{if(!duelEnemy)return;duelEnemy={...duelEnemy,...payload}});
+ duelChannel.on('broadcast',{event:'shot'},({payload})=>duelBullets.push({...payload,mine:false}));
+ duelChannel.on('broadcast',{event:'damage'},({payload})=>{if(duelEnemy){duelEnemy.hp=payload.hp;duelEnemy.score=payload.score;duelHud()}});
+ duelChannel.on('broadcast',{event:'finish'},({payload})=>{if(duelOver)return;duelOver=true;duelStarted=false;clearInterval(duelTimer);say('duelRoomStatus',payload.winner_id===user.id?'ПОБЕДА':'ПОРАЖЕНИЕ');duelSay(payload.winner_id===user.id?'Противник уничтожен. Победа!':'Бой завершён. Противник победил.');});
+ await new Promise(resolve=>duelChannel.subscribe(status=>{if(status==='SUBSCRIBED')resolve();if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')resolve()}));
+}
+async function duelCreateRoom(){
+ if(!client||!user)return duelSay('Сначала подключи сервер и войди в аккаунт.');
+ const code=duelCode();duelHost=true;duelSay('Создаём комнату…');
+ const {data,error}=await client.from('duel_rooms').insert({code,host_id:user.id,status:'waiting'}).select().single();
+ if(error)return duelSay('Не удалось создать комнату: '+error.message+' · Выполни SQL-настройку ниже.');
+ duelRoom=data;$('duelRoomCode').textContent=code;$('duelRoomStatus').textContent='ОЖИДАНИЕ ИГРОКА';duelShowRoom(true);await duelOpenChannel();duelSay('Комната создана. Отправь другу код '+code+'. Ждём подключения…');
+}
+async function duelJoinRoom(){
+ if(!client||!user)return duelSay('Сначала подключи сервер и войди в аккаунт.');
+ const code=$('duelCodeInput').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code))return duelSay('Введи шестизначный код комнаты.');
+ duelHost=false;duelSay('Ищем комнату…');
+ const {data,error}=await client.rpc('bc_join_duel',{p_code:code});
+ if(error)return duelSay('Не удалось войти: '+error.message+' · Проверь SQL-настройку и код.');
+ duelRoom=Array.isArray(data)?data[0]:data;if(!duelRoom)return duelSay('Комната не найдена или уже занята.');
+ $('duelRoomCode').textContent=duelRoom.code;$('duelRoomStatus').textContent='СОЕДИНЯЕМ ИГРОКОВ';duelShowRoom(true);await duelOpenChannel();duelBroadcast('ready',{user_id:user.id});duelSay('Подключено. Синхронизируем бой…');
+}
+async function duelLeave(){
+ if(duelTimer)clearInterval(duelTimer);duelTimer=null;duelStarted=false;duelOver=true;
+ if(duelChannel){await client.removeChannel(duelChannel);duelChannel=null}
+ if(duelRoom&&duelHost&&!duelRoom.guest_id)await client.from('duel_rooms').update({status:'cancelled'}).eq('id',duelRoom.id);
+ duelRoom=null;duelMe=null;duelEnemy=null;duelBullets=[];duelShowRoom(false);say('duelNetState','НЕ В БОЮ');duelSay('Ты вышел из комнаты.');
+}
+$('duelCreate').onclick=duelCreateRoom;$('duelJoin').onclick=duelJoinRoom;$('duelLeave').onclick=duelLeave;
+$('duelCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')duelJoinRoom()});
+function duelKey(k,on){duelKeys[k]=on}
+window.addEventListener('keydown',e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',' ':'fire'};const k=map[e.key];if(k&&duelRoom){e.preventDefault();duelKey(k,true)}});
+window.addEventListener('keyup',e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',' ':'fire'};if(map[e.key])duelKey(map[e.key],false)});
+document.querySelectorAll('[data-duel-key]').forEach(b=>{const k=b.dataset.duelKey;['pointerdown'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();duelKey(k,true)}));['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>duelKey(k,false)))});
+
 init();
 })();
