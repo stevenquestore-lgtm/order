@@ -40,7 +40,7 @@ export function createSave(ctx) {
       const when = new Date(data.savedAt);
       const stamp = Number.isNaN(when.getTime())
         ? 'an earlier session'
-        : when.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        : when.toLocaleString('ru-RU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       return {
         exists: true,
         text: `${data.missionsCompleted}/3 missions · $${Math.round(data.cash)} · ${stamp}`,
