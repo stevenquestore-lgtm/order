@@ -669,6 +669,58 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  tick();timer=window.setInterval(tick,80);
 })();
  
+/* BLOODCHAOS AUTO UPDATE · GitHub Releases + native Android installer */
+(()=>{
+ const manifestUrl='https://raw.githubusercontent.com/stevenquestore-lgtm/order/main/bloodchaos-ban/latest.json';
+ const releasePrefix='https://github.com/stevenquestore-lgtm/order/releases/download/';
+ const banner=document.getElementById('updateBanner'),bannerText=document.getElementById('updateBannerText');
+ const status=document.getElementById('updateStatus'),versionLabel=document.getElementById('currentAppVersion');
+ const downloadButton=document.getElementById('downloadUpdateButton'),checkButton=document.getElementById('checkUpdatesButton');
+ let updateUrl='';
+ const native=!!(window.BloodChaos&&typeof window.BloodChaos.appVersionCode==='function');
+ const currentCode=native?Number(window.BloodChaos.appVersionCode())||0:0;
+ const currentName=native?String(window.BloodChaos.appVersionName()||''): 'Браузерный режим';
+ if(versionLabel)versionLabel.textContent='Установлена версия '+(currentName||'неизвестна')+(native?' · код '+currentCode:'');
+ function setStatus(message){if(status)status.textContent=message;if(bannerText)bannerText.textContent=message}
+ window.BloodChaosUpdateStatus=setStatus;
+ async function checkUpdates(){
+  if(checkButton){checkButton.disabled=true;checkButton.textContent='ПРОВЕРЯЕМ…'}
+  setStatus('Проверяем сервер обновлений…');
+  try{
+   const response=await fetch(manifestUrl+'?t='+Date.now(),{cache:'no-store'});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const meta=await response.json();
+   const latestCode=Number(meta.versionCode)||0;
+   if(!meta.apkUrl||!meta.apkUrl.startsWith(releasePrefix)||!meta.apkUrl.endsWith('.apk'))throw new Error('Некорректная ссылка APK');
+   if(native&&latestCode>currentCode){
+    updateUrl=meta.apkUrl;
+    if(banner)banner.classList.remove('hidden');
+    const text='Доступна версия '+(meta.versionName||'')+'. '+(meta.releaseNotes||'');
+    setStatus(text);if(bannerText)bannerText.textContent=text;
+    if(downloadButton)downloadButton.textContent='ОБНОВИТЬ';
+   }else{
+    updateUrl='';
+    if(banner)banner.classList.add('hidden');
+    setStatus(native?'Установлена последняя версия BLOODCHAOS.':'Проверка доступна в Android-приложении.');
+   }
+  }catch(error){setStatus('Не удалось проверить обновления. Проверь интернет и повтори попытку.')}
+  finally{if(checkButton){checkButton.disabled=false;checkButton.textContent='ПРОВЕРИТЬ ОБНОВЛЕНИЯ'}}
+ }
+ function startDownload(){
+  if(!updateUrl)return;
+  if(!native||typeof window.BloodChaos.downloadUpdate!=='function'){setStatus('Установка обновлений доступна в Android-приложении.');return}
+  if(downloadButton){downloadButton.disabled=true;downloadButton.textContent='ЗАГРУЗКА…'}
+  setStatus('Передаём APK системному загрузчику Android…');
+  window.BloodChaos.downloadUpdate(updateUrl);
+  window.setTimeout(()=>{if(downloadButton){downloadButton.disabled=false;downloadButton.textContent='ОБНОВИТЬ'}},4500);
+ }
+ if(downloadButton)downloadButton.addEventListener('click',startDownload);
+ if(checkButton)checkButton.addEventListener('click',checkUpdates);
+ checkUpdates();
+ window.setInterval(checkUpdates,6*60*60*1000);
+ window.BloodChaosCheckUpdates=checkUpdates;
+})();
+ 
 /* NEXT GENERATION · collapsible upgrade center */
 (()=>{
  const groups=[...document.querySelectorAll('[data-bc-accordion]')];
