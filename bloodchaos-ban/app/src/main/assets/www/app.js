@@ -85,7 +85,9 @@ const musicSaved=musicStore.read();musicShuffle=!!musicSaved.shuffle;
 const musicSelect=document.getElementById('musicPlaylist'),musicAudio=document.getElementById('musicAudio');
 musicTracks.forEach((t,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+t.name+' — '+t.mood;musicSelect.appendChild(option)});
 function musicSave(){musicStore.save({index:musicIndex,shuffle:musicShuffle})}
-function musicSetTrack(i){musicIndex=(i+musicTracks.length)%musicTracks.length;musicAudio.src=musicTracks[musicIndex].file;musicAudio.load();musicSave();musicUpdateUI()}
+let playlistIndex=Math.max(0,Math.min(musicTracks.length-1,Number(musicSaved.index)||0));
+function musicSetTrack(i,persist=true){musicIndex=(i+musicTracks.length)%musicTracks.length;musicAudio.src=musicTracks[musicIndex].file;musicAudio.load();if(persist){playlistIndex=musicIndex;musicSave()}musicUpdateUI()}
+function musicRestorePlaylist(){musicAudio.pause();musicAudio.currentTime=0;musicAudio.volume=.82;introPlaying=false;musicOn=false;musicSetTrack(playlistIndex,false);musicUpdateUI()}
 function musicUpdateUI(){
  const t=musicTracks[musicIndex],button=document.getElementById('music');
  document.getElementById('musicCover').textContent=t.icon;
@@ -101,7 +103,7 @@ function musicUpdateUI(){
  musicSelect.value=String(musicIndex);
  const studio=document.querySelector('.music-studio');if(studio)studio.classList.toggle('is-playing',musicOn);
 }
-function musicPlayFailed(){musicOn=false;introPlaying=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Android не разрешил автозапуск. Нажми ▶ — трек запустится прямо в приложении.'}
+function musicPlayFailed(){if(introPlaying)musicRestorePlaylist();else{musicOn=false;musicUpdateUI()}document.getElementById('musicStatus').textContent='Android не разрешил автозапуск. Нажми ▶ — трек запустится прямо в приложении.'}
 function startMusic(){
  clearInterval(introFadeTimer);introPlaying=false;
  musicAudio.loop=true;musicAudio.volume=.82;
@@ -118,24 +120,26 @@ function musicChoose(next,autoplay=musicOn){
  musicAudio.pause();musicSetTrack(next);
  if(autoplay)startMusic();else{musicOn=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Выбран '+musicTracks[musicIndex].name+'. Нажми ▶ для воспроизведения.'}
 }
-function musicNext(){musicChoose(musicShuffle?Math.floor(Math.random()*musicTracks.length):(musicIndex+1)%musicTracks.length)}
+function musicNext(){let next=(musicIndex+1)%musicTracks.length;if(musicShuffle&&musicTracks.length>1){const pool=musicTracks.map((_,i)=>i).filter(i=>i!==musicIndex);next=pool[Math.floor(Math.random()*pool.length)]}musicChoose(next)}
 function musicPrevious(){musicChoose((musicIndex+musicTracks.length-1)%musicTracks.length)}
 function startIntroMusic(){
- let previous=-1;try{previous=Number(localStorage.getItem('bc_intro_last_track'))}catch(e){}
- const pool=musicTracks.map((_,i)=>i).filter(i=>i!==previous);
- musicSetTrack(pool[Math.floor(Math.random()*pool.length)]);
+ let previous=-1;try{const raw=localStorage.getItem('bc_intro_last_track');previous=raw===null?-1:Number(raw)}catch(e){}
+ let pool=musicTracks.map((_,i)=>i).filter(i=>i!==previous&&i!==playlistIndex);
+ if(!pool.length)pool=musicTracks.map((_,i)=>i).filter(i=>i!==previous);
+ if(!pool.length)pool=musicTracks.map((_,i)=>i);
+ musicSetTrack(pool[Math.floor(Math.random()*pool.length)],false);
  try{localStorage.setItem('bc_intro_last_track',String(musicIndex))}catch(e){}
  clearInterval(introFadeTimer);musicAudio.loop=false;musicAudio.currentTime=0;musicAudio.volume=.82;
  const result=musicAudio.play();
  if(result&&result.catch)result.catch(musicPlayFailed);
  musicOn=true;introPlaying=true;musicUpdateUI();
- document.getElementById('musicStatus').textContent='Новое случайное интро: '+musicTracks[musicIndex].name+'.';
+ document.getElementById('musicStatus').textContent='ИНТРО: '+musicTracks[musicIndex].name+' · ПЛЕЙЛИСТ ОСТАНЕТСЯ ОТДЕЛЬНЫМ.';
 }
 function stopIntroMusic(){
  if(!introPlaying)return;
  const start=Date.now(),from=musicAudio.volume;
  clearInterval(introFadeTimer);
- introFadeTimer=setInterval(()=>{const k=Math.min(1,(Date.now()-start)/420);musicAudio.volume=from*(1-k);if(k>=1){clearInterval(introFadeTimer);musicAudio.pause();musicAudio.currentTime=0;musicAudio.volume=.82;introPlaying=false;musicOn=false;musicUpdateUI()}},40);
+ introFadeTimer=setInterval(()=>{const k=Math.min(1,(Date.now()-start)/420);musicAudio.volume=from*(1-k);if(k>=1){clearInterval(introFadeTimer);musicAudio.pause();musicAudio.currentTime=0;musicAudio.volume=.82;musicRestorePlaylist();document.getElementById('musicStatus').textContent='Интро завершено. Плейлист готов: '+musicTracks[playlistIndex].name+'.'}},40);
 }
 musicAudio.addEventListener('ended',()=>{if(!introPlaying)musicNext()});
 musicAudio.addEventListener('error',()=>{document.getElementById('musicStatus').textContent='Не удалось загрузить локальный аудиофайл. Проверь целостность установки.'});
@@ -144,7 +148,7 @@ document.getElementById('music').addEventListener('click',()=>musicOn?stopMusic(
 document.getElementById('musicNext').addEventListener('click',musicNext);
 document.getElementById('musicPrev').addEventListener('click',musicPrevious);
 document.getElementById('musicShuffle').addEventListener('click',()=>{musicShuffle=!musicShuffle;musicSave();musicUpdateUI()});
-musicSetTrack(Math.max(0,Math.min(musicTracks.length-1,Number(musicSaved.index)||0)));
+musicSetTrack(playlistIndex,false);
 musicUpdateUI();
 window.BloodChaosStartMusic=startMusic;
 window.BloodChaosStartIntroMusic=startIntroMusic;
