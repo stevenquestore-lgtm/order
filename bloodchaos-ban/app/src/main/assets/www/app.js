@@ -297,7 +297,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const defaults=()=>({date:day(),balance:100,spins:0,cases:0,wheelUsed:false,collection:[],history:[],earned:0,foundToday:0,sound:true});
  let state;try{state={...defaults(),...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){state=defaults()}
  if(state.date!==day()){state.date=day();state.balance=Math.max(100,Number(state.balance)||0);state.spins=0;state.cases=0;state.wheelUsed=false;state.earned=0;state.foundToday=0;}
- state.balance=Math.max(0,Number(state.balance)||0);state.spins=Math.max(0,Number(state.spins)||0);state.cases=Math.max(0,Number(state.cases)||0);
+ state.balance=Math.max(0,Number(state.balance)||0);state.spins=Math.max(0,Number(state.spins)||0);state.cases=Math.max(0,Number(state.cases)||0);state.earned=Math.max(0,Number(state.earned)||0);state.foundToday=Math.max(0,Number(state.foundToday)||0);state.collection=Array.isArray(state.collection)?state.collection:[];state.history=Array.isArray(state.history)?state.history:[];state.sound=state.sound!==false;
  const symbols=['◆','●','✦','♛','☼'],items=[
   {id:'carbon',name:'КАРБОН',icon:'⬟',rarity:'ОБЫЧНЫЙ'},
   {id:'signal',name:'СИГНАЛ',icon:'◈',rarity:'ОБЫЧНЫЙ'},
