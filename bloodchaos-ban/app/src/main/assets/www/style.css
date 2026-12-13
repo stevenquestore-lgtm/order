@@ -1915,3 +1915,52 @@ body:not(.app-booting)::before{
 @media(prefers-reduced-motion:reduce){
  .brand>div>b,.home-commander,.home-commander-identity b,.home-commander-avatar,.holiday-lights i{animation:none!important}
 }
+
+/* LAST BLOOD 2026 · premium seasonal pass */
+.blood-season-pass{border-color:#78243a;background:radial-gradient(ellipse at 90% 0%,#9f243c2b,transparent 42%),linear-gradient(155deg,#170b12,#0a0a10 72%)}
+.season-hero-card,.season-progress-card{padding:15px;margin:10px 0;border:1px solid #6f2a3d;border-radius:13px;background:linear-gradient(130deg,#28101b,#111019 72%);box-shadow:0 12px 30px #0007}
+.season-hero-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.season-hero-card h3{margin:8px 0 5px;color:#ffe1e5;font:700 19px Oswald;letter-spacing:1px}
+.season-hero-card p{margin:0;color:#c5aeb7;font-size:11px;line-height:1.45}
+.season-hero-card> b{flex:0 0 auto;color:#ffd36b;font:700 12px Oswald;text-align:right}
+.season-live{color:#ff7188;font:700 9px Oswald;letter-spacing:1.5px}
+.season-progress-top,.season-progress-bottom{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#c9b8c0;font:600 10px Oswald}
+.season-progress-top b{color:#ffd36b;font-size:16px}
+.season-progress-track{height:11px;margin:11px 0 8px;overflow:hidden;border-radius:20px;background:#3a1c29}
+.season-progress-track i{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#a51f3b,#f04a65,#ffd36b);box-shadow:0 0 16px #f0446288;transition:width .3s}
+.season-progress-bottom b{color:#ffe0a0}
+.season-progress-card>p{margin:10px 0 0;color:#e5b6c0;font-size:11px}
+.season-section-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:17px 2px 8px}
+.season-section-title>b{color:#ffe0a0;font:700 12px Oswald;letter-spacing:1px}
+.season-section-title>small{color:#9e8791;font-size:9px;text-align:right}
+.season-daily-tasks{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.season-task{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid #3c2731;border-radius:9px;background:#130e15}
+.season-task b{color:#e8c5ce;font:700 9px Oswald;letter-spacing:.5px}
+.season-task span{color:#ba9aa5;font-size:9px}
+.season-task.done{border-color:#7c3447;background:#24111a}
+.season-task.done span{color:#f4c66d}
+.season-reward-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.season-reward{position:relative;display:flex;min-width:0;min-height:130px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 7px;border:1px solid #3a2932;border-radius:10px;background:linear-gradient(145deg,#171018,#0d0d13);text-align:center}
+.season-reward i{display:grid;place-items:center;width:42px;height:42px;border:1px solid #68404d;border-radius:50%;background:#29131d;color:#ffd36b;font-size:23px;font-style:normal;text-shadow:0 0 14px #f54b6b66}
+.season-reward b{color:#f2dce2;font:700 10px Oswald;letter-spacing:.5px;overflow-wrap:anywhere}
+.season-reward small{color:#a98c97;font:600 8px Oswald}
+.season-reward em{color:#bd9ba5;font:600 8px Oswald;font-style:normal}
+.season-reward.claimed{border-color:#92613e;background:linear-gradient(145deg,#2b1c1c,#111016)}
+.season-reward.claimed i{border-color:#d6a64e;color:#ffe39a;box-shadow:0 0 18px #e6b24a33}
+.season-reward.claimed em{color:#f1ce7b}
+.season-reward.current{outline:1px solid #f04b69;box-shadow:0 0 18px #d42b4a25}
+.season-reward-level{position:absolute;top:7px;left:8px;color:#806a73;font:700 9px Oswald}
+.season-rules{margin-top:13px;padding:11px;border:1px solid #34232b;border-radius:9px;color:#a98f99;background:#100d13;font-size:9px;line-height:1.55}
+.profile-season-collection{margin-top:14px;padding:12px;border:1px solid #4d2936;border-radius:11px;background:linear-gradient(145deg,#1d1018,#0e0d13)}
+.season-owned-grid{display:grid;grid-template-columns:1fr;gap:6px}
+.season-owned-item{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #45313a;border-radius:8px;background:#171018}
+.season-owned-item>i{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:8px;background:#341622;color:#ffd36b;font-size:19px;font-style:normal}
+.season-owned-item span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.season-owned-item span b{color:#f4dce2;font:700 10px Oswald}
+.season-owned-item span small{color:#a98d98;font-size:8px}
+.season-owned-item em{color:#e5c27b;font:600 8px Oswald;font-style:normal}
+.season-owned-item.rare{border-color:#a67a43}
+.season-owned-item.rare>i{background:#3a2a19;color:#ffe7a0;box-shadow:0 0 14px #e5b85b33}
+.season-empty{display:block;padding:10px;color:#a98f99;font-size:10px;line-height:1.4}
+.commander-season-title{display:block;margin-top:8px;color:#ffd36b;font:700 9px Oswald;letter-spacing:1px}
+@media(max-width:360px){.season-daily-tasks{grid-template-columns:1fr}.season-reward-grid{gap:6px}.season-reward{min-height:118px}}
