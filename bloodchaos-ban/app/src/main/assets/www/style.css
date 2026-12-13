@@ -1109,3 +1109,9 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .bc-admin-row button{flex-shrink:0}
 .bc-admin-status{display:block;margin-top:12px;color:#b9b19e;line-height:1.5}
 @media(max-width:520px){.bc-admin-entry{align-items:flex-start;flex-direction:column}.bc-admin-stats{gap:5px}.bc-admin-stats>div{padding:8px}.bc-admin-row{align-items:flex-start}.bc-admin-row>span{display:none}}
+
+.bc-admin-xp{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.bc-admin-xp input{width:95px;min-width:0;padding:6px 7px;border:1px solid rgba(255,255,255,.13);border-radius:6px;background:#101719;color:#eee;font-size:11px}
+.bc-admin-xp button{padding:6px 8px;border:1px solid rgba(190,166,112,.25);border-radius:6px;background:#202b28;color:#e5d6b1;font-size:9px;cursor:pointer}
+.bc-admin-player{align-items:flex-start}
+.bc-admin-row small{max-width:100%;overflow-wrap:anywhere}
