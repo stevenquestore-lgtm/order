@@ -919,3 +919,107 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 @media(prefers-reduced-motion:reduce){
  #market .deal,#online .online-tab{transition:none}
 }
+
+
+/* COMMAND CENTER FINISH — services, intel, missions, diagnostics and arcade */
+#services,#news,#missions,#system,#games{max-width:920px;margin-left:auto;margin-right:auto;padding:12px}
+#services .store-head,#news .store-head,#missions .store-head,#system .store-head,#games .store-head{padding:15px 15px 13px;border:1px solid #2d4b58;border-radius:15px;background:linear-gradient(110deg,#142a36,#0a1720 82%);box-shadow:0 10px 24px #0005;text-align:left}
+#services .store-head h2,#news .store-head h2,#missions .store-head h2,#system .store-head h2,#games .store-head h2{font-size:clamp(23px,5vw,30px);letter-spacing:.8px}
+#services .store-head h2 em,#news .store-head h2 em,#missions .store-head h2 em,#system .store-head h2 em,#games .store-head h2 em{color:#d5c18e;text-shadow:0 0 16px #d5c18e20}
+#services .store-head p,#news .store-head p,#missions .store-head p,#system .store-head p,#games .store-head p{max-width:620px;margin:5px 0 0;color:#9eb2b7;line-height:1.55}
+#services .telegram-service{position:relative;overflow:hidden;margin-top:12px;padding:22px 18px;border:1px solid #3b5c60;border-radius:16px;background:radial-gradient(ellipse at 12% 18%,#38695c40,transparent 55%),linear-gradient(145deg,#172e31,#0b171d 76%);box-shadow:0 14px 30px #0006;text-align:left}
+#services .telegram-service:after{content:"BC";position:absolute;right:10px;top:-12px;color:#e3e8d908;font:800 104px Oswald;pointer-events:none}
+#services .telegram-service-icon{display:grid;place-items:center;width:44px;height:44px;margin-bottom:14px;border:1px solid #54766c;border-radius:12px;background:#1a3b37;color:#d9d2a7;font-size:21px}
+#services .service-kicker{color:#cdbb8a;font:700 8px Oswald;letter-spacing:1.5px}
+#services .telegram-service h3{position:relative;z-index:1;margin:7px 0;color:#edf3e9;font:800 clamp(22px,5vw,29px) Oswald}
+#services .telegram-service h3 em{color:#c9bd91;font-style:normal}
+#services .telegram-service p{max-width:540px;color:#a1b5b0;font-size:11px;line-height:1.65}
+#services .telegram-service-link{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;max-width:340px;min-height:44px;margin-top:16px;border:1px solid #7d805d;border-radius:8px;background:linear-gradient(110deg,#3b4937,#263b35);color:#e9e3c2;text-decoration:none;font:700 10px Oswald;letter-spacing:1px}
+#services .telegram-service>small{display:block;max-width:540px;margin-top:11px;color:#819995;font-size:8px;line-height:1.55}
+#news .event{position:relative;overflow:hidden;margin:10px 0;padding:16px;border:1px solid #344f58;border-radius:13px;background:linear-gradient(115deg,#172e36,#0d1b22);box-shadow:0 8px 18px #0003}
+#news .event:before{content:"INTEL";position:absolute;right:12px;top:12px;color:#6c8985;font:700 7px Oswald;letter-spacing:1.3px}
+#news .event b{display:block;padding-right:42px;color:#e8eee5;font:700 16px Oswald;letter-spacing:.4px}
+#news .event p{max-width:650px;color:#9db1b0;font-size:10px;line-height:1.6}
+#news .event a{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border:1px solid #6b7155;border-radius:7px;background:#252d25;color:#e2d5a9;font:700 8px Oswald;letter-spacing:.7px;text-decoration:none}
+#missions .mission-feature{margin:12px 0;padding:15px;border:1px solid #645d43;border-radius:13px;background:radial-gradient(ellipse at 0 0,#71603a30,transparent 60%),linear-gradient(120deg,#292a21,#14251f)}
+#missions .mission-feature>span{display:block;color:#d3c08e;font:700 8px Oswald;letter-spacing:1.3px}
+#missions .mission-feature>b{display:block;margin:7px 0;color:#f0ebd8;font:800 19px Oswald}
+#missions .mission-feature p{color:#aeb8a7;font-size:10px;line-height:1.6}
+#missions .mission-feature strong{display:inline-block;padding:6px 9px;border:1px solid #6e684a;border-radius:6px;background:#25271e;color:#e0d19f;font:700 8px Oswald;letter-spacing:.7px}
+#missions .mission-list{display:grid;gap:8px;margin:11px 0}
+#missions .mission-list>*{border:1px solid #304b52;border-radius:10px;background:linear-gradient(145deg,#142832,#0b171e)}
+#missions .winter-season-pass{margin:13px 0;padding:14px;border:1px solid #496052;border-radius:14px;background:linear-gradient(145deg,#172d29,#0c191b);box-shadow:0 12px 26px #0005}
+#missions .season-pass-head b{color:#e9e8d6}
+#missions .season-pass-head small{color:#c8bd8e}
+#missions .season-pass-head span,#missions .season-pass-foot,#missions .mission-foot{color:#8fa5a0;font-size:9px;line-height:1.55}
+#missions .season-pass-level{padding:8px;border:1px solid #5b654b;border-radius:8px;background:#20291f}
+#missions .season-pass-level b{color:#e5d5a5}
+#missions .season-pass-progress{height:7px;margin:12px 0;background:#293b32;border-radius:10px;overflow:hidden}
+#missions .season-pass-progress i{background:linear-gradient(90deg,#6e9c79,#d1bd86);box-shadow:0 0 12px #a4c38c44}
+#missions .season-pass-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+#missions .season-pass-track>*{min-width:0;border:1px solid #43594b;border-radius:8px;background:#15271f}
+#missions .season-pass-next{color:#b4c4ae;font-size:9px}
+#system .diagnostic-summary{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0;padding:13px;border:1px solid #3b5557;border-radius:11px;background:linear-gradient(110deg,#172d30,#0c1a20)}
+#system .diagnostic-summary b{color:#e2e8d8;font:700 11px Oswald;letter-spacing:.7px}
+#system .diagnostic-summary small{flex-basis:100%;padding-left:18px;color:#91a7a5;font-size:9px}
+#system .diagnostic-dot{width:9px;height:9px;border-radius:50%;background:#c1a66b;box-shadow:0 0 10px #c1a66b66}
+#system .diagnostic-list{display:grid;gap:6px;margin:10px 0}
+#system .diagnostic-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #2f4850;border-radius:8px;background:#10212a}
+#system .diagnostic-row span{color:#a8b9b7;font-size:9px}
+#system .diagnostic-row b{color:#d8c99e;font:700 9px Oswald;text-align:right}
+#system .system-notifications{margin:12px 0;padding:12px;border:1px solid #304b53;border-radius:12px;background:linear-gradient(145deg,#142831,#0a171e)}
+#system .notifications-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#system .notifications-head>div{display:grid;gap:3px}
+#system .notifications-head small{color:#9eaf9b;font:700 7px Oswald;letter-spacing:1.2px}
+#system .notifications-head b{color:#e1e9df;font:700 13px Oswald}
+#system .notifications-head button{padding:7px 9px;border:1px solid #485b56;border-radius:6px;background:#1b2b29;color:#c5d0bd;font:700 7px Oswald}
+#system .notification-list{display:grid;gap:6px;margin:10px 0}
+#system .notification-list>*{padding:9px;border:1px solid #2c4449;border-radius:7px;background:#0d1c22;color:#a7b9b3;font-size:9px}
+#system .notification-disclaimer,#system .system-note{display:block;margin:9px 0;color:#879e9c;font-size:8px;line-height:1.6}
+#system .system-settings{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;padding:11px;border:1px solid #304a50;border-radius:9px;background:#12242b}
+#system .system-settings b{display:block;color:#e0e9df;font:700 10px Oswald}
+#system .system-settings small{display:block;margin-top:3px;color:#91a6a4;font-size:8px}
+#system #runDiagnostics{width:100%;min-height:42px;margin:8px 0;border-color:#637454;background:linear-gradient(110deg,#354632,#1b3832);color:#e5e9ce}
+#games .player-stats{gap:8px;margin:12px 0}
+#games .player-stats>div{border:1px solid #34515a;border-radius:10px;background:linear-gradient(145deg,#172e38,#0b1921)}
+#games .player-stats small{color:#9ab0b1;font-size:8px;letter-spacing:.6px}
+#games .player-stats b{color:#e0d1a5;font:800 20px Oswald}
+#games .daily-mission{margin:10px 0;padding:12px;border:1px solid #5d5a43;border-radius:11px;background:linear-gradient(110deg,#282a20,#14251f)}
+#games .daily-mission>b{color:#d6c38e;font:700 10px Oswald}
+#games .daily-mission span{color:#b0baaa;font-size:9px;line-height:1.5}
+#games .daily-mission small{color:#d9c99b;font:700 8px Oswald;letter-spacing:.7px}
+#games .game-card{position:relative;overflow:hidden;margin:11px 0;padding:14px;border:1px solid #304c56;border-radius:13px;background:linear-gradient(145deg,#152a35,#0b171f);box-shadow:0 10px 22px #0004,inset 0 1px #e1f3ed09}
+#games .game-card:before{content:"";position:absolute;left:0;top:0;width:2px;height:100%;background:linear-gradient(180deg,#9a8b60,transparent 70%)}
+#games .game-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#a6b7ad;font:700 8px Oswald;letter-spacing:.7px}
+#games .game-tag{padding:4px 7px;border:1px solid #526454;border-radius:5px;background:#202b24;color:#d1c697;font:700 7px Oswald}
+#games .game-card h3{margin:9px 0 5px;color:#edf2e9;font:800 17px Oswald;letter-spacing:.5px}
+#games .game-card p{color:#9eb1ac;font-size:10px;line-height:1.6}
+#games .game-btn{min-height:39px;border-color:#58736b;border-radius:7px;background:linear-gradient(110deg,#1d4b4b,#1a3039);color:#d8eee4;font:700 9px Oswald;letter-spacing:.6px}
+#games .arcade-board,#games .duel-arena,#games .duel-log,#games .quiz-feedback{border-color:#304b54;border-radius:9px}
+#games .game-controls{gap:8px;color:#a8b9b2;font:700 9px Oswald}
+#games .game-controls b span{color:#e0d1a2}
+#games .steel-launch-card{border-color:#64704e;background:radial-gradient(ellipse at 95% 0,#71804b24,transparent 55%),linear-gradient(145deg,#1b302c,#0b171b);box-shadow:0 0 22px #9ca76b12,0 10px 22px #0005}
+#games .steel-launch-card:before{background:linear-gradient(180deg,#c8b77d,#718b68,transparent)}
+#games .steel-launch-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0;color:#a9b79d;font:700 7px Oswald;letter-spacing:.8px}
+#games .steel-launch-button{width:100%;min-height:46px;border-color:#9c8b5b;background:linear-gradient(110deg,#4c4b31,#29443b);color:#f0e5bd}
+#games .game-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#8da39d;font-size:8px}
+#games .share-score{padding:7px 9px;border:1px solid #455d5c;border-radius:6px;background:#14272a;color:#c2d4c8;font:700 7px Oswald}
+@media(max-width:600px){
+ #services,#news,#missions,#system,#games{padding:9px}
+ #services .telegram-service{padding:16px 13px}
+ #news .event{padding:13px}
+ #missions .season-pass-track{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #system .diagnostic-row{padding:9px}
+ #games .game-card{padding:11px}
+ #games .game-controls{gap:6px}
+}
+@media(max-width:350px){
+ #games .player-stats{gap:4px}
+ #games .player-stats>div{padding:8px 3px}
+ #games .player-stats small{font-size:6px}
+ #games .player-stats b{font-size:16px}
+ #system .diagnostic-row span,#system .diagnostic-row b{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ #services .telegram-service-link,#news .event a,#games .game-btn{transition:none}
+}
