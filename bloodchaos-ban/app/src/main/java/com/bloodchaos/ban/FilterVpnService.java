@@ -60,12 +60,17 @@ public class FilterVpnService extends VpnService {
                     }
                 }
             }
-            if (!unresolved.isEmpty()) throw new IllegalStateException("Фильтр не запущен: DNS не разрешил адреса " + String.join(", ", unresolved) + ". Частичная блокировка небезопасна. Проверь интернет/DNS и попробуй снова.");
-            if (count == 0) throw new IllegalStateException("DNS не нашёл IP заблокированных кластеров. Проверьте интернет и DNS.");
+            if (count == 0) {
+                throw new IllegalStateException("Не удалось получить ни одного IP-адреса кластеров. Проверь интернет на телефоне, отключи Private DNS/фильтрующий DNS или попробуй другую сеть. Не удалось разрешить: " + String.join(", ", unresolved));
+            }
             tunnel = builder.establish();
             if (tunnel == null) throw new IllegalStateException("Android не разрешил создать VPN");
             running.set(true);
-            sendStatus("active");
+            String statusDetail = "Фильтр включён · " + mode + " · IP добавлено: " + count;
+            if (!unresolved.isEmpty()) {
+                statusDetail += ". ВНИМАНИЕ: DNS не разрешил: " + String.join(", ", unresolved) + ". Эти адреса пока не фильтруются.";
+            }
+            sendStatus("active", statusDetail);
             final ParcelFileDescriptor active = tunnel;
             worker = new Thread(() -> {
                 byte[] packet = new byte[32767];
@@ -79,7 +84,8 @@ public class FilterVpnService extends VpnService {
                 } catch (Exception e) { if (running.get()) Log.e("BloodChaosBan", "VPN packet loop", e); }
             }, "BloodChaosBan-drop-filter");
             worker.start();
-            String message = "Фильтр включён · " + mode + " · заблокированных IP: " + count;
+            String message = "Фильтр включён · " + mode + " · IP: " + count;
+            if (!unresolved.isEmpty()) message += " · DNS пропустил " + unresolved.size() + " адрес.";
             android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Log.e("BloodChaosBan", "Cannot start filter", e);
