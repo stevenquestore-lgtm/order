@@ -13,6 +13,16 @@
 <div class="featured-offer">
  <div class="offer-visual" aria-label="Анимированная презентация набора"><div class="offer-orbit orbit-one"></div><div class="offer-orbit orbit-two"></div><div class="offer-crate"><span class="crate-glow"></span><span class="crate-mark">BC</span><span class="crate-label">SPECIAL<br>DROP</span><span class="crate-spark">✦</span></div><div class="offer-chip">LIMITED OFFERS</div></div>
  <div class="offer-copy"><span class="offer-kicker">ЕДИНАЯ ВИТРИНА · TELEGRAM</span><h3>СПЕЦИАЛЬНЫЕ<br><em>ИГРОВЫЕ НАБОРЫ</em></h3><p>Интересуешься редкими или архивными предложениями, которых сейчас не видно в магазине? Напиши в Telegram — обсудим, что доступно, состав и итоговую стоимость до любых договорённостей.</p><div class="offer-points"><span>✦ Проверка состава</span><span>✦ Условия до оплаты</span><span>✦ Ответ лично в Telegram</span></div><a class="claim offer-cta" href="https://t.me/spsno">УЗНАТЬ О ПРЕДЛОЖЕНИЯХ ↗</a><small class="offer-disclaimer">BLOODCHAOS — независимый проект, не официальный магазин Lesta. Наличие, способ получения и возможность передачи конкретного предложения необходимо подтвердить заранее. Не передавай пароль и коды входа.</small></div>
+</div>
+<div class="reviews-panel">
+ <div class="reviews-heading"><div><small>COMMANDER FEEDBACK</small><h3>ОТЗЫВЫ <em>ИГРОКОВ</em></h3></div><span class="demo-stamp">ДЕМО-ПРИМЕРЫ</span></div>
+ <p class="reviews-note">Ниже показаны примеры оформления отзывов, а не реальные подтверждённые покупки. Настоящие отзывы появятся отдельно после публикации самими покупателями.</p>
+ <div class="reviews-grid" id="demoReviews" aria-live="polite">
+  <article class="review-card"><div class="review-user"><span class="review-avatar">S</span><b>SteelFox_77</b><small>ДЕМО</small></div><p>«Всё объяснили заранее, состав и условия показали до оплаты.»</p></article>
+  <article class="review-card"><div class="review-user"><span class="review-avatar">N</span><b>NightRider</b><small>ДЕМО</small></div><p>«Удобно, что можно сначала уточнить наличие и только потом решать.»</p></article>
+  <article class="review-card"><div class="review-user"><span class="review-avatar">V</span><b>V0LK_2026</b><small>ДЕМО</small></div><p>«Нормально ответили на вопросы, без спешки и лишних обещаний.»</p></article>
+ </div>
+ <div class="reviews-foot"><span>✦ Макет отзывов</span><span id="reviewRotation">Примеры обновляются автоматически</span></div>
 </div></section>
 <section id="services" class="store hidden"><div class="store-head"><small>BLOODCHAOS CONTACT</small><h2>СВЯЗЬ <em>С НАМИ</em></h2><p>Все вопросы, предложения и консультации — в одном месте.</p></div>
 <div class="telegram-service"><div class="telegram-service-icon">✈</div><span class="service-kicker">ОФИЦИАЛЬНЫЙ КАНАЛ СВЯЗИ ПРОЕКТА</span><h3>ПЕРЕЙТИ В <em>TELEGRAM</em></h3><p>Напиши напрямую: уточни наличие предложений, попроси показать состав и согласуй условия заранее.</p><a class="telegram-service-link" href="https://t.me/spsno">ОТКРЫТЬ @SPSNO ↗</a><small>Переход откроет Telegram. Не отправляй пароли, коды подтверждения или данные аккаунта.</small></div></section>
@@ -31,6 +41,12 @@
 <div class="game-foot"><span>🏅 Очки сохраняются на этом устройстве.</span><button id="shareScore" class="share-score">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ ↗</button></div></section>
 
 <section id="online" class="store hidden"><div class="store-head"><small>GLOBAL COMMANDER NETWORK</small><h2>BLOODCHAOS <em>ONLINE</em></h2><p>Общайся, находи напарников и поднимайся в рейтинге.</p></div>
+<div class="activity-demo">
+ <div class="activity-orb">●</div>
+ <div class="activity-copy"><small>АКТИВНОСТЬ ВИТРИНЫ · ДЕМО</small><b><span id="demoOnlineCount">32</span> <i>ПОСЕТИТЕЛЯ</i></b><span id="demoOnlineUpdated">Число меняется для демонстрации интерфейса</span></div>
+ <span class="demo-stamp">НЕ LIVE</span>
+</div>
+<div class="activity-explain">Это анимированный демонстрационный счётчик, а не число реальных подключённых игроков. Реальный онлайн после подключения Supabase отображается отдельно ниже.</div>
 <div class="online-setup" id="onlineSetup"><b>ПОДКЛЮЧЕНИЕ К СЕРВЕРУ</b><p>Вставь URL проекта Supabase и публичный anon key. Эти данные можно найти в настройках API проекта.</p><label>Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" autocomplete="url"></label><label>Publishable / anon key<input id="sbKey" placeholder="sb_publishable_... или eyJ..." autocomplete="off"></label><button class="game-btn" id="saveSupabase">ПОДКЛЮЧИТЬ BLOODCHAOS</button><small id="setupStatus">Параметры хранятся только на этом устройстве.</small></div>
 <div id="onlineApp" class="online-hidden">
 <div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" placeholder="Email"><input id="authPassword" type="password" placeholder="Пароль (не менее 8 символов)"><input id="authUsername" maxlength="20" placeholder="Игровой ник (при регистрации)"><div class="online-buttons"><button class="game-btn" id="signUp">РЕГИСТРАЦИЯ</button><button class="game-btn" id="signIn">ВОЙТИ</button></div><small id="authStatus">Создай аккаунт или войди в существующий.</small></div>
