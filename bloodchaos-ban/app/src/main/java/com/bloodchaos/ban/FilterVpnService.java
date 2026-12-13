@@ -7,6 +7,13 @@ import android.os.IBinder;
 import android.util.Log;
 import java.io.FileInputStream;
 import java.net.InetAddress;
+import java.net.URL;
+import java.net.URLEncoder;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,14 +65,16 @@ public class FilterVpnService extends VpnService {
             for (int i = 0; i < HOSTS.length; i++) {
                 if (blocked.contains(i)) {
                     try {
-                        for (InetAddress address : InetAddress.getAllByName(HOSTS[i][0])) {
+                        Set<String> ips = resolveCluster(HOSTS[i][0]);
+                        for (String ip : ips) {
+                            InetAddress address = InetAddress.getByName(ip);
                             byte[] raw = address.getAddress();
                             builder.addRoute(address.getHostAddress(), raw.length == 4 ? 32 : 128);
                             count++;
                         }
                     } catch (Exception ex) {
                         unresolved.add(HOSTS[i][0]);
-                        Log.w("BloodChaosBan", "DNS lookup failed for " + HOSTS[i][0], ex);
+                        Log.w("BloodChaosBan", "All DNS resolvers failed for " + HOSTS[i][0], ex);
                     }
                 }
             }
@@ -103,6 +112,63 @@ public class FilterVpnService extends VpnService {
             stopSelf();
         }
         return START_STICKY;
+    }
+
+
+    // Resolve through HTTPS DNS so Android Private DNS / a broken system resolver
+    // cannot prevent the filter from discovering cluster addresses.
+    private Set<String> resolveCluster(String host) throws Exception {
+        Set<String> result = new LinkedHashSet<>();
+        String[] providers = {
+            "https://dns.google/resolve?name=" + URLEncoder.encode(host, "UTF-8") + "&type=A",
+            "https://cloudflare-dns.com/dns-query?name=" + URLEncoder.encode(host, "UTF-8") + "&type=A"
+        };
+        for (String endpoint : providers) {
+            HttpsURLConnection connection = null;
+            try {
+                URL url = new URL(endpoint);
+                connection = (HttpsURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(4500);
+                connection.setReadTimeout(4500);
+                connection.setRequestProperty("Accept", "application/dns-json");
+                connection.setRequestProperty("User-Agent", "BloodChaosBan/1.1");
+                if (connection.getResponseCode() == 200) {
+                    byte[] data = readFully(connection.getInputStream());
+                    JSONObject json = new JSONObject(new String(data, java.nio.charset.StandardCharsets.UTF_8));
+                    JSONArray answers = json.optJSONArray("Answer");
+                    if (answers != null) for (int i = 0; i < answers.length(); i++) {
+                        JSONObject answer = answers.optJSONObject(i);
+                        if (answer != null && answer.optInt("type") == 1) {
+                            String ip = answer.optString("data", "");
+                            if (ip.matches("[0-9]{1,3}(\\\\.[0-9]{1,3}){3}")) result.add(ip);
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                Log.w("BloodChaosBan", "DoH resolver failed: " + endpoint, e);
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            if (!result.isEmpty()) return result;
+        }
+        // Last fallback: the system resolver, in case HTTPS DNS is filtered.
+        try {
+            for (InetAddress address : InetAddress.getAllByName(host)) result.add(address.getHostAddress());
+        } catch (Exception e) {
+            Log.w("BloodChaosBan", "System DNS fallback failed for " + host, e);
+        }
+        if (result.isEmpty()) throw new IllegalStateException("DNS не вернул A-запись для " + host);
+        return result;
+    }
+
+    private byte[] readFully(java.io.InputStream input) throws Exception {
+        try (java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[2048];
+            int n;
+            while ((n = input.read(buffer)) != -1) output.write(buffer, 0, n);
+            return output.toByteArray();
+        }
     }
 
     private void sendStatus(String status) { sendStatus(status, ""); }
