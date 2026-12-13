@@ -1763,3 +1763,42 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .blood-ai-composer textarea:focus{border-color:#e14a62!important;box-shadow:0 0 0 2px #d42d4a22!important}
 .blood-ai-composer>button{border-color:#e04b63!important;background:linear-gradient(145deg,#bd2845,#67182b)!important;color:#fff!important}
 .blood-ai-foot,.blood-ai-disclaimer{color:#98868f!important}
+
+/* NEW YEAR EVENT · sleigh flight, festive lights and northern glow */
+.hero{position:relative;overflow:hidden;isolation:isolate;background:
+ radial-gradient(ellipse at 50% 12%,#287a8a55,transparent 47%),
+ radial-gradient(ellipse at 12% 100%,#9a253b22,transparent 42%),
+ radial-gradient(ellipse at 92% 0%,#d1a34b20,transparent 36%),
+ linear-gradient(145deg,#102b3b,#081521 74%)!important;
+ border-color:#547b87!important;
+ box-shadow:0 20px 46px #0009,inset 0 1px #e2fbff26,0 0 32px #1c81901c!important
+}
+.hero:before{content:"";position:absolute;inset:-35% -15% auto;height:70%;z-index:-1;pointer-events:none;background:linear-gradient(112deg,transparent 20%,#74e8db12 42%,#c7f7f522 50%,#6ed8e912 58%,transparent 78%);filter:blur(20px);transform:rotate(-9deg);animation:holiday-aurora 12s ease-in-out infinite alternate}
+@keyframes holiday-aurora{to{transform:translateX(9%) rotate(7deg);opacity:.55}}
+.holiday-lights{position:absolute;z-index:5;left:5%;right:5%;top:30px;height:20px;display:flex;justify-content:space-between;pointer-events:none}
+.holiday-lights:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;border-top:1px solid #d5bd83a8;border-radius:50%}
+.holiday-lights i{position:relative;top:5px;width:5px;height:7px;border-radius:50% 50% 45% 45%;background:#f1d58a;box-shadow:0 0 8px 2px #f1d58a88;animation:holiday-bulb 2.8s ease-in-out infinite alternate}
+.holiday-lights i:nth-child(3n){background:#e75b70;box-shadow:0 0 9px 2px #e75b7088;animation-delay:-.8s}
+.holiday-lights i:nth-child(3n + 1){background:#80dce5;box-shadow:0 0 9px 2px #80dce588;animation-delay:-1.6s}
+@keyframes holiday-bulb{from{opacity:.55;filter:brightness(.8)}to{opacity:1;filter:brightness(1.5)}}
+.holiday-flight{position:absolute;z-index:2;top:42px;left:-180px;width:154px;height:58px;pointer-events:none;opacity:.82;filter:drop-shadow(0 0 8px #f0c87955);animation:holiday-flight 24s linear infinite}
+.holiday-flight svg{width:100%;height:100%;overflow:visible}
+.sleigh-team{animation:holiday-team-bob 1.8s ease-in-out infinite alternate;transform-origin:40px 42px}
+.sleigh{animation:holiday-sleigh-bob 2.2s ease-in-out infinite alternate;transform-origin:130px 42px}
+@keyframes holiday-flight{0%{left:-180px;transform:translateY(12px) scale(.82)}12%{transform:translateY(-2px) scale(.9)}48%{transform:translateY(4px) scale(1)}86%{transform:translateY(-5px) scale(.92)}100%{left:calc(100% + 180px);transform:translateY(10px) scale(.82)}}
+@keyframes holiday-team-bob{to{transform:translateY(-3px)}}
+@keyframes holiday-sleigh-bob{to{transform:translateY(2px) rotate(-1deg)}}
+.holiday-glow-orbs{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.holiday-glow-orbs i{position:absolute;width:9px;height:9px;border-radius:50%;background:#f6d58a;box-shadow:0 0 18px 5px #f6d58a55;animation:holiday-orb 5s ease-in-out infinite}
+.holiday-glow-orbs i:nth-child(1){left:8%;top:54%;animation-delay:-1s}
+.holiday-glow-orbs i:nth-child(2){right:9%;top:40%;background:#80dce5;box-shadow:0 0 18px 5px #80dce555;animation-delay:-3s}
+.holiday-glow-orbs i:nth-child(3){right:18%;bottom:16%;width:5px;height:5px;background:#e75b70;box-shadow:0 0 15px 4px #e75b7055;animation-delay:-2s}
+@keyframes holiday-orb{0%,100%{transform:translateY(0) scale(.7);opacity:.45}50%{transform:translateY(-13px) scale(1.2);opacity:1}}
+.hero .tree-stage,.hero .tree-experience,.hero .tree-toolbar,.hero .tree-theme-picker,.hero .tree-workshop,.hero .countdown{position:relative;z-index:3}
+.hero .tree-stage{z-index:3}
+.hero .tree-experience{border-color:#527f87;background:linear-gradient(145deg,#102b38ee,#0a1724f2);box-shadow:inset 0 1px #d5faff16,0 12px 30px #0006}
+.hero .tree-3d-toolbar button,.hero .tree-workshop-toggle{border-color:#8e6d49;background:linear-gradient(120deg,#492431,#183c48);color:#fff0d4}
+.hero .countdown{position:relative;z-index:4;margin-top:8px;padding:8px 12px;border:1px solid #5b7782;border-radius:999px;background:linear-gradient(90deg,#102d3a,#18232d,#3b1b2a);color:#d8e7e8;box-shadow:0 0 18px #3db4c01c}
+.hero .countdown b{color:#f5d38a;text-shadow:0 0 12px #f5d38a55}
+@media(max-width:600px){.holiday-flight{top:43px;width:126px;height:48px;animation-duration:20s}.holiday-lights{left:7%;right:7%;top:28px}.holiday-glow-orbs i{width:6px;height:6px}}
+@media(prefers-reduced-motion:reduce){.holiday-flight,.holiday-flight *,.holiday-lights i,.holiday-glow-orbs i,.hero:before{animation:none!important}}
