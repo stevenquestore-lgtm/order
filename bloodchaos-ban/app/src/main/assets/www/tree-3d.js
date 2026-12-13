@@ -6,6 +6,8 @@
  let THREE=null,renderer=null,scene=null,camera=null,treeGroup=null,ornamentGroup=null,raf=0,active=false,loading=false,failed=false;
  let pitch=0,zoom=7.8,auto=false,drag=null,raycaster=null;
  const ornamentMeshes=new Map(),materials={};
+ const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
+ let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
  const palette={warm:{bg:0x101b19,fog:0x101b19,key:0xffd69a,fill:0x8bc8ad},aurora:{bg:0x0b2024,fog:0x0b2024,key:0x7dffe0,fill:0x8dcaff},night:{bg:0x0a1020,fog:0x0a1020,key:0x9db7ff,fill:0x7189d8}};
  const saved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
  const equippedIds=()=>Array.isArray(saved().equipped)?saved().equipped.filter(x=>x!=='redstar').slice(0,5):[];
@@ -53,6 +55,7 @@
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.55,.018,6,64),new THREE.MeshStandardMaterial({color:0xd9bd7a,metalness:.8,roughness:.28,emissive:0x4a2d0b}));ring.rotation.x=Math.PI/2;ring.position.y=.04;treeGroup.add(ring);
   const star=new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd77e,metalness:.72,roughness:.18,emissive:0x9c5e17,emissiveIntensity:.7}));star.position.y=5.05;treeGroup.add(star);
   const starGlow=new THREE.PointLight(0xffd58b,5,3);starGlow.position.y=5.1;treeGroup.add(starGlow);
+  buildFestiveDecor();applySet(saved().showroomSet||'classic');
   raycaster=new THREE.Raycaster();
   syncOrnaments();resize();
  }
@@ -61,6 +64,47 @@
   return new THREE.MeshPhysicalMaterial({color:colors[id]||0xe4c77e,metalness:id==='gold'||id==='bell'?.68:.28,roughness:.12,clearcoat:1,clearcoatRoughness:.06,reflectivity:1});
  }
  function mapPos(id,index){const p=placement(id,index),angle=(p.x/100-.5)*Math.PI*1.38,y=4.82-(p.y/100)*4.05,rad=Math.max(.16,1.62*(1-y/5.45))+.07;return{x:Math.sin(angle)*rad,y,z:Math.cos(angle)*rad,angle}}
+ function buildFestiveDecor(){
+  garlandGroup=new THREE.Group();treeGroup.add(garlandGroup);
+  giftGroup=new THREE.Group();treeGroup.add(giftGroup);
+  miniGroup=new THREE.Group();treeGroup.add(miniGroup);
+  const points=[];
+  for(let i=0;i<=260;i++){
+   const u=i/260,y=4.78-u*3.92,rad=Math.max(.12,1.56*(1-y/5.35))+.055,angle=u*Math.PI*2*5.2;
+   points.push(new THREE.Vector3(Math.cos(angle)*rad,y,Math.sin(angle)*rad));
+  }
+  const curve=new THREE.CatmullRomCurve3(points);
+  const cord=new THREE.Mesh(new THREE.TubeGeometry(curve,520,.018,5,false),new THREE.MeshStandardMaterial({color:0xd5b66e,metalness:.78,roughness:.27,emissive:0x36240a}));
+  garlandGroup.add(cord);
+  const bulbGeo=new THREE.SphereGeometry(.045,9,7),bulbColors=[0xffd47c,0x8de9d4,0xe68c9e,0xb3d7ff];
+  for(let i=0;i<64;i++){
+   const p=curve.getPoint(i/64),color=bulbColors[i%bulbColors.length],mat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.35,roughness:.2});
+   const bulb=new THREE.Mesh(bulbGeo,mat);bulb.position.copy(p);garlandGroup.add(bulb);garlandBulbs.push({mesh:bulb,phase:i*.31,material:mat});
+  }
+  const miniGeo=new THREE.SphereGeometry(.075,10,8),miniMats=[0xc83a4e,0xe4bd64,0x9adbea,0xe9e9df].map(color=>new THREE.MeshPhysicalMaterial({color,metalness:.32,roughness:.17,clearcoat:1}));
+  for(let i=0;i<44;i++){
+   const y=.95+(i%11)*.34,angle=i*2.399963,rad=(1.58-(y-.78)/.49*.177)*(.7+(i%3)*.07),obj=new THREE.Mesh(miniGeo,miniMats[i%miniMats.length]);
+   obj.position.set(Math.cos(angle)*rad,y,Math.sin(angle)*rad);miniGroup.add(obj);
+  }
+  const giftColors=[0x8e2638,0xc3a05d,0x1d6657,0x315b82];
+  for(let i=0;i<4;i++){
+   const g=new THREE.Group(),w=.58+(i%2)*.12,h=.38+(i%3)*.07,d=.5+(i%2)*.1,mat=makeMat(giftColors[i],.34,.16),gold=makeMat(0xe4c579,.28,.7);
+   const box=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);box.position.y=h/2;g.add(box);
+   const band=new THREE.Mesh(new THREE.BoxGeometry(.09,h+.015,d+.02),gold);band.position.set(0,h/2,0);g.add(band);
+   const cross=new THREE.Mesh(new THREE.BoxGeometry(w+.02,h+.015,.075),gold);cross.position.y=h/2;g.add(cross);
+   const bow1=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,6,14,.9*Math.PI),gold);bow1.position.set(-.08,h+.07,0);bow1.rotation.z=.4;g.add(bow1);
+   const bow2=bow1.clone();bow2.position.x=.08;bow2.rotation.z=Math.PI-.4;g.add(bow2);
+   const a=i*Math.PI/2+.35,r=.85+(i%2)*.35;g.position.set(Math.cos(a)*r,.02,Math.sin(a)*r);g.rotation.y=-a;giftGroup.add(g);
+  }
+ }
+ function applySet(name){
+  const key=setPalette[name]?name:'classic',p=setPalette[key],data=saved();data.showroomSet=key;
+  try{localStorage.setItem('bc_tree_garage',JSON.stringify(data))}catch(e){}
+  if(miniGroup)miniGroup.children.forEach((obj,i)=>{const colors=[p.bauble,p.accent,p.wire,0xe9e9df];obj.material.color.setHex(colors[i%colors.length])});
+  if(garlandBulbs.length)garlandBulbs.forEach((b,i)=>{const color=i%3===0?p.bauble:i%3===1?p.accent:p.wire;b.material.color.setHex(color);b.material.emissive.setHex(color)});
+  document.querySelectorAll('[data-tree-set]').forEach(b=>b.classList.toggle('active',b.dataset.treeSet===key));
+  window.dispatchEvent(new Event('bc-tree-3d-change'));
+ }
  function syncOrnaments(){
   if(!ornamentGroup)return;
   for(const [id,obj] of ornamentMeshes){if(!equippedIds().includes(id)){ornamentGroup.remove(obj);ornamentMeshes.delete(id)}}
@@ -90,6 +134,7 @@
   if(!active||!renderer)return;
   raf=requestAnimationFrame(renderLoop);
   if(auto&&!drag)treeGroup.rotation.y+=.0025;
+  const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.65+.55*(.5+.5*Math.sin(time*2.1+b.phase))});
   renderer.render(scene,camera);
  }
  function show(){
@@ -108,6 +153,7 @@
  window.addEventListener('resize',resize);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf)}else if(active)renderLoop()});
  document.querySelectorAll('[data-tree-scene]').forEach(btn=>btn.addEventListener('click',()=>{if(renderer)applyScene(btn.dataset.treeScene)}));
+ document.querySelectorAll('[data-tree-set]').forEach(btn=>btn.addEventListener('click',()=>applySet(btn.dataset.treeSet)));
  $('treeRotateLeft')?.addEventListener('click',e=>{if(active&&treeGroup){e.stopImmediatePropagation();treeGroup.rotation.y-=.32}},true);
  $('treeRotateRight')?.addEventListener('click',e=>{if(active&&treeGroup){e.stopImmediatePropagation();treeGroup.rotation.y+=.32}},true);
  $('treeZoom')?.addEventListener('input',e=>{if(active&&camera){e.stopImmediatePropagation();zoom=9.4-(Number(e.target.value)-85)/40*2.7;camera.position.z=zoom;camera.lookAt(0,2.45,0)}},true);
