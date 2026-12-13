@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
         }, "BLOODCHAOS-Firework-Sound").start();
     }
 
-    private synchronized void playPcm(short[] pcm, boolean intro) {
+    private void playPcm(short[] pcm, boolean intro) {
         AudioTrack track = null;
         try {
             track = new AudioTrack(AudioManager.STREAM_MUSIC, 22050, AudioFormat.CHANNEL_OUT_MONO,
