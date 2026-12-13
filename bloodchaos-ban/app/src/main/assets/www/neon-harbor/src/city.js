@@ -157,6 +157,7 @@ export function buildCity(ctx) {
   // --------------------------------------------------------------- scenery
   addInstancedPalms(root, palmPositions);
   addInstancedLamps(root, lampPositions);
+  addNeonAccents(root, network);
   addInstancedBenches(root, benchPositions);
   addInstancedTrees(root, treePositions);
   addHedges(root, hedgeBoxes);
@@ -770,6 +771,22 @@ function makePalmCrownGeometry() {
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geo.setIndex(indices);
   return geo;
+}
+
+function addNeonAccents(root, network) {
+  // A few restrained light pools make the city read as BLOODCHAOS at night
+  // without adding dozens of expensive real-time lights on mobile GPUs.
+  const accents = [
+    { node: network.nodes(2, 2), color: 0xf02f50, intensity: 17 },
+    { node: network.nodes(4, 3), color: 0x42cfe0, intensity: 15 },
+    { node: network.nodes(1, 4), color: 0x7d4be8, intensity: 11 },
+    { node: { x: CITY.lighthouse.x, z: CITY.lighthouse.z }, color: 0x4b9fff, intensity: 18 },
+  ];
+  for (const accent of accents) {
+    const light = new THREE.PointLight(accent.color, accent.intensity, 58, 2);
+    light.position.set(accent.node.x, 8.5, accent.node.z);
+    root.add(light);
+  }
 }
 
 function addInstancedLamps(root, positions) {
