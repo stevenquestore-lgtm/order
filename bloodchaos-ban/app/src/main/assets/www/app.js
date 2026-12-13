@@ -166,7 +166,7 @@ function startMusic(){
  openExternal(url);
 }function musicChoose(next,autoplay=musicOn){
  musicIndex=(next+musicTracks.length)%musicTracks.length;musicStep=0;musicSave();musicUpdateUI();
- if(autoplay)startMusic(true);else document.getElementById('musicStatus').textContent='Выбрано · '+musicTracks[musicIndex].name+' · нажми ▶';
+ if(autoplay)startMusic(true);else document.getElementById('musicStatus').textContent='Выбрано · '+musicTracks[musicIndex].name+' · нажми ↗';
 }
 function musicNext(){
  let n=(musicIndex+1)%musicTracks.length;
