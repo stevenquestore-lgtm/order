@@ -538,3 +538,12 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .tabs{gap:5px;margin-top:8px}
 .tab{min-height:34px;padding:7px 8px;font-size:9px}
 @media(max-width:420px){.music-studio.compact-player{gap:7px;padding:8px}.compact-player .music-controls{gap:3px}.compact-player .music-controls button{width:29px;min-width:29px;min-height:29px}.compact-player .music-track-info b{font-size:12px}.compact-player .music-volume-compact{width:65px}.store{padding:9px}.game-card{padding:9px}.store-head h2{font-size:24px}}
+
+.arena-setup{margin:8px 0;border:1px solid #293d47;border-radius:8px;background:#0b151d}
+.arena-setup>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;color:#c5d5da;font:700 10px Oswald;letter-spacing:1px;cursor:pointer;list-style:none}
+.arena-setup>summary::-webkit-details-marker{display:none}
+.arena-setup>summary:after{content:'＋';color:#b49b69;font-size:15px}
+.arena-setup[open]>summary:after{content:'−'}
+.arena-setup>summary small{margin-left:auto;color:#748d99;font:500 8px Arial;letter-spacing:0;text-align:right}
+.arena-setup[open]>summary{border-bottom:1px solid #263a44}
+.arena-setup>.arena-map-select,.arena-setup>.tank-class-select,.arena-setup>.arena-mode-select,.arena-setup>.shell-select,.arena-setup>.tank-garage{margin:7px;border-radius:6px}
