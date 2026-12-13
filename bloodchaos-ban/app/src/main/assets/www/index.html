@@ -13,6 +13,7 @@
   <button class="tab" data-tab="news"><span>✧</span>СОБЫТИЯ</button>
   <button class="tab" data-tab="online"><span>◎</span>ONLINE</button>
   <button class="tab" data-tab="missions"><span>⚑</span>ЗАДАНИЯ</button>
+  <button class="tab" data-tab="pass"><span>♛</span>BLOOD PASS</button>
   <button class="tab" data-tab="system"><span>⚙</span>СИСТЕМА</button>
   <button class="tab" data-tab="ai"><span>✦</span>BLOOD AI</button>
  </div>
@@ -323,6 +324,7 @@
  <div class="commander-card"><div class="commander-avatar" id="commanderAvatar">BC</div><div class="commander-identity"><small>COMMANDER PROFILE · LOCAL</small><b id="commanderName">КОМАНДИР</b><span id="commanderRank">НОВОБРАНЕЦ</span></div><div class="commander-level"><small>УРОВЕНЬ</small><b id="commanderLevel">1</b></div></div>
  <div class="profile-progress"><div class="progress-heading"><b>ПРОГРЕСС УРОВНЯ</b><span id="commanderXpLabel">0 / 100 XP</span></div><div class="progress-track"><i id="commanderXpBar"></i></div></div>
  <div class="profile-stats"><div><small>ВСЕГО XP</small><b id="profileXp">0</b></div><div><small>СЫГРАНО</small><b id="profilePlayed">0</b></div><div><small>РЕКОРД</small><b id="profileBest">0</b></div><div><small>ПОБЕД В ДУЭЛЯХ</small><b id="profileWins">0</b></div></div>
+ <div class="profile-season-collection"><div class="season-section-title"><b>СЕЗОННАЯ КОЛЛЕКЦИЯ</b><small>LAST BLOOD 2026 · НАВСЕГДА</small></div><div id="profileSeasonRewards" class="season-owned-grid"></div><span id="commanderSeasonTitle" class="commander-season-title">СЕЗОННЫЙ СТАТУС НЕ ПОЛУЧЕН</span></div>
  <div class="profile-shortcuts"><span>ДАННЫЕ СОХРАНЕНЫ НА ЭТОМ УСТРОЙСТВЕ</span><button type="button" id="profileToGames">ПЕРЕЙТИ К ИГРАМ ↗</button></div>
 </div>
 <div class="profile-edit"><label for="commanderNick">ИГРОВОЙ ПОЗЫВНОЙ</label><input id="commanderNick" maxlength="18" placeholder="Введи свой ник"><div class="avatar-choices" aria-label="Выбор эмблемы"><button type="button" data-avatar="BC" class="avatar-choice active">BC</button><button type="button" data-avatar="✦" class="avatar-choice">✦</button><button type="button" data-avatar="⚔" class="avatar-choice">⚔</button><button type="button" data-avatar="❄" class="avatar-choice">❄</button></div><button class="game-btn" id="saveCommander">СОХРАНИТЬ ПРОФИЛЬ</button><small id="profileSaveStatus">Профиль хранится локально и не публикуется в сети.</small></div>
@@ -330,12 +332,15 @@
 <section id="missions" class="store hidden"><div class="store-head"><small>OPERATIONS · SEASON 2027</small><h2>ЦЕЛИ <em>КОМАНДИРА</em></h2><p>Задания отслеживают реальную статистику мини-игр на устройстве.</p></div>
 <div class="mission-feature"><span>✦ DAILY OPERATION</span><b>ПЕРВЫЙ ВЫХОД</b><p>Сыграй в любую мини-игру сегодня. За первое завершённое задание дня начисляется +25 XP.</p><strong id="missionDailyState">ПРОВЕРКА…</strong></div>
 <div class="mission-list" id="missionList"></div>
-<div class="winter-season-pass" id="winter-season-pass">
- <div class="season-pass-head"><div><small>WINTER OPERATIONS · 2027</small><b>БОЕВОЙ ПРОПУСК</b><span>500 уровней развития · новые украшения и награды по пути.</span></div><div class="season-pass-level"><small>УРОВЕНЬ КОМАНДИРА</small><b id="seasonPassLevel">1 / 500</b></div></div>
- <div class="season-pass-progress"><i id="seasonPassBar"></i></div><div class="season-pass-next" id="seasonPassNext">Начни играть, чтобы открыть первую награду.</div>
- <div class="season-pass-track" id="seasonPassTrack"></div>
- <div class="season-pass-foot">Все этапы открываются автоматически за игровой опыт. Прогресс хранится на этом устройстве.</div>
-</div><div class="mission-foot">Прогресс хранится на этом устройстве. Еженедельные цели пока без дополнительных наград.</div></section>
+<div class="mission-foot">Новогодний BLOOD PASS открыт в отдельном разделе «ЕЩЁ → BLOOD PASS».</div><div class="mission-foot">Прогресс хранится на этом устройстве. Еженедельные цели пока без дополнительных наград.</div></section>
+<section id="pass" class="store hidden blood-season-pass" aria-label="Новогодний боевой пропуск">
+ <div class="store-head"><small>SEASON EVENT · 14 DEC 2026 — 01 JAN 2027</small><h2>LAST <em>BLOOD 2026</em></h2><p>20 уровней. Ценные сезонные предметы. Все полученные награды остаются в профиле навсегда.</p></div>
+ <div class="season-hero-card"><div><span class="season-live">● СЕЗОН АКТИВЕН</span><h3>НОВОГОДНИЙ БОЕВОЙ ПРОПУСК</h3><p>Заходи каждый день, выполняй задания и играй во все режимы — включая BLOOD CASINO.</p></div><b id="seasonPassDays">—</b></div>
+ <div class="season-progress-card"><div class="season-progress-top"><span>ТВОЙ ПРОГРЕСС</span><b id="seasonPassLevel">0 / 20</b></div><div class="season-progress-track"><i id="seasonPassBar"></i></div><div class="season-progress-bottom"><b id="seasonPassXp">0 / 2 000 XP</b><span><b id="seasonPassUnlocked">0 / 20</b> НАГРАД</span></div><p id="seasonPassNext">Войди, чтобы начать сезон.</p></div>
+ <div class="season-section-title"><b>ЕЖЕДНЕВНЫЕ ОПЕРАЦИИ</b><small>XP за участие, не за размер ставки или выигрыш</small></div><div id="seasonDailyTasks" class="season-daily-tasks"></div>
+ <div class="season-section-title"><b>ЛИНЕЙКА НАГРАД</b><small>20 уровней · до 2 000 XP</small></div><div id="seasonPassTrack" class="season-reward-grid"></div>
+ <div class="season-rules">Казино использует только виртуальные жетоны: они не покупаются за деньги и не выводятся. За действия в слотах, колесе, кейсах и блэкджеке XP начисляется с дневными лимитами. Прогресс и предметы этого этапа пока сохраняются локально на устройстве.</div>
+</section>
 <section id="system" class="store hidden"><div class="store-head"><small>SYSTEM STATUS · DEVICE CHECK</small><h2>ЦЕНТР <em>ДИАГНОСТИКИ</em></h2><p>Проверка возможностей приложения и доступности интернет-соединения.</p></div>
 <div class="diagnostic-summary" id="diagnosticSummary"><span class="diagnostic-dot"></span><b>ОЖИДАЕТ ПРОВЕРКИ</b><small>Нажми кнопку, чтобы запустить тесты.</small></div>
 <div class="diagnostic-list" id="diagnosticList"><div class="diagnostic-row"><span>Состояние сети</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Android-мост</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Локальное хранилище</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Графика и звук</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Состояние VPN</span><b>Смотри главный экран</b></div></div>
