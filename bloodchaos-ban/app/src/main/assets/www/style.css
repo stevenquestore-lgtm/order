@@ -1969,3 +1969,19 @@ body:not(.app-booting)::before{
 .commander-card.season-frame-red{border-color:#f04b69;box-shadow:0 0 0 1px #f04b6977,0 0 24px #f04b6944,inset 0 0 20px #f04b691a}
 .commander-card.season-frame-gold{border-color:#ffd36b;box-shadow:0 0 0 1px #ffd36b88,0 0 26px #e9b64d55,inset 0 0 24px #e9b64d22}
 .commander-card.season-bg-black{background:linear-gradient(130deg,#24101b,#09090d 75%);background-image:radial-gradient(ellipse at 90% 0%,#d12b4b22,transparent 55%),linear-gradient(130deg,#24101b,#09090d 75%)}
+
+/* BLOODCHAOS · offline music visualizer */
+#musicAudio{display:none!important}
+.music-offline-visual{display:flex;align-items:center;justify-content:center;gap:18px;padding:14px;background:radial-gradient(ellipse at 50% 50%,#4c1426 0%,#1b0d17 48%,#07070b 100%)}
+.music-offline-label{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.music-offline-label>span{display:grid;place-items:center;width:42px;height:42px;border:1px solid #b53c54;border-radius:50%;color:#ff7188;font-size:23px;box-shadow:0 0 24px #d62e4b40}
+.music-offline-label>b{color:#f6e8ec;font:800 10px Oswald;letter-spacing:1.4px}
+.music-offline-label>small{color:#bbaab0;font-size:9px}
+.music-equalizer{display:flex;align-items:center;gap:3px;height:74px;opacity:.42}
+.music-equalizer i{display:block;width:4px;height:12px;border-radius:4px;background:linear-gradient(180deg,#ffd36b,#ff4058);box-shadow:0 0 8px #ff405866;animation:bcMusicBars .54s ease-in-out infinite alternate;animation-play-state:paused}
+.music-equalizer i:nth-child(3n){animation-duration:.38s}
+.music-equalizer i:nth-child(3n + 1){animation-duration:.68s}
+.music-equalizer i:nth-child(4n){animation-delay:-.31s}
+.music-studio.is-playing .music-equalizer{opacity:1}
+.music-studio.is-playing .music-equalizer i{animation-play-state:running}
+@keyframes bcMusicBars{from{height:8px;transform:scaleY(.5)}to{height:66px;transform:scaleY(1)}}

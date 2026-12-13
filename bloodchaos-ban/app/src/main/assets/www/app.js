@@ -99,6 +99,7 @@ function musicUpdateUI(){
  document.getElementById('musicShuffle').classList.toggle('active',musicShuffle);
  document.getElementById('musicShuffle').setAttribute('aria-pressed',String(musicShuffle));
  musicSelect.value=String(musicIndex);
+ const studio=document.querySelector('.music-studio');if(studio)studio.classList.toggle('is-playing',musicOn);
 }
 function musicPlayFailed(){musicOn=false;introPlaying=false;musicUpdateUI();document.getElementById('musicStatus').textContent='Android не разрешил автозапуск. Нажми ▶ — трек запустится прямо в приложении.'}
 function startMusic(){
