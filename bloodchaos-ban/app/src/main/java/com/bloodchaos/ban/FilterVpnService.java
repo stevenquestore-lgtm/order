@@ -54,8 +54,7 @@ public class FilterVpnService extends VpnService {
                     }
                 }
             }
-            if (!unresolved.isEmpty()) throw new IllegalStateException("Не удалось определить IP: " + String.join(", ", unresolved) + ". Фильтр не включён, чтобы не показывать ложную блокировку.");
-            if (count == 0) throw new IllegalStateException("Не удалось определить IP заблокированных кластеров. Проверьте интернет и повторите.");
+            if (count == 0) throw new IllegalStateException("Не удалось определить IP ни одного заблокированного кластера. Проверьте интернет/DNS и повторите.");
             tunnel = builder.establish();
             if (tunnel == null) throw new IllegalStateException("Android не разрешил создать VPN");
             running.set(true);
@@ -73,7 +72,9 @@ public class FilterVpnService extends VpnService {
                 } catch (Exception e) { if (running.get()) Log.e("BloodChaosBan", "VPN packet loop", e); }
             }, "BloodChaosBan-drop-filter");
             worker.start();
-            android.widget.Toast.makeText(this, "Фильтр включён · " + mode + " · адресов: " + count, android.widget.Toast.LENGTH_LONG).show();
+            String message = "Фильтр включён · " + mode + " · адресов: " + count;
+            if (!unresolved.isEmpty()) message += " · DNS недоступен: " + String.join(", ", unresolved);
+            android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Log.e("BloodChaosBan", "Cannot start filter", e);
             sendStatus("error");
