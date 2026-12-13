@@ -381,3 +381,11 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 #games .range-target:focus-visible{outline:2px solid #c9d9a5;outline-offset:3px}
 #games .range-target:hover{filter:brightness(1.2)}
 @media(max-width:600px){#tankArena{touch-action:manipulation}.tank-canvas-wrap{overflow:hidden}}
+
+/* Arena map selection */
+.arena-map-select{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;padding:10px;border:1px solid #293b45;background:#0b141b}
+.arena-map-select>span{font-size:9px;letter-spacing:1.2px;color:#8296a1;margin-right:auto}
+.arena-map{border:1px solid #304550;background:#101e27;color:#a8bac2;padding:8px 10px;font-size:9px;letter-spacing:.7px;cursor:pointer}
+.arena-map.active{border-color:#b79a5b;color:#f0d99c;background:#29251b}
+.arena-map:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:520px){.arena-map-select{gap:5px}.arena-map-select>span{width:100%;margin-bottom:3px}.arena-map{flex:1;padding:9px 5px;font-size:8px}}
