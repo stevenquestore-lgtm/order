@@ -579,10 +579,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  function soundEnabled(){try{return localStorage.getItem('bc_sound_enabled')!=='false'}catch(e){return true}}
  function playBootJingle(preview=false){
   if(!preview&&!soundEnabled())return;
+  const track=selectedTrack();
+  if(window.BloodChaos&&typeof window.BloodChaos.playIntroMusic==='function'){window.BloodChaos.playIntroMusic(track);return}
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
   try{
    const ctx=new AudioCtx(),now=ctx.currentTime,master=ctx.createGain(),filter=ctx.createBiquadFilter();
-   const track=selectedTrack();
    const tunes={
     winter:{notes:[523.25,659.25,783.99,659.25,587.33,659.25,523.25,392,440,523.25,587.33,523.25,440,392],chords:[[261.63,329.63,392],[220,261.63,329.63],[196,246.94,293.66],[220,277.18,329.63]]},
     bells:{notes:[659.25,783.99,880,783.99,659.25,587.33,659.25,783.99,880,1046.5,880,783.99,659.25,587.33],chords:[[293.66,369.99,440],[246.94,311.13,369.99],[220,277.18,329.63],[246.94,311.13,369.99]]},
@@ -607,7 +608,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  }
  window.BloodChaosPlayIntroMusic=()=>playBootJingle(true);
  function playFireworkSound(){
-  if(!soundEnabled())return;const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+  if(!soundEnabled())return;
+  if(window.BloodChaos&&typeof window.BloodChaos.playFireworkSound==='function'){window.BloodChaos.playFireworkSound();return}
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
   try{
    const ctx=new AudioCtx(),now=ctx.currentTime,master=ctx.createGain();master.gain.value=.48;master.connect(ctx.destination);
    const length=Math.floor(ctx.sampleRate*.52),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
