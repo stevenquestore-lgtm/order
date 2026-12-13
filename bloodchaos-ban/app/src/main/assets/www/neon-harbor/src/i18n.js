@@ -17,7 +17,7 @@ export function t(value){
  if((m=/^Still (\d) stars? — stay in the light\.$/.exec(s)))return 'Розыск: '+m[1]+'/5. Оставайтесь в освещённой зоне.';
  if((m=/^(\d+) m to (?:the marker|go)\.$/.exec(s)))return 'До цели: '+m[1]+' м.';
  if((m=/^Drop (\d) of 3 — keep moving\.$/.exec(s)))return 'Передача '+m[1]+' из 3. Не останавливайтесь.';
- if((m=/^(.+) failed — (.+)$/.exec(s)))return t(m[1])+' провалено. '+t(m[2]);
+ if((m=/^(.+) failed — (.+)$/.exec(s)))return 'Задание провалено: '+t(m[2]);
  if((m=/^(.+) complete — \+\$(\d+)$/.exec(s)))return t(m[1])+' завершено. Награда: $'+m[2];
  if((m=/^\+(\d+) respect$/.exec(s)))return '+'+m[1]+' к репутации';
  if((m=/^Courier run paid — \+\$(\d+)$/.exec(s)))return 'Курьерский заказ оплачен: +$'+m[1];
