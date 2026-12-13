@@ -72,3 +72,7 @@
 .objective-stat{min-width:170px;border-color:#c8aa6a66;background:linear-gradient(135deg,#18231b,#0d1510)}.objective-stat>b{display:block;margin-top:6px;color:#e3c787;font-size:12px;letter-spacing:.8px}.objective-stat>small:last-child{display:block;margin-top:6px;font-size:7px;letter-spacing:1px;color:#91a08e}.objective-meter{margin-top:8px;height:4px;background:#364337}.objective-meter i{background:linear-gradient(90deg,#7f9e6d,#dfc27e);transition:width .15s linear}.objective-stat{margin-bottom:8px}
 
 @media(pointer:coarse),(max-width:760px){.objective-stat{min-width:0;width:100%;padding:8px}.objective-stat>b{font-size:10px}.objective-stat>small:last-child{font-size:6px;letter-spacing:.6px}}
+
+/* ALLIED SUPPORT SQUAD */
+.ally-stat{border-left:2px solid #819f9c}.ally-stat b{color:#b6d0c4!important;font-variant-numeric:tabular-nums}.ally-stat small{color:#91aaa0!important}
+@media(pointer:coarse),(max-width:760px){.hud-left{width:130px}.ally-stat{padding:7px}.ally-stat b{font-size:12px}}
