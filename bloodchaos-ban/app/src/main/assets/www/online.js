@@ -39,7 +39,7 @@ const duelCanvas=$('onlineDuelCanvas'),duelCtx=duelCanvas?.getContext('2d');
 const duelSay=(s)=>say('duelStatus',s);
 function duelCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 function duelShowRoom(show){$('duelLobby').classList.toggle('hidden',show);$('duelRoom').classList.toggle('hidden',!show)}
-function duelHud(){say('duelMyHp',Math.max(0,Math.ceil(duelMe?.hp||0)));say('duelRemoteHp',Math.max(0,Math.ceil(duelEnemy?.hp||0)));say('duelScore',(duelMe?.score||0)+' : '+(duelEnemy?.score||0))}
+function duelHud(){say('duelMyHp',Math.max(0,Math.ceil(duelMe?.hp||0)));say('onlineDuelEnemyHp',Math.max(0,Math.ceil(duelEnemy?.hp||0)));say('duelScore',(duelMe?.score||0)+' : '+(duelEnemy?.score||0))}
 function duelDraw(){
  if(!duelCtx)return;const c=duelCtx;c.clearRect(0,0,720,420);c.fillStyle='#182a27';c.fillRect(0,0,720,420);
  c.strokeStyle='#31443b';c.lineWidth=1;for(let x=0;x<720;x+=36){c.beginPath();c.moveTo(x,0);c.lineTo(x,420);c.stroke()}for(let y=0;y<420;y+=36){c.beginPath();c.moveTo(0,y);c.lineTo(720,y);c.stroke()}
