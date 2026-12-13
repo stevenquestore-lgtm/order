@@ -67,3 +67,6 @@
 .boss-health i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#9d342b,#e78a4c);box-shadow:0 0 10px #df7045;transition:width .12s linear}
 .wave-notice.boss-notice{border-color:#d86d4e;color:#ffc08b;background:#210e0ced;box-shadow:0 0 35px #d04c2e55}
 @media(pointer:coarse),(max-width:760px){.boss-alert{top:calc(78px + env(safe-area-inset-top));width:min(320px,74vw);padding:8px 10px}.boss-alert-head{font-size:7px;gap:8px}.boss-alert-head b{font-size:9px}.boss-alert-head strong{font-size:10px}}
+
+/* OPERATION MODES — compact objective status */
+.objective-stat{min-width:170px;border-color:#c8aa6a66;background:linear-gradient(135deg,#18231b,#0d1510)}.objective-stat>b{display:block;margin-top:6px;color:#e3c787;font-size:12px;letter-spacing:.8px}.objective-stat>small:last-child{display:block;margin-top:6px;font-size:7px;letter-spacing:1px;color:#91a08e}.objective-meter{margin-top:8px;height:4px;background:#364337}.objective-meter i{background:linear-gradient(90deg,#7f9e6d,#dfc27e);transition:width .15s linear}.objective-stat{margin-bottom:8px}
