@@ -350,3 +350,34 @@ reset();})();
  const statsNode=document.getElementById('playerXp');if(statsNode)observer.observe(statsNode,{childList:true,subtree:true,characterData:true});
  render();
 })();
+
+
+/* WINTER SEASON PASS UPDATE · local XP milestones */
+(()=> {
+ const root=document.getElementById('winter-season-pass');if(!root)return;
+ const rewards=[
+  {xp:100,icon:'❄',name:'НОВОБРАНЕЦ',desc:'Знак первого выхода'},
+  {xp:250,icon:'🎯',name:'МЕТКИЙ',desc:'Знак точности'},
+  {xp:450,icon:'⚙',name:'МЕХАНИК',desc:'Знак мастерской'},
+  {xp:700,icon:'🛡',name:'ЗАЩИТНИК',desc:'Знак стойкости'},
+  {xp:1000,icon:'⚔',name:'ДУЭЛЯНТ',desc:'Знак бойца'},
+  {xp:1400,icon:'🏅',name:'ВЕТЕРАН',desc:'Знак ветерана'},
+  {xp:1850,icon:'👑',name:'ЭЛИТА',desc:'Знак элиты'},
+  {xp:2400,icon:'✦',name:'ЛЕГЕНДА',desc:'Главная награда сезона'}
+ ];
+ const read=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}};
+ const $=id=>document.getElementById(id);
+ function paint(){
+  const xp=Math.max(0,Number(read().xp)||0),done=rewards.filter(r=>xp>=r.xp).length,next=rewards[done];
+  $('seasonPassLevel').textContent=done+' / '+rewards.length;
+  const previous=done?rewards[done-1].xp:0,target=next?next.xp:rewards[rewards.length-1].xp;
+  const pct=next?Math.max(0,Math.min(100,(xp-previous)/(target-previous)*100)):100;
+  $('seasonPassBar').style.width=pct+'%';
+  $('seasonPassNext').textContent=next?'До «'+next.name+'» осталось '+Math.max(0,next.xp-xp)+' XP · следующий рубеж '+next.xp+' XP':'Сезон завершён — открыты все награды.';
+  $('seasonPassTrack').innerHTML=rewards.map((r,i)=>{const open=xp>=r.xp;return '<div class="season-pass-reward '+(open?'unlocked':'')+'"><i>'+(open?r.icon:'🔒')+'</i><b>'+r.name+'</b><small>'+(open?'ОТКРЫТО':r.xp+' XP')+'</small></div>'}).join('');
+ }
+ window.addEventListener('bc:xp-awarded',paint);
+ window.addEventListener('focus',paint);
+ document.querySelectorAll('.tab[data-tab="missions"]').forEach(b=>b.addEventListener('click',paint));
+ paint();
+})();
