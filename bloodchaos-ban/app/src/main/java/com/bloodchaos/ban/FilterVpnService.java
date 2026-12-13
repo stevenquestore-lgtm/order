@@ -6,26 +6,23 @@ import android.os.ParcelFileDescriptor;
 import android.os.IBinder;
 import android.util.Log;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
 import java.net.InetAddress;
-import java.net.URL;
-import java.net.URLEncoder;
-import javax.net.ssl.HttpsURLConnection;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import java.util.LinkedHashSet;
+import java.nio.ByteBuffer;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.ArrayList;
-import java.util.List;
 
 public class FilterVpnService extends VpnService {
     public static final String ACTION_START = "com.bloodchaos.ban.START";
     public static final String ACTION_STATUS = "com.bloodchaos.ban.STATUS";
     public static final String EXTRA_MODE = "mode";
     public static final String EXTRA_BLOCKED = "blocked";
-    private ParcelFileDescriptor tunnel;
-    private Thread worker;
-    private final AtomicBoolean running = new AtomicBoolean(false);
+    private static final String TAG = "BloodChaosBan";
     private static final String[][] HOSTS = {
         {"login0.tanksblitz.ru", "RU C0 · Москва"},
         {"login1.tanksblitz.ru", "RU C1 · Москва"},
@@ -34,6 +31,10 @@ public class FilterVpnService extends VpnService {
         {"login4.tanksblitz.ru", "RU C4 · временный"},
         {"login5.tanksblitz.ru", "RU C5 · временный"}
     };
+    private ParcelFileDescriptor tunnel;
+    private Thread worker;
+    private final AtomicBoolean running = new AtomicBoolean(false);
+    private final Set<String> blockedHosts = new HashSet<>();
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || !ACTION_START.equals(intent.getAction())) return START_NOT_STICKY;
@@ -46,67 +47,40 @@ public class FilterVpnService extends VpnService {
         }
         stopTunnel();
         try {
-            Builder builder = new Builder()
-                .setSession("BLOODCHAOS BAN · " + mode)
-                .addAddress("10.77.0.1", 32)
-                .addAddress("fd77:77::1", 128)
-                .setMtu(1500);
-            java.util.Set<Integer> blocked = new java.util.HashSet<>();
+            blockedHosts.clear();
+            Set<Integer> blockedIndexes = new HashSet<>();
             if ("CUSTOM".equals(mode)) {
                 String csv = intent.getStringExtra(EXTRA_BLOCKED);
-                if (csv != null) for (String part : csv.split(",")) try { int index = Integer.parseInt(part.trim()); if (index >= 0 && index < HOSTS.length) blocked.add(index); } catch (NumberFormatException ignored) {}
+                if (csv != null) for (String part : csv.split(",")) {
+                    try { int index = Integer.parseInt(part.trim()); if (index >= 0 && index < HOSTS.length) blockedIndexes.add(index); }
+                    catch (NumberFormatException ignored) {}
+                }
             } else {
                 int allowed = "C2".equals(mode) ? 2 : ("C3".equals(mode) ? 3 : -1);
-                for (int i = 0; i < HOSTS.length; i++) if (allowed == -1 || i != allowed) blocked.add(i);
+                for (int i = 0; i < HOSTS.length; i++) if (allowed == -1 || i != allowed) blockedIndexes.add(i);
             }
-            if (blocked.isEmpty()) throw new IllegalStateException("Ни один сервер не выбран для блокировки.");
-            int count = 0;
-            List<String> unresolved = new ArrayList<>();
-            for (int i = 0; i < HOSTS.length; i++) {
-                if (blocked.contains(i)) {
-                    try {
-                        Set<String> ips = resolveCluster(HOSTS[i][0]);
-                        for (String ip : ips) {
-                            InetAddress address = InetAddress.getByName(ip);
-                            byte[] raw = address.getAddress();
-                            builder.addRoute(address.getHostAddress(), raw.length == 4 ? 32 : 128);
-                            count++;
-                        }
-                    } catch (Exception ex) {
-                        unresolved.add(HOSTS[i][0]);
-                        Log.w("BloodChaosBan", "All DNS resolvers failed for " + HOSTS[i][0], ex);
-                    }
-                }
-            }
-            if (count == 0) {
-                throw new IllegalStateException("Не удалось получить ни одного IP-адреса кластеров. Проверь интернет на телефоне, отключи Private DNS/фильтрующий DNS или попробуй другую сеть. Не удалось разрешить: " + String.join(", ", unresolved));
-            }
+            if (blockedIndexes.isEmpty()) throw new IllegalStateException("Ни один сервер не выбран для блокировки.");
+            for (int index : blockedIndexes) blockedHosts.add(HOSTS[index][0]);
+
+            // DNS interception: no startup DNS lookup of the game cluster hostnames is needed.
+            // Android sends UDP/53 requests to this local VPN DNS address. Selected cluster
+            // names receive NXDOMAIN; every other DNS query is forwarded to the upstream resolver.
+            Builder builder = new Builder()
+                .setSession("BLOODCHAOS BAN · " + mode)
+                .addAddress("10.0.0.1", 32)
+                .addDnsServer("10.0.0.2")
+                .addRoute("10.0.0.2", 32)
+                .setMtu(1500);
             tunnel = builder.establish();
             if (tunnel == null) throw new IllegalStateException("Android не разрешил создать VPN");
             running.set(true);
-            String statusDetail = "Фильтр включён · " + mode + " · серверов выбрано: " + blocked.size() + " · IP добавлено: " + count;
-            if (!unresolved.isEmpty()) {
-                statusDetail += ". ВНИМАНИЕ: DNS не разрешил: " + String.join(", ", unresolved) + ". Эти адреса пока не фильтруются.";
-            }
-            sendStatus("active", statusDetail);
+            sendStatus("active", "DNS-фильтр включён · " + mode + " · заблокировано кластеров: " + blockedHosts.size());
             final ParcelFileDescriptor active = tunnel;
-            worker = new Thread(() -> {
-                byte[] packet = new byte[32767];
-                try (FileInputStream in = new FileInputStream(active.getFileDescriptor())) {
-                    while (running.get()) {
-                        int n = in.read(packet);
-                        if (n < 0) break;
-                        // Only routes for blocked cluster IPs enter this tunnel.
-                        // Dropping these packets blocks those destinations; other traffic bypasses the VPN.
-                    }
-                } catch (Exception e) { if (running.get()) Log.e("BloodChaosBan", "VPN packet loop", e); }
-            }, "BloodChaosBan-drop-filter");
+            worker = new Thread(() -> runPacketLoop(active), "BloodChaosBan-DNS-filter");
             worker.start();
-            String message = "Фильтр включён · " + mode + " · IP: " + count;
-            if (!unresolved.isEmpty()) message += " · DNS пропустил " + unresolved.size() + " адрес.";
-            android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this, "DNS-фильтр включён · " + mode + " · кластеров: " + blockedHosts.size(), android.widget.Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Log.e("BloodChaosBan", "Cannot start filter", e);
+            Log.e(TAG, "Cannot start DNS filter", e);
             sendStatus("error", e.getMessage());
             android.widget.Toast.makeText(this, "Ошибка VPN: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
             stopSelf();
@@ -114,61 +88,112 @@ public class FilterVpnService extends VpnService {
         return START_STICKY;
     }
 
-
-    // Resolve through HTTPS DNS so Android Private DNS / a broken system resolver
-    // cannot prevent the filter from discovering cluster addresses.
-    private Set<String> resolveCluster(String host) throws Exception {
-        Set<String> result = new LinkedHashSet<>();
-        String[] providers = {
-            "https://dns.google/resolve?name=" + URLEncoder.encode(host, "UTF-8") + "&type=A",
-            "https://cloudflare-dns.com/dns-query?name=" + URLEncoder.encode(host, "UTF-8") + "&type=A"
-        };
-        for (String endpoint : providers) {
-            HttpsURLConnection connection = null;
-            try {
-                URL url = new URL(endpoint);
-                connection = (HttpsURLConnection) url.openConnection();
-                connection.setRequestMethod("GET");
-                connection.setConnectTimeout(4500);
-                connection.setReadTimeout(4500);
-                connection.setRequestProperty("Accept", "application/dns-json");
-                connection.setRequestProperty("User-Agent", "BloodChaosBan/1.1");
-                if (connection.getResponseCode() == 200) {
-                    byte[] data = readFully(connection.getInputStream());
-                    JSONObject json = new JSONObject(new String(data, java.nio.charset.StandardCharsets.UTF_8));
-                    JSONArray answers = json.optJSONArray("Answer");
-                    if (answers != null) for (int i = 0; i < answers.length(); i++) {
-                        JSONObject answer = answers.optJSONObject(i);
-                        if (answer != null && answer.optInt("type") == 1) {
-                            String ip = answer.optString("data", "");
-                            if (ip.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) result.add(ip);
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                Log.w("BloodChaosBan", "DoH resolver failed: " + endpoint, e);
-            } finally {
-                if (connection != null) connection.disconnect();
+    private void runPacketLoop(ParcelFileDescriptor active) {
+        try (FileInputStream input = new FileInputStream(active.getFileDescriptor());
+             FileOutputStream output = new FileOutputStream(active.getFileDescriptor())) {
+            byte[] packet = new byte[32767];
+            while (running.get()) {
+                int length = input.read(packet);
+                if (length <= 0) continue;
+                handleIpPacket(packet, length, output);
             }
-            if (!result.isEmpty()) return result;
-        }
-        // Last fallback: the system resolver, in case HTTPS DNS is filtered.
-        try {
-            for (InetAddress address : InetAddress.getAllByName(host)) result.add(address.getHostAddress());
         } catch (Exception e) {
-            Log.w("BloodChaosBan", "System DNS fallback failed for " + host, e);
+            if (running.get()) {
+                Log.e(TAG, "DNS packet loop failed", e);
+                sendStatus("error", "Ошибка обработки DNS-пакетов: " + e.getMessage());
+                running.set(false);
+                stopSelf();
+            }
         }
-        if (result.isEmpty()) throw new IllegalStateException("DNS не вернул A-запись для " + host);
-        return result;
     }
 
-    private byte[] readFully(java.io.InputStream input) throws Exception {
-        try (java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
-            byte[] buffer = new byte[2048];
-            int n;
-            while ((n = input.read(buffer)) != -1) output.write(buffer, 0, n);
-            return output.toByteArray();
+    private void handleIpPacket(byte[] raw, int length, FileOutputStream output) {
+        if (length < 28 || ((raw[0] >>> 4) & 0xF) != 4) return;
+        int ihl = (raw[0] & 0x0F) * 4;
+        if (ihl < 20 || length < ihl + 8 || (raw[9] & 0xFF) != 17) return;
+        int srcPort = ((raw[ihl] & 0xFF) << 8) | (raw[ihl + 1] & 0xFF);
+        int dstPort = ((raw[ihl + 2] & 0xFF) << 8) | (raw[ihl + 3] & 0xFF);
+        if (dstPort != 53) return;
+        byte[] srcIp = new byte[] {raw[12],raw[13],raw[14],raw[15]};
+        byte[] dstIp = new byte[] {raw[16],raw[17],raw[18],raw[19]};
+        byte[] dnsQuery = new byte[length - ihl - 8];
+        System.arraycopy(raw, ihl + 8, dnsQuery, 0, dnsQuery.length);
+        if (dnsQuery.length < 12) return;
+        String domain = parseDnsDomain(dnsQuery);
+        byte[] response;
+        if (domain != null && blockedHosts.contains(domain)) {
+            response = buildNxDomainResponse(dnsQuery);
+            Log.i(TAG, "Blocked DNS query: " + domain);
+        } else {
+            response = forwardDnsToUpstream(dnsQuery);
         }
+        if (response == null) return;
+        byte[] responsePacket = buildUdpIpPacket(dstIp, srcIp, dstPort, srcPort, response);
+        synchronized (output) { output.write(responsePacket); output.flush(); }
+    }
+
+    private String parseDnsDomain(byte[] dns) {
+        try {
+            int pos = 12;
+            StringBuilder name = new StringBuilder();
+            while (pos < dns.length) {
+                int len = dns[pos++] & 0xFF;
+                if (len == 0) break;
+                if ((len & 0xC0) != 0 || pos + len > dns.length) return null;
+                if (name.length() > 0) name.append('.');
+                name.append(new String(dns, pos, len, java.nio.charset.StandardCharsets.US_ASCII).toLowerCase(java.util.Locale.ROOT));
+                pos += len;
+            }
+            return name.length() == 0 ? null : name.toString();
+        } catch (Exception e) { return null; }
+    }
+
+    private byte[] buildNxDomainResponse(byte[] query) {
+        byte[] response = query.clone();
+        response[2] = (byte) ((response[2] & 0xFF) | 0x80);
+        response[3] = (byte) ((response[3] & 0xF0) | 0x03);
+        for (int i = 6; i <= 11; i++) response[i] = 0;
+        return response;
+    }
+
+    private byte[] forwardDnsToUpstream(byte[] query) {
+        DatagramSocket socket = null;
+        try {
+            socket = new DatagramSocket();
+            if (!protect(socket)) throw new IllegalStateException("Не удалось вывести DNS-запрос за пределы VPN");
+            socket.setSoTimeout(3500);
+            InetAddress upstream = InetAddress.getByName("8.8.8.8");
+            socket.send(new DatagramPacket(query, query.length, upstream, 53));
+            byte[] buffer = new byte[4096];
+            DatagramPacket reply = new DatagramPacket(buffer, buffer.length);
+            socket.receive(reply);
+            byte[] result = new byte[reply.getLength()];
+            System.arraycopy(buffer, 0, result, 0, reply.getLength());
+            return result;
+        } catch (Exception e) {
+            Log.w(TAG, "Upstream DNS request failed", e);
+            return null;
+        } finally { if (socket != null) socket.close(); }
+    }
+
+    private byte[] buildUdpIpPacket(byte[] srcIp, byte[] dstIp, int srcPort, int dstPort, byte[] payload) {
+        int udpLength = 8 + payload.length;
+        int totalLength = 20 + udpLength;
+        ByteBuffer buffer = ByteBuffer.allocate(totalLength);
+        buffer.put((byte) 0x45); buffer.put((byte) 0);
+        buffer.putShort((short) totalLength); buffer.putShort((short) 0);
+        buffer.putShort((short) 0x4000); buffer.put((byte) 64); buffer.put((byte) 17);
+        buffer.putShort((short) 0); buffer.put(srcIp); buffer.put(dstIp);
+        byte[] packet = buffer.array();
+        int sum = 0;
+        for (int i = 0; i < 20; i += 2) sum += ((packet[i] & 0xFF) << 8) | (packet[i + 1] & 0xFF);
+        while ((sum >>> 16) != 0) sum = (sum & 0xFFFF) + (sum >>> 16);
+        int checksum = (~sum) & 0xFFFF;
+        packet[10] = (byte) (checksum >>> 8); packet[11] = (byte) checksum;
+        buffer.position(20);
+        buffer.putShort((short) srcPort); buffer.putShort((short) dstPort);
+        buffer.putShort((short) udpLength); buffer.putShort((short) 0); buffer.put(payload);
+        return packet;
     }
 
     private void sendStatus(String status) { sendStatus(status, ""); }
