@@ -569,9 +569,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  paintBootMeme();memeTimer=window.setInterval(paintBootMeme,1350);
  function selectedTrack(){
   const requested=(()=>{try{return localStorage.getItem('bc_intro_music')||'random'}catch(e){return'random'}})();
-  if(requested!=='random')return requested;
-  const tracks=['winter','bells','aurora'];let previous='';
-  try{previous=localStorage.getItem('bc_last_intro_music')||''}catch(e){}
+  const tracks=["winter","bells","aurora","clair","moonlight","fur_elise","canon","gymnopedie","swan","sugar","ave","nocturne","prelude","greensleeves","turkish"];
+  if(requested!=='random'&&tracks.includes(requested))return requested;
+  let previous='';try{previous=localStorage.getItem('bc_last_intro_music')||''}catch(e){}
   const pool=tracks.filter(x=>x!==previous),picked=pool[Math.floor(Math.random()*pool.length)]||tracks[0];
   try{localStorage.setItem('bc_last_intro_music',picked)}catch(e){}
   return picked;
@@ -584,25 +584,26 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
   try{
    const ctx=new AudioCtx(),now=ctx.currentTime,master=ctx.createGain(),filter=ctx.createBiquadFilter();
-   const tunes={
-    winter:{notes:[523.25,659.25,783.99,659.25,587.33,659.25,523.25,392,440,523.25,587.33,523.25,440,392],chords:[[261.63,329.63,392],[220,261.63,329.63],[196,246.94,293.66],[220,277.18,329.63]]},
-    bells:{notes:[659.25,783.99,880,783.99,659.25,587.33,659.25,783.99,880,1046.5,880,783.99,659.25,587.33],chords:[[293.66,369.99,440],[246.94,311.13,369.99],[220,277.18,329.63],[246.94,311.13,369.99]]},
-    aurora:{notes:[392,493.88,587.33,659.25,587.33,493.88,440,392,523.25,659.25,783.99,659.25,523.25,493.88],chords:[[196,246.94,293.66],[174.61,220,261.63],[164.81,207.65,246.94],[196,246.94,293.66]]}
-   };
+   const tunes={winter:{notes:[523.25,659.25,783.99,659.25,587.33,659.25,523.25,392,440,523.25,587.33,523.25,440,392],chords:[[261.625,391.995,293.665],[329.625,329.625,329.625],[391.995,293.665,261.625],[261.625,329.625,329.625]]},
+    bells:{notes:[659.25,783.99,880,783.99,659.25,587.33,659.25,783.99,880,1046.5,880,783.99,659.25,587.33],chords:[[329.625,440,329.625],[391.995,391.995,293.665],[440,329.625,329.625],[329.625,391.995,293.665]]},
+    aurora:{notes:[392,493.88,587.33,659.25,587.33,493.88,440,392,523.25,659.25,783.99,659.25,523.25,493.88],chords:[[196,293.665,293.665],[246.94,329.625,246.94],[293.665,293.665,220],[196,329.625,246.94]]},
+    clair:{notes:[392,440,493.88,587.33,659.25,587.33,493.88,440,392,329.63,392,440,493.88,523.25],chords:[[196,246.94,329.625],[220,293.665,293.665],[246.94,329.625,246.94],[196,293.665,293.665]]},
+    moonlight:{notes:[277.18,329.63,369.99,415.3,369.99,329.63,277.18,246.94,277.18,329.63,369.99,415.3,369.99,329.63],chords:[[138.59,184.995,184.995],[164.815,207.65,164.815],[184.995,184.995,138.59],[138.59,207.65,164.815]]},
+    fur_elise:{notes:[659.25,622.25,659.25,622.25,659.25,494,587.33,523.25,440,261.63,329.63,440,494,329.63],chords:[[329.625,329.625,329.625],[311.125,311.125,247],[329.625,329.625,293.665],[329.625,311.125,247]]},
+    canon:{notes:[392,370,392,330,349.23,330,349.23,293.66,329.63,293.66,329.63,246.94,261.63,246.94],chords:[[196,196,174.615],[185,165,165],[196,174.615,174.615],[196,165,165]]},
+    gymnopedie:{notes:[392,493.88,587.33,493.88,392,329.63,392,493.88,587.33,493.88,392,329.63,349.23,440],chords:[[196,293.665,196],[246.94,246.94,164.815],[293.665,196,196],[196,246.94,164.815]]},
+    swan:{notes:[659.25,783.99,880,987.77,880,783.99,659.25,587.33,659.25,783.99,880,783.99,659.25,587.33],chords:[[329.625,440,440],[391.995,493.885,391.995],[440,440,329.625],[329.625,493.885,391.995]]},
+    sugar:{notes:[783.99,880,987.77,1174.66,987.77,880,783.99,698.46,783.99,880,987.77,880,783.99,698.46],chords:[[391.995,493.885,493.885],[440,587.33,440],[493.885,493.885,391.995],[391.995,587.33,440]]},
+    ave:{notes:[523.25,587.33,659.25,698.46,783.99,698.46,659.25,587.33,523.25,493.88,523.25,587.33,659.25,587.33],chords:[[261.625,329.625,391.995],[293.665,349.23,349.23],[329.625,391.995,329.625],[261.625,349.23,349.23]]},
+    nocturne:{notes:[523.25,622.25,698.46,783.99,698.46,622.25,587.33,523.25,466.16,523.25,587.33,622.25,698.46,622.25],chords:[[261.625,349.23,349.23],[311.125,391.995,311.125],[349.23,349.23,293.665],[261.625,391.995,311.125]]},
+    prelude:{notes:[392,493.88,587.33,659.25,587.33,493.88,392,329.63,392,493.88,587.33,659.25,587.33,493.88],chords:[[196,293.665,293.665],[246.94,329.625,246.94],[293.665,293.665,196],[196,329.625,246.94]]},
+    greensleeves:{notes:[392,466.16,523.25,587.33,659.25,587.33,523.25,466.16,392,349.23,392,466.16,523.25,466.16],chords:[[196,261.625,329.625],[233.08,293.665,293.665],[261.625,329.625,261.625],[196,293.665,293.665]]},
+    turkish:{notes:[659.25,783.99,880,1046.5,880,783.99,659.25,587.33,698.46,880,1046.5,1174.66,1046.5,880],chords:[[329.625,440,440],[391.995,523.25,391.995],[440,440,329.625],[329.625,523.25,391.995]]}};
    const tune=tunes[track]||tunes.winter;
-   master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.105,now+.65);master.gain.setValueAtTime(.105,now+5.9);master.gain.exponentialRampToValueAtTime(.0001,now+7.05);
-   filter.type='lowpass';filter.frequency.value=track==='bells'?4200:2600;master.connect(filter);filter.connect(ctx.destination);
-   tune.chords.forEach((chord,i)=>chord.forEach(hz=>{
-    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=hz;
-    const at=now+i*1.72;gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(.012,at+.55);gain.gain.setValueAtTime(.012,at+1.25);gain.gain.exponentialRampToValueAtTime(.0001,at+1.8);
-    osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+1.85);
-   }));
-   tune.notes.forEach((hz,i)=>{
-    const at=now+.2+i*.445,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=track==='aurora'?'triangle':'sine';osc.frequency.value=hz;
-    gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(track==='bells'?.055:.038,at+.045);gain.gain.exponentialRampToValueAtTime(.0001,at+.42);
-    osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+.44);
-    if(track!=='aurora'){const overtone=ctx.createOscillator(),og=ctx.createGain();overtone.type='sine';overtone.frequency.value=hz*2.01;og.gain.setValueAtTime(.0001,at);og.gain.exponentialRampToValueAtTime(.012,at+.025);og.gain.exponentialRampToValueAtTime(.0001,at+.6);overtone.connect(og);og.connect(master);overtone.start(at);overtone.stop(at+.62)}
-   });
+   master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.12,now+.65);master.gain.setValueAtTime(.12,now+5.9);master.gain.exponentialRampToValueAtTime(.0001,now+7.05);
+   filter.type='lowpass';filter.frequency.value=3000;master.connect(filter);filter.connect(ctx.destination);
+   tune.chords.forEach((chord,i)=>chord.forEach(hz=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=hz;const at=now+i*1.72;gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(.012,at+.55);gain.gain.setValueAtTime(.012,at+1.25);gain.gain.exponentialRampToValueAtTime(.0001,at+1.8);osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+1.85)}));
+   tune.notes.forEach((hz,i)=>{const at=now+.2+i*.445,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.045,at+.045);gain.gain.exponentialRampToValueAtTime(.0001,at+.42);osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+.44)});
    ctx.resume().catch(()=>{});window.setTimeout(()=>ctx.close().catch(()=>{}),7600);
   }catch(e){}
  }
