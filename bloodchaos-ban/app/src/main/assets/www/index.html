@@ -3,39 +3,70 @@
 <body><canvas id="snow"></canvas><div class="aurora"></div><main>
 <header><div class="brand"><span class="sigil" aria-hidden="true">◆</span><div><small>WINTER EDITION · 2027</small><b>BLOODCHAOS <i>WORK</i></b></div></div><div class="clock" id="clock">07:56</div></header>
 <section class="hero"><div class="hero-topline"><span class="season">✧ LUXURY WINTER 2027</span><span class="hero-edition">SPECIAL EDITION</span></div><div class="tree-stage"><button class="tree look-emerald" id="tree" aria-label="Посмотреть ёлку">
-<svg class="tree-svg" viewBox="0 0 240 270" role="img" aria-label="Нарядная зимняя ель" xmlns="http://www.w3.org/2000/svg">
+<svg class="tree-svg" viewBox="0 0 420 560" role="img" aria-label="Большая натуральная заснеженная ель с гирляндами" xmlns="http://www.w3.org/2000/svg">
 <defs>
- <linearGradient id="bcNeedles" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f9b72"/><stop offset=".48" stop-color="#176044"/><stop offset="1" stop-color="#082d28"/></linearGradient>
- <linearGradient id="bcEdge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8bd0a0"/><stop offset="1" stop-color="#164b3c"/></linearGradient>
- <radialGradient id="bcBall"><stop stop-color="#fff5d5"/><stop offset=".28" stop-color="#d94b55"/><stop offset="1" stop-color="#761a2b"/></radialGradient>
- <radialGradient id="bcGold"><stop stop-color="#fff6c8"/><stop offset=".35" stop-color="#eac66d"/><stop offset="1" stop-color="#95672c"/></radialGradient>
- <filter id="bcGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="bcNeedles" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#557e52"/><stop offset=".28" stop-color="#244f35"/><stop offset=".68" stop-color="#103923"/><stop offset="1" stop-color="#061e19"/></linearGradient>
+ <linearGradient id="bcBough" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#73966a"/><stop offset=".22" stop-color="#315e3d"/><stop offset=".62" stop-color="#17452e"/><stop offset="1" stop-color="#09291f"/></linearGradient>
+ <linearGradient id="bcSnow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#d9e8dc"/><stop offset="1" stop-color="#8ba99b"/></linearGradient>
+ <linearGradient id="bcTrunk" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#3b2418"/><stop offset=".5" stop-color="#8b5a36"/><stop offset="1" stop-color="#2a1b16"/></linearGradient>
+ <radialGradient id="bcBall"><stop stop-color="#fff4d2"/><stop offset=".2" stop-color="#df5660"/><stop offset="1" stop-color="#651a29"/></radialGradient>
+ <radialGradient id="bcGold"><stop stop-color="#fff9d8"/><stop offset=".32" stop-color="#eac66d"/><stop offset="1" stop-color="#805322"/></radialGradient>
+ <filter id="bcGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="bcShadow" x="-40%" y="-20%" width="180%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
 </defs>
-<ellipse cx="120" cy="252" rx="66" ry="9" fill="#7bd3d9" opacity=".14"/>
-<path d="M108 207h24v42h-24z" fill="#68472d"/><path d="M111 210h18v34h-18z" fill="#9b7044"/>
-<path d="M120 12 82 78h20L63 126h25L48 178h144l-40-52h25l-39-48h20z" fill="url(#bcNeedles)" stroke="#8ac69b" stroke-opacity=".38" stroke-width="2"/>
-<path d="M120 20 91 77h14l-32 48h18l-34 48h126l-34-48h18l-32-48h14z" fill="url(#bcEdge)" opacity=".42"/>
-<path d="M120 27 96 76l24-10 24 10-24-54" fill="#4e9b71" opacity=".28"/>
-<path d="M80 105q40 24 80 0M66 151q54 28 108 0M89 190q31 14 62 0" fill="none" stroke="#b8e4b7" stroke-opacity=".36" stroke-width="2"/>
-<path d="M93 85q27 17 54 0M74 139q46 25 92 0M60 174q60 28 120 0" fill="none" stroke="#e8d59c" stroke-opacity=".52" stroke-width="1.7" stroke-linecap="round"/>
-<g fill="#f6d78e" filter="url(#bcGlow)"><circle cx="120" cy="57" r="2.8"/><circle cx="95" cy="101" r="2.5"/><circle cx="145" cy="119" r="2.8"/><circle cx="83" cy="157" r="2.6"/><circle cx="157" cy="165" r="2.8"/><circle cx="120" cy="188" r="2.5"/></g>
-<g class="tree-red-star" id="treeRedStar" opacity="0">
- <path d="m120 0 5.7 12.2 13.2 1.5-9.8 9.1 2.7 13-11.8-6.7-11.8 6.7 2.7-13-9.8-9.1 13.2-1.5z" fill="#ff344d" stroke="#ffd0d5" stroke-width="1.8" filter="url(#bcGlow)"/>
- <circle cx="120" cy="18" r="3" fill="#fff1f2"/>
+<ellipse cx="212" cy="526" rx="146" ry="17" fill="#020d09" opacity=".8" filter="url(#bcShadow)"/>
+<ellipse cx="210" cy="522" rx="126" ry="11" fill="#9ac8b5" opacity=".13"/>
+<path d="M190 425h43v100h-43z" fill="url(#bcTrunk)"/><path d="M198 435h7v77h-7zM220 431h5v85h-5z" fill="#c18a57" opacity=".24"/>
+<!-- dense central crown -->
+<path d="M210 20 C194 48 188 73 175 96 C157 121 132 143 122 167 C102 191 80 213 68 242 C51 267 37 294 24 323 C54 319 75 331 91 339 C68 359 48 383 33 408 C75 402 105 414 130 428 C112 446 100 461 91 479 C132 474 168 486 210 496 C252 486 288 474 329 479 C320 461 308 446 290 428 C315 414 345 402 387 408 C372 383 352 359 329 339 C345 331 366 319 396 323 C383 294 369 267 352 242 C340 213 318 191 298 167 C288 143 263 121 245 96 C232 73 226 48 210 20Z" fill="url(#bcNeedles)"/>
+<!-- tiered, irregular spruce boughs -->
+<g fill="url(#bcBough)" stroke="#0a2b1d" stroke-width="2" stroke-linejoin="round">
+ <path d="M210 48 C196 83 178 101 153 126 L175 119 141 153 168 145 116 188 157 177 91 230 142 213 63 277 129 255 38 322 Q82 305 153 329 Q183 305 210 281 Q237 305 267 329 Q338 305 382 322 L291 255 357 277 278 213 329 230 263 177 304 188 252 145 279 153 245 119 267 126 C242 101 224 83 210 48Z"/>
+ <path d="M210 105 C193 134 172 156 143 178 L173 173 116 216 163 205 79 266 145 248 49 316 Q111 302 158 340 Q185 314 210 292 Q235 314 262 340 Q309 302 371 316 L275 248 341 266 257 205 304 216 247 173 277 178 C248 156 227 134 210 105Z" opacity=".96"/>
+ <path d="M210 170 C190 199 166 221 132 245 L171 237 98 286 157 274 64 342 Q121 327 164 365 Q188 340 210 319 Q232 340 256 365 Q299 327 356 342 L263 274 322 286 249 237 288 245 C254 221 230 199 210 170Z"/>
+ <path d="M210 230 C188 259 162 281 126 304 L168 296 88 346 153 337 56 391 Q120 374 165 405 Q190 380 210 360 Q230 380 255 405 Q300 374 364 391 L267 337 332 346 252 296 294 304 C258 281 232 259 210 230Z"/>
+ <path d="M210 292 C187 321 160 343 126 365 L166 358 91 403 154 397 80 440 Q133 425 170 449 Q191 428 210 410 Q229 428 250 449 Q287 425 340 440 L266 397 329 403 254 358 294 365 C260 343 233 321 210 292Z"/>
+ <path d="M210 350 C190 375 166 396 140 414 L175 410 117 447 164 444 108 476 Q159 463 183 482 Q198 464 210 451 Q222 464 237 482 Q261 463 312 476 L256 444 303 447 245 410 280 414 C254 396 230 375 210 350Z"/>
 </g>
-<g class="tree-default-star"><path d="m120 7 4.5 9.5 10.4 1.2-7.7 7.1 2.1 10.2-9.3-5.3-9.3 5.3 2.1-10.2-7.7-7.1 10.4-1.2z" fill="#f5d88e" stroke="#fff0bd" stroke-width="1.2" filter="url(#bcGlow)"/></g>
-<path class="tree-garland" d="M104 69 Q147 83 99 104 Q67 119 141 139 Q177 153 94 173" fill="none" stroke="#d7b56b" stroke-width="2.1" stroke-linecap="round" opacity=".92"/>
+<!-- branch highlights and needle texture -->
+<g fill="none" stroke-linecap="round">
+ <g stroke="#91b17b" stroke-opacity=".48" stroke-width="4">
+  <path d="M209 58Q184 107 123 161M209 116Q176 168 82 245M209 180Q165 235 62 316M209 240Q165 296 68 374M209 302Q170 357 101 424M209 362Q184 405 139 452"/>
+  <path d="M211 58Q236 107 297 161M211 116Q244 168 338 245M211 180Q255 235 358 316M211 240Q255 296 352 374M211 302Q250 357 319 424M211 362Q236 405 281 452"/>
+ </g>
+ <g stroke="#b3c9a0" stroke-opacity=".28" stroke-width="2">
+  <path d="M155 126l-34 25m54-13-40 31m-12 38-42 30m86-8-56 38m-31 50-42 26m111-2-63 39m-6 28-45 25m98-1-45 28m4 10-28 18"/>
+  <path d="M265 126l34 25m-54-13 40 31m12 38 42 30m-86-8 56 38m31 50 42 26m-111-2 63 39m6 28 45 25m-98-1 45 28m-4 10 28 18"/>
+ </g>
+</g>
+<!-- snow resting on the upper edges of boughs -->
+<g fill="none" stroke="url(#bcSnow)" stroke-linecap="round" stroke-width="5" opacity=".85">
+ <path d="M203 78Q187 111 157 132M198 135Q168 172 126 197M194 198Q151 241 91 276M194 259Q151 302 76 342M194 321Q155 363 99 393M198 378Q172 411 132 435"/>
+ <path d="M217 78Q233 111 263 132M222 135Q252 172 294 197M226 198Q269 241 329 276M226 259Q269 302 344 342M226 321Q265 363 321 393M222 378Q248 411 288 435"/>
+</g>
+<g fill="#e9f4e9" opacity=".9"><circle cx="158" cy="132" r="3"/><circle cx="126" cy="197" r="2.5"/><circle cx="91" cy="276" r="3"/><circle cx="76" cy="342" r="2.4"/><circle cx="99" cy="393" r="2.7"/><circle cx="263" cy="132" r="3"/><circle cx="294" cy="197" r="2.5"/><circle cx="329" cy="276" r="3"/><circle cx="344" cy="342" r="2.4"/><circle cx="321" cy="393" r="2.7"/></g>
+<!-- warm micro lights -->
+<path class="tree-garland" d="M193 100Q278 139 155 204Q48 262 270 316Q359 348 151 423" fill="none" stroke="#e6c77e" stroke-width="3" stroke-linecap="round" opacity=".9"/>
 <g class="tree-garland-lights" filter="url(#bcGlow)">
- <circle cx="112" cy="73" r="3" fill="#ff5364"/><circle cx="130" cy="77" r="2.6" fill="#ffe29a"/><circle cx="125" cy="91" r="2.7" fill="#8ce5c0"/><circle cx="103" cy="105" r="2.6" fill="#ff5364"/><circle cx="87" cy="119" r="2.8" fill="#ffe29a"/><circle cx="108" cy="132" r="2.6" fill="#8ce5c0"/><circle cx="139" cy="141" r="2.8" fill="#ff5364"/><circle cx="145" cy="155" r="2.6" fill="#ffe29a"/><circle cx="115" cy="169" r="2.7" fill="#8ce5c0"/><circle cx="83" cy="179" r="2.7" fill="#ff5364"/>
-</g>
-<g class="tree-local-snow" fill="#e6f8ff"><circle cx="67" cy="74" r="1.8"/><circle cx="169" cy="95" r="1.5"/><circle cx="54" cy="139" r="1.6"/><circle cx="187" cy="153" r="1.9"/><circle cx="75" cy="203" r="1.5"/><circle cx="161" cy="211" r="1.7"/></g>
+ <circle cx="193" cy="100" r="4" fill="#ffda91"/><circle cx="224" cy="115" r="3.5" fill="#f3f0cb"/><circle cx="248" cy="137" r="4" fill="#ffb5a2"/><circle cx="229" cy="163" r="3.5" fill="#ffe5a0"/><circle cx="189" cy="185" r="4" fill="#ffcf83"/><circle cx="148" cy="210" r="3.5" fill="#f4e7c2"/><circle cx="118" cy="238" r="4" fill="#ffb5a2"/><circle cx="144" cy="267" r="3.5" fill="#ffe5a0"/><circle cx="198" cy="286" r="4" fill="#ffcf83"/><circle cx="254" cy="306" r="3.5" fill="#f4e7c2"/><circle cx="287" cy="329" r="4" fill="#ffb5a2"/><circle cx="255" cy="357" r="3.5" fill="#ffe5a0"/><circle cx="204" cy="380" r="4" fill="#ffcf83"/><circle cx="162" cy="404" r="3.5" fill="#f4e7c2"/><circle cx="143" cy="432" r="4" fill="#ffb5a2"/></g>
+<!-- topper -->
+<g class="tree-red-star" id="treeRedStar" opacity="0"><path d="m210 5 9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3z" fill="#ff344d" stroke="#ffd0d5" stroke-width="2.4" filter="url(#bcGlow)"/><circle cx="210" cy="31" r="4" fill="#fff1f2"/></g>
+<g class="tree-default-star"><path d="m210 8 7 15 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2z" fill="#f5d88e" stroke="#fff0bd" stroke-width="2" filter="url(#bcGlow)"/></g>
+<g class="tree-local-snow" fill="#f1fbff"><circle cx="86" cy="177" r="2"/><circle cx="334" cy="182" r="2"/><circle cx="51" cy="306" r="2.4"/><circle cx="369" cy="313" r="2.2"/><circle cx="116" cy="455" r="2"/><circle cx="302" cy="458" r="2.3"/></g>
 </svg>
 <span class="tree-addon-layer" id="treeAddonLayer"></span></button></div><div class="tree-unlock-toast" id="treeUnlockToast" role="status" aria-live="polite">✦ ОТКРЫТА РЕДКАЯ НАГРАДА</div><div class="tree-toolbar"><div class="tree-look" id="treeLook">НАРЯД: ИЗУМРУДНЫЙ</div><button type="button" class="tree-workshop-toggle" id="treeWorkshopToggle">✦ КОЛЛЕКЦИЯ</button></div><div class="tree-theme-picker" id="treeThemePicker" aria-label="Темы оформления ёлки"></div><div class="tree-workshop hidden" id="treeWorkshop"><div class="workshop-head"><div><small>WINTER GARAGE · COLLECTION</small><b>ГАРАЖ УКРАШЕНИЙ</b></div><span id="treeSlots">0 / 5</span></div><p>Открывай декор за игровой прогресс и собирай свою ёлку.</p><div class="tree-wardrobe" id="treeWardrobe"></div><div class="tree-preview-panel" id="treePreviewPanel" hidden><div><small>ПРЕДПРОСМОТР</small><b id="treePreviewName">Выбери украшение</b></div><div class="tree-preview-actions"><button type="button" id="treePreviewCancel">ОТМЕНА</button><button type="button" id="treePreviewApply">УСТАНОВИТЬ</button></div></div><div class="workshop-foot"><span id="treeUnlockHint">Украшения сохраняются на устройстве</span><button type="button" id="treeClearDecor">СБРОСИТЬ</button></div></div><div class="countdown"><span>ДО НОВОГО ГОДА</span><b id="days">19 ДНЕЙ</b><span class="countdown-spark">✦</span></div></section>
 <section class="status"><span class="pulse"></span><div><b id="statusTitle">VPN-ФИЛЬТР ОСТАНОВЛЕН</b><small id="statusText">Выберите доступный кластер и включите фильтр</small></div></section>
-<section class="actions" aria-label="Выбор режима фильтра"><button type="button" data-mode="C2" class="mode active"><small>ТОЛЬКО</small><b>RU C2</b><span>🎁 Красноярск</span></button><button type="button" data-mode="C3" class="mode"><small>ТОЛЬКО</small><b>RU C3</b><span>❄ Екатеринбург</span></button><button type="button" data-mode="ALL" class="mode danger"><small>РЕЖИМ</small><b>БАН ВСЕХ</b><span>⛔ Все кластеры</span></button></section>
-<section class="clusters" id="clusters"></section>
-<button type="button" class="game-btn" id="start">▶ ВКЛЮЧИТЬ ФИЛЬТР</button>
-<button type="button" class="stop" id="stop" disabled>■ &nbsp; ОСТАНОВИТЬ VPN-ФИЛЬТР</button>
+<section class="cluster-manager" aria-label="Управление кластерами">
+ <button type="button" class="cluster-manager-toggle" id="clusterManagerToggle" aria-expanded="false" aria-controls="clusterManagerDetails">
+  <span class="cluster-manager-icon">⌘</span><span class="cluster-manager-copy"><b>КЛАСТЕРЫ И ФИЛЬТР</b><small id="clusterManagerSummary">Настройки серверов скрыты</small></span><span class="cluster-manager-action" id="clusterManagerAction">РАСКРЫТЬ <i>⌄</i></span>
+ </button>
+ <div class="cluster-manager-details hidden" id="clusterManagerDetails">
+  <section class="actions" aria-label="Выбор режима фильтра"><button type="button" data-mode="C2" class="mode active"><small>ТОЛЬКО</small><b>RU C2</b><span>Красноярск</span></button><button type="button" data-mode="C3" class="mode"><small>ТОЛЬКО</small><b>RU C3</b><span>Екатеринбург</span></button><button type="button" data-mode="ALL" class="mode danger"><small>РЕЖИМ</small><b>БАН ВСЕХ</b><span>Все кластеры</span></button></section>
+  <section class="clusters" id="clusters"></section>
+  <button type="button" class="game-btn" id="start">▶ ВКЛЮЧИТЬ ФИЛЬТР</button>
+  <button type="button" class="stop" id="stop" disabled>■ &nbsp; ОСТАНОВИТЬ VPN-ФИЛЬТР</button>
+ </div>
+</section>
 <section class="music-studio compact-player" aria-label="Музыка BLOODCHAOS">
  <div class="music-now"><div class="music-cover" id="musicCover">❄</div><div class="music-track-info"><small id="musicMood">ЗИМНИЙ ЭМБИЕНТ</small><b id="musicTrackName">Снег над городом</b><span id="musicTrackMeta">PIANO · 72 BPM</span></div></div>
  <div class="music-controls"><button type="button" id="musicPrev" aria-label="Предыдущая композиция">Ⅱ◀</button><button type="button" id="music" class="music-main-play" aria-pressed="false">▶</button><button type="button" id="musicNext" aria-label="Следующая композиция">▶Ⅱ</button><button type="button" id="musicShuffle" aria-pressed="false">⤨</button></div>
