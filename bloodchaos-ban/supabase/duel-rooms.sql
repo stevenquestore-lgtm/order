@@ -2825,12 +2825,18 @@ create or replace function public.bc_admin_revoke_sanction(p_sanction_id uuid)
 returns boolean
 language plpgsql security definer set search_path=''
 as $function$
-declare target uuid;
+declare target uuid; v_role text;
 begin
   perform public.bc_admin_require_owner();
-  update public.bc_user_sanctions set revoked_at=now()
-    where id=p_sanction_id and revoked_at is null returning user_id into target;
+  v_role:=public.bc_current_admin_role();
+  select s.user_id into target from public.bc_user_sanctions s
+    where s.id=p_sanction_id and s.revoked_at is null for update;
   if target is null then return false; end if;
+  if v_role<>'owner' and exists(select 1 from public.bc_admin_roles r where r.user_id=target and r.role in ('owner','admin')) then
+    raise exception 'Только владелец может снимать ограничение с администратора.' using errcode='42501';
+  end if;
+  update public.bc_user_sanctions set revoked_at=now()
+    where id=p_sanction_id and revoked_at is null;
   insert into public.bc_admin_audit(actor_id,action,target_id,details)
     values(auth.uid(),'sanction_revoked',target,jsonb_build_object('sanction_id',p_sanction_id));
   insert into public.bc_notifications(user_id,title,body,kind,created_by)
