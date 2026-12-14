@@ -280,7 +280,7 @@ async function finish(){
     if(data.abandoned)resultMessage+=' Слишком долгий перерыв: операция закрыта без награды.';
     else if(operationWon&&!verifiedWon)resultMessage+=' Сервер не подтвердил выполнение цели операции.';
     else if(!awardXp&&!awardCredits)resultMessage+=' Награда не начислена: проверь минимальное время операции и дневной лимит.';
-    else resultMessage+=' Награда подтверждена сервером.';
+    else resultMessage+=' Награда подтверждена сервером по длительности операции.';
     try{window.parent.postMessage({type:'bc-steel-reward-confirmed',xp:awardXp},'*')}catch(e){}
    }
   }else resultMessage+=' ОФФЛАЙН-РЕЖИМ: серверные награды не сохраняются.';
