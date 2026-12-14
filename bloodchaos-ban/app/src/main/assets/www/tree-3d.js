@@ -33,7 +33,7 @@
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
   camera=new THREE.PerspectiveCamera(40,1,.1,60);camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.4));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia('(max-width: 600px)').matches?2.25:2.8));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
   renderer.domElement.className='tree-3d-canvas';renderer.domElement.setAttribute('aria-label','Интерактивная трёхмерная новогодняя ёлка');stage.appendChild(renderer.domElement);renderer.domElement.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();zoom=Math.max(6,Math.min(11,zoom+e.deltaY*.008));camera.position.z=zoom;camera.lookAt(0,2.85,0)},{passive:false});
   scene.add(new THREE.HemisphereLight(0xcfe8e0,0x18251d,2.05));
   const keyLight=new THREE.DirectionalLight(0xffdfb1,3.2);keyLight.position.set(-4,7,5);scene.add(keyLight);
@@ -46,8 +46,8 @@
   leaderMaterial=makeMat(0x28543a,.92,0);const leader=new THREE.Mesh(new THREE.CylinderGeometry(.018,.105,4.55,8),leaderMaterial);leader.position.y=2.78;treeGroup.add(leader);
   const orient=(mesh,start,end)=>{const d=new THREE.Vector3().subVectors(end,start);mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.scale.y=d.length();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())};
   for(let tier=0;tier<9;tier++){const y=.72+tier*.45,rad=1.82-tier*.195,branchCount=10+(tier<3?4:0),drop=.32+(8-tier)*.025;for(let b=0;b<branchCount;b++){const angle=(b/branchCount)*Math.PI*2+tier*.31+(Math.random()-.5)*.11,dir=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle)),start=new THREE.Vector3(0,y,0),mid=new THREE.Vector3(dir.x*rad*.55,y-drop*.42,dir.z*rad*.55),tip=new THREE.Vector3(dir.x*rad,y-drop,dir.z*rad);const main=new THREE.Mesh(branchGeo,branchMat[(tier+b)%branchMat.length]);orient(main,start,mid);treeGroup.add(main);const outer=new THREE.Mesh(branchGeo,branchMat[(tier+b+2)%branchMat.length]);outer.scale.set(.72,1,.72);orient(outer,mid,tip);treeGroup.add(outer);for(let twig=0;twig<3;twig++){const u=.3+twig*.22,base=start.clone().lerp(tip,u),side=dir.clone().multiplyScalar(.13+u*.16),tangent=new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar((twig%2?1:-1)*(.08+u*.035)),end=base.clone().add(side).add(tangent);end.y=base.y-.08;const sprig=new THREE.Mesh(twigGeo,branchMat[(tier+twig+b)%branchMat.length]);orient(sprig,base,end);treeGroup.add(sprig)}}}
-  const needleGeo=new THREE.ConeGeometry(.035,.22,4),needleInst=new THREE.InstancedMesh(needleGeo,makeMat(0x285e3b,1,0),1100),dummy=new THREE.Object3D();
-  for(let i=0;i<1100;i++){const y=.85+Math.random()*4.1,level=(y-.72)/.45,rad=Math.max(.08,1.82-level*.195),angle=Math.random()*Math.PI*2,r=rad*(.58+Math.random()*.43);dummy.position.set(Math.cos(angle)*r,y+(Math.random()-.5)*.15,Math.sin(angle)*r);dummy.rotation.set((Math.random()-.5)*.9,angle,(Math.random()-.5)*.9);const scale=.55+Math.random()*.85;dummy.scale.set(scale,scale,scale);dummy.updateMatrix();needleInst.setMatrixAt(i,dummy.matrix)}treeGroup.add(needleInst);
+  const needleGeo=new THREE.ConeGeometry(.032,.24,5),needleInst=new THREE.InstancedMesh(needleGeo,makeMat(0x285e3b,1,0),1800),dummy=new THREE.Object3D();
+  for(let i=0;i<1800;i++){const y=.85+Math.random()*4.1,level=(y-.72)/.45,rad=Math.max(.08,1.82-level*.195),angle=Math.random()*Math.PI*2,r=rad*(.58+Math.random()*.43);dummy.position.set(Math.cos(angle)*r,y+(Math.random()-.5)*.15,Math.sin(angle)*r);dummy.rotation.set((Math.random()-.5)*.9,angle,(Math.random()-.5)*.9);const scale=.55+Math.random()*.85;dummy.scale.set(scale,scale,scale);dummy.updateMatrix();needleInst.setMatrixAt(i,dummy.matrix)}treeGroup.add(needleInst);
   const floor=new THREE.Mesh(new THREE.CylinderGeometry(1.95,2.1,.12,48),makeMat(0x263a32,.5,.18));floor.position.y=-.08;treeGroup.add(floor);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.55,.018,6,64),new THREE.MeshStandardMaterial({color:0xd9bd7a,metalness:.8,roughness:.28,emissive:0x4a2d0b}));ring.rotation.x=Math.PI/2;ring.position.y=.04;treeGroup.add(ring);
   treeTopper=new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd77e,metalness:.72,roughness:.18,emissive:0x9c5e17,emissiveIntensity:.7}));treeTopper.position.y=5.05;treeGroup.add(treeTopper);
@@ -71,16 +71,16 @@
   giftGroup=new THREE.Group();treeGroup.add(giftGroup);
   miniGroup=new THREE.Group();treeGroup.add(miniGroup);
   const points=[];
-  for(let i=0;i<=260;i++){
+  for(let i=0;i<=340;i++){
    const u=i/260,y=4.78-u*3.92,rad=Math.max(.12,1.56*(1-y/5.35))+.055,angle=u*Math.PI*2*5.2;
    points.push(new THREE.Vector3(Math.cos(angle)*rad,y,Math.sin(angle)*rad));
   }
   const curve=new THREE.CatmullRomCurve3(points);
-  const cord=new THREE.Mesh(new THREE.TubeGeometry(curve,520,.018,5,false),new THREE.MeshStandardMaterial({color:0xd5b66e,metalness:.78,roughness:.27,emissive:0x36240a}));
+  const cord=new THREE.Mesh(new THREE.TubeGeometry(curve,680,.016,6,false),new THREE.MeshStandardMaterial({color:0xd5b66e,metalness:.78,roughness:.27,emissive:0x36240a}));
   garlandGroup.add(cord);
   const bulbGeo=new THREE.SphereGeometry(.052,12,10),bulbColors=[0xffd47c,0x8de9d4,0xe68c9e,0xb3d7ff,0xfff0b5];
-  for(let i=0;i<104;i++){
-   const p=curve.getPoint(i/104),color=bulbColors[i%bulbColors.length],mat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.25,roughness:.16});
+  for(let i=0;i<136;i++){
+   const p=curve.getPoint(i/136),color=bulbColors[i%bulbColors.length],mat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.25,roughness:.16});
    const bulb=new THREE.Mesh(bulbGeo,mat);bulb.position.copy(p);garlandGroup.add(bulb);garlandBulbs.push({mesh:bulb,phase:i*.31,material:mat});
   }
   const miniGeo=new THREE.SphereGeometry(.075,10,8),miniMats=[0xc83a4e,0xe4bd64,0x9adbea,0xe9e9df].map(color=>new THREE.MeshPhysicalMaterial({color,metalness:.32,roughness:.17,clearcoat:1}));
@@ -352,7 +352,28 @@
   const p=palette[name]||palette.warm;scene.background.setHex(p.bg);scene.fog.color.setHex(p.fog);
   scene.children.forEach(o=>{if(o.isDirectionalLight)o.color.setHex(p.key);if(o.isPointLight&&o.position.x>0)o.color.setHex(p.fill)});
  }
- function resize(){if(!renderer||!camera)return;const w=Math.max(1,stage.clientWidth),h=Math.max(160,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ function resize(){
+  if(!renderer||!camera)return;
+  const rect=stage.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(160,Math.round(rect.height));
+  if(!rect.width||!rect.height)return;
+  const mobile=window.matchMedia('(max-width: 600px)').matches;
+  const ratio=Math.min(window.devicePixelRatio||1,mobile?2.25:2.8);
+  if(Math.abs(renderer.getPixelRatio()-ratio)>.01)renderer.setPixelRatio(ratio);
+  const size=renderer.getSize(new THREE.Vector2());
+  if(size.x!==w||size.y!==h)renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+ }
+ let layoutRefreshFrame=0;
+ function refreshAfterLayout(){
+  if(layoutRefreshFrame)cancelAnimationFrame(layoutRefreshFrame);
+  layoutRefreshFrame=requestAnimationFrame(()=>{layoutRefreshFrame=requestAnimationFrame(()=>{
+   layoutRefreshFrame=0;
+   if(!active||!renderer)return;
+   if(stage.getBoundingClientRect().width<2||stage.getBoundingClientRect().height<2)return;
+   resize();syncOrnaments();
+   if(!raf)renderLoop();
+  })});
+ }
  function renderLoop(){
   if(!active||!renderer)return;
   raf=requestAnimationFrame(renderLoop);
@@ -366,8 +387,10 @@
   renderer.render(scene,camera);
  }
  function show(){
-  if(active)return;active=true;tree.classList.add('tree-3d-hidden');stage.classList.add('tree-stage-3d');
-  renderer.domElement.style.display='block';resize();renderLoop();toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');setStatus('3D · ПЕРЕТАСКИВАЙ ДЛЯ ОБЗОРА');
+  if(!active){active=true;tree.classList.add('tree-3d-hidden');stage.classList.add('tree-stage-3d');}
+  renderer.domElement.style.display='block';
+  toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');setStatus('3D · ПЕРЕТАСКИВАЙ ДЛЯ ОБЗОРА');
+  refreshAfterLayout();
  }
  function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · РАКУРС СБРОШЕН')}
  async function start(){
@@ -380,8 +403,12 @@
  window.setTimeout(()=>{if(!document.hidden)start()},650);
  window.addEventListener('bc-tree-3d-change',syncOrnaments);
  window.addEventListener('storage',syncOrnaments);
- window.addEventListener('resize',resize);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf)}else if(active)renderLoop()});
+ window.addEventListener('resize',refreshAfterLayout);
+ window.addEventListener('orientationchange',refreshAfterLayout);
+ window.addEventListener('bc-view-changed',()=>{if(active)refreshAfterLayout()});
+ const treeResizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(active)refreshAfterLayout()}):null;
+ if(treeResizeObserver)treeResizeObserver.observe(stage);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else if(active)refreshAfterLayout()});
  document.querySelectorAll('[data-tree-scene]').forEach(btn=>btn.addEventListener('click',()=>{if(renderer)applyScene(btn.dataset.treeScene)}));
  document.querySelectorAll('[data-tree-set]').forEach(btn=>btn.addEventListener('click',()=>applySet(btn.dataset.treeSet)));
  $('treeRotateLeft')?.addEventListener('click',e=>{if(active&&treeGroup){e.stopImmediatePropagation();treeGroup.rotation.y-=.32}},true);
