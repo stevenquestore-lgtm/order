@@ -17,6 +17,7 @@ as $$
 declare
   v_changed integer;
 begin
+  perform public.bc_require_active_account();
   if auth.uid() is null then
     raise exception 'Нужно войти в аккаунт.';
   end if;
