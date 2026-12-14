@@ -10,7 +10,7 @@ begin
   if exists(select 1 from pg_namespace where nspname='extensions') then
     execute 'revoke create on schema extensions from public, anon, authenticated';
   end if;
-end
+end;
 $;
 
 create or replace function public.bc_duel_next_position(
