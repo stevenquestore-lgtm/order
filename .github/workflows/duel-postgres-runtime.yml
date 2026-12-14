@@ -7,6 +7,7 @@ on:
     paths:
       - 'supabase/migrations/**'
       - '.github/tests/duel-bootstrap.sql'
+      - '.github/tests/duel-hardening-dependencies.sql'
       - '.github/tests/duel-runtime.sql'
       - '.github/workflows/duel-postgres-runtime.yml'
   workflow_dispatch:
@@ -43,14 +44,22 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/duel-bootstrap.sql
 
-      - name: Apply duel migrations in timestamp order
+      - name: Apply first duel migrations
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214120000_duel_client_write_lockdown.sql
           psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214140000_duel_authoritative_simulation.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/duel-hardening-dependencies.sql
 
-      - name: Exercise RPC permissions, RLS, replay protection and rewards
+      - name: Apply duel hardening and room rate-limit migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214160000_duel_simulation_hardening.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214170000_duel_room_rpc_rate_limits.sql
+
+      - name: Exercise duel physics, RPC security, retries, rewards and rate limits
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/duel-runtime.sql
