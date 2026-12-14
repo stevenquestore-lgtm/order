@@ -162,8 +162,8 @@ begin
   if exists(select 1 from public.bc_user_sanctions s
             where s.user_id=v_room.host_id and s.kind='account_lock'
               and s.revoked_at is null and (s.expires_at is null or s.expires_at>clock_timestamp())) then
-    update public.duel_rooms set status='cancelled' where id=v_room.id returning * into v_room;
-    return v_room;
+    update public.duel_rooms set status='cancelled' where id=v_room.id;
+    return null;
   end if;
   if (v_room.matchmaking and v_room.created_at<clock_timestamp()-interval '3 minutes')
      or (not v_room.matchmaking and v_room.created_at<clock_timestamp()-interval '10 minutes') then
