@@ -1,42 +1,66 @@
--- Test-only stand-ins for functions supplied by later application migrations.
--- They let this isolated duel test exercise the 16:00/17:00 migrations without
--- pretending to validate the unrelated moderation migration itself.
-CREATE OR REPLACE FUNCTION public.bc_award_duel_rewards(
-  p_room_id uuid, p_host_id uuid, p_guest_id uuid, p_winner_id uuid
+-- Exact production reward function copied from migration 20261214200000.
+-- CI compares this definition with the migration to prevent test-fixture drift.
+create or replace function public.bc_award_duel_rewards(
+  p_room_id uuid,
+  p_host_id uuid,
+  p_guest_id uuid,
+  p_winner_id uuid
 )
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-BEGIN
-  IF p_room_id IS NULL OR p_host_id IS NULL OR p_guest_id IS NULL
-     OR p_host_id = p_guest_id
-     OR (p_winner_id IS NOT NULL AND p_winner_id NOT IN (p_host_id,p_guest_id)) THEN
-    RAISE EXCEPTION 'Invalid duel reward participants';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.duel_rooms r
-    WHERE r.id=p_room_id AND r.host_id=p_host_id AND r.guest_id=p_guest_id
-      AND r.status='finished' AND r.winner_id IS NOT DISTINCT FROM p_winner_id
-  ) THEN
-    RAISE EXCEPTION 'Duel reward participants do not match the room';
-  END IF;
-  WITH participants(user_id,xp_awarded) AS (
-    VALUES
-      (p_host_id, CASE WHEN p_winner_id=p_host_id THEN 25 ELSE 10 END),
-      (p_guest_id, CASE WHEN p_winner_id=p_guest_id THEN 25 ELSE 10 END)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_now timestamptz := clock_timestamp();
+begin
+  if p_room_id is null or p_host_id is null or p_guest_id is null
+     or p_host_id = p_guest_id
+     or (p_winner_id is not null and p_winner_id not in (p_host_id,p_guest_id)) then
+    raise exception 'Invalid duel reward participants';
+  end if;
+  if not exists (
+    select 1 from public.duel_rooms r
+    where r.id=p_room_id and r.host_id=p_host_id and r.guest_id=p_guest_id
+      and r.status='finished' and r.winner_id is not distinct from p_winner_id
+  ) then
+    raise exception 'Duel reward participants do not match the room';
+  end if;
+
+  perform p.id
+  from public.profiles p
+  where p.id in (p_host_id,p_guest_id)
+  order by p.id
+  for update;
+  v_now:=clock_timestamp();
+
+  with participants(user_id,xp_awarded) as (
+    values
+      (p_host_id,case when p_winner_id=p_host_id then 25 else 10 end),
+      (p_guest_id,case when p_winner_id=p_guest_id then 25 else 10 end)
   ),
-  inserted_rewards AS (
-    INSERT INTO public.duel_rewards(room_id,user_id,xp_awarded)
-    SELECT p_room_id,user_id,xp_awarded FROM participants
-    ON CONFLICT(room_id,user_id) DO NOTHING
-    RETURNING user_id,xp_awarded
+  eligible as (
+    select x.user_id,x.xp_awarded
+    from participants x
+    where not exists (
+      select 1
+      from public.bc_user_sanctions s
+      where s.user_id=x.user_id
+        and s.kind='account_lock'
+        and s.revoked_at is null
+        and (s.expires_at is null or s.expires_at>v_now)
+    )
+  ),
+  inserted_rewards as (
+    insert into public.duel_rewards(room_id,user_id,xp_awarded)
+    select p_room_id,e.user_id,e.xp_awarded
+    from eligible e
+    on conflict(room_id,user_id) do nothing
+    returning user_id,xp_awarded
   )
-  UPDATE public.profiles p
-  SET xp=coalesce(p.xp,0)+r.xp_awarded
-  FROM inserted_rewards r
-  WHERE p.id=r.user_id;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
+  update public.profiles p
+    set xp=least(2147483647::bigint,coalesce(p.xp,0)::bigint+r.xp_awarded)::integer
+  from inserted_rewards r
+  where p.id=r.user_id;
+end;
+$function$;
