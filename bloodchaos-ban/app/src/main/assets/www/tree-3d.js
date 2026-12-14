@@ -325,8 +325,24 @@
     else if(id==='lantern'||id==='snowglobe'){mesh=new THREE.Mesh(new THREE.SphereGeometry(.17,24,20),ornamentMaterial(id));const cage=new THREE.Mesh(new THREE.TorusGeometry(.18,.018,6,24),ornamentMaterial(id));obj.add(cage)}
     else{mesh=new THREE.Mesh(new THREE.SphereGeometry(.14,24,18),ornamentMaterial(id))}
     mesh.userData.ornamentId=id;obj.add(mesh);
-    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.055,8),makeMat(0xd8bd7d,.25,.85));cap.position.y=.145;obj.add(cap);
-    const glint=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));glint.position.set(-.05,.07,.105);obj.add(glint);
+    const goldMetal=makeMat(0xf0d89b,.2,.92);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.047,.052,.058,12),goldMetal);cap.position.y=.145;obj.add(cap);
+    const collar=new THREE.Mesh(new THREE.TorusGeometry(.049,.009,8,20),goldMetal);collar.position.y=.116;obj.add(collar);
+    const hanger=new THREE.Mesh(new THREE.TorusGeometry(.038,.008,8,20),goldMetal);hanger.position.set(0,.202,0);hanger.rotation.x=Math.PI/2;obj.add(hanger);
+    const glint=new THREE.Mesh(new THREE.SphereGeometry(.028,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));glint.position.set(-.052,.075,.112);obj.add(glint);
+    const microGlint=new THREE.Mesh(new THREE.SphereGeometry(.012,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));microGlint.position.set(.045,-.035,.13);obj.add(microGlint);
+    if(['ruby','gold','lantern','snowglobe','rubyheart','bloodorb'].includes(id)){
+     const filigree=new THREE.Mesh(new THREE.TorusGeometry(id==='bloodorb'?.17:.145,.009,8,36),makeMat(id==='gold'||id==='bloodorb'?0xf4d58c:0xd9f4ff,.24,.82));
+     filigree.rotation.x=Math.PI/2;filigree.position.z=.018;obj.add(filigree);
+    }
+    if(id==='bloodorb'||id==='frostfire'||id==='polarstar'){
+     const orbit=new THREE.Mesh(new THREE.TorusGeometry(.22,.009,8,48),makeMat(id==='bloodorb'?0xff8da4:0xbceeff,.18,.88));
+     orbit.rotation.set(.85,.35,.2);obj.add(orbit);
+    }
+    if(id==='icecrown'){
+     const circlet=new THREE.Mesh(new THREE.TorusGeometry(.16,.022,8,40),makeMat(0xa7efff,.16,.9));circlet.position.y=-.045;obj.add(circlet);
+     for(let n=0;n<7;n++){const angle=(n/7)*Math.PI*2,spike=new THREE.Mesh(new THREE.ConeGeometry(.026,.13,6),ornamentMaterial(id));spike.position.set(Math.cos(angle)*.15,.095,Math.sin(angle)*.15);spike.rotation.z=-Math.cos(angle)*.3;spike.rotation.x=Math.sin(angle)*.3;obj.add(spike)}
+    }
     ornamentGroup.add(obj);ornamentMeshes.set(id,obj);makeOrnamentAura(id,obj);
    }
    const p=mapPos(id,index);obj.position.set(p.x,p.y,p.z);obj.rotation.y=p.angle;
