@@ -37,8 +37,8 @@ android {
 
 // Unpack the user-provided BLOODCHAOS playlist into Android assets before packaging.
 def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
-    def archiveFile = file('app/src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip')
-    def targetDir = file('app/src/main/assets/www/music/tracks')
+    def archiveFile = file('src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip')
+    def targetDir = file('src/main/assets/www/music/tracks')
     inputs.file(archiveFile)
     outputs.dir(targetDir)
     doLast {
