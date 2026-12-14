@@ -246,6 +246,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(response&&!response.error)break;
    if(attempt===0)await new Promise(resolve=>setTimeout(resolve,250));
   }
+  if(!window.BloodChaosAuth?.isAuthenticated){serverBusy=false;serverReady=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint();return null}
   if(!response||response.error||!response.data?.state){
    serverBusy=false;serverStatus=response?.error?.message||'Сервер не вернул результат. Попробуй ещё раз.';paint();return null;
   }
@@ -261,7 +262,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   serverBusy=true;paint();
   let response=null;
   try{response=await api.action('load',{},casinoRequestId())}catch(error){response={error}}
-  if(response&&!response.error&&response.data?.state){applyServerState(response.data.state);serverStatus='СЕРВЕРНЫЙ БАЛАНС ЗАЩИЩЁН'}
+  if(!window.BloodChaosAuth?.isAuthenticated){serverReady=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА'}
+  else if(response&&!response.error&&response.data?.state){applyServerState(response.data.state);serverStatus='СЕРВЕРНЫЙ БАЛАНС ЗАЩИЩЁН'}
   else{serverReady=false;serverStatus=response?.error?.message||'Не удалось загрузить баланс с сервера.'}
   serverBusy=false;paint();
  }
