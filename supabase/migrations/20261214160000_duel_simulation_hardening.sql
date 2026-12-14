@@ -132,7 +132,7 @@ create or replace function public.bc_duel_submit_input(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -421,7 +421,7 @@ create or replace function public.bc_leave_duel(p_room_id uuid)
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -505,7 +505,7 @@ create or replace function public.bc_duel_check_rate_limit(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -539,7 +539,7 @@ create or replace function public.bc_create_duel_room()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -594,7 +594,7 @@ create or replace function public.bc_join_duel(p_code text)
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -643,7 +643,7 @@ create or replace function public.bc_find_match()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
