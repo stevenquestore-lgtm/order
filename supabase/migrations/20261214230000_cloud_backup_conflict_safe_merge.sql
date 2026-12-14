@@ -26,9 +26,6 @@ declare
   v_revision bigint;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.' using errcode='42501'; end if;
-  perform 1 from public.profiles p where p.id=v_user for update;
-  if not found then raise exception 'Профиль командира не найден.'; end if;
-  if public.bc_user_is_locked(v_user) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_changes is null or jsonb_typeof(p_changes)<>'object' then
     raise exception 'Некорректный формат облачного сохранения.';
   end if;
