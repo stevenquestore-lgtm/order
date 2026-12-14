@@ -92,13 +92,14 @@ grant update(username) on public.profiles to authenticated;
 
 create or replace function public.bc_user_has_active_sanction(p_user_id uuid, p_kind text)
 returns boolean
-language sql stable security definer
+language plpgsql stable security definer
 set search_path = ''
-as $$
+as $
+begin
   if p_user_id is distinct from auth.uid() then
     perform public.bc_require_admin('admin');
   end if;
-  select exists (
+  return exists (
     select 1
     from public.bc_sanctions s
     where s.user_id = p_user_id
@@ -106,7 +107,8 @@ as $$
       and s.revoked_at is null
       and (s.expires_at is null or s.expires_at > pg_catalog.now())
   );
-$$;
+end;
+$;
 
 create or replace function public.bc_my_active_sanction()
 returns table(id uuid, kind text, reason text, expires_at timestamptz)
