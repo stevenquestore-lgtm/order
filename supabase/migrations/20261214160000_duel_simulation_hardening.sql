@@ -5,8 +5,8 @@
 create or replace function public.bc_duel_next_position(
   p_x double precision,
   p_y double precision,
-  p_move_x integer,
-  p_move_y integer,
+  p_move_x double precision,
+  p_move_y double precision,
   p_dt double precision
 )
 returns jsonb
@@ -109,7 +109,7 @@ begin
 end;
 $$;
 
-revoke all on function public.bc_duel_next_position(double precision,double precision,integer,integer,double precision) from public, anon, authenticated;
+revoke all on function public.bc_duel_next_position(double precision,double precision,double precision,double precision,double precision) from public, anon, authenticated;
 revoke all on function public.bc_duel_segment_hits_obstacle(double precision,double precision,double precision,double precision) from public, anon, authenticated;
 
 create or replace function public.bc_duel_submit_input(
@@ -248,7 +248,7 @@ begin
   -- server-side; clients cannot teleport through blocks or overlap tanks.
   if v_side='host' then
     v_old_angle:=(v_host->>'a')::double precision;
-    v_pos:=public.bc_duel_next_position((v_host->>'x')::double precision,(v_host->>'y')::double precision,p_move_x,p_move_y,v_player_dt);
+    v_pos:=public.bc_duel_next_position((v_host->>'x')::double precision,(v_host->>'y')::double precision,v_move_x,v_move_y,v_player_dt);
     if sqrt(power((v_pos->>'x')::double precision-(v_guest->>'x')::double precision,2)+
             power((v_pos->>'y')::double precision-(v_guest->>'y')::double precision,2))<40 then
       v_pos:=jsonb_build_object('x',v_host->>'x','y',v_host->>'y');
