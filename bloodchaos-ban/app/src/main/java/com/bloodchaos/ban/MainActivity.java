@@ -24,6 +24,11 @@ import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 import java.util.Locale;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.IOException;
 import android.speech.tts.TextToSpeech;
 
 public class MainActivity extends Activity {
@@ -280,6 +285,35 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
                 catch (Exception e) { Toast.makeText(MainActivity.this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show(); }
             });
+        }
+        @JavascriptInterface public void checkForUpdates() {
+            new Thread(() -> {
+                String manifest = "";
+                StringBuilder errors = new StringBuilder();
+                String[] sources = new String[] {
+                    "https://raw.githubusercontent.com/stevenquestore-lgtm/order/main/bloodchaos-ban/latest.json",
+                    "https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json"
+                };
+                for (String source : sources) {
+                    try {
+                        manifest = fetchUpdateManifestSource(source);
+                        if (manifest != null && !manifest.trim().isEmpty()) break;
+                    } catch (Exception e) {
+                        if (errors.length() > 0) errors.append(" | ");
+                        errors.append(source.contains("raw.githubusercontent.com") ? "GitHub Raw: " : "jsDelivr: ");
+                        errors.append(e.getClass().getSimpleName());
+                        if (e.getMessage() != null) errors.append(" — ").append(e.getMessage());
+                    }
+                }
+                final String result = manifest == null ? "" : manifest;
+                final String failure = result.isEmpty()
+                        ? (errors.length() > 0 ? errors.toString() : "Сервер не вернул манифест обновления")
+                        : "";
+                if (web != null) web.post(() -> web.evaluateJavascript(
+                        "window.BloodChaosReceiveUpdateManifest && window.BloodChaosReceiveUpdateManifest("
+                                + org.json.JSONObject.quote(result) + ","
+                                + org.json.JSONObject.quote(failure) + ")", null));
+            }, "bloodchaos-update-check").start();
         }
         @JavascriptInterface public void downloadUpdate(String url) {
             runOnUiThread(() -> beginUpdateDownload(url, false));
@@ -578,6 +612,33 @@ public class MainActivity extends Activity {
             savePendingDownloadId();
             Toast.makeText(this, "Не удалось начать загрузку: " + e.getMessage(), Toast.LENGTH_LONG).show();
             notifyUpdateStatus("Не удалось начать загрузку");
+        }
+    }
+
+    private String fetchUpdateManifestSource(String source) throws Exception {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(source).openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(12000);
+            connection.setReadTimeout(12000);
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Cache-Control", "no-cache");
+            connection.setRequestProperty("User-Agent", "BLOODCHAOS-Android-Updater");
+            int code = connection.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw new IOException("HTTP " + code);
+            }
+            StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
+                String line;
+                while ((line = reader.readLine()) != null) body.append(line);
+            }
+            return body.toString();
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 
