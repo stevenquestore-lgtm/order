@@ -411,7 +411,7 @@ $('bcAdminSendNotice')?.addEventListener('click',async()=>{
  const title=$('bcAdminNoticeTitle').value.trim(),body=$('bcAdminNoticeBody').value.trim(),target=$('bcAdminNoticeTarget').value.trim(),kind=$('bcAdminNoticeKind').value;
  if(!title)return bcAdminStatus('Введи заголовок уведомления.');
  let uid=null;
- if(target){const {data,error}=await client.from('profiles').select('id,username').ilike('username',target).limit(2);if(error||!data?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');if(data.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');uid=data[0].id}
+ if(target){const {data,error}=await client.from('profiles').select('id,username').eq('username',target).limit(2);if(error||!data?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');if(data.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');uid=data[0].id}
  const b=$('bcAdminSendNotice');b.disabled=true;
  const {data,error}=await client.rpc('bc_admin_send_notification',{p_user_id:uid,p_title:title,p_body:body,p_kind:kind});
  b.disabled=false;if(error){bcAdminStatus('Рассылка не отправлена: '+error.message);return}
@@ -421,7 +421,7 @@ $('bcAdminSendNotice')?.addEventListener('click',async()=>{
 $('bcAdminCreateSanction')?.addEventListener('click',async()=>{
  const target=$('bcAdminSanctionTarget').value.trim(),kind=$('bcAdminSanctionKind').value,reason=$('bcAdminSanctionReason').value.trim(),hours=Number($('bcAdminSanctionHours').value);
  if(!target||!reason)return bcAdminStatus('Укажи ник игрока и причину.');
- const {data:matches,error:findError}=await client.from('profiles').select('id,username').ilike('username',target).limit(2);
+ const {data:matches,error:findError}=await client.from('profiles').select('id,username').eq('username',target).limit(2);
  if(findError||!matches?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');
  if(matches.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');
  const b=$('bcAdminCreateSanction');b.disabled=true;
