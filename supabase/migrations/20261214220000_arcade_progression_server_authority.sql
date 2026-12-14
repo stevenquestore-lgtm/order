@@ -28,6 +28,7 @@ create table if not exists public.bc_arcade_runs (
   game text not null check (game in ('range','quiz')),
   status text not null default 'active' check (status in ('active','finished','abandoned')),
   question_order integer[] not null default '{}',
+  option_orders jsonb not null default '[]'::jsonb,
   started_at timestamptz not null default now(),
   finished_at timestamptz,
   elapsed_seconds integer not null default 0 check (elapsed_seconds >= 0),
@@ -368,6 +369,9 @@ declare
   v_run public.bc_arcade_runs%rowtype;
   v_run_id uuid;
   v_order integer[];
+  v_option_orders jsonb;
+  v_perm integer[];
+  v_correct_position integer;
   v_elapsed integer;
   v_max_targets integer;
   v_claimed_score integer;
@@ -404,13 +408,20 @@ begin
     if p_action='start_quiz' then
       select array_agg(q.id order by q.rnd) into v_order
       from (select generate_series(0,9) as id,extensions.gen_random_bytes(4) as rnd order by rnd limit 5) q;
+      v_option_orders:='[]'::jsonb;
+      for v_i in 1..5 loop
+        select array_agg(q.id order by q.rnd) into v_perm
+        from (select generate_series(0,2) as id,extensions.gen_random_bytes(4) as rnd order by rnd) q;
+        v_option_orders:=v_option_orders||to_jsonb(v_perm);
+      end loop;
     else
       v_order:='{}'::integer[];
+      v_option_orders:='[]'::jsonb;
     end if;
-    insert into public.bc_arcade_runs(user_id,game,question_order)
-    values(v_user,case when p_action='start_range' then 'range' else 'quiz' end,coalesce(v_order,'{}'::integer[]))
+    insert into public.bc_arcade_runs(user_id,game,question_order,option_orders)
+    values(v_user,case when p_action='start_range' then 'range' else 'quiz' end,coalesce(v_order,'{}'::integer[]),v_option_orders)
     returning id into v_run_id;
-    v_response:=jsonb_build_object('run_id',v_run_id,'question_order',to_jsonb(coalesce(v_order,'{}'::integer[])));
+    v_response:=jsonb_build_object('run_id',v_run_id,'question_order',to_jsonb(coalesce(v_order,'{}'::integer[])),'option_orders',v_option_orders);
 
   elsif p_action='abandon' then
     perform public.bc_social_rate_limit('arcade_abandon',20,3600);
@@ -466,13 +477,17 @@ begin
       update public.bc_arcade_requests set response=v_response where user_id=v_user and request_id=p_request_id;
       return v_response;
     end if;
-    if coalesce(array_length(v_run.question_order,1),0)<>5 then raise exception 'Порядок вопросов повреждён.'; end if;
+    if coalesce(array_length(v_run.question_order,1),0)<>5 or jsonb_typeof(v_run.option_orders)<>'array' or jsonb_array_length(v_run.option_orders)<>5 then raise exception 'Порядок вопросов повреждён.'; end if;
     v_answers:=p_payload->'answers';
     if v_answers is null or jsonb_typeof(v_answers)<>'array' or jsonb_array_length(v_answers)<>5 then raise exception 'Нужно отправить ответы на все пять вопросов.'; end if;
     for v_i in 0..4 loop
+      select array_agg(q.value::integer order by q.ordinality) into v_perm
+      from jsonb_array_elements_text(v_run.option_orders->v_i) with ordinality as q(value,ordinality);
+      if coalesce(array_length(v_perm,1),0)<>3 or array_position(v_perm,1) is null then raise exception 'Порядок вариантов ответа повреждён.'; end if;
+      v_correct_position:=array_position(v_perm,1)-1;
       v_answer:=coalesce(nullif(v_answers->>v_i,'')::integer,-1);
       if v_answer not in (-1,0,1,2) then raise exception 'Недопустимый вариант ответа.'; end if;
-      if v_answer=1 then v_correct:=v_correct+1; end if;
+      if v_answer=v_correct_position then v_correct:=v_correct+1; end if;
     end loop;
     v_score:=v_correct*20;
     v_progression:=public.bc_progression_record_arcade(v_user,'quiz',v_score);
