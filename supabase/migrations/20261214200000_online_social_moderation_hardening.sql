@@ -235,6 +235,24 @@ end;
 $social$;
 revoke all on function public.bc_social_rate_limit(text,integer,integer) from public,anon,authenticated;
 
+create or replace function public.bc_assert_account_active()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $social$
+declare v_user uuid:=auth.uid();
+begin
+  if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  if exists(
+    select 1 from public.bc_sanctions s
+    where s.user_id=v_user and s.kind='account_lock'
+      and s.revoked_at is null and (s.expires_at is null or s.expires_at>now())
+  ) then raise exception 'Доступ к аккаунту ограничен администрацией.'; end if;
+end;
+$social$;
+revoke all on function public.bc_assert_account_active() from public,anon,authenticated;
+
 create or replace function public.bc_my_active_sanction()
 returns table(kind text,reason text,expires_at timestamptz)
 language sql
