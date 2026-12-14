@@ -151,6 +151,7 @@ function resetGarageLocal(){garageSave.credits=0;garageSave.unlocked={medium:tru
 function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
 async function steelAction(action,payload={},requestId=null){try{const api=window.parent&&window.parent.BloodChaosSteelAPI;if(!api||typeof api.action!=='function')return{data:null,error:{message:'Сервер ангара недоступен.'}};return await api.action(action,payload,requestId)}catch(e){return{data:null,error:{message:e?.message||'Ошибка связи с сервером.'}}}}
 function setGarageStatus(message){const el=$('garageStatus');if(el)el.textContent=message}
+function isTerminalSteelFinishError(error){return String(error?.message||'').includes('Операция уже закрыта или не принадлежит аккаунту.')}
 function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.credits=Math.max(0,Number(s.credits)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected}
 async function retryPendingSteelFinish(){
  let pending;try{pending=JSON.parse(localStorage.getItem(STEEL_PENDING_KEY)||'null')}catch(e){localStorage.removeItem(STEEL_PENDING_KEY);return false}
@@ -158,7 +159,7 @@ async function retryPendingSteelFinish(){
  if(!pending.runId||!pending.requestId||!pending.userId){localStorage.removeItem(STEEL_PENDING_KEY);return false}
  if(!currentSteelUserId()||pending.userId!==currentSteelUserId()){setGarageStatus('ВОЙДИ В ТОТ ЖЕ АККАУНТ, ЧТОБЫ ВОССТАНОВИТЬ НАГРАДУ');return false}
  const res=await steelAction('finish',{run_id:pending.runId,kills:pending.kills,wave:pending.wave,bosses:pending.bosses,won:pending.won},pending.requestId);
- if(res.error){if(res.error.code){localStorage.removeItem(STEEL_PENDING_KEY);setGarageStatus('Предыдущая операция закрыта сервером без награды.')}else setGarageStatus('Награда ожидает восстановления связи.');return false}
+ if(res.error){if(isTerminalSteelFinishError(res.error)){localStorage.removeItem(STEEL_PENDING_KEY);setGarageStatus('Предыдущая операция уже закрыта сервером.')}else setGarageStatus('Награда ожидает подтверждения сервера. Повтори попытку позже.');return false}
  localStorage.removeItem(STEEL_PENDING_KEY);applyGarageState(res.data?.state);steelOnline=true;setGarageStatus(res.data?.abandoned?'ПРЕДЫДУЩАЯ ОПЕРАЦИЯ ЗАКРЫТА БЕЗ НАГРАДЫ':'НАГРАДА ПОДТВЕРЖДЕНА СЕРВЕРОМ');if(!res.data?.abandoned)try{window.parent.postMessage({type:'bc-steel-reward-confirmed'},'*')}catch(e){}return true
 }
 async function loadGarage(){const res=await steelAction('load',{});if(res.error||!res.data?.state){steelOnline=false;resetGarageLocal();setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}else{steelOnline=true;applyGarageState(res.data.state);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');await retryPendingSteelFinish()}refreshGarage()}
@@ -272,8 +273,8 @@ async function finish(){
    try{localStorage.setItem(STEEL_PENDING_KEY,JSON.stringify(pending))}catch(e){}
    const res=currentSteelUserId()===activeRunUserId?await steelAction('finish',{run_id:activeRunId,kills,wave,bosses:bossKills,won:operationWon},finishRequestId):{data:null,error:{message:'Сессия аккаунта изменилась. Награда сохранена до возврата в исходный аккаунт.'}};
    if(res.error){
-    if(res.error.code){localStorage.removeItem(STEEL_PENDING_KEY);activeRunId=null;activeRunUserId=null;finishPending=false;resultMessage+=' Сервер отклонил результат: '+(res.error.message||'ошибка проверки.');$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ'}
-    else{finishPending=true;resultMessage+=' Сервер не подтвердил результат. Запрос сохранён; нажми «ПОВТОРИТЬ НАЧИСЛЕНИЕ» или дождись восстановления связи.';$('restartGame').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ'}
+    if(isTerminalSteelFinishError(res.error)){localStorage.removeItem(STEEL_PENDING_KEY);activeRunId=null;activeRunUserId=null;finishPending=false;resultMessage+=' Эта операция уже закрыта сервером без повторной награды.';$('restartGame').textContent='НОВАЯ ОПЕРАЦИЯ'}
+    else{finishPending=true;resultMessage+=' Сервер пока не подтвердил результат. Запрос сохранён; повтори начисление позже.';$('restartGame').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ'}
    }else{
     localStorage.removeItem(STEEL_PENDING_KEY);
     const data=res.data||{};verifiedWon=!!data.won;applyGarageState(data.state);awardXp=Math.max(0,Number(data.xp_awarded)||0);awardCredits=Math.max(0,Number(data.credits_awarded)||0);shownKills=Math.max(0,Number(data.validated_kills)||0);shownWave=Math.max(1,Number(data.validated_wave)||1);activeRunId=null;activeRunUserId=null;finishRequestId=null;finishPending=false;$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ';
