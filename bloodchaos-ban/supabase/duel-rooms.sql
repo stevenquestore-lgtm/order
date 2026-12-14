@@ -162,7 +162,8 @@ begin
   select * into v_room from public.duel_rooms
   where code=upper(trim(p_code))
   for update;
-  if not found then raise exception 'Комната не найдена.'; end if;
+  -- Return normally so the failed code attempt is committed to the rate-limit counter.
+  if not found then return null; end if;
   if v_room.status='playing' and (v_room.host_id=v_user or v_room.guest_id=v_user) then
     return v_room;
   end if;
@@ -841,7 +842,8 @@ begin
   select * into v_room from public.duel_rooms
   where code=upper(trim(p_code))
   for update;
-  if not found then raise exception 'Комната не найдена.'; end if;
+  -- Return normally so the failed code attempt is committed to the rate-limit counter.
+  if not found then return null; end if;
   if v_room.status='playing' and (v_room.host_id=v_user or v_room.guest_id=v_user) then
     return v_room;
   end if;
@@ -2480,7 +2482,8 @@ begin
   select * into v_room from public.duel_rooms
   where code=upper(trim(p_code))
   for update;
-  if not found then raise exception 'Комната не найдена.'; end if;
+  -- Return normally so the failed code attempt is committed to the rate-limit counter.
+  if not found then return null; end if;
   if v_room.status='playing' and (v_room.host_id=v_user or v_room.guest_id=v_user) then
     return v_room;
   end if;
@@ -4864,7 +4867,8 @@ begin
   select * into v_room from public.duel_rooms
   where code=upper(trim(p_code))
   for update;
-  if not found then raise exception 'Комната не найдена.'; end if;
+  -- Return normally so the failed code attempt is committed to the rate-limit counter.
+  if not found then return null; end if;
   if v_room.status='playing' and (v_room.host_id=v_user or v_room.guest_id=v_user) then
     return v_room;
   end if;
