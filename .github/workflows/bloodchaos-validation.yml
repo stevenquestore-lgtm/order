@@ -84,6 +84,12 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
 
+      - name: Verify release APK signature and metadata
+        if: steps.signing.outputs.ready == 'true'
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs bloodchaos-ban/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging bloodchaos-ban/app/build/outputs/apk/release/app-release.apk | head -1
+
       - name: Upload signed release candidate
         if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
