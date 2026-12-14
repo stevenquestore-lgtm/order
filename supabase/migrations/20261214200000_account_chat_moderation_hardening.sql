@@ -20,6 +20,7 @@ create table if not exists public.bc_sanctions (
   revoked_by uuid references auth.users(id) on delete set null,
   check (expires_at is null or expires_at > created_at)
 );
+create index if not exists user_reports_reporter_created_idx on public.user_reports(reporter_id,created_at desc);
 create index if not exists bc_sanctions_active_user_idx
   on public.bc_sanctions(user_id,kind,expires_at) where revoked_at is null;
 
@@ -83,6 +84,16 @@ as $pet$
   );
 $pet$;
 revoke all on function public.bc_has_active_sanction(uuid,text) from public,anon,authenticated;
+
+create or replace function public.bc_current_account_is_locked()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $pet$
+  select public.bc_has_active_sanction(auth.uid(),'account_lock');
+$pet$;
+revoke all on function public.bc_current_account_is_locked() from public,anon;
+grant execute on function public.bc_current_account_is_locked() to authenticated;
 
 create or replace function public.bc_my_active_sanction()
 returns table(id uuid,kind text,reason text,expires_at timestamptz)
@@ -483,6 +494,30 @@ $pet$;
 
 -- Re-assert the client-facing policies. Triggers above remain the final authority even
 -- when a client writes directly through PostgREST instead of using the app UI.
+drop policy if exists "profiles readable by authenticated" on public.profiles;
+create policy "profiles readable by authenticated" on public.profiles
+for select to authenticated using (not public.bc_current_account_is_locked());
+drop policy if exists "authenticated read general chat" on public.chat_messages;
+create policy "authenticated read general chat" on public.chat_messages
+for select to authenticated using (room_id in ('general','squad','trade','recruit') and not public.bc_current_account_is_locked());
+drop policy if exists "participants read direct messages" on public.direct_messages;
+create policy "participants read direct messages" on public.direct_messages
+for select to authenticated using (
+  not public.bc_current_account_is_locked()
+  and (auth.uid()=sender_id or auth.uid()=recipient_id)
+  and not exists(select 1 from public.user_blocks b where
+    (b.blocker_id=auth.uid() and b.blocked_id=case when auth.uid()=sender_id then recipient_id else sender_id end)
+    or (b.blocker_id=case when auth.uid()=sender_id then recipient_id else sender_id end and b.blocked_id=auth.uid()))
+);
+drop policy if exists "users read own blocks" on public.user_blocks;
+create policy "users read own blocks" on public.user_blocks
+for select to authenticated using (auth.uid()=blocker_id and not public.bc_current_account_is_locked());
+drop policy if exists "users create own blocks" on public.user_blocks;
+create policy "users create own blocks" on public.user_blocks
+for insert to authenticated with check (auth.uid()=blocker_id and blocker_id<>blocked_id and not public.bc_current_account_is_locked());
+drop policy if exists "users read own reports" on public.user_reports;
+create policy "users read own reports" on public.user_reports
+for select to authenticated using (auth.uid()=reporter_id and not public.bc_current_account_is_locked());
 drop policy if exists "authenticated send general chat" on public.chat_messages;
 create policy "authenticated send general chat" on public.chat_messages
 for insert to authenticated with check (
