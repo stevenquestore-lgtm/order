@@ -290,8 +290,8 @@ begin
   select p.xp::bigint into v_current from public.profiles p where p.id=p_user_id for update;
   if not found then raise exception 'Player not found'; end if;
   v_next := case p_mode
-    when 'add' then pg_catalog.least(2147483647::bigint,v_current+p_amount)
-    when 'subtract' then pg_catalog.greatest(0::bigint,v_current-p_amount)
+    when 'add' then least(2147483647::bigint,v_current+p_amount)
+    when 'subtract' then greatest(0::bigint,v_current-p_amount)
     else pg_catalog.least(2147483647::bigint,p_amount)
   end;
   update public.profiles set xp=v_next where id=p_user_id;
@@ -483,7 +483,6 @@ create policy "bc_dm_insert_allowed" on public.direct_messages
   with check (
     auth.uid()=sender_id
     and not public.bc_user_has_active_sanction(auth.uid(),'account_lock')
-    and not public.bc_user_has_active_sanction(recipient_id,'account_lock')
     and not exists (
       select 1 from public.user_blocks b
       where (b.blocker_id=sender_id and b.blocked_id=recipient_id)
@@ -494,6 +493,8 @@ create policy "bc_dm_insert_allowed" on public.direct_messages
   );
 
 drop policy if exists "users create own blocks" on public.user_blocks;
+drop policy if exists "users read own blocks" on public.user_blocks;
+drop policy if exists "players can see block relationships involving them" on public.user_blocks;
 drop policy if exists "players manage own blocks" on public.user_blocks;
 drop policy if exists "bc_user_blocks_manage_own" on public.user_blocks;
 create policy "bc_user_blocks_manage_own" on public.user_blocks
@@ -531,7 +532,6 @@ grant update(read_at) on public.bc_notifications to authenticated;
 
 -- Do not allow direct access to private role, sanction or audit records.
 revoke all on public.bc_admin_roles, public.bc_sanctions, public.bc_admin_audit from public, anon, authenticated;
-revoke all on public.bc_admin_roles_user_id_seq from public, anon, authenticated;
 
 -- Explicit RPC permissions; privileged checks run inside every admin function.
 revoke all on function public.bc_user_has_active_sanction(uuid,text) from public, anon;
