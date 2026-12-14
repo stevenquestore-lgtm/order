@@ -31,8 +31,8 @@ begin
     execute 'select 1 from public.profiles where id=$1 for update' into v_profile_lock using v_user;
     if v_profile_lock is null then raise exception 'Профиль командира не найден.'; end if;
   end if;
-  if to_regprocedure('public.bc_user_is_locked(uuid)') is not null then
-    execute 'select public.bc_user_is_locked($1)' into v_locked using v_user;
+  if to_regprocedure('public.bc_user_is_restricted(text)') is not null then
+    execute 'select public.bc_user_is_restricted($1)' into v_locked using 'account_lock';
     if coalesce(v_locked,false) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   end if;
   if p_changes is null or jsonb_typeof(p_changes)<>'object' then
