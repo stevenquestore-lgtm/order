@@ -263,7 +263,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(!window.BloodChaosAuth?.isAuthenticated||!api){serverReady=false;serverBusy=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint();return}
   if(serverBusy)return;
   serverBusy=true;paint();
-  const uid=window.BloodChaosAuth?.userId||null;
+  const uid=window.BloodChaosAuth?.userId||null;if(casinoLoadedUserId!==uid){state.history=[];casinoLoadedUserId=uid}
   try{
    const pending=JSON.parse(localStorage.getItem('bc_casino_pending')||'null');
    if(pending&&pending.userId===uid&&pending.id&&pending.action){
@@ -275,7 +275,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   let response=null;
   try{response=await api.action('load',{},casinoRequestId())}catch(error){response={error}}
   if(!window.BloodChaosAuth?.isAuthenticated){serverReady=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА'}
-  else if(response&&!response.error&&response.data?.state){if(casinoLoadedUserId!==uid){state.history=[];casinoLoadedUserId=uid}applyServerState(response.data.state);serverStatus='СЕРВЕРНЫЙ БАЛАНС ЗАЩИЩЁН'}
+  else if(response&&!response.error&&response.data?.state){applyServerState(response.data.state);serverStatus='СЕРВЕРНЫЙ БАЛАНС ЗАЩИЩЁН'}
   else{serverReady=false;serverStatus=response?.error?.message||'Не удалось загрузить баланс с сервера.'}
   serverBusy=false;paint();
  }
