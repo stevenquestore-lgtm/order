@@ -37,21 +37,28 @@ android {
 
 // Unpack the user-provided BLOODCHAOS playlist into Android assets before packaging.
 def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
-    def archiveFile = file('src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip')
+    def archiveFiles = [
+        file('src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip'),
+        file('src/main/assets/www/music/BLOODCHAOS_MUSIC_EXTRA_3_TRACKS.zip')
+    ]
     def targetDir = file('src/main/assets/www/music/tracks')
-    inputs.file(archiveFile)
+    inputs.files(archiveFiles)
     outputs.dir(targetDir)
     doLast {
-        if (!archiveFile.exists()) {
-            throw new GradleException("BLOODCHAOS music archive is missing: ${archiveFile}")
+        archiveFiles.each { archiveFile ->
+            if (!archiveFile.exists()) {
+                throw new GradleException("BLOODCHAOS music archive is missing: ${archiveFile}")
+            }
         }
         delete(targetDir)
-        def mp3Entries = zipTree(archiveFile).files.findAll { entry ->
-            entry.isFile() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
+        def mp3Entries = archiveFiles.collectMany { archiveFile ->
+            zipTree(archiveFile).files.findAll { entry ->
+                entry.isFile() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
+            }
         }
         if (mp3Entries.size() != 7) {
             def foundNames = mp3Entries.collect { it.name }.join(', ')
-            throw new GradleException("Expected 7 BLOODCHAOS MP3 tracks, found ${mp3Entries.size()}: ${foundNames}")
+            throw new GradleException("Expected 7 BLOODCHAOS MP3 tracks across both archives, found ${mp3Entries.size()}: ${foundNames}")
         }
         copy {
             from(mp3Entries)
