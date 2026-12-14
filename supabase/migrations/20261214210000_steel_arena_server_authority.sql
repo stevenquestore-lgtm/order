@@ -259,7 +259,7 @@ begin
     v_xp_award:=least(v_xp_raw,greatest(0,5000-v_daily_xp),greatest(0,2147483647-v_profile_xp));
     v_credits_award:=least(v_credits_raw,greatest(0,1500-v_daily_credits));
 
-    update public.profiles set xp=(v_profile_xp+v_xp_award)::integer where id=v_user;
+    update public.profiles set xp=(v_profile_xp+v_xp_award) where id=v_user;
     update public.bc_steel_accounts
     set credits=credits+v_credits_award,
         daily_date=current_date,
