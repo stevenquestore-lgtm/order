@@ -854,6 +854,7 @@ alter default privileges in schema public revoke all on sequences from anon,auth
 alter default privileges in schema public revoke execute on functions from public,anon,authenticated;
 
 revoke all on public.profiles from public,anon,authenticated;
+revoke all on public.chat_messages,public.direct_messages,public.user_blocks,public.user_reports from public,anon,authenticated;
 grant select on public.profiles to authenticated;
 revoke update(username) on public.profiles from anon,authenticated;
 grant update(username) on public.profiles to authenticated;
