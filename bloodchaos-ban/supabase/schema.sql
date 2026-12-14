@@ -1235,10 +1235,12 @@ create or replace function public.bc_users_have_block(p_user_a uuid, p_user_b uu
 returns boolean
 language plpgsql stable security definer
 set search_path = ''
-as $$
+as $
 begin
+  -- RLS may evaluate this predicate for unrelated rows; hide those rows
+  -- instead of raising and aborting the whole conversation query.
   if auth.uid() is null or (auth.uid() <> p_user_a and auth.uid() <> p_user_b) then
-    raise exception 'Not a participant in this conversation' using errcode = '42501';
+    return true;
   end if;
   return exists (
     select 1 from public.user_blocks b
@@ -1246,7 +1248,7 @@ begin
        or (b.blocker_id=p_user_b and b.blocked_id=p_user_a)
   );
 end;
-$$;
+$;
 
 create or replace function public.bc_my_active_sanction()
 returns table(id uuid, kind text, reason text, expires_at timestamptz)
