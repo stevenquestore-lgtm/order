@@ -154,7 +154,7 @@ async function syncProfile(){
  globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
  await loadRanking();await syncLocalBackup();await loadCloudNotifications();
  if(notificationChannel)await client.removeChannel(notificationChannel);
- notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},()=>loadCloudNotifications()).subscribe();
+ notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},payload=>{loadCloudNotifications();if(payload.eventType==='INSERT'&&payload.new?.kind==='warning')checkAccountAccess()}).subscribe();
  await duelTryResume();
  return true;
 }
