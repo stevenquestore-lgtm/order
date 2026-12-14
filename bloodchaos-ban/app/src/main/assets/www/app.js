@@ -1272,7 +1272,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   const hasProgress=meaningful.some(k=>state[k]!==undefined&&Number(state[k])!==Number(baseline[k]))||
     (state.skin&&state.skin!=='standard')||(state.accessory&&state.accessory!=='none')||
     (Array.isArray(state.achievements)&&state.achievements.length>0)||
-    (Array.isArray(state.routineActions)&&state.routineActions.length>0)||state.routineClaimed===true;
+    (Array.isArray(state.routineActions)&&state.routineActions.length>0)||state.routineClaimed===true||state.trainingClaimed===true||state.expeditionClaimed===true||state.dailyGift===day();
   if(!hasProgress)return null;
   try{const archived=Object.assign({},legacy&&typeof legacy==='object'?legacy:{},state,{_bcLegacyOwnerId:uid});localStorage.setItem(legacyKey,JSON.stringify(archived))}catch(e){}
   return state;

@@ -12,7 +12,7 @@ END $$;
 
 -- User 2 has no pet account yet: the bounded one-time legacy import should succeed.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $$
 DECLARE v_import jsonb; v_state jsonb; v_retry jsonb; v_payload jsonb;
 BEGIN
