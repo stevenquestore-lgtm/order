@@ -21,6 +21,27 @@
   pet.brainThought=pet.brainThought||'Сканирую ангар и жду приказа.';
  };
  ensure();
+ const petPanel=document.querySelector('.pet-actions-grid');
+ if(petPanel&&!$('petMemeButton')){const b=document.createElement('button');b.type='button';b.id='petMemeButton';b.className='pet-action pet-meme';b.innerHTML='<span>😂</span><b>МЕМ ДЛЯ ЭКИПАЖА</b><small>Случайная реплика · озвучить</small>';petPanel.appendChild(b);}
+ const tankMemes=[
+  'Командир, я не торможу. Я просто тактически долго думаю.',
+  'Приказ понял. Выполнять буду красиво, но не обещаю быстро.',
+  'Если я стою в кустах, значит это не кусты. Это маскировочная доктрина.',
+  'Командир, враг обнаружен. Он тоже, кажется, обнаружил нас.',
+  'Я маленький танк, но амбиции у меня на целый ангар.',
+  'Сказали держать позицию. Я держу. Даже чай остыл.',
+  'У меня броня крепкая, а вот терпение на перезарядке.',
+  'Командир, предлагаю план: сначала победим, потом разберёмся как.',
+  'Не называй меня игрушкой. Я боевой компаньон с карьерными планами.',
+  'Враг думает, что мы отступаем. А мы просто выбираем красивый ракурс.',
+  'Докладываю: гусеницы на месте, башня бодрая, настроение боевое.',
+  'Командир, я бы пошутил про пробитие, но это уже слишком тонкий калибр.',
+  'Мой любимый режим — когда командир рядом и никто не просит чистить гусеницы.',
+  'Не переживай за меня. Я из стали. Почти весь.',
+  'Тактическая пауза окончена. Можно снова делать вид, что всё под контролем.'
+ ];
+ $('petMemeButton')?.addEventListener('click',()=>{const line=pick(tankMemes);say(line,true);remember(line);animate('pet-speaking');setThought('Выдал экипажный мем и жду реакцию командира.','ЮМОР ЭКИПАЖА','ВЕСЁЛЫЙ');noteInteraction('meme');});
+ const memeStyle=document.createElement('style');memeStyle.textContent='.pet-meme{border-color:#b99752!important;background:linear-gradient(135deg,#38291b,#15151b)!important}.pet-meme span{filter:drop-shadow(0 0 8px #f4c66d)}.pet-meme:active{transform:scale(.97)}';document.head.appendChild(memeStyle);
  const panel=document.querySelector('.pet-personality-panel');
  if(panel&&!$('petBrainCard')){
   const card=document.createElement('div');
@@ -136,9 +157,9 @@
   persist();
  };
  document.addEventListener('click',e=>{
-  const b=e.target.closest('#petFeed,#petPlay,#petDance,#petPatrol,#petTrick,#petDailyGift,#petSecretEvent,#petSing');
+  const b=e.target.closest('#petFeed,#petPlay,#petDance,#petPatrol,#petTrick,#petDailyGift,#petSecretEvent,#petSing,#petMemeButton');
   if(!b)return;
-  const map={petFeed:'feed',petPlay:'play',petDance:'dance',petPatrol:'patrol',petTrick:'trick',petDailyGift:'gift',petSecretEvent:'secret',petSing:'sing'};
+  const map={petFeed:'feed',petPlay:'play',petDance:'dance',petPatrol:'patrol',petTrick:'trick',petDailyGift:'gift',petSecretEvent:'secret',petSing:'sing',petMemeButton:'meme'};
   window.setTimeout(()=>{noteInteraction(map[b.id]||'other');setThought('Запоминаю действия командира и подстраиваю поведение под наш экипаж.',pet.brainGoal,pet.brainMood)},80);
  },true);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){ensure();persist()}});
