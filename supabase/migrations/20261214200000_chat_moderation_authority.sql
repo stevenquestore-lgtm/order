@@ -197,7 +197,8 @@ begin
   end if;
   if p_kind is null or p_kind not in ('account_lock','chat_mute') then raise exception 'Неизвестный тип ограничения.'; end if;
   if char_length(trim(coalesce(p_reason,''))) not between 1 and 500 then raise exception 'Укажи причину (до 500 символов).'; end if;
-  if not exists(select 1 from public.profiles p where p.id=p_user_id) then raise exception 'Игрок не найден.'; end if;
+  perform 1 from public.profiles p where p.id=p_user_id for update;
+  if not found then raise exception 'Игрок не найден.'; end if;
   if p_hours is null or p_hours<0 or p_hours>87600 then raise exception 'Некорректный срок ограничения.'; end if;
   v_hours:=p_hours;
   insert into public.bc_user_sanctions(user_id,kind,reason,created_by,expires_at)
@@ -221,6 +222,7 @@ begin
   v_actor_role:=public.bc_require_admin('admin');
   select user_id into v_target from public.bc_user_sanctions where id=p_sanction_id and revoked_at is null;
   if v_target is null then return false; end if;
+  perform 1 from public.profiles p where p.id=v_target for update;
   select role into v_target_role from public.bc_admin_roles where user_id=v_target;
   if v_target_role='owner' and v_actor_role<>'owner' then raise exception 'Только владелец может снять ограничение с владельца.'; end if;
   update public.bc_user_sanctions set revoked_at=now(),revoked_by=auth.uid()
