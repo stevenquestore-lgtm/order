@@ -43,7 +43,7 @@ create table if not exists public.bc_notifications (
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 120),
   body text not null default '' check (char_length(body) <= 2000),
-  kind text not null default 'info' check (kind in ('info','reward','warning','update')),
+  kind text not null default 'info' check (kind in ('admin','info','reward','warning','update')),
   read_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -421,7 +421,7 @@ begin
   perform public.bc_require_admin('admin');
   if p_title is null or pg_catalog.char_length(pg_catalog.btrim(p_title)) not between 1 and 120
      or pg_catalog.char_length(coalesce(p_body,'')) > 2000
-     or p_kind is null or p_kind not in ('info','reward','warning','update') then
+     or p_kind is null or p_kind not in ('admin','info','reward','warning','update') then
     raise exception 'Invalid notification';
   end if;
   if p_user_id is not null and not exists(select 1 from public.profiles p where p.id=p_user_id) then
@@ -483,6 +483,7 @@ create policy "bc_dm_insert_allowed" on public.direct_messages
   with check (
     auth.uid()=sender_id
     and not public.bc_user_has_active_sanction(auth.uid(),'account_lock')
+    and not public.bc_user_has_active_sanction(auth.uid(),'chat_mute')
     and not exists (
       select 1 from public.user_blocks b
       where (b.blocker_id=sender_id and b.blocked_id=recipient_id)
