@@ -117,6 +117,7 @@ declare
   v_training_hits integer;
   v_training_target integer;
   v_training_claimed boolean;
+  v_training_hit boolean;
   v_expedition_date date;
   v_expedition_active boolean;
   v_expedition_step integer;
@@ -249,7 +250,8 @@ begin
       if not v_training_active or v_training_round>=3 then raise exception 'Сначала начни тренировку.'; end if;
       v_target:=coalesce((p_payload->>'target')::integer,-1);
       if v_target<0 or v_target>2 then raise exception 'Некорректная мишень.'; end if;
-      if v_target=v_training_target then v_training_hits:=v_training_hits+1; end if;
+      v_training_hit:=v_target=v_training_target;
+      if v_training_hit then v_training_hits:=v_training_hits+1; end if;
       v_training_round:=v_training_round+1;
       if v_training_round>=3 then
         v_training_active:=false; v_training_claimed:=true;
@@ -307,6 +309,10 @@ begin
     v_xp:=v_xp+v_xp_gain;
     while v_xp>=100 and v_level<50 loop v_xp:=v_xp-100; v_level:=v_level+1; v_happiness:=least(100,v_happiness+5); end loop;
     if v_level>=50 then v_xp:=least(99,v_xp); end if;
+    if v_level>=5 then v_achievements:=array(select distinct x from unnest(v_achievements||array['level5']) x); end if;
+    if v_level>=12 then v_achievements:=array(select distinct x from unnest(v_achievements||array['level12']) x); end if;
+    if v_level>=20 then v_achievements:=array(select distinct x from unnest(v_achievements||array['level20']) x); end if;
+    if v_level>=36 then v_achievements:=array(select distinct x from unnest(v_achievements||array['level36']) x); end if;
     v_rations:=least(9999,v_rations+v_ration_gain);
     v_bond:=v_bond+v_bond_gain;
     v_happiness:=least(100,greatest(0,v_happiness+v_happiness_gain));
@@ -320,6 +326,10 @@ begin
         v_xp:=v_xp+25;
         while v_xp>=100 and v_level<50 loop v_xp:=v_xp-100; v_level:=v_level+1; v_happiness:=least(100,v_happiness+5); end loop;
         if v_level>=50 then v_xp:=least(99,v_xp); end if;
+        if v_level>=5 then v_achievements:=array(select distinct x from unnest(v_achievements||array['level5']) x); end if;
+        if v_level>=12 then v_achievements:=array(select distinct x from unnest(v_achievements||array['level12']) x); end if;
+        if v_level>=20 then v_achievements:=array(select distinct x from unnest(v_achievements||array['level20']) x); end if;
+        if v_level>=36 then v_achievements:=array(select distinct x from unnest(v_achievements||array['level36']) x); end if;
         v_rations:=least(9999,v_rations+10); v_bond:=v_bond+3;
         v_achievements:=array(select distinct x from unnest(v_achievements||array['routine3']) x);
       end if;
@@ -356,7 +366,7 @@ begin
   );
   v_result:=jsonb_build_object('routineReward',v_routine_reward,'xpGain',v_xp_gain,'rationsGain',v_ration_gain,
     'bondGain',v_bond_gain,'happinessGain',v_happiness_gain,'energyGain',v_energy_gain,
-    'trainingHit',case when v_action='training_shoot' then (v_target=v_account.training_target) else null end,
+    'trainingHit',case when v_action='training_shoot' then v_training_hit else null end,
     'trainingFinished',v_action='training_shoot' and v_training_claimed,
     'expeditionFinished',v_action='expedition_choose' and v_expedition_claimed);
   v_response:=jsonb_build_object('state',v_state,'result',v_result);
