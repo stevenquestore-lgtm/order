@@ -1368,8 +1368,14 @@ begin
   if v_uid is null or new.sender_id is distinct from v_uid then
     raise exception 'Invalid direct-message sender' using errcode='42501';
   end if;
-  perform 1 from public.profiles p where p.id=v_uid for update;
-  if not found then raise exception 'Player profile not found'; end if;
+  if new.recipient_id is null or new.recipient_id=v_uid then raise exception 'Invalid direct-message recipient'; end if;
+  -- Lock both participants in a stable order so account sanctions cannot race
+  -- the send and opposite-direction DMs cannot deadlock each other.
+  perform p.id from public.profiles p where p.id in (v_uid,new.recipient_id) order by p.id for update;
+  if not found or not exists(select 1 from public.profiles p where p.id=new.recipient_id) then raise exception 'Получатель не найден.'; end if;
+  if exists(select 1 from public.bc_user_sanctions s where s.user_id=new.recipient_id and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>clock_timestamp())) then
+    raise exception 'Получатель временно недоступен.' using errcode='42501';
+  end if;
   if public.bc_user_is_restricted('account_lock') or public.bc_user_is_restricted('chat_mute') then
     raise exception 'Отправка сообщений ограничена для этого аккаунта.' using errcode='42501';
   end if;
@@ -1432,11 +1438,28 @@ returns trigger
 language plpgsql security definer
 set search_path = ''
 as $function$
+declare
+  v_key text;
 begin
   if auth.uid() is null or new.user_id is distinct from auth.uid() then
     raise exception 'Invalid backup owner' using errcode='42501';
   end if;
-  if jsonb_typeof(new.payload)<>'object' or pg_column_size(new.payload)>1000000 then
+  if new.payload is null or jsonb_typeof(new.payload)<>'object' then
+    raise exception 'Backup payload is invalid or too large.';
+  end if;
+  -- Apply the same secret/server-state filter to legacy clients that still
+  -- write their own user_backups row directly instead of using the merge RPC.
+  for v_key in select k from jsonb_object_keys(new.payload) as keys(k) loop
+    if v_key='bc_supabase_config'
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+         'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
+         'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
+       or v_key ~* '^sb-' then
+      new.payload:=new.payload-v_key;
+    end if;
+  end loop;
+  if pg_column_size(new.payload)>1000000 then
     raise exception 'Backup payload is invalid or too large.';
   end if;
   new.updated_at:=clock_timestamp();
@@ -1661,19 +1684,12 @@ create or replace function public.bc_admin_adjust_xp(p_user_id uuid,p_amount big
 returns bigint
 language plpgsql security definer set search_path=''
 as $function$
-declare result_xp bigint; previous_xp bigint; v_locked_profiles integer;
+declare result_xp bigint; previous_xp bigint;
 begin
+  perform public.bc_admin_require_owner();
   if p_user_id is null or p_amount is null or p_amount<0 or p_amount>2147483647 then raise exception 'Количество XP должно быть от 0 до 2147483647.'; end if;
   if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
-  perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
-  get diagnostics v_locked_profiles = row_count;
-  if p_user_id=auth.uid() then
-    if v_locked_profiles<>1 then raise exception 'Игрок не найден.'; end if;
-  elsif v_locked_profiles<>2 then
-    raise exception 'Игрок не найден.';
-  end if;
-  perform public.bc_admin_require_owner();
-  select xp::bigint into previous_xp from public.profiles where id=p_user_id;
+  select xp::bigint into previous_xp from public.profiles where id=p_user_id for update;
   if not found then raise exception 'Игрок не найден.'; end if;
   if p_mode='add' and previous_xp>2147483647-p_amount then raise exception 'Превышен максимальный запас XP.'; end if;
   update public.profiles set xp=case when p_mode='add' then xp+p_amount when p_mode='subtract' then greatest(0,xp-p_amount) else p_amount end
@@ -1688,14 +1704,11 @@ create or replace function public.bc_admin_set_role(p_user_id uuid,p_role text)
 returns boolean
 language plpgsql security definer set search_path=''
 as $function$
-declare old_role text; v_locked_profiles integer;
+declare old_role text;
 begin
+  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Нельзя менять собственную роль.'; end if;
   if p_role is null or p_role not in ('player','admin','moderator') then raise exception 'Допустимы роли player, admin или moderator.'; end if;
-  perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
-  get diagnostics v_locked_profiles = row_count;
-  if v_locked_profiles<>2 then raise exception 'Игрок не найден.'; end if;
-  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
   select r.role into old_role from public.bc_admin_roles r where r.user_id=p_user_id;
   if old_role='owner' then raise exception 'Роль владельца нельзя изменить из приложения.'; end if;
   if p_role='player' then delete from public.bc_admin_roles where user_id=p_user_id;
@@ -1743,10 +1756,8 @@ create or replace function public.bc_admin_resolve_report(p_report_id bigint)
 returns boolean
 language plpgsql security definer set search_path=''
 as $function$
-declare changed boolean; v_uid uuid := (select auth.uid());
+declare changed boolean;
 begin
-  perform 1 from public.profiles p where p.id=v_uid for update;
-  if not found then raise exception 'Профиль оператора не найден.'; end if;
   if public.bc_user_is_restricted('account_lock')
      or coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then
     raise exception 'Недостаточно прав.' using errcode='42501';
@@ -1765,17 +1776,17 @@ create or replace function public.bc_admin_set_sanction(p_user_id uuid,p_kind te
 returns uuid
 language plpgsql security definer set search_path=''
 as $function$
-declare new_id uuid; expiry timestamptz; v_locked_profiles integer;
+declare new_id uuid; expiry timestamptz; v_role text;
 begin
-  if p_user_id is null or p_user_id=auth.uid() then raise exception 'Выбери другого игрока.'; end if;
-  perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
-  get diagnostics v_locked_profiles = row_count;
-  if v_locked_profiles<>2 then raise exception 'Игрок не найден.'; end if;
   perform public.bc_admin_require_owner();
+  if p_user_id is null or p_user_id=auth.uid() then raise exception 'Выбери другого игрока.'; end if;
+  perform 1 from public.profiles p where p.id=p_user_id for update;
+  if not found then raise exception 'Игрок не найден.'; end if;
   if p_kind is null or p_kind not in ('chat_mute','account_lock') then raise exception 'Неизвестный тип ограничения.'; end if;
   if p_reason is null or char_length(btrim(p_reason)) not between 1 and 300 then raise exception 'Укажи причину (1–300 символов).'; end if;
   if p_hours is null or p_hours<0 or p_hours>8760 then raise exception 'Срок должен быть от 0 до 8760 часов.'; end if;
-  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role in ('owner','admin')) and public.bc_current_admin_role()<>'owner' then
+  v_role:=public.bc_current_admin_role();
+  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role in ('owner','admin')) and v_role<>'owner' then
     raise exception 'Только владелец может ограничить администратора.' using errcode='42501';
   end if;
   expiry:=case when p_hours=0 then null else clock_timestamp()+make_interval(hours=>p_hours) end;
@@ -1800,39 +1811,23 @@ declare
   sanction_creator uuid;
   target_role text;
   creator_role text;
-  v_locked_profiles integer;
+  v_role text;
 begin
-  select s.user_id,s.created_by into target,sanction_creator
-  from public.bc_user_sanctions s
-  where s.id=p_sanction_id and s.revoked_at is null;
-  if target is null then return false; end if;
-
-  perform p.id from public.profiles p
-  where p.id in (auth.uid(),target)
-  order by p.id
-  for update;
-  get diagnostics v_locked_profiles = row_count;
-  if target=auth.uid() then
-    if v_locked_profiles<>1 then raise exception 'Профиль участника не найден.'; end if;
-  elsif v_locked_profiles<>2 then
-    raise exception 'Профиль участника не найден.';
-  end if;
   perform public.bc_admin_require_owner();
-
+  v_role:=public.bc_current_admin_role();
   select s.user_id,s.created_by into target,sanction_creator
   from public.bc_user_sanctions s
   where s.id=p_sanction_id and s.revoked_at is null
   for update;
   if target is null then return false; end if;
-
+  perform 1 from public.profiles p where p.id=target for update;
   select r.role into target_role from public.bc_admin_roles r where r.user_id=target;
   select r.role into creator_role from public.bc_admin_roles r where r.user_id=sanction_creator;
-  if public.bc_current_admin_role()<>'owner' and (target_role in ('owner','admin') or creator_role='owner') then
+  if v_role<>'owner' and (target_role in ('owner','admin') or creator_role='owner') then
     raise exception 'Только владелец может снимать это ограничение.' using errcode='42501';
   end if;
   update public.bc_user_sanctions set revoked_at=clock_timestamp()
     where id=p_sanction_id and revoked_at is null;
-  if not found then return false; end if;
   insert into public.bc_admin_audit(actor_id,action,target_id,details)
     values(auth.uid(),'sanction_revoked',target,jsonb_build_object('sanction_id',p_sanction_id));
   insert into public.bc_notifications(user_id,title,body,kind,created_by)
@@ -1978,6 +1973,7 @@ do $function$ begin
 exception when duplicate_object then null;
 when undefined_object then null;
 end $function$;
+
 
 -- Server-owned Steel Arena garage, run ledger and bounded rewards.
 -- Private per-user action throttling for the Steel Arena service.
@@ -2373,3 +2369,230 @@ end;
 $steel$;
 revoke all on function public.bc_steel_action(text,jsonb,uuid) from public,anon;
 grant execute on function public.bc_steel_action(text,jsonb,uuid) to authenticated;
+
+-- Server-authoritative LAST BLOOD 2026 season pass.
+-- Daily login and casino task progress are calculated inside PostgreSQL.
+-- Local arcade events and browser storage are never accepted as XP sources.
+
+create table if not exists public.bc_season_accounts (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  xp integer not null default 0 check (xp >= 0 and xp <= 2000000),
+  last_visit_date date,
+  visits integer not null default 0 check (visits >= 0),
+  task_day date not null default current_date,
+  daily_tasks jsonb not null default '{}'::jsonb check (jsonb_typeof(daily_tasks)='object'),
+  unlocked text[] not null default '{}'::text[],
+  last_action_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.bc_season_accounts enable row level security;
+revoke all on public.bc_season_accounts from public,anon,authenticated;
+
+create or replace function public.bc_season_unlock_rewards(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $season$
+declare
+  v_xp integer;
+  v_unlocked text[];
+  v_reward record;
+begin
+  select a.xp,a.unlocked into v_xp,v_unlocked
+  from public.bc_season_accounts a
+  where a.user_id=p_user_id
+  for update;
+  if not found then return; end if;
+
+  for v_reward in
+    select * from (values
+      ('frost_recruit',100,0),
+      ('tokens_100',200,100),
+      ('winter_recruit',300,0),
+      ('tokens_150',400,150),
+      ('winter_elite_frame',500,0),
+      ('blood_santa',600,0),
+      ('tokens_200',700,200),
+      ('crimson_snow',800,0),
+      ('night_raider',900,0),
+      ('last_blood_badge',1000,0),
+      ('tokens_250',1100,250),
+      ('red_command_frame',1200,0),
+      ('frostbite',1300,0),
+      ('tokens_300',1400,300),
+      ('winter_veteran',1500,0),
+      ('blood_emperor',1600,0),
+      ('tokens_400',1700,400),
+      ('black_label_bg',1800,0),
+      ('gold_reaper',1900,0),
+      ('last_blood_2026',2000,0)
+    ) as rewards(reward_id,required_xp,token_bonus)
+    order by required_xp
+  loop
+    if v_xp>=v_reward.required_xp and not (v_unlocked @> array[v_reward.reward_id]) then
+      v_unlocked:=array_append(v_unlocked,v_reward.reward_id);
+      if v_reward.token_bonus>0 then
+        insert into public.bc_casino_accounts(user_id) values(p_user_id)
+        on conflict(user_id) do nothing;
+        update public.bc_casino_accounts
+        set balance=least(9000000000000000::bigint,balance+v_reward.token_bonus),
+            updated_at=clock_timestamp()
+        where user_id=p_user_id;
+      end if;
+    end if;
+  end loop;
+
+  update public.bc_season_accounts
+  set unlocked=v_unlocked,updated_at=clock_timestamp()
+  where user_id=p_user_id;
+end;
+$season$;
+revoke all on function public.bc_season_unlock_rewards(uuid) from public,anon,authenticated;
+
+create or replace function public.bc_season_add_activity(p_user_id uuid,p_source text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $season$
+declare
+  v_cap integer;
+  v_xp integer;
+  v_count integer;
+  v_tasks jsonb;
+begin
+  if p_user_id is null then return; end if;
+  case p_source
+    when 'login' then v_cap:=1;v_xp:=35;
+    when 'slot' then v_cap:=5;v_xp:=4;
+    when 'wheel' then v_cap:=5;v_xp:=5;
+    when 'case' then v_cap:=2;v_xp:=8;
+    when 'blackjack' then v_cap:=3;v_xp:=5;
+    else return;
+  end case;
+
+  insert into public.bc_season_accounts(user_id) values(p_user_id)
+  on conflict(user_id) do nothing;
+  select a.daily_tasks into v_tasks
+  from public.bc_season_accounts a
+  where a.user_id=p_user_id
+  for update;
+
+  update public.bc_season_accounts
+  set task_day=current_date,daily_tasks='{}'::jsonb
+  where user_id=p_user_id and task_day<>current_date
+  returning daily_tasks into v_tasks;
+  if v_tasks is null then
+    select a.daily_tasks into v_tasks
+    from public.bc_season_accounts a
+    where a.user_id=p_user_id;
+  end if;
+
+  v_count:=greatest(0,coalesce((v_tasks->>p_source)::integer,0));
+  if v_count>=v_cap then return; end if;
+
+  update public.bc_season_accounts
+  set xp=least(2000000,xp+v_xp),
+      daily_tasks=jsonb_set(coalesce(daily_tasks,'{}'::jsonb),array[p_source],to_jsonb(v_count+1),true),
+      updated_at=clock_timestamp()
+  where user_id=p_user_id;
+
+  perform public.bc_season_unlock_rewards(p_user_id);
+end;
+$season$;
+revoke all on function public.bc_season_add_activity(uuid,text) from public,anon,authenticated;
+
+create or replace function public.bc_season_track_casino_request()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $season$
+declare
+  v_source text;
+begin
+  v_source:=case new.action
+    when 'slot' then 'slot'
+    when 'wheel' then 'wheel'
+    when 'case' then 'case'
+    when 'blackjack_deal' then 'blackjack'
+    else null
+  end;
+  if v_source is not null then
+    perform public.bc_season_add_activity(new.user_id,v_source);
+    -- The casino response was assembled immediately before this AFTER INSERT trigger.
+    -- Refresh its cached balance so idempotent retries include any season-token bonus.
+    update public.bc_casino_requests r
+    set response=jsonb_set(r.response,'{state,balance}',to_jsonb(a.balance),true)
+    from public.bc_casino_accounts a
+    where r.user_id=new.user_id and r.request_id=new.request_id and a.user_id=new.user_id;
+  end if;
+  return new;
+end;
+$season$;
+revoke all on function public.bc_season_track_casino_request() from public,anon,authenticated;
+
+drop trigger if exists bc_season_casino_request_progress on public.bc_casino_requests;
+create trigger bc_season_casino_request_progress
+after insert on public.bc_casino_requests
+for each row execute function public.bc_season_track_casino_request();
+
+create or replace function public.bc_season_action(p_action text,p_payload jsonb default '{}'::jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $season$
+declare
+  v_user uuid:=auth.uid();
+  v_account public.bc_season_accounts%rowtype;
+begin
+  if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if p_action is null or p_action not in ('load','daily_login') then raise exception 'Неизвестное действие сезонного пропуска.'; end if;
+  if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Некорректные данные сезонного пропуска.'; end if;
+
+  -- Match casino transaction lock order (casino account -> season account)
+  -- to avoid deadlocks when a pass level grants casino tokens.
+  insert into public.bc_casino_accounts(user_id) values(v_user)
+  on conflict(user_id) do nothing;
+  perform 1 from public.bc_casino_accounts where user_id=v_user for update;
+  insert into public.bc_season_accounts(user_id) values(v_user)
+  on conflict(user_id) do nothing;
+  select * into v_account from public.bc_season_accounts where user_id=v_user for update;
+  if v_account.last_action_at is not null and clock_timestamp()-v_account.last_action_at<interval '100 milliseconds' then
+    raise exception 'Слишком частые запросы сезонного пропуска.' using errcode='P0001';
+  end if;
+  update public.bc_season_accounts set last_action_at=clock_timestamp() where user_id=v_user;
+
+  if v_account.task_day<>current_date then
+    update public.bc_season_accounts
+    set task_day=current_date,daily_tasks='{}'::jsonb,updated_at=clock_timestamp()
+    where user_id=v_user;
+  end if;
+
+  if p_action='daily_login' and v_account.last_visit_date is distinct from current_date then
+    update public.bc_season_accounts
+    set last_visit_date=current_date,visits=visits+1,updated_at=clock_timestamp()
+    where user_id=v_user;
+    perform public.bc_season_add_activity(v_user,'login');
+  end if;
+
+  perform public.bc_season_unlock_rewards(v_user);
+  select * into v_account from public.bc_season_accounts where user_id=v_user;
+  return jsonb_build_object(
+    'xp',v_account.xp,
+    'lastVisit',coalesce(to_char(v_account.last_visit_date,'YYYY-MM-DD'),''),
+    'visits',v_account.visits,
+    'day',to_char(v_account.task_day,'YYYY-MM-DD'),
+    'daily',v_account.daily_tasks,
+    'unlocked',to_jsonb(v_account.unlocked)
+  );
+end;
+$season$;
+revoke all on function public.bc_season_action(text,jsonb) from public,anon;
+grant execute on function public.bc_season_action(text,jsonb) to authenticated;
