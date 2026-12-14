@@ -480,6 +480,20 @@ begin
     last_action_at=v_now,updated_at=v_now
   where user_id=v_user;
 
+  -- Season-pass task progress is recorded only inside this server transaction.
+  if v_action='slot' then
+    perform public.bc_pass_record_action(v_user,'slot',1);
+  elsif v_action='wheel' then
+    perform public.bc_pass_record_action(v_user,'wheel',1);
+  elsif v_action='case' then
+    perform public.bc_pass_record_action(v_user,'case',1);
+  elsif v_action in ('blackjack_deal','blackjack_hit','blackjack_stand')
+        and not coalesce((v_blackjack->>'active')::boolean,false)
+        and coalesce((v_blackjack->>'done')::boolean,false) then
+    perform public.bc_pass_record_action(v_user,'blackjack',1);
+  end if;
+  select balance into v_balance from public.bc_casino_accounts where user_id=v_user;
+
   -- Public state intentionally excludes the remaining deck and dealer hole card.
   v_public_blackjack:=v_blackjack-'deck';
   if coalesce((v_blackjack->>'active')::boolean,false)
