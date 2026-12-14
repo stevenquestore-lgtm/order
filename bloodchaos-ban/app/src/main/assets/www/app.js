@@ -208,7 +208,7 @@ document.getElementById('arcadeBoard').addEventListener('click',e=>{if(!arcadeRu
 async function startArcadeSession(){
  if(arcadeRunning)return;
  arcadeStartRequestId=arcadeStartRequestId||arcadeRequestId();let res;try{res=await window.BloodArcadeAPI.action('start_range',{},arcadeStartRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
- arcadeRunId=res.error?null:(res.data?.run_id||null);if(!res.error)arcadeStartRequestId=null;arcadeFinishPending=false;arcadeFinishRequestId=null;
+ arcadeRunId=res.error?null:(res.data?.run_id||null);arcadeStartRequestId=null;arcadeFinishPending=false;arcadeFinishRequestId=null;
  arcadePoints=0;arcadeHits=0;arcadeMisses=0;arcadeCombo=0;arcadeLeft=30;arcadeDifficulty=1;arcadeRunning=true;clearInterval(arcadeSpawnTimer);document.querySelectorAll('.range-target').forEach(x=>x.remove());rangeHud();document.getElementById('arcadeTime').textContent='30';document.getElementById('arcadeReady').style.display='none';
  for(let n=0;n<2;n++)spawnTarget();
  arcadeSpawnTimer=setInterval(()=>{if(!arcadeRunning)return;arcadeDifficulty=1+Math.floor((30-arcadeLeft)/6);spawnTarget()},540);
@@ -262,7 +262,7 @@ function showQuiz(){
 }
 async function startQuiz(){
  quizStartRequestId=quizStartRequestId||arcadeRequestId();let res;try{res=await window.BloodArcadeAPI.action('start_quiz',{},quizStartRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
- quizRunId=res.error?null:(res.data?.run_id||null);if(!res.error)quizStartRequestId=null;quizQuestionOrder=Array.isArray(res.data?.question_order)?res.data.question_order:[];
+ quizRunId=res.error?null:(res.data?.run_id||null);quizStartRequestId=null;quizQuestionOrder=Array.isArray(res.data?.question_order)?res.data.question_order:[];
  if(quizQuestionOrder.length!==5)quizQuestionOrder=[...Array(quizBank.length).keys()].sort(()=>Math.random()-.5).slice(0,5);
  quizSet=quizQuestionOrder.map(i=>quizBank[Number(i)]).filter(Boolean).slice(0,5);
  if(quizSet.length!==5)quizSet=[...quizBank].sort(()=>Math.random()-.5).slice(0,5);
