@@ -263,6 +263,9 @@ begin
   if p_user_id is null or p_role is null or p_role not in ('player','moderator','admin') then
     raise exception 'Invalid role assignment';
   end if;
+  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role='owner') then
+    raise exception 'Owner role can only be changed through trusted database administration';
+  end if;
   if p_role='player' then
     delete from public.bc_admin_roles where user_id=p_user_id;
   else
