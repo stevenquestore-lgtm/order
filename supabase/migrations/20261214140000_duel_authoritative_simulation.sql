@@ -27,7 +27,7 @@ using (
     where r.id = room_id and (r.host_id = auth.uid() or r.guest_id = auth.uid())
   )
 );
-revoke all on public.duel_authority from anon, authenticated;
+revoke all on public.duel_authority from public, anon, authenticated;
 grant select on public.duel_authority to authenticated;
 
 create table if not exists public.duel_rewards (
@@ -38,7 +38,7 @@ create table if not exists public.duel_rewards (
   primary key (room_id, user_id)
 );
 alter table public.duel_rewards enable row level security;
-revoke all on public.duel_rewards from anon, authenticated;
+revoke all on public.duel_rewards from public, anon, authenticated;
 
 create or replace function public.bc_duel_submit_input(
   p_room_id uuid,
