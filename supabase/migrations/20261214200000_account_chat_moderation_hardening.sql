@@ -213,10 +213,14 @@ grant execute on function public.bc_current_admin_role() to authenticated;
 
 create or replace function public.bc_admin_require_owner()
 returns void
-language plpgsql stable security definer
+language plpgsql volatile security definer
 set search_path = ''
 as $function$
+declare v_uid uuid := (select auth.uid());
 begin
+  if v_uid is null then raise exception 'Нужно войти в аккаунт.' using errcode='42501'; end if;
+  perform 1 from public.profiles p where p.id=v_uid for update;
+  if not found then raise exception 'Профиль пользователя не найден.'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin') then
     raise exception 'Недостаточно прав: требуется owner/admin.' using errcode='42501';
@@ -277,6 +281,8 @@ begin
   if v_uid is null or new.user_id is distinct from v_uid then
     raise exception 'Invalid chat sender' using errcode='42501';
   end if;
+  perform 1 from public.profiles p where p.id=v_uid for update;
+  if not found then raise exception 'Player profile not found'; end if;
   if public.bc_user_is_restricted('account_lock') or public.bc_user_is_restricted('chat_mute') then
     raise exception 'Отправка сообщений ограничена для этого аккаунта.' using errcode='42501';
   end if;
@@ -308,6 +314,8 @@ begin
   if v_uid is null or new.sender_id is distinct from v_uid then
     raise exception 'Invalid direct-message sender' using errcode='42501';
   end if;
+  perform 1 from public.profiles p where p.id=v_uid for update;
+  if not found then raise exception 'Player profile not found'; end if;
   if public.bc_user_is_restricted('account_lock') or public.bc_user_is_restricted('chat_mute') then
     raise exception 'Отправка сообщений ограничена для этого аккаунта.' using errcode='42501';
   end if;
@@ -341,6 +349,8 @@ begin
   if v_uid is null or new.reporter_id is distinct from v_uid then
     raise exception 'Invalid report author' using errcode='42501';
   end if;
+  perform 1 from public.profiles p where p.id=v_uid for update;
+  if not found then raise exception 'Player profile not found'; end if;
   if public.bc_user_is_restricted('account_lock') then
     raise exception 'Аккаунт ограничен.' using errcode='42501';
   end if;
