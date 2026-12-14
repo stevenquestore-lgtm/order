@@ -89,6 +89,9 @@ set status=case when status in ('closed','resolved') then 'closed'
                 else 'new' end;
 alter table public.user_reports alter column status set default 'new';
 alter table public.user_reports add constraint user_reports_status_allowed_check check(status in ('new','reviewed','closed'));
+alter table public.chat_messages enable row level security;
+alter table public.direct_messages enable row level security;
+alter table public.user_blocks enable row level security;
 alter table public.user_reports enable row level security;
 
 -- Remove older permissive policies before installing the authoritative set.
@@ -502,7 +505,7 @@ declare old_xp bigint; new_xp bigint;
 begin
   perform public.bc_admin_require_owner();
   if p_amount<0 or p_amount>2147483647 then raise exception 'Количество XP вне допустимого диапазона.'; end if;
-  if p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
+  if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
   select xp into old_xp from public.profiles where id=p_user_id for update;
   if not found then raise exception 'Игрок не найден.'; end if;
   new_xp:=case when p_mode='add' then least(2147483647::bigint,old_xp+p_amount)
@@ -522,7 +525,7 @@ as $social$
 declare old_role text;
 begin
   if coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Только владелец может менять роли.'; end if;
-  if p_user_id is null or p_role not in ('player','moderator','admin') then raise exception 'Некорректная роль или игрок.'; end if;
+  if p_user_id is null or p_role is null or p_role not in ('player','moderator','admin') then raise exception 'Некорректная роль или игрок.'; end if;
   if not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Игрок не найден.'; end if;
   select role into old_role from public.bc_admin_roles where user_id=p_user_id for update;
   if old_role='owner' then raise exception 'Нельзя изменить роль владельца.'; end if;
