@@ -158,7 +158,7 @@ function scheduleLocalBackup(){
 function installBackupHooks(){
  if(backupHooksInstalled)return;backupHooksInstalled=true;
  const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem,originalClear=Storage.prototype.clear,originalGet=Storage.prototype.getItem;
- backupInitialSnapshot=localBackupSnapshot();
+ try{backupInitialSnapshot=localBackupSnapshot()}catch(error){backupInitialSnapshot={};console.warn('BLOODCHAOS backup snapshot:',error)}
  Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage&&!backupApplying&&!backupKeyExcluded(key))scheduleLocalBackup();return result};
  Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&!backupApplying&&!backupKeyExcluded(key))scheduleLocalBackup();return result};
  Storage.prototype.clear=function(){
