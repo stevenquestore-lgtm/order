@@ -265,7 +265,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 (()=> {
  const root=document.getElementById('bloodCasino');if(!root)return;
  const $=id=>document.getElementById(id),key='bc_casino_v1',day=()=>new Date().toLocaleDateString('en-CA');
- const seasonAction=(source,detail={})=>window.dispatchEvent(new CustomEvent('bc:season-action',{detail:{source,...detail}}));
  const blankBJ=()=>({active:false,done:true,bet:0,deck:[],player:[],dealer:[],result:''});
  const defaults=()=>({date:day(),balance:100,spins:0,cases:0,wheelUsed:false,wheelSpins:0,collection:[],history:[],earned:0,foundToday:0,sound:true,bestWin:0,jackpots:0,caseType:'standard',totalSpins:0,totalCases:0,totalWheels:0,totalBlackjack:0,blackjackWins:0,blackjack:blankBJ(),achievements:{},lastAchievement:'',marketOwned:[],marketEquipped:[],collectionEquipped:[]});
  let state;try{state={...defaults(),...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){state=defaults()}
@@ -312,6 +311,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   }
   try{localStorage.removeItem('bc_casino_pending')}catch(e){}
   applyServerState(response.data.state);
+  window.dispatchEvent(new Event('bc:progression-updated'));
   serverBusy=false;
   if(Array.isArray(response.data.new_achievements)&&response.data.new_achievements.length)tone(880,.24,'triangle');
   paint();return response.data;
@@ -400,7 +400,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const item=events[btn.dataset.marketEvent];if(item)marketEvent(btn.dataset.marketEvent,item.label);
  });
  function paintHistory(){$('casinoHistoryList').innerHTML=state.history.length?state.history.map(x=>'<div class="casino-history-row"><span>'+String(x.msg).replace(/[<>]/g,'')+'</span><small>'+x.time+'</small></div>').join(''):'<small>История пока пуста.</small>'}
- window.addEventListener('bc:pass-casino-bonus',()=>{$('casinoMarketStatus').textContent='Бонус BLOOD PASS будет зачислен после подключения серверной проверки наград.'});
  const caseCost=()=>({standard:25,premium:50,legendary:80}[state.caseType]);
  function cardValue(c){return c.rank==='A'?11:(['K','Q','J'].includes(c.rank)?10:Number(c.rank))}
  function handScore(hand){let sum=hand.reduce((n,c)=>n+cardValue(c),0),aces=hand.filter(c=>c.rank==='A').length;while(sum>21&&aces-->0)sum-=10;return sum}
@@ -426,7 +425,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const result=data.result||{},roll=Array.isArray(result.roll)?result.roll:symbols;
   const triple=!!result.triple,pair=!!result.pair,payout=Number(result.payout)||0;
   ['casinoReel1','casinoReel2','casinoReel3'].forEach((id,i)=>$(id).textContent=roll[i]||'◆');
-  seasonAction('slot',{win:payout>0});
+  
   if(triple){$('casinoJackpotValue').textContent='+'+payout;$('casinoJackpot').classList.remove('show');void $('casinoJackpot').offsetWidth;$('casinoJackpot').classList.add('show');setTimeout(()=>$('casinoJackpot').classList.remove('show'),2600)}
   tone(triple?880:pair?620:220,.18,triple?'triangle':'sine');
   $('casinoMachine').classList.remove('casino-spinning');void $('casinoMachine').offsetWidth;$('casinoMachine').classList.add('casino-spinning');
@@ -439,7 +438,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const data=await casinoAction('wheel');
   if(!data){wheelSpinning=false;paint();return}
   const index=Math.max(1,Number(data.result?.index)||1),value=Number(data.result?.value)||0;
-  seasonAction('wheel');
+  
   $('casinoWheelVisual').style.transform='rotate('+(1440+360-((index-1)*30+15))+'deg)';
   tone(value>=75?980:value?740:280,.22,value>=75?'triangle':'sine');
   $('casinoWheelResult').textContent=value?'СЕКТОР '+index+' · ПОЛУЧЕНО +'+value+' ЖЕТОНОВ':'СЕКТОР '+index+' · ПУСТОЙ СЕКТОР';
@@ -450,7 +449,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  function bjResultSettled(){
   const bj=state.blackjack;if(!bj||bj.active||!bj.done)return;
   const result=String(bj.result||'Раунд завершён'),won=result.startsWith('ПОБЕДА')||result.startsWith('BLACKJACK');
-  seasonAction('blackjack',{win:won});log('Блэкджек: '+result);
+  log('Блэкджек: '+result);
   tone(won?900:result.startsWith('НИЧЬЯ')?520:180,.24,won?'triangle':'sine');paint();
  }
  async function bjHit(){
@@ -477,7 +476,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const data=await casinoAction('case',{case_type:state.caseType});if(!data)return;
   if(data.result?.complete){$('casinoCaseResult').textContent='Коллекция собрана полностью. Жетоны не списаны.';paint();return}
   const chosen=items.find(x=>x.id===data.result?.id);if(!chosen){$('casinoCaseResult').textContent='Сервер вернул неизвестный предмет. Состояние сохранено.';paint();return}
-  seasonAction('case',{rarity:chosen.rarity});
+  
   $('casinoRarityName').textContent=chosen.name;$('casinoRarityType').textContent=chosen.rarity;
   $('casinoRarityReveal').className='casino-rarity-reveal rarity-'+chosen.rarity.toLowerCase()+' revealed';
   tone(chosen.rarity==='ЛЕГЕНДАРНЫЙ'?980:chosen.rarity==='ЭПИЧЕСКИЙ'?760:chosen.rarity==='РЕДКИЙ'?560:380,.28,'triangle');
