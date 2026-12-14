@@ -65,7 +65,6 @@ public class MainActivity extends Activity {
                 } else if (status == DownloadManager.STATUS_FAILED) {
                     int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
                     Toast.makeText(MainActivity.this, "Не удалось скачать обновление (код " + reason + ")", Toast.LENGTH_LONG).show();
-                    notifyUpdateStatus("Ошибка загрузки обновления");
                     pendingDownloadId = -1L;
                     savePendingDownloadId();
                     notifyUpdateStatus("Ошибка загрузки обновления");
@@ -186,6 +185,8 @@ public class MainActivity extends Activity {
                 }
                 try (Cursor cursor = downloadManager.query(new DownloadManager.Query().setFilterById(pendingDownloadId))) {
                     if (cursor == null || !cursor.moveToFirst()) {
+                        pendingDownloadId = -1L;
+                        savePendingDownloadId();
                         state.put("state", "idle");
                         return state.toString();
                     }
@@ -196,6 +197,8 @@ public class MainActivity extends Activity {
                     else if (status == DownloadManager.STATUS_FAILED) {
                         state.put("state", "error");
                         state.put("reason", cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)));
+                        pendingDownloadId = -1L;
+                        savePendingDownloadId();
                     } else if (status == DownloadManager.STATUS_PAUSED) state.put("state", "paused");
                     else state.put("state", "downloading");
                     state.put("downloaded", downloaded);
