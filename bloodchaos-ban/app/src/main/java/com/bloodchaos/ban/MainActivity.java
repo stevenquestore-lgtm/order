@@ -196,7 +196,10 @@ public class MainActivity extends Activity {
             if (android.os.Build.VERSION.SDK_INT >= 21) {
                 petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, params, "blood-pet-" + System.currentTimeMillis());
             } else {
-                petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, params);
+                java.util.HashMap<String, String> legacyParams = new java.util.HashMap<>();
+                legacyParams.put(TextToSpeech.Engine.KEY_PARAM_VOLUME, "1.0");
+                legacyParams.put(TextToSpeech.Engine.KEY_PARAM_STREAM, String.valueOf(AudioManager.STREAM_MUSIC));
+                petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, legacyParams);
             }
         } catch (Exception ignored) {
             petSpeechReady = false;
