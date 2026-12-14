@@ -283,8 +283,8 @@
  </div>
  <div class="pet-reborn-panel">
   <div class="pet-reborn-head"><small>VOICE SYSTEM · 30 RUSSIAN LINES</small><b>ХАРАКТЕР И ГОЛОС ПИТОМЦА</b></div>
-  <div class="pet-voice-controls"><button type="button" id="petVoiceToggle">🔊 ГОЛОС: ВКЛ</button><button type="button" id="petVoiceTest">▶ ПРОВЕРИТЬ ГОЛОС</button></div>
-  <small class="pet-reborn-note">Озвучка через голосовой движок Android. Если русского голоса нет, установи его в настройках синтеза речи устройства.</small>
+  <div class="pet-voice-controls pet-voice-always-on"><span class="pet-voice-live"><i></i> ГОЛОСОВОЙ КАНАЛ АКТИВЕН</span><button type="button" id="petVoiceTest">▶ ПРОВЕРИТЬ НОВЫЙ ГОЛОС</button></div>
+  <small class="pet-reborn-note">Голос всегда включён. Новый низкий тембр, улучшенная подача реплик и автоматический выбор доступного русского голоса Android.</small>
   <div class="pet-evolution-row"><span>ТЕКУЩАЯ ЭВОЛЮЦИЯ</span><b id="petEvolutionLabel">МАЛЫШ · СТАДИЯ I</b></div>
   <button type="button" class="pet-secret-button" id="petSecretEvent">✦ СЕКРЕТНОЕ СОБЫТИЕ</button>
  </div>
@@ -528,7 +528,7 @@
 <div class="system-notifications cloud-inbox" id="bcCloudInbox"><div class="notifications-head"><div><small>SECURE CLOUD INBOX</small><b>ОБЛАЧНЫЕ УВЕДОМЛЕНИЯ</b><span id="bcCloudUnread">0 НЕ ПРОЧИТАНО</span></div><button type="button" id="bcCloudReadAll">ПРОЧИТАТЬ ВСЁ</button></div><div id="bcCloudNotifications" class="notification-list"><div class="notifications-empty">Войди в аккаунт, чтобы получить уведомления.</div></div><small class="notification-disclaimer">Уведомления синхронизируются между устройствами и приходят в реальном времени, пока приложение открыто.</small></div><div class="system-notifications"><div class="notifications-head"><div><small>LOCAL EVENT LOG</small><b>ЛОКАЛЬНАЯ ИСТОРИЯ СОБЫТИЙ</b></div><button type="button" id="clearNotifications">ОЧИСТИТЬ</button></div><div id="systemNotifications" class="notification-list"></div><small class="notification-disclaimer">Локальные события хранятся только на этом устройстве.</small></div><button class="game-btn" id="runDiagnostics">ЗАПУСТИТЬ ДИАГНОСТИКУ</button>
 <div class="system-settings"><div><b>СНЕЖНЫЕ ЭФФЕКТЫ</b><small>Управление анимацией фона</small></div><label class="switch-control"><input type="checkbox" id="snowToggle" checked><span></span></label></div>
 <div class="system-settings"><div><b>УМЕНЬШИТЬ АНИМАЦИИ</b><small>Более спокойный интерфейс</small></div><label class="switch-control"><input type="checkbox" id="motionToggle"><span></span></label></div>
-<div class="system-settings"><div><b>ЗВУКИ И САЛЮТ</b><small>Звук салюта при входе и нажатии на ёлку</small></div><label class="switch-control"><input type="checkbox" id="bcSoundToggle" checked><span></span></label></div>
+
 <div class="system-update-card"><div class="system-update-heading"><div><b>АВТООБНОВЛЕНИЕ</b><small id="currentAppVersion">Версия приложения проверяется…</small></div><span class="update-live-dot"></span></div><p id="updateStatus">Проверяем наличие новой версии.</p><button type="button" class="game-btn" id="checkUpdatesButton">ПРОВЕРИТЬ ОБНОВЛЕНИЯ</button></div>
 <div class="system-note">Обновления проверяются при запуске и по кнопке. Android попросит подтвердить установку новой версии. Для установки может понадобиться разрешить BLOODCHAOS устанавливать APK.</div></section>
 
