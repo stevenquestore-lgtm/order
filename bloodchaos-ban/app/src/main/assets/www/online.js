@@ -72,6 +72,18 @@ async function syncLocalBackup(){
   }
   const pendingKey=backupPendingPrefix+syncingUserId;let pendingDelta=null;
   try{const raw=localStorage.getItem(pendingKey);pendingDelta=raw?JSON.parse(raw):null}catch(e){pendingDelta=null}
+  if(pendingDelta&&baseRecord&&baseRecord.userId===syncingUserId){
+   const localEdits={},initial=backupInitialSnapshot||{},pendingDeleted=Array.isArray(pendingDelta.deleted)?pendingDelta.deleted:[];
+   for(const [key,value] of Object.entries(current))if(value!==initial[key])localEdits[key]=value;
+   backupApplying=true;
+   try{
+    for(const [key,value] of Object.entries(baseRecord.payload))if(!pendingDeleted.includes(key)&&!Object.prototype.hasOwnProperty.call(localEdits,key))localStorage.setItem(key,value);
+    if(pendingDelta.changes&&typeof pendingDelta.changes==='object')for(const [key,value] of Object.entries(pendingDelta.changes))if(!Object.prototype.hasOwnProperty.call(localEdits,key))localStorage.setItem(key,value);
+    for(const key of pendingDeleted)if(!Object.prototype.hasOwnProperty.call(localEdits,key))localStorage.removeItem(key);
+    for(const [key,value] of Object.entries(localEdits))localStorage.setItem(key,value);
+   }finally{backupApplying=false}
+   current=localBackupSnapshot();
+  }
   if(base){
    for(const [key,value] of Object.entries(current))if(base[key]!==value)changes[key]=value;
    for(const key of Object.keys(base))if(!Object.prototype.hasOwnProperty.call(current,key))deleted.push(key);
