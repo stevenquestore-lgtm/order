@@ -76,6 +76,50 @@ public class MainActivity extends Activity {
         }
     };
 
+    private void applyGameOrientation(boolean landscape) {
+        setRequestedOrientation(landscape
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                int bars = android.view.WindowInsets.Type.statusBars()
+                        | android.view.WindowInsets.Type.navigationBars();
+                if (landscape) {
+                    controller.setSystemBarsBehavior(
+                            android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    controller.hide(bars);
+                } else {
+                    controller.show(bars);
+                }
+            }
+        } else {
+            android.view.View decor = getWindow().getDecorView();
+            if (landscape) {
+                decor.setSystemUiVisibility(
+                        android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            } else {
+                decor.setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            }
+        }
+        if (web != null) {
+            web.postDelayed(() -> {
+                if (web == null) return;
+                web.requestLayout();
+                web.invalidate();
+                web.evaluateJavascript(
+                        "window.dispatchEvent(new Event('resize'));"
+                        + "if(window.visualViewport){window.visualViewport.dispatchEvent(new Event('resize'));}",
+                        null);
+            }, 320);
+        }
+    }
+
     @Override public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if (web != null) {
@@ -242,9 +286,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { if (petSpeech != null) petSpeech.stop(); });
         }
         @JavascriptInterface public void setGameOrientation(boolean landscape) {
-            runOnUiThread(() -> setRequestedOrientation(landscape
-                    ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+            runOnUiThread(() -> applyGameOrientation(landscape));
         }
     }
 

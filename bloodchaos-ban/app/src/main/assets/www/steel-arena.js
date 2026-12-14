@@ -350,6 +350,10 @@ function rendererPointer(){
 $('fireButton').addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;$('fireButton').setPointerCapture(e.pointerId)});$('dodgeButton').addEventListener('pointerdown',e=>{e.preventDefault();tryDodge()});['pointerup','pointercancel','lostpointercapture'].forEach(n=>$('fireButton').addEventListener(n,()=>fireHeld=false));
 bindStick('moveStick',(x,y)=>{keys.KeyW=y<-.25;keys.KeyS=y>.25;keys.KeyA=x<-.25;keys.KeyD=x>.25});
 
-window.addEventListener('resize',()=>{if(renderer){const w=viewport.clientWidth||innerWidth,h=viewport.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}});
+function resizeGameViewport(){if(!renderer)return;const w=Math.max(1,viewport.clientWidth||innerWidth),h=Math.max(1,viewport.clientHeight||innerHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+window.addEventListener('resize',resizeGameViewport);
+window.addEventListener('orientationchange',()=>setTimeout(resizeGameViewport,220));
+if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGameViewport);
+if(typeof ResizeObserver!=='undefined'){const gameResizeObserver=new ResizeObserver(resizeGameViewport);gameResizeObserver.observe(viewport)}
 init();
 })();
