@@ -4081,6 +4081,7 @@ as $backup$
 declare
   v_user uuid:=auth.uid();
   v_payload jsonb;
+  v_original_payload jsonb;
   v_key text;
   v_value jsonb;
   v_entry record;
@@ -4098,11 +4099,13 @@ begin
   values(v_user,'{}'::jsonb,1)
   on conflict(user_id) do nothing;
 
-  select b.payload,b.revision
-    into v_payload,v_revision
+  select b.payload,b.updated_at,b.revision
+    into v_payload,v_updated_at,v_revision
     from public.user_backups b
     where b.user_id=v_user
     for update;
+
+  v_original_payload:=v_payload;
 
   -- Remove legacy secrets and server-owned progress from older backup payloads.
   for v_key in select k from jsonb_object_keys(v_payload) as keys(k) loop
@@ -4149,6 +4152,9 @@ begin
   end loop;
 
   if pg_column_size(v_payload)>1048576 then raise exception 'Облачное сохранение превышает допустимый размер.'; end if;
+  if v_payload=v_original_payload then
+    return jsonb_build_object('payload',v_payload,'updated_at',v_updated_at,'revision',v_revision);
+  end if;
 
   update public.user_backups
   set payload=v_payload,revision=revision+1,updated_at=clock_timestamp()
