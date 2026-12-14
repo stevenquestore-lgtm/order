@@ -175,6 +175,11 @@ begin
   if p_action not in ('load','daily_login') then raise exception 'Неизвестное действие сезонного пропуска.'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Некорректные данные сезонного пропуска.'; end if;
 
+  -- Match casino transaction lock order (casino account -> season account)
+  -- to avoid deadlocks when a pass level grants casino tokens.
+  insert into public.bc_casino_accounts(user_id) values(v_user)
+  on conflict(user_id) do nothing;
+  perform 1 from public.bc_casino_accounts where user_id=v_user for update;
   insert into public.bc_season_accounts(user_id) values(v_user)
   on conflict(user_id) do nothing;
   select * into v_account from public.bc_season_accounts where user_id=v_user for update;
