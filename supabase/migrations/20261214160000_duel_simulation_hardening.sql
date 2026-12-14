@@ -592,15 +592,15 @@ begin
   where matchmaking=true and status='waiting' and guest_id is null
     and created_at<=clock_timestamp()-interval '3 minutes';
 
+  if not public.bc_duel_check_rate_limit('match',6,60) then
+    raise exception 'Слишком часто запускаешь поиск. Подожди минуту.';
+  end if;
   if exists(select 1 from public.duel_rooms where status='playing'
             and (host_id=v_user or guest_id=v_user))
      or exists(select 1 from public.duel_rooms where status='waiting'
             and (host_id=v_user or guest_id=v_user)
             and not (host_id=v_user and matchmaking=true and guest_id is null)) then
     raise exception 'Сначала выйди из текущей комнаты.';
-  end if;
-  if not public.bc_duel_check_rate_limit('match',6,60) then
-    raise exception 'Слишком часто запускаешь поиск. Подожди минуту.';
   end if;
 
   select * into v_room from public.duel_rooms
