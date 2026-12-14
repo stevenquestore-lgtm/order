@@ -746,7 +746,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
      paintDownloadState('downloaded',100,'APK загружен. Подготовка установки…');
     }else if(info.state==='error'){
      paintDownloadState('error',-1,'Ошибка загрузки (код '+(info.reason||'?')+'). Нажми, чтобы повторить.');
-    }else if(downloadState!=='idle'){
+    }else if(downloadState==='downloading'||downloadState==='paused'){
      paintDownloadState('idle',-1,'Загрузка не выполняется. Можно начать заново.');
     }
    }catch(e){}
