@@ -109,11 +109,47 @@ begin
 end;
 $social$;
 
+create or replace function public.bc_account_is_locked()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $social$
+  select exists(
+    select 1 from public.bc_sanctions s
+    where s.user_id=(select auth.uid()) and s.kind='account_lock'
+      and s.revoked_at is null and (s.expires_at is null or s.expires_at>now())
+  );
+$social$;
+revoke all on function public.bc_account_is_locked() from public,anon;
+grant execute on function public.bc_account_is_locked() to authenticated;
+
+create or replace function public.bc_dm_pair_allowed(p_other_id uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $social$
+declare v_user uuid:=auth.uid();
+begin
+  if v_user is null or p_other_id is null or p_other_id=v_user then return false; end if;
+  return not exists(
+    select 1 from public.user_blocks b
+    where (b.blocker_id=v_user and b.blocked_id=p_other_id)
+       or (b.blocker_id=p_other_id and b.blocked_id=v_user)
+  );
+end;
+$social$;
+revoke all on function public.bc_dm_pair_allowed(uuid) from public,anon;
+grant execute on function public.bc_dm_pair_allowed(uuid) to authenticated;
+
 create policy "bc_chat_read_unblocked" on public.chat_messages
 for select to authenticated
 using (
   room_id in ('general','squad','trade','recruit')
-  and not exists (select 1 from public.bc_sanctions s where s.user_id=(select auth.uid()) and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()))
+  and not public.bc_account_is_locked()
   and not exists (
     select 1 from public.user_blocks b
     where b.blocker_id=(select auth.uid()) and b.blocked_id=chat_messages.user_id
@@ -123,12 +159,8 @@ create policy "bc_dm_read_participants_unblocked" on public.direct_messages
 for select to authenticated
 using (
   ((select auth.uid())=sender_id or (select auth.uid())=recipient_id)
-  and not exists (select 1 from public.bc_sanctions s where s.user_id=(select auth.uid()) and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()))
-  and not exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id=(select auth.uid()) and b.blocked_id=case when (select auth.uid())=sender_id then recipient_id else sender_id end)
-       or (b.blocker_id=case when (select auth.uid())=sender_id then recipient_id else sender_id end and b.blocked_id=(select auth.uid()))
-  )
+  and not public.bc_account_is_locked()
+  and public.bc_dm_pair_allowed(case when (select auth.uid())=sender_id then recipient_id else sender_id end)
 );
 create policy "bc_blocks_read_own" on public.user_blocks
 for select to authenticated using ((select auth.uid())=blocker_id);
