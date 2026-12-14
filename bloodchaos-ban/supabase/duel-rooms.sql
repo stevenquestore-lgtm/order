@@ -2219,6 +2219,7 @@ grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated
 -- BLOODCHAOS chat, moderation and role authority.
 -- BLOODCHAOS chat, moderation and role authority.
 -- BLOODCHAOS chat, moderation and role authority.
+-- BLOODCHAOS chat, moderation and role authority.
 -- No client can create roles or sanctions directly. Bootstrap the first owner
 -- by inserting their auth.users UUID as role='owner' with the SQL Editor.
 
@@ -2228,8 +2229,7 @@ create table if not exists public.bc_admin_roles (
   created_at timestamptz not null default now()
 );
 alter table public.bc_admin_roles enable row level security;
-revoke all on public.bc_admin_roles from anon, authenticated;
-grant select on public.bc_admin_roles to authenticated;
+revoke all on public.bc_admin_roles from public, anon, authenticated;
 
 create table if not exists public.bc_user_sanctions (
   id uuid primary key default gen_random_uuid(),
