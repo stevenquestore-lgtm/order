@@ -91,19 +91,22 @@ async function denyOnlineAccess(message){
  showApp();
 }
 async function checkAccountAccess(){
- const {data,error}=await client.rpc('bc_my_active_sanction');
- if(error){
-  console.error('BLOODCHAOS sanction verification failed:',error);
+ let data,error;
+ try{
+  const response=await client.rpc('bc_my_active_sanction');
+  data=response?.data;error=response?.error;
+ }catch(e){error=e}
+ if(error||!Array.isArray(data)){
+  console.error('BLOODCHAOS sanction verification failed:',error||'Invalid sanction response');
   await denyOnlineAccess('НЕ УДАЛОСЬ ПРОВЕРИТЬ ДОСТУП. Вход временно закрыт. Проверь подключение и SQL-обновление, затем войди снова.');
   return false;
  }
- const sanctions=Array.isArray(data)?data:[];
- const lock=sanctions.find(x=>x.kind==='account_lock');
- const mute=sanctions.find(x=>x.kind==='chat_mute');
- if(mute)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(mute.reason));
+ const lock=data.find(x=>x?.kind==='account_lock');
+ const mute=data.find(x=>x?.kind==='chat_mute');
+ if(mute)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(mute.reason||'Ограничение активно'));
  if(!lock)return true;
  const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
- await denyOnlineAccess('ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+esc(lock.reason));
+ await denyOnlineAccess('ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+esc(lock.reason||'Нарушение правил'));
  return false;
 }
 function renderCloudNotifications(items){
