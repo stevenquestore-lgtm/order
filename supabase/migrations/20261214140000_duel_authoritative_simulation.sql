@@ -88,7 +88,7 @@ declare
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   if p_room_id is null or p_seq is null or p_seq <= 0 then raise exception 'Invalid duel input sequence'; end if;
-  if p_move_x not in (-1,0,1) or p_move_y not in (-1,0,1) then raise exception 'Invalid movement input'; end if;
+  if p_move_x is null or p_move_y is null or p_move_x not in (-1,0,1) or p_move_y not in (-1,0,1) then raise exception 'Invalid movement input'; end if;
   if p_aim is null or p_aim < -pi() or p_aim > pi() then raise exception 'Invalid aim angle'; end if;
 
   -- Serialize all inputs for one room. This makes sequence checks, simulation,
