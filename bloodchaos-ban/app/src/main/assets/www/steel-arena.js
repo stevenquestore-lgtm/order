@@ -7,6 +7,7 @@ let renderer,scene,camera,clock,shotAudio=null,arenaGroup=null,weatherGroup=null
 let state='menu',raf=0,player=null,enemies=[],allies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,bossKills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null,cameraYaw=0,dodgeSide=1,steelOnline=false,activeRunId=null,finishRequestId=null,finishPromise=null,finishPending=false;
 const upgradePool=[{id:'armor',name:'УСИЛЕННАЯ БРОНЯ',desc:'+30 к максимальной прочности и ремонт',icon:'▰'},{id:'gun',name:'ПЕРЕЗАРЯЖАНИЕ',desc:'Орудие перезаряжается на 18% быстрее',icon:'◉'},{id:'caliber',name:'ТЯЖЁЛЫЙ СНАРЯД',desc:'+20% урона основного орудия',icon:'✦'},{id:'engine',name:'ТУРБОДВИГАТЕЛЬ',desc:'+15% скорости и быстрее разгон',icon:'➤'},{id:'field',name:'ПОЛЕВОЙ РЕМКОМПЛЕКТ',desc:'Восстановление 45 единиц прочности',icon:'✚'}];
 let upgradeLevels={armor:0,gun:0,caliber:0,engine:0,field:0};
+const STEEL_PENDING_KEY='bc_steel_pending_run_v1';
 const stats={medium:{hp:100,speed:9,turn:2.25,damage:34,reload:480,color:0x9e9a72},scout:{hp:75,speed:13,turn:2.8,damage:24,reload:360,color:0x769c82},heavy:{hp:145,speed:6.5,turn:1.55,damage:52,reload:700,color:0xb39a69}};
 const mats={ground:new THREE.MeshStandardMaterial({color:0x38483d,roughness:.96}),dark:new THREE.MeshStandardMaterial({color:0x202a27,roughness:.9}),metal:new THREE.MeshStandardMaterial({color:0x65746a,metalness:.55,roughness:.55}),sand:new THREE.MeshStandardMaterial({color:0x81785f,roughness:1}),red:new THREE.MeshStandardMaterial({color:0x9d4439,roughness:.7}),glass:new THREE.MeshStandardMaterial({color:0x9bc2b1,metalness:.4,roughness:.25}),track:new THREE.MeshStandardMaterial({color:0x171d1c,roughness:1}),gold:new THREE.MeshStandardMaterial({color:0xd9ad62,metalness:.55,roughness:.3})};
 function mat(color,metalness=.2,roughness=.7){return new THREE.MeshStandardMaterial({color,metalness,roughness})}
@@ -149,7 +150,14 @@ function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return 
 async function steelAction(action,payload={},requestId=null){try{const api=window.parent&&window.parent.BloodChaosSteelAPI;if(!api||typeof api.action!=='function')return{data:null,error:{message:'Сервер ангара недоступен.'}};return await api.action(action,payload,requestId)}catch(e){return{data:null,error:{message:e?.message||'Ошибка связи с сервером.'}}}}
 function setGarageStatus(message){const el=$('garageStatus');if(el)el.textContent=message}
 function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.credits=Math.max(0,Number(s.credits)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected}
-async function loadGarage(){const res=await steelAction('load',{});if(res.error||!res.data?.state){steelOnline=false;setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}else{steelOnline=true;applyGarageState(res.data.state);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР')}refreshGarage()}
+async function retryPendingSteelFinish(){
+ let pending;try{pending=JSON.parse(localStorage.getItem(STEEL_PENDING_KEY)||'null')}catch(e){localStorage.removeItem(STEEL_PENDING_KEY);return false}
+ if(!pending||!pending.runId||!pending.requestId)return false;
+ const res=await steelAction('finish',{run_id:pending.runId,kills:pending.kills,wave:pending.wave,bosses:pending.bosses,won:pending.won},pending.requestId);
+ if(res.error){if(res.error.code){localStorage.removeItem(STEEL_PENDING_KEY);setGarageStatus('Предыдущая операция закрыта сервером без награды.')}else setGarageStatus('Награда ожидает восстановления связи.');return false}
+ localStorage.removeItem(STEEL_PENDING_KEY);applyGarageState(res.data?.state);steelOnline=true;setGarageStatus('НАГРАДА ПОДТВЕРЖДЕНА СЕРВЕРОМ');try{await window.parent.BloodChaosOnline?.syncXp?.()}catch(e){}return true
+}
+async function loadGarage(){const res=await steelAction('load',{});if(res.error||!res.data?.state){steelOnline=false;setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}else{steelOnline=true;applyGarageState(res.data.state);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');await retryPendingSteelFinish()}refreshGarage()}
 function refreshGarage(){
  const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.credits);
  document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
@@ -256,15 +264,19 @@ async function finish(){
   let resultMessage=operationWon?'Цель операции достигнута.':'Боевой выезд завершён.';
   if(activeRunId){
    finishRequestId=finishRequestId||makeSteelRequestId();
+   const pending={runId:activeRunId,requestId:finishRequestId,kills,wave,bosses:bossKills,won:operationWon};
+   try{localStorage.setItem(STEEL_PENDING_KEY,JSON.stringify(pending))}catch(e){}
    const res=await steelAction('finish',{run_id:activeRunId,kills,wave,bosses:bossKills,won:operationWon},finishRequestId);
    if(res.error){
-    finishPending=true;resultMessage+=' Сервер не подтвердил результат. Нажми «ПОВТОРИТЬ НАЧИСЛЕНИЕ», чтобы безопасно повторить запрос.';$('restartGame').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ';
+    if(res.error.code){localStorage.removeItem(STEEL_PENDING_KEY);activeRunId=null;finishPending=false;resultMessage+=' Сервер отклонил результат: '+(res.error.message||'ошибка проверки.');$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ'}
+    else{finishPending=true;resultMessage+=' Сервер не подтвердил результат. Запрос сохранён; нажми «ПОВТОРИТЬ НАЧИСЛЕНИЕ» или дождись восстановления связи.';$('restartGame').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ'}
    }else{
+    localStorage.removeItem(STEEL_PENDING_KEY);
     const data=res.data||{};applyGarageState(data.state);awardXp=Math.max(0,Number(data.xp_awarded)||0);awardCredits=Math.max(0,Number(data.credits_awarded)||0);shownKills=Math.max(0,Number(data.validated_kills)||0);shownWave=Math.max(1,Number(data.validated_wave)||1);activeRunId=null;finishRequestId=null;finishPending=false;$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ';
     if(data.abandoned)resultMessage+=' Слишком долгий перерыв: операция закрыта без награды.';
     else if(!awardXp&&!awardCredits)resultMessage+=' Награда не начислена: проверь минимальное время операции и дневной лимит.';
     else resultMessage+=' Награда подтверждена сервером.';
-    try{await window.parent.BloodChaosOnline?.syncXp?.()}catch(e){};try{window.parent.postMessage({type:'bc-steel-reward-confirmed',xp:awardXp},'*')}catch(e){}
+    try{window.parent.postMessage({type:'bc-steel-reward-confirmed',xp:awardXp},'*')}catch(e){}
    }
   }else resultMessage+=' ОФФЛАЙН-РЕЖИМ: серверные награды не сохраняются.';
   $('resultTitle').textContent=operationWon?'ОПЕРАЦИЯ ВЫПОЛНЕНА':'МАШИНА ПОТЕРЯНА';$('resultText').textContent=resultMessage;$('resultKills').textContent=String(shownKills).padStart(2,'0');$('resultWave').textContent=String(shownWave).padStart(2,'0');$('resultXp').textContent='+'+awardXp;const creditNode=$('resultCredits');if(creditNode)creditNode.textContent='+'+awardCredits;refreshGarage();$('resultScreen').classList.remove('hidden');
@@ -386,6 +398,7 @@ bindStick('moveStick',(x,y)=>{keys.KeyW=y<-.25;keys.KeyS=y>.25;keys.KeyA=x<-.25;
 
 function resizeGameViewport(){if(!renderer||!camera||!viewport)return;const w=Math.max(1,viewport.clientWidth||innerWidth),h=Math.max(1,viewport.clientHeight||innerHeight);try{renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}catch(e){}}
 window.addEventListener('resize',resizeGameViewport,{passive:true});
+window.addEventListener('online',()=>{if(steelOnline)retryPendingSteelFinish()});
 window.addEventListener('orientationchange',()=>setTimeout(resizeGameViewport,220));
 window.addEventListener('pageshow',resizeGameViewport);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeGameViewport()});
