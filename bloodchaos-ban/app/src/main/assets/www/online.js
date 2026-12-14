@@ -20,7 +20,61 @@ async function loadPlayers(){const {data,error}=await client.from('profiles').se
 async function loadRanking(){const {data,error}=await client.from('profiles').select('id,username,xp').order('xp',{ascending:false}).order('username').limit(50);if(error)return;$('rankingList').innerHTML=(data||[]).map((p,i)=>'<div class="online-user"><b>#'+(i+1)+'</b><div><b>'+esc(p.username)+'</b><small>'+Number(p.xp||0)+' XP</small></div></div>').join('')||'<small>Рейтинг пока пуст.</small>';const rank=(data||[]).findIndex(p=>p.id===user.id);say('myRank',rank<0?'—':'#'+(rank+1))}
 function switchOnlineTab(id){document.querySelectorAll('.online-tab').forEach(b=>b.classList.toggle('active',b.dataset.onlineTab===id));document.querySelectorAll('.online-pane').forEach(p=>p.classList.toggle('online-hidden',p.id!==id));if(id==='players')loadPlayers();if(id==='ranking')loadRanking()}
 async function presence(){presenceChannel=client.channel('bc-presence',{config:{presence:{key:user.id}}});presenceChannel.on('presence',{event:'sync'},()=>{const state=presenceChannel.presenceState();const ids=new Set(Object.values(state).flat().map(x=>x.user_id));say('onlineCount',ids.size)}).subscribe(async status=>{if(status==='SUBSCRIBED')await presenceChannel.track({user_id:user.id,username:profile.username,online_at:new Date().toISOString()})})}
-async function syncProfile(){const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();if(error)throw error;profile=data;bloodAuthChanged();say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);$('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();await loadGlobal();await presence();globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));await loadRanking();say('authStatus','Аккаунт подключён.')}
+
+// BLOODCHAOS ACCOUNT BACKUP · sync local progress/settings to the signed-in commander.
+let backupTimer=0,backupBusy=false,backupDirty=false,backupHooksInstalled=false;
+function localBackupSnapshot(){
+ const out={};let bytes=0;
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(!key||key===cfgKey||/^sb-.*-auth-token$/i.test(key))continue;
+  const value=localStorage.getItem(key);if(value===null)continue;
+  bytes+=key.length+value.length;
+  if(bytes>850000)throw Error('Локальные данные превышают лимит облачной копии.');
+  out[key]=value;
+ }
+ return out;
+}
+async function syncLocalBackup(){
+ if(!client||!user||backupBusy)return;
+ backupBusy=true;
+ try{
+  const {data,error}=await client.from('user_backups').select('payload,updated_at').eq('user_id',user.id).maybeSingle();
+  if(error)throw error;
+  if(data&&data.payload&&typeof data.payload==='object'){
+   const merged={...localBackupSnapshot(),...data.payload};
+   for(const [key,value] of Object.entries(merged)){
+    if(key===cfgKey||/^sb-.*-auth-token$/i.test(key)||typeof value!=='string')continue;
+    localStorage.setItem(key,value);
+   }
+  }
+  const payload=localBackupSnapshot();
+  const saved=await client.from('user_backups').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(saved.error)throw saved.error;
+  backupDirty=false;
+  say('authStatus','Аккаунт подключён · прогресс и настройки сохранены в облаке ✓');
+ }catch(e){
+  console.warn('BLOODCHAOS account backup:',e);
+  say('authStatus','Аккаунт подключён, но облачное сохранение не настроено. Выполни account-backup.sql в Supabase.');
+ }finally{backupBusy=false}
+}
+function scheduleLocalBackup(){
+ if(!user||!client)return;
+ backupDirty=true;clearTimeout(backupTimer);
+ backupTimer=setTimeout(()=>{if(backupDirty)syncLocalBackup()},1400);
+}
+function installBackupHooks(){
+ if(backupHooksInstalled)return;backupHooksInstalled=true;
+ const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem,originalClear=Storage.prototype.clear;
+ Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage)scheduleLocalBackup();return result};
+ Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage)scheduleLocalBackup();return result};
+ Storage.prototype.clear=function(){const result=originalClear.call(this);if(this===localStorage)scheduleLocalBackup();return result};
+ window.addEventListener('pagehide',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&client)syncLocalBackup()});
+}
+installBackupHooks();
+
+async function syncProfile(){const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();if(error)throw error;profile=data;bloodAuthChanged();say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);$('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();await loadGlobal();await presence();globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));await loadRanking();await syncLocalBackup()}
 async function init(){const c=config();if(!c){showSetup();return}try{if(!window.supabase?.createClient)throw Error('Не загрузилась библиотека Supabase. Проверь интернет.');client=window.supabase.createClient(c.url,c.key);showApp();const {data}=await client.auth.getSession();if(data.session){user=data.session.user;await syncProfile()}else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}catch(e){say('setupStatus','Ошибка подключения: '+e.message);showSetup()}}
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
