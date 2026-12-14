@@ -86,6 +86,7 @@ begin
        or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
        or v_key ~ '^sb-.*-auth-token$' then
       v_payload:=v_payload-v_key;
     end if;
@@ -101,6 +102,7 @@ begin
        or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
        or v_key ~ '^sb-.*-auth-token$' then
       continue;
     end if;
@@ -118,6 +120,7 @@ begin
        or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
        or v_key ~ '^sb-.*-auth-token$' then
       continue;
     end if;
