@@ -631,7 +631,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 (()=>{
  const root=document.getElementById('pass');if(!root)return;
  const defaults=()=>({xp:0,lastVisit:'',visits:0,day:'',daily:{},unlocked:[]});
- let state=defaults(),authenticated=false,requestSeq=0,refreshQueue=Promise.resolve();
+ let state=defaults(),authenticated=false,requestSeq=0,refreshQueue=Promise.resolve(),lastRefreshAt=0;
  const rewards=[
   {id:'frost_recruit',xp:100,icon:'❄',name:'FROST RECRUIT',kind:'ЗНАЧОК',desc:'Первый сезонный знак'},
   {id:'tokens_100',xp:200,icon:'◆',name:'100 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:100},
@@ -689,6 +689,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    const api=window.BloodChaosSeasonAPI;if(!api||typeof api.action!=='function'){paint();return false}
    const previousUnlocked=new Set(state.unlocked),seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
    try{
+    const wait=Math.max(0,125-(Date.now()-lastRefreshAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));lastRefreshAt=Date.now();
     const result=await api.action(dailyLogin?'daily_login':'load');
     if(seq!==requestSeq||!authenticated||userId!==(window.BloodChaosAuth?.userId||null))return false;
     if(result?.error||!applyServerState(result?.data)){paint();return false}
