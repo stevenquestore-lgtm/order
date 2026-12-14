@@ -1,6 +1,7 @@
 package com.bloodchaos.ban;
 
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
 import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -137,6 +138,11 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void playUpdateAlertSound() {
             runOnUiThread(MainActivity.this::playNativeTankShot);
+        }
+        @JavascriptInterface public void setGameOrientation(boolean landscape) {
+            runOnUiThread(() -> setRequestedOrientation(landscape
+                    ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
         }
     }
 
