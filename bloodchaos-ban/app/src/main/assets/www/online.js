@@ -270,6 +270,11 @@ async function duelTryResume(){
    $('duelRoomCode').textContent=data.code;
    $('duelRoomStatus').textContent=data.status==='waiting'?'ОЖИДАНИЕ ИГРОКА':data.status==='playing'?'ВОССТАНАВЛИВАЕМ БОЙ':'БОЙ ЗАВЕРШЁН';
    const ok=await duelOpenChannel();if(!ok)return;
+   if(data.status==='finished'||data.status==='cancelled'){
+     if(!duelServerStatus)duelServerStatus=data.status;
+     if(!duelOver)duelFinish(data.winner_id===user.id,true,data.winner_id);
+     return;
+   }
    if(duelServerStatus==='finished'||duelServerStatus==='cancelled')return;
    if(data.status==='playing'){
      if(duelHost){duelBroadcast('start',{host:user.id});if(!duelStarted)duelStart()}
