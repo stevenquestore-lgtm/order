@@ -559,10 +559,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 /* STEEL ARENA · isolated full-screen game page */
 (()=>{const launch=document.getElementById('launchSteelArena'),overlay=document.getElementById('steelArenaOverlay'),frame=document.getElementById('steelArenaFrame'),close=document.getElementById('steelArenaClose');if(!launch||!overlay||!frame||!close)return;function setGameOrientation(active){if(window.BloodChaos&&typeof BloodChaos.setGameOrientation==='function'){BloodChaos.setGameOrientation(!!active);return}if(screen.orientation&&screen.orientation.lock){if(active)screen.orientation.lock('landscape').catch(()=>{});else if(screen.orientation.unlock)screen.orientation.unlock()}}function hide(){setGameOrientation(false);overlay.classList.add('hidden');frame.src='about:blank';document.body.classList.remove('steel-game-open')}function show(){setGameOrientation(true);overlay.classList.remove('hidden');document.body.classList.add('steel-game-open');if(!frame.src||frame.src==='about:blank')frame.src='steel-arena.html'}launch.addEventListener('click',show);close.addEventListener('click',hide);window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='bc-steel-exit')hide();if(event.data.type==='bc-steel-score'){const points=Math.max(0,Math.min(5000,Number(event.data.points)||0)),kills=Math.max(0,Number(event.data.kills)||0);if(typeof award==='function')award(points);if(typeof arcadeData!=='undefined'&&typeof arcadeStore!=='undefined'){arcadeData.best=Math.max(Number(arcadeData.best)||0,kills);arcadeStore.write(arcadeData);if(typeof paintStats==='function')paintStats()}}})})();
 
-/* BOOT · 7-second cinematic entry + Papa Tank intro */
+/* BOOT · 11-second cinematic entry + Just A Lil Bit intro */
 (()=>{
  const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown'),main=document.querySelector('main');
- const duration=7000,started=Date.now();let timer=0,finished=false,memeTimer=0;
+ const duration=11000,started=Date.now();let timer=0,finished=false,memeTimer=0;
  const bootMemes=[
   'ЭКИПАЖ НА МЕСТЕ. КОФЕ В БАКЕ. ПОЕХАЛИ.',
   'КОМАНДИР: «ТИХО И АККУРАТНО». ТАНК: «ПОНЯЛ, ТАРАНЮ».',
@@ -675,12 +675,12 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   audio.volume=1.0;
   audio.loop=false;
   audio.playbackRate=1.0;
-  audio.src='music/tracks/'+encodeURIComponent('ПАПИН ТАНК - MORGENSHTERN.mp3');
+  audio.src='music/tracks/'+encodeURIComponent('Just A Lil Bit - 50 Cent.mp3');
   window.__bcBootAudio=audio;
   const stop=()=>{audio.pause();audio.currentTime=0;const src=audio.src;audio.removeAttribute('src');if(src)URL.revokeObjectURL(src);if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
   audio.addEventListener('ended',stop,{once:true});
-  const cutoff=window.setTimeout(stop,7000);
-  audio.play().catch(()=>{window.clearTimeout(cutoff);stop();playBootJingle()});
+  const cutoff=window.setTimeout(stop,11000);
+  audio.play().catch(()=>{window.clearTimeout(cutoff);stop();window.__bcBootAudioError='Не удалось запустить Just A Lil Bit';});
  }
  window.setTimeout(()=>playPapaTankAtBoot(),350);
  /* BLOODCHAOS · BOOT VOICE: native Android Russian TTS, browser fallback */
