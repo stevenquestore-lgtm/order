@@ -2973,6 +2973,12 @@ grant execute on function public.bc_admin_send_notification(uuid,text,text,text)
 grant execute on function public.bc_admin_clear_chat() to authenticated;
 grant execute on function public.bc_admin_clear_direct_messages() to authenticated;
 
+-- First-owner bootstrap for a brand-new project (trusted SQL Editor only):
+-- INSERT INTO public.bc_admin_roles(user_id,role)
+-- SELECT id,'owner' FROM auth.users WHERE lower(email)=lower('YOUR_OWNER_EMAIL')
+-- ON CONFLICT(user_id) DO UPDATE SET role='owner';
+-- Never expose an owner-bootstrap RPC to the public client.
+
 do $function$ begin
   alter publication supabase_realtime add table public.bc_notifications;
 exception when duplicate_object then null;
