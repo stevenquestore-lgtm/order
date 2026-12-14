@@ -123,6 +123,25 @@ as $$
   order by s.created_at desc;
 $$;
 
+create or replace function public.bc_require_active_account()
+returns void
+language plpgsql security definer
+set search_path = ''
+as $
+declare v_user uuid := auth.uid();
+begin
+  if v_user is null then raise exception 'Authentication required' using errcode = '28000'; end if;
+  if exists (
+    select 1 from public.bc_sanctions s
+    where s.user_id=v_user and s.kind='account_lock'
+      and s.revoked_at is null
+      and (s.expires_at is null or s.expires_at > pg_catalog.now())
+  ) then
+    raise exception 'Account access restricted' using errcode = '42501';
+  end if;
+end;
+$;
+
 create or replace function public.bc_current_admin_role()
 returns text
 language sql stable security definer
@@ -142,6 +161,7 @@ declare
   v_required integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode = '28000'; end if;
+  perform public.bc_require_active_account();
   select r.role into v_role from public.bc_admin_roles r where r.user_id = auth.uid();
   v_level := case v_role when 'owner' then 3 when 'admin' then 2 when 'moderator' then 1 else 0 end;
   v_required := case p_min_role when 'moderator' then 1 when 'admin' then 2 when 'owner' then 3 else 99 end;
@@ -547,6 +567,7 @@ grant execute on function public.bc_my_active_sanction() to authenticated;
 revoke all on function public.bc_current_admin_role() from public, anon;
 grant execute on function public.bc_current_admin_role() to authenticated;
 revoke all on function public.bc_require_admin(text) from public, anon, authenticated;
+revoke all on function public.bc_require_active_account() from public, anon, authenticated;
 revoke all on function public.bc_write_admin_audit(text,text,jsonb) from public, anon, authenticated;
 
 revoke all on function public.bc_admin_list_players() from public, anon;
