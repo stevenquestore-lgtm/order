@@ -87,7 +87,7 @@ async function denyOnlineAccess(message){
  bloodAuthChanged();
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
- $('globalMessages').innerHTML='';$('directMessages').innerHTML='';
+ $('globalMessages')?.replaceChildren();$('directMessages')?.replaceChildren();
  showApp();
 }
 async function checkAccountAccess(){
