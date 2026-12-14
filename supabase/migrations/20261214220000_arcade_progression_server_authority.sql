@@ -402,8 +402,8 @@ begin
     update public.bc_arcade_runs set status='abandoned',finished_at=now()
     where user_id=v_user and status='active';
     if p_action='start_quiz' then
-      select array_agg(q.id order by gen_random_bytes(4)) into v_order
-      from (select generate_series(0,9) as id order by gen_random_bytes(4) limit 5) q;
+      select array_agg(q.id order by q.rnd) into v_order
+      from (select generate_series(0,9) as id,extensions.gen_random_bytes(4) as rnd order by rnd limit 5) q;
     else
       v_order:='{}'::integer[];
     end if;
