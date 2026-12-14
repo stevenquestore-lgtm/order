@@ -2856,7 +2856,9 @@ begin
   -- the send and opposite-direction DMs cannot deadlock each other.
   perform p.id from public.profiles p where p.id in (v_uid,new.recipient_id) order by p.id for update;
   if not found or not exists(select 1 from public.profiles p where p.id=new.recipient_id) then raise exception 'Получатель не найден.'; end if;
-  if public.bc_user_is_locked(new.recipient_id) then raise exception 'Получатель временно недоступен.' using errcode='42501'; end if;
+  if exists(select 1 from public.bc_user_sanctions s where s.user_id=new.recipient_id and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>clock_timestamp())) then
+    raise exception 'Получатель временно недоступен.' using errcode='42501';
+  end if;
   if public.bc_user_is_restricted('account_lock') or public.bc_user_is_restricted('chat_mute') then
     raise exception 'Отправка сообщений ограничена для этого аккаунта.' using errcode='42501';
   end if;
@@ -4092,8 +4094,8 @@ begin
     execute 'select 1 from public.profiles where id=$1 for update' into v_profile_lock using v_user;
     if v_profile_lock is null then raise exception 'Профиль командира не найден.'; end if;
   end if;
-  if to_regprocedure('public.bc_user_is_locked(uuid)') is not null then
-    execute 'select public.bc_user_is_locked($1)' into v_locked using v_user;
+  if to_regprocedure('public.bc_user_is_restricted(text)') is not null then
+    execute 'select public.bc_user_is_restricted($1)' into v_locked using 'account_lock';
     if coalesce(v_locked,false) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   end if;
   if p_changes is null or jsonb_typeof(p_changes)<>'object' then
