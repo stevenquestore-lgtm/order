@@ -356,7 +356,7 @@ begin
       v_blackjack:=jsonb_set(v_blackjack,'{result}',to_jsonb(v_bj_result),true);
     elsif v_dealer_score=21 then
       v_blackjack:=jsonb_set(jsonb_set(v_blackjack,'{active}','false'::jsonb),'{done}','true'::jsonb);
-      v_blackjack:=jsonb_set(v_blackjack,'{result}',to_jsonb('ДИЛЕР ОТКРЫЛ BLACKJACK'),true);
+      v_blackjack:=jsonb_set(v_blackjack,'{result}',to_jsonb('ДИЛЕР ОТКРЫЛ BLACKJACK'::text),true);
     end if;
     v_result:=jsonb_build_object('blackjack_result',v_blackjack->>'result');
   elsif v_action='blackjack_hit' then
