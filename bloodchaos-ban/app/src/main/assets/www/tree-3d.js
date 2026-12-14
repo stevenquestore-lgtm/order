@@ -27,7 +27,7 @@
  }
  window.BloodChaosTreeSetColor=applyFoliageLook;
  function setStatus(s){if(status)status.textContent=s}
- function loadThree(){return new Promise((resolve,reject)=>{if(THREE){resolve(THREE);return}import('./neon-harbor/vendor/three.module.min.js').then(module=>resolve(module)).catch(reject)})}
+ function loadThree(){return new Promise((resolve,reject)=>{if(THREE){resolve(THREE);return}import('./vendor/three.module.min.js').then(module=>resolve(module)).catch(reject)})}
  function makeMat(color,roughness=.72,metalness=.02){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
