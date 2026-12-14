@@ -3217,9 +3217,9 @@ begin
   if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role in ('owner','admin')) and v_role<>'owner' then
     raise exception 'Только владелец может ограничить администратора.' using errcode='42501';
   end if;
-  expiry:=case when p_hours=0 then null else now()+make_interval(hours=>p_hours) end;
-  insert into public.bc_user_sanctions(user_id,kind,reason,expires_at,created_by)
-    values(p_user_id,p_kind,btrim(p_reason),expiry,auth.uid()) returning id into new_id;
+  expiry:=case when p_hours=0 then null else clock_timestamp()+make_interval(hours=>p_hours) end;
+  insert into public.bc_user_sanctions(user_id,kind,reason,expires_at,created_by,created_at)
+    values(p_user_id,p_kind,btrim(p_reason),expiry,auth.uid(),clock_timestamp()) returning id into new_id;
   insert into public.bc_notifications(user_id,title,body,kind,created_by)
     values(p_user_id,case p_kind when 'account_lock' then 'ДОСТУП ОГРАНИЧЕН' else 'ОГРАНИЧЕНИЕ ЧАТА' end,
       btrim(p_reason)||case when expiry is null then ' · срок не ограничен' else ' · до '||to_char(expiry at time zone 'UTC','DD.MM.YYYY HH24:MI')||' UTC' end,
@@ -3254,7 +3254,7 @@ begin
   if v_role<>'owner' and (target_role in ('owner','admin') or creator_role='owner') then
     raise exception 'Только владелец может снимать это ограничение.' using errcode='42501';
   end if;
-  update public.bc_user_sanctions set revoked_at=now()
+  update public.bc_user_sanctions set revoked_at=clock_timestamp()
     where id=p_sanction_id and revoked_at is null;
   insert into public.bc_admin_audit(actor_id,action,target_id,details)
     values(auth.uid(),'sanction_revoked',target,jsonb_build_object('sanction_id',p_sanction_id));
