@@ -684,13 +684,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 })();
 
 
-/* LAST BLOOD 2026 · seasonal pass with capped daily participation rewards */
+/* LAST BLOOD 2026 · server-owned seasonal pass */
 (()=> {
  const root=document.getElementById('pass');if(!root)return;
- const key='bc_last_blood_2026',today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
- const defaults=()=>({xp:0,lastVisit:'',visits:0,day:today(),daily:{},unlocked:[]});
- let state;try{state={...defaults(),...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){state=defaults()}
- state.xp=Math.max(0,Number(state.xp)||0);state.visits=Math.max(0,Number(state.visits)||0);state.unlocked=Array.isArray(state.unlocked)?state.unlocked:[];state.daily=state.daily&&typeof state.daily==='object'?state.daily:{};
+ const $=id=>document.getElementById(id);
  const rewards=[
   {id:'frost_recruit',xp:100,icon:'❄',name:'FROST RECRUIT',kind:'ЗНАЧОК',desc:'Первый сезонный знак'},
   {id:'tokens_100',xp:200,icon:'◆',name:'100 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:100},
@@ -713,14 +710,13 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   {id:'gold_reaper',xp:1900,icon:'✹',name:'GOLDEN REAPER',kind:'ЗОЛОТАЯ РАМКА',desc:'Золотое оформление профиля'},
   {id:'last_blood_2026',xp:2000,icon:'☠',name:'LAST BLOOD 2026',kind:'МИФИЧЕСКИЙ КОМПЛЕКТ',desc:'Главный знак, титул и золотая рамка'}
  ];
- const $=id=>document.getElementById(id),save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
- const owned=()=>rewards.filter(r=>state.unlocked.includes(r.id));
- function unlock(){for(const r of rewards){if(state.xp>=r.xp&&!state.unlocked.includes(r.id)){state.unlocked.push(r.id);if(r.tokens)window.dispatchEvent(new CustomEvent('bc:pass-casino-bonus',{detail:{amount:r.tokens}}))}}}
- function addXP(amount){const n=Math.max(0,Math.floor(Number(amount)||0));if(!n)return;state.xp+=n;unlock();save();paint()}
  const taskRules={slot:{cap:5,xp:4,label:'Сыграть в слоты'},wheel:{cap:5,xp:5,label:'Прокрутить колесо'},case:{cap:2,xp:8,label:'Открыть кейс'},blackjack:{cap:3,xp:5,label:'Сыграть в блэкджек'},arcade:{cap:3,xp:5,label:'Сыграть в другую игру'}};
- function countTask(source){if(state.day!==today()){state.day=today();state.daily={}}const rule=taskRules[source];if(!rule)return;const count=Math.max(0,Number(state.daily[source])||0);if(count>=rule.cap)return;state.daily[source]=count+1;addXP(rule.xp)}
- if(state.lastVisit!==today()){state.lastVisit=today();state.visits++;state.day=today();state.daily={};addXP(35)}else if(state.day!==today()){state.day=today();state.daily={}}
- unlock();save();
+ let state={xp:0,lastVisit:'',visits:0,day:'',daily:{},unlocked:[]};
+ const today=()=>state.day||new Date().toLocaleDateString('en-CA');
+ const owned=()=>rewards.filter(r=>state.unlocked.includes(r.id));
+ function applyState(source){const s=source?.state||source;if(!s?.pass)return;state={...state,...s.pass,day:s.day||s.pass.day||state.day,daily:s.pass.daily||{},unlocked:Array.isArray(s.pass.unlocked)?s.pass.unlocked:[]};paint()}
+ async function refresh(){try{const api=window.BloodProgressionAPI;if(!api?.action)return;const r=await api.action('load',{});if(!r.error)applyState(r.data?.state)}catch(e){}}
+ async function dailyVisit(){try{const api=window.BloodProgressionAPI;if(!api?.action)return;const r=await api.action('daily_visit',{});if(!r.error){applyState(r.data?.state);window.dispatchEvent(new Event('bc:progression-updated'))}}catch(e){}}
  function renderProfile(){
   const box=$('profileSeasonRewards');if(!box)return;
   const list=owned().filter(r=>!r.tokens);
@@ -742,13 +738,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if($('seasonDailyTasks'))$('seasonDailyTasks').innerHTML='<div class="season-task"><b>ВХОД В ПРИЛОЖЕНИЕ</b><span>+'+(state.lastVisit===today()?35:0)+' XP · '+(state.lastVisit===today()?'ВЫПОЛНЕНО':'ПРИ ВХОДЕ')+'</span></div>'+Object.entries(taskRules).map(([id,r])=>{const n=Math.min(r.cap,Number(state.daily[id])||0);return '<div class="season-task '+(n>=r.cap?'done':'')+'"><b>'+r.label.toUpperCase()+'</b><span>'+n+' / '+r.cap+' · +'+r.xp+' XP ЗА ДЕЙСТВИЕ</span></div>'}).join('');
   renderProfile();
  }
- window.addEventListener('bc:season-action',e=>countTask(e.detail?.source));
- window.addEventListener('bc:xp-awarded',()=>countTask('arcade'));
- window.addEventListener('focus',paint);
+ window.addEventListener('bc:progression-updated',refresh);window.addEventListener('bc:auth-state',dailyVisit);window.addEventListener('focus',refresh);
  document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',paint));
- window.BloodSeasonPass={paint,paintProfile:renderProfile,getState:()=>({xp:state.xp,unlocked:state.unlocked.slice()})};
- paint();
-})();
+ window.BloodSeasonPass={paint,paintProfile:renderProfile,refresh,getState:()=>({xp:state.xp,unlocked:state.unlocked.slice()})};
+ paint();dailyVisit();
+})(); 
 
 /* STEEL ARENA · isolated full-screen game page */
 (()=>{const launch=document.getElementById('launchSteelArena'),overlay=document.getElementById('steelArenaOverlay'),frame=document.getElementById('steelArenaFrame'),close=document.getElementById('steelArenaClose');if(!launch||!overlay||!frame||!close)return;function setGameOrientation(active){if(window.BloodChaos&&typeof BloodChaos.setGameOrientation==='function'){BloodChaos.setGameOrientation(!!active);return}if(screen.orientation&&screen.orientation.lock){if(active)screen.orientation.lock('landscape').catch(()=>{});else if(screen.orientation.unlock)screen.orientation.unlock()}}function hide(){setGameOrientation(false);overlay.classList.add('hidden');frame.src='about:blank';document.body.classList.remove('steel-game-open')}function show(){setGameOrientation(true);overlay.classList.remove('hidden');document.body.classList.add('steel-game-open');if(!frame.src||frame.src==='about:blank')frame.src='steel-arena.html'}launch.addEventListener('click',show);close.addEventListener('click',hide);window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='bc-steel-exit')hide();if(event.data.type==='bc-steel-reward-confirmed'){const points=Math.max(0,Math.min(1000,Number(event.data.xp)||0));if(points>0){arcadeData.xp+=points;arcadeData.played++;arcadeStore.write(arcadeData);if(typeof paintStats==='function')paintStats()}}})})();
