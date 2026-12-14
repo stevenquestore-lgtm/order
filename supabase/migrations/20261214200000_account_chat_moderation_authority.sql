@@ -66,6 +66,74 @@ begin
 end
 $$;
 
+create or replace function public.bc_chat_rate_guard()
+returns trigger language plpgsql security definer
+set search_path = ''
+as $
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('bc-chat:'||new.user_id::text,0));
+  if exists (
+    select 1 from public.chat_messages m
+    where m.user_id=new.user_id
+      and m.created_at > pg_catalog.now()-interval '2 seconds'
+  ) then
+    raise exception 'Слишком часто отправляешь сообщения. Подожди пару секунд.';
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.bc_dm_rate_guard()
+returns trigger language plpgsql security definer
+set search_path = ''
+as $
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('bc-dm:'||new.sender_id::text,0));
+  if exists (
+    select 1 from public.direct_messages m
+    where m.sender_id=new.sender_id
+      and m.created_at > pg_catalog.now()-interval '1 second'
+  ) then
+    raise exception 'Слишком часто отправляешь личные сообщения.';
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.bc_report_rate_guard()
+returns trigger language plpgsql security definer
+set search_path = ''
+as $
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('bc-report:'||new.reporter_id::text||':'||new.reported_id::text,0));
+  if exists (
+    select 1 from public.user_reports r
+    where r.reporter_id=new.reporter_id and r.reported_id=new.reported_id
+      and r.created_at > pg_catalog.now()-interval '10 minutes'
+  ) then
+    raise exception 'На этого игрока уже отправлена недавняя жалоба. Дождись ответа модерации.';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists bc_chat_rate_guard_trigger on public.chat_messages;
+create trigger bc_chat_rate_guard_trigger
+  before insert on public.chat_messages
+  for each row execute function public.bc_chat_rate_guard();
+drop trigger if exists bc_dm_rate_guard_trigger on public.direct_messages;
+create trigger bc_dm_rate_guard_trigger
+  before insert on public.direct_messages
+  for each row execute function public.bc_dm_rate_guard();
+drop trigger if exists bc_report_rate_guard_trigger on public.user_reports;
+create trigger bc_report_rate_guard_trigger
+  before insert on public.user_reports
+  for each row execute function public.bc_report_rate_guard();
+
+revoke all on function public.bc_chat_rate_guard() from public, anon, authenticated;
+revoke all on function public.bc_dm_rate_guard() from public, anon, authenticated;
+revoke all on function public.bc_report_rate_guard() from public, anon, authenticated;
+
 alter table public.bc_admin_roles enable row level security;
 alter table public.bc_sanctions enable row level security;
 alter table public.bc_admin_audit enable row level security;
