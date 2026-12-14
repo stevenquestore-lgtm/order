@@ -67,6 +67,30 @@ jobs:
           psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214160000_duel_simulation_hardening.sql
           psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214170000_duel_room_rpc_rate_limits.sql
 
+      - name: Ensure reward fixture matches production moderation migration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          def extract(path):
+              text = Path(path).read_text(encoding="utf-8")
+              match = re.search(
+                  r"create or replace function public\\.bc_award_duel_rewards\\([\\s\\S]*?\\n\\$function\\$;",
+                  text,
+                  flags=re.IGNORECASE,
+              )
+              if not match:
+                  raise SystemExit(f"Missing duel reward function in {path}")
+              return match.group(0).strip()
+
+          actual = extract("supabase/migrations/20261214200000_account_chat_moderation_hardening.sql")
+          fixture = extract(".github/tests/duel-hardening-dependencies.sql")
+          if actual != fixture:
+              raise SystemExit("Duel reward runtime fixture differs from production migration")
+          print("Duel reward fixture matches production migration")
+          PY
+
       - name: Exercise duel physics, RPC security, retries, rewards and rate limits
         env:
           PGPASSWORD: postgres
