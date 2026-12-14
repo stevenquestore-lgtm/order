@@ -2249,3 +2249,70 @@ nav.tabs>.more-menu{position:absolute!important;left:auto!important;right:0!impo
 .pet-stage-card[data-evolution="3"] .pet-aura{background:radial-gradient(ellipse,#e39b5148,transparent 70%)}
 .pet-stage-card[data-evolution="4"] .pet-aura{background:radial-gradient(ellipse,#d94b744f,transparent 70%)}
 @media(max-width:380px){.pet-accessories{gap:3px}.pet-accessory span{font-size:6px}.pet-voice-controls button{font-size:9px}}
+
+
+
+/* BLOODCHAOS MOTION REWORK 2026 — cinematic, responsive, layered motion */
+:root{--bc-motion-fast:180ms;--bc-motion-mid:420ms;--bc-motion-slow:760ms;--bc-ease:cubic-bezier(.2,.8,.2,1);--bc-spring:cubic-bezier(.18,1.25,.35,1)}
+html{scroll-behavior:smooth}
+button,a,.deal,.service,.event,.game-card,.daily-challenge,.mission-card,.season-reward,.online-user,.cluster,.profile-overview,.pet-action{ -webkit-tap-highlight-color:transparent}
+button,a{transition:transform var(--bc-motion-fast) var(--bc-spring),filter var(--bc-motion-fast) ease,box-shadow var(--bc-motion-mid) ease,border-color var(--bc-motion-fast) ease}
+button:not(:disabled):active{transform:translateY(1px) scale(.975);filter:brightness(1.16)}
+button:focus-visible,a:focus-visible{outline:2px solid #e8c77f;outline-offset:3px}
+.store:not(.hidden),#homeDashboard:not(.hidden){animation:bcScreenArrive .58s var(--bc-ease) both}
+.view-enter{animation:bcScreenArrive .58s var(--bc-ease) both}
+.view-leave{animation:bcScreenExit .16s ease both}
+@keyframes bcScreenArrive{0%{opacity:0;transform:translate3d(0,22px,0) scale(.985);filter:blur(5px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes bcScreenExit{to{opacity:0;transform:translate3d(0,-8px,0) scale(.99);filter:blur(2px)}}
+.store-head h2,.hero .title{animation:bcTitleReveal .8s var(--bc-ease) both}
+@keyframes bcTitleReveal{0%{opacity:0;transform:translateY(16px);letter-spacing:7px;filter:blur(7px)}100%{opacity:1;transform:translateY(0);filter:blur(0)}}
+.store-head p{animation:bcFadeUp .7s .12s both}
+@keyframes bcFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.game-card,.deal,.service,.event,.player-stats>div,.daily-challenge,.mission-feature,.profile-overview,.pet-stage-card,.pet-reborn-panel,.online-pane,.diagnostic-row,.season-progress-card{transition:transform .32s var(--bc-ease),border-color .32s ease,box-shadow .32s ease,filter .32s ease}
+@media(hover:hover) and (pointer:fine){.game-card:hover,.deal:hover,.daily-challenge:hover,.pet-stage-card:hover{transform:translateY(-4px);border-color:#b99a62;box-shadow:0 16px 38px #0008,0 0 22px #d8b16c18}.game-btn:hover,.mode:hover,.tab:hover,.claim:hover{transform:translateY(-2px);filter:brightness(1.14);box-shadow:0 8px 22px #0006}}
+.tab.active,.mode.active,.choice-chip.selected{animation:bcSelectedPulse 2.8s ease-in-out infinite}
+@keyframes bcSelectedPulse{0%,100%{box-shadow:0 0 0 #e4c27e00}50%{box-shadow:0 0 18px #e4c27e25}}
+.game-btn,.primary-button,.claim,.stop,.share-score{position:relative;isolation:isolate;overflow:hidden}
+.game-btn:after,.primary-button:after,.claim:after,.stop:after,.share-score:after{content:"";position:absolute;inset:-40% auto -40% -70%;width:42%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,#ffffff28,transparent);transition:left .7s ease;z-index:-1}
+@media(hover:hover){.game-btn:hover:after,.primary-button:hover:after,.claim:hover:after,.stop:hover:after,.share-score:hover:after{left:130%}}
+.arcade-board{box-shadow:inset 0 0 35px #0008;transition:border-color .25s,box-shadow .25s}
+.arcade-board:has(.target){border-color:#f1c976;box-shadow:inset 0 0 35px #0008,0 0 24px #e84b5e33}
+.target{animation:bcTargetMaterialize .42s var(--bc-spring) both;will-change:transform,opacity}
+@keyframes bcTargetMaterialize{0%{opacity:0;transform:scale(.08) rotate(-35deg)}65%{opacity:1;transform:scale(1.16) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+.answer:not(:disabled){transition:transform .2s var(--bc-spring),background .2s,border-color .2s,box-shadow .2s}
+.answer:not(:disabled):active{transform:scale(.97)}
+.duel-arena{animation:bcArenaGlow 4s ease-in-out infinite alternate}
+@keyframes bcArenaGlow{to{box-shadow:inset 0 0 35px #e2bc7b12,0 0 22px #e2bc7b12}}
+.medal.earned{animation:bcMedalShine 3.8s ease-in-out infinite}
+@keyframes bcMedalShine{0%,75%,100%{filter:drop-shadow(0 0 0 #f1d39100)}85%{filter:drop-shadow(0 0 9px #f1d39188)}}
+.pet-tank-wrap{will-change:transform;transform-style:preserve-3d}
+.pet-tank-art{filter:drop-shadow(0 14px 12px #0008)}
+.pet-tank-wrap.pet-playing{animation:bcPetAction 1.8s cubic-bezier(.3,.7,.2,1) 2!important}
+.pet-tank-wrap.pet-dancing,.pet-tank-wrap.pet-dance-spin,.pet-tank-wrap.pet-dance-bounce,.pet-tank-wrap.pet-dance-sway,.pet-tank-wrap.pet-dance-turret{animation:bcPetDance 2.4s cubic-bezier(.45,.05,.35,1) 3!important}
+.pet-tank-wrap.pet-tricking{animation:bcPetTrick 1.25s var(--bc-spring) 2!important}
+.pet-tank-wrap.pet-levelup{animation:bcPetAscend 1.25s var(--bc-ease) 2!important}
+@keyframes bcPetAction{0%,100%{transform:translateY(0) rotateY(0) rotateZ(0)}18%{transform:translateY(-13px) rotateY(-7deg) rotateZ(-2deg)}38%{transform:translateY(0) rotateY(5deg)}62%{transform:translateY(-8px) rotateY(9deg) rotateZ(1deg)}82%{transform:translateY(0) rotateY(-3deg)}}
+@keyframes bcPetDance{0%,100%{transform:translateY(0) rotateZ(0) rotateY(0) scale(1)}15%{transform:translateY(-12px) rotateZ(-7deg) rotateY(-12deg) scale(1.025)}32%{transform:translateY(0) rotateZ(6deg) rotateY(10deg) scale(.99)}50%{transform:translateY(-17px) rotateZ(0) rotateY(0) scale(1.04)}68%{transform:translateY(0) rotateZ(8deg) rotateY(-10deg)}84%{transform:translateY(-7px) rotateZ(-5deg) rotateY(8deg)}}
+@keyframes bcPetTrick{0%,100%{transform:translateY(0) rotateZ(0) scale(1)}35%{transform:translateY(-20px) rotateZ(-10deg) rotateY(150deg) scale(1.05)}70%{transform:translateY(-7px) rotateZ(8deg) rotateY(330deg) scale(1.02)}}
+@keyframes bcPetAscend{0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 22px 18px #0009)}35%{transform:translateY(-24px) scale(1.08);filter:drop-shadow(0 0 28px #f5d98b)}70%{transform:translateY(-5px) scale(1.02);filter:drop-shadow(0 0 18px #8ce8bf)}}
+.pet-aura{animation:bcAuraBreath 3.2s ease-in-out infinite alternate}
+@keyframes bcAuraBreath{from{transform:scale(.88);opacity:.45}to{transform:scale(1.18);opacity:.9}}
+.pet-sparks i{animation:bcSparkDrift 4.5s ease-in-out infinite}
+@keyframes bcSparkDrift{0%,100%{transform:translate3d(0,5px,0) rotate(0) scale(.65);opacity:.15}45%{transform:translate3d(4px,-15px,0) rotate(90deg) scale(1.3);opacity:1}75%{transform:translate3d(-3px,-4px,0) rotate(180deg) scale(.9);opacity:.55}}
+.pet-speech{animation:bcSpeechPop .32s var(--bc-spring) both}
+@keyframes bcSpeechPop{from{opacity:0;transform:translate(-50%,9px) scale(.88)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+#steelArenaOverlay,#neonHarborOverlay{animation:bcGamePortal .42s var(--bc-ease) both}
+#steelArenaOverlay iframe,#neonHarborOverlay iframe{animation:bcGameViewportIn .55s var(--bc-ease) both}
+@keyframes bcGamePortal{from{opacity:0;backdrop-filter:blur(0)}to{opacity:1;backdrop-filter:blur(8px)}}
+@keyframes bcGameViewportIn{from{opacity:0;transform:scale(.975)}to{opacity:1;transform:scale(1)}}
+#steelArenaClose,#neonHarborClose{transition:transform .22s var(--bc-spring),background .22s}
+#steelArenaClose:active,#neonHarborClose:active{transform:rotate(90deg) scale(.9)}
+.tree{transform-origin:50% 85%;animation:bcTreeSway 5.8s ease-in-out infinite}
+@keyframes bcTreeSway{0%,100%{transform:rotate(-1deg) translateY(0)}50%{transform:rotate(1deg) translateY(-5px)}}
+.tree.lit .treeart{animation:bcTreeLight .9s ease-in-out 2}
+@keyframes bcTreeLight{0%,100%{transform:scale(1);filter:brightness(1)}45%{transform:scale(1.16);filter:brightness(1.8) drop-shadow(0 0 18px #ffe6a2)}}
+.status.on .pulse{animation:bcStatusHeartbeat 1.8s ease-in-out infinite}
+@keyframes bcStatusHeartbeat{0%,100%{box-shadow:0 0 0 0 #53df9b00}45%{box-shadow:0 0 0 8px #53df9b20}60%{box-shadow:0 0 0 3px #53df9b10}}
+.progress-track i,.pet-xp-track i,.season-progress-track i{transition:width .8s cubic-bezier(.2,.8,.2,1)!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:600px){.store:not(.hidden),#homeDashboard:not(.hidden){animation-duration:.38s}.pet-tank-wrap.pet-dancing,.pet-tank-wrap.pet-dance-spin,.pet-tank-wrap.pet-dance-bounce,.pet-tank-wrap.pet-dance-sway,.pet-tank-wrap.pet-dance-turret{animation-duration:2.1s!important}}
