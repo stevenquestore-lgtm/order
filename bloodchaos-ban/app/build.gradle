@@ -56,19 +56,19 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
                 entry.isFile() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
             }
         }
-        if (mp3Entries.size() != 7) {
+        if (mp3Entries.size() != 8) {
             def foundNames = mp3Entries.collect { it.name }.join(', ')
-            throw new GradleException("Expected 7 BLOODCHAOS MP3 tracks across both archives, found ${mp3Entries.size()}: ${foundNames}")
+            throw new GradleException("Expected 8 BLOODCHAOS MP3 tracks across all music archives, found ${mp3Entries.size()}: ${foundNames}")
         }
         copy {
             from(mp3Entries)
             into(targetDir)
         }
         def packaged = targetDir.listFiles()?.findAll { it.isFile() && it.name.toLowerCase(Locale.ROOT).endsWith('.mp3') } ?: []
-        if (packaged.size() != 7) {
-            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected 7, found ${packaged.size()}")
+        if (packaged.size() != 8) {
+            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected 8, found ${packaged.size()}")
         }
-        println("BLOODCHAOS MUSIC: packaged 7 offline tracks: " + packaged.collect { it.name }.join(' | '))
+        println("BLOODCHAOS MUSIC: packaged 8 offline tracks: " + packaged.collect { it.name }.join(' | '))
     }
 }
 tasks.named('preBuild').configure { dependsOn(unpackBloodChaosMusic) }
