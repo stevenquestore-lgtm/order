@@ -118,7 +118,7 @@ jobs:
             # Stash that generated file so Git can safely rebase the metadata commit.
             git stash push -m "temporary Supabase build config" -- bloodchaos-ban/app/src/main/assets/www/supabase-config.js
             git fetch origin main
-            git rebase origin/main
+            git -c rebase.autoStash=false rebase -X theirs origin/main
             git push
             # Restore the build-only config after the metadata push.
             git stash pop
