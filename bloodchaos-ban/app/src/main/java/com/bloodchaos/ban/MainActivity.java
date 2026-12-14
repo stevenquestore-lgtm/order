@@ -219,7 +219,10 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void downloadUpdate(String url) {
-            runOnUiThread(() -> beginUpdateDownload(url));
+            runOnUiThread(() -> beginUpdateDownload(url, false));
+        }
+        @JavascriptInterface public void forceRetryUpdateDownload(String url) {
+            runOnUiThread(() -> beginUpdateDownload(url, true));
         }
         @JavascriptInterface public void openDownloadedUpdate() {
             runOnUiThread(() -> {
@@ -434,15 +437,24 @@ public class MainActivity extends Activity {
         try { track.release(); } catch (Exception ignored) {}
     }
 
-    private void beginUpdateDownload(String url) {
+    private void beginUpdateDownload(String url, boolean forceRetry) {
+        if (downloadManager == null) {
+            notifyUpdateStatus("Не удалось запустить системный загрузчик Android");
+            Toast.makeText(this, "Системный загрузчик Android недоступен", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (url == null || !url.startsWith(RELEASE_DOWNLOAD_PREFIX) || !url.endsWith(".apk")) {
             Toast.makeText(this, "Недопустимая ссылка обновления", Toast.LENGTH_LONG).show();
             return;
         }
         // Recover stale DownloadManager entries left by interrupted upgrades in older app builds.
         if (pendingDownloadId != -1L) {
-            boolean canStartNewDownload = false;
+            boolean canStartNewDownload = forceRetry;
             try (Cursor cursor = downloadManager.query(new DownloadManager.Query().setFilterById(pendingDownloadId))) {
+                if (forceRetry) {
+                    // A user-requested retry also clears a DownloadManager job that is stuck in RUNNING.
+                    canStartNewDownload = true;
+                } else
                 if (cursor == null || !cursor.moveToFirst()) {
                     canStartNewDownload = true;
                 } else {

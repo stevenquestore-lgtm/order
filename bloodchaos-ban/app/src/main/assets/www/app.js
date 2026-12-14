@@ -711,15 +711,19 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const currentCode=native?Number(window.BloodChaos.appVersionCode())||0:0;
  const currentName=native?String(window.BloodChaos.appVersionName()||''): 'Браузерный режим';
  if(versionLabel)versionLabel.textContent='Установлена версия '+(currentName||'неизвестна')+(native?' · код '+currentCode:'');
-  let downloadState='idle',downloadPoll=null;
+  let downloadState='idle',downloadPoll=null,lastProgressBytes=-1,lastProgressAt=Date.now();
   function setStatus(message){if(status)status.textContent=message;if(bannerText)bannerText.textContent=message}
   function paintDownloadState(state,percent,detail){
    downloadState=state;
    if(!downloadButton)return;
-   if(state==='downloading'||state==='paused'){
+   if(state==='downloading'){
     downloadButton.disabled=true;
-    downloadButton.textContent=state==='paused'?'ЗАГРУЗКА ПРИОСТАНОВЛЕНА · '+(percent>=0?percent+'%':''):'СКАЧИВАЕМ… '+(percent>=0?percent+'%':'');
+    downloadButton.textContent='СКАЧИВАЕМ… '+(percent>=0?percent+'%':'');
     if(detail)setStatus(detail);
+   }else if(state==='paused'||state==='stalled'){
+    downloadButton.disabled=false;
+    downloadButton.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';
+    setStatus(detail||'Загрузка остановилась. Нажми, чтобы перезапустить её.');
    }else if(state==='downloaded'){
     downloadButton.disabled=false;downloadButton.textContent='ОТКРЫТЬ УСТАНОВКУ';
     setStatus('Обновление загружено. Нажми, чтобы открыть установщик Android.');
@@ -743,7 +747,17 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     const info=JSON.parse(window.BloodChaos.updateDownloadState()||'{}');
     if(info.state==='downloading'||info.state==='paused'){
      const pct=Number.isFinite(Number(info.percent))?Number(info.percent):-1;
-     paintDownloadState(info.state,pct,(info.state==='paused'?'Загрузка приостановлена':'Загрузка обновления')+(pct>=0?' · '+pct+'%':'')+'. Не закрывай приложение.');
+     const bytes=Number(info.downloaded)||0;
+     if(info.state==='paused'){
+      paintDownloadState('paused',pct,'Загрузка приостановлена Android. Нажми «Повторить загрузку» — зависшая попытка будет сброшена.');
+     }else{
+      if(bytes>lastProgressBytes){lastProgressBytes=bytes;lastProgressAt=Date.now()}
+      if(Date.now()-lastProgressAt>45000){
+       paintDownloadState('stalled',pct,'Загрузка не продвигается 45 секунд. Нажми «Повторить загрузку», чтобы принудительно перезапустить её.');
+      }else{
+       paintDownloadState('downloading',pct,'Загрузка обновления'+(pct>=0?' · '+pct+'%':'')+'. Не закрывай приложение.');
+      }
+     }
     }else if(info.state==='downloaded'){
      paintDownloadState('downloaded',100,'APK загружен. Подготовка установки…');
     }else if(info.state==='error'){
@@ -760,13 +774,25 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(window.BloodChaos&&typeof window.BloodChaos.playFireworkSound==='function')window.BloodChaos.playFireworkSound();
  }
  async function checkUpdates(){
-  if(downloadState==='downloading'||downloadState==='paused'||downloadState==='downloaded')return;
+  if(downloadState==='downloading'||downloadState==='downloaded')return;
   if(checkButton){checkButton.disabled=true;checkButton.textContent='ПРОВЕРЯЕМ…'}
   setStatus('Проверяем сервер обновлений…');
   try{
-   const response=await fetch(manifestUrl+'?t='+Date.now(),{cache:'no-store'});
-   if(!response.ok)throw new Error('HTTP '+response.status);
-   const meta=await response.json();
+   let meta=null,lastError=null;
+   const manifestSources=[
+    manifestUrl,
+    'https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json'
+   ];
+   for(const source of manifestSources){
+    try{
+     const response=await fetch(source+'?t='+Date.now(),{cache:'no-store'});
+     if(!response.ok)throw new Error('HTTP '+response.status);
+     const candidate=await response.json();
+     if(candidate&&Number(candidate.versionCode)>0&&candidate.apkUrl){meta=candidate;break}
+     throw new Error('Некорректный манифест');
+    }catch(error){lastError=error}
+   }
+   if(!meta)throw lastError||new Error('Сервер обновлений недоступен');
    const latestCode=Number(meta.versionCode)||0;
    if(!meta.apkUrl||!meta.apkUrl.startsWith(releasePrefix)||!meta.apkUrl.endsWith('.apk'))throw new Error('Некорректная ссылка APK');
    if(native&&latestCode>currentCode){
@@ -789,10 +815,13 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(native&&window.BloodChaos&&typeof window.BloodChaos.openDownloadedUpdate==='function')window.BloodChaos.openDownloadedUpdate();
    return;
   }
-  if(!updateUrl||downloadState==='downloading'||downloadState==='paused')return;
+  if(!updateUrl||downloadState==='downloading')return;
   if(!native||typeof window.BloodChaos.downloadUpdate!=='function'){setStatus('Установка обновлений доступна в Android-приложении.');return}
-  paintDownloadState('downloading',0,'Подключаем системный загрузчик Android…');
-  window.BloodChaos.downloadUpdate(updateUrl);
+  const retry=['paused','error','stalled'].includes(downloadState);
+  paintDownloadState('downloading',0,retry?'Перезапускаем загрузку APK…':'Подключаем системный загрузчик Android…');
+  lastProgressBytes=-1;lastProgressAt=Date.now();
+  if(retry&&typeof window.BloodChaos.forceRetryUpdateDownload==='function')window.BloodChaos.forceRetryUpdateDownload(updateUrl);
+  else window.BloodChaos.downloadUpdate(updateUrl);
   beginDownloadPolling();
  }
  if(downloadButton)downloadButton.addEventListener('click',startDownload);
