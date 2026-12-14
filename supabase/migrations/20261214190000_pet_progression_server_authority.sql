@@ -145,6 +145,8 @@ declare
   v_state jsonb;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing pet request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid pet payload'; end if;
