@@ -153,6 +153,7 @@ declare
   v_room public.duel_rooms;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
   -- Serialize all room-entry RPCs for this player, including create/join/match.
   perform pg_advisory_xact_lock(hashtextextended('bloodchaos_duel_user:'||v_user::text,0));
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
@@ -211,10 +212,10 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
   -- Serialize all room-entry RPCs for this player, including create/join/match.
   perform pg_advisory_xact_lock(hashtextextended('bloodchaos_duel_user:'||v_user::text,0));
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
 
   if not public.bc_duel_check_rate_limit('match',6,60) then
     raise exception 'Слишком часто запускаешь поиск. Подожди минуту.';
@@ -861,6 +862,7 @@ declare
   v_room public.duel_rooms;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
   -- Serialize all room-entry RPCs for this player, including create/join/match.
   perform pg_advisory_xact_lock(hashtextextended('bloodchaos_duel_user:'||v_user::text,0));
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
@@ -915,10 +917,10 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
   -- Serialize all room-entry RPCs for this player, including create/join/match.
   perform pg_advisory_xact_lock(hashtextextended('bloodchaos_duel_user:'||v_user::text,0));
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
 
   if not public.bc_duel_check_rate_limit('match',6,60) then
     raise exception 'Слишком часто запускаешь поиск. Подожди минуту.';
@@ -2529,6 +2531,7 @@ declare
   v_room public.duel_rooms;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
   -- Serialize all room-entry RPCs for this player, including create/join/match.
   perform pg_advisory_xact_lock(hashtextextended('bloodchaos_duel_user:'||v_user::text,0));
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
@@ -2583,10 +2586,10 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
   -- Serialize all room-entry RPCs for this player, including create/join/match.
   perform pg_advisory_xact_lock(hashtextextended('bloodchaos_duel_user:'||v_user::text,0));
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
 
   if not public.bc_duel_check_rate_limit('match',6,60) then
     raise exception 'Слишком часто запускаешь поиск. Подожди минуту.';
@@ -4942,6 +4945,7 @@ declare
   v_room public.duel_rooms;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
   -- Serialize all room-entry RPCs for this player, including create/join/match.
   perform pg_advisory_xact_lock(hashtextextended('bloodchaos_duel_user:'||v_user::text,0));
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
@@ -4996,10 +5000,10 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
   -- Serialize all room-entry RPCs for this player, including create/join/match.
   perform pg_advisory_xact_lock(hashtextextended('bloodchaos_duel_user:'||v_user::text,0));
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
 
   if not public.bc_duel_check_rate_limit('match',6,60) then
     raise exception 'Слишком часто запускаешь поиск. Подожди минуту.';
