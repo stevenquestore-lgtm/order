@@ -151,7 +151,27 @@ window.BloodArcade={refresh:refreshProgression,applyState:applyProgressionState}
 window.addEventListener('bc:progression-updated',refreshProgression);window.addEventListener('bc:auth-state',refreshProgression);window.addEventListener('focus',refreshProgression);
 paintStats();paintChallenges();paintDaily();refreshProgression();
 let arcadeHits=0,arcadeMisses=0,arcadeCombo=0,arcadeSpawnTimer=null,arcadeDifficulty=1;
-function endArcade(){arcadeRunning=false;clearInterval(arcadeTimer);clearInterval(arcadeSpawnTimer);document.querySelectorAll('.range-target').forEach(x=>x.remove());if(arcadePoints>arcadeData.best){arcadeData.best=arcadePoints;arcadeStore.write(arcadeData)}trackChallenge('range',arcadePoints);trackChallenge('best',arcadePoints);award(arcadePoints);const accuracy=arcadeHits+arcadeMisses?Math.round(arcadeHits/(arcadeHits+arcadeMisses)*100):0;document.getElementById('arcadeReady').innerHTML='<b>СЕССИЯ ЗАВЕРШЕНА</b><small>'+arcadePoints+' очков · точность '+accuracy+'% · попаданий '+arcadeHits+'</small>';document.getElementById('arcadeReady').style.display='flex';document.getElementById('arcadeTime').textContent='0';document.getElementById('arcadeStart').textContent='ПОВТОРИТЬ СЕССИЮ'}
+async function endArcade(){
+ if(!arcadeRunning&&!arcadeFinishPending)return;
+ arcadeRunning=false;clearInterval(arcadeTimer);clearInterval(arcadeSpawnTimer);document.querySelectorAll('.range-target').forEach(x=>x.remove());
+ const accuracy=arcadeHits+arcadeMisses?Math.round(arcadeHits/(arcadeHits+arcadeMisses)*100):0;
+ let message='ОФФЛАЙН · РЕЗУЛЬТАТ НЕ СОХРАНЁН';
+ if(arcadeRunId){
+  arcadeFinishRequestId=arcadeFinishRequestId||arcadeRequestId();
+  const res=await window.BloodArcadeAPI.action('finish_range',{run_id:arcadeRunId,score:arcadePoints,hits:arcadeHits,misses:arcadeMisses},arcadeFinishRequestId);
+  if(res.error){arcadeFinishPending=true;message='СЕРВЕР НЕ ПОДТВЕРДИЛ РЕЗУЛЬТАТ · НАЖМИ ДЛЯ ПОВТОРА';document.getElementById('arcadeStart').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ'}
+  else{
+   const data=res.data||{};arcadeFinishPending=false;arcadeRunId=null;arcadeFinishRequestId=null;
+   if(data.state)applyProgressionState(data.state);
+   arcadePoints=Math.max(0,Number(data.score)||0);
+   const xp=Math.max(0,Number(data.xp_awarded)||0);
+   if(data.abandoned)message='СЕССИЯ НЕ ПРОШЛА ПРОВЕРКУ ВРЕМЕНИ · НАГРАДА НЕ НАЧИСЛЕНА';
+   else{message=arcadePoints+' очков · точность '+accuracy+'% · попаданий '+arcadeHits+' · +'+xp+' XP';window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:arcadePoints,bonus:(Number(data.daily_bonus)||0)+(Number(data.challenge_bonus)||0),total:xp}}));window.dispatchEvent(new Event('bc:progression-updated'))}
+   document.getElementById('arcadeStart').textContent='ПОВТОРИТЬ СЕССИЮ';
+  }
+ }
+ document.getElementById('arcadeReady').innerHTML='<b>СЕССИЯ ЗАВЕРШЕНА</b><small>'+message+'</small>';document.getElementById('arcadeReady').style.display='flex';document.getElementById('arcadeTime').textContent='0';
+}
 function rangeHud(){document.getElementById('arcadeScore').textContent=arcadePoints;const threat=document.getElementById('arcadeThreat');if(threat)threat.textContent=['I','II','III','IV'][Math.min(3,arcadeDifficulty-1)]||'I';document.getElementById('arcadeHits').textContent=arcadeHits;document.getElementById('arcadeCombo').textContent=arcadeCombo}
 function spawnTarget(){
  const board=document.getElementById('arcadeBoard');if(!arcadeRunning||board.querySelectorAll('.range-target').length>=Math.min(7,3+Math.floor((30-arcadeLeft)/6)))return;
@@ -173,7 +193,16 @@ function spawnTarget(){
  window.setTimeout(()=>{if(arcadeRunning&&t.isConnected){t.remove();arcadeMisses++;arcadeCombo=0;rangeHud()}},1750+Math.random()*850);
 }
 document.getElementById('arcadeBoard').addEventListener('click',e=>{if(!arcadeRunning||e.target.closest('.range-target'))return;arcadeMisses++;arcadeCombo=0;rangeHud();const board=document.getElementById('arcadeBoard'),mark=document.createElement('i');mark.className='range-shot-miss';mark.style.left=e.offsetX+'px';mark.style.top=e.offsetY+'px';board.appendChild(mark);setTimeout(()=>mark.remove(),420)});
-document.getElementById('arcadeStart').addEventListener('click',()=>{if(arcadeRunning)return;arcadePoints=0;arcadeHits=0;arcadeMisses=0;arcadeCombo=0;arcadeLeft=30;arcadeDifficulty=1;arcadeRunning=true;clearInterval(arcadeSpawnTimer);document.querySelectorAll('.range-target').forEach(x=>x.remove());rangeHud();document.getElementById('arcadeTime').textContent='30';document.getElementById('arcadeReady').style.display='none';for(let n=0;n<2;n++)spawnTarget();arcadeSpawnTimer=setInterval(()=>{if(!arcadeRunning)return;arcadeDifficulty=1+Math.floor((30-arcadeLeft)/6);spawnTarget()},540);clearInterval(arcadeTimer);arcadeTimer=setInterval(()=>{arcadeLeft--;document.getElementById('arcadeTime').textContent=arcadeLeft;if(arcadeLeft<=0)endArcade()},1000)});
+async function startArcadeSession(){
+ if(arcadeRunning)return;
+ const res=await window.BloodArcadeAPI.action('start_range',{},arcadeRequestId());
+ arcadeRunId=res.error?null:(res.data?.run_id||null);arcadeFinishPending=false;arcadeFinishRequestId=null;
+ arcadePoints=0;arcadeHits=0;arcadeMisses=0;arcadeCombo=0;arcadeLeft=30;arcadeDifficulty=1;arcadeRunning=true;clearInterval(arcadeSpawnTimer);document.querySelectorAll('.range-target').forEach(x=>x.remove());rangeHud();document.getElementById('arcadeTime').textContent='30';document.getElementById('arcadeReady').style.display='none';
+ for(let n=0;n<2;n++)spawnTarget();
+ arcadeSpawnTimer=setInterval(()=>{if(!arcadeRunning)return;arcadeDifficulty=1+Math.floor((30-arcadeLeft)/6);spawnTarget()},540);
+ clearInterval(arcadeTimer);arcadeTimer=setInterval(()=>{arcadeLeft--;document.getElementById('arcadeTime').textContent=arcadeLeft;if(arcadeLeft<=0)endArcade()},1000)
+}
+document.getElementById('arcadeStart').addEventListener('click',()=>{if(arcadeFinishPending){endArcade();return}startArcadeSession()});
 const quizBank=[
  {q:'Тяжёлый союзный танк зажат в узком проходе. Вражеская ПТ-САУ держит прострел, а лёгкий противник обходит справа. Твой средний танк — единственный мобильный союзник. Какой ход даст команде лучший шанс?',a:['Выйти в лоб и разменять HP','Занять правый фланг через укрытия, засветить ПТ-САУ и сорвать обход','Уехать на базу и ждать'],c:1,e:'Правильно: мобильность среднего танка нужна, чтобы закрыть фланг и дать тяжёлому время. Лобовой размен под ПТ-прострелом отдаёт преимущество врагу.',scene:'<svg viewBox="0 0 640 250" role="img" aria-label="Тактическая схема флангового манёвра"><defs><pattern id="qgrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#71859a" stroke-opacity=".18"/></pattern></defs><rect width="640" height="250" fill="#101a24"/><rect width="640" height="250" fill="url(#qgrid)"/><path d="M0 105H640M0 170H640" stroke="#586b78" stroke-width="2" stroke-dasharray="8 8"/><path d="M230 55l55 0 0 35-55 0zM350 145l65 0 0 35-65 0z" fill="#52616a"/><g fill="#c6a56b"><rect x="75" y="115" width="70" height="25" rx="6"/><rect x="88" y="107" width="34" height="14" rx="5"/><path d="M122 114h30" stroke="#c6a56b" stroke-width="5"/></g><g fill="#a94b55"><rect x="485" y="38" width="65" height="24" rx="6"/><rect x="500" y="29" width="34" height="14" rx="5"/><path d="M518 36h48" stroke="#a94b55" stroke-width="5"/><rect x="480" y="185" width="68" height="24" rx="6"/><rect x="500" y="176" width="34" height="14" rx="5"/></g><path d="M110 128C210 215 335 225 485 197" fill="none" stroke="#62c6a2" stroke-width="5" stroke-dasharray="10 7"/><path d="M470 188l18 9-17 10" fill="none" stroke="#62c6a2" stroke-width="5"/><text x="60" y="96" fill="#d9c18c" font-size="15">ТЫ</text><text x="478" y="23" fill="#ef8c94" font-size="14">ПТ-САУ</text><text x="474" y="228" fill="#ef8c94" font-size="14">ЛЁГКИЙ</text><text x="245" y="238" fill="#72d4b0" font-size="14">МАРШРУТ ФЛАНГА</text></svg>'},
  {q:'Ты на тяжёлом танке с перезарядкой 11 секунд. Враг выстрелил 4 секунды назад и откатился за угол. До следующего выстрела у него около 7 секунд. Что выгоднее?',a:['Немедленно выехать за угол','Сохранить укрытие, дождаться его выстрела и наказать на перезарядке','Повернуть борт к противнику'],c:1,e:'Окно перезарядки — временное преимущество. Не отдавай HP ради сомнительной попытки; выходи, когда противник не может ответить.',scene:'<svg viewBox="0 0 640 250" role="img" aria-label="Схема укрытия и перезарядки"><rect width="640" height="250" fill="#101a24"/><path d="M0 190H640" stroke="#536573" stroke-width="3"/><rect x="270" y="55" width="55" height="140" rx="5" fill="#52616a"/><g fill="#c6a56b"><rect x="130" y="145" width="80" height="28" rx="7"/><rect x="152" y="134" width="36" height="16" rx="5"/></g><g fill="#b14d58"><rect x="410" y="145" width="78" height="28" rx="7"/><rect x="432" y="134" width="36" height="16" rx="5"/></g><path d="M210 155H260M335 155H400" stroke="#e0b46a" stroke-width="3" stroke-dasharray="7 7"/><text x="112" y="115" fill="#e1c98e" font-size="17">ТВОЁ УКРЫТИЕ</text><text x="408" y="115" fill="#ef8c94" font-size="17">ВРАГ</text><text x="235" y="224" fill="#70c8aa" font-size="16">ОКНО ПЕРЕЗАРЯДКИ · 7 СЕК</text></svg>'},
