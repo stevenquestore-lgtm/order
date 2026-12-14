@@ -5,13 +5,8 @@
 -- Remove client object-creation rights before installing SECURITY DEFINER RPCs.
 revoke create on schema public from public, anon, authenticated;
 grant usage on schema public to anon, authenticated;
-do $
-begin
-  if exists(select 1 from pg_namespace where nspname='extensions') then
-    execute 'revoke create on schema extensions from public, anon, authenticated';
-  end if;
-end;
-$;
+create schema if not exists extensions;
+revoke create on schema extensions from public, anon, authenticated;
 
 create or replace function public.bc_duel_next_position(
   p_x double precision,
