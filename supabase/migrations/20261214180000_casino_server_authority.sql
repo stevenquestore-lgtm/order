@@ -220,7 +220,7 @@ begin
     v_public_blackjack:=v_blackjack-'deck';
     if coalesce((v_blackjack->>'active')::boolean,false)
        and jsonb_array_length(coalesce(v_blackjack->'dealer','[]'::jsonb))>1 then
-      v_public_dealer:=jsonb_build_array(v_blackjack->'dealer'->0,jsonb_build_object('hidden',true));
+      v_public_dealer:=jsonb_build_array(v_blackjack->'dealer'->0,jsonb_build_object('hidden',true,'rank','0','suit',''));
       v_public_blackjack:=jsonb_set(v_public_blackjack,'{dealer}',v_public_dealer,true);
     end if;
     v_state:=jsonb_build_object(
@@ -480,7 +480,7 @@ begin
   v_public_blackjack:=v_blackjack-'deck';
   if coalesce((v_blackjack->>'active')::boolean,false)
      and jsonb_array_length(coalesce(v_blackjack->'dealer','[]'::jsonb))>1 then
-    v_public_dealer:=jsonb_build_array(v_blackjack->'dealer'->0,jsonb_build_object('hidden',true));
+    v_public_dealer:=jsonb_build_array(v_blackjack->'dealer'->0,jsonb_build_object('hidden',true,'rank','0','suit',''));
     v_public_blackjack:=jsonb_set(v_public_blackjack,'{dealer}',v_public_dealer,true);
   end if;
   v_state:=jsonb_build_object(
