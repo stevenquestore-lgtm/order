@@ -39,6 +39,7 @@ create table if not exists public.bc_notifications (
   created_by uuid references auth.users(id) on delete set null
 );
 create index if not exists bc_notifications_user_created_idx on public.bc_notifications(user_id,created_at desc);
+create index if not exists bc_user_reports_reporter_created_idx on public.user_reports(reporter_id,created_at desc);
 
 create table if not exists public.user_backups (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -49,14 +50,6 @@ alter table public.user_backups enable row level security;
 drop policy if exists "users create own backup" on public.user_backups;
 drop policy if exists "users read own backup" on public.user_backups;
 drop policy if exists "users update own backup" on public.user_backups;
-create policy "bc users create own backup" on public.user_backups
-  for insert to authenticated with check (auth.uid()=user_id and not public.bc_user_is_restricted('account_lock'));
-create policy "bc users read own backup" on public.user_backups
-  for select to authenticated using (auth.uid()=user_id and not public.bc_user_is_restricted('account_lock'));
-create policy "bc users update own backup" on public.user_backups
-  for update to authenticated using (auth.uid()=user_id and not public.bc_user_is_restricted('account_lock'))
-  with check (auth.uid()=user_id and not public.bc_user_is_restricted('account_lock'));
-
 create table if not exists public.bc_chat_rate_limits (
   user_id uuid primary key references auth.users(id) on delete cascade,
   window_started_at timestamptz not null,
@@ -273,13 +266,30 @@ drop trigger if exists bc_report_guard_before_insert on public.user_reports;
 create trigger bc_report_guard_before_insert before insert on public.user_reports
 for each row execute function public.bc_guard_report_insert();
 
+drop policy if exists "bc users create own backup" on public.user_backups;
+drop policy if exists "bc users read own backup" on public.user_backups;
+drop policy if exists "bc users update own backup" on public.user_backups;
+drop policy if exists "bc backup access blocked for locked accounts" on public.user_backups;
+create policy "bc users create own backup" on public.user_backups
+  for insert to authenticated with check (auth.uid()=user_id);
+create policy "bc users read own backup" on public.user_backups
+  for select to authenticated using (auth.uid()=user_id);
+create policy "bc users update own backup" on public.user_backups
+  for update to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
+create policy "bc backup access blocked for locked accounts" on public.user_backups
+  as restrictive for all to authenticated
+  using (not public.bc_user_is_restricted('account_lock'))
+  with check (not public.bc_user_is_restricted('account_lock'));
+
 -- Remove permissive policy overlaps: PostgreSQL ORs permissive policies, so a single
 -- broad legacy policy would otherwise bypass the sanction policy.
 drop policy if exists "authenticated can read chat" on public.chat_messages;
 drop policy if exists "authenticated read general chat" on public.chat_messages;
+drop policy if exists "bc chat read allowed" on public.chat_messages;
 create policy "bc chat read allowed" on public.chat_messages
   for select to authenticated
   using (room_id in ('general','squad','trade','recruit') and not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "bc chat reads blocked for locked accounts" on public.chat_messages;
 create policy "bc chat reads blocked for locked accounts" on public.chat_messages
   as restrictive for select to authenticated
   using (not public.bc_user_is_restricted('account_lock'));
@@ -287,6 +297,7 @@ create policy "bc chat reads blocked for locked accounts" on public.chat_message
 drop policy if exists "authenticated send general chat" on public.chat_messages;
 drop policy if exists "players can send chat as themselves" on public.chat_messages;
 drop policy if exists "bc sanctions restrict chat inserts" on public.chat_messages;
+drop policy if exists "bc chat send allowed" on public.chat_messages;
 create policy "bc chat send allowed" on public.chat_messages
   for insert to authenticated
   with check (
@@ -297,12 +308,14 @@ create policy "bc chat send allowed" on public.chat_messages
     and not public.bc_user_is_restricted('account_lock')
     and not public.bc_user_is_restricted('chat_mute')
   );
+drop policy if exists "bc chat sanctions are restrictive" on public.chat_messages;
 create policy "bc chat sanctions are restrictive" on public.chat_messages
   as restrictive for insert to authenticated
   with check (not public.bc_user_is_restricted('account_lock') and not public.bc_user_is_restricted('chat_mute'));
 
 drop policy if exists "participants can read direct messages" on public.direct_messages;
 drop policy if exists "participants read direct messages" on public.direct_messages;
+drop policy if exists "bc participants read direct messages" on public.direct_messages;
 create policy "bc participants read direct messages" on public.direct_messages
   for select to authenticated
   using (
@@ -312,6 +325,7 @@ create policy "bc participants read direct messages" on public.direct_messages
       (b.blocker_id=auth.uid() and b.blocked_id=case when auth.uid()=sender_id then recipient_id else sender_id end)
       or (b.blocker_id=case when auth.uid()=sender_id then recipient_id else sender_id end and b.blocked_id=auth.uid()))
   );
+drop policy if exists "bc direct message reads blocked for locked accounts" on public.direct_messages;
 create policy "bc direct message reads blocked for locked accounts" on public.direct_messages
   as restrictive for select to authenticated
   using (not public.bc_user_is_restricted('account_lock'));
@@ -319,6 +333,7 @@ create policy "bc direct message reads blocked for locked accounts" on public.di
 drop policy if exists "send direct messages" on public.direct_messages;
 drop policy if exists "senders can create direct messages" on public.direct_messages;
 drop policy if exists "bc sanctions restrict direct message inserts" on public.direct_messages;
+drop policy if exists "bc send direct messages" on public.direct_messages;
 create policy "bc send direct messages" on public.direct_messages
   for insert to authenticated
   with check (
@@ -330,32 +345,40 @@ create policy "bc send direct messages" on public.direct_messages
       (b.blocker_id=sender_id and b.blocked_id=recipient_id)
       or (b.blocker_id=recipient_id and b.blocked_id=sender_id))
   );
+drop policy if exists "bc direct message sanctions are restrictive" on public.direct_messages;
 create policy "bc direct message sanctions are restrictive" on public.direct_messages
   as restrictive for insert to authenticated
   with check (not public.bc_user_is_restricted('account_lock') and not public.bc_user_is_restricted('chat_mute'));
 
 drop policy if exists "players can update own profile" on public.profiles;
 drop policy if exists "users update own profile" on public.profiles;
+drop policy if exists "bc users update own username" on public.profiles;
 create policy "bc users update own username" on public.profiles
   for update to authenticated using (auth.uid()=id and not public.bc_user_is_restricted('account_lock'))
   with check (auth.uid()=id and not public.bc_user_is_restricted('account_lock'));
 drop policy if exists "profiles readable by authenticated" on public.profiles;
 drop policy if exists "profiles visible to authenticated players" on public.profiles;
+drop policy if exists "bc profiles visible to active accounts" on public.profiles;
 create policy "bc profiles visible to active accounts" on public.profiles
   for select to authenticated using (not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "bc profile reads blocked for locked accounts" on public.profiles;
 create policy "bc profile reads blocked for locked accounts" on public.profiles
   as restrictive for select to authenticated using (not public.bc_user_is_restricted('account_lock'));
 
 drop policy if exists "users read own reports" on public.user_reports;
+drop policy if exists "bc users read own reports" on public.user_reports;
 create policy "bc users read own reports" on public.user_reports
   for select to authenticated using (auth.uid()=reporter_id and not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "bc report reads blocked for locked accounts" on public.user_reports;
 create policy "bc report reads blocked for locked accounts" on public.user_reports
   as restrictive for select to authenticated using (not public.bc_user_is_restricted('account_lock'));
 drop policy if exists "users submit reports" on public.user_reports;
 drop policy if exists "players can submit reports" on public.user_reports;
+drop policy if exists "bc users submit reports" on public.user_reports;
 create policy "bc users submit reports" on public.user_reports
   for insert to authenticated
   with check (auth.uid()=reporter_id and reporter_id<>reported_id and not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "bc report inserts blocked for locked accounts" on public.user_reports;
 create policy "bc report inserts blocked for locked accounts" on public.user_reports
   as restrictive for insert to authenticated
   with check (not public.bc_user_is_restricted('account_lock'));
@@ -364,11 +387,14 @@ drop policy if exists "players can see block relationships involving them" on pu
 drop policy if exists "players manage own blocks" on public.user_blocks;
 drop policy if exists "users read own blocks" on public.user_blocks;
 drop policy if exists "users create own blocks" on public.user_blocks;
+drop policy if exists "bc users read relevant blocks" on public.user_blocks;
 create policy "bc users read relevant blocks" on public.user_blocks
   for select to authenticated using (auth.uid()=blocker_id or auth.uid()=blocked_id);
+drop policy if exists "bc users manage own blocks" on public.user_blocks;
 create policy "bc users manage own blocks" on public.user_blocks
   for all to authenticated using (auth.uid()=blocker_id)
   with check (auth.uid()=blocker_id and blocker_id<>blocked_id);
+drop policy if exists "bc blocks unavailable to locked accounts" on public.user_blocks;
 create policy "bc blocks unavailable to locked accounts" on public.user_blocks
   as restrictive for all to authenticated
   using (not public.bc_user_is_restricted('account_lock'))
@@ -660,11 +686,14 @@ do $function$ begin
   if to_regclass('public.duel_rooms') is not null then
     execute 'grant select on public.duel_rooms to authenticated';
     execute 'drop policy if exists "duel room participants can read" on public.duel_rooms';
+    execute 'drop policy if exists "bc duel room participants can read" on public.duel_rooms';
+    execute 'drop policy if exists "bc duel room reads blocked for locked accounts" on public.duel_rooms';
     execute 'create policy "bc duel room participants can read" on public.duel_rooms for select to authenticated using ((auth.uid()=host_id or auth.uid()=guest_id) and not public.bc_user_is_restricted(''account_lock''))';
     execute 'create policy "bc duel room reads blocked for locked accounts" on public.duel_rooms as restrictive for select to authenticated using (not public.bc_user_is_restricted(''account_lock''))';
   end if;
   if to_regclass('public.duel_authority') is not null then
     execute 'grant select on public.duel_authority to authenticated';
+    execute 'drop policy if exists "bc duel authority reads blocked for locked accounts" on public.duel_authority';
     execute 'create policy "bc duel authority reads blocked for locked accounts" on public.duel_authority as restrictive for select to authenticated using (not public.bc_user_is_restricted(''account_lock''))';
   end if;
 end $function$;
