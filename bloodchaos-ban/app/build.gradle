@@ -14,6 +14,18 @@ android {
         versionName '1.3.44'
     }
 
+    // Music source archives and root MP3s are build inputs only. The app uses
+    // the verified copies generated under assets/www/music/tracks.
+    sourceSets {
+        main {
+            assets {
+                exclude 'www/music/*.zip'
+                exclude 'www/music/*.mp3'
+                exclude 'www/music/README.txt'
+            }
+        }
+    }
+
     signingConfigs {
         release {
             def storePath = System.getenv('ANDROID_KEYSTORE_PATH')
