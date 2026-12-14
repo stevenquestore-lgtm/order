@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private volatile AudioTrack effectAudioTrack;
     private TextToSpeech petSpeech;
     private volatile boolean petSpeechReady = false;
+    private volatile String pendingPetSpeechText;
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -138,14 +139,73 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
+    private void initPetSpeech() {
+        if (petSpeech != null) return;
         petSpeech = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS && petSpeech != null) {
-                int language = petSpeech.setLanguage(new Locale("ru", "RU"));
-                petSpeechReady = language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED;
+            if (status != TextToSpeech.SUCCESS || petSpeech == null) {
+                petSpeechReady = false;
+                return;
+            }
+            try {
+                int language = petSpeech.setLanguage(Locale.forLanguageTag("ru-RU"));
+                android.speech.tts.Voice best = null;
+                if (android.os.Build.VERSION.SDK_INT >= 21) {
+                    java.util.Set<android.speech.tts.Voice> voices = petSpeech.getVoices();
+                    if (voices != null) {
+                        for (android.speech.tts.Voice candidate : voices) {
+                            if (candidate == null || candidate.getLocale() == null ||
+                                    !"ru".equalsIgnoreCase(candidate.getLocale().getLanguage())) continue;
+                            if (best == null || (best.isNetworkConnectionRequired() && !candidate.isNetworkConnectionRequired())) {
+                                best = candidate;
+                            }
+                        }
+                    }
+                    if (best != null) {
+                        petSpeech.setVoice(best);
+                        petSpeechReady = true;
+                    }
+                }
+                if (!petSpeechReady) {
+                    petSpeechReady = language != TextToSpeech.LANG_MISSING_DATA &&
+                            language != TextToSpeech.LANG_NOT_SUPPORTED;
+                }
+                if (petSpeechReady) {
+                    petSpeech.setSpeechRate(0.94f);
+                    petSpeech.setPitch(1.02f);
+                    String queued = pendingPetSpeechText;
+                    pendingPetSpeechText = null;
+                    if (queued != null) speakPetLine(queued);
+                }
+            } catch (Exception ignored) {
+                petSpeechReady = false;
             }
         });
+    }
+
+    private void speakPetLine(String line) {
+        if (line == null || line.isEmpty()) return;
+        if (petSpeech == null || !petSpeechReady) {
+            pendingPetSpeechText = line;
+            initPetSpeech();
+            return;
+        }
+        try {
+            android.os.Bundle params = new android.os.Bundle();
+            params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+            params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, params, "blood-pet-" + System.currentTimeMillis());
+            } else {
+                petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, params);
+            }
+        } catch (Exception ignored) {
+            petSpeechReady = false;
+        }
+    }
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        initPetSpeech();
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
@@ -283,12 +343,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void speak(String text) {
             if (text == null) return;
             final String line = text.length() > 220 ? text.substring(0, 220) : text;
-            runOnUiThread(() -> {
-                if (petSpeech != null && petSpeechReady) {
-                    if (android.os.Build.VERSION.SDK_INT >= 21) petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, null, "blood-pet-" + System.currentTimeMillis());
-                    else petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, null);
-                }
-            });
+            runOnUiThread(() -> speakPetLine(line));
         }
         @JavascriptInterface public void stopSpeech() {
             runOnUiThread(() -> { if (petSpeech != null) petSpeech.stop(); });
