@@ -243,6 +243,17 @@
   <button type="button" class="pet-action pet-wave" id="petTrick"><span>★</span><b>ПОКАЗАТЬ ТРЮК</b><small>Салют и башенный финт</small></button>
    <button type="button" class="pet-action pet-patrol" id="petPatrol"><span>🛰️</span><b>БОЕВОЙ ПАТРУЛЬ</b><small>2 часа · добыча в ангаре</small></button>
  </div>
+ <div class="pet-training-card" id="petTraining">
+  <div class="pet-training-head"><div><small>LIVE FIRE · DAILY CHALLENGE</small><b>ПОЛИГОН МЕТКОСТИ</b></div><span>3 ВЫСТРЕЛА</span></div>
+  <p id="petTrainingPrompt">Три выстрела. Попади по правильной мишени и получи награды.</p>
+  <div class="pet-training-targets" id="petTrainingTargets">
+   <button type="button" data-target="0" disabled aria-label="Мишень Альфа">◎<small>АЛЬФА</small></button>
+   <button type="button" data-target="1" disabled aria-label="Мишень Браво">◉<small>БРАВО</small></button>
+   <button type="button" data-target="2" disabled aria-label="Мишень Чарли">⊕<small>ЧАРЛИ</small></button>
+  </div>
+  <div class="pet-training-footer"><span id="petTrainingStatus">ЕЩЁ НЕ ПРОХОДИЛИ СЕГОДНЯ</span><button type="button" id="petTrainingStart">НАЧАТЬ ТРЕНИРОВКУ</button></div>
+  <small class="pet-training-reward">За попадание: +8 XP и +4 пайка. Идеальная серия 3/3 даёт бонус.</small>
+ </div>
  <div class="pet-reborn-panel">
   <div class="pet-reborn-head"><small>VOICE SYSTEM · 30 RUSSIAN LINES</small><b>ХАРАКТЕР И ГОЛОС ПИТОМЦА</b></div>
   <div class="pet-voice-controls"><button type="button" id="petVoiceToggle">🔊 ГОЛОС: ВКЛ</button><button type="button" id="petVoiceTest">▶ ПРОВЕРИТЬ ГОЛОС</button></div>
@@ -460,6 +471,7 @@
  <div class="commander-card"><div class="commander-avatar" id="commanderAvatar">BC</div><div class="commander-identity"><small>COMMANDER PROFILE · LOCAL</small><b id="commanderName">КОМАНДИР</b><span id="commanderRank">НОВОБРАНЕЦ</span></div><div class="commander-level"><small>УРОВЕНЬ</small><b id="commanderLevel">1</b></div></div>
  <div class="profile-progress"><div class="progress-heading"><b>ПРОГРЕСС УРОВНЯ</b><span id="commanderXpLabel">0 / 100 XP</span></div><div class="progress-track"><i id="commanderXpBar"></i></div></div>
  <div class="profile-stats"><div><small>ВСЕГО XP</small><b id="profileXp">0</b></div><div><small>СЫГРАНО</small><b id="profilePlayed">0</b></div><div><small>РЕКОРД</small><b id="profileBest">0</b></div><div><small>ПОБЕД В ДУЭЛЯХ</small><b id="profileWins">0</b></div></div>
+ <div class="profile-pet-card"><div class="profile-pet-emblem">♜</div><div class="profile-pet-copy"><small>КОМПАНЬОН · BLOOD PET</small><b id="profilePetLevel">LVL 1</b><span id="profilePetStage">МАЛЫШ · 0 НАГРАД</span><small id="profilePetStatus">СВЯЗЬ 0 · 25 ПАЙКОВ</small></div><button type="button" id="profilePetOpen">ОТКРЫТЬ ↗</button></div>
  <div class="profile-season-collection"><div class="season-section-title"><b>СЕЗОННАЯ КОЛЛЕКЦИЯ</b><small>LAST BLOOD 2026 · НАВСЕГДА</small></div><div id="profileSeasonRewards" class="season-owned-grid"></div><span id="commanderSeasonTitle" class="commander-season-title">СЕЗОННЫЙ СТАТУС НЕ ПОЛУЧЕН</span></div>
  <div class="profile-shortcuts"><span>ДАННЫЕ СОХРАНЕНЫ НА ЭТОМ УСТРОЙСТВЕ</span><button type="button" id="profileToGames">ПЕРЕЙТИ К ИГРАМ ↗</button></div>
 </div>
