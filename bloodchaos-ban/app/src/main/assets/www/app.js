@@ -718,7 +718,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const banner=document.getElementById('updateBanner'),bannerText=document.getElementById('updateBannerText');
  const status=document.getElementById('updateStatus'),versionLabel=document.getElementById('currentAppVersion');
  const downloadButton=document.getElementById('downloadUpdateButton'),checkButton=document.getElementById('checkUpdatesButton');
- let updateUrl='',alertPlayed=false;
+ let updateUrl='',alertPlayed=false,autoDownloadStarted=false;
  const native=!!(window.BloodChaos&&typeof window.BloodChaos.appVersionCode==='function');
  const currentCode=native?Number(window.BloodChaos.appVersionCode())||0:0;
  const currentName=native?String(window.BloodChaos.appVersionName()||''): 'Браузерный режим';
@@ -838,8 +838,15 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     if(banner)banner.classList.remove('hidden');
     const text='BLOODCHAOS · ОБНОВИТЕ, ЧТОБЫ НЕ ПРОПУСТИТЬ! Доступна версия '+(meta.versionName||'')+'. '+(meta.releaseNotes||'');
     setStatus(text);if(bannerText)bannerText.textContent=text;
-    if(downloadButton)downloadButton.textContent='СКАЧАТЬ ОБНОВЛЕНИЕ';
+    if(downloadButton)downloadButton.textContent='ПОДГОТАВЛИВАЕМ ЗАГРУЗКУ…';
     playUpdateAlert();
+    // Start the Android DownloadManager automatically as soon as a newer version is confirmed.
+    // The existing button remains available for retries if Android pauses or rejects the download.
+    if(!autoDownloadStarted){
+     autoDownloadStarted=true;
+     setStatus('Найдена версия '+(meta.versionName||'')+'. Автоматически начинаем загрузку APK…');
+     startDownload();
+    }
    }else{
     updateUrl='';
     if(banner)banner.classList.add('hidden');
