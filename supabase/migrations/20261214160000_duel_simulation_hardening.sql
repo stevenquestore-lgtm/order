@@ -211,6 +211,7 @@ begin
   for update;
   get diagnostics v_locked_profiles = row_count;
   if v_locked_profiles<>2 then raise exception 'Duel participant profile missing'; end if;
+  v_now:=clock_timestamp();
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
 
   insert into public.duel_authority(room_id,state)
