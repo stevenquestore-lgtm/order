@@ -27,6 +27,7 @@ async function presence(){presenceChannel=client.channel('bc-presence',{config:{
 
 // BLOODCHAOS ACCOUNT BACKUP · sync local progress/settings to the signed-in commander.
 let backupTimer=0,backupBusy=false,backupDirty=false,backupHooksInstalled=false;
+let backupRefreshQueued=false;
 const backupBaseKey='bc_backup_base_v1';
 let backupInitialSnapshot=null,backupApplying=false;
 function backupKeyExcluded(key){
@@ -52,7 +53,8 @@ function readBackupBase(){
  try{const raw=localStorage.getItem(backupBaseKey);const parsed=raw?JSON.parse(raw):null;return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:null}catch(e){return null}
 }
 async function syncLocalBackup(){
- if(!client||!user||backupBusy)return;
+ if(!client||!user)return;
+ if(backupBusy){backupRefreshQueued=true;return}
  backupBusy=true;const syncingUserId=user.id;let retryForChanges=false,failed=false;
  try{
   const {data,error}=await client.from('user_backups').select('payload,updated_at,revision').eq('user_id',syncingUserId).maybeSingle();
@@ -104,6 +106,7 @@ async function syncLocalBackup(){
   say('authStatus','Аккаунт подключён, но облачное сохранение не удалось. Повтори позже.');
  }finally{
   backupBusy=false;
+  if(backupRefreshQueued){backupRefreshQueued=false;syncLocalBackup();return}
   if(retryForChanges&&!failed)scheduleLocalBackup();
  }
 }
