@@ -251,8 +251,9 @@ begin
       v_xp_raw:=0;
       v_credits_raw:=0;
     else
-      v_xp_raw:=least(1000::bigint,greatest(10::bigint,v_valid_kills*12::bigint+v_valid_wave*8::bigint));
-      v_credits_raw:=least(500::bigint,greatest(25::bigint,v_valid_kills*35::bigint+v_valid_wave*30::bigint+v_valid_bosses*125::bigint));
+      -- Rewards depend only on server-measured elapsed time, never on client-reported kills.
+      v_xp_raw:=least(1000::bigint,greatest(50::bigint,(v_elapsed/60)::bigint*100));
+      v_credits_raw:=least(500::bigint,greatest(25::bigint,(v_elapsed/60)::bigint*50));
     end if;
 
     v_daily_xp:=case when v_account.daily_date=current_date then v_account.daily_xp else 0 end;
