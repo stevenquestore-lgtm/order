@@ -215,6 +215,28 @@ const quizBank=[
  {q:'Ты играешь на машине с сильной башней и слабым корпусом. За холмом противник с точной пушкой. Как занять позицию?',a:['Показать весь корпус для максимального угла','Играть от рельефа, показывая минимум корпуса и используя склон для укрытия','Стоять на вершине силуэтом'],c:1,e:'Сильная башня и слабый корпус требуют игры от рельефа. Сокращай уязвимую площадь и не задерживайся на гребне.',scene:'<svg viewBox="0 0 640 250" role="img" aria-label="Игра от рельефа"><rect width="640" height="250" fill="#101a24"/><path d="M0 190Q180 40 330 155T640 175V250H0Z" fill="#48564d"/><g fill="#c6a56b"><rect x="250" y="115" width="75" height="26" rx="7"/><rect x="270" y="102" width="35" height="18" rx="6"/></g><g fill="#b84e5a"><rect x="500" y="75" width="75" height="26" rx="7"/><rect x="520" y="62" width="35" height="18" rx="6"/></g><path d="M320 125Q405 40 500 88" fill="none" stroke="#e35d68" stroke-width="3" stroke-dasharray="8 6"/><text x="220" y="85" fill="#d9c18c" font-size="14">БАШНЯ ЗА СКЛОНОМ</text><text x="492" y="42" fill="#ef8c94" font-size="14">ВРАГ</text></svg>'},
  {q:'Враг использовал дым и сменил позицию. Ты не видишь его, но союзник удерживает второй проход. Что делать?',a:['Продолжить стрелять по старой точке','Перестроить сектор наблюдения и прикрыть вероятный выход, сохраняя связь с союзником','Покинуть позицию и ехать в одиночку'],c:1,e:'После потери визуального контакта нужно контролировать вероятные маршруты выхода и не ломать взаимное прикрытие.',scene:'<svg viewBox="0 0 640 250" role="img" aria-label="Контроль вероятного выхода из дыма"><rect width="640" height="250" fill="#101a24"/><path d="M30 190H610" stroke="#586b78" stroke-width="2"/><g fill="#69747b" opacity=".8"><circle cx="350" cy="120" r="44"/><circle cx="390" cy="105" r="34"/><circle cx="420" cy="135" r="42"/></g><g fill="#c6a56b"><circle cx="125" cy="165" r="15"/><circle cx="535" cy="165" r="15"/></g><path d="M400 135Q480 70 535 150" fill="none" stroke="#67d1ae" stroke-width="4" stroke-dasharray="9 6"/><text x="75" y="130" fill="#d9c18c" font-size="14">ТЫ</text><text x="485" y="130" fill="#d9c18c" font-size="14">СОЮЗНИК</text><text x="335" y="45" fill="#b8c5cc" font-size="14">ДЫМ · КОНТАКТ ПОТЕРЯН</text></svg>'}
 ];
+async function finishQuizServer(){
+ const visual=document.getElementById('quizVisual'),answers=document.getElementById('quizAnswers'),timerNode=document.getElementById('quizTimer');
+ if(!quizRunId){
+  document.getElementById('quizQuestion').textContent='ОПЕРАЦИЯ ЗАВЕРШЕНА · '+quizPoints+' / 100';
+  if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">РЕЗУЛЬТАТ: '+quizPoints+' / 100<br><small>ОФФЛАЙН · XP НЕ НАЧИСЛЕН</small></div>';
+  if(timerNode)timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ ОПЕРАЦИЮ</button>';document.getElementById('quizStart').addEventListener('click',startQuiz);return;
+ }
+ quizFinishRequestId=quizFinishRequestId||arcadeRequestId();
+ let res;try{res=await window.BloodArcadeAPI.action('finish_quiz',{run_id:quizRunId,answers:quizAnswers},quizFinishRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
+ if(res.error){
+  quizFinishPending=true;document.getElementById('quizQuestion').textContent='РЕЗУЛЬТАТ ОЖИДАЕТ ПОДТВЕРЖДЕНИЯ';
+  if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">СЕРВЕР НЕ ПОДТВЕРДИЛ РЕЗУЛЬТАТ<br><small>НАЖМИ «ПОВТОРИТЬ НАЧИСЛЕНИЕ»</small></div>';
+  if(timerNode)timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ НАЧИСЛЕНИЕ</button>';document.getElementById('quizStart').addEventListener('click',finishQuizServer);return;
+ }
+ const data=res.data||{};quizFinishPending=false;quizRunId=null;quizFinishRequestId=null;quizPoints=Math.max(0,Number(data.score)||0);
+ if(data.state)applyProgressionState(data.state);
+ const xp=Math.max(0,Number(data.xp_awarded)||0);
+ document.getElementById('quizQuestion').textContent='ОПЕРАЦИЯ ЗАВЕРШЕНА · '+quizPoints+' / 100 XP';
+ if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">РЕЗУЛЬТАТ: '+quizPoints+' / 100<br><small>ПОДТВЕРЖДЕНО СЕРВЕРОМ · +'+xp+' XP</small></div>';
+ if(timerNode)timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ ОПЕРАЦИЮ</button>';document.getElementById('quizStart').addEventListener('click',startQuiz);
+ window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:quizPoints,bonus:(Number(data.daily_bonus)||0)+(Number(data.challenge_bonus)||0),total:xp}}));window.dispatchEvent(new Event('bc:progression-updated'));
+}
 function showQuiz(){
  const q=quizSet[quizIndex],visual=document.getElementById('quizVisual'),answers=document.getElementById('quizAnswers'),feedback=document.getElementById('quizFeedback');
  document.getElementById('quizQuestion').textContent='ТАКТИЧЕСКАЯ ОПЕРАЦИЯ '+(quizIndex+1)+'/5 · '+q.q;
@@ -222,12 +244,19 @@ function showQuiz(){
  answers.innerHTML=q.a.map((a,i)=>'<button class="answer" data-answer="'+i+'">'+a+'</button>').join('');
  let timerNode=document.getElementById('quizTimer');if(!timerNode){timerNode=document.createElement('div');timerNode.id='quizTimer';timerNode.className='quiz-timer';answers.parentNode.insertBefore(timerNode,answers)}
  let remaining=18,answered=false;const paintTimer=()=>{timerNode.innerHTML='<span>ВРЕМЯ НА РЕШЕНИЕ</span><b>'+remaining+' СЕК</b><i style="--quiz-time:'+Math.max(0,remaining/18*100)+'%"></i>';timerNode.classList.toggle('urgent',remaining<=5)};paintTimer();
- const finish=(choice,expired=false)=>{if(answered)return;answered=true;clearInterval(timer);const ok=!expired&&Number(choice)===q.c;if(ok)quizPoints+=20;feedback.textContent=(expired?'⌛ ВРЕМЯ ВЫШЛО · 0 XP. ':ok?'✓ ВЕРНО · +20 XP. ':'✕ НЕВЕРНО. ')+q.e;answers.querySelectorAll('.answer').forEach(x=>{x.disabled=true;if(Number(x.dataset.answer)===q.c)x.classList.add('answer-correct');else if(Number(x.dataset.answer)===Number(choice))x.classList.add('answer-wrong')});setTimeout(()=>{quizIndex++;if(quizIndex>=5){trackChallenge('quiz',1);award(quizPoints);document.getElementById('quizQuestion').textContent='ОПЕРАЦИЯ ЗАВЕРШЕНА · '+quizPoints+' / 100 XP';if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">РЕЗУЛЬТАТ: '+quizPoints+' / 100<br><small>ТАКТИЧЕСКИЙ РАЗБОР ЗАВЕРШЁН</small></div>';timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ ОПЕРАЦИЮ</button>';document.getElementById('quizStart').addEventListener('click',startQuiz)}else showQuiz()},1650)};
+ const finish=(choice,expired=false)=>{if(answered)return;answered=true;clearInterval(timer);const selected=expired?-1:Number(choice);quizAnswers.push(selected);const ok=!expired&&selected===q.c;if(ok)quizPoints+=20;feedback.textContent=(expired?'⌛ ВРЕМЯ ВЫШЛО · 0 XP. ':ok?'✓ ВЕРНО · +20 XP. ':'✕ НЕВЕРНО. ')+q.e;answers.querySelectorAll('.answer').forEach(x=>{x.disabled=true;if(Number(x.dataset.answer)===q.c)x.classList.add('answer-correct');else if(Number(x.dataset.answer)===selected)x.classList.add('answer-wrong')});setTimeout(()=>{quizIndex++;if(quizIndex>=5)finishQuizServer();else showQuiz()},1650)};
  answers.querySelectorAll('.answer').forEach(b=>b.addEventListener('click',()=>finish(b.dataset.answer,false)));
  const timer=setInterval(()=>{remaining--;paintTimer();if(remaining<=0)finish(-1,true)},1000);
 }
-function startQuiz(){quizSet=[...quizBank].sort(()=>Math.random()-.5).slice(0,5);quizIndex=0;quizPoints=0;document.getElementById('quizFeedback').textContent='';showQuiz()}
-document.getElementById('quizStart').addEventListener('click',startQuiz);
+async function startQuiz(){
+ let res;try{res=await window.BloodArcadeAPI.action('start_quiz',{},arcadeRequestId())}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
+ quizRunId=res.error?null:(res.data?.run_id||null);quizQuestionOrder=Array.isArray(res.data?.question_order)?res.data.question_order:[];
+ if(quizQuestionOrder.length!==5)quizQuestionOrder=[...Array(quizBank.length).keys()].sort(()=>Math.random()-.5).slice(0,5);
+ quizSet=quizQuestionOrder.map(i=>quizBank[Number(i)]).filter(Boolean).slice(0,5);
+ if(quizSet.length!==5)quizSet=[...quizBank].sort(()=>Math.random()-.5).slice(0,5);
+ quizAnswers=[];quizFinishRequestId=null;quizFinishPending=false;quizIndex=0;quizPoints=0;document.getElementById('quizFeedback').textContent='';showQuiz()
+}
+document.getElementById('quizStart').addEventListener('click',()=>quizFinishPending?finishQuizServer():startQuiz());
 document.getElementById('shareScore').addEventListener('click',()=>{const msg='Мой результат в BLOODCHAOS ARCADE: '+arcadeData.xp+' XP, уровень '+(1+Math.floor(arcadeData.xp/100))+', рекорд арены '+arcadeData.best+'. Сможешь побить? https://t.me/spsno';openExternal('https://t.me/share/url?url='+encodeURIComponent('https://t.me/spsno')+'&text='+encodeURIComponent(msg))});
 
 
