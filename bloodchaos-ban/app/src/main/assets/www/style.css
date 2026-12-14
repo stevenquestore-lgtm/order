@@ -2474,3 +2474,15 @@ body.steel-game-open #steelArenaClose{position:fixed!important;z-index:214748364
 @keyframes bcMythicOrnamentPulse{0%,100%{filter:brightness(1);transform:scale(1)}50%{filter:brightness(1.3);transform:scale(1.08)}}
 @media(max-width:390px){.wardrobe-item{min-height:72px}.tree-addon{width:21px;height:21px}.tree-addon>i{font-size:19px}.tree-preview-actions #treePreviewApply{min-width:92px}}
 @media(prefers-reduced-motion:reduce){.wardrobe-item,.tree-addon,.tree-addon.rarity-мифический>i{transition:none!important;animation:none!important}}
+
+/* BLOODCHAOS 1.3.26 · premium ornament finish and equipped-state clarity */
+.tree-addon{isolation:isolate;filter:drop-shadow(0 3px 4px #000b) drop-shadow(0 0 5px #fff3);}
+.tree-addon::before{content:"";position:absolute;inset:-3px;border:1px solid #fff8;border-radius:50%;background:radial-gradient(circle at 30% 22%,#fff5,transparent 36%);box-shadow:inset 0 0 4px #fff8,0 0 7px currentColor;opacity:.72;pointer-events:none;z-index:-1;}
+.tree-addon::after{content:"✦";position:absolute;right:-5px;top:-7px;font:700 8px/1 serif;color:#fff;text-shadow:0 0 5px #fff,0 0 9px currentColor;opacity:.8;pointer-events:none;}
+.tree-addon.rarity-мифический{filter:drop-shadow(0 0 5px #ff637b) drop-shadow(0 3px 4px #000b);}
+.tree-addon.rarity-легендарный{filter:drop-shadow(0 0 5px #f4d17e) drop-shadow(0 3px 4px #000b);}
+.tree-addon.rarity-эпический{filter:drop-shadow(0 0 4px #bd91ff) drop-shadow(0 3px 4px #000b);}
+.wardrobe-item.equipped{position:relative;border-width:2px!important;box-shadow:inset 0 0 18px #65e9ce22,0 0 0 1px #8df4dc66,0 0 14px #4bd7c755!important;}
+.wardrobe-item.equipped .wardrobe-equipped-mark{display:grid;place-items:center;position:absolute;right:4px;top:4px;width:15px;height:15px;border:1px solid #b8ffe6;border-radius:50%;background:#0b453b;color:#d4ffed;font:900 10px/1 sans-serif;box-shadow:0 0 8px #55ffd4aa;}
+.tree-preview-panel #treePreviewState{color:#b7f4df;}
+@media(prefers-reduced-motion:no-preference){.tree-addon:not(.is-moving){animation:ornamentPreview 3.2s ease-in-out infinite alternate;}}
