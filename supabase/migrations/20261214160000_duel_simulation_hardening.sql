@@ -68,7 +68,7 @@ immutable
 set search_path = pg_temp
 as $$
 declare
-  v_steps integer := greatest(1,ceil(sqrt(power(p_x2-p_x1,2)+power(p_y2-p_y1,2))/5)::integer);
+  v_steps integer := greatest(1,ceil(sqrt(power(p_x2-p_x1,2)+power(p_y2-p_y1,2))/2)::integer);
   v_i integer;
   v_t double precision;
   v_x double precision;
@@ -79,7 +79,7 @@ declare
   v_ow double precision;
   v_oh double precision;
 begin
-  for v_i in 1..v_steps loop
+  for v_i in 0..v_steps loop
     v_t := v_i::double precision / v_steps;
     v_x := p_x1 + (p_x2-p_x1)*v_t;
     v_y := p_y1 + (p_y2-p_y1)*v_t;
@@ -99,8 +99,8 @@ begin
       v_oy := (v_obstacle->>'y')::double precision;
       v_ow := (v_obstacle->>'w')::double precision;
       v_oh := (v_obstacle->>'h')::double precision;
-      if v_x >= v_ox and v_x <= v_ox+v_ow
-         and v_y >= v_oy and v_y <= v_oy+v_oh then
+      if v_x >= v_ox-4 and v_x <= v_ox+v_ow+4
+         and v_y >= v_oy-4 and v_y <= v_oy+v_oh+4 then
         return true;
       end if;
     end loop;
