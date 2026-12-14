@@ -65,8 +65,10 @@ async function syncLocalBackup(){
    for(const key of Object.keys(base))if(!Object.prototype.hasOwnProperty.call(current,key))deleted.push(key);
   }else{
    const initial=backupInitialSnapshot||{};
-   for(const [key,value] of Object.entries(current)){
-    if(!Object.prototype.hasOwnProperty.call(remote,key)||value!==initial[key])changes[key]=value;
+   if(Object.keys(remote).length===0){
+    Object.assign(changes,current);
+   }else{
+    for(const [key,value] of Object.entries(current))if(value!==initial[key])changes[key]=value;
    }
   }
   const merged=await client.rpc('bc_merge_user_backup',{p_changes:changes,p_deleted_keys:deleted});
