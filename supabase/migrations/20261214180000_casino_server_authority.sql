@@ -100,7 +100,7 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_now timestamptz := clock_timestamp();
-  v_action text := lower(coalesce(p_action,''));
+  v_action text := lower(trim(coalesce(p_action,'')));
   v_account public.bc_casino_accounts;
   v_cached jsonb;
   v_balance integer;
@@ -304,7 +304,7 @@ begin
   elsif v_action='blackjack_deal' then
     begin v_bet:=(p_payload->>'bet')::integer; exception when others then raise exception 'Некорректная ставка.'; end;
     if coalesce((v_blackjack->>'active')::boolean,false) then raise exception 'Сначала заверши текущую раздачу.'; end if;
-    if v_bet<5 or v_bet>v_balance or v_bet%5<>0 then raise exception 'Ставка от 5 жетонов, кратная 5, не больше баланса.'; end if;
+    if v_bet is null or v_bet<5 or v_bet>v_balance or v_bet%5<>0 then raise exception 'Ставка от 5 жетонов, кратная 5, не больше баланса.'; end if;
     select jsonb_agg(jsonb_build_object('suit',suit,'rank',rank) order by gen_random_bytes(4))
       into v_deck
     from unnest(array['♠','♥','♦','♣']) as suits(suit)
@@ -349,6 +349,7 @@ begin
     v_result:=jsonb_build_object('blackjack_result',v_blackjack->>'result');
   elsif v_action='blackjack_stand' then
     if not coalesce((v_blackjack->>'active')::boolean,false) then raise exception 'Нет активной раздачи.'; end if;
+    v_bet:=(v_blackjack->>'bet')::integer;
     v_deck:=v_blackjack->'deck';v_player:=v_blackjack->'player';v_dealer:=v_blackjack->'dealer';
     v_player_score:=public.bc_casino_hand_score(v_player);v_dealer_score:=public.bc_casino_hand_score(v_dealer);
     while v_dealer_score<17 and jsonb_array_length(v_deck)>0 loop
@@ -377,13 +378,13 @@ begin
     v_result:=jsonb_build_object('item_id',v_market_id,'cost',v_cost);
   elsif v_action='market_toggle' then
     v_market_id:=p_payload->>'item_id';
-    if not (v_market_id=any(v_market_owned)) then raise exception 'Предмет не куплен.'; end if;
+    if v_market_id is null or not (v_market_id=any(v_market_owned)) then raise exception 'Предмет не куплен.'; end if;
     if v_market_id=any(v_market_equipped) then v_market_equipped:=array_remove(v_market_equipped,v_market_id);
     else v_market_equipped:=array_append(v_market_equipped,v_market_id); end if;
     v_result:=jsonb_build_object('item_id',v_market_id,'equipped',v_market_id=any(v_market_equipped));
   elsif v_action='collection_toggle' then
     v_market_id:=p_payload->>'item_id';
-    if not (v_market_id=any(v_collection)) then raise exception 'Предмет не найден в коллекции.'; end if;
+    if v_market_id is null or not (v_market_id=any(v_collection)) then raise exception 'Предмет не найден в коллекции.'; end if;
     if v_market_id=any(v_collection_equipped) then v_collection_equipped:='{}';
     else v_collection_equipped:=array[v_market_id]; end if;
     v_result:=jsonb_build_object('item_id',v_market_id,'equipped',v_market_id=any(v_collection_equipped));
