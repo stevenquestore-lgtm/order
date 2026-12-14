@@ -53,8 +53,8 @@ function readBackupBase(){
  try{const raw=localStorage.getItem(backupBaseKey),parsed=raw?JSON.parse(raw):null;return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.userId==='string'&&parsed.payload&&typeof parsed.payload==='object'&&!Array.isArray(parsed.payload)?parsed:null}catch(e){return null}
 }
 async function syncLocalBackup(){
- if(!client||!user)return;
- if(backupBusy){backupRefreshQueued=true;return}
+ if(!client||!user)return true;
+ if(backupBusy){backupRefreshQueued=true;return false}
  backupBusy=true;const syncingUserId=user.id;let retryForChanges=false,failed=false;
  try{
   const {data,error}=await client.from('user_backups').select('payload,updated_at,revision').eq('user_id',syncingUserId).maybeSingle();
@@ -140,10 +140,12 @@ async function syncLocalBackup(){
   backupDirty=changedDuring.size>0;
   retryForChanges=backupDirty;
   say('authStatus','Аккаунт подключён · облачные данные объединены без потери изменений ✓');
+  return true;
  }catch(e){
   failed=true;backupDirty=true;clearTimeout(backupTimer);
   console.warn('BLOODCHAOS account backup:',e);
   say('authStatus','Аккаунт подключён, но облачное сохранение не удалось. Повтори позже.');
+  return false;
  }finally{
   backupBusy=false;
   if(backupRefreshQueued){backupRefreshQueued=false;syncLocalBackup();return}
@@ -271,7 +273,7 @@ async function init(){const c=config();if(!c){showSetup();return}try{if(!window.
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
 $('signIn').onclick=async()=>{const {data,error}=await client.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});if(error)return say('authStatus',error.message);user=data.user;try{await syncProfile()}catch(e){say('authStatus','Профиль не найден. Проверь, что SQL-скрипт выполнен.')}}
-$('signOut').onclick=async()=>{if(backupBusy)await waitForBackupIdle();if(backupDirty)await syncLocalBackup();if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
+$('signOut').onclick=async()=>{if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
 document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
