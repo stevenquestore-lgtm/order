@@ -302,7 +302,7 @@ declare
   v_achievement_ok boolean;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
-  if public.bc_has_active_sanction(v_user,'account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing casino request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid casino payload'; end if;
   if v_action not in ('load','slot','wheel','case','blackjack_deal','blackjack_hit','blackjack_stand',
@@ -800,7 +800,7 @@ declare
   v_state jsonb;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
-  if public.bc_has_active_sanction(v_user,'account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing pet request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid pet payload'; end if;
   if v_action not in ('load','feed','play','dance','sing','trick','gift','secret_event','patrol',
@@ -1050,192 +1050,207 @@ grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated
 
 
 -- BLOODCHAOS account, chat and moderation hardening.
--- All moderation decisions are made in PostgreSQL; client-side checks are display only.
+-- Uses the existing bc_admin_roles / bc_user_sanctions / bc_admin_audit / bc_notifications model.
 
-create table if not exists public.bc_user_roles (
+create extension if not exists pgcrypto;
+
+create table if not exists public.bc_admin_roles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   role text not null check (role in ('owner','admin','moderator')),
-  assigned_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
-
-create table if not exists public.bc_sanctions (
+create table if not exists public.bc_user_sanctions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  kind text not null check (kind in ('account_lock','chat_mute')),
-  reason text not null check (char_length(btrim(reason)) between 1 and 500),
-  created_by uuid references auth.users(id) on delete set null,
-  created_at timestamptz not null default now(),
+  kind text not null check (kind in ('chat_mute','account_lock')),
+  reason text not null check (char_length(reason) between 1 and 300),
   expires_at timestamptz,
   revoked_at timestamptz,
-  revoked_by uuid references auth.users(id) on delete set null,
-  check (expires_at is null or expires_at > created_at)
+  created_at timestamptz not null default now(),
+  created_by uuid references auth.users(id) on delete set null
 );
-create index if not exists user_reports_reporter_created_idx on public.user_reports(reporter_id,created_at desc);
-create index if not exists bc_sanctions_active_user_idx
-  on public.bc_sanctions(user_id,kind,expires_at) where revoked_at is null;
-
+create index if not exists bc_user_sanctions_active_idx
+  on public.bc_user_sanctions(user_id,kind,expires_at) where revoked_at is null;
 create table if not exists public.bc_admin_audit (
   id bigint generated always as identity primary key,
   actor_id uuid references auth.users(id) on delete set null,
   action text not null,
-  target_id text,
+  target_id uuid,
   details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-create index if not exists bc_admin_audit_created_idx on public.bc_admin_audit(created_at desc);
-
 create table if not exists public.bc_notifications (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  title text not null check (char_length(btrim(title)) between 1 and 120),
-  body text not null default '' check (char_length(body) <= 2000),
-  kind text not null default 'info' check (kind in ('info','warning','update','reward')),
+  title text not null check (char_length(title) between 1 and 90),
+  body text not null default '' check (char_length(body) <= 700),
+  kind text not null default 'admin' check (kind in ('info','update','reward','admin','warning')),
   read_at timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  created_by uuid references auth.users(id) on delete set null
 );
 create index if not exists bc_notifications_user_created_idx on public.bc_notifications(user_id,created_at desc);
+create index if not exists bc_user_reports_reporter_created_idx on public.user_reports(reporter_id,created_at desc);
 
+create table if not exists public.user_backups (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb check (jsonb_typeof(payload)='object'),
+  updated_at timestamptz not null default now()
+);
+alter table public.user_backups enable row level security;
+drop policy if exists "users create own backup" on public.user_backups;
+drop policy if exists "users read own backup" on public.user_backups;
+drop policy if exists "users update own backup" on public.user_backups;
 create table if not exists public.bc_chat_rate_limits (
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid primary key references auth.users(id) on delete cascade,
   window_started_at timestamptz not null,
   last_sent_at timestamptz not null,
-  message_count integer not null default 0 check (message_count between 0 and 1000),
-  primary key(user_id)
+  message_count integer not null default 0 check (message_count between 0 and 20)
 );
 
-alter table public.bc_user_roles enable row level security;
-alter table public.bc_sanctions enable row level security;
+alter table public.bc_admin_roles enable row level security;
+alter table public.bc_user_sanctions enable row level security;
 alter table public.bc_admin_audit enable row level security;
 alter table public.bc_notifications enable row level security;
 alter table public.bc_chat_rate_limits enable row level security;
 
-revoke all on public.bc_user_roles,public.bc_sanctions,public.bc_admin_audit,public.bc_chat_rate_limits from public,anon,authenticated;
+revoke all on public.bc_admin_roles,public.bc_user_sanctions,public.bc_admin_audit,public.bc_chat_rate_limits from public,anon,authenticated;
 revoke all on public.bc_notifications from public,anon,authenticated;
 grant select,update(read_at) on public.bc_notifications to authenticated;
-grant usage,select on sequence public.bc_notifications_id_seq to authenticated;
+drop policy if exists "users read own blood notifications" on public.bc_notifications;
+drop policy if exists "users mark own blood notifications read" on public.bc_notifications;
 drop policy if exists "users read own notifications" on public.bc_notifications;
-create policy "users read own notifications" on public.bc_notifications
-for select to authenticated using (auth.uid()=user_id);
 drop policy if exists "users mark own notifications read" on public.bc_notifications;
-create policy "users mark own notifications read" on public.bc_notifications
-for update to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
+create policy "users read own blood notifications" on public.bc_notifications
+  for select to authenticated using (user_id=(select auth.uid()));
+create policy "users mark own blood notifications read" on public.bc_notifications
+  for update to authenticated using (user_id=(select auth.uid()))
+  with check (user_id=(select auth.uid()));
 
-create or replace function public.bc_has_active_sanction(p_user_id uuid,p_kind text default null)
+create or replace function public.bc_user_is_restricted(p_kind text)
 returns boolean
 language sql stable security definer
 set search_path = ''
-as $pet$
-  select exists(
-    select 1 from public.bc_sanctions s
-    where s.user_id=p_user_id
+as $function$
+  select exists (
+    select 1 from public.bc_user_sanctions s
+    where s.user_id=(select auth.uid())
+      and s.kind=p_kind
       and s.revoked_at is null
       and (s.expires_at is null or s.expires_at>now())
-      and (p_kind is null or s.kind=p_kind)
   );
-$pet$;
-revoke all on function public.bc_has_active_sanction(uuid,text) from public,anon,authenticated;
-
-create or replace function public.bc_current_account_is_locked()
-returns boolean
-language sql stable security definer
-set search_path = ''
-as $pet$
-  select public.bc_has_active_sanction(auth.uid(),'account_lock');
-$pet$;
-revoke all on function public.bc_current_account_is_locked() from public,anon;
-grant execute on function public.bc_current_account_is_locked() to authenticated;
+$function$;
+revoke all on function public.bc_user_is_restricted(text) from public,anon;
+grant execute on function public.bc_user_is_restricted(text) to authenticated;
 
 create or replace function public.bc_my_active_sanction()
-returns table(id uuid,kind text,reason text,expires_at timestamptz)
+returns table(kind text,reason text,expires_at timestamptz)
 language sql stable security definer
 set search_path = ''
-as $pet$
-  select s.id,s.kind,s.reason,s.expires_at
-  from public.bc_sanctions s
-  where s.user_id=auth.uid()
+as $function$
+  select s.kind,s.reason,s.expires_at
+  from public.bc_user_sanctions s
+  where s.user_id=(select auth.uid())
     and s.revoked_at is null
     and (s.expires_at is null or s.expires_at>now())
-  order by s.created_at desc;
-$pet$;
+  order by case s.kind when 'account_lock' then 0 else 1 end,s.created_at desc
+  limit 5;
+$function$;
 revoke all on function public.bc_my_active_sanction() from public,anon;
 grant execute on function public.bc_my_active_sanction() to authenticated;
 
 create or replace function public.bc_current_admin_role()
 returns text
-language plpgsql stable security definer
+language sql stable security definer
 set search_path = ''
-as $pet$
-declare v_role text;
-begin
-  if auth.uid() is null then return null; end if;
-  if coalesce(auth.jwt()->'app_metadata'->>'role','')='owner' then return 'owner'; end if;
-  select r.role into v_role from public.bc_user_roles r where r.user_id=auth.uid();
-  return v_role;
-end;
-$pet$;
+as $function$
+  select r.role from public.bc_admin_roles r
+  where r.user_id=(select auth.uid()) limit 1;
+$function$;
 revoke all on function public.bc_current_admin_role() from public,anon;
 grant execute on function public.bc_current_admin_role() to authenticated;
 
-create or replace function public.bc_admin_require(p_min_role text default 'admin')
-returns text
+create or replace function public.bc_admin_require_owner()
+returns void
 language plpgsql stable security definer
 set search_path = ''
-as $pet$
-declare v_role text; v_rank integer; v_required integer;
+as $function$
 begin
-  if auth.uid() is null then raise exception 'Authentication required' using errcode='28000'; end if;
-  if public.bc_has_active_sanction(auth.uid(),'account_lock') then raise exception 'Account is restricted' using errcode='42501'; end if;
-  if coalesce(auth.jwt()->'app_metadata'->>'role','')='owner' then v_role:='owner';
-  else select r.role into v_role from public.bc_user_roles r where r.user_id=auth.uid(); end if;
-  v_rank:=case v_role when 'owner' then 3 when 'admin' then 2 when 'moderator' then 1 else 0 end;
-  v_required:=case p_min_role when 'moderator' then 1 when 'admin' then 2 when 'owner' then 3 else 99 end;
-  if v_rank<v_required then raise exception 'Insufficient moderation permissions' using errcode='42501'; end if;
-  return v_role;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin') then
+    raise exception 'Недостаточно прав: требуется owner/admin.' using errcode='42501';
+  end if;
 end;
-$pet$;
-revoke all on function public.bc_admin_require(text) from public,anon,authenticated;
+$function$;
+revoke all on function public.bc_admin_require_owner() from public,anon,authenticated;
 
-create or replace function public.bc_write_admin_audit(p_action text,p_target text,p_details jsonb default '{}'::jsonb)
+create or replace function public.bc_consume_chat_rate_limit(p_user_id uuid)
 returns void
-language sql security definer
+language plpgsql security definer
 set search_path = ''
-as $pet$
-  insert into public.bc_admin_audit(actor_id,action,target_id,details)
-  values(auth.uid(),left(p_action,100),left(p_target,200),coalesce(p_details,'{}'::jsonb));
-$pet$;
-revoke all on function public.bc_write_admin_audit(text,text,jsonb) from public,anon,authenticated;
+as $function$
+declare
+  v_now timestamptz:=clock_timestamp();
+  v_started timestamptz;
+  v_last timestamptz;
+  v_count integer;
+begin
+  if p_user_id is null or p_user_id is distinct from auth.uid() then
+    raise exception 'Invalid chat sender' using errcode='42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text,0));
+  select r.window_started_at,r.last_sent_at,r.message_count
+    into v_started,v_last,v_count
+    from public.bc_chat_rate_limits r where r.user_id=p_user_id for update;
+  if not found then
+    insert into public.bc_chat_rate_limits(user_id,window_started_at,last_sent_at,message_count)
+    values(p_user_id,v_now,v_now,1);
+    return;
+  end if;
+  if v_now-v_last<interval '1200 milliseconds' then
+    raise exception 'Подожди перед отправкой следующего сообщения.' using errcode='P0001';
+  end if;
+  if v_now-v_started>=interval '1 minute' then
+    update public.bc_chat_rate_limits
+      set window_started_at=v_now,last_sent_at=v_now,message_count=1
+      where user_id=p_user_id;
+    return;
+  end if;
+  if v_count>=20 then
+    raise exception 'Лимит сообщений достигнут. Попробуй через минуту.' using errcode='P0001';
+  end if;
+  update public.bc_chat_rate_limits
+    set last_sent_at=v_now,message_count=message_count+1
+    where user_id=p_user_id;
+end;
+$function$;
+revoke all on function public.bc_consume_chat_rate_limit(uuid) from public,anon,authenticated;
 
 create or replace function public.bc_guard_chat_insert()
 returns trigger
 language plpgsql security definer
 set search_path = ''
-as $pet$
-declare v_uid uuid:=auth.uid(); v_username text; v_now timestamptz:=now(); v_count integer; v_last timestamptz;
+as $function$
+declare v_uid uuid:=(select auth.uid()); v_username text;
 begin
-  if v_uid is null or new.user_id<>v_uid then raise exception 'Invalid chat sender' using errcode='42501'; end if;
-  if public.bc_has_active_sanction(v_uid,'account_lock') then raise exception 'Account is restricted' using errcode='42501'; end if;
-  if public.bc_has_active_sanction(v_uid,'chat_mute') then raise exception 'Chat is restricted for this account' using errcode='42501'; end if;
+  if v_uid is null or new.user_id is distinct from v_uid then
+    raise exception 'Invalid chat sender' using errcode='42501';
+  end if;
+  if public.bc_user_is_restricted('account_lock') or public.bc_user_is_restricted('chat_mute') then
+    raise exception 'Отправка сообщений ограничена для этого аккаунта.' using errcode='42501';
+  end if;
   if new.room_id not in ('general','squad','trade','recruit') then raise exception 'Unknown chat room'; end if;
   select p.username into v_username from public.profiles p where p.id=v_uid;
   if v_username is null then raise exception 'Player profile not found'; end if;
   new.username:=v_username;
   new.content:=btrim(regexp_replace(coalesce(new.content,''),'[[:cntrl:]]','','g'));
-  if char_length(new.content)<1 or char_length(new.content)>1000 then raise exception 'Message length must be 1–1000 characters'; end if;
-  perform pg_advisory_xact_lock(hashtextextended(v_uid::text,0));
-  select r.message_count,r.last_sent_at into v_count,v_last from public.bc_chat_rate_limits r where r.user_id=v_uid for update;
-  if v_last is not null and v_now-v_last<interval '1200 milliseconds' then raise exception 'Please wait before sending another message' using errcode='P0001'; end if;
-  if v_last is null or v_now-v_last>=interval '1 minute' then
-    insert into public.bc_chat_rate_limits(user_id,window_started_at,last_sent_at,message_count)
-    values(v_uid,v_now,v_now,1)
-    on conflict(user_id) do update set window_started_at=excluded.window_started_at,last_sent_at=excluded.last_sent_at,message_count=1;
-  else
-    if coalesce(v_count,0)>=20 then raise exception 'Chat rate limit reached. Try again in a minute.' using errcode='P0001'; end if;
-    update public.bc_chat_rate_limits set last_sent_at=v_now,message_count=message_count+1 where user_id=v_uid;
+  if char_length(new.content)<1 or char_length(new.content)>1000 then
+    raise exception 'Сообщение должно содержать от 1 до 1000 символов.';
   end if;
+  perform public.bc_consume_chat_rate_limit(v_uid);
   return new;
 end;
-$pet$;
+$function$;
 revoke all on function public.bc_guard_chat_insert() from public,anon,authenticated;
 drop trigger if exists bc_chat_guard_before_insert on public.chat_messages;
 create trigger bc_chat_guard_before_insert before insert on public.chat_messages
@@ -1245,32 +1260,29 @@ create or replace function public.bc_guard_dm_insert()
 returns trigger
 language plpgsql security definer
 set search_path = ''
-as $pet$
-declare v_uid uuid:=auth.uid(); v_now timestamptz:=now(); v_count integer; v_last timestamptz;
+as $function$
+declare v_uid uuid:=(select auth.uid());
 begin
-  if v_uid is null or new.sender_id<>v_uid then raise exception 'Invalid direct-message sender' using errcode='42501'; end if;
-  if public.bc_has_active_sanction(v_uid,'account_lock') then raise exception 'Account is restricted' using errcode='42501'; end if;
-  if public.bc_has_active_sanction(v_uid,'chat_mute') then raise exception 'Chat is restricted for this account' using errcode='42501'; end if;
-  if new.sender_id=new.recipient_id then raise exception 'Cannot message yourself'; end if;
-  if exists(select 1 from public.user_blocks b where (b.blocker_id=new.sender_id and b.blocked_id=new.recipient_id) or (b.blocker_id=new.recipient_id and b.blocked_id=new.sender_id)) then
-    raise exception 'Messaging is blocked between these accounts' using errcode='42501';
+  if v_uid is null or new.sender_id is distinct from v_uid then
+    raise exception 'Invalid direct-message sender' using errcode='42501';
+  end if;
+  if public.bc_user_is_restricted('account_lock') or public.bc_user_is_restricted('chat_mute') then
+    raise exception 'Отправка сообщений ограничена для этого аккаунта.' using errcode='42501';
+  end if;
+  if new.sender_id=new.recipient_id then raise exception 'Нельзя написать самому себе.'; end if;
+  if exists(select 1 from public.user_blocks b where
+      (b.blocker_id=new.sender_id and b.blocked_id=new.recipient_id)
+      or (b.blocker_id=new.recipient_id and b.blocked_id=new.sender_id)) then
+    raise exception 'Переписка между этими аккаунтами заблокирована.' using errcode='42501';
   end if;
   new.content:=btrim(regexp_replace(coalesce(new.content,''),'[[:cntrl:]]','','g'));
-  if char_length(new.content)<1 or char_length(new.content)>1000 then raise exception 'Message length must be 1–1000 characters'; end if;
-  perform pg_advisory_xact_lock(hashtextextended(v_uid::text,0));
-  select r.message_count,r.last_sent_at into v_count,v_last from public.bc_chat_rate_limits r where r.user_id=v_uid for update;
-  if v_last is not null and v_now-v_last<interval '1200 milliseconds' then raise exception 'Please wait before sending another message' using errcode='P0001'; end if;
-  if v_last is null or v_now-v_last>=interval '1 minute' then
-    insert into public.bc_chat_rate_limits(user_id,window_started_at,last_sent_at,message_count)
-    values(v_uid,v_now,v_now,1)
-    on conflict(user_id) do update set window_started_at=excluded.window_started_at,last_sent_at=excluded.last_sent_at,message_count=1;
-  else
-    if coalesce(v_count,0)>=20 then raise exception 'Chat rate limit reached. Try again in a minute.' using errcode='P0001'; end if;
-    update public.bc_chat_rate_limits set last_sent_at=v_now,message_count=message_count+1 where user_id=v_uid;
+  if char_length(new.content)<1 or char_length(new.content)>1000 then
+    raise exception 'Сообщение должно содержать от 1 до 1000 символов.';
   end if;
+  perform public.bc_consume_chat_rate_limit(v_uid);
   return new;
 end;
-$pet$;
+$function$;
 revoke all on function public.bc_guard_dm_insert() from public,anon,authenticated;
 drop trigger if exists bc_dm_guard_before_insert on public.direct_messages;
 create trigger bc_dm_guard_before_insert before insert on public.direct_messages
@@ -1280,307 +1292,465 @@ create or replace function public.bc_guard_report_insert()
 returns trigger
 language plpgsql security definer
 set search_path = ''
-as $pet$
-declare v_uid uuid:=auth.uid(); v_count integer;
+as $function$
+declare v_uid uuid:=(select auth.uid()); v_count integer;
 begin
-  if v_uid is null or new.reporter_id<>v_uid then raise exception 'Invalid report author' using errcode='42501'; end if;
-  if public.bc_has_active_sanction(v_uid,'account_lock') then raise exception 'Account is restricted' using errcode='42501'; end if;
+  if v_uid is null or new.reporter_id is distinct from v_uid then
+    raise exception 'Invalid report author' using errcode='42501';
+  end if;
+  if public.bc_user_is_restricted('account_lock') then
+    raise exception 'Аккаунт ограничен.' using errcode='42501';
+  end if;
+  if new.reported_id=v_uid then raise exception 'Нельзя отправить жалобу на себя.'; end if;
   new.reason:=btrim(regexp_replace(coalesce(new.reason,''),'[[:cntrl:]]','','g'));
-  if char_length(new.reason)<1 or char_length(new.reason)>500 then raise exception 'Report reason must be 1–500 characters'; end if;
+  if char_length(new.reason)<1 or char_length(new.reason)>500 then
+    raise exception 'Причина жалобы должна содержать от 1 до 500 символов.';
+  end if;
   perform pg_advisory_xact_lock(hashtextextended(v_uid::text,1));
-  select count(*) into v_count from public.user_reports r where r.reporter_id=v_uid and r.created_at>now()-interval '1 hour';
-  if v_count>=5 then raise exception 'Report limit reached. Try again later.' using errcode='P0001'; end if;
+  select count(*) into v_count from public.user_reports r
+    where r.reporter_id=v_uid and r.created_at>clock_timestamp()-interval '1 hour';
+  if v_count>=5 then raise exception 'Слишком много жалоб. Попробуй позже.' using errcode='P0001'; end if;
   return new;
 end;
-$pet$;
+$function$;
 revoke all on function public.bc_guard_report_insert() from public,anon,authenticated;
 drop trigger if exists bc_report_guard_before_insert on public.user_reports;
 create trigger bc_report_guard_before_insert before insert on public.user_reports
 for each row execute function public.bc_guard_report_insert();
 
+drop policy if exists "bc users create own backup" on public.user_backups;
+drop policy if exists "bc users read own backup" on public.user_backups;
+drop policy if exists "bc users update own backup" on public.user_backups;
+drop policy if exists "bc backup access blocked for locked accounts" on public.user_backups;
+create policy "bc users create own backup" on public.user_backups
+  for insert to authenticated with check (auth.uid()=user_id);
+create policy "bc users read own backup" on public.user_backups
+  for select to authenticated using (auth.uid()=user_id);
+create policy "bc users update own backup" on public.user_backups
+  for update to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
+create policy "bc backup access blocked for locked accounts" on public.user_backups
+  as restrictive for all to authenticated
+  using (not public.bc_user_is_restricted('account_lock'))
+  with check (not public.bc_user_is_restricted('account_lock'));
+
+-- Remove permissive policy overlaps: PostgreSQL ORs permissive policies, so a single
+-- broad legacy policy would otherwise bypass the sanction policy.
+drop policy if exists "authenticated can read chat" on public.chat_messages;
+drop policy if exists "authenticated read general chat" on public.chat_messages;
+drop policy if exists "bc chat read allowed" on public.chat_messages;
+create policy "bc chat read allowed" on public.chat_messages
+  for select to authenticated
+  using (room_id in ('general','squad','trade','recruit') and not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "bc chat reads blocked for locked accounts" on public.chat_messages;
+create policy "bc chat reads blocked for locked accounts" on public.chat_messages
+  as restrictive for select to authenticated
+  using (not public.bc_user_is_restricted('account_lock'));
+
+drop policy if exists "authenticated send general chat" on public.chat_messages;
+drop policy if exists "players can send chat as themselves" on public.chat_messages;
+drop policy if exists "bc sanctions restrict chat inserts" on public.chat_messages;
+drop policy if exists "bc chat send allowed" on public.chat_messages;
+create policy "bc chat send allowed" on public.chat_messages
+  for insert to authenticated
+  with check (
+    auth.uid()=user_id
+    and room_id in ('general','squad','trade','recruit')
+    and char_length(content) between 1 and 1000
+    and username=(select p.username from public.profiles p where p.id=auth.uid())
+    and not public.bc_user_is_restricted('account_lock')
+    and not public.bc_user_is_restricted('chat_mute')
+  );
+drop policy if exists "bc chat sanctions are restrictive" on public.chat_messages;
+create policy "bc chat sanctions are restrictive" on public.chat_messages
+  as restrictive for insert to authenticated
+  with check (not public.bc_user_is_restricted('account_lock') and not public.bc_user_is_restricted('chat_mute'));
+
+drop policy if exists "participants can read direct messages" on public.direct_messages;
+drop policy if exists "participants read direct messages" on public.direct_messages;
+drop policy if exists "bc participants read direct messages" on public.direct_messages;
+create policy "bc participants read direct messages" on public.direct_messages
+  for select to authenticated
+  using (
+    not public.bc_user_is_restricted('account_lock')
+    and (auth.uid()=sender_id or auth.uid()=recipient_id)
+    and not exists(select 1 from public.user_blocks b where
+      (b.blocker_id=auth.uid() and b.blocked_id=case when auth.uid()=sender_id then recipient_id else sender_id end)
+      or (b.blocker_id=case when auth.uid()=sender_id then recipient_id else sender_id end and b.blocked_id=auth.uid()))
+  );
+drop policy if exists "bc direct message reads blocked for locked accounts" on public.direct_messages;
+create policy "bc direct message reads blocked for locked accounts" on public.direct_messages
+  as restrictive for select to authenticated
+  using (not public.bc_user_is_restricted('account_lock'));
+
+drop policy if exists "send direct messages" on public.direct_messages;
+drop policy if exists "senders can create direct messages" on public.direct_messages;
+drop policy if exists "bc sanctions restrict direct message inserts" on public.direct_messages;
+drop policy if exists "bc send direct messages" on public.direct_messages;
+create policy "bc send direct messages" on public.direct_messages
+  for insert to authenticated
+  with check (
+    auth.uid()=sender_id and sender_id<>recipient_id
+    and char_length(content) between 1 and 1000
+    and not public.bc_user_is_restricted('account_lock')
+    and not public.bc_user_is_restricted('chat_mute')
+    and not exists(select 1 from public.user_blocks b where
+      (b.blocker_id=sender_id and b.blocked_id=recipient_id)
+      or (b.blocker_id=recipient_id and b.blocked_id=sender_id))
+  );
+drop policy if exists "bc direct message sanctions are restrictive" on public.direct_messages;
+create policy "bc direct message sanctions are restrictive" on public.direct_messages
+  as restrictive for insert to authenticated
+  with check (not public.bc_user_is_restricted('account_lock') and not public.bc_user_is_restricted('chat_mute'));
+
+drop policy if exists "players can update own profile" on public.profiles;
+drop policy if exists "users update own profile" on public.profiles;
+drop policy if exists "bc users update own username" on public.profiles;
+create policy "bc users update own username" on public.profiles
+  for update to authenticated using (auth.uid()=id and not public.bc_user_is_restricted('account_lock'))
+  with check (auth.uid()=id and not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "profiles readable by authenticated" on public.profiles;
+drop policy if exists "profiles visible to authenticated players" on public.profiles;
+drop policy if exists "bc profiles visible to active accounts" on public.profiles;
+create policy "bc profiles visible to active accounts" on public.profiles
+  for select to authenticated using (not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "bc profile reads blocked for locked accounts" on public.profiles;
+create policy "bc profile reads blocked for locked accounts" on public.profiles
+  as restrictive for select to authenticated using (not public.bc_user_is_restricted('account_lock'));
+
+drop policy if exists "users read own reports" on public.user_reports;
+drop policy if exists "bc users read own reports" on public.user_reports;
+create policy "bc users read own reports" on public.user_reports
+  for select to authenticated using (auth.uid()=reporter_id and not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "bc report reads blocked for locked accounts" on public.user_reports;
+create policy "bc report reads blocked for locked accounts" on public.user_reports
+  as restrictive for select to authenticated using (not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "users submit reports" on public.user_reports;
+drop policy if exists "players can submit reports" on public.user_reports;
+drop policy if exists "bc users submit reports" on public.user_reports;
+create policy "bc users submit reports" on public.user_reports
+  for insert to authenticated
+  with check (auth.uid()=reporter_id and reporter_id<>reported_id and not public.bc_user_is_restricted('account_lock'));
+drop policy if exists "bc report inserts blocked for locked accounts" on public.user_reports;
+create policy "bc report inserts blocked for locked accounts" on public.user_reports
+  as restrictive for insert to authenticated
+  with check (not public.bc_user_is_restricted('account_lock'));
+
+drop policy if exists "players can see block relationships involving them" on public.user_blocks;
+drop policy if exists "players manage own blocks" on public.user_blocks;
+drop policy if exists "users read own blocks" on public.user_blocks;
+drop policy if exists "users create own blocks" on public.user_blocks;
+drop policy if exists "bc users read relevant blocks" on public.user_blocks;
+create policy "bc users read relevant blocks" on public.user_blocks
+  for select to authenticated using (auth.uid()=blocker_id or auth.uid()=blocked_id);
+drop policy if exists "bc users manage own blocks" on public.user_blocks;
+create policy "bc users manage own blocks" on public.user_blocks
+  for all to authenticated using (auth.uid()=blocker_id)
+  with check (auth.uid()=blocker_id and blocker_id<>blocked_id);
+drop policy if exists "bc blocks unavailable to locked accounts" on public.user_blocks;
+create policy "bc blocks unavailable to locked accounts" on public.user_blocks
+  as restrictive for all to authenticated
+  using (not public.bc_user_is_restricted('account_lock'))
+  with check (not public.bc_user_is_restricted('account_lock'));
+
+
+-- Admin RPCs retained on the same table/return contracts used by the current client.
 create or replace function public.bc_admin_list_players()
-returns table(user_id uuid,username text,xp integer,role text,created_at timestamptz)
-language plpgsql stable security definer
-set search_path = ''
-as $pet$
+returns table(user_id uuid,username text,xp bigint,created_at timestamptz,role text)
+language plpgsql security definer set search_path=''
+as $function$
 begin
-  perform public.bc_admin_require('moderator');
-  return query select p.id,p.username,p.xp,case when coalesce(u.raw_app_meta_data->>'role','')='owner' then 'owner' else coalesce(r.role,'player') end,p.created_at
-    from public.profiles p left join public.bc_user_roles r on r.user_id=p.id left join auth.users u on u.id=p.id
-    order by p.created_at desc limit 500;
+  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then raise exception 'Недостаточно прав.' using errcode='42501'; end if;
+  return query select p.id,p.username,p.xp::bigint,p.created_at,coalesce(r.role,'player')
+    from public.profiles p left join public.bc_admin_roles r on r.user_id=p.id
+    order by p.created_at desc limit 300;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_list_reports()
 returns table(id bigint,reporter_username text,reported_username text,reason text,created_at timestamptz,status text)
-language plpgsql stable security definer
-set search_path = ''
-as $pet$
+language plpgsql stable security definer set search_path=''
+as $function$
 begin
-  perform public.bc_admin_require('moderator');
-  return query select r.id,p1.username,p2.username,r.reason,r.created_at,r.status
-    from public.user_reports r
-    left join public.profiles p1 on p1.id=r.reporter_id
-    left join public.profiles p2 on p2.id=r.reported_id
-    order by case r.status when 'new' then 0 when 'reviewed' then 1 else 2 end,r.created_at desc limit 500;
+  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then raise exception 'Недостаточно прав.' using errcode='42501'; end if;
+  return query select r.id,coalesce(a.username,'Удалённый игрок'),coalesce(b.username,'Удалённый игрок'),r.reason,r.created_at,r.status
+    from public.user_reports r left join public.profiles a on a.id=r.reporter_id
+    left join public.profiles b on b.id=r.reported_id
+    order by case r.status when 'new' then 0 when 'reviewed' then 1 else 2 end,r.created_at desc limit 300;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_list_chat()
-returns table(id bigint,username text,room_id text,content text,created_at timestamptz)
-language plpgsql stable security definer
-set search_path = ''
-as $pet$
+returns table(id bigint,room_id text,username text,content text,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $function$
 begin
-  perform public.bc_admin_require('admin');
-  return query select m.id,m.username,m.room_id,m.content,m.created_at from public.chat_messages m order by m.created_at desc limit 500;
+  perform public.bc_admin_require_owner();
+  return query select m.id,m.room_id,m.username,m.content,m.created_at
+    from public.chat_messages m order by m.created_at desc limit 100;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_list_direct_messages()
 returns table(id bigint,sender_username text,recipient_username text,content text,created_at timestamptz)
-language plpgsql stable security definer
-set search_path = ''
-as $pet$
+language plpgsql stable security definer set search_path=''
+as $function$
 begin
-  perform public.bc_admin_require('admin');
-  return query select m.id,ps.username,pr.username,m.content,m.created_at
-    from public.direct_messages m
-    left join public.profiles ps on ps.id=m.sender_id
-    left join public.profiles pr on pr.id=m.recipient_id
-    order by m.created_at desc limit 500;
+  perform public.bc_admin_require_owner();
+  return query select d.id,coalesce(s.username,'Удалённый игрок'),coalesce(r.username,'Удалённый игрок'),d.content,d.created_at
+    from public.direct_messages d left join public.profiles s on s.id=d.sender_id
+    left join public.profiles r on r.id=d.recipient_id
+    order by d.created_at desc limit 100;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_list_sanctions()
-returns table(id uuid,user_id uuid,username text,kind text,reason text,expires_at timestamptz,revoked_at timestamptz,created_at timestamptz)
-language plpgsql stable security definer
-set search_path = ''
-as $pet$
+returns table(id uuid,user_id uuid,username text,kind text,reason text,expires_at timestamptz,created_at timestamptz,revoked_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $function$
 begin
-  perform public.bc_admin_require('admin');
-  return query select s.id,s.user_id,p.username,s.kind,s.reason,s.expires_at,s.revoked_at,s.created_at
-    from public.bc_sanctions s left join public.profiles p on p.id=s.user_id
-    order by s.created_at desc limit 500;
+  perform public.bc_admin_require_owner();
+  return query select s.id,s.user_id,coalesce(p.username,'Удалённый игрок'),s.kind,s.reason,s.expires_at,s.created_at,s.revoked_at
+    from public.bc_user_sanctions s left join public.profiles p on p.id=s.user_id
+    order by s.created_at desc limit 100;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_list_audit()
-returns table(actor_username text,action text,target_id text,details jsonb,created_at timestamptz)
-language plpgsql stable security definer
-set search_path = ''
-as $pet$
+returns table(id bigint,actor_username text,action text,target_id uuid,details jsonb,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $function$
 begin
-  perform public.bc_admin_require('admin');
-  return query select coalesce(p.username,'Удалённый пользователь'),a.action,a.target_id,a.details,a.created_at
+  perform public.bc_admin_require_owner();
+  return query select a.id,coalesce(p.username,'Администратор'),a.action,a.target_id,a.details,a.created_at
     from public.bc_admin_audit a left join public.profiles p on p.id=a.actor_id
-    order by a.created_at desc limit 500;
+    order by a.created_at desc limit 100;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_adjust_xp(p_user_id uuid,p_amount bigint,p_mode text)
-returns integer
-language plpgsql security definer
-set search_path = ''
-as $pet$
-declare v_role text; v_old integer; v_new bigint;
+returns bigint
+language plpgsql security definer set search_path=''
+as $function$
+declare result_xp bigint; previous_xp bigint;
 begin
-  v_role:=public.bc_admin_require('admin');
-  if p_user_id is null or p_amount is null or p_amount<0 or p_amount>1000000000 then raise exception 'Invalid XP amount'; end if;
-  if p_mode not in ('add','subtract','set') then raise exception 'Invalid XP operation'; end if;
-  select xp into v_old from public.profiles where id=p_user_id for update;
-  if not found then raise exception 'Player not found'; end if;
-  v_new:=case p_mode when 'add' then v_old::bigint+p_amount when 'subtract' then greatest(0,v_old::bigint-p_amount) else p_amount end;
-  if v_new>2147483647 then raise exception 'XP limit exceeded'; end if;
-  update public.profiles set xp=v_new::integer where id=p_user_id;
-  perform public.bc_write_admin_audit('adjust_xp',p_user_id::text,jsonb_build_object('mode',p_mode,'amount',p_amount,'old',v_old,'new',v_new,'actor_role',v_role));
-  return v_new::integer;
+  perform public.bc_admin_require_owner();
+  if p_user_id is null or p_amount is null or p_amount<0 or p_amount>2147483647 then raise exception 'Количество XP должно быть от 0 до 2147483647.'; end if;
+  if p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
+  select xp::bigint into previous_xp from public.profiles where id=p_user_id for update;
+  if not found then raise exception 'Игрок не найден.'; end if;
+  if p_mode='add' and previous_xp>2147483647-p_amount then raise exception 'Превышен максимальный запас XP.'; end if;
+  update public.profiles set xp=case when p_mode='add' then xp+p_amount when p_mode='subtract' then greatest(0,xp-p_amount) else p_amount end
+    where id=p_user_id returning xp::bigint into result_xp;
+  insert into public.bc_admin_audit(actor_id,action,target_id,details)
+    values(auth.uid(),'xp_adjusted',p_user_id,jsonb_build_object('mode',p_mode,'amount',p_amount,'before',previous_xp,'after',result_xp));
+  return result_xp;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_set_role(p_user_id uuid,p_role text)
-returns void
-language plpgsql security definer
-set search_path = ''
-as $pet$
+returns boolean
+language plpgsql security definer set search_path=''
+as $function$
+declare old_role text;
 begin
-  perform public.bc_admin_require('owner');
-  if p_user_id is null or p_role not in ('player','moderator','admin') then raise exception 'Invalid role'; end if;
-  if coalesce((select r.role from public.bc_user_roles r where r.user_id=p_user_id),'')='owner'
-    or coalesce((select u.raw_app_meta_data->>'role' from auth.users u where u.id=p_user_id),'')='owner' then
-    raise exception 'Owner role cannot be changed here';
-  end if;
-  if p_role='player' then delete from public.bc_user_roles where user_id=p_user_id;
-  else insert into public.bc_user_roles(user_id,role,assigned_by) values(p_user_id,p_role,auth.uid())
-    on conflict(user_id) do update set role=excluded.role,assigned_by=excluded.assigned_by,created_at=now(); end if;
-  perform public.bc_write_admin_audit('set_role',p_user_id::text,jsonb_build_object('role',p_role));
+  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
+  if p_user_id is null or p_user_id=auth.uid() then raise exception 'Нельзя менять собственную роль.'; end if;
+  if p_role not in ('player','admin','moderator') then raise exception 'Допустимы роли player, admin или moderator.'; end if;
+  select r.role into old_role from public.bc_admin_roles r where r.user_id=p_user_id;
+  if old_role='owner' then raise exception 'Роль владельца нельзя изменить из приложения.'; end if;
+  if p_role='player' then delete from public.bc_admin_roles where user_id=p_user_id;
+  else insert into public.bc_admin_roles(user_id,role) values(p_user_id,p_role)
+    on conflict(user_id) do update set role=excluded.role; end if;
+  insert into public.bc_admin_audit(actor_id,action,target_id,details)
+    values(auth.uid(),'role_changed',p_user_id,jsonb_build_object('from',coalesce(old_role,'player'),'to',p_role));
+  return true;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_delete_chat_message(p_message_id bigint)
-returns void
-language plpgsql security definer
-set search_path = ''
-as $pet$
+returns boolean
+language plpgsql security definer set search_path=''
+as $function$
 begin
-  perform public.bc_admin_require('admin');
+  perform public.bc_admin_require_owner();
   delete from public.chat_messages where id=p_message_id;
-  perform public.bc_write_admin_audit('delete_chat_message',p_message_id::text,'{}'::jsonb);
+  if found then
+    insert into public.bc_admin_audit(actor_id,action,details)
+      values(auth.uid(),'chat_message_deleted',jsonb_build_object('message_id',p_message_id));
+    return true;
+  end if;
+  return false;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_delete_direct_message(p_message_id bigint)
-returns void
-language plpgsql security definer
-set search_path = ''
-as $pet$
+returns boolean
+language plpgsql security definer set search_path=''
+as $function$
 begin
-  perform public.bc_admin_require('admin');
+  perform public.bc_admin_require_owner();
   delete from public.direct_messages where id=p_message_id;
-  perform public.bc_write_admin_audit('delete_direct_message',p_message_id::text,'{}'::jsonb);
+  if found then
+    insert into public.bc_admin_audit(actor_id,action,details)
+      values(auth.uid(),'direct_message_deleted',jsonb_build_object('message_id',p_message_id));
+    return true;
+  end if;
+  return false;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_resolve_report(p_report_id bigint)
-returns void
-language plpgsql security definer
-set search_path = ''
-as $pet$
+returns boolean
+language plpgsql security definer set search_path=''
+as $function$
+declare changed boolean;
 begin
-  perform public.bc_admin_require('moderator');
+  if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then raise exception 'Недостаточно прав.' using errcode='42501'; end if;
   update public.user_reports set status='closed' where id=p_report_id and status<>'closed';
-  perform public.bc_write_admin_audit('resolve_report',p_report_id::text,'{}'::jsonb);
+  changed:=found;
+  if changed then
+    insert into public.bc_admin_audit(actor_id,action,details)
+      values(auth.uid(),'report_closed',jsonb_build_object('report_id',p_report_id));
+  end if;
+  return changed;
 end;
-$pet$;
+$function$;
 
-create or replace function public.bc_admin_set_sanction(p_user_id uuid,p_kind text,p_reason text,p_hours integer)
+create or replace function public.bc_admin_set_sanction(p_user_id uuid,p_kind text,p_reason text,p_hours integer default 24)
 returns uuid
-language plpgsql security definer
-set search_path = ''
-as $pet$
-declare v_id uuid; v_role text; v_expiry timestamptz;
+language plpgsql security definer set search_path=''
+as $function$
+declare new_id uuid; expiry timestamptz; v_role text;
 begin
-  v_role:=public.bc_admin_require('admin');
-  if p_user_id is null or p_kind not in ('account_lock','chat_mute') then raise exception 'Invalid sanction'; end if;
-  if p_reason is null or char_length(btrim(p_reason))<1 or char_length(p_reason)>500 then raise exception 'Reason must be 1–500 characters'; end if;
-  if p_hours is null or p_hours<0 or p_hours>87600 then raise exception 'Duration must be between 0 and 87600 hours'; end if;
-  if not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Player not found'; end if;
-  if (coalesce((select r.role from public.bc_user_roles r where r.user_id=p_user_id),'') in ('owner','admin')
-      or coalesce((select u.raw_app_meta_data->>'role' from auth.users u where u.id=p_user_id),'')='owner')
-    and v_role<>'owner' then raise exception 'Only owner can sanction another administrator'; end if;
-  v_expiry:=case when p_hours=0 then null else now()+make_interval(hours=>p_hours) end;
-  insert into public.bc_sanctions(user_id,kind,reason,created_by,expires_at)
-  values(p_user_id,p_kind,btrim(p_reason),auth.uid(),v_expiry) returning id into v_id;
-  perform public.bc_write_admin_audit('set_sanction',p_user_id::text,jsonb_build_object('sanction_id',v_id,'kind',p_kind,'hours',p_hours,'reason',btrim(p_reason)));
-  return v_id;
+  perform public.bc_admin_require_owner();
+  if p_user_id is null or p_user_id=auth.uid() then raise exception 'Выбери другого игрока.'; end if;
+  if p_kind not in ('chat_mute','account_lock') then raise exception 'Неизвестный тип ограничения.'; end if;
+  if p_reason is null or char_length(btrim(p_reason)) not between 1 and 300 then raise exception 'Укажи причину (1–300 символов).'; end if;
+  if p_hours is null or p_hours<0 or p_hours>8760 then raise exception 'Срок должен быть от 0 до 8760 часов.'; end if;
+  v_role:=public.bc_current_admin_role();
+  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role in ('owner','admin')) and v_role<>'owner' then
+    raise exception 'Только владелец может ограничить администратора.' using errcode='42501';
+  end if;
+  expiry:=case when p_hours=0 then null else now()+make_interval(hours=>p_hours) end;
+  insert into public.bc_user_sanctions(user_id,kind,reason,expires_at,created_by)
+    values(p_user_id,p_kind,btrim(p_reason),expiry,auth.uid()) returning id into new_id;
+  insert into public.bc_notifications(user_id,title,body,kind,created_by)
+    values(p_user_id,case p_kind when 'account_lock' then 'ДОСТУП ОГРАНИЧЕН' else 'ОГРАНИЧЕНИЕ ЧАТА' end,
+      btrim(p_reason)||case when expiry is null then ' · срок не ограничен' else ' · до '||to_char(expiry at time zone 'UTC','DD.MM.YYYY HH24:MI')||' UTC' end,
+      'warning',auth.uid());
+  insert into public.bc_admin_audit(actor_id,action,target_id,details)
+    values(auth.uid(),'sanction_created',p_user_id,jsonb_build_object('sanction_id',new_id,'kind',p_kind,'reason',btrim(p_reason),'hours',p_hours));
+  return new_id;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_revoke_sanction(p_sanction_id uuid)
-returns void
-language plpgsql security definer
-set search_path = ''
-as $pet$
+returns boolean
+language plpgsql security definer set search_path=''
+as $function$
+declare target uuid;
 begin
-  perform public.bc_admin_require('admin');
-  update public.bc_sanctions set revoked_at=now(),revoked_by=auth.uid()
-    where id=p_sanction_id and revoked_at is null;
-  perform public.bc_write_admin_audit('revoke_sanction',p_sanction_id::text,'{}'::jsonb);
+  perform public.bc_admin_require_owner();
+  update public.bc_user_sanctions set revoked_at=now()
+    where id=p_sanction_id and revoked_at is null returning user_id into target;
+  if target is null then return false; end if;
+  insert into public.bc_admin_audit(actor_id,action,target_id,details)
+    values(auth.uid(),'sanction_revoked',target,jsonb_build_object('sanction_id',p_sanction_id));
+  insert into public.bc_notifications(user_id,title,body,kind,created_by)
+    values(target,'ОГРАНИЧЕНИЕ СНЯТО','Администрация BLOODCHAOS сняла ограничение с аккаунта.','info',auth.uid());
+  return true;
 end;
-$pet$;
+$function$;
 
-create or replace function public.bc_admin_send_notification(p_user_id uuid,p_title text,p_body text,p_kind text)
+create or replace function public.bc_admin_send_notification(p_user_id uuid,p_title text,p_body text,p_kind text default 'admin')
 returns integer
-language plpgsql security definer
-set search_path = ''
-as $pet$
-declare v_count integer;
+language plpgsql security definer set search_path=''
+as $function$
+declare n integer;
 begin
-  perform public.bc_admin_require('admin');
-  if p_title is null or char_length(btrim(p_title))<1 or char_length(p_title)>120 then raise exception 'Title must be 1–120 characters'; end if;
-  if coalesce(char_length(p_body),0)>2000 or coalesce(p_kind,'') not in ('info','warning','update','reward') then raise exception 'Invalid notification'; end if;
-  if p_user_id is not null then
-    if not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Player not found'; end if;
-    insert into public.bc_notifications(user_id,title,body,kind) values(p_user_id,btrim(p_title),coalesce(p_body,''),p_kind);
-    v_count:=1;
+  perform public.bc_admin_require_owner();
+  if p_title is null or char_length(btrim(p_title)) not between 1 and 90 then raise exception 'Заголовок должен содержать от 1 до 90 символов.'; end if;
+  if coalesce(char_length(p_body),0)>700 then raise exception 'Текст слишком длинный.'; end if;
+  if coalesce(p_kind,'') not in ('info','update','reward','admin','warning') then raise exception 'Неизвестный тип уведомления.'; end if;
+  if p_user_id is not null and not exists(select 1 from public.profiles p where p.id=p_user_id) then raise exception 'Игрок не найден.'; end if;
+  if p_user_id is null then
+    insert into public.bc_notifications(user_id,title,body,kind,created_by)
+      select p.id,btrim(p_title),coalesce(p_body,''),p_kind,auth.uid() from public.profiles p;
+    get diagnostics n=row_count;
   else
-    insert into public.bc_notifications(user_id,title,body,kind)
-      select p.id,btrim(p_title),coalesce(p_body,''),p_kind from public.profiles p;
-    get diagnostics v_count=row_count;
+    insert into public.bc_notifications(user_id,title,body,kind,created_by)
+      values(p_user_id,btrim(p_title),coalesce(p_body,''),p_kind,auth.uid());
+    n:=1;
   end if;
-  perform public.bc_write_admin_audit('send_notification',coalesce(p_user_id::text,'all'),jsonb_build_object('title',btrim(p_title),'kind',p_kind,'recipients',v_count));
-  return v_count;
+  insert into public.bc_admin_audit(actor_id,action,target_id,details)
+    values(auth.uid(),'notification_sent',p_user_id,jsonb_build_object('title',btrim(p_title),'kind',p_kind,'recipients',n));
+  return n;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_clear_chat()
-returns integer
-language plpgsql security definer
-set search_path = ''
-as $pet$
-declare v_count integer;
+returns bigint
+language plpgsql security definer set search_path=''
+as $function$
+declare n bigint;
 begin
-  perform public.bc_admin_require('admin');
+  perform public.bc_admin_require_owner();
   delete from public.chat_messages;
-  get diagnostics v_count=row_count;
-  perform public.bc_write_admin_audit('clear_chat','all',jsonb_build_object('deleted',v_count));
-  return v_count;
+  get diagnostics n=row_count;
+  insert into public.bc_admin_audit(actor_id,action,details) values(auth.uid(),'chat_cleared',jsonb_build_object('deleted_count',n));
+  return n;
 end;
-$pet$;
+$function$;
 
 create or replace function public.bc_admin_clear_direct_messages()
-returns integer
-language plpgsql security definer
-set search_path = ''
-as $pet$
-declare v_count integer;
+returns bigint
+language plpgsql security definer set search_path=''
+as $function$
+declare n bigint;
 begin
-  perform public.bc_admin_require('admin');
+  perform public.bc_admin_require_owner();
   delete from public.direct_messages;
-  get diagnostics v_count=row_count;
-  perform public.bc_write_admin_audit('clear_direct_messages','all',jsonb_build_object('deleted',v_count));
-  return v_count;
+  get diagnostics n=row_count;
+  insert into public.bc_admin_audit(actor_id,action,details) values(auth.uid(),'direct_messages_cleared',jsonb_build_object('deleted_count',n));
+  return n;
 end;
-$pet$;
+$function$;
 
--- Re-assert the client-facing policies. Triggers above remain the final authority even
--- when a client writes directly through PostgREST instead of using the app UI.
-drop policy if exists "profiles readable by authenticated" on public.profiles;
-create policy "profiles readable by authenticated" on public.profiles
-for select to authenticated using (not public.bc_current_account_is_locked());
-drop policy if exists "authenticated read general chat" on public.chat_messages;
-create policy "authenticated read general chat" on public.chat_messages
-for select to authenticated using (room_id in ('general','squad','trade','recruit') and not public.bc_current_account_is_locked());
-drop policy if exists "participants read direct messages" on public.direct_messages;
-create policy "participants read direct messages" on public.direct_messages
-for select to authenticated using (
-  not public.bc_current_account_is_locked()
-  and (auth.uid()=sender_id or auth.uid()=recipient_id)
-  and not exists(select 1 from public.user_blocks b where
-    (b.blocker_id=auth.uid() and b.blocked_id=case when auth.uid()=sender_id then recipient_id else sender_id end)
-    or (b.blocker_id=case when auth.uid()=sender_id then recipient_id else sender_id end and b.blocked_id=auth.uid()))
-);
-drop policy if exists "users read own blocks" on public.user_blocks;
-create policy "users read own blocks" on public.user_blocks
-for select to authenticated using (auth.uid()=blocker_id and not public.bc_current_account_is_locked());
-drop policy if exists "users create own blocks" on public.user_blocks;
-create policy "users create own blocks" on public.user_blocks
-for insert to authenticated with check (auth.uid()=blocker_id and blocker_id<>blocked_id and not public.bc_current_account_is_locked());
-drop policy if exists "users read own reports" on public.user_reports;
-create policy "users read own reports" on public.user_reports
-for select to authenticated using (auth.uid()=reporter_id and not public.bc_current_account_is_locked());
-drop policy if exists "authenticated send general chat" on public.chat_messages;
-create policy "authenticated send general chat" on public.chat_messages
-for insert to authenticated with check (
-  auth.uid()=user_id and room_id in ('general','squad','trade','recruit')
-  and char_length(content) between 1 and 1000
-);
-drop policy if exists "send direct messages" on public.direct_messages;
-create policy "send direct messages" on public.direct_messages
-for insert to authenticated with check (auth.uid()=sender_id and sender_id<>recipient_id);
-drop policy if exists "users submit reports" on public.user_reports;
-create policy "users submit reports" on public.user_reports
-for insert to authenticated with check (auth.uid()=reporter_id and reporter_id<>reported_id);
+-- Remove broad default table/sequence grants (including TRUNCATE, TRIGGER and REFERENCES)
+-- and restore only the operations the client actually needs.
+revoke all privileges on all tables in schema public from anon,authenticated;
+revoke update(username) on public.profiles from anon,authenticated;
+revoke update(id,user_id,title,body,kind,read_at,created_at,created_by) on public.bc_notifications from anon,authenticated;
+revoke all privileges on all sequences in schema public from anon,authenticated;
+alter default privileges in schema public revoke all on tables from anon,authenticated;
+alter default privileges in schema public revoke all on sequences from anon,authenticated;
+
+grant select on public.profiles to authenticated;
+revoke update(username) on public.profiles from anon,authenticated;
+grant update(username) on public.profiles to authenticated;
+grant select,insert on public.chat_messages to authenticated;
+grant select,insert on public.direct_messages to authenticated;
+grant select,insert,delete on public.user_blocks to authenticated;
+grant select,insert on public.user_reports to authenticated;
+grant select,insert,update on public.user_backups to authenticated;
+grant select,update(read_at) on public.bc_notifications to authenticated;
+grant usage,select on sequence public.chat_messages_id_seq,public.direct_messages_id_seq,public.user_reports_id_seq to authenticated;
+
+do $function$ begin
+  if to_regclass('public.duel_rooms') is not null then
+    execute 'grant select on public.duel_rooms to authenticated';
+    execute 'drop policy if exists "duel room participants can read" on public.duel_rooms';
+    execute 'drop policy if exists "bc duel room participants can read" on public.duel_rooms';
+    execute 'drop policy if exists "bc duel room reads blocked for locked accounts" on public.duel_rooms';
+    execute 'create policy "bc duel room participants can read" on public.duel_rooms for select to authenticated using ((auth.uid()=host_id or auth.uid()=guest_id) and not public.bc_user_is_restricted(''account_lock''))';
+    execute 'create policy "bc duel room reads blocked for locked accounts" on public.duel_rooms as restrictive for select to authenticated using (not public.bc_user_is_restricted(''account_lock''))';
+  end if;
+  if to_regclass('public.duel_authority') is not null then
+    execute 'grant select on public.duel_authority to authenticated';
+    execute 'drop policy if exists "bc duel authority reads blocked for locked accounts" on public.duel_authority';
+    execute 'create policy "bc duel authority reads blocked for locked accounts" on public.duel_authority as restrictive for select to authenticated using (not public.bc_user_is_restricted(''account_lock''))';
+  end if;
+end $function$;
 
 revoke all on function public.bc_admin_list_players() from public,anon;
 revoke all on function public.bc_admin_list_reports() from public,anon;
@@ -1616,11 +1786,8 @@ grant execute on function public.bc_admin_send_notification(uuid,text,text,text)
 grant execute on function public.bc_admin_clear_chat() to authenticated;
 grant execute on function public.bc_admin_clear_direct_messages() to authenticated;
 
-do $pet$ begin
+do $function$ begin
   alter publication supabase_realtime add table public.bc_notifications;
 exception when duplicate_object then null;
 when undefined_object then null;
-end $pet$;
-
--- Bootstrap an owner by setting auth.users.raw_app_meta_data.role='owner' using a trusted
--- Supabase service-role/admin action. Never expose a client-side owner bootstrap RPC.
+end $function$;
