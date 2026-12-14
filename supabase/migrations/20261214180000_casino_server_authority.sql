@@ -121,6 +121,8 @@ declare
   v_achievements jsonb;
   v_last_achievement text;
   v_blackjack jsonb;
+  v_public_blackjack jsonb;
+  v_public_dealer jsonb;
   v_state jsonb;
   v_result jsonb := '{}'::jsonb;
   v_response jsonb;
@@ -214,6 +216,13 @@ begin
   v_blackjack:=v_account.blackjack;
 
   if v_action='load' then
+    -- Never send the shuffled deck or the dealer's hole card to the client.
+    v_public_blackjack:=v_blackjack-'deck';
+    if coalesce((v_blackjack->>'active')::boolean,false)
+       and jsonb_array_length(coalesce(v_blackjack->'dealer','[]'::jsonb))>1 then
+      v_public_dealer:=jsonb_build_array(v_blackjack->'dealer'->0,jsonb_build_object('hidden',true));
+      v_public_blackjack:=jsonb_set(v_public_blackjack,'{dealer}',v_public_dealer,true);
+    end if;
     v_state:=jsonb_build_object(
       'date',to_char(current_date,'YYYY-MM-DD'),
       'balance',v_balance,'spins',v_total_spins,'totalSpins',v_total_spins,
@@ -221,7 +230,7 @@ begin
       'collection',to_jsonb(v_collection),'earned',v_earned,'foundToday',v_cases_opened,
       'bestWin',v_best_win,'jackpots',v_jackpots,'totalCases',v_total_cases,
       'totalWheels',v_total_wheels,'totalBlackjack',v_total_blackjack,
-      'blackjackWins',v_blackjack_wins,'blackjack',v_blackjack,
+      'blackjackWins',v_blackjack_wins,'blackjack',v_public_blackjack,
       'achievements',v_achievements,'lastAchievement',v_last_achievement,
       'marketOwned',to_jsonb(v_market_owned),'marketEquipped',to_jsonb(v_market_equipped),
       'collectionEquipped',to_jsonb(v_collection_equipped)
@@ -467,6 +476,13 @@ begin
     last_action_at=v_now,updated_at=v_now
   where user_id=v_user;
 
+  -- Public state intentionally excludes the remaining deck and dealer hole card.
+  v_public_blackjack:=v_blackjack-'deck';
+  if coalesce((v_blackjack->>'active')::boolean,false)
+     and jsonb_array_length(coalesce(v_blackjack->'dealer','[]'::jsonb))>1 then
+    v_public_dealer:=jsonb_build_array(v_blackjack->'dealer'->0,jsonb_build_object('hidden',true));
+    v_public_blackjack:=jsonb_set(v_public_blackjack,'{dealer}',v_public_dealer,true);
+  end if;
   v_state:=jsonb_build_object(
     'date',to_char(current_date,'YYYY-MM-DD'),
     'balance',v_balance,'spins',v_total_spins,'totalSpins',v_total_spins,
