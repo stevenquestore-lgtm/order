@@ -2366,3 +2366,33 @@ body.steel-game-open #steelArenaClose,body.neon-game-open #neonHarborClose{posit
 .bc-admin-panel h3{margin-top:22px;padding-bottom:7px;border-bottom:1px solid rgba(190,166,112,.16)}
 .bc-admin-xp select{width:auto;min-width:120px;padding:6px}
 @media(max-width:390px){.bc-notification-bell{width:34px;height:34px;flex-basis:34px}.bc-admin-form{padding:8px}}
+
+/* BLOODCHAOS BOOT CINEMATIC POLISH */
+.boot-screen{isolation:isolate;background:radial-gradient(ellipse at 50% 34%,#35101d 0%,#12070d 44%,#030205 100%)!important}
+.boot-art img{animation:bcBootCamera 15s cubic-bezier(.18,.72,.24,1) both!important;filter:contrast(1.2) saturate(1.35) brightness(.78)!important}
+.boot-vignette{background:linear-gradient(180deg,#05030622 0%,#08030866 34%,#050306f7 100%),radial-gradient(ellipse at 50% 38%,#ff123b42,transparent 62%)!important}
+.boot-content{animation:bcBootReveal .9s cubic-bezier(.2,.8,.2,1) both}
+.boot-mark{animation:bcBootEmblem 1.65s ease-in-out infinite!important}
+.boot-title{letter-spacing:.22em;text-shadow:0 0 12px #ff1744,0 0 36px #d20d3c;animation:bcBootTitle 2.8s ease-in-out infinite}
+.boot-subtitle{letter-spacing:.2em;color:#ff9baa;text-shadow:0 0 12px #ff3b5c66}
+.boot-tanks{height:158px;filter:drop-shadow(0 0 18px #f51c4266)}
+.boot-tank{animation:bcTankDrive 1.15s ease-in-out infinite!important}
+.boot-tank.tank-two{animation-delay:-.38s!important}.boot-tank.tank-three{animation-delay:-.76s!important}
+.boot-tank em{animation:bcTurretAim 2.2s ease-in-out infinite alternate}.boot-tank.tank-two em{animation-delay:-.7s}
+.boot-tank i{box-shadow:inset 0 4px #ff526355,0 0 14px #ff254733}
+.boot-tank span{animation:bcTrackRoll .32s linear infinite}
+.boot-meme-card{border:1px solid #ff405855;background:linear-gradient(120deg,#16070de8,#280913e8);box-shadow:0 10px 40px #0009,0 0 24px #e3163930;animation:bcCardIn .6s .35s both}
+.boot-meme-card b{display:block;text-shadow:0 0 12px #ff385455}
+.boot-track{box-shadow:0 0 18px #ff244b88,0 0 40px #ff244b33}
+.boot-countdown{text-shadow:0 0 14px #ff284c,0 0 34px #ff284c88;font-variant-numeric:tabular-nums}
+.boot-screen:after{content:"";position:absolute;inset:-40% -20%;z-index:1;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#ff3a5520 49%,#ff9aaa35 50%,transparent 57%);transform:translateX(-65%);animation:bcBootScan 4.8s ease-in-out infinite}
+@keyframes bcBootCamera{0%{transform:scale(1.04) translate3d(0,0,0)}45%{transform:scale(1.16) translate3d(-1.2%,1%,0)}100%{transform:scale(1.24) translate3d(1.2%,-1%,0)}}
+@keyframes bcBootReveal{0%{opacity:0;transform:translateY(22px) scale(.97);filter:blur(8px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes bcBootEmblem{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 18px #ed123e55}50%{transform:translateY(-5px) scale(1.07);box-shadow:0 0 38px #ed123eaa}}
+@keyframes bcBootTitle{0%,100%{text-shadow:0 0 12px #ff1744,0 0 25px #d20d3c}50%{text-shadow:0 0 20px #ff1744,0 0 52px #d20d3c}}
+@keyframes bcTankDrive{0%,100%{transform:translateY(0) rotate(-1deg)}35%{transform:translateY(-8px) rotate(1deg)}55%{transform:translateY(-2px) rotate(0)}}
+@keyframes bcTurretAim{0%{transform:rotate(-8deg)}100%{transform:rotate(8deg)}}
+@keyframes bcTrackRoll{to{background-position:13px 0}}
+@keyframes bcCardIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes bcBootScan{0%,100%{transform:translateX(-65%)}50%{transform:translateX(65%)}}
+@media(prefers-reduced-motion:reduce){.boot-art img,.boot-content,.boot-mark,.boot-title,.boot-tank,.boot-tank em,.boot-tank span,.boot-screen:after,.boot-meme-card{animation:none!important}}
