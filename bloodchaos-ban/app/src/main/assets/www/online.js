@@ -46,7 +46,7 @@ async function syncLocalBackup(){
   if(data&&data.payload&&typeof data.payload==='object'){
    const merged={...localBackupSnapshot(),...data.payload};
    for(const [key,value] of Object.entries(merged)){
-    if(key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1')||/^sb-.*-auth-token$/i.test(key)||typeof value!=='string')continue;
+    if(key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1')||/^sb-.*-auth-token$/i.test(key)||typeof value!=='string')continue;
     localStorage.setItem(key,value);
    }
   }
