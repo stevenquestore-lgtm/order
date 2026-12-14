@@ -142,7 +142,7 @@ BEGIN
   IF v_host<>25 OR v_guest<>10 OR v_rewards<>2 THEN
     RAISE EXCEPTION 'unexpected one-time rewards: host %, guest %, rows %',v_host,v_guest,v_rewards;
   END IF;
-END $;
+END $$;
 
 -- The real moderation reward function must exclude an actively account-locked player.
 INSERT INTO public.duel_rooms(id,code,host_id,guest_id,status,winner_id)
