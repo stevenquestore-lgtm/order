@@ -3,7 +3,7 @@ create extension if not exists pgcrypto;
 
 create table if not exists public.bc_casino_accounts (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  balance integer not null default 100 check (balance >= 0),
+  balance bigint not null default 100 check (balance between 0 and 9000000000000000),
   daily_date date not null default current_date,
   wheel_spins integer not null default 0 check (wheel_spins between 0 and 5),
   cases_opened integer not null default 0 check (cases_opened between 0 and 3),
@@ -14,7 +14,7 @@ create table if not exists public.bc_casino_accounts (
   blackjack_wins bigint not null default 0 check (blackjack_wins >= 0),
   jackpots bigint not null default 0 check (jackpots >= 0),
   earned bigint not null default 0 check (earned >= 0),
-  best_win integer not null default 0 check (best_win >= 0),
+  best_win bigint not null default 0 check (best_win >= 0),
   collection text[] not null default '{}',
   collection_equipped text[] not null default '{}',
   market_owned text[] not null default '{}',
@@ -103,7 +103,7 @@ declare
   v_action text := lower(trim(coalesce(p_action,'')));
   v_account public.bc_casino_accounts;
   v_cached jsonb;
-  v_balance integer;
+  v_balance bigint;
   v_wheel_spins integer;
   v_cases_opened integer;
   v_total_spins bigint;
@@ -113,7 +113,7 @@ declare
   v_blackjack_wins bigint;
   v_jackpots bigint;
   v_earned bigint;
-  v_best_win integer;
+  v_best_win bigint;
   v_collection text[];
   v_collection_equipped text[];
   v_market_owned text[];
@@ -130,8 +130,8 @@ declare
   v_symbol_index integer;
   v_other_index integer;
   v_random double precision;
-  v_payout integer := 0;
-  v_profit integer := 0;
+  v_payout bigint := 0;
+  v_profit bigint := 0;
   v_value integer := 0;
   v_index integer := 0;
   v_prizes integer[] := array[10,20,0,50,15,100,25,5,75,0,30,200];
@@ -146,7 +146,7 @@ declare
   v_chosen_rarity text;
   v_market_id text;
   v_effect text;
-  v_bet integer;
+  v_bet bigint;
   v_deck jsonb;
   v_player jsonb;
   v_dealer jsonb;
@@ -252,7 +252,7 @@ begin
       v_result:=jsonb_build_object('triple',false,'pair',false,'payout',0,'roll',to_jsonb(v_roll),
         'message','Совпадений нет · 0 жетонов');
     end if;
-    v_balance:=v_balance+v_payout;
+    v_balance:=least(9000000000000000::bigint,v_balance+v_payout);
     v_earned:=v_earned+v_payout;
     v_best_win:=greatest(v_best_win,v_payout);
   elsif v_action='wheel' then
@@ -302,7 +302,7 @@ begin
       v_result:=jsonb_build_object('id',v_chosen_id,'rarity',v_chosen_rarity,'case_type',v_case_type);
     end if;
   elsif v_action='blackjack_deal' then
-    begin v_bet:=(p_payload->>'bet')::integer; exception when others then raise exception 'Некорректная ставка.'; end;
+    begin v_bet:=(p_payload->>'bet')::bigint; exception when others then raise exception 'Некорректная ставка.'; end;
     if coalesce((v_blackjack->>'active')::boolean,false) then raise exception 'Сначала заверши текущую раздачу.'; end if;
     if v_bet is null or v_bet<5 or v_bet>v_balance or v_bet%5<>0 then raise exception 'Ставка от 5 жетонов, кратная 5, не больше баланса.'; end if;
     select jsonb_agg(jsonb_build_object('suit',suit,'rank',rank) order by gen_random_bytes(4))
@@ -324,7 +324,7 @@ begin
       if v_dealer_score=21 then
         v_payout:=v_bet;v_bj_result:='НИЧЬЯ · BLACKJACK У ОБОИХ';
       else
-        v_payout:=floor(v_bet*2.5)::integer;v_bj_result:='BLACKJACK · 21 ОЧКО';v_blackjack_wins:=v_blackjack_wins+1;
+        v_payout:=floor(v_bet*2.5)::bigint;v_bj_result:='BLACKJACK · 21 ОЧКО';v_blackjack_wins:=v_blackjack_wins+1;
       end if;
       v_profit:=v_payout-v_bet;v_balance:=v_balance+v_payout;
       if v_profit>0 then v_earned:=v_earned+v_profit;v_best_win:=greatest(v_best_win,v_profit);end if;
@@ -406,49 +406,49 @@ begin
   else v_achievement_id:=null; end if;
   if v_achievement_id is not null then
     v_achievements:=jsonb_set(v_achievements,ARRAY[v_achievement_id],'true'::jsonb,true);
-    v_balance:=v_balance+v_achievement_reward;v_earned:=v_earned+v_achievement_reward;
+    v_balance:=least(9000000000000000::bigint,v_balance+v_achievement_reward);v_earned:=v_earned+v_achievement_reward;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id',v_achievement_id,'name',v_achievement_name,'reward',v_achievement_reward));
   end if;
 
   -- Check each remaining achievement independently.
   if not coalesce((v_achievements->>'spin5')::boolean,false) and v_total_spins>=5 then
-    v_achievements:=jsonb_set(v_achievements,'{spin5}','true'::jsonb,true);v_balance:=v_balance+25;v_earned:=v_earned+25;
+    v_achievements:=jsonb_set(v_achievements,'{spin5}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+25);v_earned:=v_earned+25;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','spin5','name','НА РАЗГОНЕ','reward',25));
   end if;
   if not coalesce((v_achievements->>'wheel1')::boolean,false) and v_total_wheels>=1 then
-    v_achievements:=jsonb_set(v_achievements,'{wheel1}','true'::jsonb,true);v_balance:=v_balance+15;v_earned:=v_earned+15;
+    v_achievements:=jsonb_set(v_achievements,'{wheel1}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+15);v_earned:=v_earned+15;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','wheel1','name','УДАЧНОЕ КОЛЕСО','reward',15));
   end if;
   if not coalesce((v_achievements->>'case1')::boolean,false) and v_total_cases>=1 then
-    v_achievements:=jsonb_set(v_achievements,'{case1}','true'::jsonb,true);v_balance:=v_balance+20;v_earned:=v_earned+20;
+    v_achievements:=jsonb_set(v_achievements,'{case1}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+20);v_earned:=v_earned+20;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','case1','name','ПЕРВАЯ НАХОДКА','reward',20));
   end if;
   if not coalesce((v_achievements->>'case3')::boolean,false) and v_total_cases>=3 then
-    v_achievements:=jsonb_set(v_achievements,'{case3}','true'::jsonb,true);v_balance:=v_balance+35;v_earned:=v_earned+35;
+    v_achievements:=jsonb_set(v_achievements,'{case3}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+35);v_earned:=v_earned+35;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','case3','name','ОХОТНИК ЗА ЛУТОМ','reward',35));
   end if;
   if not coalesce((v_achievements->>'jackpot')::boolean,false) and v_jackpots>=1 then
-    v_achievements:=jsonb_set(v_achievements,'{jackpot}','true'::jsonb,true);v_balance:=v_balance+75;v_earned:=v_earned+75;
+    v_achievements:=jsonb_set(v_achievements,'{jackpot}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+75);v_earned:=v_earned+75;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','jackpot','name','ДЖЕКПОТ','reward',75));
   end if;
   if not coalesce((v_achievements->>'bj1')::boolean,false) and v_total_blackjack>=1 then
-    v_achievements:=jsonb_set(v_achievements,'{bj1}','true'::jsonb,true);v_balance:=v_balance+20;v_earned:=v_earned+20;
+    v_achievements:=jsonb_set(v_achievements,'{bj1}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+20);v_earned:=v_earned+20;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','bj1','name','ПЕРВАЯ РАЗДАЧА','reward',20));
   end if;
   if not coalesce((v_achievements->>'bj5')::boolean,false) and v_total_blackjack>=5 then
-    v_achievements:=jsonb_set(v_achievements,'{bj5}','true'::jsonb,true);v_balance:=v_balance+45;v_earned:=v_earned+45;
+    v_achievements:=jsonb_set(v_achievements,'{bj5}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+45);v_earned:=v_earned+45;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','bj5','name','КАРТОЧНЫЙ СТОЛ','reward',45));
   end if;
   if not coalesce((v_achievements->>'bjwin')::boolean,false) and v_blackjack_wins>=1 then
-    v_achievements:=jsonb_set(v_achievements,'{bjwin}','true'::jsonb,true);v_balance:=v_balance+50;v_earned:=v_earned+50;
+    v_achievements:=jsonb_set(v_achievements,'{bjwin}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+50);v_earned:=v_earned+50;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','bjwin','name','21 ОЧКО','reward',50));
   end if;
   if not coalesce((v_achievements->>'rare')::boolean,false) and v_collection && array['royal','nova','phantom','bloodstar'] then
-    v_achievements:=jsonb_set(v_achievements,'{rare}','true'::jsonb,true);v_balance:=v_balance+45;v_earned:=v_earned+45;
+    v_achievements:=jsonb_set(v_achievements,'{rare}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+45);v_earned:=v_earned+45;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','rare','name','РЕДКИЙ ЭКЗЕМПЛЯР','reward',45));
   end if;
   if not coalesce((v_achievements->>'collector')::boolean,false) and cardinality(v_collection)>=8 then
-    v_achievements:=jsonb_set(v_achievements,'{collector}','true'::jsonb,true);v_balance:=v_balance+100;v_earned:=v_earned+100;
+    v_achievements:=jsonb_set(v_achievements,'{collector}','true'::jsonb,true);v_balance:=least(9000000000000000::bigint,v_balance+100);v_earned:=v_earned+100;
     v_new_achievements:=v_new_achievements||jsonb_build_array(jsonb_build_object('id','collector','name','ПОЛНАЯ КОЛЛЕКЦИЯ','reward',100));
   end if;
 
