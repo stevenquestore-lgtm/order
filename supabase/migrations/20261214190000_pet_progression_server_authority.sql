@@ -61,7 +61,7 @@ returns double precision
 language plpgsql
 volatile
 set search_path = ''
-as $
+as $pet$
 declare b bytea := extensions.gen_random_bytes(4);
 begin
   return (
@@ -71,7 +71,7 @@ begin
     get_byte(b,3)::numeric
   )::double precision / 4294967296.0;
 end;
-$$;
+$pet$;
 revoke all on function public.bc_pet_random() from public, anon, authenticated;
 
 create or replace function public.bc_pet_action(
@@ -83,7 +83,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $pet$
 declare
   v_user uuid := auth.uid();
   v_now timestamptz := clock_timestamp();
@@ -380,7 +380,7 @@ begin
   end if;
   return v_response;
 end;
-$$;
+$pet$;
 
 revoke all on function public.bc_pet_action(text,jsonb,uuid) from public, anon, authenticated;
 grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated;
