@@ -140,26 +140,36 @@ function updateAllies(dt){
  }
 }
 
-const GARAGE_KEY='bc_steel_garage_v1';
 const garageCosts={medium:0,scout:350,heavy:700};
 const garagePaintCosts={olive:0,desert:250,arctic:250,digital:500,overlord:650,wraith:700,abyss:800,toxin:650};
 const garagePaintColors={olive:0x9e9a72,desert:0xb39a69,arctic:0xaebfc0,digital:0x65745d,overlord:0x672b32,wraith:0x8c9ca8,abyss:0x493a79,toxin:0x477b3c};
 const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital:0x303d31,overlord:0x24171d,wraith:0x27343e,abyss:0x17142c,toxin:0x192b1b};
 let garageSave={credits:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false}};
-function loadGarage(){
- try{const saved=JSON.parse(localStorage.getItem(GARAGE_KEY)||'null');if(saved&&typeof saved==='object'){garageSave.credits=Math.max(0,Number(saved.credits)||0);garageSave.unlocked={medium:true,scout:!!saved.unlocked?.scout,heavy:!!saved.unlocked?.heavy};garageSave.selected=garageSave.unlocked[saved.selected]?saved.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!saved.unlockedPaints?.desert,arctic:!!saved.unlockedPaints?.arctic,digital:!!saved.unlockedPaints?.digital,overlord:!!saved.unlockedPaints?.overlord,wraith:!!saved.unlockedPaints?.wraith,abyss:!!saved.unlockedPaints?.abyss,toxin:!!saved.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[saved.paint]?saved.paint:'olive'}}catch(e){}
- selectedClass=garageSave.selected;refreshGarage();
-}
-function saveGarage(){try{localStorage.setItem(GARAGE_KEY,JSON.stringify(garageSave))}catch(e){}}
+let garageServerReady=false,garageBusy=false,steelSessionId=null,steelStarting=false;
+function arcadeRequestId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'steel-'+Date.now()+'-'+Math.random().toString(16).slice(2)}
+async function arcadeParentAction(action,payload={}){const api=window.parent&&window.parent.BloodChaosArcadeAPI;if(!api)throw new Error('Войди в аккаунт для серверного гаража.');const response=await api.action(action,payload,arcadeRequestId());if(response&&response.error)throw new Error(response.error.message||'Ошибка сервера гаража.');if(!response||!response.data)throw new Error('Сервер не вернул состояние гаража.');if(response.data.state?.garage)applyGarageState(response.data.state.garage);return response.data}
+function applyGarageState(state){if(!state)return;garageSave.credits=Math.max(0,Number(state.credits)||0);garageSave.unlocked={medium:true,scout:!!state.unlocked?.scout,heavy:!!state.unlocked?.heavy};garageSave.selected=garageSave.unlocked[state.selected]?state.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!state.unlockedPaints?.desert,arctic:!!state.unlockedPaints?.arctic,digital:!!state.unlockedPaints?.digital,overlord:!!state.unlockedPaints?.overlord,wraith:!!state.unlockedPaints?.wraith,abyss:!!state.unlockedPaints?.abyss,toxin:!!state.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[state.paint]?state.paint:'olive';selectedClass=garageSave.selected;refreshGarage()}
+async function loadGarage(){garageServerReady=false;try{const data=await arcadeParentAction('load');applyGarageState(data.state?.garage);garageServerReady=!!data.state?.garage}catch(e){console.warn('Steel garage sync:',e);garageSave={credits:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false}};selectedClass='medium'}refreshGarage()}
 function refreshGarage(){
  const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.credits);
- document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
- document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=(name==='medium'?'01':name==='scout'?'02':'03')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
+ document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.disabled=!garageServerReady||garageBusy;b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
+ document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.disabled=!garageServerReady||garageBusy;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=(name==='medium'?'01':name==='scout'?'02':'03')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
 }
-function selectGarageClass(name){
- if(!garageSave.unlocked[name]){const cost=garageCosts[name]||0;if(garageSave.credits<cost){const hint=$('garageCredits');if(hint){hint.classList.remove('garage-pulse');void hint.offsetWidth;hint.classList.add('garage-pulse')}return false}garageSave.credits-=cost;garageSave.unlocked[name]=true;saveGarage()}
- selectedClass=name;garageSave.selected=name;saveGarage();refreshGarage();spawnPlayer(true);return true
+async function selectGarageClass(name){
+ if(!garageServerReady||garageBusy||!garageCosts.hasOwnProperty(name))return false;
+ garageBusy=true;refreshGarage();
+ try{if(garageSave.unlocked[name])await arcadeParentAction('tank_select',{tank:name});else await arcadeParentAction('tank_unlock',{tank:name});selectedClass=garageSave.selected;refreshGarage();spawnPlayer(true);return true}
+ catch(e){console.warn('Tank unlock:',e);const hint=$('garageCredits');if(hint){hint.classList.remove('garage-pulse');void hint.offsetWidth;hint.classList.add('garage-pulse')}return false}
+ finally{garageBusy=false;refreshGarage()}
 }
+async function selectGaragePaint(name){
+ if(!garageServerReady||garageBusy||!garagePaintCosts.hasOwnProperty(name))return false;
+ garageBusy=true;refreshGarage();
+ try{if(garageSave.unlockedPaints[name])await arcadeParentAction('paint_select',{paint:name});else await arcadeParentAction('paint_unlock',{paint:name});refreshGarage();spawnPlayer(true);return true}
+ catch(e){console.warn('Paint unlock:',e);const hint=$('garageCredits');if(hint){hint.classList.remove('garage-pulse');void hint.offsetWidth;hint.classList.add('garage-pulse')}return false}
+ finally{garageBusy=false;refreshGarage()}
+}
+window.addEventListener('message',event=>{if(event.source!==window.parent||!event.data)return;if(event.data.type==='bc-steel-reward'){if(event.data.garage)applyGarageState(event.data.garage);$('resultXp').textContent=event.data.available?'+'+Math.max(0,Number(event.data.xp)||0):'—';const creditNode=$('resultCredits');if(creditNode)creditNode.textContent=event.data.available?'+'+Math.max(0,Number(event.data.credits)||0):'—';if(!event.data.available)$('resultText').textContent='Награда не подтверждена сервером. Войди в аккаунт и заверши новую сессию.'}});
 function spawnEnemy(){
  let x=0,z=0;for(let attempt=0;attempt<30;attempt++){const side=Math.floor(Math.random()*4);x=side===0?-38:side===1?38:(Math.random()-.5)*68;z=side===2?-27:side===3?27:(Math.random()-.5)*48;if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22)break}
  const boss=wave%5===0&&bossSpawnedWave!==wave;if(boss)bossSpawnedWave=wave;
