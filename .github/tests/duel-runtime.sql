@@ -138,7 +138,36 @@ BEGIN
   IF v_host<>25 OR v_guest<>10 OR v_rewards<>2 THEN
     RAISE EXCEPTION 'unexpected one-time rewards: host %, guest %, rows %',v_host,v_guest,v_rewards;
   END IF;
-END $$;
+END $;
+
+-- The real moderation reward function must exclude an actively account-locked player.
+INSERT INTO public.duel_rooms(id,code,host_id,guest_id,status,winner_id)
+VALUES (
+ '10000000-0000-0000-0000-000000000003','LOCK01',
+ '00000000-0000-0000-0000-000000000001',
+ '00000000-0000-0000-0000-000000000002',
+ 'finished','00000000-0000-0000-0000-000000000001'
+);
+INSERT INTO public.bc_user_sanctions(user_id,kind)
+VALUES ('00000000-0000-0000-0000-000000000002','account_lock');
+SELECT public.bc_award_duel_rewards(
+ '10000000-0000-0000-0000-000000000003',
+ '00000000-0000-0000-0000-000000000001',
+ '00000000-0000-0000-0000-000000000002',
+ '00000000-0000-0000-0000-000000000001'
+);
+DO $
+DECLARE v_host integer; v_guest integer; v_rewards integer;
+BEGIN
+  SELECT xp INTO v_host FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000001';
+  SELECT xp INTO v_guest FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000002';
+  SELECT count(*) INTO v_rewards FROM public.duel_rewards
+    WHERE room_id='10000000-0000-0000-0000-000000000003';
+  IF v_host<>50 OR v_guest<>10 OR v_rewards<>1 THEN
+    RAISE EXCEPTION 'locked participant received duel reward: host %, guest %, rows %',
+      v_host,v_guest,v_rewards;
+  END IF;
+END $;
 
 -- Room creation and failed room-code attempts must really increment rate limits.
 SET ROLE authenticated;
