@@ -685,6 +685,23 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   audio.play().catch(()=>{window.clearTimeout(cutoff);stop();playBootJingle()});
  }
  window.setTimeout(()=>playPapaTankAtBoot(),350);
+ /* BLOODCHAOS · BOOT VOICE: native Android Russian TTS, browser fallback */
+ function speakBootGreeting(){
+  const line='BLOODCHAOS. Система активирована. Командир, добро пожаловать. Готовься к бою.';
+  try{
+   if(window.BloodChaos&&typeof window.BloodChaos.speak==='function'){window.BloodChaos.speak(line);return}
+   if('speechSynthesis' in window){
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(line);
+    utterance.lang='ru-RU';utterance.rate=.92;utterance.pitch=.88;utterance.volume=1;
+    const voices=window.speechSynthesis.getVoices();
+    const russian=voices.find(v=>/^ru(-|$)/i.test(v.lang));
+    if(russian)utterance.voice=russian;
+    window.speechSynthesis.speak(utterance);
+   }
+  }catch(e){}
+ }
+ window.setTimeout(speakBootGreeting,1050);
  const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
  const events=['click','pointerdown','pointerup','touchstart','keydown','keyup','submit'];
  events.forEach(type=>document.addEventListener(type,block,true));
