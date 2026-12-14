@@ -2293,7 +2293,14 @@ returns trigger language plpgsql security definer
 set search_path = ''
 as $$
 begin
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('bc-report:'||new.reporter_id::text||':'||new.reported_id::text,0));
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('bc-report-user:'||new.reporter_id::text,0));
+  if exists (
+    select 1 from public.user_reports r
+    where r.reporter_id=new.reporter_id
+      and r.created_at > pg_catalog.now()-interval '30 seconds'
+  ) then
+    raise exception 'Слишком часто отправляешь жалобы. Подожди 30 секунд.';
+  end if;
   if exists (
     select 1 from public.user_reports r
     where r.reporter_id=new.reporter_id and r.reported_id=new.reported_id
