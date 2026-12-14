@@ -614,6 +614,8 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
 
