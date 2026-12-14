@@ -590,6 +590,7 @@ declare
   v_room public.duel_rooms;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  if public.bc_user_is_locked(v_user) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if not public.bc_duel_check_rate_limit('join',8,60) then
     raise exception 'Слишком много попыток входа. Подожди минуту.';
   end if;
