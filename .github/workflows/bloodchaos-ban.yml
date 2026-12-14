@@ -114,6 +114,9 @@ jobs:
           git add bloodchaos-ban/latest.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish BLOODCHAOS v$VERSION_NAME metadata [skip ci]"
+            # Another commit may land while the APK is building; rebase metadata before pushing.
+            git fetch origin main
+            git rebase origin/main
             git push
           fi
           echo "target=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
