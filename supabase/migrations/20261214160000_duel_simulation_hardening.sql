@@ -177,7 +177,6 @@ declare
   v_locked_profiles integer;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_room_id is null or p_seq is null or p_seq <= 0 then raise exception 'Invalid duel input sequence'; end if;
   if p_move_x is null or p_move_y is null or p_move_x not in (-1,0,1) or p_move_y not in (-1,0,1) then raise exception 'Invalid movement input'; end if;
   if p_aim is null or p_aim::text = 'NaN' or p_aim < -pi() or p_aim > pi() then raise exception 'Invalid aim angle'; end if;
@@ -204,6 +203,12 @@ begin
       'updated_at',v_auth.updated_at);
   end if;
   if v_room.status<>'playing' or v_room.guest_id is null then raise exception 'Duel is not ready'; end if;
+  -- Lock both participants after the room row, in stable order, before checking account sanctions.
+  perform p.id from public.profiles p where p.id in (v_room.host_id,v_room.guest_id) order by p.id for update;
+  get diagnostics v_locked_profiles = row_count;
+  if v_locked_profiles<>2 then raise exception 'Duel participant profile missing'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  v_now:=clock_timestamp();
   -- Lock both participants in deterministic order so sanction changes and reward issuance cannot race an input.
   perform p.id from public.profiles p
   where p.id in (v_room.host_id,v_room.guest_id)
