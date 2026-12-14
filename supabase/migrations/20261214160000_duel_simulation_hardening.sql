@@ -257,7 +257,7 @@ begin
     v_host:=jsonb_set(v_host,'{y}',to_jsonb((v_pos->>'y')::double precision),true);
   else
     v_old_angle:=(v_guest->>'a')::double precision;
-    v_pos:=public.bc_duel_next_position((v_guest->>'x')::double precision,(v_guest->>'y')::double precision,p_move_x,p_move_y,v_player_dt);
+    v_pos:=public.bc_duel_next_position((v_guest->>'x')::double precision,(v_guest->>'y')::double precision,v_move_x,v_move_y,v_player_dt);
     if sqrt(power((v_pos->>'x')::double precision-(v_host->>'x')::double precision,2)+
             power((v_pos->>'y')::double precision-(v_host->>'y')::double precision,2))<40 then
       v_pos:=jsonb_build_object('x',v_guest->>'x','y',v_guest->>'y');
