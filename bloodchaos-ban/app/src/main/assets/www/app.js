@@ -169,10 +169,11 @@ async function endArcade(){
  let message='ОФФЛАЙН · РЕЗУЛЬТАТ НЕ СОХРАНЁН';
  if(arcadeRunId){
   arcadeFinishRequestId=arcadeFinishRequestId||arcadeRequestId();
-  let res;try{res=await window.BloodArcadeAPI.action('finish_range',{run_id:arcadeRunId,score:arcadePoints,hits:arcadeHits,misses:arcadeMisses},arcadeFinishRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
+  const finishPayload={run_id:arcadeRunId,score:arcadePoints,hits:arcadeHits,misses:arcadeMisses};try{localStorage.setItem('bc_arcade_pending',JSON.stringify({userId:window.BloodChaosAuth?.userId||null,id:arcadeFinishRequestId,action:'finish_range',payload:finishPayload}))}catch(e){}
+  let res;try{res=await window.BloodArcadeAPI.action('finish_range',finishPayload,arcadeFinishRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
   if(res.error){arcadeFinishPending=true;message='СЕРВЕР НЕ ПОДТВЕРДИЛ РЕЗУЛЬТАТ · НАЖМИ ДЛЯ ПОВТОРА';document.getElementById('arcadeStart').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ'}
   else{
-   const data=res.data||{};arcadeFinishPending=false;arcadeRunId=null;arcadeFinishRequestId=null;
+   const data=res.data||{};try{localStorage.removeItem('bc_arcade_pending')}catch(e){};arcadeFinishPending=false;arcadeRunId=null;arcadeFinishRequestId=null;
    if(data.state)applyProgressionState(data.state);
    arcadePoints=Math.max(0,Number(data.score)||0);
    const xp=Math.max(0,Number(data.xp_awarded)||0);
@@ -206,8 +207,8 @@ function spawnTarget(){
 document.getElementById('arcadeBoard').addEventListener('click',e=>{if(!arcadeRunning||e.target.closest('.range-target'))return;arcadeMisses++;arcadeCombo=0;rangeHud();const board=document.getElementById('arcadeBoard'),mark=document.createElement('i');mark.className='range-shot-miss';mark.style.left=e.offsetX+'px';mark.style.top=e.offsetY+'px';board.appendChild(mark);setTimeout(()=>mark.remove(),420)});
 async function startArcadeSession(){
  if(arcadeRunning)return;
- let res;try{res=await window.BloodArcadeAPI.action('start_range',{},arcadeRequestId())}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
- arcadeRunId=res.error?null:(res.data?.run_id||null);arcadeFinishPending=false;arcadeFinishRequestId=null;
+ arcadeStartRequestId=arcadeStartRequestId||arcadeRequestId();let res;try{res=await window.BloodArcadeAPI.action('start_range',{},arcadeStartRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
+ arcadeRunId=res.error?null:(res.data?.run_id||null);if(!res.error)arcadeStartRequestId=null;arcadeFinishPending=false;arcadeFinishRequestId=null;
  arcadePoints=0;arcadeHits=0;arcadeMisses=0;arcadeCombo=0;arcadeLeft=30;arcadeDifficulty=1;arcadeRunning=true;clearInterval(arcadeSpawnTimer);document.querySelectorAll('.range-target').forEach(x=>x.remove());rangeHud();document.getElementById('arcadeTime').textContent='30';document.getElementById('arcadeReady').style.display='none';
  for(let n=0;n<2;n++)spawnTarget();
  arcadeSpawnTimer=setInterval(()=>{if(!arcadeRunning)return;arcadeDifficulty=1+Math.floor((30-arcadeLeft)/6);spawnTarget()},540);
