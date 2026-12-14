@@ -38,9 +38,20 @@ set search_path = ''
 as $function$
 declare
   v_key text;
+  v_profile_lock integer;
+  v_locked boolean;
 begin
   if auth.uid() is null or new.user_id is distinct from auth.uid() then
     raise exception 'Invalid backup owner' using errcode='42501';
+  end if;
+  -- Serialize legacy direct writes with account sanctions, just like the merge RPC.
+  if to_regclass('public.profiles') is not null then
+    execute 'select 1 from public.profiles where id=$1 for update' into v_profile_lock using auth.uid();
+    if v_profile_lock is null then raise exception 'Профиль командира не найден.'; end if;
+  end if;
+  if to_regprocedure('public.bc_user_is_restricted(text)') is not null then
+    execute 'select public.bc_user_is_restricted($1)' into v_locked using 'account_lock';
+    if coalesce(v_locked,false) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   end if;
   if new.payload is null or jsonb_typeof(new.payload)<>'object' then
     raise exception 'Backup payload is invalid or too large.';
