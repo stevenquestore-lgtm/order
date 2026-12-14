@@ -639,7 +639,16 @@ public class MainActivity extends Activity {
                 String line;
                 while ((line = reader.readLine()) != null) body.append(line);
             }
-            return body.toString();
+            String json = body.toString();
+            org.json.JSONObject manifest = new org.json.JSONObject(json);
+            String versionName = manifest.optString("versionName", "").trim();
+            int versionCode = manifest.optInt("versionCode", 0);
+            String apkUrl = manifest.optString("apkUrl", "");
+            if (versionName.isEmpty() || versionCode <= 0
+                    || !apkUrl.startsWith(RELEASE_DOWNLOAD_PREFIX) || !apkUrl.endsWith(".apk")) {
+                throw new IOException("Некорректный манифест обновления");
+            }
+            return json;
         } finally {
             if (connection != null) connection.disconnect();
         }
