@@ -2635,61 +2635,7 @@ begin
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_backup_base_v1')
        or v_key like 'bc_backup_pending_local_v1:%'
-       or v_key ~* '^sb-.*-auth-token
-      v_payload:=v_payload-v_key;
-    end if;
-  end loop;
-
-  for v_entry in select e.key,e.value from jsonb_each(p_changes) as e(key,value) loop
-    v_key:=v_entry.key;
-    v_value:=v_entry.value;
-    if v_key is null or char_length(v_key)<1 or char_length(v_key)>256 then
-      raise exception 'Недопустимый ключ облачного сохранения.';
-    end if;
-    if v_key='bc_supabase_config'
-       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
-         'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
-         'bc_last_blood_2026','bc_backup_base_v1')
-       or v_key like 'bc_backup_pending_local_v1:%'
-       or v_key ~ '^sb-.*-auth-token$' then
-      continue;
-    end if;
-    if jsonb_typeof(v_value)<>'string' then
-      raise exception 'Значения облачного сохранения должны быть строками.';
-    end if;
-    v_payload:=jsonb_set(v_payload,array[v_key],v_value,true);
-  end loop;
-
-  foreach v_key in array coalesce(p_deleted_keys,'{}'::text[]) loop
-    if v_key is null or char_length(v_key)<1 or char_length(v_key)>256 then
-      raise exception 'Недопустимый ключ удаления.';
-    end if;
-    if v_key='bc_supabase_config'
-       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
-         'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
-         'bc_last_blood_2026','bc_backup_base_v1')
-       or v_key like 'bc_backup_pending_local_v1:%'
-       or v_key ~ '^sb-.*-auth-token$' then
-      continue;
-    end if;
-    v_payload:=v_payload-v_key;
-  end loop;
-
-  if pg_column_size(v_payload)>1048576 then raise exception 'Облачное сохранение превышает допустимый размер.'; end if;
-  if v_payload=v_original_payload then
-    return jsonb_build_object('payload',v_payload,'updated_at',v_updated_at,'revision',v_revision);
-  end if;
-
-  update public.user_backups
-  set payload=v_payload,revision=revision+1,updated_at=clock_timestamp()
-  where user_id=v_user
-  returning payload,updated_at,revision into v_payload,v_updated_at,v_revision;
-
-  return jsonb_build_object('payload',v_payload,'updated_at',v_updated_at,'revision',v_revision);
-end;
-$backup$;
-revoke all on function public.bc_merge_user_backup(jsonb,text[]) from public,anon;
-grant execute on function public.bc_merge_user_backup(jsonb,text[]) to authenticated; then
+       or v_key ~* '^sb-.*-auth-token$' then
       v_payload:=v_payload-v_key;
     end if;
   end loop;
