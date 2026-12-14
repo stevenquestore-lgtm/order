@@ -174,8 +174,10 @@ declare
   v_guest_hp integer;
   v_winner uuid;
   v_status text := 'playing';
+  v_locked_profiles integer;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_room_id is null or p_seq is null or p_seq <= 0 then raise exception 'Invalid duel input sequence'; end if;
   if p_move_x is null or p_move_y is null or p_move_x not in (-1,0,1) or p_move_y not in (-1,0,1) then raise exception 'Invalid movement input'; end if;
   if p_aim is null or p_aim::text = 'NaN' or p_aim < -pi() or p_aim > pi() then raise exception 'Invalid aim angle'; end if;
@@ -202,6 +204,15 @@ begin
       'updated_at',v_auth.updated_at);
   end if;
   if v_room.status<>'playing' or v_room.guest_id is null then raise exception 'Duel is not ready'; end if;
+  -- Lock both participants in deterministic order so sanction changes and reward issuance cannot race an input.
+  perform p.id from public.profiles p
+  where p.id in (v_room.host_id,v_room.guest_id)
+  order by p.id
+  for update;
+  get diagnostics v_locked_profiles = row_count;
+  if v_locked_profiles<>2 then raise exception 'Duel participant profile missing'; end if;
+  v_now:=clock_timestamp();
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
 
   insert into public.duel_authority(room_id,state)
   values(p_room_id,jsonb_build_object(
@@ -245,16 +256,7 @@ begin
      or (v_opponent_input_at is not null and v_now-v_opponent_input_at>interval '120 seconds') then
     v_winner:=v_user;
     update public.duel_rooms set status='finished',winner_id=v_winner where id=p_room_id;
-    with inserted_rewards as (
-      insert into public.duel_rewards(room_id,user_id,xp_awarded)
-      values
-        (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-        (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-      on conflict(room_id,user_id) do nothing
-      returning user_id,xp_awarded
-    )
-    update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
-    from inserted_rewards r where p.id=r.user_id;
+    perform public.bc_award_duel_rewards(p_room_id,v_room.host_id,v_room.guest_id,v_winner);
 
     update public.duel_authority set
       status='finished',winner_id=v_winner,
@@ -374,16 +376,7 @@ begin
   if v_host_hp<=0 or v_guest_hp<=0 then
     v_status:='finished';
     update public.duel_rooms set status='finished',winner_id=v_winner where id=p_room_id;
-    with inserted_rewards as (
-      insert into public.duel_rewards(room_id,user_id,xp_awarded)
-      values
-        (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-        (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-      on conflict(room_id,user_id) do nothing
-      returning user_id,xp_awarded
-    )
-    update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
-    from inserted_rewards r where p.id=r.user_id;
+    perform public.bc_award_duel_rewards(p_room_id,v_room.host_id,v_room.guest_id,v_winner);
   end if;
 
   v_auth.state:=jsonb_build_object('host',v_host,'guest',v_guest,'bullets',v_bullets);
@@ -461,16 +454,7 @@ begin
   values(p_room_id,v_initial_state,'finished',v_winner,v_now)
   on conflict(room_id) do update set status='finished',winner_id=v_winner,updated_at=v_now;
 
-  with inserted_rewards as (
-    insert into public.duel_rewards(room_id,user_id,xp_awarded)
-    values
-      (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-      (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-    on conflict(room_id,user_id) do nothing
-    returning user_id,xp_awarded
-  )
-  update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
-  from inserted_rewards r where p.id=r.user_id;
+  perform public.bc_award_duel_rewards(p_room_id,v_room.host_id,v_room.guest_id,v_winner);
 
   return true;
 end;
@@ -542,6 +526,7 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if not public.bc_duel_check_rate_limit('create',5,600) then
     raise exception 'Слишком часто создаёшь комнаты. Подожди 10 минут.';
   end if;
@@ -588,6 +573,7 @@ declare
   v_room public.duel_rooms;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if not public.bc_duel_check_rate_limit('join',8,60) then
     raise exception 'Слишком много попыток входа. Подожди минуту.';
   end if;
@@ -634,6 +620,7 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
 
   if not public.bc_duel_check_rate_limit('match',6,60) then
