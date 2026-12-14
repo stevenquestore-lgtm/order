@@ -23,6 +23,9 @@ create table if not exists public.bc_user_sanctions (
   revoked_by uuid references auth.users(id),
   check (expires_at is null or expires_at > created_at)
 );
+alter table public.user_reports add column if not exists status text not null default 'new';
+update public.user_reports set status='new' where status is null;
+
 create index if not exists bc_user_sanctions_active_idx
   on public.bc_user_sanctions(user_id,kind,created_at desc)
   where revoked_at is null;
@@ -94,6 +97,14 @@ as $fn$
       and s.revoked_at is null and (s.expires_at is null or s.expires_at>now())
   )
 $fn$;
+
+create or replace function public.bc_current_user_is_locked()
+returns boolean language sql stable security definer set search_path = ''
+as $fn$ select public.bc_user_is_locked(auth.uid()) $fn$;
+
+create or replace function public.bc_current_user_is_chat_muted()
+returns boolean language sql stable security definer set search_path = ''
+as $fn$ select public.bc_user_is_chat_muted(auth.uid()) $fn$;
 
 create or replace function public.bc_my_active_sanction()
 returns table(kind text,reason text,expires_at timestamptz)
@@ -216,13 +227,13 @@ returns boolean
 language plpgsql security definer
 set search_path = ''
 as $fn$
-declare v_exists boolean;
+declare v_count integer;
 begin
   perform public.bc_require_admin('moderator');
   update public.user_reports set status='closed' where id=p_report_id and status<>'closed';
-  get diagnostics v_exists = row_count;
+  get diagnostics v_count = row_count;
   perform public.bc_admin_write_audit('report.resolve',p_report_id::text,'{}'::jsonb);
-  return v_exists;
+  return v_count>0;
 end
 $fn$;
 
@@ -310,11 +321,13 @@ returns boolean
 language plpgsql security definer
 set search_path = ''
 as $fn$
+declare v_deleted boolean;
 begin
   perform public.bc_require_admin('admin');
   delete from public.chat_messages where id=p_message_id;
+  v_deleted:=found;
   perform public.bc_admin_write_audit('chat.delete',p_message_id::text,'{}'::jsonb);
-  return found;
+  return v_deleted;
 end
 $fn$;
 
@@ -323,11 +336,13 @@ returns boolean
 language plpgsql security definer
 set search_path = ''
 as $fn$
+declare v_deleted boolean;
 begin
   perform public.bc_require_admin('admin');
   delete from public.direct_messages where id=p_message_id;
+  v_deleted:=found;
   perform public.bc_admin_write_audit('dm.delete',p_message_id::text,'{}'::jsonb);
-  return found;
+  return v_deleted;
 end
 $fn$;
 
@@ -393,7 +408,7 @@ set search_path = ''
 as $fn$
 declare v_sender uuid;
 begin
-  v_sender:=case when tg_table_name='chat_messages' then new.user_id else new.sender_id end;
+  if tg_table_name='chat_messages' then v_sender:=new.user_id; else v_sender:=new.sender_id; end if;
   if public.bc_user_is_locked(v_sender) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if public.bc_user_is_chat_muted(v_sender) then raise exception 'Чат временно недоступен для этого аккаунта.' using errcode='42501'; end if;
   if tg_table_name='direct_messages' then
@@ -417,31 +432,35 @@ for each row execute function public.bc_enforce_chat_access();
 -- policies created by earlier setup scripts.
 drop policy if exists "bc account lock read chat" on public.chat_messages;
 create policy "bc account lock read chat" on public.chat_messages as restrictive
-for select to authenticated using (not public.bc_user_is_locked(auth.uid()));
+for select to authenticated using (not public.bc_current_user_is_locked());
 drop policy if exists "bc sanction insert chat" on public.chat_messages;
 create policy "bc sanction insert chat" on public.chat_messages as restrictive
 for insert to authenticated with check (
-  auth.uid()=user_id and not public.bc_user_is_locked(auth.uid())
-  and not public.bc_user_is_chat_muted(auth.uid())
+  auth.uid()=user_id and not public.bc_current_user_is_locked()
+  and not public.bc_current_user_is_chat_muted()
 );
 drop policy if exists "bc account lock read dm" on public.direct_messages;
 create policy "bc account lock read dm" on public.direct_messages as restrictive
-for select to authenticated using (not public.bc_user_is_locked(auth.uid()));
+for select to authenticated using (not public.bc_current_user_is_locked());
 drop policy if exists "bc sanction insert dm" on public.direct_messages;
 create policy "bc sanction insert dm" on public.direct_messages as restrictive
 for insert to authenticated with check (
-  auth.uid()=sender_id and not public.bc_user_is_locked(auth.uid())
-  and not public.bc_user_is_chat_muted(auth.uid())
+  auth.uid()=sender_id and not public.bc_current_user_is_locked()
+  and not public.bc_current_user_is_chat_muted()
 );
 
 -- A locked account cannot enumerate the online directory or profile data.
 drop policy if exists "bc account lock read profiles" on public.profiles;
 create policy "bc account lock read profiles" on public.profiles as restrictive
-for select to authenticated using (not public.bc_user_is_locked(auth.uid()));
+for select to authenticated using (not public.bc_current_user_is_locked() or id=auth.uid());
 
 revoke all on function public.bc_current_admin_role() from public,anon;
 revoke all on function public.bc_user_is_locked(uuid) from public,anon,authenticated;
 revoke all on function public.bc_user_is_chat_muted(uuid) from public,anon,authenticated;
+revoke all on function public.bc_current_user_is_locked() from public,anon;
+revoke all on function public.bc_current_user_is_chat_muted() from public,anon;
+grant execute on function public.bc_current_user_is_locked() to authenticated;
+grant execute on function public.bc_current_user_is_chat_muted() to authenticated;
 revoke all on function public.bc_my_active_sanction() from public,anon;
 revoke all on function public.bc_require_admin(text) from public,anon,authenticated;
 revoke all on function public.bc_admin_write_audit(text,text,jsonb) from public,anon,authenticated;
