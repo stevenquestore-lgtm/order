@@ -1050,6 +1050,8 @@ grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated
 
 
 
+
+
 -- BLOODCHAOS final security migration sync 2026-12-14
 
 -- BLOODCHAOS casino economy: server-owned wallet, game outcomes and idempotent actions.
@@ -2005,11 +2007,19 @@ create table if not exists public.bc_notifications (
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 120),
   body text not null default '' check (char_length(body) <= 1000),
-  kind text not null default 'system' check (kind in ('reward','warning','update','system')),
+  kind text not null default 'system' check (kind in ('reward','warning','update','system','admin','info')),
   read_at timestamptz,
   created_at timestamptz not null default now()
 );
 create index if not exists bc_notifications_user_created_idx on public.bc_notifications(user_id,created_at desc);
+do $social$
+begin
+  alter publication supabase_realtime add table public.bc_notifications;
+exception
+  when duplicate_object then null;
+  when undefined_object then null;
+end;
+$social$;
 alter table public.bc_notifications enable row level security;
 revoke all on public.bc_notifications from public, anon, authenticated;
 
@@ -2073,11 +2083,47 @@ begin
 end;
 $social$;
 
+create or replace function public.bc_account_is_locked()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $social$
+  select exists(
+    select 1 from public.bc_sanctions s
+    where s.user_id=(select auth.uid()) and s.kind='account_lock'
+      and s.revoked_at is null and (s.expires_at is null or s.expires_at>now())
+  );
+$social$;
+revoke all on function public.bc_account_is_locked() from public,anon;
+grant execute on function public.bc_account_is_locked() to authenticated;
+
+create or replace function public.bc_dm_pair_allowed(p_other_id uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $social$
+declare v_user uuid:=auth.uid();
+begin
+  if v_user is null or p_other_id is null or p_other_id=v_user then return false; end if;
+  return not exists(
+    select 1 from public.user_blocks b
+    where (b.blocker_id=v_user and b.blocked_id=p_other_id)
+       or (b.blocker_id=p_other_id and b.blocked_id=v_user)
+  );
+end;
+$social$;
+revoke all on function public.bc_dm_pair_allowed(uuid) from public,anon;
+grant execute on function public.bc_dm_pair_allowed(uuid) to authenticated;
+
 create policy "bc_chat_read_unblocked" on public.chat_messages
 for select to authenticated
 using (
   room_id in ('general','squad','trade','recruit')
-  and not exists (select 1 from public.bc_sanctions s where s.user_id=(select auth.uid()) and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()))
+  and not public.bc_account_is_locked()
   and not exists (
     select 1 from public.user_blocks b
     where b.blocker_id=(select auth.uid()) and b.blocked_id=chat_messages.user_id
@@ -2087,17 +2133,41 @@ create policy "bc_dm_read_participants_unblocked" on public.direct_messages
 for select to authenticated
 using (
   ((select auth.uid())=sender_id or (select auth.uid())=recipient_id)
-  and not exists (select 1 from public.bc_sanctions s where s.user_id=(select auth.uid()) and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()))
-  and not exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id=(select auth.uid()) and b.blocked_id=case when (select auth.uid())=sender_id then recipient_id else sender_id end)
-       or (b.blocker_id=case when (select auth.uid())=sender_id then recipient_id else sender_id end and b.blocked_id=(select auth.uid()))
-  )
+  and not public.bc_account_is_locked()
+  and public.bc_dm_pair_allowed(case when (select auth.uid())=sender_id then recipient_id else sender_id end)
 );
 create policy "bc_blocks_read_own" on public.user_blocks
 for select to authenticated using ((select auth.uid())=blocker_id);
 create policy "bc_reports_read_own" on public.user_reports
 for select to authenticated using ((select auth.uid())=reporter_id);
+create policy "bc_chat_insert_own" on public.chat_messages
+for insert to authenticated
+with check (
+  user_id=(select auth.uid())
+  and room_id in ('general','squad','trade','recruit')
+  and char_length(btrim(content)) between 1 and 1000
+);
+create policy "bc_dm_insert_own" on public.direct_messages
+for insert to authenticated
+with check (
+  sender_id=(select auth.uid())
+  and recipient_id<>(select auth.uid())
+  and public.bc_dm_pair_allowed(recipient_id)
+  and char_length(btrim(content)) between 1 and 1000
+);
+create policy "bc_blocks_insert_own" on public.user_blocks
+for insert to authenticated
+with check (
+  blocker_id=(select auth.uid())
+  and blocked_id<>(select auth.uid())
+);
+create policy "bc_reports_insert_own" on public.user_reports
+for insert to authenticated
+with check (
+  reporter_id=(select auth.uid())
+  and reported_id<>(select auth.uid())
+  and char_length(btrim(reason)) between 1 and 500
+);
 create policy "bc_notifications_read_own" on public.bc_notifications
 for select to authenticated using ((select auth.uid())=user_id);
 create policy "bc_notifications_mark_own_read" on public.bc_notifications
@@ -2109,7 +2179,7 @@ revoke all on public.chat_messages from public, anon, authenticated;
 revoke all on public.direct_messages from public, anon, authenticated;
 revoke all on public.user_blocks from public, anon, authenticated;
 revoke all on public.user_reports from public, anon, authenticated;
-grant select on public.chat_messages,public.direct_messages,public.user_blocks,public.user_reports to authenticated;
+grant select,insert on public.chat_messages,public.direct_messages,public.user_blocks,public.user_reports to authenticated;
 grant select on public.bc_notifications to authenticated;
 grant update(read_at) on public.bc_notifications to authenticated;
 
@@ -2135,6 +2205,7 @@ security definer
 set search_path = ''
 as $social$
 begin
+  perform public.bc_assert_account_active();
   if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin') then
     raise exception 'Недостаточно прав: требуется owner/admin.';
   end if;
@@ -2150,6 +2221,7 @@ security definer
 set search_path = ''
 as $social$
 begin
+  perform public.bc_assert_account_active();
   if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then
     raise exception 'Недостаточно прав.';
   end if;
@@ -2204,6 +2276,7 @@ revoke all on function public.bc_social_rate_limit(text,integer,integer) from pu
 create or replace function public.bc_assert_account_active()
 returns void
 language plpgsql
+stable
 security definer
 set search_path = ''
 as $social$
@@ -2236,6 +2309,71 @@ $social$;
 revoke all on function public.bc_my_active_sanction() from public,anon;
 grant execute on function public.bc_my_active_sanction() to authenticated;
 
+create or replace function public.bc_guard_social_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $social$
+declare
+  v_user uuid:=auth.uid();
+  v_now timestamptz:=clock_timestamp();
+  v_name text;
+  v_content text;
+begin
+  if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  if TG_TABLE_NAME='chat_messages' then
+    if new.user_id is distinct from v_user then raise exception 'Нельзя отправлять сообщения от имени другого игрока.'; end if;
+    if new.room_id is null or new.room_id not in ('general','squad','trade','recruit') then raise exception 'Неизвестная комната.'; end if;
+    if exists(select 1 from public.bc_sanctions s where s.user_id=v_user and s.revoked_at is null and (s.expires_at is null or s.expires_at>v_now) and s.kind in ('account_lock','chat_mute')) then raise exception 'Чат временно недоступен для этого аккаунта.'; end if;
+    select username into v_name from public.profiles where id=v_user;
+    if v_name is null then raise exception 'Профиль не найден.'; end if;
+    v_content:=btrim(coalesce(new.content,''));
+    if char_length(v_content)<1 or char_length(v_content)>1000 then raise exception 'Сообщение должно содержать от 1 до 1000 символов.'; end if;
+    perform public.bc_social_rate_limit('chat',5,10);
+    new.username:=v_name; new.content:=v_content; new.created_at:=v_now;
+  elsif TG_TABLE_NAME='direct_messages' then
+    if new.sender_id is distinct from v_user then raise exception 'Нельзя отправлять сообщение от имени другого игрока.'; end if;
+    if new.recipient_id is null or new.recipient_id=v_user or not exists(select 1 from public.profiles where id=new.recipient_id) then raise exception 'Некорректный получатель.'; end if;
+    if exists(select 1 from public.bc_sanctions s where s.user_id=v_user and s.revoked_at is null and (s.expires_at is null or s.expires_at>v_now) and s.kind in ('account_lock','chat_mute')) then raise exception 'Личные сообщения временно недоступны для этого аккаунта.'; end if;
+    if exists(select 1 from public.user_blocks b where (b.blocker_id=v_user and b.blocked_id=new.recipient_id) or (b.blocker_id=new.recipient_id and b.blocked_id=v_user)) then raise exception 'Личные сообщения между этими игроками закрыты.'; end if;
+    v_content:=btrim(coalesce(new.content,''));
+    if char_length(v_content)<1 or char_length(v_content)>1000 then raise exception 'Сообщение должно содержать от 1 до 1000 символов.'; end if;
+    perform public.bc_social_rate_limit('dm',5,10);
+    new.content:=v_content; new.created_at:=v_now;
+  elsif TG_TABLE_NAME='user_reports' then
+    if new.reporter_id is distinct from v_user then raise exception 'Нельзя отправлять жалобу от имени другого игрока.'; end if;
+    if new.reported_id is null or new.reported_id=v_user or not exists(select 1 from public.profiles where id=new.reported_id) then raise exception 'Игрок не найден.'; end if;
+    if exists(select 1 from public.bc_sanctions s where s.user_id=v_user and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>v_now)) then raise exception 'Аккаунт ограничен.'; end if;
+    v_content:=btrim(coalesce(new.reason,''));
+    if char_length(v_content)<1 or char_length(v_content)>500 then raise exception 'Укажи причину жалобы (до 500 символов).'; end if;
+    if exists(select 1 from public.user_reports r where r.reporter_id=v_user and r.reported_id=new.reported_id and r.created_at>v_now-interval '24 hours') then raise exception 'Ты уже отправлял жалобу на этого игрока за последние 24 часа.'; end if;
+    perform public.bc_social_rate_limit('report',3,3600);
+    new.reason:=v_content; new.status:='new'; new.created_at:=v_now;
+  elsif TG_TABLE_NAME='user_blocks' then
+    if new.blocker_id is distinct from v_user then raise exception 'Нельзя менять блокировки другого игрока.'; end if;
+    if new.blocked_id is null or new.blocked_id=v_user or not exists(select 1 from public.profiles where id=new.blocked_id) then raise exception 'Игрок не найден.'; end if;
+    perform public.bc_social_rate_limit('block',20,3600);
+    new.created_at:=v_now;
+  end if;
+  return new;
+end;
+$social$;
+revoke all on function public.bc_guard_social_insert() from public,anon,authenticated;
+
+drop trigger if exists bc_guard_chat_insert on public.chat_messages;
+create trigger bc_guard_chat_insert before insert on public.chat_messages
+for each row execute function public.bc_guard_social_insert();
+drop trigger if exists bc_guard_dm_insert on public.direct_messages;
+create trigger bc_guard_dm_insert before insert on public.direct_messages
+for each row execute function public.bc_guard_social_insert();
+drop trigger if exists bc_guard_report_insert on public.user_reports;
+create trigger bc_guard_report_insert before insert on public.user_reports
+for each row execute function public.bc_guard_social_insert();
+drop trigger if exists bc_guard_block_insert on public.user_blocks;
+create trigger bc_guard_block_insert before insert on public.user_blocks
+for each row execute function public.bc_guard_social_insert();
+
 create or replace function public.bc_send_chat_message(p_room_id text,p_content text)
 returns bigint
 language plpgsql
@@ -2255,7 +2393,6 @@ begin
   if char_length(v_content)<1 or char_length(v_content)>1000 then raise exception 'Сообщение должно содержать от 1 до 1000 символов.'; end if;
   select username into v_name from public.profiles where id=v_user;
   if v_name is null then raise exception 'Профиль не найден.'; end if;
-  perform public.bc_social_rate_limit('chat',5,10);
   insert into public.chat_messages(room_id,user_id,username,content)
   values(p_room_id,v_user,v_name,v_content) returning id into v_id;
   return v_id;
@@ -2281,7 +2418,6 @@ begin
   if not exists(select 1 from public.profiles where id=p_recipient_id) then raise exception 'Игрок не найден.'; end if;
   if exists(select 1 from public.user_blocks b where (b.blocker_id=v_user and b.blocked_id=p_recipient_id) or (b.blocker_id=p_recipient_id and b.blocked_id=v_user)) then raise exception 'Личные сообщения между этими игроками закрыты.'; end if;
   if char_length(v_content)<1 or char_length(v_content)>1000 then raise exception 'Сообщение должно содержать от 1 до 1000 символов.'; end if;
-  perform public.bc_social_rate_limit('dm',5,10);
   insert into public.direct_messages(sender_id,recipient_id,content)
   values(v_user,p_recipient_id,v_content) returning id into v_id;
   return v_id;
@@ -2306,7 +2442,6 @@ begin
   if p_reported_id is null or p_reported_id=v_user or not exists(select 1 from public.profiles where id=p_reported_id) then raise exception 'Игрок не найден.'; end if;
   if char_length(v_reason)<1 or char_length(v_reason)>500 then raise exception 'Укажи причину жалобы (до 500 символов).'; end if;
   if exists(select 1 from public.user_reports where reporter_id=v_user and reported_id=p_reported_id and created_at>now()-interval '24 hours') then raise exception 'Ты уже отправлял жалобу на этого игрока за последние 24 часа.'; end if;
-  perform public.bc_social_rate_limit('report',3,3600);
   insert into public.user_reports(reporter_id,reported_id,reason) values(v_user,p_reported_id,v_reason) returning id into v_id;
   return v_id;
 end;
@@ -2324,7 +2459,6 @@ declare v_user uuid:=auth.uid();
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   if p_blocked_id is null or p_blocked_id=v_user or not exists(select 1 from public.profiles where id=p_blocked_id) then raise exception 'Игрок не найден.'; end if;
-  perform public.bc_social_rate_limit('block',20,3600);
   insert into public.user_blocks(blocker_id,blocked_id) values(v_user,p_blocked_id) on conflict(blocker_id,blocked_id) do nothing;
   return true;
 end;
@@ -2510,6 +2644,7 @@ returns text language plpgsql security definer set search_path=''
 as $social$
 declare old_role text;
 begin
+  perform public.bc_assert_account_active();
   if coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Только владелец может менять роли.'; end if;
   if p_user_id is null or p_role is null or p_role not in ('player','moderator','admin') then raise exception 'Некорректная роль или игрок.'; end if;
   if not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Игрок не найден.'; end if;
@@ -2606,7 +2741,7 @@ begin
   perform public.bc_admin_require_owner();
   if char_length(btrim(coalesce(p_title,'')))<1 or char_length(p_title)>120 then raise exception 'Заголовок: от 1 до 120 символов.'; end if;
   if char_length(coalesce(p_body,''))>1000 then raise exception 'Текст уведомления слишком длинный.'; end if;
-  if p_kind is null or p_kind not in ('reward','warning','update','system') then raise exception 'Неизвестный тип уведомления.'; end if;
+  if p_kind is null or p_kind not in ('reward','warning','update','system','admin','info') then raise exception 'Неизвестный тип уведомления.'; end if;
   if p_user_id is null then
     insert into public.bc_notifications(user_id,title,body,kind)
     select id,btrim(p_title),coalesce(p_body,''),p_kind from public.profiles;
