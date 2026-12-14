@@ -59,6 +59,7 @@ as $function$
   select jsonb_build_object(
     'xp',a.xp,
     'played',a.played,
+    'updatedAt',a.updated_at,
     'dailyBonusClaimed',a.daily_bonus_claimed,
     'challengeClaimed',a.challenge_claimed,
     'challengeProgress',jsonb_build_object(
@@ -144,7 +145,7 @@ begin
     update public.bc_arcade_accounts set
       daily_date=current_date,sessions_today=0,daily_xp=0,
       daily_bonus_claimed=false,challenge_claimed=false,
-      quiz_today=0,range_today=0,steel_today=0
+      quiz_today=0,range_today=0,steel_today=0,updated_at=now()
     where user_id=v_uid returning * into v_account;
   end if;
 
@@ -185,7 +186,7 @@ begin
       raise exception 'Игровая сессия уже завершена или не найдена.';
     end if;
     v_elapsed:=extract(epoch from (clock_timestamp()-v_session.started_at));
-    v_min_seconds:=case v_session.activity when 'range' then 25 when 'quiz' then 12 else 90 end;
+    v_min_seconds:=case v_session.activity when 'range' then 25 when 'quiz' then 8 else 90 end;
     if v_elapsed<v_min_seconds then raise exception 'Сессия слишком короткая для награды.' using errcode='P0001'; end if;
     if v_elapsed>7200 then raise exception 'Время игровой сессии истекло.'; end if;
     if v_account.sessions_today>=20 then raise exception 'Дневной лимит игровых сессий достигнут.'; end if;
