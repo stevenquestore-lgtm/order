@@ -103,6 +103,7 @@ declare
   v_action text := lower(trim(coalesce(p_action,'')));
   v_account public.bc_casino_accounts;
   v_cached jsonb;
+  v_cached_action text;
   v_balance bigint;
   v_wheel_spins integer;
   v_cases_opened integer;
@@ -179,9 +180,10 @@ begin
 
   -- Retries with the same request id return the exact original result. This
   -- prevents a lost network response from charging twice or dealing twice.
-  select response into v_cached from public.bc_casino_requests
-  where user_id=v_user and request_id=p_request_id;
+  select action,response into v_cached_action,v_cached from public.bc_casino_requests
+    where user_id=v_user and request_id=p_request_id;
   if found then
+      if v_cached_action<>v_action then raise exception 'Этот идентификатор уже использован для другого действия.'; end if;
     if v_cached is null then raise exception 'Этот запрос уже обработан. Обнови состояние казино.'; end if;
     return v_cached;
   end if;
