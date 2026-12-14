@@ -431,7 +431,7 @@ begin
       v_claimed_score:=greatest(0,least(10000,coalesce(nullif(p_payload->>'score','')::integer,0)));
       v_claimed_hits:=greatest(0,least(1000,coalesce(nullif(p_payload->>'hits','')::integer,0)));
       v_claimed_misses:=greatest(0,least(1000,coalesce(nullif(p_payload->>'misses','')::integer,0)));
-      v_max_targets:=least(60,greatest(0,floor(v_elapsed/0.54)::integer+2));
+      v_max_targets:=least(57,greatest(0,floor(v_elapsed/0.54)::integer+2));
       v_valid_hits:=least(v_claimed_hits,v_max_targets);
       v_score:=case when v_elapsed<28 then 0 else least(v_claimed_score,v_valid_hits*52,v_max_targets*52,3000) end;
       v_progression:=public.bc_progression_record_arcade(v_user,'range',v_score);
