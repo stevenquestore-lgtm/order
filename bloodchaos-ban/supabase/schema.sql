@@ -118,6 +118,7 @@ drop policy if exists "users read own xp ledger" on public.xp_ledger;
 create policy "users read own xp ledger" on public.xp_ledger for select to authenticated using (auth.uid()=user_id);
 
 revoke all on public.xp_ledger from anon, authenticated;
+revoke all on public.chat_messages,public.direct_messages,public.user_blocks,public.user_reports from public,anon,authenticated;
 grant select on public.profiles,public.chat_messages,public.direct_messages,public.user_blocks,public.user_reports to authenticated;
 grant insert on public.chat_messages,public.direct_messages,public.user_blocks,public.user_reports to authenticated;
 grant update(username) on public.profiles to authenticated;
