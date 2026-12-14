@@ -312,29 +312,23 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    const el=document.createElement('div');el.id='bcMarketEvent';el.className='bc-market-event '+type;el.innerHTML='<div class="bc-market-event-content"><small>BLOODCHAOS LIVE EFFECT</small><b>'+label+'</b><span>ЭФФЕКТ АКТИВИРОВАН</span></div>';
    document.body.appendChild(el);setTimeout(()=>el.remove(),4600);$('casinoMarketEventStatus').textContent=label+' · эффект показан на этом устройстве';tone(760,.25,'sawtooth');paint();
   }
- $('casinoCollectionGrid')?.addEventListener('click',e=>{const btn=e.target.closest('[data-collection-equip]');if(!btn)return;const id=btn.dataset.collectionEquip;if(!state.collection.includes(id))return;state.collectionEquipped=state.collectionEquipped.includes(id)?state.collectionEquipped.filter(x=>x!==id):[id];log('КОЛЛЕКЦИЯ: '+(state.collectionEquipped.includes(id)?'надет ':'снят ')+id);paint()});
- $('casinoMarketItems')?.addEventListener('click',e=>{
-  const btn=e.target.closest('[data-market-action]');if(!btn)return;
+ $('casinoCollectionGrid')?.addEventListener('click',async e=>{const btn=e.target.closest('[data-collection-equip]');if(!btn||serverBusy)return;const id=btn.dataset.collectionEquip;const was=state.collectionEquipped.includes(id);const data=await casinoAction('collection_toggle',{item_id:id});if(!data)return;log('КОЛЛЕКЦИЯ: '+(was?'снят ':'надет ')+id);paint()});
+ $('casinoMarketItems')?.addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-market-action]');if(!btn||serverBusy)return;
   const item=marketItems.find(x=>x.id===btn.dataset.marketId);if(!item)return;
-  if(btn.dataset.marketAction==='buy'){
-   if(state.marketOwned.includes(item.id))return;
-   if(state.balance<item.price){$('casinoMarketStatus').textContent='Не хватает жетонов. Нужно '+item.price+'.';return}
-   state.balance-=item.price;state.marketOwned.push(item.id);state.marketEquipped.push(item.id);
-   log('BLACK MARKET: приобретено '+item.name+' · −'+item.price+' жетонов');
-  }else if(state.marketOwned.includes(item.id)){
-   state.marketEquipped=state.marketEquipped.includes(item.id)?state.marketEquipped.filter(x=>x!==item.id):[...state.marketEquipped,item.id];
-   log('BLACK MARKET: '+(state.marketEquipped.includes(item.id)?'экипировано ':'снято ')+item.name);
-  }
-  $('casinoMarketStatus').textContent='Покупки сохраняются на этом устройстве. Предметы остаются навсегда.';
+  const wasOwned=state.marketOwned.includes(item.id),wasEquipped=state.marketEquipped.includes(item.id);
+  const data=await casinoAction(wasOwned?'market_toggle':'market_buy',{item_id:item.id});if(!data)return;
+  log(wasOwned?'BLACK MARKET: '+(wasEquipped?'снято ':'экипировано ')+item.name:'BLACK MARKET: приобретено '+item.name+' · −'+item.price+' жетонов');
+  $('casinoMarketStatus').textContent='Покупка и экипировка подтверждены сервером. Предмет сохранён в аккаунте.';
   paint();
  });
  $('casinoMarketEventButtons')?.addEventListener('click',e=>{
-  const btn=e.target.closest('[data-market-event]');if(!btn)return;
-  const events={rain:{type:'blood-rain',cost:120,label:'КРОВАВЫЙ ДОЖДЬ'},skulls:{type:'skull-parade',cost:180,label:'SKULL PARADE'},alert:{type:'red-alert',cost:90,label:'RED ALERT'}};
-  const item=events[btn.dataset.marketEvent];if(item)marketEvent(item.type,item.cost,item.label);
+  const btn=e.target.closest('[data-market-event]');if(!btn||serverBusy)return;
+  const events={rain:{label:'КРОВАВЫЙ ДОЖДЬ'},skulls:{label:'SKULL PARADE'},alert:{label:'RED ALERT'}};
+  const item=events[btn.dataset.marketEvent];if(item)marketEvent(btn.dataset.marketEvent,item.label);
  });
  function paintHistory(){$('casinoHistoryList').innerHTML=state.history.length?state.history.map(x=>'<div class="casino-history-row"><span>'+String(x.msg).replace(/[<>]/g,'')+'</span><small>'+x.time+'</small></div>').join(''):'<small>История пока пуста.</small>'}
- window.addEventListener('bc:pass-casino-bonus',e=>{const amount=Math.max(0,Math.floor(Number(e.detail?.amount)||0));if(!amount)return;state.balance+=amount;state.earned+=amount;log('Награда BLOOD PASS: +'+amount+' жетонов');paint()});
+ window.addEventListener('bc:pass-casino-bonus',()=>{$('casinoMarketStatus').textContent='Бонус BLOOD PASS будет зачислен после подключения серверной проверки наград.'});
  const caseCost=()=>({standard:25,premium:50,legendary:80}[state.caseType]);
  function cardValue(c){return c.rank==='A'?11:(['K','Q','J'].includes(c.rank)?10:Number(c.rank))}
  function handScore(hand){let sum=hand.reduce((n,c)=>n+cardValue(c),0),aces=hand.filter(c=>c.rank==='A').length;while(sum>21&&aces-->0)sum-=10;return sum}
