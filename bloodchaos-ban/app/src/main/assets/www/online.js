@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const cfgKey='bc_supabase_config';
-let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null;
+let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accessVerified=false,chatMuted=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
 window.BloodChaosAuth={get isAuthenticated(){return !!user},get username(){return profile?.username||'КОМАНДИР'},get userId(){return user?.id||null}};
@@ -14,10 +14,10 @@ function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp
 function formatTime(s){return new Date(s).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
 function messageHtml(m){const mine=m.user_id===user?.id;return '<div class="chat-msg '+(mine?'mine':'')+'"><b>'+esc(m.username||'Командир')+'</b><p>'+esc(m.content)+'</p><small>'+formatTime(m.created_at)+'</small></div>'}
 async function loadGlobal(){const {data,error}=await client.from('chat_messages').select('id,user_id,username,content,created_at').eq('room_id',activeRoom).order('created_at',{ascending:false}).limit(60);if(error){say('chatConnection','Ошибка загрузки');return} $('globalMessages').innerHTML=(data||[]).reverse().map(messageHtml).join('');$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
-async function sendGlobal(){const content=$('globalInput').value.trim();if(!content||!user)return; if(content.length>1000)return;const {error}=await client.from('chat_messages').insert({room_id:activeRoom,user_id:user.id,username:profile.username,content});if(error){say('chatConnection','Не отправлено: '+error.message);return}$('globalInput').value=''}
+async function sendGlobal(){const content=$('globalInput').value.trim();if(!content||!user)return;if(!accessVerified||chatMuted){say('chatConnection',chatMuted?'Чат недоступен: действует ограничение.':'Проверка доступа не завершена. Переподключись.');return} if(content.length>1000)return;const {error}=await client.from('chat_messages').insert({room_id:activeRoom,user_id:user.id,username:profile.username,content});if(error){say('chatConnection','Не отправлено: '+error.message);return}$('globalInput').value=''}
 async function loadDm(){if(!dmUser||!user)return;const {data,error}=await client.from('direct_messages').select('id,sender_id,recipient_id,content,created_at').or('and(sender_id.eq.'+user.id+',recipient_id.eq.'+dmUser.id+'),and(sender_id.eq.'+dmUser.id+',recipient_id.eq.'+user.id+')').order('created_at',{ascending:true}).limit(100);if(error){say('dmStatus','Не удалось загрузить диалог: '+error.message);return}$('directMessages').innerHTML=(data||[]).map(m=>messageHtml({...m,user_id:m.sender_id,username:m.sender_id===user.id?profile.username:dmUser.username})).join('');$('directMessages').scrollTop=$('directMessages').scrollHeight}
 async function openDm(){const nick=$('dmTarget').value.trim();if(!nick)return say('dmStatus','Введи ник игрока.');const {data,error}=await client.from('profiles').select('id,username').ilike('username',nick).limit(2);if(error)return say('dmStatus','Ошибка поиска игрока.');if(!data?.length)return say('dmStatus','Игрок не найден.');if(data.length>1)return say('dmStatus','Найдено несколько совпадений — уточни ник.');if(data[0].id===user.id)return say('dmStatus','Нельзя написать самому себе.');dmUser=data[0];say('dmStatus','Диалог с '+dmUser.username);if(dmChannel)await client.removeChannel(dmChannel);dmChannel=client.channel('dm-'+[user.id,dmUser.id].sort().join('-')).on('postgres_changes',{event:'*',schema:'public',table:'direct_messages'},()=>loadDm()).subscribe();await loadDm()}
-async function sendDm(){const content=$('directInput').value.trim();if(!content||!dmUser)return say('dmStatus','Сначала открой диалог.');const {error}=await client.from('direct_messages').insert({sender_id:user.id,recipient_id:dmUser.id,content});if(error){say('dmStatus','Сообщение не отправлено: '+error.message);return}$('directInput').value='';await loadDm()}
+async function sendDm(){const content=$('directInput').value.trim();if(!content||!dmUser)return say('dmStatus','Сначала открой диалог.');if(!accessVerified||chatMuted)return say('dmStatus',chatMuted?'Личные сообщения недоступны: действует ограничение.':'Проверка доступа не завершена.');const {error}=await client.from('direct_messages').insert({sender_id:user.id,recipient_id:dmUser.id,content});if(error){say('dmStatus','Сообщение не отправлено: '+error.message);return}$('directInput').value='';await loadDm()}
 async function loadPlayers(){const {data,error}=await client.from('profiles').select('id,username,xp,created_at').order('username').limit(100);if(error)return;playersCache=data||[];$('playersList').innerHTML=playersCache.filter(p=>p.id!==user.id).map(p=>'<div class="online-user"><div><b>'+esc(p.username)+'</b><small>'+Number(p.xp||0)+' XP</small></div><button data-dm="'+esc(p.username)+'">НАПИСАТЬ</button></div>').join('')||'<small>Пока нет других командиров.</small>';$('playersList').querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{$('dmTarget').value=b.dataset.dm;switchOnlineTab('directChat');openDm()})}
 async function loadRanking(){const {data,error}=await client.from('profiles').select('id,username,xp').order('xp',{ascending:false}).order('username').limit(50);if(error)return;$('rankingList').innerHTML=(data||[]).map((p,i)=>'<div class="online-user"><b>#'+(i+1)+'</b><div><b>'+esc(p.username)+'</b><small>'+Number(p.xp||0)+' XP</small></div></div>').join('')||'<small>Рейтинг пока пуст.</small>';const rank=(data||[]).findIndex(p=>p.id===user.id);say('myRank',rank<0?'—':'#'+(rank+1))}
 function switchOnlineTab(id){document.querySelectorAll('.online-tab').forEach(b=>b.classList.toggle('active',b.dataset.onlineTab===id));document.querySelectorAll('.online-pane').forEach(p=>p.classList.toggle('online-hidden',p.id!==id));if(id==='players')loadPlayers();if(id==='ranking')loadRanking()}
@@ -77,13 +77,25 @@ function installBackupHooks(){
 installBackupHooks();
 
 async function checkAccountAccess(){
+ accessVerified=false;chatMuted=false;
  const {data,error}=await client.rpc('bc_my_active_sanction');
- if(error){console.warn('BLOODCHAOS sanction check:',error);return true}
+ if(error){
+  console.warn('BLOODCHAOS sanction check failed closed:',error);
+  say('authStatus','Не удалось проверить ограничения на сервере. Вход временно закрыт — проверь SQL-модерацию и подключение.');
+  await client.auth.signOut();user=null;profile=null;adminRole=null;
+  if(notificationChannel){await client.removeChannel(notificationChannel);notificationChannel=null}
+  bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
+  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+  return false;
+ }
  const sanctions=Array.isArray(data)?data:[];
  const lock=sanctions.find(x=>x.kind==='account_lock');
  const mute=sanctions.find(x=>x.kind==='chat_mute');
+ chatMuted=!!mute;
+ ['globalInput','sendGlobal','directInput','sendDirect'].forEach(id=>{const el=$(id);if(el)el.disabled=chatMuted});
  if(mute)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(mute.reason));
- if(!lock)return true;
+ else say('chatConnection','Проверка доступа пройдена.');
+ if(!lock){accessVerified=true;return true}
  const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
  say('authStatus','ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+lock.reason);
  await client.auth.signOut();
