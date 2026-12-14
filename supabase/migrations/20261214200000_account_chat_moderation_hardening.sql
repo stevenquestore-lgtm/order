@@ -390,6 +390,12 @@ begin
   if auth.uid() is null or new.user_id is distinct from auth.uid() then
     raise exception 'Invalid backup owner' using errcode='42501';
   end if;
+  -- Match the merge RPC lock order so sanctions cannot race legacy backup writes.
+  perform 1 from public.profiles p where p.id=auth.uid() for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then
+    raise exception 'Аккаунт ограничен.' using errcode='42501';
+  end if;
   if new.payload is null or jsonb_typeof(new.payload)<>'object' then
     raise exception 'Backup payload is invalid or too large.';
   end if;
