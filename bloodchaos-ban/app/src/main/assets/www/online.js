@@ -231,7 +231,11 @@ function duelFinish(win,authoritative=false,winnerId=null){
 }
 async function duelOpenChannel(){
  duelChannel=client.channel('bc-duel-'+duelRoom.id,{config:{broadcast:{self:false}}});
- duelChannel.on('broadcast',{event:'ready'},()=>{if(duelHost){duelBroadcast('start',{host:user.id});duelStart()}});
+ duelChannel.on('broadcast',{event:'ready'},async()=>{
+   if(!duelHost||!duelRoom)return;
+   const {data:roomState,error}=await client.from('duel_rooms').select('status,host_id,guest_id').eq('id',duelRoom.id).maybeSingle();
+   if(!error&&roomState?.status==='playing'&&roomState.guest_id){Object.assign(duelRoom,roomState);duelBroadcast('start',{host:user.id});duelStart()}
+ });
  duelChannel.on('broadcast',{event:'start'},()=>{if(!duelStarted)duelStart()});
  duelChannel.on('postgres_changes',{event:'*',schema:'public',table:'duel_authority',filter:'room_id=eq.'+duelRoom.id},payload=>{
    if(payload.new?.room_id===duelRoom?.id)duelApplyAuthority({state:payload.new.state,status:payload.new.status,winner_id:payload.new.winner_id,updated_at:payload.new.updated_at});
@@ -245,6 +249,8 @@ async function duelOpenChannel(){
    }
  }));
  if(subscribed!=='SUBSCRIBED'){duelSay('Не удалось подключить канал боя. Проверь интернет и попробуй снова.');return false}
+ const {data:roomState}=await client.from('duel_rooms').select('status,host_id,guest_id').eq('id',duelRoom.id).maybeSingle();
+ if(roomState)Object.assign(duelRoom,roomState);
  const {data:initialState}=await client.from('duel_authority').select('state,status,winner_id,updated_at,host_seq,guest_seq').eq('room_id',duelRoom.id).maybeSingle();
  if(initialState)duelApplyAuthority({state:initialState.state,status:initialState.status,winner_id:initialState.winner_id,updated_at:initialState.updated_at,next_seq:Number(duelHost?initialState.host_seq:initialState.guest_seq)+1});
  return true;
@@ -283,7 +289,7 @@ async function duelReconnect(){
  if(duelChannel){try{await client.removeChannel(duelChannel)}catch(e){}duelChannel=null;duelConnected=false}
  const ok=await duelOpenChannel();if(!ok)return;
  if(duelServerStatus==='finished'||duelServerStatus==='cancelled'){duelSay('Этот бой уже завершён или отменён. Покинь комнату, чтобы начать новый.');return}
- if(duelHost){duelBroadcast('start',{host:user.id});if(!duelStarted)duelStart()}
+ if(duelHost){if(duelRoom.status==='playing'&&duelRoom.guest_id){duelBroadcast('start',{host:user.id});if(!duelStarted)duelStart()}else duelSay('Комната подключена. Ожидаем второго игрока.')}
  else if(!duelStarted){duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel&&duelConnected)duelBroadcast('ready',{user_id:user.id})},900)}
  duelSay('Соединение восстановлено. Состояние боя синхронизировано с сервером.');
 }
