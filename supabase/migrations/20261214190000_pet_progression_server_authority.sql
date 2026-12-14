@@ -91,6 +91,7 @@ declare
   v_action text := lower(trim(coalesce(p_action,'')));
   v_account public.bc_pet_accounts;
   v_cached jsonb;
+  v_cached_action text;
   v_regen_points integer;
   v_energy integer;
   v_energy_updated_at timestamptz;
@@ -161,9 +162,10 @@ begin
   select * into v_account from public.bc_pet_accounts where user_id=v_user for update;
 
   if v_action<>'load' then
-    select response into v_cached from public.bc_pet_requests
+    select action,response into v_cached_action,v_cached from public.bc_pet_requests
     where user_id=v_user and request_id=p_request_id;
     if found then
+      if v_cached_action<>v_action then raise exception 'Этот идентификатор уже использован для другого действия.'; end if;
       if v_cached is null then raise exception 'Этот запрос уже обработан. Обнови состояние питомца.'; end if;
       return v_cached;
     end if;
