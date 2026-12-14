@@ -321,11 +321,11 @@ begin
     elsif v_action='cosmetic_update' then
       v_choice:=coalesce(p_payload->>'skin',v_skin);
       if v_choice not in ('standard','carbon','frost','inferno','royal') then raise exception 'Некорректный камуфляж.'; end if;
-      if v_level<case v_choice when 'standard' then 1 when 'carbon' then 5 when 'frost' then 12 when 'inferno' then 20 else 30 end then raise exception 'Этот камуфляж ещё закрыт.'; end if;
+      if v_level < (case v_choice when 'standard' then 1 when 'carbon' then 5 when 'frost' then 12 when 'inferno' then 20 else 30 end) then raise exception 'Этот камуфляж ещё закрыт.'; end if;
       v_skin:=v_choice;
       v_choice:=coalesce(p_payload->>'accessory',v_accessory);
       if v_choice not in ('none','crown','glasses','armor','santa') then raise exception 'Некорректный аксессуар.'; end if;
-      if v_level<case v_choice when 'none' then 1 when 'crown' then 6 when 'glasses' then 11 when 'armor' then 21 else 1 end then raise exception 'Этот аксессуар ещё закрыт.'; end if;
+      if v_level < (case v_choice when 'none' then 1 when 'crown' then 6 when 'glasses' then 11 when 'armor' then 21 else 1 end) then raise exception 'Этот аксессуар ещё закрыт.'; end if;
       v_accessory:=v_choice; v_action_key:=null;
     end if;
 
