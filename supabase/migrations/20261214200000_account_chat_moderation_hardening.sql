@@ -95,6 +95,8 @@ begin
 end;
 $function$;
 revoke all on function public.bc_create_profile() from public,anon,authenticated;
+revoke all on function public.bc_add_xp(integer) from public,anon,authenticated;
+grant execute on function public.bc_add_xp(integer) to service_role;
 
 create or replace function public.bc_user_is_restricted(p_kind text)
 returns boolean
