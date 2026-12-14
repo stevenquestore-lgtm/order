@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 10
-        versionName '1.1.8'
+        versionCode 11
+        versionName '1.1.9'
     }
 
     signingConfigs {
@@ -33,6 +33,34 @@ android {
         }
     }
 }
+
+
+// Unpack the user-provided BLOODCHAOS playlist into Android assets before packaging.
+def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
+    def archiveFile = file('app/src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip')
+    def targetDir = file('app/src/main/assets/www/music/tracks')
+    inputs.file(archiveFile)
+    outputs.dir(targetDir)
+    doLast {
+        if (!archiveFile.exists()) {
+            throw new GradleException("BLOODCHAOS music archive is missing: ${archiveFile}")
+        }
+        delete(targetDir)
+        copy {
+            from(zipTree(archiveFile))
+            include '**/*.mp3'
+            eachFile { details -> details.path = details.name }
+            includeEmptyDirs = false
+            into(targetDir)
+        }
+        def mp3Files = targetDir.listFiles()?.findAll { it.isFile() && it.name.toLowerCase().endsWith('.mp3') } ?: []
+        if (mp3Files.size() != 7) {
+            throw new GradleException("Expected 7 BLOODCHAOS MP3 tracks, found ${mp3Files.size()}")
+        }
+        println("BLOODCHAOS MUSIC: packaged ${mp3Files.size()} offline tracks")
+    }
+}
+tasks.named('preBuild').configure { dependsOn(unpackBloodChaosMusic) }
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
