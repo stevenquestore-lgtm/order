@@ -564,7 +564,8 @@ begin
   if v_room.status<>'waiting' or v_room.guest_id is not null then
     raise exception 'Комната уже занята или бой завершён.';
   end if;
-  if v_room.created_at<clock_timestamp()-interval '10 minutes' then
+  if (v_room.matchmaking and v_room.created_at<clock_timestamp()-interval '3 minutes')
+     or (not v_room.matchmaking and v_room.created_at<clock_timestamp()-interval '10 minutes') then
     update public.duel_rooms set status='cancelled' where id=v_room.id returning * into v_room;
     return v_room;
   end if;
