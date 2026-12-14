@@ -576,8 +576,8 @@ $$;
 
 
 -- BLOODCHAOS security update 3: harden authoritative duel simulation.
--- Strict per-player sequences, safe retries, bounded turret rotation, and
--- server-owned map collision for tanks and projectiles.
+-- Strict per-player sequences, safe retries, bounded turret rotation,
+-- server-owned map collision, room abuse limits and reconnect/idle handling.
 
 create or replace function public.bc_duel_next_position(
   p_x double precision,
@@ -689,6 +689,9 @@ $$;
 revoke all on function public.bc_duel_next_position(double precision,double precision,double precision,double precision,double precision) from public, anon, authenticated;
 revoke all on function public.bc_duel_segment_hits_obstacle(double precision,double precision,double precision,double precision) from public, anon, authenticated;
 
+-- Strict sequence validation and stale-event protection require a server start timestamp.
+alter table public.duel_authority add column if not exists started_at timestamptz not null default clock_timestamp();
+
 create or replace function public.bc_duel_submit_input(
   p_room_id uuid,
   p_seq bigint,
@@ -710,6 +713,7 @@ declare
   v_side text;
   v_seq bigint;
   v_input_at timestamptz;
+  v_opponent_input_at timestamptz;
   v_last_shot timestamptz;
   v_dt double precision;
   v_player_dt double precision;
@@ -810,6 +814,36 @@ begin
       'next_seq',v_seq+1,'updated_at',v_auth.updated_at);
   end if;
   if p_seq<>v_seq+1 then raise exception 'Duel input sequence gap'; end if;
+
+  -- If the opponent has stopped sending even idle inputs for two minutes,
+  -- the active participant receives a server-confirmed forfeit win.
+  v_opponent_input_at:=case when v_side='host' then v_auth.guest_input_at else v_auth.host_input_at end;
+  if (v_opponent_input_at is null and v_now-v_auth.started_at>interval '120 seconds')
+     or (v_opponent_input_at is not null and v_now-v_opponent_input_at>interval '120 seconds') then
+    v_winner:=v_user;
+    update public.duel_rooms set status='finished',winner_id=v_winner where id=p_room_id;
+    with inserted_rewards as (
+      insert into public.duel_rewards(room_id,user_id,xp_awarded)
+      values
+        (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
+        (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
+      on conflict(room_id,user_id) do nothing
+      returning user_id,xp_awarded
+    )
+    update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
+    from inserted_rewards r where p.id=r.user_id;
+
+    update public.duel_authority set
+      status='finished',winner_id=v_winner,
+      host_seq=case when v_side='host' then p_seq else host_seq end,
+      guest_seq=case when v_side='guest' then p_seq else guest_seq end,
+      host_input_at=case when v_side='host' then v_now else host_input_at end,
+      guest_input_at=case when v_side='guest' then v_now else guest_input_at end,
+      last_tick_at=v_now,updated_at=v_now
+    where room_id=p_room_id;
+    return jsonb_build_object('state',v_auth.state,'status','finished','winner_id',v_winner,
+      'next_seq',p_seq+1,'updated_at',v_now);
+  end if;
 
   v_dt:=greatest(0,least(0.15,extract(epoch from(v_now-v_auth.last_tick_at))));
   v_player_dt:=greatest(0,least(0.15,extract(epoch from(v_now-coalesce(v_input_at,v_now-interval '100 milliseconds')))));
