@@ -1584,7 +1584,7 @@ declare result_xp bigint; previous_xp bigint;
 begin
   perform public.bc_admin_require_owner();
   if p_user_id is null or p_amount is null or p_amount<0 or p_amount>2147483647 then raise exception 'Количество XP должно быть от 0 до 2147483647.'; end if;
-  if p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
+  if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
   select xp::bigint into previous_xp from public.profiles where id=p_user_id for update;
   if not found then raise exception 'Игрок не найден.'; end if;
   if p_mode='add' and previous_xp>2147483647-p_amount then raise exception 'Превышен максимальный запас XP.'; end if;
@@ -1604,7 +1604,7 @@ declare old_role text;
 begin
   if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Нельзя менять собственную роль.'; end if;
-  if p_role not in ('player','admin','moderator') then raise exception 'Допустимы роли player, admin или moderator.'; end if;
+  if p_role is null or p_role not in ('player','admin','moderator') then raise exception 'Допустимы роли player, admin или moderator.'; end if;
   select r.role into old_role from public.bc_admin_roles r where r.user_id=p_user_id;
   if old_role='owner' then raise exception 'Роль владельца нельзя изменить из приложения.'; end if;
   if p_role='player' then delete from public.bc_admin_roles where user_id=p_user_id;
@@ -1676,7 +1676,7 @@ declare new_id uuid; expiry timestamptz; v_role text;
 begin
   perform public.bc_admin_require_owner();
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Выбери другого игрока.'; end if;
-  if p_kind not in ('chat_mute','account_lock') then raise exception 'Неизвестный тип ограничения.'; end if;
+  if p_kind is null or p_kind not in ('chat_mute','account_lock') then raise exception 'Неизвестный тип ограничения.'; end if;
   if p_reason is null or char_length(btrim(p_reason)) not between 1 and 300 then raise exception 'Укажи причину (1–300 символов).'; end if;
   if p_hours is null or p_hours<0 or p_hours>8760 then raise exception 'Срок должен быть от 0 до 8760 часов.'; end if;
   v_role:=public.bc_current_admin_role();
