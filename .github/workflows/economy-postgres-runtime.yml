@@ -1,0 +1,62 @@
+name: BLOODCHAOS casino, pet and Steel Arena PostgreSQL tests
+
+on:
+  push:
+    branches:
+      - security/season-pass-server-authority-v5
+    paths:
+      - 'supabase/migrations/20261214180000_casino_server_authority.sql'
+      - 'supabase/migrations/20261214190000_pet_progression_server_authority.sql'
+      - 'supabase/migrations/20261214210000_steel_arena_server_authority.sql'
+      - '.github/tests/economy-*.sql'
+      - '.github/workflows/economy-postgres-runtime.yml'
+  pull_request:
+    branches:
+      - security/steel-arena-server-authority-v3
+      - main
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/tests/economy-*.sql'
+      - '.github/workflows/economy-postgres-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  economy-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bloodchaos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bloodchaos_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Bootstrap isolated game schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/economy-bootstrap.sql
+      - name: Apply casino, pet and Steel Arena migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214180000_casino_server_authority.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214190000_pet_progression_server_authority.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210000_steel_arena_server_authority.sql
+      - name: Exercise authenticated RPCs, randomness, retries, rate limits and sanctions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/economy-runtime.sql
