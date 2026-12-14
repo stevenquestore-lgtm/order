@@ -183,6 +183,13 @@ begin
   elsif v_user=v_room.guest_id then v_side:='guest';
   else raise exception 'Not a participant in this duel'; end if;
 
+  if v_room.status='cancelled' then
+    select * into v_auth from public.duel_authority where room_id=p_room_id;
+    if not found then raise exception 'Cancelled duel state is missing'; end if;
+    return jsonb_build_object('state',v_auth.state,'status','cancelled','winner_id',null,
+      'next_seq',case when v_side='host' then v_auth.host_seq+1 else v_auth.guest_seq+1 end,
+      'updated_at',v_auth.updated_at);
+  end if;
   if v_room.status='finished' then
     select * into v_auth from public.duel_authority where room_id=p_room_id;
     if not found then raise exception 'Finished duel state is missing'; end if;
@@ -369,3 +376,44 @@ $$;
 
 revoke all on function public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean) from public, anon, authenticated;
 grant execute on function public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean) to authenticated;
+
+-- A participant can safely leave a waiting or active duel. The room is
+-- cancelled for both players and no XP/reward is minted.
+alter table public.duel_authority drop constraint if exists duel_authority_status_check;
+alter table public.duel_authority add constraint duel_authority_status_check
+  check (status in ('playing','finished','cancelled'));
+
+create or replace function public.bc_leave_duel(p_room_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_room public.duel_rooms;
+  v_now timestamptz := clock_timestamp();
+  v_initial_state jsonb := jsonb_build_object(
+    'host',jsonb_build_object('x',115,'y',210,'a',0,'hp',100,'score',0),
+    'guest',jsonb_build_object('x',605,'y',210,'a',pi(),'hp',100,'score',0),
+    'bullets','[]'::jsonb
+  );
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  select * into v_room from public.duel_rooms where id=p_room_id for update;
+  if not found then raise exception 'Duel room not found'; end if;
+  if v_user<>v_room.host_id and v_user is distinct from v_room.guest_id then
+    raise exception 'Not a participant in this duel';
+  end if;
+  if v_room.status in ('finished','cancelled') then return false; end if;
+
+  update public.duel_rooms set status='cancelled',winner_id=null where id=p_room_id;
+  insert into public.duel_authority(room_id,state,status,winner_id,updated_at)
+  values(p_room_id,v_initial_state,'cancelled',null,v_now)
+  on conflict(room_id) do update set status='cancelled',winner_id=null,updated_at=v_now;
+  return true;
+end;
+$$;
+
+revoke all on function public.bc_leave_duel(uuid) from public, anon;
+grant execute on function public.bc_leave_duel(uuid) to authenticated;
