@@ -1916,6 +1916,7 @@ begin
 
     v_min_reward_seconds:=case v_run.mode when 'capture' then 45 when 'defense' then 90 else 60 end;
     if v_elapsed<v_min_reward_seconds then
+      v_valid_kills:=0;v_valid_wave:=1;v_valid_bosses:=0;v_valid_won:=false;
       v_xp_raw:=0;
       v_credits_raw:=0;
     else
