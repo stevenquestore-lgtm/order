@@ -2486,3 +2486,18 @@ body.steel-game-open #steelArenaClose{position:fixed!important;z-index:214748364
 .wardrobe-item.equipped .wardrobe-equipped-mark{display:grid;place-items:center;position:absolute;right:4px;top:4px;width:15px;height:15px;border:1px solid #b8ffe6;border-radius:50%;background:#0b453b;color:#d4ffed;font:900 10px/1 sans-serif;box-shadow:0 0 8px #55ffd4aa;}
 .tree-preview-panel #treePreviewState{color:#b7f4df;}
 @media(prefers-reduced-motion:no-preference){.tree-addon:not(.is-moving){animation:ornamentPreview 3.2s ease-in-out infinite alternate;}}
+
+/* EARLY ACCESS · cinematic high-visibility notice */
+.early-access-notice{position:relative;isolation:isolate;overflow:hidden;margin:13px 0 15px;padding:13px 14px 14px;border:1px solid #d6a64f;border-radius:13px;background:radial-gradient(ellipse at 0% 0%,#a82b4144,transparent 58%),linear-gradient(112deg,#27101a 0%,#171a25 48%,#302419 100%);box-shadow:0 0 0 1px #f4d18b1a inset,0 0 24px #d13c4b35,0 9px 28px #0008;animation:earlyAccessPulse 3.2s ease-in-out infinite}
+.early-access-notice:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 18%,#fff2 48%,transparent 68%);transform:translateX(-120%);animation:earlyAccessSweep 5.5s ease-in-out infinite}
+.early-access-top{display:flex;align-items:center;gap:8px;color:#f5d28a;font:700 11px Oswald,sans-serif;letter-spacing:2px}
+.early-access-pulse{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#ff465d;box-shadow:0 0 7px #ff465d,0 0 16px #ff465d;animation:earlyAccessDot 1.2s ease-in-out infinite}
+.early-access-edition{margin-left:auto;color:#aab8ca;font:600 8px Rajdhani,sans-serif;letter-spacing:1.2px}
+.early-access-message{margin-top:9px;color:#fff0d0;font:700 20px/1 Oswald,sans-serif;letter-spacing:1.25px;text-shadow:0 0 16px #e54a5d77}
+.early-access-notice p{margin:8px 0 0;color:#d4d8e1;font:500 12px/1.45 Rajdhani,Arial,sans-serif}
+.early-access-notice p strong{color:#ffd27c;font-weight:700;text-shadow:0 0 10px #e6ad4c55}
+.early-access-scan{position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#e9bd67,#ff5269,#e9bd67,transparent);box-shadow:0 0 12px #f3c76e}
+@keyframes earlyAccessPulse{50%{box-shadow:0 0 0 1px #f4d18b2a inset,0 0 32px #d13c4b55,0 9px 28px #0008}}
+@keyframes earlyAccessSweep{0%,55%{transform:translateX(-120%)}80%,100%{transform:translateX(120%)}}
+@keyframes earlyAccessDot{50%{opacity:.55;transform:scale(.78)}}
+@media(prefers-reduced-motion:reduce){.early-access-notice,.early-access-notice:before,.early-access-pulse{animation:none}}
