@@ -246,16 +246,7 @@ begin
      or (v_opponent_input_at is not null and v_now-v_opponent_input_at>interval '120 seconds') then
     v_winner:=v_user;
     update public.duel_rooms set status='finished',winner_id=v_winner where id=p_room_id;
-    with inserted_rewards as (
-      insert into public.duel_rewards(room_id,user_id,xp_awarded)
-      values
-        (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-        (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-      on conflict(room_id,user_id) do nothing
-      returning user_id,xp_awarded
-    )
-    update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
-    from inserted_rewards r where p.id=r.user_id;
+    perform public.bc_award_duel_rewards(p_room_id,v_room.host_id,v_room.guest_id,v_winner);
 
     update public.duel_authority set
       status='finished',winner_id=v_winner,
@@ -375,16 +366,7 @@ begin
   if v_host_hp<=0 or v_guest_hp<=0 then
     v_status:='finished';
     update public.duel_rooms set status='finished',winner_id=v_winner where id=p_room_id;
-    with inserted_rewards as (
-      insert into public.duel_rewards(room_id,user_id,xp_awarded)
-      values
-        (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-        (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-      on conflict(room_id,user_id) do nothing
-      returning user_id,xp_awarded
-    )
-    update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
-    from inserted_rewards r where p.id=r.user_id;
+    perform public.bc_award_duel_rewards(p_room_id,v_room.host_id,v_room.guest_id,v_winner);
   end if;
 
   v_auth.state:=jsonb_build_object('host',v_host,'guest',v_guest,'bullets',v_bullets);
@@ -462,16 +444,7 @@ begin
   values(p_room_id,v_initial_state,'finished',v_winner,v_now)
   on conflict(room_id) do update set status='finished',winner_id=v_winner,updated_at=v_now;
 
-  with inserted_rewards as (
-    insert into public.duel_rewards(room_id,user_id,xp_awarded)
-    values
-      (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-      (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-    on conflict(room_id,user_id) do nothing
-    returning user_id,xp_awarded
-  )
-  update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
-  from inserted_rewards r where p.id=r.user_id;
+  perform public.bc_award_duel_rewards(p_room_id,v_room.host_id,v_room.guest_id,v_winner);
 
   return true;
 end;
