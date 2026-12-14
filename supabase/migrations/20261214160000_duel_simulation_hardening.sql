@@ -520,6 +520,7 @@ begin
     raise exception 'Сначала выйди из текущей комнаты.';
   end if;
 
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_room_code_generation'));
   loop
     v_code:=upper(substr(md5(random()::text||clock_timestamp()::text||gen_random_uuid()::text),1,6));
     exit when not exists(select 1 from public.duel_rooms where code=v_code);
@@ -628,6 +629,7 @@ begin
     return v_room;
   end if;
 
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_room_code_generation'));
   loop
     v_code:=upper(substr(md5(random()::text||clock_timestamp()::text||gen_random_uuid()::text),1,6));
     exit when not exists(select 1 from public.duel_rooms where code=v_code);
