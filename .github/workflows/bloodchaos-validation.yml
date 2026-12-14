@@ -6,6 +6,7 @@ on:
       - security/season-pass-server-authority-v5
     paths:
       - 'bloodchaos-ban/**'
+      - 'supabase/**'
       - '.github/workflows/bloodchaos-validation.yml'
 
 permissions:
