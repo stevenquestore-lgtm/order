@@ -631,8 +631,9 @@ revoke insert, update, delete on public.chat_messages from public, anon, authent
 grant select, insert on public.chat_messages to authenticated;
 revoke insert, update, delete on public.direct_messages from public, anon, authenticated;
 grant select, insert on public.direct_messages to authenticated;
-revoke update, delete on public.user_reports from public, anon, authenticated;
-grant select, insert on public.user_reports to authenticated;
+revoke insert, update, delete on public.user_reports from public, anon, authenticated;
+grant select on public.user_reports to authenticated;
+grant insert(reporter_id,reported_id,reason) on public.user_reports to authenticated;
 grant usage, select on sequence public.user_reports_id_seq to authenticated;
 
 -- The user may manage only their own read marker; all notification creation is privileged.
