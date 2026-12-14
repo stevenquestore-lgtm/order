@@ -59,7 +59,7 @@ create table if not exists public.xp_ledger (
 create index if not exists xp_ledger_user_day_idx on public.xp_ledger(user_id,created_at);
 
 create or replace function public.bc_create_profile()
-returns trigger language plpgsql security definer set search_path=public as $$
+returns trigger language plpgsql security definer set search_path = '' as $
 declare raw_name text; clean_name text; candidate text;
 begin
   raw_name := coalesce(new.raw_user_meta_data->>'username', split_part(new.email,'@',1), 'Commander');
@@ -77,7 +77,7 @@ drop trigger if exists bc_auth_user_created on auth.users;
 create trigger bc_auth_user_created after insert on auth.users for each row execute procedure public.bc_create_profile();
 
 create or replace function public.bc_add_xp(p_amount integer)
-returns integer language plpgsql security definer set search_path=public as $$
+returns integer language plpgsql security definer set search_path = '' as $
 declare uid uuid; accepted integer; total_today integer; current_total integer;
 begin
   uid := auth.uid();
