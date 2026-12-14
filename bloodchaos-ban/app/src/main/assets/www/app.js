@@ -62,17 +62,23 @@ window.BloodChaosCycleTreeLook=()=>{const next=treeLooks[(treeLookIndex+1)%treeL
 applyTreeLook(treeLookSaved,false);
 window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Выбери кластер и нажми «ВКЛЮЧИТЬ ФИЛЬТР»');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
-const treeTankMemes=[
- 'ТАНКИСТ НЕ ОПОЗДАЛ — ОН ВЫЕЗЖАЛ ИЗ АНГАРА.',
- 'ЕСЛИ МИШЕНИ НЕТ — ЗНАЧИТ, ОНА ЗА КАМНЕМ.',
- 'ЭКИПАЖ, ДЕРЖИМСЯ. РЕМОНТ УЖЕ ПОЧТИ ДОЕХАЛ.',
- 'ПЛАН НА БОЙ БЫЛ ИДЕАЛЬНЫЙ. ПОТОМ ПОЯВИЛАСЬ АРТИЛЛЕРИЯ.',
- 'НЕ ПРОМАХНУЛСЯ. ПРОСТО ПРОВЕРИЛ БРОНЮ ВОЗДУХА.',
- 'КОМАНДИР СКАЗАЛ «ЕЩЁ ОДИН БОЙ». СОЛНЦЕ УЖЕ ВСТАЛО.'
+const treeTankerTips=[
+ 'ТЯЖЁЛЫЙ ТАНК: ИГРАЙ ОТ БАШНИ И УКРЫТИЙ. НЕ ПОДСТАВЛЯЙ НИЖНЮЮ ЛОБОВУЮ ДЕТАЛЬ.',
+ 'СРЕДНИЙ ТАНК: ИЩИ ФЛАНГ И ПОДДЕРЖИВАЙ СОЮЗНИКОВ. НЕ ВЪЕЗЖАЙ ОДИН ПРОТИВ ВСЕЙ КОМАНДЫ.',
+ 'ПТ-САУ: ЗАНИМАЙ ПОЗИЦИЮ С ОБЗОРОМ И ПУТЁМ ОТХОДА. НЕ СТОЙ В ОДНОМ КУСТЕ ВЕСЬ БОЙ.',
+ 'ВЫСТРЕЛИЛ — ОТКАТИСЬ ЗА УКРЫТИЕ, ПОКА ИДЁТ ПЕРЕЗАРЯДКА. НЕ ОТДАВАЙ ПРОЧНОСТЬ БЕСПЛАТНО.',
+ 'СЛЕДИ ЗА МИНИ-КАРТОЙ: ЕСЛИ ФЛАНГ ПРОСЕЛ, ПОМОГИ КОМАНДЕ ЗАРАНЕЕ.',
+ 'НЕ ВЫЕЗЖАЙ ПОД ОГОНЬ НЕСКОЛЬКИХ ПРОТИВНИКОВ. ИЩИ УГОЛ, ГДЕ ТЕБЯ МОЖЕТ ПОДДЕРЖАТЬ СОЮЗНИК.',
+ 'НЕ СПЕШИ С ВЫСТРЕЛОМ: ДАЙ ПРИЦЕЛУ СВЕСТИСЬ, ОСОБЕННО НА ДАЛЬНЕЙ ДИСТАНЦИИ.',
+ 'ФУГАСЫ ИСПОЛЬЗУЙ ПО ТОНКОЙ БРОНЕ И БОРТАМ. ПО КРЕПКОЙ БРОНЕ ВЫБИРАЙ СНАРЯД С НУЖНЫМ ПРОБИТИЕМ.',
+ 'ЕСЛИ НЕ ПРОБИВАЕШЬ В ЛОБ — НЕ СПАМИ. СМЕНИ УГОЛ, ИЩИ БОРТ ИЛИ УЯЗВИМУЮ ЗОНУ.',
+ 'БЕРЕГИ ПРОЧНОСТЬ В НАЧАЛЕ БОЯ. МЕНЯЙ ЕЁ НА УРОН ИЛИ ПОЗИЦИЮ ТОЛЬКО С ПОНЯТНОЙ ВЫГОДОЙ.',
+ 'СБИТАЯ ГУСЕНИЦА ОСТАНАВЛИВАЕТ ВРАГА: В НУЖНЫЙ МОМЕНТ ВЫСТРЕЛ ПО ГУСЕНИЦЕ ПОМОЖЕТ КОМАНДЕ.',
+ 'ПОСЛЕ ПОБЕДЫ НА ФЛАНГЕ НЕ СТОЙ. ПЕРЕЕЗЖАЙ ПОМОЧЬ ЦЕНТРУ ИЛИ ЗАЩИТИТЬ БАЗУ.'
 ];
-let treeMemeIndex=Math.floor(Math.random()*treeTankMemes.length);
-function paintTreeMeme(){const node=document.getElementById('treeMemeText');if(!node)return;node.classList.remove('meme-pop');void node.offsetWidth;node.textContent=treeTankMemes[treeMemeIndex%treeTankMemes.length];treeMemeIndex++;node.classList.add('meme-pop')}
-paintTreeMeme();window.setInterval(paintTreeMeme,4600);
+let treeTipIndex=Math.floor(Math.random()*treeTankerTips.length);
+function paintTreeTip(){const node=document.getElementById('treeMemeText');if(!node)return;node.classList.remove('meme-pop');void node.offsetWidth;node.textContent=treeTankerTips[treeTipIndex%treeTankerTips.length];treeTipIndex++;node.classList.add('meme-pop')}
+paintTreeTip();window.setInterval(paintTreeTip,6200);
 const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
 
 const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
@@ -813,7 +819,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 /* BLOODCHAOS UPDATE 5 · final 3D tree renderer build sync */
 
 
-/* BLOODCHAOS MUSIC · bundled offline playlist */
+/* BLOODCHAOS MUSIC · shuffled offline mix · track names hidden */
 (()=>{
  const $=id=>document.getElementById(id);
  const audio=$('bcAudio'); if(!audio)return;
@@ -827,14 +833,27 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   'ПАПИН ТАНК - MORGENSHTERN.mp3'
  ];
  const tracks=files.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
- let current=-1,shuffle=false,repeat=false,restorePosition=0;
+ let current=-1,shuffle=true,repeat=false,restorePosition=0,bag=[],history=[];
  const saved=key=>{try{return localStorage.getItem('bc_music_'+key)}catch(e){return null}};
  const persist=(key,value)=>{try{localStorage.setItem('bc_music_'+key,String(value))}catch(e){}};
  const fmt=n=>{if(!Number.isFinite(n)||n<0)n=0;return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')};
- function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function refillBag(exclude){
+  bag=tracks.map((_,i)=>i).filter(i=>i!==exclude);
+  for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+ }
+ function pickNext(){
+  if(!tracks.length)return -1;
+  if(!shuffle)return (current+1)%tracks.length;
+  if(!bag.length)refillBag(current);
+  return bag.pop();
+ }
  function render(){
   $('bcTrackCount').textContent=String(tracks.length);
-  $('bcPlaylist').innerHTML=tracks.map((t,i)=>'<button type="button" class="bc-track-row '+(i===current?'active':'')+'" data-index="'+i+'"><span class="bc-track-number">'+String(i+1).padStart(2,'0')+'</span><span class="bc-track-copy"><b>'+escapeHtml(t.name.replace(/\.mp3$/i,''))+'</b><small>MP3 · ВСТРОЕН В ПРИЛОЖЕНИЕ</small></span><span class="bc-track-play">'+(i===current&&!audio.paused?'Ⅱ':'▶')+'</span></button>').join('');
+  $('bcTrackTitle').textContent='СЛУЧАЙНЫЙ МИКС';
+  $('bcTrackArtist').textContent='BLOODCHAOS · OFFLINE MIX';
+  $('bcPlaylist').innerHTML='';
+  $('bcShuffle').setAttribute('aria-pressed',String(shuffle));
+  $('bcRepeat').setAttribute('aria-pressed',String(repeat));
  }
  function loadCurrent(autoplay){
   if(!tracks.length||current<0||current>=tracks.length)return;
@@ -842,36 +861,31 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   restorePosition=oldName===t.name?Number(saved('position'))||0:0;
   if(oldName!==t.name)persist('position','0');
   audio.src=t.url;
-  $('bcTrackTitle').textContent=t.name.replace(/\.mp3$/i,'');
-  $('bcTrackArtist').textContent='BLOODCHAOS MUSIC · '+(current+1)+' / '+tracks.length;
-  persist('trackName',t.name);persist('trackIndex',current);render();
-  if(autoplay)audio.play().catch(()=>{$('bcTrackArtist').textContent='Нажми PLAY ещё раз, чтобы запустить музыку'});
+  $('bcTrackTitle').textContent='СЛУЧАЙНЫЙ МИКС';
+  $('bcTrackArtist').textContent='BLOODCHAOS · OFFLINE MIX';
+  persist('trackName','hidden-random-mix');persist('trackIndex',current);render();
+  if(autoplay)audio.play().catch(()=>{$('bcTrackArtist').textContent='Нажми PLAY, чтобы включить случайный микс'});
  }
  function play(){
-  if(current<0){current=0;loadCurrent(false)}
+  if(current<0){current=Math.floor(Math.random()*tracks.length);refillBag(current);loadCurrent(false)}
   if(!audio.src)loadCurrent(false);
   audio.play().then(()=>{$('bcPlayTrack').textContent='Ⅱ';render()}).catch(()=>{$('bcTrackArtist').textContent='Нажми PLAY ещё раз, чтобы разрешить звук'});
  }
  function next(){
   if(!tracks.length)return;
-  current=shuffle&&tracks.length>1?(()=>{let n=current;while(n===current)n=Math.floor(Math.random()*tracks.length);return n})():(current+1)%tracks.length;
-  loadCurrent(true);
+  const picked=pickNext();if(picked<0)return;
+  if(current>=0)history.push(current);
+  current=picked;loadCurrent(true);
  }
  function prev(){
   if(audio.currentTime>3){audio.currentTime=0;return}
-  if(!tracks.length)return;
-  current=(current-1+tracks.length)%tracks.length;loadCurrent(true);
+  if(history.length){current=history.pop();loadCurrent(true);return}
+  next();
  }
- $('bcPlaylist').addEventListener('click',e=>{
-  const row=e.target.closest('[data-index]');if(!row)return;
-  const i=Number(row.dataset.index);
-  if(i===current&&!audio.paused){audio.pause();$('bcPlayTrack').textContent='▶';render()}
-  else{current=i;loadCurrent(true)}
- });
- $('bcPlayTrack').addEventListener('click',()=>audio.paused?play():(audio.pause(),$('bcPlayTrack').textContent='▶',render()));
+ $('bcPlayTrack').addEventListener('click',()=>audio.paused?play():(audio.pause(),$('bcPlayTrack').textContent='▶'));
  $('bcNextTrack').addEventListener('click',next);$('bcPrevTrack').addEventListener('click',prev);
- $('bcShuffle').addEventListener('click',()=>{shuffle=!shuffle;$('bcShuffle').setAttribute('aria-pressed',String(shuffle))});
- $('bcRepeat').addEventListener('click',()=>{repeat=!repeat;audio.loop=repeat;$('bcRepeat').setAttribute('aria-pressed',String(repeat))});
+ $('bcShuffle').addEventListener('click',()=>{shuffle=!shuffle;if(shuffle)refillBag(current);render()});
+ $('bcRepeat').addEventListener('click',()=>{repeat=!repeat;audio.loop=repeat;render()});
  $('bcVolume').addEventListener('input',e=>audio.volume=Number(e.target.value)/100);audio.volume=.85;
  $('bcSeek').addEventListener('input',e=>{if(audio.duration)audio.currentTime=audio.duration*Number(e.target.value)/1000});
  audio.addEventListener('timeupdate',()=>{
@@ -885,14 +899,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   restorePosition=0;
  });
  audio.addEventListener('play',()=>{$('bcPlayTrack').textContent='Ⅱ';render()});
- audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime);render()});
+ audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime)});
  audio.addEventListener('ended',()=>{if(!repeat)next()});
- const previous=saved('trackName');
- current=Math.max(0,tracks.findIndex(t=>t.name===previous));
- if(current<0)current=0;
- render();loadCurrent(false);
-})();
-
+ current=Math.floor(Math.random()*tracks.length);refillBag(current);render();loadCurrent(false);
+})(); 
 
 /* BLOODCHAOS TANK PET · companion system v1 */
 (()=>{
