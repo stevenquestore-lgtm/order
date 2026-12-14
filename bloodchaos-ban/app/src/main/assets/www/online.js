@@ -136,7 +136,7 @@ document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTa
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
 async function moderate(kind){const nick=prompt(kind==='report'?'Ник игрока, на которого жалоба:':'Ник игрока для блокировки:');if(!nick)return;const target=playersCache.find(p=>p.username.toLowerCase()===nick.trim().toLowerCase());if(!target)return alert('Сначала найди игрока во вкладке «Игроки», затем повтори действие.');if(kind==='block'){const {error}=await client.from('user_blocks').insert({blocker_id:user.id,blocked_id:target.id});alert(error?'Не удалось заблокировать: '+error.message:'Игрок заблокирован. Его личные сообщения больше не будут показываться.')}else{const reason=prompt('Причина жалобы:')||'Нарушение правил';const {error}=await client.from('user_reports').insert({reporter_id:user.id,reported_id:target.id,reason:reason.slice(0,500)});alert(error?'Жалоба не отправлена: '+error.message:'Жалоба отправлена модераторам.')}}
 $('reportUser').onclick=()=>moderate('report');$('blockUser').onclick=()=>moderate('block');
-window.BloodChaosOnline={async askBloodAI(messages,context){if(!client)throw Error('Сервис BLOOD AI ещё подключается. Проверь интернет и повтори запрос.');const {data,error}=await client.functions.invoke('blood-ai',{body:{messages,context}});if(error)throw error;if(!data?.reply)throw Error(data?.error||'Сервер не вернул ответ.');return String(data.reply)},async syncXp(){if(!client||!user)return;try{const local=JSON.parse(localStorage.getItem('bc_arcade')||'{}');const {data,error}=await client.rpc('bc_add_xp',{p_amount:Math.max(0,Math.min(100,Number(local.xp||0)-Number(profile.xp||0)))});if(!error&&data!==null){profile.xp=data;say('myOnlineXp',data);loadRanking()}}catch(e){}}};
+window.BloodChaosOnline={async askBloodAI(messages,context){if(!client)throw Error('Сервис BLOOD AI ещё подключается. Проверь интернет и повтори запрос.');const {data,error}=await client.functions.invoke('blood-ai',{body:{messages,context}});if(error)throw error;if(!data?.reply)throw Error(data?.error||'Сервер не вернул ответ.');return String(data.reply)},async syncXp(){if(!client||!user)return;try{const {data,error}=await client.from('profiles').select('xp').eq('id',user.id).single();if(!error&&data){profile.xp=Number(data.xp)||0;say('myOnlineXp',profile.xp);loadRanking()}}catch(e){}}};
 window.addEventListener('bc:xp-awarded',()=>{if(window.BloodChaosOnline?.syncXp)window.BloodChaosOnline.syncXp()});
 window.addEventListener('online',()=>{if(client&&user){loadGlobal();loadCloudNotifications()}});
 window.addEventListener('focus',()=>{if(client&&user)checkAccountAccess()});
@@ -179,20 +179,19 @@ function duelTick(){
 }
 function duelFinish(win){
  if(duelOver)return;duelOver=true;duelStarted=false;clearInterval(duelTimer);duelTimer=null;
- const winner=win?user.id:(duelOpponentId||(duelHost?duelRoom.guest_id:duelRoom.host_id));
- duelBroadcast('finish',{winner_id:winner});
- client.from('duel_rooms').update({status:'finished',winner_id:winner}).eq('id',duelRoom.id).then(()=>{});
- const stats=JSON.parse(localStorage.getItem('bc_arcade')||'{}');stats.duelWins=Number(stats.duelWins||0)+(win?1:0);stats.duelPlayed=Number(stats.duelPlayed||0)+1;stats.xp=Number(stats.xp||0)+(win?50:10);localStorage.setItem('bc_arcade',JSON.stringify(stats));if(window.BloodChaosOnline?.syncXp)window.BloodChaosOnline.syncXp();
- say('duelRoomStatus',win?'ПОБЕДА':'ПОРАЖЕНИЕ');duelSay(win?'Победа! +50 XP за бой.':'Танк уничтожен. +10 XP за участие.');duelHud();duelDraw();
+ // Transitional safety: a client-side result is visual only. The server will
+ // publish the verified winner and award XP in the authoritative duel update.
+ say('duelRoomStatus',win?'ПРЕДВАРИТЕЛЬНАЯ ПОБЕДА':'ПРЕДВАРИТЕЛЬНОЕ ПОРАЖЕНИЕ');
+ duelSay('Локальный результат не засчитан сервером. Проверка матча появится в следующем обновлении.');
+ duelHud();duelDraw();
 }
 async function duelOpenChannel(){
  duelChannel=client.channel('bc-duel-'+duelRoom.id,{config:{broadcast:{self:false}}});
  duelChannel.on('broadcast',{event:'ready'},()=>{if(duelHost&&!duelStarted){duelBroadcast('start',{host:user.id});duelStart()}});
  duelChannel.on('broadcast',{event:'start'},()=>duelStart());
- duelChannel.on('broadcast',{event:'state'},({payload})=>{if(!duelEnemy)return;duelOpponentId=payload.user_id||duelOpponentId;duelEnemy={...duelEnemy,...payload}});
- duelChannel.on('broadcast',{event:'shot'},({payload})=>duelBullets.push({...payload,mine:false}));
- duelChannel.on('broadcast',{event:'damage'},({payload})=>{if(duelMe){duelMe.hp=payload.hp}if(duelEnemy){duelEnemy.score=payload.score}duelHud()});
- duelChannel.on('broadcast',{event:'finish'},({payload})=>{if(duelOver)return;duelOver=true;duelStarted=false;clearInterval(duelTimer);say('duelRoomStatus',payload.winner_id===user.id?'ПОБЕДА':'ПОРАЖЕНИЕ');duelSay(payload.winner_id===user.id?'Противник уничтожен. Победа!':'Бой завершён. Противник победил.');});
+ duelChannel.on('broadcast',{event:'state'},({payload})=>{if(!duelEnemy||!payload||payload.user_id===user.id)return;duelOpponentId=payload.user_id||duelOpponentId;const x=Number(payload.x),y=Number(payload.y),a=Number(payload.a);if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(a)){duelEnemy.x=Math.max(24,Math.min(696,x));duelEnemy.y=Math.max(24,Math.min(396,y));duelEnemy.a=Math.max(-Math.PI,Math.min(Math.PI,a));duelDraw()}});
+ duelChannel.on('broadcast',{event:'shot'},({payload})=>{if(!payload)return;const x=Number(payload.x),y=Number(payload.y),vx=Number(payload.vx),vy=Number(payload.vy);if([x,y,vx,vy].every(Number.isFinite)&&Math.abs(vx)<=8&&Math.abs(vy)<=8)duelBullets.push({x,y,vx,vy,mine:false,life:90})});
+ // Never accept damage, HP, score, or winner from client Broadcast messages.
  await new Promise(resolve=>duelChannel.subscribe(status=>{if(status==='SUBSCRIBED')resolve();if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')resolve()}));
 }
 async function duelFindMatch(){
@@ -225,7 +224,7 @@ async function duelJoinRoom(){
 async function duelLeave(){
  if(duelTimer)clearInterval(duelTimer);duelTimer=null;if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=null;duelStarted=false;duelOver=true;duelQueueActive=false;$('duelMatchmake').disabled=false;$('duelMatchmake').textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';
  if(duelChannel){await client.removeChannel(duelChannel);duelChannel=null}
- if(duelRoom&&duelHost){const {data:roomState}=await client.from('duel_rooms').select('guest_id,status').eq('id',duelRoom.id).maybeSingle();if(roomState?.status==='waiting'&&!roomState.guest_id)await client.from('duel_rooms').update({status:'cancelled'}).eq('id',duelRoom.id)}
+ if(duelRoom&&duelHost){try{await client.rpc('bc_cancel_duel',{p_room_id:duelRoom.id})}catch(e){}}
  duelRoom=null;duelMe=null;duelEnemy=null;duelOpponentId=null;duelBullets=[];duelShowRoom(false);say('duelNetState','НЕ В БОЮ');duelSay('Ты вышел из комнаты.');
 }
 $('duelMatchmake').onclick=duelFindMatch;$('duelCreate').onclick=duelCreateRoom;$('duelJoin').onclick=duelJoinRoom;$('duelLeave').onclick=duelLeave;
