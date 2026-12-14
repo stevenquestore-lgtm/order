@@ -30,6 +30,43 @@ create policy "users update own backup"
 grant select, insert, update on public.user_backups to authenticated;
 revoke all on public.user_backups from anon;
 
+-- Sanitize legacy direct writes as well as writes through the merge RPC.
+create or replace function public.bc_guard_user_backup_write()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $function$
+declare
+  v_key text;
+begin
+  if auth.uid() is null or new.user_id is distinct from auth.uid() then
+    raise exception 'Invalid backup owner' using errcode='42501';
+  end if;
+  if new.payload is null or jsonb_typeof(new.payload)<>'object' then
+    raise exception 'Backup payload is invalid or too large.';
+  end if;
+  for v_key in select k from jsonb_object_keys(new.payload) as keys(k) loop
+    if v_key='bc_supabase_config'
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+         'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
+         'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
+       or v_key ~* '^sb-' then
+      new.payload:=new.payload-v_key;
+    end if;
+  end loop;
+  if pg_column_size(new.payload)>1000000 then
+    raise exception 'Backup payload is invalid or too large.';
+  end if;
+  new.updated_at:=clock_timestamp();
+  return new;
+end;
+$function$;
+revoke all on function public.bc_guard_user_backup_write() from public,anon,authenticated;
+drop trigger if exists bc_backup_guard_before_write on public.user_backups;
+create trigger bc_backup_guard_before_write before insert or update on public.user_backups
+for each row execute function public.bc_guard_user_backup_write();
+
 -- Conflict-safe cloud backup merging.
 -- Devices submit only keys changed locally; the server merges those deltas under
 -- a row lock so concurrent devices cannot overwrite unrelated newer keys.
