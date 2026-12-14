@@ -516,6 +516,8 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if not public.bc_duel_check_rate_limit('create',5,600) then
     raise exception 'Слишком часто создаёшь комнаты. Подожди 10 минут.';
