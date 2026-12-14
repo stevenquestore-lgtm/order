@@ -439,9 +439,36 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Недопустимая ссылка обновления", Toast.LENGTH_LONG).show();
             return;
         }
+        // Recover stale DownloadManager entries left by interrupted upgrades in older app builds.
         if (pendingDownloadId != -1L) {
-            Toast.makeText(this, "Загрузка обновления уже выполняется", Toast.LENGTH_SHORT).show();
-            return;
+            boolean canStartNewDownload = false;
+            try (Cursor cursor = downloadManager.query(new DownloadManager.Query().setFilterById(pendingDownloadId))) {
+                if (cursor == null || !cursor.moveToFirst()) {
+                    canStartNewDownload = true;
+                } else {
+                    int existingStatus = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    if (existingStatus == DownloadManager.STATUS_SUCCESSFUL) {
+                        pendingInstallUri = downloadManager.getUriForDownloadedFile(pendingDownloadId);
+                        installDownloadedUpdate();
+                        return;
+                    }
+                    if (existingStatus == DownloadManager.STATUS_FAILED || existingStatus == DownloadManager.STATUS_PAUSED) {
+                        canStartNewDownload = true;
+                    } else {
+                        Toast.makeText(this, "Загрузка уже идёт. Если она зависла, нажми «Повторить загрузку» ещё раз.", Toast.LENGTH_LONG).show();
+                        notifyUpdateStatus("Загрузка уже выполняется. Если процент не меняется, нажми «Повторить загрузку» ещё раз.");
+                        return;
+                    }
+                }
+            } catch (Exception ignored) {
+                canStartNewDownload = true;
+            }
+            if (canStartNewDownload) {
+                try { downloadManager.remove(pendingDownloadId); } catch (Exception ignored) {}
+                pendingDownloadId = -1L;
+                pendingInstallUri = null;
+                savePendingDownloadId();
+            }
         }
         try {
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
@@ -456,7 +483,7 @@ public class MainActivity extends Activity {
             pendingDownloadId = downloadManager.enqueue(request);
             savePendingDownloadId();
             Toast.makeText(this, "Обновление загружается. Прогресс виден в приложении и уведомлениях.", Toast.LENGTH_LONG).show();
-            notifyUpdateStatus("Загрузка APK…");
+            notifyUpdateStatus("Загрузка APK началась. Если она остановится, повторная попытка перезапустит зависшую загрузку.");
         } catch (Exception e) {
             pendingDownloadId = -1L;
             savePendingDownloadId();
