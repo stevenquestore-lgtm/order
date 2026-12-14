@@ -85,7 +85,7 @@ async function checkAccountAccess(){
  const lock=sanctions.find(x=>x.kind==='account_lock');
  const mute=sanctions.find(x=>x.kind==='chat_mute');
  sanctionsKnown=true;chatMuted=!!mute;updateSocialControls();
- if(mute)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(mute.reason));
+ if(mute)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+String(mute.reason||''));
  if(!lock)return true;
  const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
  say('authStatus','ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+lock.reason);
