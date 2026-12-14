@@ -1156,7 +1156,28 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   ()=>{say('Секретный сигнал принят! Включаю танец победителя.');animate('pet-dance-spin',null,2400);if(window.BloodChaosPlayDanceTrack)window.BloodChaosPlayDanceTrack()}
  ];pick(events)();pet.secretEvents=(pet.secretEvents||0)+1;if(pet.secretEvents>=5)addBadge('secret5');trackRoutine('secret');render()}
  function patrol(){const cooldown=7200000-(now()-(Number(pet.patrolAt)||0));if(cooldown>0){say('Патруль ещё не вернулся. Следующий выход через '+Math.ceil(cooldown/60000)+' минут.');return}pet.patrolAt=now();pet.patrols=(Number(pet.patrols)||0)+1;const outcomes=[()=>{const n=5+Math.floor(Math.random()*6);pet.rations+=n;return 'Патруль нашёл склад снабжения! Возвращаюсь с '+n+' пайками.'},()=>{const n=12+Math.floor(Math.random()*9);gainXP(n);return 'Провёл разведку и изучил новые маршруты. +'+n+' XP!'},()=>{const n=2+Math.floor(Math.random()*3);pet.bond+=n;pet.happiness=clamp(pet.happiness+8);return 'Нашёл старый знак нашего экипажа. Связь укрепилась на +'+n+'!'},()=>{const n=4+Math.floor(Math.random()*5);pet.rations+=n;pet.happiness=clamp(pet.happiness+5);return 'Удачный выезд! +'+n+' пайков и отличное настроение.'}];const result=pick(outcomes)();addMemory(result);if(pet.patrols>=10)addBadge('patrol10');animate('pet-tricking',result,3400);trackRoutine('patrol');render()}
-  function voiceTest(){animate('pet-speaking',null,1800);say(pick(['Командир, проверка связи! Я уже на позиции!','Раз-два! Башня на связи, двигатель работает!','BLOODCHAOS, я здесь. Готов сопровождать тебя!']))}
+  function voiceTest(){
+   animate('pet-speaking',null,1800);
+   say(pick(['Командир, проверка связи! Я уже на позиции!','Раз-два! Башня на связи, двигатель работает!','BLOODCHAOS, я здесь. Готов сопровождать тебя!']));
+   if(window.BloodChaos&&typeof window.BloodChaos.petSpeechStatus==='function'){
+    window.setTimeout(()=>{
+     try{
+      const status=window.BloodChaos.petSpeechStatus();
+      const messages={
+       engine_init_failed:'Голос не запустился: на устройстве не отвечает движок синтеза речи Android.',
+       russian_voice_missing:'Не найден голосовой пакет. Нужен установленный русский голос в настройках синтеза речи Android.',
+       engine_start_error:'Android не смог запустить голосовой движок.',
+       init_error:'Ошибка настройки голоса Android.',
+       speak_error:'Android вернул ошибку при воспроизведении голоса.'
+      };
+      if(status!=='ready'&&status!=='initializing'&&messages[status]){
+       const speech=$('petSpeech');
+       if(speech)speech.textContent=messages[status];
+      }
+     }catch(e){}
+    },2200);
+   }
+  }
  $('petFeed').addEventListener('click',feed);$('petPlay').addEventListener('click',play);$('petPatrol').addEventListener('click',patrol);$('petDance').addEventListener('click',dance);$('petSing').addEventListener('click',sing);$('petDailyGift').addEventListener('click',gift);$('petTrick').addEventListener('click',trick);
  $('petSkins').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)chooseSkin(b.dataset.skin)});
  $('petAccessories').addEventListener('click',e=>{const b=e.target.closest('[data-accessory]');if(b)chooseAccessory(b.dataset.accessory)});
