@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const historyKey=()=> 'bc_blood_ai_history_'+(window.BloodChaosAuth?.userId||'guest');
-let history=[],authenticated=false,username='КОМАНДИР';
+let history=[],authenticated=true,username='ГОСТЬ';
 const knowledge=[
 {terms:['steel arena','стальная арена','танк','танком','танка','пушка','стрелять','стрельба'],answer:'**Steel Arena** — танковая арена с волнами противников.\n\n• W / S — ехать вперёд и назад.\n• A / D — поворачивать корпус.\n• ЛКМ — стрелять.\n• На телефоне — левый джойстик и кнопка огня.\n\nВ ангаре можно выбрать класс танка и раскраску. В бою зачищай волны, забирай кредиты и выбирай полевые улучшения.'},
 {terms:['волна','волны','босс','боссы','пятый раунд','пятая волна'],answer:'В Steel Arena противники приходят волнами. После зачистки волны можно выбрать одно из трёх полевых улучшений. На каждой пятой волне появляется босс с отдельной полосой здоровья. Подготовь броню и урон заранее.'},
@@ -84,8 +84,8 @@ if(/\b(а как|а где|а что|дальше|подробнее|почем�
 return null;}
 function add(role,text){history.push({role,text,at:Date.now()});history=history.slice(-70);saveHistory();render()}
 async function send(){if(!authenticated)return;const field=$('bloodAiInput'),q=field.value.trim();if(!q)return;field.value='';add('user',q);const localReply=answerFor(q);if(localReply!==null){add('assistant',localReply);return}const pending={role:'assistant',text:'Подключаю BLOOD AI…',at:Date.now()};history.push(pending);history=history.slice(-70);saveHistory();render();try{const pages=getPageKnowledge().map(p=>({title:p.title,text:p.text,score:scorePage(q,p)})).sort((a,b)=>b.score-a.score).slice(0,3).filter(p=>p.score>0);const context=pages.map(p=>'РАЗДЕЛ: '+p.title+'\n'+p.text).join('\n\n').slice(0,6500);const messages=history.filter(m=>m!==pending).slice(-12).map(m=>({role:m.role,content:m.text}));const reply=await window.BloodChaosOnline.askBloodAI(messages,context);history=history.filter(m=>m!==pending);add('assistant',reply)}catch(e){history=history.filter(m=>m!==pending);add('assistant','Не удалось подключиться к Groq AI: '+(e?.message||'ошибка сети')+'. Проверь подключение и настройку серверного ключа GROQ_API_KEY. Локальная база знаний продолжает работать.') }} 
-function setAuth(){authenticated=!!window.BloodChaosAuth?.isAuthenticated;username=window.BloodChaosAuth?.username||'КОМАНДИР';$('bloodAiLock').classList.toggle('hidden',authenticated);$('bloodAiWorkspace').classList.toggle('hidden',!authenticated);if(authenticated){$('bloodAiUser').textContent=username;history=readHistory();render()}else{history=[]}}
-$('bloodAiLogin').addEventListener('click',()=>document.querySelector('.tab[data-tab="online"]')?.click());
+function setAuth(){authenticated=true;username=window.BloodChaosAuth?.isAuthenticated?(window.BloodChaosAuth.username||'КОМАНДИР'):'ГОСТЕВОЙ ДОСТУП';$('bloodAiLock')?.classList.add('hidden');$('bloodAiWorkspace').classList.remove('hidden');$('bloodAiUser').textContent=username;history=readHistory();render()}
+
 $('bloodAiSend').addEventListener('click',send);
 $('bloodAiInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 $('bloodAiClear').addEventListener('click',()=>{if(!authenticated)return;history=[];saveHistory();render()});
