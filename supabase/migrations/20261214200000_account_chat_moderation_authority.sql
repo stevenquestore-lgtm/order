@@ -643,6 +643,10 @@ grant update(read_at) on public.bc_notifications to authenticated;
 -- Do not allow direct access to private role, sanction or audit records.
 revoke all on public.bc_admin_roles, public.bc_sanctions, public.bc_admin_audit from public, anon, authenticated;
 
+-- XP must only be granted by trusted server-side reward flows.
+revoke all on function public.bc_add_xp(integer) from public, anon, authenticated;
+grant execute on function public.bc_add_xp(integer) to service_role;
+
 -- Explicit RPC permissions; privileged checks run inside every admin function.
 revoke all on function public.bc_user_has_active_sanction(uuid,text) from public, anon;
 revoke all on function public.bc_users_have_block(uuid,uuid) from public, anon;
