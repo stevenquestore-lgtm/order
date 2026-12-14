@@ -137,8 +137,8 @@ jobs:
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           test -s "$OLD_APK"
           test -s "$NEW_APK"
-          OLD_BADGING=$("$AAPT" dump badging "$OLD_APK" | head -1)
-          NEW_BADGING=$("$AAPT" dump badging "$NEW_APK" | head -1)
+          OLD_BADGING=$("$AAPT" dump badging "$OLD_APK" | sed -n '1p')
+          NEW_BADGING=$("$AAPT" dump badging "$NEW_APK" | sed -n '1p')
           OLD_PACKAGE=$(printf '%s\n' "$OLD_BADGING" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
           NEW_PACKAGE=$(printf '%s\n' "$NEW_BADGING" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
           OLD_CODE=$(printf '%s\n' "$OLD_BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
