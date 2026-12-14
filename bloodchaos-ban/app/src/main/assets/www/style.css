@@ -2386,6 +2386,19 @@ body.steel-game-open #steelArenaClose{position:fixed!important;z-index:214748364
 @media(prefers-reduced-motion:reduce){.boot-art img,.boot-content,.boot-mark,.boot-title,.boot-tank,.boot-tank em,.boot-tank span,.boot-screen:after,.boot-meme-card{animation:none!important}}
 
 
+/* BLOOD PET 2.0 · personality, memory and autonomous moments */
+.pet-personality-panel{margin:12px 0;padding:14px;border:1px solid #536e68;border-radius:15px;background:radial-gradient(ellipse at 50% 0%,#65b9a31a,transparent 65%),linear-gradient(145deg,#172b2b,#101820 72%);box-shadow:0 12px 28px #0005}
+.pet-personality-head{display:grid;gap:4px}.pet-personality-head small{font:600 8px Oswald;letter-spacing:1.5px;color:#8fd8c2}.pet-personality-head b{font:700 14px Oswald;color:#f0e9df}
+.pet-personality-copy{margin:8px 0 11px;color:#aab8b1;font-size:10px;line-height:1.5}
+.pet-personality-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.pet-personality-options button{min-width:0;display:grid;gap:5px;padding:10px 5px;border:1px solid #40564f;border-radius:10px;background:#111b20;color:#e8eee8;text-align:center}
+.pet-personality-options button b{font:700 9px Oswald;letter-spacing:.3px}.pet-personality-options button small{font-size:8px;color:#9eaea6;line-height:1.3}
+.pet-personality-options button.active{border-color:#d7b76f;background:linear-gradient(145deg,#46351f,#202326);box-shadow:0 0 16px #d8b46b22}
+.pet-memory-card{display:grid;gap:5px;margin-top:11px;padding:10px 11px;border:1px solid #ffffff16;border-radius:10px;background:#080f14}
+.pet-memory-card span{font:700 8px Oswald;letter-spacing:1px;color:#d6bd82}.pet-memory-card b{font-size:11px;line-height:1.45;color:#edf0e9}.pet-memory-card small{font-size:8px;color:#8fa59a}
+.pet-tank-wrap.pet-idle-breathe{filter:drop-shadow(0 0 12px #80d8c733)}
+@media(max-width:380px){.pet-personality-options{gap:4px}.pet-personality-options button{padding:9px 3px}.pet-personality-options button b{font-size:8px}.pet-personality-options button small{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.pet-personality-options button{transition:none!important}}
 /* BLOOD PET · distinct dance choreography + autonomous hangar idles */
 .pet-tank-wrap.pet-dancing{animation:bcPetDanceBase 2.25s cubic-bezier(.45,.05,.35,1) 2!important}
 .pet-tank-wrap.pet-dance-spin{animation:bcPetSpin 2.35s cubic-bezier(.2,.8,.2,1) 2!important}
