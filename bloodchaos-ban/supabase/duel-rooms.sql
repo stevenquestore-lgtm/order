@@ -2422,8 +2422,8 @@ begin
   if not found then raise exception 'Игрок не найден.'; end if;
   if p_hours is null or p_hours<0 or p_hours>87600 then raise exception 'Некорректный срок ограничения.'; end if;
   v_hours:=p_hours;
-  insert into public.bc_user_sanctions(user_id,kind,reason,created_by,expires_at)
-  values(p_user_id,p_kind,trim(p_reason),auth.uid(),case when v_hours=0 then null else now()+make_interval(hours=>v_hours) end)
+  insert into public.bc_user_sanctions(user_id,kind,reason,created_by,expires_at,created_at)
+  values(p_user_id,p_kind,trim(p_reason),auth.uid(),case when v_hours=0 then null else clock_timestamp()+make_interval(hours=>v_hours) end,clock_timestamp())
   returning id into v_id;
   perform public.bc_admin_write_audit('sanction.create',p_user_id::text,jsonb_build_object('kind',p_kind,'hours',v_hours,'reason',left(trim(p_reason),500)));
   insert into public.bc_notifications(user_id,title,body,kind)
@@ -2446,7 +2446,7 @@ begin
   perform 1 from public.profiles p where p.id=v_target for update;
   select role into v_target_role from public.bc_admin_roles where user_id=v_target;
   if v_target_role='owner' and v_actor_role<>'owner' then raise exception 'Только владелец может снять ограничение с владельца.'; end if;
-  update public.bc_user_sanctions set revoked_at=now(),revoked_by=auth.uid()
+  update public.bc_user_sanctions set revoked_at=clock_timestamp(),revoked_by=auth.uid()
   where id=p_sanction_id and revoked_at is null;
   v_revoked:=found;
   if not v_revoked then return false; end if;
