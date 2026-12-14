@@ -72,11 +72,13 @@ RESET ROLE;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $$
-DECLARE v_start jsonb; v_session uuid;
+DECLARE v_start jsonb; v_retry_start jsonb; v_session uuid;
 BEGIN
   v_start:=public.bc_arcade_action('start','{"game":"range"}'::jsonb,'40000000-0000-0000-0000-000000000010'::uuid);
   v_session:=(v_start->>'session_id')::uuid;
   IF v_session IS NULL THEN RAISE EXCEPTION 'arcade start did not return a server session'; END IF;
+  v_retry_start:=public.bc_arcade_action('start','{"game":"range"}'::jsonb,'40000000-0000-0000-0000-000000000010'::uuid);
+  IF v_retry_start->>'session_id'<>v_start->>'session_id' THEN RAISE EXCEPTION 'arcade start retry created a second session'; END IF;
   PERFORM set_config('bc.test.range_session_id',v_session::text,false);
 END $$;
 RESET ROLE;

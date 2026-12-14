@@ -146,10 +146,10 @@ const arcadeServerUuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yx
 function paintArcadeServer(){
  const node=document.getElementById('arcadeVerifiedStatus');if(!node)return;
  const uid=window.BloodChaosAuth?.userId||null;
- if(!uid){node.querySelector('span').textContent='Войди в аккаунт, чтобы подтверждать завершённые сессии.';node.querySelector('small').textContent='Локальные очки сохраняются отдельно.';return}
- if(arcadeServerPending?.userId===uid){node.querySelector('span').textContent=arcadeServerPending.finishing?'Результат ожидает ответа сервера. Повторная отправка безопасна.':'Сессия зарегистрирована сервером. Подтверждение появится после завершения.';node.querySelector('small').textContent='Подтверждённых сессий: '+arcadeServerState.verifiedSessions+' · Серверный XP: '+arcadeServerState.verifiedXp;return}
+ if(!uid){node.querySelector('span').textContent='Войди в аккаунт, чтобы подтверждать завершённые сессии.';node.querySelector('small').textContent='Сервер проверяет время сессии, а не локальный счёт.';return}
+ if(arcadeServerPending?.userId===uid){node.querySelector('span').textContent=arcadeServerPending.finishing?'Результат ожидает ответа сервера. Повторная отправка безопасна.':(!arcadeServerPending.sessionId?'Запуск ожидает ответа сервера. Повтор будет безопасным.':'Сессия зарегистрирована сервером. Подтверждение появится после завершения.');node.querySelector('small').textContent='Подтверждённых сессий: '+arcadeServerState.verifiedSessions+' · Серверный XP: '+arcadeServerState.verifiedXp;return}
  node.querySelector('span').textContent='Подтверждено сервером: '+arcadeServerState.verifiedSessions+' завершённых сессий.';
- node.querySelector('small').textContent='Серверный XP: '+arcadeServerState.verifiedXp+' · сегодня '+arcadeServerState.dailySessions+' сессий / '+arcadeServerState.dailyXp+' XP. Локальные очки отдельно.';
+ node.querySelector('small').textContent='Серверный XP: '+arcadeServerState.verifiedXp+' · сегодня '+arcadeServerState.dailySessions+' сессий / '+arcadeServerState.dailyXp+' XP. Сервер проверяет время, локальные очки отдельно.';
 }
 function applyArcadeServerState(state){if(!state||typeof state!=='object')return;arcadeServerState={verifiedSessions:Number(state.verifiedSessions)||0,verifiedXp:Number(state.verifiedXp)||0,dailySessions:Number(state.dailySessions)||0,dailyXp:Number(state.dailyXp)||0};paintArcadeServer()}
 async function loadArcadeServer(){
@@ -158,10 +158,18 @@ async function loadArcadeServer(){
  if(arcadeServerLoadBusy)return;arcadeServerLoadBusy=true;
  try{
   let pending=null;try{pending=JSON.parse(localStorage.getItem(arcadeServerPendingKey)||'null')}catch(e){}
-  if(pending&&pending.userId===uid&&pending.sessionId){
-   const action=pending.finishing?'finish':'abandon',requestId=pending.finishing&&pending.finishRequestId?pending.finishRequestId:arcadeServerUuid();
-   const recovered=await api.action(action,{session_id:pending.sessionId},requestId);
-   if(recovered&&!recovered.error){if(recovered.data?.state)applyArcadeServerState(recovered.data.state);localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null}
+  if(pending&&pending.userId===uid){
+   if(!pending.sessionId&&pending.startRequestId){
+    const recoveredStart=await api.action('start',{game:pending.game},pending.startRequestId);
+    if(recoveredStart&&!recoveredStart.error&&recoveredStart.data?.session_id){pending.sessionId=recoveredStart.data.session_id;arcadeServerPending=pending;localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}
+    else if(recoveredStart?.error){localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;pending=null}
+   }
+   if(pending?.sessionId){
+    const action=pending.finishing?'finish':'abandon',requestId=pending.finishing?(pending.finishRequestId||arcadeServerUuid()):arcadeServerUuid();
+    if(pending.finishing&&!pending.finishRequestId){pending.finishRequestId=requestId;localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}
+    const recovered=await api.action(action,{session_id:pending.sessionId},requestId);
+    if(recovered&&!recovered.error){if(recovered.data?.state)applyArcadeServerState(recovered.data.state);localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null}
+   }
   }
   const loaded=await api.action('load',{},null);
   if(loaded&&!loaded.error&&loaded.data?.state)applyArcadeServerState(loaded.data.state);
@@ -171,23 +179,45 @@ async function loadArcadeServer(){
 async function startArcadeServerSession(game){
  const uid=window.BloodChaosAuth?.userId||null,api=window.BloodChaosArcadeAPI;
  if(!uid||!api){paintArcadeServer();return null}
- if(arcadeServerPending&&arcadeServerPending.userId===uid){paintArcadeServer();return null}
+ if(arcadeServerPending&&arcadeServerPending.userId===uid){
+  if(arcadeServerPending.sessionId){paintArcadeServer();return null}
+  if(arcadeServerPending.startRequestId){
+   try{
+    const retry=await api.action('start',{game:arcadeServerPending.game},arcadeServerPending.startRequestId);
+    if(retry&&!retry.error&&retry.data?.session_id){arcadeServerPending.sessionId=retry.data.session_id;localStorage.setItem(arcadeServerPendingKey,JSON.stringify(arcadeServerPending));if(retry.data.state)applyArcadeServerState(retry.data.state);paintArcadeServer();return arcadeServerPending.sessionId}
+    if(retry?.error){localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null}
+   }catch(e){paintArcadeServer();return null}
+  }
+ }
  const requestId=arcadeServerUuid();
+ arcadeServerPending={userId:uid,game,sessionId:null,startRequestId:requestId,finishing:false,finishRequestId:null};
+ try{localStorage.setItem(arcadeServerPendingKey,JSON.stringify(arcadeServerPending))}catch(e){}
+ paintArcadeServer();
  try{
   const response=await api.action('start',{game},requestId);
-  if(!response||response.error||!response.data?.session_id){const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent=response?.error?.message||'Сервер не зарегистрировал сессию. Игра доступна локально.';return null}
-  arcadeServerPending={userId:uid,game,sessionId:response.data.session_id,finishing:false,finishRequestId:null};
+  if(!response||response.error||!response.data?.session_id){
+   localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;
+   const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent=response?.error?.message||'Сервер не зарегистрировал сессию. Игра доступна локально.';
+   return null;
+  }
+  arcadeServerPending.sessionId=response.data.session_id;
   try{localStorage.setItem(arcadeServerPendingKey,JSON.stringify(arcadeServerPending))}catch(e){}
   if(response.data.state)applyArcadeServerState(response.data.state);paintArcadeServer();return arcadeServerPending.sessionId;
- }catch(e){const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent='Сервер недоступен. Игра продолжится без подтверждения.';return null}
+ }catch(e){const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent='Запуск ожидает ответа сервера. Повтор будет безопасным.';return null}
 }
 async function finishArcadeServerSession(game){
  const uid=window.BloodChaosAuth?.userId||null,api=window.BloodChaosArcadeAPI,pending=arcadeServerPending;
- if(!uid||!api||!pending||pending.userId!==uid||pending.game!==game||!pending.sessionId)return;
- pending.finishing=true;pending.finishRequestId=pending.finishRequestId||arcadeServerUuid();
- try{localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}catch(e){}
- paintArcadeServer();
+ if(!uid||!api||!pending||pending.userId!==uid||pending.game!==game)return;
  try{
+  if(!pending.sessionId&&pending.startRequestId){
+   const recoveredStart=await api.action('start',{game:pending.game},pending.startRequestId);
+   if(!recoveredStart||recoveredStart.error||!recoveredStart.data?.session_id){paintArcadeServer();return}
+   pending.sessionId=recoveredStart.data.session_id;
+  }
+  if(!pending.sessionId)return;
+  pending.finishing=true;pending.finishRequestId=pending.finishRequestId||arcadeServerUuid();
+  try{localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}catch(e){}
+  paintArcadeServer();
   const response=await api.action('finish',{session_id:pending.sessionId},pending.finishRequestId);
   if(!response||response.error){const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent='Результат ожидает подтверждения сервера. Повтор будет безопасным.';return}
   if(response.data?.state)applyArcadeServerState(response.data.state);
