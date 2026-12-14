@@ -549,6 +549,11 @@ begin
   where host_id=v_user and status='waiting' and guest_id is null
     and ((matchmaking=true and created_at<=clock_timestamp()-interval '3 minutes')
       or (matchmaking=false and created_at<=clock_timestamp()-interval '10 minutes'));
+  select * into v_room from public.duel_rooms
+  where host_id=v_user and status='waiting' and guest_id is null and matchmaking=false
+  order by created_at desc limit 1 for update;
+  if found then return v_room; end if;
+
   if exists(select 1 from public.duel_rooms where status in ('waiting','playing')
             and (host_id=v_user or guest_id=v_user)) then
     raise exception 'Сначала выйди из текущей комнаты.';
@@ -586,15 +591,17 @@ begin
   if not public.bc_duel_check_rate_limit('join',8,60) then
     raise exception 'Слишком много попыток входа. Подожди минуту.';
   end if;
-  if exists(select 1 from public.duel_rooms where status in ('waiting','playing')
-            and (host_id=v_user or guest_id=v_user)) then
-    raise exception 'Ты уже находишься в другой комнате.';
-  end if;
-
   select * into v_room from public.duel_rooms
   where code=upper(trim(p_code))
   for update;
   if not found then raise exception 'Комната не найдена.'; end if;
+  if v_room.status='playing' and (v_room.host_id=v_user or v_room.guest_id=v_user) then
+    return v_room;
+  end if;
+  if exists(select 1 from public.duel_rooms where status in ('waiting','playing')
+            and (host_id=v_user or guest_id=v_user)) then
+    raise exception 'Ты уже находишься в другой комнате.';
+  end if;
   if v_room.host_id=v_user then raise exception 'Нельзя войти в собственную комнату.'; end if;
   if v_room.status<>'waiting' or v_room.guest_id is not null then
     raise exception 'Комната уже занята или бой завершён.';
@@ -639,18 +646,21 @@ begin
   update public.duel_rooms set status='cancelled'
   where host_id=v_user and status='waiting' and guest_id is null
     and matchmaking=false and created_at<=clock_timestamp()-interval '10 minutes';
-  if exists(select 1 from public.duel_rooms where status='playing'
-            and (host_id=v_user or guest_id=v_user))
-     or exists(select 1 from public.duel_rooms where status='waiting'
-            and (host_id=v_user or guest_id=v_user)
-            and not (host_id=v_user and matchmaking=true and guest_id is null)) then
-    raise exception 'Сначала выйди из текущей комнаты.';
-  end if;
+  select * into v_room from public.duel_rooms
+  where matchmaking=true and status='playing'
+    and (host_id=v_user or guest_id=v_user)
+  order by created_at desc limit 1 for update;
+  if found then return v_room; end if;
 
   select * into v_room from public.duel_rooms
   where host_id=v_user and matchmaking=true and status='waiting' and guest_id is null
   order by created_at desc limit 1 for update;
   if found then return v_room; end if;
+
+  if exists(select 1 from public.duel_rooms where status in ('waiting','playing')
+            and (host_id=v_user or guest_id=v_user)) then
+    raise exception 'Сначала выйди из текущей комнаты.';
+  end if;
 
   select * into v_room from public.duel_rooms
   where matchmaking=true and status='waiting' and guest_id is null
