@@ -383,8 +383,8 @@ begin
     if exists(select 1 from public.bc_sanctions s where s.user_id=v_user and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>v_now)) then raise exception 'Аккаунт ограничен.'; end if;
     v_content:=btrim(coalesce(new.reason,''));
     if char_length(v_content)<1 or char_length(v_content)>500 then raise exception 'Укажи причину жалобы (до 500 символов).'; end if;
-    if exists(select 1 from public.user_reports r where r.reporter_id=v_user and r.reported_id=new.reported_id and r.created_at>v_now-interval '24 hours') then raise exception 'Ты уже отправлял жалобу на этого игрока за последние 24 часа.'; end if;
     perform public.bc_social_rate_limit('report',3,3600);
+    if exists(select 1 from public.user_reports r where r.reporter_id=v_user and r.reported_id=new.reported_id and r.created_at>v_now-interval '24 hours') then raise exception 'Ты уже отправлял жалобу на этого игрока за последние 24 часа.'; end if;
     new.reason:=v_content; new.status:='new'; new.created_at:=v_now;
   elsif TG_TABLE_NAME='user_blocks' then
     if new.blocker_id is distinct from v_user then raise exception 'Нельзя менять блокировки другого игрока.'; end if;
