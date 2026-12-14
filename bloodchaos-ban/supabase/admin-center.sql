@@ -48,6 +48,7 @@ security definer
 set search_path = ''
 as $$
 begin
+ perform public.bc_assert_account_active();
  if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then
    raise exception 'Недостаточно прав.';
  end if;
@@ -70,6 +71,7 @@ security definer
 set search_path = ''
 as $$
 begin
+ perform public.bc_assert_account_active();
  if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then
    raise exception 'Недостаточно прав.';
  end if;
