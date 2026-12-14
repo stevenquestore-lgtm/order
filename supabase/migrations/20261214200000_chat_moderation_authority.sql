@@ -214,11 +214,15 @@ returns boolean
 language plpgsql security definer
 set search_path = ''
 as $fn$
-declare v_target uuid;
+declare v_target uuid; v_target_role text; v_actor_role text;
 begin
-  perform public.bc_require_admin('admin');
+  v_actor_role:=public.bc_require_admin('admin');
+  select user_id into v_target from public.bc_user_sanctions where id=p_sanction_id and revoked_at is null;
+  if v_target is null then return false; end if;
+  select role into v_target_role from public.bc_admin_roles where user_id=v_target;
+  if v_target_role='owner' and v_actor_role<>'owner' then raise exception 'Только владелец может снять ограничение с владельца.'; end if;
   update public.bc_user_sanctions set revoked_at=now(),revoked_by=auth.uid()
-  where id=p_sanction_id and revoked_at is null returning user_id into v_target;
+  where id=p_sanction_id and revoked_at is null;
   if v_target is null then return false; end if;
   perform public.bc_admin_write_audit('sanction.revoke',v_target::text,jsonb_build_object('sanction_id',p_sanction_id));
   return true;
@@ -349,6 +353,8 @@ as $fn$
 begin
   perform public.bc_require_admin('owner');
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Нельзя изменить собственную роль.'; end if;
+  if not exists(select 1 from auth.users u where u.id=p_user_id) then raise exception 'Аккаунт не найден.'; end if;
+  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role='owner') then raise exception 'Роль владельца нельзя изменить из панели.'; end if;
   if p_role='player' then
     delete from public.bc_admin_roles where user_id=p_user_id and role<>'owner';
   elsif p_role in ('admin','moderator') then
@@ -430,7 +436,7 @@ begin
   perform public.bc_require_admin('admin');
   if char_length(trim(coalesce(p_title,''))) not between 1 and 120 then raise exception 'Заголовок: 1–120 символов.'; end if;
   if char_length(coalesce(p_body,''))>2000 then raise exception 'Текст уведомления слишком длинный.'; end if;
-  if p_kind not in ('system','reward','warning','update') then raise exception 'Неизвестный тип уведомления.'; end if;
+  if p_kind is null or p_kind not in ('system','reward','warning','update') then raise exception 'Неизвестный тип уведомления.'; end if;
   if p_user_id is null then
     insert into public.bc_notifications(user_id,title,body,kind)
       select id,trim(p_title),coalesce(p_body,''),p_kind from public.profiles;
