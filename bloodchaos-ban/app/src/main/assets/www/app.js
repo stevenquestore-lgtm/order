@@ -58,7 +58,7 @@ function applyTreeLook(id,save=true){
  document.querySelector('.hero').classList.remove('sparkle');void document.querySelector('.hero').offsetWidth;document.querySelector('.hero').classList.add('sparkle');
  setTimeout(()=>document.querySelector('.hero').classList.remove('sparkle'),850);
 }
-window.BloodChaosCycleTreeLook=()=>{const next=treeLooks[(treeLookIndex+1)%treeLooks.length];applyTreeLook(next.id);};document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks();});
+window.BloodChaosCycleTreeLook=()=>{const next=treeLooks[(treeLookIndex+1)%treeLooks.length];applyTreeLook(next.id);};document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks();if(window.BloodChaosPlayFireworkSound)window.BloodChaosPlayFireworkSound();});
 applyTreeLook(treeLookSaved,false);
 window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Выбери кластер и нажми «ВКЛЮЧИТЬ ФИЛЬТР»');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
@@ -659,7 +659,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   requestAnimationFrame(draw);
  }
  window.BloodChaosLaunchFireworks=launchFireworks;
+ window.BloodChaosPlayFireworkSound=()=>{try{if(localStorage.getItem('bc_sound_enabled')==='false')return;if(window.BloodChaos&&typeof window.BloodChaos.playFireworkSound==='function')window.BloodChaos.playFireworkSound()}catch(e){}};
  launchFireworks({x:innerWidth*.5,y:innerHeight*.34});
+ window.BloodChaosPlayFireworkSound();
  const musicSelect=document.getElementById('bcIntroMusicSelect'),soundToggle=document.getElementById('bcSoundToggle'),previewButton=document.getElementById('bcMusicPreview');
  if(musicSelect){try{musicSelect.value=localStorage.getItem('bc_intro_music')||'turkish'}catch(e){}musicSelect.addEventListener('change',()=>{try{localStorage.setItem('bc_intro_music',musicSelect.value)}catch(e){}})}
  if(soundToggle){soundToggle.checked=soundEnabled();soundToggle.addEventListener('change',()=>{try{localStorage.setItem('bc_sound_enabled',String(soundToggle.checked))}catch(e){}})}
@@ -824,13 +826,14 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const $=id=>document.getElementById(id);
  const audio=$('bcAudio'); if(!audio)return;
  const files=[
-  'red flag - MACAN.mp3',
-  'ASPHALT 8 - MACAN.mp3',
-  'WATAFUK - MORGENSHTERN & Lil Pump.mp3',
   'Я ТЕБЯ МОГНУ (remix by blesskii) - ЦУЕФА, Вирсавия, Милана Некрасова, LIZOGUB, Давид Туров.mp3',
   'ПОСОСИ - MORGENSHTERN.mp3',
   'КАДИЛЛАК - MORGENSHTERN feat. Элджей.mp3',
-  'ПАПИН ТАНК - MORGENSHTERN.mp3'
+  'ПАПИН ТАНК - MORGENSHTERN.mp3',
+  'Da Law - Big Baby Tape, Aarne, ICEGERGERT.mp3',
+  'Fake ID - kizaru, ICEGERGERT.mp3',
+  'Top Dawg - ALBLAK 52, ICEGERGERT.mp3',
+  'æá⌐úá - YASMI.mp3'
  ];
  const tracks=files.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
  let current=-1,shuffle=true,repeat=false,restorePosition=0,bag=[],history=[];
@@ -869,8 +872,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  function play(){
   if(current<0){current=Math.floor(Math.random()*tracks.length);refillBag(current);loadCurrent(false)}
   if(!audio.src)loadCurrent(false);
-  audio.play().then(()=>{$('bcPlayTrack').textContent='Ⅱ';render()}).catch(()=>{$('bcTrackArtist').textContent='Нажми PLAY ещё раз, чтобы разрешить звук'});
+  audio.play().then(()=>{$('bcPlayTrack').textContent='Ⅱ';render()}).catch(()=>{$('bcTrackArtist').textContent='Не удалось открыть аудио. Проверь файлы треков.'});
  }
+ window.BloodChaosPlayDanceTrack=()=>{if(!tracks.length)return false;next();return true};
  function next(){
   if(!tracks.length)return;
   const picked=pickNext();if(picked<0)return;
@@ -945,10 +949,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   $('petStageCard').dataset.skin=pet.skin;
   save();
  }
- function animate(kind,message,duration=2600){const wrap=$('petTankWrap');wrap.classList.remove('pet-playing','pet-dancing','pet-tricking','pet-levelup');void wrap.offsetWidth;wrap.classList.add(kind);if(animationTimer)clearTimeout(animationTimer);animationTimer=setTimeout(()=>wrap.classList.remove(kind),duration);if(message)say(message)}
+ function animate(kind,message,duration=2600){const wrap=$('petTankWrap');wrap.classList.remove('pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-tricking','pet-levelup');void wrap.offsetWidth;wrap.classList.add(kind);if(animationTimer)clearTimeout(animationTimer);animationTimer=setTimeout(()=>wrap.classList.remove(kind),duration);if(message)say(message)}
  function feed(){if(busy)return;if(pet.rations<10){say('Пайков пока мало. Сыграй в мини-игру — за XP выдаются пайки!');return}pet.rations-=10;pet.feeds++;pet.happiness=clamp(pet.happiness+16);pet.energy=clamp(pet.energy+5);pet.bond+=2;gainXP(20);addBadge('first');if(pet.feeds>=1)addBadge('friend');animate('pet-playing','М-м-м! Лучший паёк во всём ангаре. Спасибо, командир!');render()}
  function play(){if(busy)return;recoverEnergy();if(now()<playCooldown){say('Ещё чуть-чуть передышки — скоро снова поиграем!');return}if(pet.energy<10){say('Дай двигателю немного восстановиться. Энергия вернётся со временем.');render();return}playCooldown=now()+45000;pet.energy-=10;pet.plays++;pet.missionPlays=pet.missionDate===day()?Math.min(2,pet.missionPlays+1):1;pet.missionDate=day();pet.happiness=clamp(pet.happiness+8);pet.bond+=4;gainXP(12);if(pet.plays>=10)addBadge('plays10');if(pet.missionPlays===2&&pet.missionRewardDate!==day()){gainXP(15);pet.missionRewardDate=day();say('ЗАДАНИЕ ВЫПОЛНЕНО! +15 XP. Я освоил новый трюк!')}else say(['Попался! Теперь моя очередь догонять тебя!','Ура! Давай ещё один круг по ангару!','Командир, это был лучший тренировочный бой!'][Math.floor(Math.random()*3)]);animate('pet-playing',null,2600);render()}
- function dance(){pet.dances++;pet.happiness=clamp(pet.happiness+4);pet.bond+=1;const audio=$('bcAudio');const music=audio&&!audio.paused;animate('pet-dancing',music?'Танцую под твой плейлист! Гляди, как башня качается!':'Танцевальный режим включён! Включи BLOODCHAOS MUSIC — будет ещё круче.',4200);render()}
+ function dance(){pet.dances++;pet.happiness=clamp(pet.happiness+4);pet.bond+=1;const dances=['pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret'];const move=dances[Math.floor(Math.random()*dances.length)];const started=window.BloodChaosPlayDanceTrack?window.BloodChaosPlayDanceTrack():false;animate(move,started?'Врубаю случайный трек! Лови мой новый танец!':'Музыка пока не загрузилась, но шоу продолжается!',6500);render()}
  function sing(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC){say('Звук недоступен на этом устройстве, но танец работает!');return}const ac=new AC();const notes=[392,494,587,494,440,523,659,587];let t=ac.currentTime;notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.2);t+=.2});setTimeout(()=>ac.close(),2200);pet.happiness=clamp(pet.happiness+3);pet.dances++;animate('pet-dancing','Это мой фирменный сигнал экипажу! Понравилось?',2500);render()}catch(e){say('Не удалось включить фирменную мелодию на этом устройстве.')} }
  function gift(){if(pet.dailyGift===day()){say('Сегодня подарок уже получен. Загляни завтра — будет новый!');return}pet.dailyGift=day();pet.rations+=12;pet.happiness=clamp(pet.happiness+5);say('Подарок открыт! +12 пайков. Спасибо, что заглянул!');render()}
  function trick(){pet.tricks++;pet.bond+=2;pet.happiness=clamp(pet.happiness+5);animate('pet-tricking','Смотри: башня — кругом, салют — вверх! Трюк выполнен!',3300);render()}
