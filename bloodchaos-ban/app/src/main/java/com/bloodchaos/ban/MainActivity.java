@@ -178,8 +178,18 @@ public class MainActivity extends Activity {
                             for (android.speech.tts.Voice candidate : voices) {
                                 if (candidate == null || candidate.getLocale() == null ||
                                         !"ru".equalsIgnoreCase(candidate.getLocale().getLanguage())) continue;
-                                if (best == null || (best.isNetworkConnectionRequired() && !candidate.isNetworkConnectionRequired())) {
+                                if (best == null) {
                                     best = candidate;
+                                } else {
+                                    String candidateName = candidate.getName() == null ? "" : candidate.getName().toLowerCase(Locale.ROOT);
+                                    String bestName = best.getName() == null ? "" : best.getName().toLowerCase(Locale.ROOT);
+                                    int candidateScore = (candidate.isNetworkConnectionRequired() ? 0 : 10)
+                                            + (candidateName.contains("male") || candidateName.contains("masculine")
+                                            || candidateName.contains("муж") || candidateName.contains("rud") ? 4 : 0);
+                                    int bestScore = (best.isNetworkConnectionRequired() ? 0 : 10)
+                                            + (bestName.contains("male") || bestName.contains("masculine")
+                                            || bestName.contains("муж") || bestName.contains("rud") ? 4 : 0);
+                                    if (candidateScore > bestScore) best = candidate;
                                 }
                             }
                         }
@@ -199,8 +209,8 @@ public class MainActivity extends Activity {
                                 fallbackLanguage != TextToSpeech.LANG_NOT_SUPPORTED;
                     }
                     if (petSpeechReady) {
-                        petSpeech.setSpeechRate(0.94f);
-                        petSpeech.setPitch(1.02f);
+                        petSpeech.setSpeechRate(0.88f);
+                        petSpeech.setPitch(0.82f);
                         petSpeechStatus = "ready";
                         String queued = pendingPetSpeechText;
                         pendingPetSpeechText = null;
