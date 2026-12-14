@@ -25,7 +25,7 @@ grant select on public.profiles to authenticated;
 grant update (username) on public.profiles to authenticated;
 
 create or replace function public.bc_create_profile()
-returns trigger language plpgsql security definer set search_path = public
+returns trigger language plpgsql security definer set search_path = ''
 as $$
 declare
   v_name text;
@@ -47,7 +47,7 @@ create trigger bc_auth_user_profile after insert on auth.users
 for each row execute procedure public.bc_create_profile();
 
 create or replace function public.bc_add_xp(p_amount integer)
-returns bigint language plpgsql security definer set search_path = public
+returns bigint language plpgsql security definer set search_path = ''
 as $$
 declare v_xp bigint;
 begin
@@ -152,7 +152,7 @@ create or replace function public.bc_join_duel(p_code text)
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -222,7 +222,7 @@ create or replace function public.bc_find_match()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -337,7 +337,7 @@ create or replace function public.bc_cancel_duel(p_room_id uuid)
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_changed integer;
@@ -421,7 +421,7 @@ create or replace function public.bc_duel_submit_input(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -710,7 +710,7 @@ create or replace function public.bc_leave_duel(p_room_id uuid)
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -794,7 +794,7 @@ create or replace function public.bc_duel_check_rate_limit(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -828,7 +828,7 @@ create or replace function public.bc_create_duel_room()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -886,7 +886,7 @@ create or replace function public.bc_join_duel(p_code text)
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -952,7 +952,7 @@ create or replace function public.bc_find_match()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -1103,10 +1103,10 @@ create or replace function public.bc_casino_random()
 returns double precision
 language plpgsql
 volatile
-set search_path = public, extensions, pg_temp
+set search_path = ''
 as $$
 declare
-  b bytea := gen_random_bytes(4);
+  b bytea := extensions.gen_random_bytes(4);
 begin
   return (
     get_byte(b,0)::numeric*16777216 +
@@ -1154,7 +1154,7 @@ create or replace function public.bc_casino_action(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -1386,7 +1386,7 @@ begin
     begin v_bet:=(p_payload->>'bet')::bigint; exception when others then raise exception 'Некорректная ставка.'; end;
     if coalesce((v_blackjack->>'active')::boolean,false) then raise exception 'Сначала заверши текущую раздачу.'; end if;
     if v_bet is null or v_bet<5 or v_bet>v_balance or v_bet%5<>0 then raise exception 'Ставка от 5 жетонов, кратная 5, не больше баланса.'; end if;
-    select jsonb_agg(jsonb_build_object('suit',suit,'rank',rank) order by gen_random_bytes(4))
+    select jsonb_agg(jsonb_build_object('suit',suit,'rank',rank) order by extensions.gen_random_bytes(4))
       into v_deck
     from unnest(array['♠','♥','♦','♣']) as suits(suit)
     cross join unnest(array['A','2','3','4','5','6','7','8','9','10','J','Q','K']) as ranks(rank);
@@ -2124,7 +2124,7 @@ create or replace function public.bc_duel_submit_input(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -2413,7 +2413,7 @@ create or replace function public.bc_leave_duel(p_room_id uuid)
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -2497,7 +2497,7 @@ create or replace function public.bc_duel_check_rate_limit(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -2531,7 +2531,7 @@ create or replace function public.bc_create_duel_room()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -2589,7 +2589,7 @@ create or replace function public.bc_join_duel(p_code text)
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -2655,7 +2655,7 @@ create or replace function public.bc_find_match()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -4446,7 +4446,7 @@ create or replace function public.bc_duel_submit_input(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -4735,7 +4735,7 @@ create or replace function public.bc_leave_duel(p_room_id uuid)
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -4819,7 +4819,7 @@ create or replace function public.bc_duel_check_rate_limit(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -4853,7 +4853,7 @@ create or replace function public.bc_create_duel_room()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -4911,7 +4911,7 @@ create or replace function public.bc_join_duel(p_code text)
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -4977,7 +4977,7 @@ create or replace function public.bc_find_match()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
