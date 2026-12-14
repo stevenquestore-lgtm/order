@@ -10,6 +10,14 @@ on:
       - '.github/tests/duel-hardening-dependencies.sql'
       - '.github/tests/duel-runtime.sql'
       - '.github/workflows/duel-postgres-runtime.yml'
+  pull_request:
+    branches:
+      - security/steel-arena-server-authority-v3
+      - main
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/tests/duel-*.sql'
+      - '.github/workflows/duel-postgres-runtime.yml'
   workflow_dispatch:
 
 permissions:
