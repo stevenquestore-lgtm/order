@@ -29,6 +29,7 @@
 /* PERSISTENT HANGAR — earned credits and vehicle unlocks */
 .garage-balance{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 8px;padding:10px 12px;border:1px solid #d8b16c55;background:linear-gradient(90deg,#d8b16c16,#101914);font-size:8px;letter-spacing:1.4px;color:#b8c5b5}
 .garage-balance>b{white-space:nowrap;color:#e8d09d;font-size:9px}
+.garage-balance>small{max-width:42%;font-size:7px;line-height:1.35;letter-spacing:.7px;text-align:right;color:#9eb19e}
 .garage-balance i{font-style:normal;color:var(--gold);margin-right:4px}
 .garage-balance strong{font-size:16px;color:#f0d7a4;font-variant-numeric:tabular-nums}
 .tank-choice button.locked{border-style:dashed;border-color:#78827466;background:linear-gradient(145deg,#141b17eb,#0a100def)}
