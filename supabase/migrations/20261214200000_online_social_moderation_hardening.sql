@@ -113,6 +113,7 @@ create policy "bc_chat_read_unblocked" on public.chat_messages
 for select to authenticated
 using (
   room_id in ('general','squad','trade','recruit')
+  and not exists (select 1 from public.bc_sanctions s where s.user_id=(select auth.uid()) and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()))
   and not exists (
     select 1 from public.user_blocks b
     where b.blocker_id=(select auth.uid()) and b.blocked_id=chat_messages.user_id
@@ -122,6 +123,7 @@ create policy "bc_dm_read_participants_unblocked" on public.direct_messages
 for select to authenticated
 using (
   ((select auth.uid())=sender_id or (select auth.uid())=recipient_id)
+  and not exists (select 1 from public.bc_sanctions s where s.user_id=(select auth.uid()) and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()))
   and not exists (
     select 1 from public.user_blocks b
     where (b.blocker_id=(select auth.uid()) and b.blocked_id=case when (select auth.uid())=sender_id then recipient_id else sender_id end)
