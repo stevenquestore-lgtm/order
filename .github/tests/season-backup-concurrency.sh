@@ -38,11 +38,12 @@ wait "$pid_a"
 wait "$pid_b"
 
 result=$(psql "${DB_ARGS[@]}" -At -c "
+  SELECT set_config('request.jwt.claim.sub','${USER_ID}',false);
   SELECT
     (public.bc_merge_user_backup('{}'::jsonb,'{}'::text[])->'payload' ? 'parallel_device_a')
     AND
     (public.bc_merge_user_backup('{}'::jsonb,'{}'::text[])->'payload' ? 'parallel_device_b');
-")
+" | tail -n 1)
 if [[ "$result" != "t" ]]; then
   echo "Concurrent cloud backup merges lost an update: $result" >&2
   exit 1
