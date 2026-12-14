@@ -314,12 +314,8 @@ begin
   if v_uid is null or new.sender_id is distinct from v_uid then
     raise exception 'Invalid direct-message sender' using errcode='42501';
   end if;
-  if new.recipient_id is null or new.recipient_id=v_uid then raise exception 'Invalid direct-message recipient'; end if;
-  -- Lock both participants in a stable order so account sanctions cannot race
-  -- the send and opposite-direction DMs cannot deadlock each other.
-  perform p.id from public.profiles p where p.id in (v_uid,new.recipient_id) order by p.id for update;
-  if not found or not exists(select 1 from public.profiles p where p.id=new.recipient_id) then raise exception 'Получатель не найден.'; end if;
-  if public.bc_user_is_locked(new.recipient_id) then raise exception 'Получатель временно недоступен.' using errcode='42501'; end if;
+  perform 1 from public.profiles p where p.id=v_uid for update;
+  if not found then raise exception 'Player profile not found'; end if;
   if public.bc_user_is_restricted('account_lock') or public.bc_user_is_restricted('chat_mute') then
     raise exception 'Отправка сообщений ограничена для этого аккаунта.' using errcode='42501';
   end if;
@@ -611,12 +607,19 @@ create or replace function public.bc_admin_adjust_xp(p_user_id uuid,p_amount big
 returns bigint
 language plpgsql security definer set search_path=''
 as $function$
-declare result_xp bigint; previous_xp bigint;
+declare result_xp bigint; previous_xp bigint; v_locked_profiles integer;
 begin
-  perform public.bc_admin_require_owner();
   if p_user_id is null or p_amount is null or p_amount<0 or p_amount>2147483647 then raise exception 'Количество XP должно быть от 0 до 2147483647.'; end if;
   if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
-  select xp::bigint into previous_xp from public.profiles where id=p_user_id for update;
+  perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
+  get diagnostics v_locked_profiles = row_count;
+  if p_user_id=auth.uid() then
+    if v_locked_profiles<>1 then raise exception 'Игрок не найден.'; end if;
+  elsif v_locked_profiles<>2 then
+    raise exception 'Игрок не найден.';
+  end if;
+  perform public.bc_admin_require_owner();
+  select xp::bigint into previous_xp from public.profiles where id=p_user_id;
   if not found then raise exception 'Игрок не найден.'; end if;
   if p_mode='add' and previous_xp>2147483647-p_amount then raise exception 'Превышен максимальный запас XP.'; end if;
   update public.profiles set xp=case when p_mode='add' then xp+p_amount when p_mode='subtract' then greatest(0,xp-p_amount) else p_amount end
@@ -631,11 +634,14 @@ create or replace function public.bc_admin_set_role(p_user_id uuid,p_role text)
 returns boolean
 language plpgsql security definer set search_path=''
 as $function$
-declare old_role text;
+declare old_role text; v_locked_profiles integer;
 begin
-  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Нельзя менять собственную роль.'; end if;
   if p_role is null or p_role not in ('player','admin','moderator') then raise exception 'Допустимы роли player, admin или moderator.'; end if;
+  perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
+  get diagnostics v_locked_profiles = row_count;
+  if v_locked_profiles<>2 then raise exception 'Игрок не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
   select r.role into old_role from public.bc_admin_roles r where r.user_id=p_user_id;
   if old_role='owner' then raise exception 'Роль владельца нельзя изменить из приложения.'; end if;
   if p_role='player' then delete from public.bc_admin_roles where user_id=p_user_id;
@@ -683,8 +689,10 @@ create or replace function public.bc_admin_resolve_report(p_report_id bigint)
 returns boolean
 language plpgsql security definer set search_path=''
 as $function$
-declare changed boolean;
+declare changed boolean; v_uid uuid := (select auth.uid());
 begin
+  perform 1 from public.profiles p where p.id=v_uid for update;
+  if not found then raise exception 'Профиль оператора не найден.'; end if;
   if public.bc_user_is_restricted('account_lock')
      or coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then
     raise exception 'Недостаточно прав.' using errcode='42501';
@@ -703,17 +711,17 @@ create or replace function public.bc_admin_set_sanction(p_user_id uuid,p_kind te
 returns uuid
 language plpgsql security definer set search_path=''
 as $function$
-declare new_id uuid; expiry timestamptz; v_role text;
+declare new_id uuid; expiry timestamptz; v_locked_profiles integer;
 begin
-  perform public.bc_admin_require_owner();
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Выбери другого игрока.'; end if;
-  perform 1 from public.profiles p where p.id=p_user_id for update;
-  if not found then raise exception 'Игрок не найден.'; end if;
+  perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
+  get diagnostics v_locked_profiles = row_count;
+  if v_locked_profiles<>2 then raise exception 'Игрок не найден.'; end if;
+  perform public.bc_admin_require_owner();
   if p_kind is null or p_kind not in ('chat_mute','account_lock') then raise exception 'Неизвестный тип ограничения.'; end if;
   if p_reason is null or char_length(btrim(p_reason)) not between 1 and 300 then raise exception 'Укажи причину (1–300 символов).'; end if;
   if p_hours is null or p_hours<0 or p_hours>8760 then raise exception 'Срок должен быть от 0 до 8760 часов.'; end if;
-  v_role:=public.bc_current_admin_role();
-  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role in ('owner','admin')) and v_role<>'owner' then
+  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role in ('owner','admin')) and public.bc_current_admin_role()<>'owner' then
     raise exception 'Только владелец может ограничить администратора.' using errcode='42501';
   end if;
   expiry:=case when p_hours=0 then null else clock_timestamp()+make_interval(hours=>p_hours) end;
@@ -738,23 +746,39 @@ declare
   sanction_creator uuid;
   target_role text;
   creator_role text;
-  v_role text;
+  v_locked_profiles integer;
 begin
+  select s.user_id,s.created_by into target,sanction_creator
+  from public.bc_user_sanctions s
+  where s.id=p_sanction_id and s.revoked_at is null;
+  if target is null then return false; end if;
+
+  perform p.id from public.profiles p
+  where p.id in (auth.uid(),target)
+  order by p.id
+  for update;
+  get diagnostics v_locked_profiles = row_count;
+  if target=auth.uid() then
+    if v_locked_profiles<>1 then raise exception 'Профиль участника не найден.'; end if;
+  elsif v_locked_profiles<>2 then
+    raise exception 'Профиль участника не найден.';
+  end if;
   perform public.bc_admin_require_owner();
-  v_role:=public.bc_current_admin_role();
+
   select s.user_id,s.created_by into target,sanction_creator
   from public.bc_user_sanctions s
   where s.id=p_sanction_id and s.revoked_at is null
   for update;
   if target is null then return false; end if;
-  perform 1 from public.profiles p where p.id=target for update;
+
   select r.role into target_role from public.bc_admin_roles r where r.user_id=target;
   select r.role into creator_role from public.bc_admin_roles r where r.user_id=sanction_creator;
-  if v_role<>'owner' and (target_role in ('owner','admin') or creator_role='owner') then
+  if public.bc_current_admin_role()<>'owner' and (target_role in ('owner','admin') or creator_role='owner') then
     raise exception 'Только владелец может снимать это ограничение.' using errcode='42501';
   end if;
   update public.bc_user_sanctions set revoked_at=clock_timestamp()
     where id=p_sanction_id and revoked_at is null;
+  if not found then return false; end if;
   insert into public.bc_admin_audit(actor_id,action,target_id,details)
     values(auth.uid(),'sanction_revoked',target,jsonb_build_object('sanction_id',p_sanction_id));
   insert into public.bc_notifications(user_id,title,body,kind,created_by)
