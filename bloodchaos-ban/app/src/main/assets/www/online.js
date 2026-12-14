@@ -50,7 +50,7 @@ function localBackupSnapshot(){
  return out;
 }
 function readBackupBase(){
- try{const raw=localStorage.getItem(backupBaseKey);const parsed=raw?JSON.parse(raw):null;return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:null}catch(e){return null}
+ try{const raw=localStorage.getItem(backupBaseKey),parsed=raw?JSON.parse(raw):null;return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.userId==='string'&&parsed.payload&&typeof parsed.payload==='object'&&!Array.isArray(parsed.payload)?parsed:null}catch(e){return null}
 }
 async function syncLocalBackup(){
  if(!client||!user)return;
@@ -61,7 +61,11 @@ async function syncLocalBackup(){
   if(error)throw error;
   if(!user||user.id!==syncingUserId)return;
   const remote=data&&data.payload&&typeof data.payload==='object'?data.payload:{};
-  const current=localBackupSnapshot(),base=readBackupBase(),changes={},deleted=[];
+  let current=localBackupSnapshot();const baseRecord=readBackupBase();let base=baseRecord?.payload||null;const changes={},deleted=[];
+  if(baseRecord&&baseRecord.userId!==syncingUserId){
+   backupApplying=true;try{for(const key of Object.keys(current))localStorage.removeItem(key)}finally{backupApplying=false}
+   current=localBackupSnapshot();base=null;backupInitialSnapshot={};
+  }
   if(base){
    for(const [key,value] of Object.entries(current))if(base[key]!==value)changes[key]=value;
    for(const key of Object.keys(base))if(!Object.prototype.hasOwnProperty.call(current,key))deleted.push(key);
@@ -94,7 +98,7 @@ async function syncLocalBackup(){
     if(typeof serverPayload[key]==='string')localStorage.setItem(key,serverPayload[key]);
     else localStorage.removeItem(key);
    }
-   localStorage.setItem(backupBaseKey,JSON.stringify(serverPayload));
+   localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:serverPayload}));
   }finally{backupApplying=false}
   backupInitialSnapshot=serverPayload;
   backupDirty=changedDuring.size>0;
