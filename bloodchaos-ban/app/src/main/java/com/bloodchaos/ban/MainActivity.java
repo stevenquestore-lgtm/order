@@ -2,6 +2,7 @@ package com.bloodchaos.ban;
 
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -65,6 +66,14 @@ public class MainActivity extends Activity {
             }
         }
     };
+
+    @Override public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (web != null) {
+            web.requestLayout();
+            web.invalidate();
+        }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
