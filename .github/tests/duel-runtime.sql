@@ -23,6 +23,10 @@ BEGIN
     'public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean)','EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute duel input RPC';
   END IF;
+  IF has_function_privilege('authenticated',
+    'public.bc_award_duel_rewards(uuid,uuid,uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can execute internal duel reward RPC';
+  END IF;
 END $$;
 
 -- Geometry helpers must prevent tanks crossing obstacles and bullets crossing walls.
