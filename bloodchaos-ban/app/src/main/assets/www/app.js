@@ -113,6 +113,7 @@ function switchView(target,btn){
   homeDashboard.classList.toggle('hidden',target!=='home');
   next.classList.remove('view-leave');next.classList.add('view-enter');
   activeView=target;
+  window.dispatchEvent(new Event('bc-view-changed'));
   tabButtons.forEach(b=>b.classList.toggle('active',b===btn));
   moreToggle.classList.toggle('active',!['home','games','market','profile'].includes(target));
   closeMoreMenu();
