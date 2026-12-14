@@ -451,7 +451,7 @@ begin
   order by p.id
   for update;
   get diagnostics v_locked_profiles = row_count;
-  if v_locked_profiles <> case when v_room.guest_id is null then 1 else 2 end then
+  if v_locked_profiles <> (case when v_room.guest_id is null then 1 else 2 end) then
     raise exception 'Duel participant profile missing';
   end if;
   if public.bc_user_is_restricted('account_lock') then
