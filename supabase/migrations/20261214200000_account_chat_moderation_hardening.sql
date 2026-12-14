@@ -164,6 +164,7 @@ begin
   where p.id in (p_host_id,p_guest_id)
   order by p.id
   for update;
+  v_now:=clock_timestamp();
 
   with participants(user_id,xp_awarded) as (
     values
