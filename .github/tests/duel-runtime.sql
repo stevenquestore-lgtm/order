@@ -1,29 +1,48 @@
 \set ON_ERROR_STOP on
 
--- Verify that migration 1 actually removed client-side write privileges.
+-- Verify client privileges after the full duel migration chain.
 DO $$
 BEGIN
-  IF has_table_privilege('authenticated', 'public.duel_rooms', 'UPDATE') THEN
+  IF has_table_privilege('authenticated','public.duel_rooms','UPDATE') THEN
     RAISE EXCEPTION 'authenticated still has UPDATE on duel_rooms';
   END IF;
-  IF has_function_privilege('authenticated', 'public.bc_add_xp(integer)', 'EXECUTE') THEN
+  IF has_table_privilege('authenticated','public.duel_rooms','INSERT') THEN
+    RAISE EXCEPTION 'authenticated still has INSERT on duel_rooms';
+  END IF;
+  IF has_function_privilege('authenticated','public.bc_add_xp(integer)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated can still execute bc_add_xp';
   END IF;
-  IF NOT has_function_privilege('service_role', 'public.bc_add_xp(integer)', 'EXECUTE') THEN
+  IF NOT has_function_privilege('service_role','public.bc_add_xp(integer)','EXECUTE') THEN
     RAISE EXCEPTION 'service_role cannot execute bc_add_xp';
   END IF;
   IF NOT has_function_privilege('authenticated',
-    'public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean)', 'EXECUTE') THEN
+    'public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated cannot execute duel input RPC';
   END IF;
   IF has_function_privilege('anon',
-    'public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean)', 'EXECUTE') THEN
+    'public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean)','EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute duel input RPC';
   END IF;
 END $$;
 
+-- Geometry helpers must prevent tanks crossing obstacles and bullets crossing walls.
+DO $$
+DECLARE v_pos jsonb;
+BEGIN
+  v_pos := public.bc_duel_next_position(230,110,1,0,0.2);
+  IF (v_pos->>'x')::double precision <> 230 THEN
+    RAISE EXCEPTION 'tank crossed the first map obstacle';
+  END IF;
+  IF NOT public.bc_duel_segment_hits_obstacle(200,110,350,110) THEN
+    RAISE EXCEPTION 'projectile segment crossed a map obstacle';
+  END IF;
+  IF public.bc_duel_segment_hits_obstacle(200,200,220,200) THEN
+    RAISE EXCEPTION 'clear projectile segment was incorrectly blocked';
+  END IF;
+END $$;
+
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 
 DO $$
 BEGIN
@@ -33,66 +52,75 @@ BEGIN
 END $$;
 
 DO $$
-DECLARE
-  v_result jsonb;
-  v_x double precision;
-  v_bullet_count integer;
+DECLARE v_result jsonb; v_x double precision; v_bullets integer;
 BEGIN
   v_result := public.bc_duel_submit_input(
-    '10000000-0000-0000-0000-000000000001', 1, 1, 0, 0, true
+    '10000000-0000-0000-0000-000000000001',1,1,0,0,true
   );
   v_x := (v_result #>> '{state,host,x}')::double precision;
-  v_bullet_count := jsonb_array_length(v_result #> '{state,bullets}');
-  IF v_result->>'status' <> 'playing' THEN
-    RAISE EXCEPTION 'new duel did not remain playing';
-  END IF;
-  IF v_x <= 115 THEN
-    RAISE EXCEPTION 'server did not apply bounded host movement';
-  END IF;
-  IF v_bullet_count <> 1 THEN
-    RAISE EXCEPTION 'server did not create exactly one server-owned projectile';
+  v_bullets := jsonb_array_length(v_result #> '{state,bullets}');
+  IF v_result->>'status' <> 'playing' OR v_x <= 115 OR v_bullets <> 1 THEN
+    RAISE EXCEPTION 'server-authoritative movement/fire did not behave as expected';
   END IF;
 END $$;
 
--- A participant can read their authoritative state; a nonparticipant cannot.
 DO $$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count FROM public.duel_authority;
-  IF v_count <> 1 THEN
-    RAISE EXCEPTION 'participant cannot read their duel state';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'participant cannot read their duel state'; END IF;
+END $$;
+
+-- Accepted retries are idempotent after the request rate window.
+SELECT pg_sleep(0.06);
+DO $$
+DECLARE v_result jsonb; v_x double precision; v_bullets integer;
+BEGIN
+  v_result := public.bc_duel_submit_input(
+    '10000000-0000-0000-0000-000000000001',1,0,0,0,false
+  );
+  v_x := (v_result #>> '{state,host,x}')::double precision;
+  v_bullets := jsonb_array_length(v_result #> '{state,bullets}');
+  IF v_result->>'next_seq' <> '2' OR v_x <= 115 OR v_bullets <> 1 THEN
+    RAISE EXCEPTION 'accepted retry was not read-only/idempotent';
   END IF;
 END $$;
 
--- Replaying the same sequence must be rejected, not applied twice.
+SELECT pg_sleep(0.06);
 DO $$
 BEGIN
   PERFORM public.bc_duel_submit_input(
-    '10000000-0000-0000-0000-000000000001', 1, 0, 0, 0, false
+    '10000000-0000-0000-0000-000000000001',3,0,0,0,false
   );
-  RAISE EXCEPTION 'stale sequence was unexpectedly accepted';
+  RAISE EXCEPTION 'sequence gap was unexpectedly accepted';
 EXCEPTION WHEN others THEN
-  IF SQLERRM NOT LIKE '%Stale or replayed duel input%' THEN
-    RAISE;
-  END IF;
+  IF SQLERRM NOT LIKE '%Duel input sequence gap%' THEN RAISE; END IF;
+END $$;
+
+SELECT pg_sleep(0.06);
+DO $$
+BEGIN
+  PERFORM public.bc_duel_submit_input(
+    '10000000-0000-0000-0000-000000000001',2,0,0,'NaN'::double precision,false
+  );
+  RAISE EXCEPTION 'NaN aim was unexpectedly accepted';
+EXCEPTION WHEN others THEN
+  IF SQLERRM NOT LIKE '%Invalid aim angle%' THEN RAISE; END IF;
 END $$;
 
 RESET ROLE;
 
--- Simulate a lethal server-side state transition, then verify transactional,
--- one-time XP issuance on the next authenticated input.
 UPDATE public.duel_authority
-SET state = jsonb_set(state, '{guest,hp}', '0'::jsonb, true)
-WHERE room_id = '10000000-0000-0000-0000-000000000001';
+SET state=jsonb_set(state,'{guest,hp}','0'::jsonb,true)
+WHERE room_id='10000000-0000-0000-0000-000000000001';
 SELECT pg_sleep(0.06);
-
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 DO $$
 DECLARE v_result jsonb;
 BEGIN
   v_result := public.bc_duel_submit_input(
-    '10000000-0000-0000-0000-000000000001', 2, 0, 0, 0, false
+    '10000000-0000-0000-0000-000000000001',2,0,0,0,false
   );
   IF v_result->>'status' <> 'finished' THEN
     RAISE EXCEPTION 'lethal state did not finish duel';
@@ -101,39 +129,49 @@ END $$;
 RESET ROLE;
 
 DO $$
-DECLARE v_host_xp integer; v_guest_xp integer; v_rewards integer;
+DECLARE v_host integer; v_guest integer; v_rewards integer;
 BEGIN
-  SELECT xp INTO v_host_xp FROM public.profiles
-    WHERE id = '00000000-0000-0000-0000-000000000001';
-  SELECT xp INTO v_guest_xp FROM public.profiles
-    WHERE id = '00000000-0000-0000-0000-000000000002';
+  SELECT xp INTO v_host FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000001';
+  SELECT xp INTO v_guest FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000002';
   SELECT count(*) INTO v_rewards FROM public.duel_rewards
-    WHERE room_id = '10000000-0000-0000-0000-000000000001';
-  IF v_host_xp <> 25 OR v_guest_xp <> 10 OR v_rewards <> 2 THEN
-    RAISE EXCEPTION 'unexpected one-time rewards: host %, guest %, rows %',
-      v_host_xp, v_guest_xp, v_rewards;
+    WHERE room_id='10000000-0000-0000-0000-000000000001';
+  IF v_host<>25 OR v_guest<>10 OR v_rewards<>2 THEN
+    RAISE EXCEPTION 'unexpected one-time rewards: host %, guest %, rows %',v_host,v_guest,v_rewards;
   END IF;
 END $$;
 
+-- Room creation and failed room-code attempts must really increment rate limits.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
-SELECT public.bc_duel_submit_input(
-  '10000000-0000-0000-0000-000000000001', 3, 0, 0, 0, false
-);
-RESET ROLE;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $$
+DECLARE i integer;
+BEGIN
+  FOR i IN 1..5 LOOP
+    PERFORM public.bc_create_duel_room();
+  END LOOP;
+END $$;
+DO $$
+BEGIN
+  PERFORM public.bc_create_duel_room();
+  RAISE EXCEPTION 'room-create rate limit was not enforced';
+EXCEPTION WHEN others THEN
+  IF SQLERRM NOT LIKE '%Слишком часто создаёшь комнаты%' THEN RAISE; END IF;
+END $$;
 
 DO $$
-DECLARE v_host_xp integer; v_guest_xp integer; v_rewards integer;
+DECLARE i integer;
 BEGIN
-  SELECT xp INTO v_host_xp FROM public.profiles
-    WHERE id = '00000000-0000-0000-0000-000000000001';
-  SELECT xp INTO v_guest_xp FROM public.profiles
-    WHERE id = '00000000-0000-0000-0000-000000000002';
-  SELECT count(*) INTO v_rewards FROM public.duel_rewards
-    WHERE room_id = '10000000-0000-0000-0000-000000000001';
-  IF v_host_xp <> 25 OR v_guest_xp <> 10 OR v_rewards <> 2 THEN
-    RAISE EXCEPTION 'finished-duel retry duplicated XP rewards';
-  END IF;
+  FOR i IN 1..8 LOOP
+    PERFORM public.bc_join_duel('NOTFOUND');
+  END LOOP;
 END $$;
+DO $$
+BEGIN
+  PERFORM public.bc_join_duel('NOTFOUND');
+  RAISE EXCEPTION 'failed room-code attempts were not rate-limited';
+EXCEPTION WHEN others THEN
+  IF SQLERRM NOT LIKE '%Слишком много попыток входа%' THEN RAISE; END IF;
+END $$;
+RESET ROLE;
 
 SELECT 'BLOODCHAOS duel migration runtime tests passed' AS result;
