@@ -334,7 +334,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const caseCost=()=>({standard:25,premium:50,legendary:80}[state.caseType]);
  function cardValue(c){return c.rank==='A'?11:(['K','Q','J'].includes(c.rank)?10:Number(c.rank))}
  function handScore(hand){let sum=hand.reduce((n,c)=>n+cardValue(c),0),aces=hand.filter(c=>c.rank==='A').length;while(sum>21&&aces-->0)sum-=10;return sum}
- function makeDeck(){const suits=['♠','♥','♦','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],deck=[];for(const suit of suits)for(const rank of ranks)deck.push({suit,rank});for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}return deck}
+
  function cardHTML(card,hidden=false){if(hidden)return '<span class="casino-bj-card back"><i>BC</i></span>';return '<span class="casino-bj-card '+('♥♦'.includes(card.suit)?'red':'')+'"><b>'+card.rank+'</b><i>'+card.suit+'</i></span>'}
  function paintBJ(){const b=state.blackjack;$('casinoBJDealerHand').innerHTML=b.dealer.length?b.dealer.map((x,i)=>b.active&&i===1?cardHTML(x,true):cardHTML(x)).join(''):'<span class="casino-bj-empty">КАРТЫ ДИЛЕРА</span>';$('casinoBJPlayerHand').innerHTML=b.player.length?b.player.map(cardHTML).join(''):'<span class="casino-bj-empty">ТВОИ КАРТЫ</span>';$('casinoBJDealerScore').textContent=b.dealer.length?(b.active?handScore([b.dealer[0]]):handScore(b.dealer)):'—';$('casinoBJPlayerScore').textContent=b.player.length?handScore(b.player):'—';$('casinoBJDeal').disabled=!serverReady||serverBusy||b.active||state.balance<5;$('casinoBJHit').disabled=!serverReady||serverBusy||!b.active;$('casinoBJStand').disabled=!serverReady||serverBusy||!b.active;$('casinoBJBet').disabled=!serverReady||serverBusy||b.active;document.querySelectorAll('[data-bj-bet]').forEach(x=>x.disabled=!serverReady||serverBusy||b.active);if(b.result)$('casinoBJResult').textContent=b.result}
  let wheelSpinning=false;
@@ -363,7 +363,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   $('casinoSlotResult').textContent=(result.message||'Раунд завершён')+' · Баланс: '+state.balance;
   log('Слоты: '+(result.message||'Раунд завершён'));paint();
  });
- const wheelPrizes=[10,20,0,50,15,100,25,5,75,0,30,200];
  $('casinoWheelSpin').addEventListener('click',async()=>{
   if(!serverReady||serverBusy||state.wheelSpins>=5||wheelSpinning)return;
   wheelSpinning=true;paint();
