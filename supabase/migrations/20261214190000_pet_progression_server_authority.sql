@@ -40,9 +40,11 @@ create table if not exists public.bc_pet_accounts (
   expedition_claimed boolean not null default false,
   achievements text[] not null default '{}',
   last_action_at timestamptz,
+  last_load_at timestamptz,
   created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default clock_timestamp()
 );
+alter table public.bc_pet_accounts add column if not exists last_load_at timestamptz;
 alter table public.bc_pet_accounts enable row level security;
 revoke all on public.bc_pet_accounts from public, anon, authenticated;
 
@@ -208,6 +210,11 @@ begin
     v_expedition_score:=0; v_expedition_log:='[]'::jsonb; v_expedition_claimed:=false;
   end if;
 
+  if v_action='load' and v_account.last_load_at is not null
+     and v_now-v_account.last_load_at<interval '250 milliseconds' then
+    raise exception 'Слишком частые запросы. Подожди немного.';
+  end if;
+
   if v_action<>'load' then
     if v_account.last_action_at is not null and v_now-v_account.last_action_at<interval '100 milliseconds' then
       raise exception 'Слишком частые действия. Подожди немного.';
@@ -362,7 +369,9 @@ begin
     training_hits=v_training_hits,training_target=v_training_target,training_claimed=v_training_claimed,
     expedition_date=v_expedition_date,expedition_active=v_expedition_active,expedition_step=v_expedition_step,
     expedition_score=v_expedition_score,expedition_log=v_expedition_log,expedition_claimed=v_expedition_claimed,
-    achievements=v_achievements,last_action_at=case when v_action='load' then v_account.last_action_at else v_now end,
+    achievements=v_achievements,
+    last_action_at=case when v_action='load' then v_account.last_action_at else v_now end,
+    last_load_at=case when v_action='load' then v_now else v_account.last_load_at end,
     updated_at=v_now
   where user_id=v_user;
 
