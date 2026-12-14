@@ -486,7 +486,7 @@ begin
       then v_now else public.duel_rate_limits.window_started_at end,
     attempts=case
       when v_now-public.duel_rate_limits.window_started_at>=make_interval(secs=>p_window_seconds)
-      then 1 else public.duel_rate_limits.attempts+1 end,
+      then 1 else least(p_limit+1,public.duel_rate_limits.attempts+1) end,
     updated_at=v_now
   returning attempts into v_attempts;
 
