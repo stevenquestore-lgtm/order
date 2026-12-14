@@ -76,22 +76,34 @@ function installBackupHooks(){
 }
 installBackupHooks();
 
+async function denyOnlineAccess(message){
+ say('authStatus',message);
+ try{await client.auth.signOut()}catch(e){console.warn('BLOODCHAOS sign-out after access denial:',e)}
+ for(const channel of [globalChannel,presenceChannel,dmChannel,notificationChannel]){
+  if(channel){try{await client.removeChannel(channel)}catch(e){}}
+ }
+ globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;
+ user=null;profile=null;adminRole=null;dmUser=null;
+ bloodAuthChanged();
+ $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
+ $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+ $('globalMessages').innerHTML='';$('directMessages').innerHTML='';
+ showApp();
+}
 async function checkAccountAccess(){
  const {data,error}=await client.rpc('bc_my_active_sanction');
- if(error){console.warn('BLOODCHAOS sanction check:',error);return true}
+ if(error){
+  console.error('BLOODCHAOS sanction verification failed:',error);
+  await denyOnlineAccess('НЕ УДАЛОСЬ ПРОВЕРИТЬ ДОСТУП. Вход временно закрыт. Проверь подключение и SQL-обновление, затем войди снова.');
+  return false;
+ }
  const sanctions=Array.isArray(data)?data:[];
  const lock=sanctions.find(x=>x.kind==='account_lock');
  const mute=sanctions.find(x=>x.kind==='chat_mute');
  if(mute)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(mute.reason));
  if(!lock)return true;
  const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
- say('authStatus','ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+lock.reason);
- await client.auth.signOut();
- user=null;profile=null;adminRole=null;
- if(notificationChannel){await client.removeChannel(notificationChannel);notificationChannel=null}
- bloodAuthChanged();
- $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
- $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');showApp();
+ await denyOnlineAccess('ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+esc(lock.reason));
  return false;
 }
 function renderCloudNotifications(items){
