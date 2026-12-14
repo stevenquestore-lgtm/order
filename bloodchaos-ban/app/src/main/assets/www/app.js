@@ -679,7 +679,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   window.__bcBootAudio=audio;
   const stop=()=>{audio.pause();audio.currentTime=0;const src=audio.src;audio.removeAttribute('src');if(src)URL.revokeObjectURL(src);if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
   audio.addEventListener('ended',stop,{once:true});
-  const cutoff=window.setTimeout(stop,14650);
+  const cutoff=window.setTimeout(stop,15000);
   audio.play().catch(()=>{window.clearTimeout(cutoff);stop();playBootJingle()});
  }
  window.setTimeout(()=>playPapaTankAtBoot(),350);
