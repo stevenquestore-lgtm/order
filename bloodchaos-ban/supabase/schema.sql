@@ -1731,6 +1731,9 @@ begin
   if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Нельзя менять собственную роль.'; end if;
   if p_role is null or p_role not in ('player','admin','moderator') then raise exception 'Допустимы роли player, admin или moderator.'; end if;
+  -- Serialize role changes with sanctions and other admin actions on this player.
+  perform 1 from public.profiles p where p.id=p_user_id for update;
+  if not found then raise exception 'Игрок не найден.'; end if;
   select r.role into old_role from public.bc_admin_roles r where r.user_id=p_user_id;
   if old_role='owner' then raise exception 'Роль владельца нельзя изменить из приложения.'; end if;
   if p_role='player' then delete from public.bc_admin_roles where user_id=p_user_id;
