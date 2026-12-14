@@ -63,7 +63,9 @@ BEGIN
      OR coalesce((v_first #>> '{state,trainingActive}')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'pet training start or retry failed: % / %',v_first,v_retry;
   END IF;
-END $$;
+END $;
+
+SELECT pg_sleep(0.12);
 
 -- Exercise both CASE-based cosmetic level checks on PostgreSQL, not only a SQL parser.
 DO $$
