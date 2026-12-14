@@ -7,13 +7,8 @@ create extension if not exists pgcrypto;
 -- Prevent object-shadowing attacks against SECURITY DEFINER functions.
 revoke create on schema public from public, anon, authenticated;
 grant usage on schema public to anon, authenticated;
-do $
-begin
-  if exists(select 1 from pg_namespace where nspname='extensions') then
-    execute 'revoke create on schema extensions from public, anon, authenticated';
-  end if;
-end;
-$;
+create schema if not exists extensions;
+revoke create on schema extensions from public, anon, authenticated;
 
 
 create table if not exists public.bc_admin_roles (
