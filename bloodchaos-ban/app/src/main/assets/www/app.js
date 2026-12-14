@@ -253,7 +253,7 @@ function showQuiz(){
  const q=quizSet[quizIndex],visual=document.getElementById('quizVisual'),answers=document.getElementById('quizAnswers'),feedback=document.getElementById('quizFeedback');
  document.getElementById('quizQuestion').textContent='ТАКТИЧЕСКАЯ ОПЕРАЦИЯ '+(quizIndex+1)+'/5 · '+q.q;
  if(visual)visual.innerHTML=q.scene;
- answers.innerHTML=q.a.map((a,i)=>'<button class="answer" data-answer="'+i+'">'+a+'</button>').join('');
+ const optionOrder=[0,1,2].sort(()=>Math.random()-.5);answers.innerHTML=optionOrder.map(i=>'<button class="answer" data-answer="'+i+'">'+q.a[i]+'</button>').join('');
  let timerNode=document.getElementById('quizTimer');if(!timerNode){timerNode=document.createElement('div');timerNode.id='quizTimer';timerNode.className='quiz-timer';answers.parentNode.insertBefore(timerNode,answers)}
  let remaining=18,answered=false;const paintTimer=()=>{timerNode.innerHTML='<span>ВРЕМЯ НА РЕШЕНИЕ</span><b>'+remaining+' СЕК</b><i style="--quiz-time:'+Math.max(0,remaining/18*100)+'%"></i>';timerNode.classList.toggle('urgent',remaining<=5)};paintTimer();
  const finish=(choice,expired=false)=>{if(answered)return;answered=true;clearInterval(timer);const selected=expired?-1:Number(choice);quizAnswers.push(selected);const ok=!expired&&selected===q.c;if(ok)quizPoints+=20;feedback.textContent=(expired?'⌛ ВРЕМЯ ВЫШЛО · 0 XP. ':ok?'✓ ВЕРНО · +20 XP. ':'✕ НЕВЕРНО. ')+q.e;answers.querySelectorAll('.answer').forEach(x=>{x.disabled=true;if(Number(x.dataset.answer)===q.c)x.classList.add('answer-correct');else if(Number(x.dataset.answer)===selected)x.classList.add('answer-wrong')});setTimeout(()=>{quizIndex++;if(quizIndex>=5)finishQuizServer();else showQuiz()},1650)};
