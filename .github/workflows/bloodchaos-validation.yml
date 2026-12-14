@@ -28,6 +28,24 @@ jobs:
         run: |
           find app/src/main/assets/www -maxdepth 1 -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
+      - name: Validate SQL syntax
+        run: |
+          python -m pip install --quiet pglast
+          python - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+
+          files = sorted(Path("supabase/migrations").glob("20261214*.sql"))
+          files += [
+              Path("bloodchaos-ban/supabase/schema.sql"),
+              Path("bloodchaos-ban/supabase/duel-rooms.sql"),
+              Path("bloodchaos-ban/supabase/account-backup.sql"),
+          ]
+          for path in files:
+              parse_sql(path.read_text(encoding="utf-8"))
+              print(f"SQL syntax OK: {path}")
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
