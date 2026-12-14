@@ -155,8 +155,13 @@ function installBackupHooks(){
  Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&!backupApplying&&!backupKeyExcluded(key))scheduleLocalBackup();return result};
  Storage.prototype.clear=function(){
   if(this!==localStorage)return originalClear.call(this);
-  const base=originalGet.call(this,backupBaseKey),result=originalClear.call(this);
-  if(base!==null)originalSet.call(this,backupBaseKey,base);
+  const preserved=[];
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);
+   if(key===backupBaseKey||key.startsWith(backupPendingPrefix))preserved.push([key,originalGet.call(this,key)]);
+  }
+  const result=originalClear.call(this);
+  for(const [key,value] of preserved)if(value!==null)originalSet.call(this,key,value);
   if(!backupApplying)scheduleLocalBackup();
   return result;
  };
