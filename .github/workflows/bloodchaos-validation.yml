@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   validate:
@@ -117,12 +118,53 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs bloodchaos-ban/app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging bloodchaos-ban/app/build/outputs/apk/release/app-release.apk | head -1
+      - name: Download previous signed candidate for upgrade test
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: BLOODCHAOS-1.3.44-signed-candidate
+          run-id: 49389929051
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/bloodchaos-previous
+
+      - name: Install previous APK and verify in-place update on emulator
+        if: steps.signing.outputs.ready == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            OLD_APK="$RUNNER_TEMP/bloodchaos-previous/app-release.apk"
+            NEW_APK="bloodchaos-ban/app/build/outputs/apk/release/app-release.apk"
+            test -s "$OLD_APK"
+            test -s "$NEW_APK"
+            adb install "$OLD_APK"
+            adb shell dumpsys package com.bloodchaos.ban | grep -q 'versionCode=66'
+            adb shell monkey -p com.bloodchaos.ban 1
+            sleep 6
+            adb shell pidof com.bloodchaos.ban >/dev/null
+            adb install -r "$NEW_APK"
+            adb shell dumpsys package com.bloodchaos.ban | grep -q 'versionCode=67'
+            adb shell dumpsys package com.bloodchaos.ban | grep -q 'versionName=1.3.45'
+            adb logcat -c
+            adb shell monkey -p com.bloodchaos.ban 1
+            sleep 8
+            adb shell pidof com.bloodchaos.ban >/dev/null
+            if adb logcat -d -s AndroidRuntime:E | grep -q 'FATAL EXCEPTION'; then
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
 
       - name: Upload signed release candidate
         if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: BLOODCHAOS-1.3.44-signed-candidate
+          name: BLOODCHAOS-1.3.45-signed-candidate
           path: bloodchaos-ban/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
