@@ -243,6 +243,7 @@ declare
   v_action text := lower(trim(coalesce(p_action,'')));
   v_account public.bc_casino_accounts;
   v_cached jsonb;
+  v_cached_action text;
   v_balance bigint;
   v_wheel_spins integer;
   v_cases_opened integer;
@@ -319,9 +320,10 @@ begin
 
   -- Retries with the same request id return the exact original result. This
   -- prevents a lost network response from charging twice or dealing twice.
-  select response into v_cached from public.bc_casino_requests
-  where user_id=v_user and request_id=p_request_id;
+  select action,response into v_cached_action,v_cached from public.bc_casino_requests
+    where user_id=v_user and request_id=p_request_id;
   if found then
+      if v_cached_action<>v_action then raise exception 'Этот идентификатор уже использован для другого действия.'; end if;
     if v_cached is null then raise exception 'Этот запрос уже обработан. Обнови состояние казино.'; end if;
     return v_cached;
   end if;
@@ -645,6 +647,11 @@ begin
   v_response:=jsonb_build_object('state',v_state,'result',v_result,'new_achievements',v_new_achievements);
   insert into public.bc_casino_requests(user_id,request_id,action,response)
   values(v_user,p_request_id,v_action,v_response);
+  -- The AFTER INSERT season trigger may add token rewards and refresh the cached balance.
+  -- Return the final cached response so the first client result matches the account balance.
+  select response into v_response
+  from public.bc_casino_requests
+  where user_id=v_user and request_id=p_request_id;
   update public.bc_casino_requests set response=null
   where user_id=v_user and created_at<clock_timestamp()-interval '7 days' and response is not null;
   return v_response;
@@ -747,6 +754,7 @@ declare
   v_action text := lower(trim(coalesce(p_action,'')));
   v_account public.bc_pet_accounts;
   v_cached jsonb;
+  v_cached_action text;
   v_regen_points integer;
   v_energy integer;
   v_energy_updated_at timestamptz;
@@ -817,9 +825,10 @@ begin
   select * into v_account from public.bc_pet_accounts where user_id=v_user for update;
 
   if v_action<>'load' then
-    select response into v_cached from public.bc_pet_requests
+    select action,response into v_cached_action,v_cached from public.bc_pet_requests
     where user_id=v_user and request_id=p_request_id;
     if found then
+      if v_cached_action<>v_action then raise exception 'Этот идентификатор уже использован для другого действия.'; end if;
       if v_cached is null then raise exception 'Этот запрос уже обработан. Обнови состояние питомца.'; end if;
       return v_cached;
     end if;
@@ -2520,6 +2529,11 @@ begin
     when 'blackjack_deal' then 'blackjack'
     else null
   end;
+  -- A full collection returns a free refund without opening a case; it must not
+  -- advance the server-authoritative season task counter.
+  if v_source='case' and coalesce((new.response #>> '{result,complete}')::boolean,false) then
+    v_source:=null;
+  end if;
   if v_source is not null then
     perform public.bc_season_add_activity(new.user_id,v_source);
     -- The casino response was assembled immediately before this AFTER INSERT trigger.
@@ -2596,3 +2610,121 @@ end;
 $season$;
 revoke all on function public.bc_season_action(text,jsonb) from public,anon;
 grant execute on function public.bc_season_action(text,jsonb) to authenticated;
+
+-- Conflict-safe cloud backup merging.
+-- Devices submit only keys changed locally; the server merges those deltas under
+-- a row lock so concurrent devices cannot overwrite unrelated newer keys.
+
+alter table public.user_backups
+  add column if not exists revision bigint not null default 1 check (revision>0);
+
+create or replace function public.bc_merge_user_backup(
+  p_changes jsonb,
+  p_deleted_keys text[] default '{}'::text[]
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $backup$
+declare
+  v_user uuid:=auth.uid();
+  v_profile_lock integer;
+  v_locked boolean;
+  v_payload jsonb;
+  v_original_payload jsonb;
+  v_key text;
+  v_value jsonb;
+  v_entry record;
+  v_updated_at timestamptz;
+  v_revision bigint;
+begin
+  if v_user is null then raise exception 'Нужно войти в аккаунт.' using errcode='42501'; end if;
+  if to_regclass('public.profiles') is not null then
+    execute 'select 1 from public.profiles where id=$1 for update' into v_profile_lock using v_user;
+    if v_profile_lock is null then raise exception 'Профиль командира не найден.'; end if;
+  end if;
+  if to_regprocedure('public.bc_user_is_restricted(text)') is not null then
+    execute 'select public.bc_user_is_restricted($1)' into v_locked using 'account_lock';
+    if coalesce(v_locked,false) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  end if;
+  if p_changes is null or jsonb_typeof(p_changes)<>'object' then
+    raise exception 'Некорректный формат облачного сохранения.';
+  end if;
+  if pg_column_size(p_changes)>850000 then raise exception 'Слишком большой пакет изменений.'; end if;
+  if coalesce(cardinality(p_deleted_keys),0)>1000 then raise exception 'Слишком много удалений за одну синхронизацию.'; end if;
+
+  insert into public.user_backups(user_id,payload,revision)
+  values(v_user,'{}'::jsonb,1)
+  on conflict(user_id) do nothing;
+
+  select b.payload,b.updated_at,b.revision
+    into v_payload,v_updated_at,v_revision
+    from public.user_backups b
+    where b.user_id=v_user
+    for update;
+
+  v_original_payload:=v_payload;
+
+  -- Remove legacy secrets and server-owned progress from older backup payloads.
+  for v_key in select k from jsonb_object_keys(v_payload) as keys(k) loop
+    if v_key='bc_supabase_config'
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+         'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
+         'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
+       or v_key ~* '^sb-' then
+      v_payload:=v_payload-v_key;
+    end if;
+  end loop;
+
+  for v_entry in select e.key,e.value from jsonb_each(p_changes) as e(key,value) loop
+    v_key:=v_entry.key;
+    v_value:=v_entry.value;
+    if v_key is null or char_length(v_key)<1 or char_length(v_key)>256 then
+      raise exception 'Недопустимый ключ облачного сохранения.';
+    end if;
+    if v_key='bc_supabase_config'
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+         'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
+         'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
+       or v_key ~* '^sb-' then
+      continue;
+    end if;
+    if jsonb_typeof(v_value)<>'string' then
+      raise exception 'Значения облачного сохранения должны быть строками.';
+    end if;
+    v_payload:=jsonb_set(v_payload,array[v_key],v_value,true);
+  end loop;
+
+  foreach v_key in array coalesce(p_deleted_keys,'{}'::text[]) loop
+    if v_key is null or char_length(v_key)<1 or char_length(v_key)>256 then
+      raise exception 'Недопустимый ключ удаления.';
+    end if;
+    if v_key='bc_supabase_config'
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+         'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
+         'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
+       or v_key ~* '^sb-' then
+      continue;
+    end if;
+    v_payload:=v_payload-v_key;
+  end loop;
+
+  if pg_column_size(v_payload)>1048576 then raise exception 'Облачное сохранение превышает допустимый размер.'; end if;
+  if v_payload=v_original_payload then
+    return jsonb_build_object('payload',v_payload,'updated_at',v_updated_at,'revision',v_revision);
+  end if;
+
+  update public.user_backups
+  set payload=v_payload,revision=revision+1,updated_at=clock_timestamp()
+  where user_id=v_user
+  returning payload,updated_at,revision into v_payload,v_updated_at,v_revision;
+
+  return jsonb_build_object('payload',v_payload,'updated_at',v_updated_at,'revision',v_revision);
+end;
+$backup$;
+revoke all on function public.bc_merge_user_backup(jsonb,text[]) from public,anon;
+grant execute on function public.bc_merge_user_backup(jsonb,text[]) to authenticated;

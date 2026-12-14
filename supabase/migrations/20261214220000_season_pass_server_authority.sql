@@ -148,6 +148,11 @@ begin
     when 'blackjack_deal' then 'blackjack'
     else null
   end;
+  -- A full collection returns a free refund without opening a case; it must not
+  -- advance the server-authoritative season task counter.
+  if v_source='case' and coalesce((new.response #>> '{result,complete}')::boolean,false) then
+    v_source:=null;
+  end if;
   if v_source is not null then
     perform public.bc_season_add_activity(new.user_id,v_source);
     -- The casino response was assembled immediately before this AFTER INSERT trigger.

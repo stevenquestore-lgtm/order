@@ -27,40 +27,120 @@ async function presence(){presenceChannel=client.channel('bc-presence',{config:{
 
 // BLOODCHAOS ACCOUNT BACKUP · sync local progress/settings to the signed-in commander.
 let backupTimer=0,backupBusy=false,backupDirty=false,backupHooksInstalled=false;
+let backupRefreshQueued=false;
+const backupBaseKey='bc_backup_base_v1',backupPendingPrefix='bc_backup_pending_local_v1:';
+let backupInitialSnapshot=null,backupApplying=false;
+function backupKeyExcluded(key){
+ return !key||key===cfgKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
+  ||key==='bc_casino_v1'||key==='bc_casino_pending'
+  ||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'
+  ||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'
+  ||key==='bc_steel_garage_v1'||key==='bc_steel_pending_run_v1'
+  ||key==='bc_last_blood_2026'||key==='bc_arcade'||key==='bc_daily'||key==='bc_challenges_v1'||/^sb-/i.test(key);
+}
 function localBackupSnapshot(){
- const out={};let bytes=0;
+ const out={};let bytes=0;const encoder=typeof TextEncoder!=='undefined'?new TextEncoder():null;
  for(let i=0;i<localStorage.length;i++){
-  const key=localStorage.key(i);
-  if(!key||key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'||key==='bc_steel_garage_v1'||key==='bc_steel_pending_run_v1'||key==='bc_last_blood_2026')||/^sb-.*-auth-token$/i.test(key))continue;
+  const key=localStorage.key(i);if(backupKeyExcluded(key))continue;
   const value=localStorage.getItem(key);if(value===null)continue;
-  bytes+=key.length+value.length;
-  if(bytes>850000)throw Error('Локальные данные превышают лимит облачной копии.');
+  bytes+=encoder?encoder.encode(key).length+encoder.encode(value).length:(key.length+value.length)*3;
+  if(bytes>700000)throw Error('Локальные данные превышают лимит облачной копии.');
   out[key]=value;
  }
  return out;
 }
+function readBackupBase(){
+ try{const raw=localStorage.getItem(backupBaseKey),parsed=raw?JSON.parse(raw):null;return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.userId==='string'&&parsed.payload&&typeof parsed.payload==='object'&&!Array.isArray(parsed.payload)?parsed:null}catch(e){return null}
+}
 async function syncLocalBackup(){
- if(!client||!user||backupBusy)return;
- backupBusy=true;
+ if(!client||!user)return;
+ if(backupBusy){backupRefreshQueued=true;return}
+ backupBusy=true;const syncingUserId=user.id;let retryForChanges=false,failed=false;
  try{
-  const {data,error}=await client.from('user_backups').select('payload,updated_at').eq('user_id',user.id).maybeSingle();
+  const {data,error}=await client.from('user_backups').select('payload,updated_at,revision').eq('user_id',syncingUserId).maybeSingle();
   if(error)throw error;
-  if(data&&data.payload&&typeof data.payload==='object'){
-   const merged={...localBackupSnapshot(),...data.payload};
-   for(const [key,value] of Object.entries(merged)){
-    if(key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'||key==='bc_steel_garage_v1'||key==='bc_steel_pending_run_v1'||key==='bc_last_blood_2026')||/^sb-.*-auth-token$/i.test(key)||typeof value!=='string')continue;
-    localStorage.setItem(key,value);
+  if(!user||user.id!==syncingUserId)return;
+  const remote=data&&data.payload&&typeof data.payload==='object'?data.payload:{};
+  let current=localBackupSnapshot();let baseRecord=readBackupBase(),base=baseRecord?.payload||null;const changes={},deleted=[];
+  if(baseRecord&&baseRecord.userId!==syncingUserId){
+   const oldChanges={},oldDeleted=[];
+   for(const [key,value] of Object.entries(current))if(baseRecord.payload[key]!==value)oldChanges[key]=value;
+   for(const key of Object.keys(baseRecord.payload))if(!Object.prototype.hasOwnProperty.call(current,key))oldDeleted.push(key);
+   if(Object.keys(oldChanges).length||oldDeleted.length){backupApplying=true;try{localStorage.setItem(backupPendingPrefix+baseRecord.userId,JSON.stringify({changes:oldChanges,deleted:oldDeleted}))}finally{backupApplying=false}}
+   backupApplying=true;
+   try{
+    for(const key of Object.keys(current))localStorage.removeItem(key);
+    for(const [key,value] of Object.entries(remote))if(typeof value==='string'&&!backupKeyExcluded(key))localStorage.setItem(key,value);
+    localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:remote}));
+   }finally{backupApplying=false}
+   baseRecord={userId:syncingUserId,payload:remote};base=remote;current=localBackupSnapshot();backupInitialSnapshot=remote;
+  }
+  const pendingKey=backupPendingPrefix+syncingUserId;let pendingDelta=null;
+  try{const raw=localStorage.getItem(pendingKey);pendingDelta=raw?JSON.parse(raw):null}catch(e){pendingDelta=null}
+  if(pendingDelta&&baseRecord&&baseRecord.userId===syncingUserId){
+   const localEdits={},initial=backupInitialSnapshot||{},pendingDeleted=Array.isArray(pendingDelta.deleted)?pendingDelta.deleted:[];
+   for(const [key,value] of Object.entries(current))if(value!==initial[key])localEdits[key]=value;
+   backupApplying=true;
+   try{
+    for(const [key,value] of Object.entries(baseRecord.payload))if(!pendingDeleted.includes(key)&&!Object.prototype.hasOwnProperty.call(localEdits,key))localStorage.setItem(key,value);
+    if(pendingDelta.changes&&typeof pendingDelta.changes==='object')for(const [key,value] of Object.entries(pendingDelta.changes))if(!Object.prototype.hasOwnProperty.call(localEdits,key))localStorage.setItem(key,value);
+    for(const key of pendingDeleted)if(!Object.prototype.hasOwnProperty.call(localEdits,key))localStorage.removeItem(key);
+    for(const [key,value] of Object.entries(localEdits))localStorage.setItem(key,value);
+   }finally{backupApplying=false}
+   current=localBackupSnapshot();
+  }
+  if(base){
+   for(const [key,value] of Object.entries(current))if(base[key]!==value)changes[key]=value;
+   for(const key of Object.keys(base))if(!Object.prototype.hasOwnProperty.call(current,key))deleted.push(key);
+  }else{
+   const initial=backupInitialSnapshot||{};
+   if(Object.keys(remote).length===0){
+    Object.assign(changes,current);
+   }else{
+    for(const [key,value] of Object.entries(current))if(value!==initial[key])changes[key]=value;
    }
   }
-  const payload=localBackupSnapshot();
-  const saved=await client.from('user_backups').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(saved.error)throw saved.error;
-  backupDirty=false;
-  say('authStatus','Аккаунт подключён · прогресс и настройки сохранены в облаке ✓');
+  if(pendingDelta&&typeof pendingDelta==='object'){
+   if(pendingDelta.changes&&typeof pendingDelta.changes==='object')for(const [key,value] of Object.entries(pendingDelta.changes))if(!Object.prototype.hasOwnProperty.call(changes,key)&&!deleted.includes(key))changes[key]=value;
+   if(Array.isArray(pendingDelta.deleted))for(const key of pendingDelta.deleted)if(!Object.prototype.hasOwnProperty.call(changes,key)&&!deleted.includes(key))deleted.push(key);
+  }
+  const merged=await client.rpc('bc_merge_user_backup',{p_changes:changes,p_deleted_keys:deleted});
+  if(merged.error)throw merged.error;
+  const serverPayload=merged.data?.payload;
+  if(!serverPayload||typeof serverPayload!=='object'||Array.isArray(serverPayload))throw Error('Сервер вернул некорректную облачную копию.');
+  if(!user||user.id!==syncingUserId)return;
+
+  const after=localBackupSnapshot(),changedDuring=new Set();
+  const keys=new Set([...Object.keys(current),...Object.keys(after)]);
+  for(const key of keys){
+   const had=Object.prototype.hasOwnProperty.call(current,key),has=Object.prototype.hasOwnProperty.call(after,key);
+   if(had!==has||(had&&current[key]!==after[key]))changedDuring.add(key);
+  }
+
+  backupApplying=true;
+  try{
+   const applyKeys=new Set([...Object.keys(after),...Object.keys(serverPayload)]);
+   for(const key of applyKeys){
+    if(changedDuring.has(key)||backupKeyExcluded(key))continue;
+    if(typeof serverPayload[key]==='string')localStorage.setItem(key,serverPayload[key]);
+    else localStorage.removeItem(key);
+   }
+   localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:serverPayload}));
+   localStorage.removeItem(pendingKey);
+  }finally{backupApplying=false}
+  backupInitialSnapshot=serverPayload;
+  backupDirty=changedDuring.size>0;
+  retryForChanges=backupDirty;
+  say('authStatus','Аккаунт подключён · облачные данные объединены без потери изменений ✓');
  }catch(e){
+  failed=true;backupDirty=true;clearTimeout(backupTimer);
   console.warn('BLOODCHAOS account backup:',e);
-  say('authStatus','Аккаунт подключён, но облачное сохранение не настроено. Выполни account-backup.sql в Supabase.');
- }finally{backupBusy=false}
+  say('authStatus','Аккаунт подключён, но облачное сохранение не удалось. Повтори позже.');
+ }finally{
+  backupBusy=false;
+  if(backupRefreshQueued){backupRefreshQueued=false;syncLocalBackup();return}
+  if(retryForChanges&&!failed)scheduleLocalBackup();
+ }
 }
 function scheduleLocalBackup(){
  if(!user||!client)return;
@@ -69,11 +149,25 @@ function scheduleLocalBackup(){
 }
 function installBackupHooks(){
  if(backupHooksInstalled)return;backupHooksInstalled=true;
- const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem,originalClear=Storage.prototype.clear;
- Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1'&&key!=='bc_steel_garage_v1'&&key!=='bc_steel_pending_run_v1'&&key!=='bc_last_blood_2026')scheduleLocalBackup();return result};
- Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1'&&key!=='bc_steel_garage_v1'&&key!=='bc_steel_pending_run_v1'&&key!=='bc_last_blood_2026')scheduleLocalBackup();return result};
- Storage.prototype.clear=function(){const result=originalClear.call(this);if(this===localStorage)scheduleLocalBackup();return result};
+ const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem,originalClear=Storage.prototype.clear,originalGet=Storage.prototype.getItem;
+ backupInitialSnapshot=localBackupSnapshot();
+ Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage&&!backupApplying&&!backupKeyExcluded(key))scheduleLocalBackup();return result};
+ Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&!backupApplying&&!backupKeyExcluded(key))scheduleLocalBackup();return result};
+ Storage.prototype.clear=function(){
+  if(this!==localStorage)return originalClear.call(this);
+  const preserved=[];
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);
+   if(key===backupBaseKey||key.startsWith(backupPendingPrefix))preserved.push([key,originalGet.call(this,key)]);
+  }
+  const result=originalClear.call(this);
+  for(const [key,value] of preserved)if(value!==null)originalSet.call(this,key,value);
+  if(!backupApplying)scheduleLocalBackup();
+  return result;
+ };
  window.addEventListener('pagehide',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
+ window.addEventListener('online',()=>{if(user&&client)syncLocalBackup()});
+ window.addEventListener('focus',()=>{if(user&&client)syncLocalBackup()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&client)syncLocalBackup()});
 }
 installBackupHooks();
@@ -164,7 +258,7 @@ async function init(){const c=config();if(!c){showSetup();return}try{if(!window.
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
 $('signIn').onclick=async()=>{const {data,error}=await client.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});if(error)return say('authStatus',error.message);user=data.user;try{await syncProfile()}catch(e){say('authStatus','Профиль не найден. Проверь, что SQL-скрипт выполнен.')}}
-$('signOut').onclick=async()=>{if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
+$('signOut').onclick=async()=>{if(backupDirty&&!backupBusy)await syncLocalBackup();if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
 document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
