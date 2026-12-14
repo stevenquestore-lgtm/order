@@ -32,6 +32,15 @@ create index if not exists bc_user_sanctions_active_idx
 alter table public.bc_user_sanctions enable row level security;
 revoke all on public.bc_user_sanctions from anon, authenticated;
 
+create table if not exists public.bc_chat_rate_limits (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  window_started_at timestamptz not null default now(),
+  message_count integer not null default 0 check (message_count>=0),
+  last_sent_at timestamptz
+);
+alter table public.bc_chat_rate_limits enable row level security;
+revoke all on public.bc_chat_rate_limits from public,anon,authenticated;
+
 create table if not exists public.bc_admin_audit (
   id bigint generated always as identity primary key,
   actor_id uuid references auth.users(id) on delete set null,
@@ -441,11 +450,21 @@ returns trigger
 language plpgsql security definer
 set search_path = ''
 as $fn$
-declare v_sender uuid;
+declare v_sender uuid; v_rate_user uuid;
 begin
   if tg_table_name='chat_messages' then v_sender:=new.user_id; else v_sender:=new.sender_id; end if;
   if public.bc_user_is_locked(v_sender) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if public.bc_user_is_chat_muted(v_sender) then raise exception 'Чат временно недоступен для этого аккаунта.' using errcode='42501'; end if;
+  insert into public.bc_chat_rate_limits(user_id,window_started_at,message_count,last_sent_at)
+  values(v_sender,now(),1,now())
+  on conflict(user_id) do update set
+    window_started_at=case when public.bc_chat_rate_limits.window_started_at<now()-interval '1 minute' then now() else public.bc_chat_rate_limits.window_started_at end,
+    message_count=case when public.bc_chat_rate_limits.window_started_at<now()-interval '1 minute' then 1 else public.bc_chat_rate_limits.message_count+1 end,
+    last_sent_at=now()
+  where (public.bc_chat_rate_limits.last_sent_at is null or public.bc_chat_rate_limits.last_sent_at<=now()-interval '2 seconds')
+    and (public.bc_chat_rate_limits.window_started_at<now()-interval '1 minute' or public.bc_chat_rate_limits.message_count<8)
+  returning user_id into v_rate_user;
+  if v_rate_user is null then raise exception 'Слишком часто. Подожди немного перед следующим сообщением.' using errcode='P0001'; end if;
   if tg_table_name='direct_messages' then
     if public.bc_user_is_locked(new.recipient_id) then raise exception 'Получатель временно недоступен.' using errcode='42501'; end if;
     if exists(select 1 from public.user_blocks b where (b.blocker_id=new.sender_id and b.blocked_id=new.recipient_id) or (b.blocker_id=new.recipient_id and b.blocked_id=new.sender_id)) then
@@ -534,6 +553,14 @@ grant execute on function public.bc_admin_delete_direct_message(bigint) to authe
 grant execute on function public.bc_admin_clear_chat() to authenticated;
 grant execute on function public.bc_admin_clear_direct_messages() to authenticated;
 grant execute on function public.bc_admin_send_notification(uuid,text,text,text) to authenticated;
+
+do $publication$
+begin
+  alter publication supabase_realtime add table public.bc_notifications;
+exception when duplicate_object then null;
+when undefined_object then null;
+end
+$publication$;
 
 -- One-time owner bootstrap (run manually after migration with the real auth.users UUID):
 -- insert into public.bc_admin_roles(user_id,role)
