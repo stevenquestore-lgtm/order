@@ -683,8 +683,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   renderProfile();
  }
  function refresh(dailyLogin=false){
+  const requestedUserId=window.BloodChaosAuth?.userId||null;
   const run=async()=>{
-   if(!authenticated){state=defaults();paint();return false}
+   if(!authenticated||requestedUserId!==(window.BloodChaosAuth?.userId||null)){if(!authenticated){state=defaults();paint()}return false}
    const api=window.BloodChaosSeasonAPI;if(!api||typeof api.action!=='function'){paint();return false}
    const previousUnlocked=new Set(state.unlocked),seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
    try{
