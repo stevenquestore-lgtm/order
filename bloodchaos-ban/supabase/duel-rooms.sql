@@ -2032,8 +2032,7 @@ begin
       'updated_at',v_auth.updated_at);
   end if;
   if v_room.status<>'playing' or v_room.guest_id is null then raise exception 'Duel is not ready'; end if;
-  -- Lock both participants in deterministic order after the room row. This
-  -- serializes inputs with sanctions and reward issuance without lock-order cycles.
+  -- Lock both participants in deterministic order so sanction changes and reward issuance cannot race an input.
   perform p.id from public.profiles p
   where p.id in (v_room.host_id,v_room.guest_id)
   order by p.id
