@@ -2023,6 +2023,7 @@ declare
   v_guest_hp integer;
   v_winner uuid;
   v_status text := 'playing';
+  v_locked_profiles integer;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
@@ -2052,9 +2053,13 @@ begin
       'updated_at',v_auth.updated_at);
   end if;
   if v_room.status<>'playing' or v_room.guest_id is null then raise exception 'Duel is not ready'; end if;
-  -- Recheck under the profile lock so a concurrent account sanction cannot race one final input.
-  perform 1 from public.profiles p where p.id=v_user for update;
-  if not found then raise exception 'Player profile not found'; end if;
+  -- Lock both participants in deterministic order so sanction changes and reward issuance cannot race an input.
+  perform p.id from public.profiles p
+  where p.id in (v_room.host_id,v_room.guest_id)
+  order by p.id
+  for update;
+  get diagnostics v_locked_profiles = row_count;
+  if v_locked_profiles<>2 then raise exception 'Duel participant profile missing'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
 
   insert into public.duel_authority(room_id,state)
