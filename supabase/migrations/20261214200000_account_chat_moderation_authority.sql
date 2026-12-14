@@ -69,7 +69,7 @@ $$;
 create or replace function public.bc_chat_rate_guard()
 returns trigger language plpgsql security definer
 set search_path = ''
-as $
+as $$
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('bc-chat:'||new.user_id::text,0));
   if exists (
@@ -81,12 +81,12 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create or replace function public.bc_dm_rate_guard()
 returns trigger language plpgsql security definer
 set search_path = ''
-as $
+as $$
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('bc-dm:'||new.sender_id::text,0));
   if exists (
@@ -98,12 +98,12 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create or replace function public.bc_report_rate_guard()
 returns trigger language plpgsql security definer
 set search_path = ''
-as $
+as $$
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('bc-report:'||new.reporter_id::text||':'||new.reported_id::text,0));
   if exists (
@@ -115,7 +115,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists bc_chat_rate_guard_trigger on public.chat_messages;
 create trigger bc_chat_rate_guard_trigger
@@ -162,7 +162,7 @@ create or replace function public.bc_user_has_active_sanction(p_user_id uuid, p_
 returns boolean
 language plpgsql stable security definer
 set search_path = ''
-as $
+as $$
 begin
   if p_user_id is distinct from auth.uid() then
     perform public.bc_require_admin('admin');
@@ -176,7 +176,7 @@ begin
       and (s.expires_at is null or s.expires_at > pg_catalog.now())
   );
 end;
-$;
+$$;
 
 create or replace function public.bc_my_active_sanction()
 returns table(id uuid, kind text, reason text, expires_at timestamptz)
@@ -195,7 +195,7 @@ create or replace function public.bc_require_active_account()
 returns void
 language plpgsql security definer
 set search_path = ''
-as $
+as $$
 declare v_user uuid := auth.uid();
 begin
   if v_user is null then raise exception 'Authentication required' using errcode = '28000'; end if;
@@ -208,7 +208,7 @@ begin
     raise exception 'Account access restricted' using errcode = '42501';
   end if;
 end;
-$;
+$$;
 
 create or replace function public.bc_current_admin_role()
 returns text
