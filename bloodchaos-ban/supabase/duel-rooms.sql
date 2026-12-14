@@ -1085,6 +1085,10 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  update public.duel_rooms set status='cancelled'
+  where host_id=v_user and status='waiting' and guest_id is null
+    and ((matchmaking=true and created_at<=clock_timestamp()-interval '3 minutes')
+      or (matchmaking=false and created_at<=clock_timestamp()-interval '10 minutes'));
   if not public.bc_duel_check_rate_limit('create',5,600) then
     raise exception 'Слишком часто создаёшь комнаты. Подожди 10 минут.';
   end if;
@@ -1093,6 +1097,7 @@ begin
     raise exception 'Сначала выйди из текущей комнаты.';
   end if;
 
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_room_code_generation'));
   loop
     v_code:=upper(substr(md5(random()::text||clock_timestamp()::text||gen_random_uuid()::text),1,6));
     exit when not exists(select 1 from public.duel_rooms where code=v_code);
@@ -1137,7 +1142,8 @@ begin
   if v_room.status<>'waiting' or v_room.guest_id is not null then
     raise exception 'Комната уже занята или бой завершён.';
   end if;
-  if v_room.created_at<clock_timestamp()-interval '10 minutes' then
+  if (v_room.matchmaking and v_room.created_at<clock_timestamp()-interval '3 minutes')
+     or (not v_room.matchmaking and v_room.created_at<clock_timestamp()-interval '10 minutes') then
     update public.duel_rooms set status='cancelled' where id=v_room.id returning * into v_room;
     return v_room;
   end if;
@@ -1169,6 +1175,9 @@ begin
   update public.duel_rooms set status='cancelled'
   where matchmaking=true and status='waiting' and guest_id is null
     and created_at<=clock_timestamp()-interval '3 minutes';
+  update public.duel_rooms set status='cancelled'
+  where host_id=v_user and status='waiting' and guest_id is null
+    and matchmaking=false and created_at<=clock_timestamp()-interval '10 minutes';
 
   if not public.bc_duel_check_rate_limit('match',6,60) then
     raise exception 'Слишком часто запускаешь поиск. Подожди минуту.';
@@ -1197,6 +1206,7 @@ begin
     return v_room;
   end if;
 
+  perform pg_advisory_xact_lock(hashtext('bloodchaos_room_code_generation'));
   loop
     v_code:=upper(substr(md5(random()::text||clock_timestamp()::text||gen_random_uuid()::text),1,6));
     exit when not exists(select 1 from public.duel_rooms where code=v_code);
