@@ -130,9 +130,9 @@ async function markAllCloudNotificationsRead(){
  await loadCloudNotifications();
 }
 async function syncProfile(){
+ if(!await checkAccountAccess())return false;
  const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();if(error)throw error;
  profile=data;
- if(!await checkAccountAccess())return false;
  bloodAuthChanged();say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);
  $('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();
  await loadGlobal();await presence();
