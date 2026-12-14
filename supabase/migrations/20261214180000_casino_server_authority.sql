@@ -329,7 +329,7 @@ begin
     begin v_bet:=(p_payload->>'bet')::bigint; exception when others then raise exception 'Некорректная ставка.'; end;
     if coalesce((v_blackjack->>'active')::boolean,false) then raise exception 'Сначала заверши текущую раздачу.'; end if;
     if v_bet is null or v_bet<5 or v_bet>v_balance or v_bet%5<>0 then raise exception 'Ставка от 5 жетонов, кратная 5, не больше баланса.'; end if;
-    select jsonb_agg(jsonb_build_object('suit',suit,'rank',rank) order by gen_random_bytes(4))
+    select jsonb_agg(jsonb_build_object('suit',suit,'rank',rank) order by extensions.gen_random_bytes(4))
       into v_deck
     from unnest(array['♠','♥','♦','♣']) as suits(suit)
     cross join unnest(array['A','2','3','4','5','6','7','8','9','10','J','Q','K']) as ranks(rank);
