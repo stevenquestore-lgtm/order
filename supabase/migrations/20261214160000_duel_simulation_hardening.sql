@@ -508,6 +508,10 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  update public.duel_rooms set status='cancelled'
+  where host_id=v_user and status='waiting' and guest_id is null
+    and ((matchmaking=true and created_at<=clock_timestamp()-interval '3 minutes')
+      or (matchmaking=false and created_at<=clock_timestamp()-interval '10 minutes'));
   if not public.bc_duel_check_rate_limit('create',5,600) then
     raise exception 'Слишком часто создаёшь комнаты. Подожди 10 минут.';
   end if;
@@ -592,6 +596,9 @@ begin
   update public.duel_rooms set status='cancelled'
   where matchmaking=true and status='waiting' and guest_id is null
     and created_at<=clock_timestamp()-interval '3 minutes';
+  update public.duel_rooms set status='cancelled'
+  where host_id=v_user and status='waiting' and guest_id is null
+    and matchmaking=false and created_at<=clock_timestamp()-interval '10 minutes';
 
   if not public.bc_duel_check_rate_limit('match',6,60) then
     raise exception 'Слишком часто запускаешь поиск. Подожди минуту.';
