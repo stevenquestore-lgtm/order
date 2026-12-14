@@ -264,7 +264,7 @@ async function finish(){
  if(state==='over'&&!finishPending)return;
  hideBossIntro();state='over';fireHeld=false;
  const job=(async()=>{
-  let awardXp=0,awardCredits=0,shownKills=kills,shownWave=wave;
+  let awardXp=0,awardCredits=0,shownKills=kills,shownWave=wave,verifiedWon=false;
   let resultMessage=operationWon?'Цель операции достигнута.':'Боевой выезд завершён.';
   if(activeRunId){
    finishRequestId=finishRequestId||makeSteelRequestId();
@@ -276,14 +276,15 @@ async function finish(){
     else{finishPending=true;resultMessage+=' Сервер не подтвердил результат. Запрос сохранён; нажми «ПОВТОРИТЬ НАЧИСЛЕНИЕ» или дождись восстановления связи.';$('restartGame').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ'}
    }else{
     localStorage.removeItem(STEEL_PENDING_KEY);
-    const data=res.data||{};applyGarageState(data.state);awardXp=Math.max(0,Number(data.xp_awarded)||0);awardCredits=Math.max(0,Number(data.credits_awarded)||0);shownKills=Math.max(0,Number(data.validated_kills)||0);shownWave=Math.max(1,Number(data.validated_wave)||1);activeRunId=null;activeRunUserId=null;finishRequestId=null;finishPending=false;$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ';
+    const data=res.data||{};verifiedWon=!!data.won;applyGarageState(data.state);awardXp=Math.max(0,Number(data.xp_awarded)||0);awardCredits=Math.max(0,Number(data.credits_awarded)||0);shownKills=Math.max(0,Number(data.validated_kills)||0);shownWave=Math.max(1,Number(data.validated_wave)||1);activeRunId=null;activeRunUserId=null;finishRequestId=null;finishPending=false;$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ';
     if(data.abandoned)resultMessage+=' Слишком долгий перерыв: операция закрыта без награды.';
+    else if(operationWon&&!verifiedWon)resultMessage+=' Сервер не подтвердил выполнение цели операции.';
     else if(!awardXp&&!awardCredits)resultMessage+=' Награда не начислена: проверь минимальное время операции и дневной лимит.';
     else resultMessage+=' Награда подтверждена сервером.';
     try{window.parent.postMessage({type:'bc-steel-reward-confirmed',xp:awardXp},'*')}catch(e){}
    }
   }else resultMessage+=' ОФФЛАЙН-РЕЖИМ: серверные награды не сохраняются.';
-  $('resultTitle').textContent=operationWon?'ОПЕРАЦИЯ ВЫПОЛНЕНА':'МАШИНА ПОТЕРЯНА';$('resultText').textContent=resultMessage;$('resultKills').textContent=String(shownKills).padStart(2,'0');$('resultWave').textContent=String(shownWave).padStart(2,'0');$('resultXp').textContent='+'+awardXp;const creditNode=$('resultCredits');if(creditNode)creditNode.textContent='+'+awardCredits;refreshGarage();$('resultScreen').classList.remove('hidden');
+  $('resultTitle').textContent=verifiedWon?'ОПЕРАЦИЯ ВЫПОЛНЕНА':operationWon?'РЕЗУЛЬТАТ НЕ ПОДТВЕРЖДЁН':'МАШИНА ПОТЕРЯНА';$('resultText').textContent=resultMessage;$('resultKills').textContent=String(shownKills).padStart(2,'0');$('resultWave').textContent=String(shownWave).padStart(2,'0');$('resultXp').textContent='+'+awardXp;const creditNode=$('resultCredits');if(creditNode)creditNode.textContent='+'+awardCredits;refreshGarage();$('resultScreen').classList.remove('hidden');
  })();
  finishPromise=job;try{await job}finally{finishPromise=null}
 }
