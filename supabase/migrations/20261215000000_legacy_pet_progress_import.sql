@@ -105,18 +105,10 @@ begin
     secret_events=v_secret_events,patrols=v_patrols,
     routine_date=current_date,routine_actions=v_routine_actions,routine_claimed=v_routine_claimed,
     training_date=current_date,training_active=false,training_round=0,
-    training_hits=case when p_state->>'trainingDate'=to_char(current_date,'YYYY-MM-DD') and coalesce(p_state->>'trainingHits','') ~ '^[0-3]
-    achievements=v_achievements,legacy_imported_at=clock_timestamp(),updated_at=clock_timestamp()
-  where user_id=v_user;
-
-  return jsonb_build_object('imported',true,'reason','imported');
-end;
-$legacy$;
-
-revoke all on function public.bc_pet_import_legacy(jsonb) from public,anon,authenticated;
-grant execute on function public.bc_pet_import_legacy(jsonb) to authenticated;
- then (p_state->>'trainingHits')::integer else 0 end,
-    training_target=-1,training_claimed=p_state->>'trainingDate'=to_char(current_date,'YYYY-MM-DD') and p_state->>'trainingClaimed'='true',
+    training_hits=case when p_state->>'trainingDate'=to_char(current_date,'YYYY-MM-DD')
+      and p_state->>'trainingHits' in ('0','1','2','3') then (p_state->>'trainingHits')::integer else 0 end,
+    training_target=-1,
+    training_claimed=p_state->>'trainingDate'=to_char(current_date,'YYYY-MM-DD') and p_state->>'trainingClaimed'='true',
     expedition_date=current_date,expedition_active=false,expedition_step=0,expedition_score=0,expedition_log='[]'::jsonb,
     expedition_claimed=p_state->>'expeditionDate'=to_char(current_date,'YYYY-MM-DD') and p_state->>'expeditionClaimed'='true',
     achievements=v_achievements,legacy_imported_at=clock_timestamp(),updated_at=clock_timestamp()
