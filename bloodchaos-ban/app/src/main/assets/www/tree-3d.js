@@ -6,6 +6,7 @@
  let THREE=null,renderer=null,scene=null,camera=null,treeGroup=null,ornamentGroup=null,raf=0,active=false,loading=false,failed=false;
  let pitch=0,zoom=8.6,auto=false,drag=null,raycaster=null;
  const ornamentMeshes=new Map(),materials={};
+ let winterSnow=null,winterSnowPositions=null,winterSnowGeometry=null,treeTopper=null,topperGlow=null;
  const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
  let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
  let holidayGroup=null,santa=null,maidens=[],heroes=[],foliageMaterials=[],leaderMaterial=null;
@@ -49,8 +50,13 @@
   for(let i=0;i<1100;i++){const y=.85+Math.random()*4.1,level=(y-.72)/.45,rad=Math.max(.08,1.82-level*.195),angle=Math.random()*Math.PI*2,r=rad*(.58+Math.random()*.43);dummy.position.set(Math.cos(angle)*r,y+(Math.random()-.5)*.15,Math.sin(angle)*r);dummy.rotation.set((Math.random()-.5)*.9,angle,(Math.random()-.5)*.9);const scale=.55+Math.random()*.85;dummy.scale.set(scale,scale,scale);dummy.updateMatrix();needleInst.setMatrixAt(i,dummy.matrix)}treeGroup.add(needleInst);
   const floor=new THREE.Mesh(new THREE.CylinderGeometry(1.95,2.1,.12,48),makeMat(0x263a32,.5,.18));floor.position.y=-.08;treeGroup.add(floor);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.55,.018,6,64),new THREE.MeshStandardMaterial({color:0xd9bd7a,metalness:.8,roughness:.28,emissive:0x4a2d0b}));ring.rotation.x=Math.PI/2;ring.position.y=.04;treeGroup.add(ring);
-  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd77e,metalness:.72,roughness:.18,emissive:0x9c5e17,emissiveIntensity:.7}));star.position.y=5.05;treeGroup.add(star);
-  const starGlow=new THREE.PointLight(0xffd58b,5,3);starGlow.position.y=5.1;treeGroup.add(starGlow);
+  treeTopper=new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd77e,metalness:.72,roughness:.18,emissive:0x9c5e17,emissiveIntensity:.7}));treeTopper.position.y=5.05;treeGroup.add(treeTopper);
+  topperGlow=new THREE.PointLight(0xffd58b,5,3);topperGlow.position.y=5.1;treeGroup.add(topperGlow);
+  // Fine, gently drifting snow around the tree (lightweight for mobile GPUs).
+  winterSnowGeometry=new THREE.BufferGeometry();winterSnowPositions=new Float32Array(240*3);
+  for(let i=0;i<240;i++){winterSnowPositions[i*3]=(Math.random()-.5)*6.8;winterSnowPositions[i*3+1]=Math.random()*6.2-.15;winterSnowPositions[i*3+2]=(Math.random()-.5)*5.2}
+  winterSnowGeometry.setAttribute('position',new THREE.BufferAttribute(winterSnowPositions,3));
+  winterSnow=new THREE.Points(winterSnowGeometry,new THREE.PointsMaterial({color:0xe6f5ff,size:.035,transparent:true,opacity:.78,depthWrite:false,sizeAttenuation:true}));scene.add(winterSnow);
   buildFestiveDecor();applySet(saved().showroomSet||'classic');buildHolidayCharacters();
   raycaster=new THREE.Raycaster();
   syncOrnaments();resize();
@@ -330,7 +336,9 @@
   if(!active||!renderer)return;
   raf=requestAnimationFrame(renderLoop);
   if(auto&&!drag)treeGroup.rotation.y+=.0025;
-  const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.65+.55*(.5+.5*Math.sin(time*2.1+b.phase))});
+  const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.55+.8*(.5+.5*Math.sin(time*2.1+b.phase))});
+  if(treeTopper){treeTopper.rotation.y=time*.48;treeTopper.rotation.z=Math.sin(time*.8)*.08;const pulse=.5+.5*Math.sin(time*2.4);treeTopper.scale.setScalar(1+pulse*.075);if(topperGlow)topperGlow.intensity=3.8+pulse*3.2}
+  if(winterSnow&&winterSnowPositions){for(let i=0;i<winterSnowPositions.length/3;i++){const k=i*3;winterSnowPositions[k+1]-=.006+(i%5)*.0007;winterSnowPositions[k]+=.0012*Math.sin(time+i*.7);if(winterSnowPositions[k+1]<-.2){winterSnowPositions[k+1]=6;winterSnowPositions[k]=(Math.random()-.5)*6.8;winterSnowPositions[k+2]=(Math.random()-.5)*5.2}}winterSnowGeometry.attributes.position.needsUpdate=true}
   if(santa){const a=time*.72,r=2.42;santa.root.position.set(Math.sin(a)*r,.04,Math.cos(a)*r);santa.root.rotation.y=a;santa.body.rotation.z=Math.sin(time*3.2)*.07;santa.arms[0].rotation.z=-.95+Math.sin(time*5.2)*.5;santa.arms[1].rotation.z=.95-Math.sin(time*5.2)*.5}
   maidens.forEach((m,i)=>{const beat=time*4.4+i*1.8;m.root.position.y=m.baseY+Math.sin(time*2.6+i)*.13;m.root.rotation.y=Math.sin(time*1.45+i)*.32;m.body.rotation.z=Math.sin(time*3.1+i)*.09;m.arms[0].rotation.z=-.9+Math.sin(beat)*.42;m.arms[1].rotation.z=.9-Math.sin(beat+1)*.42});
   heroes.forEach((h,i)=>{const beat=time*4.8+i*1.7;h.root.position.y=.04+Math.abs(Math.sin(beat))*.18;h.root.rotation.y=Math.sin(time*1.5+i)*.34;h.torso.rotation.z=Math.sin(time*3.2+i)*.1;h.arms[0].rotation.z=-.7+Math.sin(beat)*.72;h.arms[1].rotation.z=.7-Math.sin(beat+1.1)*.72;h.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(beat+j*Math.PI)*.28})});
