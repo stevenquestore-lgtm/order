@@ -343,7 +343,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const item=events[btn.dataset.marketEvent];if(item)marketEvent(btn.dataset.marketEvent,item.label);
  });
  function paintHistory(){$('casinoHistoryList').innerHTML=state.history.length?state.history.map(x=>'<div class="casino-history-row"><span>'+String(x.msg).replace(/[<>]/g,'')+'</span><small>'+x.time+'</small></div>').join(''):'<small>История пока пуста.</small>'}
- window.addEventListener('bc:pass-casino-bonus',()=>{$('casinoMarketStatus').textContent='Бонус BLOOD PASS будет зачислен после подключения серверной проверки наград.'});
+ window.addEventListener('bc:pass-casino-bonus',()=>{$('casinoMarketStatus').textContent='Бонус сезонного пропуска начисляется сервером автоматически.'});
  const caseCost=()=>({standard:25,premium:50,legendary:80}[state.caseType]);
  function cardValue(c){return c.rank==='A'?11:(['K','Q','J'].includes(c.rank)?10:Number(c.rank))}
  function handScore(hand){let sum=hand.reduce((n,c)=>n+cardValue(c),0),aces=hand.filter(c=>c.rank==='A').length;while(sum>21&&aces-->0)sum-=10;return sum}
