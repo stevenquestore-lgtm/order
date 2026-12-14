@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
         messages: [{ role: "system", content: systemPrompt }, ...messages],
         max_completion_tokens: 900,
         reasoning_effort: "low",
-        user: userId,
+
       }),
     });
     const result = await response.json().catch(() => ({}));
