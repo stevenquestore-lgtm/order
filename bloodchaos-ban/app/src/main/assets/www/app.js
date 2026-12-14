@@ -760,7 +760,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     downloadButton.disabled=false;downloadButton.textContent='ОТКРЫТЬ УСТАНОВКУ';
     setStatus('Обновление загружено. Нажми, чтобы открыть установщик Android.');
    }else if(state==='error'){
-    downloadButton.disabled=false;downloadButton.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';
+    downloadButton.disabled=false;downloadButton.textContent='ОБНОВИТЬ';
     setStatus(detail||'Предыдущая загрузка не завершилась. Проверь интернет и нажми «ОБНОВИТЬ».');
    }else if(state==='idle'){
     downloadButton.disabled=false;downloadButton.textContent='ОБНОВИТЬ';
@@ -785,7 +785,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
      }else{
       if(bytes>lastProgressBytes){lastProgressBytes=bytes;lastProgressAt=Date.now()}
       if(Date.now()-lastProgressAt>45000){
-       paintDownloadState('stalled',pct,'Загрузка не продвигается 45 секунд. Нажми «Повторить загрузку», чтобы принудительно перезапустить её.');
+       paintDownloadState('stalled',pct,'Загрузка не продвигается 45 секунд. Нажми «ОБНОВИТЬ», чтобы запустить её заново.');
       }else{
        paintDownloadState('downloading',pct,'Загрузка обновления'+(pct>=0?' · '+pct+'%':'')+'. Не закрывай приложение.');
       }
