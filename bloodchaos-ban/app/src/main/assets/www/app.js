@@ -660,9 +660,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  window.BloodChaosLaunchFireworks=launchFireworks;
  window.BloodChaosPlayFireworkSound=()=>playFireworkSound();
  launchFireworks({x:innerWidth*.5,y:innerHeight*.34});
- const musicSelect=document.getElementById('bcIntroMusicSelect'),soundToggle=document.getElementById('bcSoundToggle'),previewButton=document.getElementById('bcMusicPreview');
+ const musicSelect=document.getElementById('bcIntroMusicSelect'),previewButton=document.getElementById('bcMusicPreview');
  if(musicSelect){try{musicSelect.value=localStorage.getItem('bc_intro_music')||'turkish'}catch(e){}musicSelect.addEventListener('change',()=>{try{localStorage.setItem('bc_intro_music',musicSelect.value)}catch(e){}})}
- if(soundToggle){soundToggle.checked=soundEnabled();soundToggle.addEventListener('change',()=>{try{localStorage.setItem('bc_sound_enabled',String(soundToggle.checked))}catch(e){}})}
  if(previewButton)previewButton.addEventListener('click',()=>playBootJingle(true));
 
  if(main)main.inert=true;
