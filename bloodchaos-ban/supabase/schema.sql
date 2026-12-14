@@ -1700,15 +1700,24 @@ create or replace function public.bc_admin_revoke_sanction(p_sanction_id uuid)
 returns boolean
 language plpgsql security definer set search_path=''
 as $function$
-declare target uuid; v_role text;
+declare
+  target uuid;
+  sanction_creator uuid;
+  target_role text;
+  creator_role text;
+  v_role text;
 begin
   perform public.bc_admin_require_owner();
   v_role:=public.bc_current_admin_role();
-  select s.user_id into target from public.bc_user_sanctions s
-    where s.id=p_sanction_id and s.revoked_at is null for update;
+  select s.user_id,s.created_by into target,sanction_creator
+  from public.bc_user_sanctions s
+  where s.id=p_sanction_id and s.revoked_at is null
+  for update;
   if target is null then return false; end if;
-  if v_role<>'owner' and exists(select 1 from public.bc_admin_roles r where r.user_id=target and r.role in ('owner','admin')) then
-    raise exception 'Только владелец может снимать ограничение с администратора.' using errcode='42501';
+  select r.role into target_role from public.bc_admin_roles r where r.user_id=target;
+  select r.role into creator_role from public.bc_admin_roles r where r.user_id=sanction_creator;
+  if v_role<>'owner' and (target_role in ('owner','admin') or creator_role='owner') then
+    raise exception 'Только владелец может снимать это ограничение.' using errcode='42501';
   end if;
   update public.bc_user_sanctions set revoked_at=now()
     where id=p_sanction_id and revoked_at is null;
