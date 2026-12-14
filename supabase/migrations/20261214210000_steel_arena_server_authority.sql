@@ -126,6 +126,7 @@ declare
   v_paint text;
   v_cost bigint;
   v_elapsed integer;
+  v_min_reward_seconds integer;
   v_elapsed_to_wave integer;
   v_wave_duration integer;
   v_i integer;
@@ -244,7 +245,8 @@ begin
       v_valid_won:=false;
     end if;
 
-    if v_elapsed<20 then
+    v_min_reward_seconds:=case v_run.mode when 'capture' then 45 when 'defense' then 90 else 60 end;
+    if v_elapsed<v_min_reward_seconds then
       v_xp_raw:=0;
       v_credits_raw:=0;
     else
