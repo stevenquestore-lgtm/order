@@ -234,14 +234,14 @@ async function finishQuizServer(){
   if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">РЕЗУЛЬТАТ: '+quizPoints+' / 100<br><small>ОФФЛАЙН · XP НЕ НАЧИСЛЕН</small></div>';
   if(timerNode)timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ ОПЕРАЦИЮ</button>';document.getElementById('quizStart').addEventListener('click',startQuiz);return;
  }
- quizFinishRequestId=quizFinishRequestId||arcadeRequestId();
- let res;try{res=await window.BloodArcadeAPI.action('finish_quiz',{run_id:quizRunId,answers:quizAnswers},quizFinishRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
+ quizFinishRequestId=quizFinishRequestId||arcadeRequestId();const finishPayload={run_id:quizRunId,answers:quizAnswers};try{localStorage.setItem('bc_arcade_pending',JSON.stringify({userId:window.BloodChaosAuth?.userId||null,id:quizFinishRequestId,action:'finish_quiz',payload:finishPayload}))}catch(e){}
+ let res;try{res=await window.BloodArcadeAPI.action('finish_quiz',finishPayload,quizFinishRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
  if(res.error){
   quizFinishPending=true;document.getElementById('quizQuestion').textContent='РЕЗУЛЬТАТ ОЖИДАЕТ ПОДТВЕРЖДЕНИЯ';
   if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">СЕРВЕР НЕ ПОДТВЕРДИЛ РЕЗУЛЬТАТ<br><small>НАЖМИ «ПОВТОРИТЬ НАЧИСЛЕНИЕ»</small></div>';
   if(timerNode)timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ НАЧИСЛЕНИЕ</button>';document.getElementById('quizStart').addEventListener('click',finishQuizServer);return;
  }
- const data=res.data||{};quizFinishPending=false;quizRunId=null;quizFinishRequestId=null;quizPoints=Math.max(0,Number(data.score)||0);
+ const data=res.data||{};try{localStorage.removeItem('bc_arcade_pending')}catch(e){};quizFinishPending=false;quizRunId=null;quizFinishRequestId=null;quizPoints=Math.max(0,Number(data.score)||0);
  if(data.state)applyProgressionState(data.state);
  const xp=Math.max(0,Number(data.xp_awarded)||0);
  document.getElementById('quizQuestion').textContent='ОПЕРАЦИЯ ЗАВЕРШЕНА · '+quizPoints+' / 100 XP';
@@ -261,8 +261,8 @@ function showQuiz(){
  const timer=setInterval(()=>{remaining--;paintTimer();if(remaining<=0)finish(-1,true)},1000);
 }
 async function startQuiz(){
- let res;try{res=await window.BloodArcadeAPI.action('start_quiz',{},arcadeRequestId())}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
- quizRunId=res.error?null:(res.data?.run_id||null);quizQuestionOrder=Array.isArray(res.data?.question_order)?res.data.question_order:[];
+ quizStartRequestId=quizStartRequestId||arcadeRequestId();let res;try{res=await window.BloodArcadeAPI.action('start_quiz',{},quizStartRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
+ quizRunId=res.error?null:(res.data?.run_id||null);if(!res.error)quizStartRequestId=null;quizQuestionOrder=Array.isArray(res.data?.question_order)?res.data.question_order:[];
  if(quizQuestionOrder.length!==5)quizQuestionOrder=[...Array(quizBank.length).keys()].sort(()=>Math.random()-.5).slice(0,5);
  quizSet=quizQuestionOrder.map(i=>quizBank[Number(i)]).filter(Boolean).slice(0,5);
  if(quizSet.length!==5)quizSet=[...quizBank].sort(()=>Math.random()-.5).slice(0,5);
