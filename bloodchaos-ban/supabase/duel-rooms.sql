@@ -2335,7 +2335,9 @@ returns text
 language sql stable security definer
 set search_path = ''
 as $$
-  select r.role from public.bc_admin_roles r where r.user_id = auth.uid();
+  select r.role from public.bc_admin_roles r
+  where r.user_id = auth.uid()
+    and not public.bc_user_has_active_sanction(auth.uid(),'account_lock');
 $$;
 
 create or replace function public.bc_require_admin(p_min_role text default 'moderator')
