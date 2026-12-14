@@ -725,7 +725,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  let state={xp:0,lastVisit:'',visits:0,day:'',daily:{},unlocked:[]};
  const today=()=>state.day||new Date().toLocaleDateString('en-CA');
  const owned=()=>rewards.filter(r=>state.unlocked.includes(r.id));
- function applyState(source){const s=source?.state||source;if(!s?.pass)return;state={...state,...s.pass,day:s.day||s.pass.day||state.day,daily:s.pass.daily||{},unlocked:Array.isArray(s.pass.unlocked)?s.pass.unlocked:[]};paint()}
+ function applyState(source){const s=source?.state||source;if(!s?.pass)return;const previous=state.unlocked||[];state={...state,...s.pass,day:s.day||s.pass.day||state.day,daily:s.pass.daily||{},unlocked:Array.isArray(s.pass.unlocked)?s.pass.unlocked:[]};if(state.unlocked.some(id=>String(id).startsWith('tokens_')&&!previous.includes(id)))window.dispatchEvent(new Event('bc:casino-balance-refresh'));paint()}
  async function refresh(){try{const api=window.BloodProgressionAPI;if(!api?.action)return;const r=await api.action('load',{});if(!r.error)applyState(r.data?.state)}catch(e){}}
  async function dailyVisit(){try{const api=window.BloodProgressionAPI;if(!api?.action)return;const r=await api.action('daily_visit',{});if(!r.error){applyState(r.data?.state);window.BloodArcade?.applyState?.(r.data?.state)}}catch(e){}}
  function renderProfile(){
