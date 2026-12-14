@@ -195,10 +195,10 @@ create or replace function public.bc_casino_random()
 returns double precision
 language plpgsql
 volatile
-set search_path = public, extensions, pg_temp
+set search_path = ''
 as $$
 declare
-  b bytea := gen_random_bytes(4);
+  b bytea := extensions.gen_random_bytes(4);
 begin
   return (
     get_byte(b,0)::numeric*16777216 +
@@ -214,7 +214,7 @@ create or replace function public.bc_casino_hand_score(p_hand jsonb)
 returns integer
 language plpgsql
 immutable
-set search_path = pg_temp
+set search_path = ''
 as $$
 declare
   v_card jsonb;
@@ -246,7 +246,7 @@ create or replace function public.bc_casino_action(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -2420,7 +2420,7 @@ begin
   return v_response;
 end;
 $steel$;
-revoke all on function public.bc_steel_action(text,jsonb,uuid) from public,anon;
+revoke all on function public.bc_steel_action(text,jsonb,uuid) from public,anon,authenticated;
 grant execute on function public.bc_steel_action(text,jsonb,uuid) to authenticated;
 
 -- Server-authoritative LAST BLOOD 2026 season pass.
@@ -2652,7 +2652,7 @@ begin
   );
 end;
 $season$;
-revoke all on function public.bc_season_action(text,jsonb) from public,anon;
+revoke all on function public.bc_season_action(text,jsonb) from public,anon,authenticated;
 grant execute on function public.bc_season_action(text,jsonb) to authenticated;
 
 
@@ -2772,5 +2772,5 @@ begin
   return jsonb_build_object('payload',v_payload,'updated_at',v_updated_at,'revision',v_revision);
 end;
 $backup$;
-revoke all on function public.bc_merge_user_backup(jsonb,text[]) from public,anon;
+revoke all on function public.bc_merge_user_backup(jsonb,text[]) from public,anon,authenticated;
 grant execute on function public.bc_merge_user_backup(jsonb,text[]) to authenticated;
