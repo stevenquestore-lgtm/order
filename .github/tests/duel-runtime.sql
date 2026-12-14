@@ -156,7 +156,7 @@ SELECT public.bc_award_duel_rewards(
  '00000000-0000-0000-0000-000000000002',
  '00000000-0000-0000-0000-000000000001'
 );
-DO $
+DO $$
 DECLARE v_host integer; v_guest integer; v_rewards integer;
 BEGIN
   SELECT xp INTO v_host FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000001';
@@ -167,7 +167,7 @@ BEGIN
     RAISE EXCEPTION 'locked participant received duel reward: host %, guest %, rows %',
       v_host,v_guest,v_rewards;
   END IF;
-END $;
+END $$;
 
 -- Room creation and failed room-code attempts must really increment rate limits.
 SET ROLE authenticated;
