@@ -6,6 +6,7 @@ create or replace function public.bc_admin_require_owner()
 returns void language plpgsql stable security definer set search_path=''
 as $$
 begin
+ perform public.bc_assert_account_active();
  if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin') then
   raise exception 'Недостаточно прав: требуется owner/admin.';
  end if;
