@@ -575,6 +575,13 @@ begin
 end;
 $$;
 
+-- Locked accounts cannot enumerate profiles through direct REST calls.
+drop policy if exists "profiles readable by authenticated" on public.profiles;
+drop policy if exists "profiles readable by active authenticated" on public.profiles;
+create policy "profiles readable by active authenticated"
+  on public.profiles for select to authenticated
+  using (not public.bc_user_has_active_sanction(auth.uid(),'account_lock'));
+
 -- Server-side access rules. Client-provided user IDs and role labels are never trusted.
 drop policy if exists "authenticated read general chat" on public.chat_messages;
 drop policy if exists "authenticated send general chat" on public.chat_messages;
