@@ -264,7 +264,7 @@ async function finish(){
     if(data.abandoned)resultMessage+=' Слишком долгий перерыв: операция закрыта без награды.';
     else if(!awardXp&&!awardCredits)resultMessage+=' Награда не начислена: проверь минимальное время операции и дневной лимит.';
     else resultMessage+=' Награда подтверждена сервером.';
-    try{await window.parent.BloodChaosOnline?.syncXp?.()}catch(e){}
+    try{await window.parent.BloodChaosOnline?.syncXp?.()}catch(e){};try{window.parent.postMessage({type:'bc-steel-reward-confirmed',xp:awardXp},'*')}catch(e){}
    }
   }else resultMessage+=' ОФФЛАЙН-РЕЖИМ: серверные награды не сохраняются.';
   $('resultTitle').textContent=operationWon?'ОПЕРАЦИЯ ВЫПОЛНЕНА':'МАШИНА ПОТЕРЯНА';$('resultText').textContent=resultMessage;$('resultKills').textContent=String(shownKills).padStart(2,'0');$('resultWave').textContent=String(shownWave).padStart(2,'0');$('resultXp').textContent='+'+awardXp;const creditNode=$('resultCredits');if(creditNode)creditNode.textContent='+'+awardCredits;refreshGarage();$('resultScreen').classList.remove('hidden');
