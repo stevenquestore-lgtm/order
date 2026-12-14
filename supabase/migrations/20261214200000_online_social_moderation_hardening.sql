@@ -46,6 +46,14 @@ create table if not exists public.bc_notifications (
   created_at timestamptz not null default now()
 );
 create index if not exists bc_notifications_user_created_idx on public.bc_notifications(user_id,created_at desc);
+do $social$
+begin
+  alter publication supabase_realtime add table public.bc_notifications;
+exception
+  when duplicate_object then null;
+  when undefined_object then null;
+end;
+$social$;
 alter table public.bc_notifications enable row level security;
 revoke all on public.bc_notifications from public, anon, authenticated;
 
