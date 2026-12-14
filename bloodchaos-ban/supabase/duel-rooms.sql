@@ -2259,6 +2259,26 @@ create policy "users mark own blood notifications read" on public.bc_notificatio
   for update to authenticated using (user_id=(select auth.uid()))
   with check (user_id=(select auth.uid()));
 
+create or replace function public.bc_create_profile()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $function$
+declare raw_name text; clean_name text; candidate text;
+begin
+  raw_name:=coalesce(new.raw_user_meta_data->>'username',split_part(new.email,'@',1),'Commander');
+  clean_name:=left(regexp_replace(raw_name,'[^A-Za-zА-Яа-яЁё0-9_]','','g'),14);
+  if char_length(clean_name)<3 then clean_name:='Tank'; end if;
+  candidate:=clean_name;
+  while exists(select 1 from public.profiles p where lower(p.username)=lower(candidate)) loop
+    candidate:=left(clean_name,14)||'_'||substr(replace(pg_catalog.gen_random_uuid()::text,'-',''),1,4);
+  end loop;
+  insert into public.profiles(id,username) values(new.id,candidate) on conflict(id) do nothing;
+  return new;
+end;
+$function$;
+revoke all on function public.bc_create_profile() from public,anon,authenticated;
+
 create or replace function public.bc_user_is_restricted(p_kind text)
 returns boolean
 language sql stable security definer
@@ -2375,6 +2395,7 @@ begin
   select p.username into v_username from public.profiles p where p.id=v_uid;
   if v_username is null then raise exception 'Player profile not found'; end if;
   new.username:=v_username;
+  new.created_at:=clock_timestamp();
   new.content:=btrim(regexp_replace(coalesce(new.content,''),'[[:cntrl:]]','','g'));
   if char_length(new.content)<1 or char_length(new.content)>1000 then
     raise exception 'Сообщение должно содержать от 1 до 1000 символов.';
@@ -2407,6 +2428,7 @@ begin
       or (b.blocker_id=new.recipient_id and b.blocked_id=new.sender_id)) then
     raise exception 'Переписка между этими аккаунтами заблокирована.' using errcode='42501';
   end if;
+  new.created_at:=clock_timestamp();
   new.content:=btrim(regexp_replace(coalesce(new.content,''),'[[:cntrl:]]','','g'));
   if char_length(new.content)<1 or char_length(new.content)>1000 then
     raise exception 'Сообщение должно содержать от 1 до 1000 символов.';
@@ -2434,6 +2456,8 @@ begin
     raise exception 'Аккаунт ограничен.' using errcode='42501';
   end if;
   if new.reported_id=v_uid then raise exception 'Нельзя отправить жалобу на себя.'; end if;
+  new.created_at:=clock_timestamp();
+  new.status:='new';
   new.reason:=btrim(regexp_replace(coalesce(new.reason,''),'[[:cntrl:]]','','g'));
   if char_length(new.reason)<1 or char_length(new.reason)>500 then
     raise exception 'Причина жалобы должна содержать от 1 до 500 символов.';
@@ -2449,6 +2473,27 @@ revoke all on function public.bc_guard_report_insert() from public,anon,authenti
 drop trigger if exists bc_report_guard_before_insert on public.user_reports;
 create trigger bc_report_guard_before_insert before insert on public.user_reports
 for each row execute function public.bc_guard_report_insert();
+
+create or replace function public.bc_guard_user_backup_write()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or new.user_id is distinct from auth.uid() then
+    raise exception 'Invalid backup owner' using errcode='42501';
+  end if;
+  if jsonb_typeof(new.payload)<>'object' or pg_column_size(new.payload)>1000000 then
+    raise exception 'Backup payload is invalid or too large.';
+  end if;
+  new.updated_at:=clock_timestamp();
+  return new;
+end;
+$function$;
+revoke all on function public.bc_guard_user_backup_write() from public,anon,authenticated;
+drop trigger if exists bc_backup_guard_before_write on public.user_backups;
+create trigger bc_backup_guard_before_write before insert or update on public.user_backups
+for each row execute function public.bc_guard_user_backup_write();
 
 drop policy if exists "bc users create own backup" on public.user_backups;
 drop policy if exists "bc users read own backup" on public.user_backups;
@@ -2884,6 +2929,7 @@ do $function$ begin
   end if;
 end $function$;
 
+revoke all on function public.bc_create_profile() from public,anon,authenticated;
 revoke all on function public.bc_admin_list_players() from public,anon;
 revoke all on function public.bc_admin_list_reports() from public,anon;
 revoke all on function public.bc_admin_list_chat() from public,anon;
