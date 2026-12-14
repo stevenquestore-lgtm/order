@@ -61,14 +61,19 @@ async function syncLocalBackup(){
   if(error)throw error;
   if(!user||user.id!==syncingUserId)return;
   const remote=data&&data.payload&&typeof data.payload==='object'?data.payload:{};
-  let current=localBackupSnapshot();const baseRecord=readBackupBase();let base=baseRecord?.payload||null;const changes={},deleted=[];
+  let current=localBackupSnapshot();let baseRecord=readBackupBase(),base=baseRecord?.payload||null;const changes={},deleted=[];
   if(baseRecord&&baseRecord.userId!==syncingUserId){
    const oldChanges={},oldDeleted=[];
    for(const [key,value] of Object.entries(current))if(baseRecord.payload[key]!==value)oldChanges[key]=value;
    for(const key of Object.keys(baseRecord.payload))if(!Object.prototype.hasOwnProperty.call(current,key))oldDeleted.push(key);
    if(Object.keys(oldChanges).length||oldDeleted.length){backupApplying=true;try{localStorage.setItem(backupPendingPrefix+baseRecord.userId,JSON.stringify({changes:oldChanges,deleted:oldDeleted}))}finally{backupApplying=false}}
-   backupApplying=true;try{for(const key of Object.keys(current))localStorage.removeItem(key)}finally{backupApplying=false}
-   current=localBackupSnapshot();base=null;backupInitialSnapshot={};
+   backupApplying=true;
+   try{
+    for(const key of Object.keys(current))localStorage.removeItem(key);
+    for(const [key,value] of Object.entries(remote))if(typeof value==='string'&&!backupKeyExcluded(key))localStorage.setItem(key,value);
+    localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:remote}));
+   }finally{backupApplying=false}
+   baseRecord={userId:syncingUserId,payload:remote};base=remote;current=localBackupSnapshot();backupInitialSnapshot=remote;
   }
   const pendingKey=backupPendingPrefix+syncingUserId;let pendingDelta=null;
   try{const raw=localStorage.getItem(pendingKey);pendingDelta=raw?JSON.parse(raw):null}catch(e){pendingDelta=null}
