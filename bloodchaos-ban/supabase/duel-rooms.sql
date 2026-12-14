@@ -4066,9 +4066,6 @@ grant execute on function public.bc_season_action(text,jsonb) to authenticated;
 alter table public.user_backups
   add column if not exists revision bigint not null default 1 check (revision>0);
 
-revoke all on public.user_backups from public,anon,authenticated;
-grant select on public.user_backups to authenticated;
-
 create or replace function public.bc_merge_user_backup(
   p_changes jsonb,
   p_deleted_keys text[] default '{}'::text[]
