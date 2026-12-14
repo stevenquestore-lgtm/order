@@ -166,7 +166,7 @@ async function endArcade(){
    arcadePoints=Math.max(0,Number(data.score)||0);
    const xp=Math.max(0,Number(data.xp_awarded)||0);
    if(data.abandoned)message='СЕССИЯ НЕ ПРОШЛА ПРОВЕРКУ ВРЕМЕНИ · НАГРАДА НЕ НАЧИСЛЕНА';
-   else{message=arcadePoints+' очков · точность '+accuracy+'% · попаданий '+arcadeHits+' · +'+xp+' XP';window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:arcadePoints,bonus:(Number(data.daily_bonus)||0)+(Number(data.challenge_bonus)||0),total:xp}}));window.dispatchEvent(new Event('bc:progression-updated'))}
+   else{message=arcadePoints+' очков · точность '+accuracy+'% · попаданий '+arcadeHits+' · +'+xp+' XP';window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:arcadePoints,bonus:(Number(data.daily_bonus)||0)+(Number(data.challenge_bonus)||0),total:xp}}));}
    document.getElementById('arcadeStart').textContent='ПОВТОРИТЬ СЕССИЮ';
   }
  }
@@ -235,7 +235,7 @@ async function finishQuizServer(){
  document.getElementById('quizQuestion').textContent='ОПЕРАЦИЯ ЗАВЕРШЕНА · '+quizPoints+' / 100 XP';
  if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">РЕЗУЛЬТАТ: '+quizPoints+' / 100<br><small>ПОДТВЕРЖДЕНО СЕРВЕРОМ · +'+xp+' XP</small></div>';
  if(timerNode)timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ ОПЕРАЦИЮ</button>';document.getElementById('quizStart').addEventListener('click',startQuiz);
- window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:quizPoints,bonus:(Number(data.daily_bonus)||0)+(Number(data.challenge_bonus)||0),total:xp}}));window.dispatchEvent(new Event('bc:progression-updated'));
+ window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:quizPoints,bonus:(Number(data.daily_bonus)||0)+(Number(data.challenge_bonus)||0),total:xp}}));;
 }
 function showQuiz(){
  const q=quizSet[quizIndex],visual=document.getElementById('quizVisual'),answers=document.getElementById('quizAnswers'),feedback=document.getElementById('quizFeedback');
