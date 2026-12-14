@@ -84,7 +84,7 @@ async function syncLocalBackup(){
    }
   }
   if(pendingDelta&&typeof pendingDelta==='object'){
-   if(pendingDelta.changes&&typeof pendingDelta.changes==='object')Object.assign(changes,pendingDelta.changes);
+   if(pendingDelta.changes&&typeof pendingDelta.changes==='object')for(const [key,value] of Object.entries(pendingDelta.changes))if(!Object.prototype.hasOwnProperty.call(changes,key)&&!deleted.includes(key))changes[key]=value;
    if(Array.isArray(pendingDelta.deleted))for(const key of pendingDelta.deleted)if(!Object.prototype.hasOwnProperty.call(changes,key)&&!deleted.includes(key))deleted.push(key);
   }
   const merged=await client.rpc('bc_merge_user_backup',{p_changes:changes,p_deleted_keys:deleted});
