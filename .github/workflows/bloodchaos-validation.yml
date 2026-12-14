@@ -45,7 +45,7 @@ jobs:
           from pathlib import Path
           from pglast import parse_sql
 
-          files = sorted(Path("supabase/migrations").glob("20261214*.sql"))
+          files = sorted(Path("supabase/migrations").glob("202612*.sql"))
           files += [
               Path("bloodchaos-ban/supabase/schema.sql"),
               Path("bloodchaos-ban/supabase/duel-rooms.sql"),
