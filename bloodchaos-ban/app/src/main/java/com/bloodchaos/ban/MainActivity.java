@@ -347,16 +347,19 @@ public class MainActivity extends Activity {
                     long downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
                     long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
                     if (status == DownloadManager.STATUS_SUCCESSFUL) state.put("state", "downloaded");
-                    else if (status == DownloadManager.STATUS_FAILED) {
-                        state.put("state", "error");
-                        state.put("reason", cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)));
-                        pendingDownloadId = -1L;
-                        savePendingDownloadId();
-                    } else if (status == DownloadManager.STATUS_PAUSED) {
+                    else if (status == DownloadManager.STATUS_FAILED || status == DownloadManager.STATUS_PAUSED) {
                         int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
-                        state.put("state", "paused");
+                        state.put("state", "idle");
                         state.put("reason", reason);
-                        state.put("reasonText", downloadPauseReason(reason));
+                        state.put("message", status == DownloadManager.STATUS_PAUSED
+                                ? "Предыдущая загрузка была приостановлена. Нажми «ОБНОВИТЬ», чтобы начать заново."
+                                : "Предыдущая загрузка не завершилась. Нажми «ОБНОВИТЬ», чтобы попробовать снова.");
+                        // Clear the stale DownloadManager job so it cannot keep forcing a retry state on every app launch.
+                        long staleId = pendingDownloadId;
+                        pendingDownloadId = -1L;
+                        pendingInstallUri = null;
+                        savePendingDownloadId();
+                        try { downloadManager.remove(staleId); } catch (Exception ignored) {}
                     }
                     else state.put("state", "downloading");
                     state.put("downloaded", downloaded);
