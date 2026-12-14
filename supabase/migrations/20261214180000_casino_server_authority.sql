@@ -490,7 +490,7 @@ begin
     'collection',to_jsonb(v_collection),'earned',v_earned,'foundToday',v_cases_opened,
     'bestWin',v_best_win,'jackpots',v_jackpots,'totalCases',v_total_cases,
     'totalWheels',v_total_wheels,'totalBlackjack',v_total_blackjack,
-    'blackjackWins',v_blackjack_wins,'blackjack',v_blackjack,
+    'blackjackWins',v_blackjack_wins,'blackjack',v_public_blackjack,
     'achievements',v_achievements,'lastAchievement',v_last_achievement,
     'marketOwned',to_jsonb(v_market_owned),'marketEquipped',to_jsonb(v_market_equipped),
     'collectionEquipped',to_jsonb(v_collection_equipped)
