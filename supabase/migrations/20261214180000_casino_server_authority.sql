@@ -162,6 +162,7 @@ declare
   v_achievement_ok boolean;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  if public.bc_has_active_sanction(v_user,'account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing casino request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid casino payload'; end if;
   if v_action not in ('load','slot','wheel','case','blackjack_deal','blackjack_hit','blackjack_stand',
