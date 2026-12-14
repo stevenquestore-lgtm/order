@@ -1667,7 +1667,11 @@ begin
   if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
   perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
   get diagnostics v_locked_profiles = row_count;
-  if v_locked_profiles<>case when p_user_id=auth.uid() then 1 else 2 end then raise exception 'Игрок не найден.'; end if;
+  if p_user_id=auth.uid() then
+    if v_locked_profiles<>1 then raise exception 'Игрок не найден.'; end if;
+  elsif v_locked_profiles<>2 then
+    raise exception 'Игрок не найден.';
+  end if;
   perform public.bc_admin_require_owner();
   select xp::bigint into previous_xp from public.profiles where id=p_user_id;
   if not found then raise exception 'Игрок не найден.'; end if;
@@ -1808,7 +1812,9 @@ begin
   order by p.id
   for update;
   get diagnostics v_locked_profiles = row_count;
-  if v_locked_profiles<>case when target=auth.uid() then 1 else 2 end then
+  if target=auth.uid() then
+    if v_locked_profiles<>1 then raise exception 'Профиль участника не найден.'; end if;
+  elsif v_locked_profiles<>2 then
     raise exception 'Профиль участника не найден.';
   end if;
   perform public.bc_admin_require_owner();
