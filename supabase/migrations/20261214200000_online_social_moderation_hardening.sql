@@ -361,7 +361,8 @@ begin
     if v_name is null then raise exception 'Профиль не найден.'; end if;
     v_content:=btrim(coalesce(new.content,''));
     if char_length(v_content)<1 or char_length(v_content)>1000 then raise exception 'Сообщение должно содержать от 1 до 1000 символов.'; end if;
-      new.username:=v_name; new.content:=v_content; new.created_at:=v_now;
+    perform public.bc_social_rate_limit('chat',5,10);
+    new.username:=v_name; new.content:=v_content; new.created_at:=v_now;
   elsif TG_TABLE_NAME='direct_messages' then
     if new.sender_id is distinct from v_user then raise exception 'Нельзя отправлять сообщение от имени другого игрока.'; end if;
     if new.recipient_id is null or new.recipient_id=v_user or not exists(select 1 from public.profiles where id=new.recipient_id) then raise exception 'Некорректный получатель.'; end if;
@@ -369,7 +370,8 @@ begin
     if exists(select 1 from public.user_blocks b where (b.blocker_id=v_user and b.blocked_id=new.recipient_id) or (b.blocker_id=new.recipient_id and b.blocked_id=v_user)) then raise exception 'Личные сообщения между этими игроками закрыты.'; end if;
     v_content:=btrim(coalesce(new.content,''));
     if char_length(v_content)<1 or char_length(v_content)>1000 then raise exception 'Сообщение должно содержать от 1 до 1000 символов.'; end if;
-      new.content:=v_content; new.created_at:=v_now;
+    perform public.bc_social_rate_limit('dm',5,10);
+    new.content:=v_content; new.created_at:=v_now;
   elsif TG_TABLE_NAME='user_reports' then
     if new.reporter_id is distinct from v_user then raise exception 'Нельзя отправлять жалобу от имени другого игрока.'; end if;
     if new.reported_id is null or new.reported_id=v_user or not exists(select 1 from public.profiles where id=new.reported_id) then raise exception 'Игрок не найден.'; end if;
@@ -377,11 +379,13 @@ begin
     v_content:=btrim(coalesce(new.reason,''));
     if char_length(v_content)<1 or char_length(v_content)>500 then raise exception 'Укажи причину жалобы (до 500 символов).'; end if;
     if exists(select 1 from public.user_reports r where r.reporter_id=v_user and r.reported_id=new.reported_id and r.created_at>v_now-interval '24 hours') then raise exception 'Ты уже отправлял жалобу на этого игрока за последние 24 часа.'; end if;
-      new.reason:=v_content; new.status:='new'; new.created_at:=v_now;
+    perform public.bc_social_rate_limit('report',3,3600);
+    new.reason:=v_content; new.status:='new'; new.created_at:=v_now;
   elsif TG_TABLE_NAME='user_blocks' then
     if new.blocker_id is distinct from v_user then raise exception 'Нельзя менять блокировки другого игрока.'; end if;
     if new.blocked_id is null or new.blocked_id=v_user or not exists(select 1 from public.profiles where id=new.blocked_id) then raise exception 'Игрок не найден.'; end if;
-      new.created_at:=v_now;
+    perform public.bc_social_rate_limit('block',20,3600);
+    new.created_at:=v_now;
   end if;
   return new;
 end;
@@ -420,7 +424,6 @@ begin
   if char_length(v_content)<1 or char_length(v_content)>1000 then raise exception 'Сообщение должно содержать от 1 до 1000 символов.'; end if;
   select username into v_name from public.profiles where id=v_user;
   if v_name is null then raise exception 'Профиль не найден.'; end if;
-  perform public.bc_social_rate_limit('chat',5,10);
   insert into public.chat_messages(room_id,user_id,username,content)
   values(p_room_id,v_user,v_name,v_content) returning id into v_id;
   return v_id;
@@ -446,7 +449,6 @@ begin
   if not exists(select 1 from public.profiles where id=p_recipient_id) then raise exception 'Игрок не найден.'; end if;
   if exists(select 1 from public.user_blocks b where (b.blocker_id=v_user and b.blocked_id=p_recipient_id) or (b.blocker_id=p_recipient_id and b.blocked_id=v_user)) then raise exception 'Личные сообщения между этими игроками закрыты.'; end if;
   if char_length(v_content)<1 or char_length(v_content)>1000 then raise exception 'Сообщение должно содержать от 1 до 1000 символов.'; end if;
-  perform public.bc_social_rate_limit('dm',5,10);
   insert into public.direct_messages(sender_id,recipient_id,content)
   values(v_user,p_recipient_id,v_content) returning id into v_id;
   return v_id;
@@ -471,7 +473,6 @@ begin
   if p_reported_id is null or p_reported_id=v_user or not exists(select 1 from public.profiles where id=p_reported_id) then raise exception 'Игрок не найден.'; end if;
   if char_length(v_reason)<1 or char_length(v_reason)>500 then raise exception 'Укажи причину жалобы (до 500 символов).'; end if;
   if exists(select 1 from public.user_reports where reporter_id=v_user and reported_id=p_reported_id and created_at>now()-interval '24 hours') then raise exception 'Ты уже отправлял жалобу на этого игрока за последние 24 часа.'; end if;
-  perform public.bc_social_rate_limit('report',3,3600);
   insert into public.user_reports(reporter_id,reported_id,reason) values(v_user,p_reported_id,v_reason) returning id into v_id;
   return v_id;
 end;
@@ -489,7 +490,6 @@ declare v_user uuid:=auth.uid();
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   if p_blocked_id is null or p_blocked_id=v_user or not exists(select 1 from public.profiles where id=p_blocked_id) then raise exception 'Игрок не найден.'; end if;
-  perform public.bc_social_rate_limit('block',20,3600);
   insert into public.user_blocks(blocker_id,blocked_id) values(v_user,p_blocked_id) on conflict(blocker_id,blocked_id) do nothing;
   return true;
 end;
