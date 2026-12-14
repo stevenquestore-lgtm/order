@@ -14,6 +14,7 @@ create policy "profiles visible to authenticated players" on public.profiles for
 drop policy if exists "players can update own profile" on public.profiles;
 create policy "players can update own profile" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
 revoke all on public.profiles from public,anon,authenticated;
+revoke all on public.chat_messages,public.direct_messages,public.user_blocks,public.user_reports from public,anon,authenticated;
 grant select on public.profiles to authenticated;
 grant update (username) on public.profiles to authenticated;
 
