@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
     private volatile AudioTrack effectAudioTrack;
     private TextToSpeech petSpeech;
     private volatile boolean petSpeechReady = false;
+    private volatile boolean petSpeechInitializing = false;
+    private volatile String petSpeechStatus = "not_initialized";
     private volatile String pendingPetSpeechText;
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
@@ -144,51 +146,83 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void releasePetSpeech() {
+        TextToSpeech old = petSpeech;
+        petSpeech = null;
+        petSpeechReady = false;
+        if (old != null) {
+            try { old.stop(); } catch (Exception ignored) {}
+            try { old.shutdown(); } catch (Exception ignored) {}
+        }
+    }
+
     private void initPetSpeech() {
-        if (petSpeech != null) return;
-        petSpeech = new TextToSpeech(this, status -> {
-            if (status != TextToSpeech.SUCCESS || petSpeech == null) {
-                petSpeechReady = false;
-                return;
-            }
-            try {
-                int language = petSpeech.setLanguage(Locale.forLanguageTag("ru-RU"));
-                android.speech.tts.Voice best = null;
-                if (android.os.Build.VERSION.SDK_INT >= 21) {
-                    java.util.Set<android.speech.tts.Voice> voices = petSpeech.getVoices();
-                    if (voices != null) {
-                        for (android.speech.tts.Voice candidate : voices) {
-                            if (candidate == null || candidate.getLocale() == null ||
-                                    !"ru".equalsIgnoreCase(candidate.getLocale().getLanguage())) continue;
-                            if (best == null || (best.isNetworkConnectionRequired() && !candidate.isNetworkConnectionRequired())) {
-                                best = candidate;
+        if (petSpeechReady || petSpeechInitializing) return;
+        if (petSpeech != null) releasePetSpeech();
+        petSpeechInitializing = true;
+        petSpeechStatus = "initializing";
+        try {
+            petSpeech = new TextToSpeech(this, status -> {
+                petSpeechInitializing = false;
+                if (status != TextToSpeech.SUCCESS || petSpeech == null) {
+                    petSpeechStatus = "engine_init_failed";
+                    releasePetSpeech();
+                    return;
+                }
+                try {
+                    int language = petSpeech.setLanguage(Locale.forLanguageTag("ru-RU"));
+                    android.speech.tts.Voice best = null;
+                    if (android.os.Build.VERSION.SDK_INT >= 21) {
+                        java.util.Set<android.speech.tts.Voice> voices = petSpeech.getVoices();
+                        if (voices != null) {
+                            for (android.speech.tts.Voice candidate : voices) {
+                                if (candidate == null || candidate.getLocale() == null ||
+                                        !"ru".equalsIgnoreCase(candidate.getLocale().getLanguage())) continue;
+                                if (best == null || (best.isNetworkConnectionRequired() && !candidate.isNetworkConnectionRequired())) {
+                                    best = candidate;
+                                }
                             }
                         }
+                        if (best != null) {
+                            petSpeech.setVoice(best);
+                            petSpeechReady = true;
+                        }
                     }
-                    if (best != null) {
-                        petSpeech.setVoice(best);
-                        petSpeechReady = true;
+                    if (!petSpeechReady) {
+                        petSpeechReady = language != TextToSpeech.LANG_MISSING_DATA &&
+                                language != TextToSpeech.LANG_NOT_SUPPORTED;
                     }
+                    // If Russian voice data is unavailable, still try the device's configured TTS language.
+                    if (!petSpeechReady) {
+                        int fallbackLanguage = petSpeech.setLanguage(Locale.getDefault());
+                        petSpeechReady = fallbackLanguage != TextToSpeech.LANG_MISSING_DATA &&
+                                fallbackLanguage != TextToSpeech.LANG_NOT_SUPPORTED;
+                    }
+                    if (petSpeechReady) {
+                        petSpeech.setSpeechRate(0.94f);
+                        petSpeech.setPitch(1.02f);
+                        petSpeechStatus = "ready";
+                        String queued = pendingPetSpeechText;
+                        pendingPetSpeechText = null;
+                        if (queued != null) speakPetLine(queued);
+                    } else {
+                        petSpeechStatus = "russian_voice_missing";
+                        releasePetSpeech();
+                    }
+                } catch (Exception error) {
+                    petSpeechStatus = "init_error";
+                    releasePetSpeech();
                 }
-                if (!petSpeechReady) {
-                    petSpeechReady = language != TextToSpeech.LANG_MISSING_DATA &&
-                            language != TextToSpeech.LANG_NOT_SUPPORTED;
-                }
-                if (petSpeechReady) {
-                    petSpeech.setSpeechRate(0.94f);
-                    petSpeech.setPitch(1.02f);
-                    String queued = pendingPetSpeechText;
-                    pendingPetSpeechText = null;
-                    if (queued != null) speakPetLine(queued);
-                }
-            } catch (Exception ignored) {
-                petSpeechReady = false;
-            }
-        });
+            });
+        } catch (Exception error) {
+            petSpeechInitializing = false;
+            petSpeechStatus = "engine_start_error";
+            releasePetSpeech();
+        }
     }
 
     private void speakPetLine(String line) {
-        if (line == null || line.isEmpty()) return;
+        if (line == null || line.trim().isEmpty()) return;
         if (petSpeech == null || !petSpeechReady) {
             pendingPetSpeechText = line;
             initPetSpeech();
@@ -199,18 +233,25 @@ public class MainActivity extends Activity {
             params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
             params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
             if (android.os.Build.VERSION.SDK_INT >= 21) {
-                petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, params, "blood-pet-" + System.currentTimeMillis());
+                int result = petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, params,
+                        "blood-pet-" + System.currentTimeMillis());
+                if (result == TextToSpeech.ERROR) {
+                    petSpeechStatus = "speak_error";
+                    releasePetSpeech();
+                    pendingPetSpeechText = line;
+                }
             } else {
                 java.util.HashMap<String, String> legacyParams = new java.util.HashMap<>();
                 legacyParams.put(TextToSpeech.Engine.KEY_PARAM_VOLUME, "1.0");
                 legacyParams.put(TextToSpeech.Engine.KEY_PARAM_STREAM, String.valueOf(AudioManager.STREAM_MUSIC));
                 petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, legacyParams);
             }
-        } catch (Exception ignored) {
-            petSpeechReady = false;
+        } catch (Exception error) {
+            petSpeechStatus = "speak_error";
+            releasePetSpeech();
+            pendingPetSpeechText = line;
         }
     }
-
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         initPetSpeech();
