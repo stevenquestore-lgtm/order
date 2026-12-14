@@ -2370,7 +2370,7 @@ create or replace function public.bc_users_have_block(p_user_a uuid, p_user_b uu
 returns boolean
 language plpgsql stable security definer
 set search_path = ''
-as $
+as $$
 begin
   -- RLS may evaluate this predicate for unrelated rows; hide those rows
   -- instead of raising and aborting the whole conversation query.
