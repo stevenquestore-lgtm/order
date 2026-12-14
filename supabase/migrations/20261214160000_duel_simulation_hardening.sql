@@ -422,6 +422,7 @@ declare
   v_room public.duel_rooms;
   v_now timestamptz := clock_timestamp();
   v_winner uuid;
+  v_locked_profiles integer;
   v_initial_state jsonb := jsonb_build_object(
     'host',jsonb_build_object('x',115,'y',210,'a',0,'hp',100,'score',0),
     'guest',jsonb_build_object('x',605,'y',210,'a',pi(),'hp',100,'score',0),
@@ -435,6 +436,21 @@ begin
     raise exception 'Not a participant in this duel';
   end if;
   if v_room.status in ('finished','cancelled') then return false; end if;
+
+  -- Keep the same room -> profiles lock order as bc_duel_submit_input.
+  -- This serializes leaving with sanctions and reward issuance.
+  perform p.id
+  from public.profiles p
+  where p.id in (v_room.host_id,v_room.guest_id)
+  order by p.id
+  for update;
+  get diagnostics v_locked_profiles = row_count;
+  if v_locked_profiles <> case when v_room.guest_id is null then 1 else 2 end then
+    raise exception 'Duel participant profile missing';
+  end if;
+  if public.bc_user_is_restricted('account_lock') then
+    raise exception 'Аккаунт ограничен.' using errcode='42501';
+  end if;
 
   -- Leaving a waiting room simply cancels it. Leaving an active duel is a
   -- forfeit: the opponent receives the server-confirmed win and rewards.
