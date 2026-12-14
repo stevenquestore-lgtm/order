@@ -2670,6 +2670,7 @@ begin
   if not exists (
     select 1 from public.duel_rooms r
     where r.id=p_room_id and r.host_id=p_host_id and r.guest_id=p_guest_id
+      and r.status='finished' and r.winner_id is not distinct from p_winner_id
   ) then
     raise exception 'Duel reward participants do not match the room';
   end if;
