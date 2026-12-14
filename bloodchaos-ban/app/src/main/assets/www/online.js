@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const cfgKey='bc_supabase_config';
-let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckBusy=false,chatMuted=false;
+let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
 window.BloodChaosAuth={get isAuthenticated(){return !!user},get username(){return profile?.username||'КОМАНДИР'},get userId(){return user?.id||null}};
@@ -97,24 +97,31 @@ async function closeOnlineSession(message){
  showApp();
 }
 async function checkAccountAccess(){
- if(accountAccessCheckBusy)return false;
- accountAccessCheckBusy=true;
- try{
-  const {data,error}=await client.rpc('bc_my_active_sanction');
-  if(error){
-   console.warn('BLOODCHAOS sanction check:',error);
+ if(accountAccessCheckPromise)return accountAccessCheckPromise;
+ accountAccessCheckPromise=(async()=>{
+  let response;
+  try{
+   response=await client.rpc('bc_my_active_sanction');
+  }catch(error){
+   console.error('BLOODCHAOS sanction verification threw:',error);
    await closeOnlineSession('НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Вход временно закрыт. Повтори попытку позже.');
    return false;
   }
-  const sanctions=Array.isArray(data)?data:[];
-  const lock=sanctions.find(x=>x.kind==='account_lock');
-  const mute=sanctions.find(x=>x.kind==='chat_mute');
+  const data=response?.data,error=response?.error;
+  if(error||!Array.isArray(data)){
+   console.error('BLOODCHAOS sanction verification failed:',error||'Invalid sanction response');
+   await closeOnlineSession('НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Вход временно закрыт. Повтори попытку позже.');
+   return false;
+  }
+  const lock=data.find(x=>x?.kind==='account_lock');
+  const mute=data.find(x=>x?.kind==='chat_mute');
   setChatMuted(!!mute,mute?.reason||'');
   if(!lock)return true;
   const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
-  await closeOnlineSession('ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+lock.reason);
+  await closeOnlineSession('ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+(lock.reason||'Нарушение правил'));
   return false;
- }finally{accountAccessCheckBusy=false}
+ })().finally(()=>{accountAccessCheckPromise=null});
+ return accountAccessCheckPromise;
 }
 function renderCloudNotifications(items){
  const list=$('bcCloudNotifications');if(!list)return;
