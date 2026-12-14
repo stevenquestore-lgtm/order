@@ -219,6 +219,12 @@ begin
     v_seq:=v_auth.guest_seq; v_input_at:=v_auth.guest_input_at; v_last_shot:=v_auth.guest_last_shot;
   end if;
 
+  -- Rate-limit new inputs and idempotent retries alike, so replayed
+  -- requests cannot be used to hammer the room row or read snapshots.
+  if v_input_at is not null and v_now-v_input_at<interval '45 milliseconds' then
+    raise exception 'Duel input rate limit exceeded';
+  end if;
+
   -- A retry of an already accepted sequence is read-only and idempotent.
   -- Skipped sequence numbers are rejected, preventing a client from jumping
   -- to a huge bigint and permanently freezing its own input stream.
@@ -227,9 +233,6 @@ begin
       'next_seq',v_seq+1,'updated_at',v_auth.updated_at);
   end if;
   if p_seq<>v_seq+1 then raise exception 'Duel input sequence gap'; end if;
-  if v_input_at is not null and v_now-v_input_at<interval '45 milliseconds' then
-    raise exception 'Duel input rate limit exceeded';
-  end if;
 
   v_dt:=greatest(0,least(0.15,extract(epoch from(v_now-v_auth.last_tick_at))));
   v_player_dt:=greatest(0,least(0.15,extract(epoch from(v_now-coalesce(v_input_at,v_now-interval '100 milliseconds')))));
