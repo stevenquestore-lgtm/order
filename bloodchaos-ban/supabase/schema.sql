@@ -1110,6 +1110,7 @@ create table if not exists public.user_backups (
   updated_at timestamptz not null default now()
 );
 alter table public.user_backups enable row level security;
+revoke all on public.user_backups from public,anon,authenticated;
 drop policy if exists "users create own backup" on public.user_backups;
 drop policy if exists "users read own backup" on public.user_backups;
 drop policy if exists "users update own backup" on public.user_backups;
