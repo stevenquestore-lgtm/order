@@ -144,6 +144,7 @@ declare
   v_routine_reward boolean := false;
   v_state jsonb;
 begin
+  perform public.bc_require_active_account();
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   if p_request_id is null then raise exception 'Missing pet request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid pet payload'; end if;
