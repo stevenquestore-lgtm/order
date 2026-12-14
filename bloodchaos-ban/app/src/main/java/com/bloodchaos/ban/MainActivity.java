@@ -24,6 +24,7 @@ import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 import java.util.Locale;
+import android.speech.tts.TextToSpeech;
 
 public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 41;
@@ -37,6 +38,8 @@ public class MainActivity extends Activity {
     private Uri pendingInstallUri;
     private volatile AudioTrack introAudioTrack;
     private volatile AudioTrack effectAudioTrack;
+    private TextToSpeech petSpeech;
+    private volatile boolean petSpeechReady = false;
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -77,6 +80,12 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        petSpeech = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS && petSpeech != null) {
+                int language = petSpeech.setLanguage(new Locale("ru", "RU"));
+                petSpeechReady = language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED;
+            }
+        });
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
@@ -148,6 +157,19 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void playUpdateAlertSound() {
             runOnUiThread(MainActivity.this::playNativeTankShot);
+        }
+        @JavascriptInterface public void speak(String text) {
+            if (text == null) return;
+            final String line = text.length() > 220 ? text.substring(0, 220) : text;
+            runOnUiThread(() -> {
+                if (petSpeech != null && petSpeechReady) {
+                    if (android.os.Build.VERSION.SDK_INT >= 21) petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, null, "blood-pet-" + System.currentTimeMillis());
+                    else petSpeech.speak(line, TextToSpeech.QUEUE_FLUSH, null);
+                }
+            });
+        }
+        @JavascriptInterface public void stopSpeech() {
+            runOnUiThread(() -> { if (petSpeech != null) petSpeech.stop(); });
         }
         @JavascriptInterface public void setGameOrientation(boolean landscape) {
             runOnUiThread(() -> setRequestedOrientation(landscape
@@ -374,6 +396,7 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(statusReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
         stopTrack(introAudioTrack); stopTrack(effectAudioTrack);
+        if (petSpeech != null) { petSpeech.stop(); petSpeech.shutdown(); petSpeech = null; petSpeechReady = false; }
         super.onDestroy();
     }
 
