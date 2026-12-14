@@ -227,5 +227,5 @@ begin
   );
 end;
 $season$;
-revoke all on function public.bc_season_action(text,jsonb) from public,anon;
+revoke all on function public.bc_season_action(text,jsonb) from public,anon,authenticated;
 grant execute on function public.bc_season_action(text,jsonb) to authenticated;
