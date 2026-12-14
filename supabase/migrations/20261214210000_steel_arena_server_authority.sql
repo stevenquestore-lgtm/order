@@ -391,5 +391,5 @@ begin
   return v_response;
 end;
 $steel$;
-revoke all on function public.bc_steel_action(text,jsonb,uuid) from public,anon;
+revoke all on function public.bc_steel_action(text,jsonb,uuid) from public,anon,authenticated;
 grant execute on function public.bc_steel_action(text,jsonb,uuid) to authenticated;
