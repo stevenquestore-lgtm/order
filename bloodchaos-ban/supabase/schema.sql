@@ -1248,7 +1248,7 @@ begin
        or (b.blocker_id=p_user_b and b.blocked_id=p_user_a)
   );
 end;
-$;
+$$;
 
 create or replace function public.bc_my_active_sanction()
 returns table(id uuid, kind text, reason text, expires_at timestamptz)
