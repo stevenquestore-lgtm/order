@@ -13,6 +13,8 @@ import android.net.Uri;
 import android.net.VpnService;
 import android.media.AudioFormat;
 import android.media.AudioManager;
+import android.media.AudioAttributes;
+import android.speech.tts.UtteranceProgressListener;
 import android.media.AudioTrack;
 import android.os.Bundle;
 import android.os.Environment;
@@ -170,6 +172,16 @@ public class MainActivity extends Activity {
                     return;
                 }
                 try {
+                    petSpeech.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build());
+                    petSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                        @Override public void onStart(String utteranceId) { petSpeechStatus = "speaking"; }
+                        @Override public void onDone(String utteranceId) { petSpeechStatus = "ready"; }
+                        @Override public void onError(String utteranceId) { petSpeechStatus = "speak_error"; }
+                        @Override public void onError(String utteranceId, int errorCode) { petSpeechStatus = "speak_error"; }
+                    });
                     int language = petSpeech.setLanguage(Locale.forLanguageTag("ru-RU"));
                     android.speech.tts.Voice best = null;
                     if (android.os.Build.VERSION.SDK_INT >= 21) {
@@ -209,8 +221,8 @@ public class MainActivity extends Activity {
                                 fallbackLanguage != TextToSpeech.LANG_NOT_SUPPORTED;
                     }
                     if (petSpeechReady) {
-                        petSpeech.setSpeechRate(0.88f);
-                        petSpeech.setPitch(0.82f);
+                        petSpeech.setSpeechRate(0.92f);
+                        petSpeech.setPitch(0.9f);
                         petSpeechStatus = "ready";
                         String queued = pendingPetSpeechText;
                         pendingPetSpeechText = null;

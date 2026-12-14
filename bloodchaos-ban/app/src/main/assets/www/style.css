@@ -2500,3 +2500,9 @@ body.steel-game-open #steelArenaClose{position:fixed!important;z-index:214748364
 @keyframes earlyAccessSweep{0%,55%{transform:translateX(-120%)}80%,100%{transform:translateX(120%)}}
 @keyframes earlyAccessDot{50%{opacity:.55;transform:scale(.78)}}
 @media(prefers-reduced-motion:reduce){.early-access-notice,.early-access-notice:before,.early-access-pulse{animation:none}}
+
+/* BLOODCHAOS · early-access notice stays on the 11-second entry screen */
+.boot-early-access{width:min(100%,330px);display:flex;flex-direction:column;align-items:center;gap:5px;margin:8px 0 2px;padding:10px 14px;border:1px solid #ff405855;border-radius:12px;background:linear-gradient(135deg,#250913dd,#09070be8);box-shadow:0 0 22px #ef153f22,inset 0 1px #ff8b9b22;text-align:center}
+.boot-early-access span{color:#ff8798;font:800 8px Oswald,sans-serif;letter-spacing:2px}
+.boot-early-access b{color:#fff;font:900 14px Oswald,sans-serif;letter-spacing:1.2px;text-shadow:0 0 12px #f21b4388}
+.boot-early-access small{color:#c9aeb4;font:600 8px Oswald,sans-serif;letter-spacing:.7px;line-height:1.5}
