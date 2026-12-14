@@ -1,5 +1,9 @@
 name: Build and publish BLOODCHAOS Android updates
 
+concurrency:
+  group: bloodchaos-android-release
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
