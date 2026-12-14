@@ -980,7 +980,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  $('petVoiceTest').addEventListener('click',voiceTest);$('petSecretEvent').addEventListener('click',secretEvent);
  $('petHomeOpen').addEventListener('click',()=>$('petNavButton')?.click());
  const petNav=document.querySelector('[data-tab="pet"]');if(petNav)petNav.id='petNavButton';
- window.addEventListener('bc:xp-awarded',e=>{const earned=Math.max(0,Number(e.detail?.total)||Number(e.detail?.points)||0);if(!earned)return;pet.rations=Math.min(9999,pet.rations+Math.max(1,Math.floor(earned/4)));say('Отличная сессия! +'+Math.max(1,Math.floor(earned/4))+' пайков за твой боевой опыт.');render()});
+ window.addEventListener('bc:xp-awarded',e=>{const earned=Math.max(0,Number(e.detail?.total)||Number(e.detail?.points)||0);if(!earned)return;pet.rations=Math.min(9999,pet.rations+Math.max(1,Math.floor(earned/4)));say(pick(voiceLines.win)+' +'+Math.max(1,Math.floor(earned/4))+' пайков за боевой опыт!');render()});
  if(pet.missionDate!==day()){pet.missionDate=day();pet.missionPlays=0}
  render();
  setInterval(()=>{if(!$('pet')||$('pet').classList.contains('hidden'))return;say(Math.random()<.58?pick(voiceLines.idle):'Кажется, в ангаре что-то происходит... Нажми «СЕКРЕТНОЕ СОБЫТИЕ»!')},105000);
