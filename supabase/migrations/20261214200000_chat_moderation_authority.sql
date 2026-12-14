@@ -214,7 +214,7 @@ returns boolean
 language plpgsql security definer
 set search_path = ''
 as $fn$
-declare v_target uuid; v_target_role text; v_actor_role text;
+declare v_target uuid; v_target_role text; v_actor_role text; v_revoked boolean;
 begin
   v_actor_role:=public.bc_require_admin('admin');
   select user_id into v_target from public.bc_user_sanctions where id=p_sanction_id and revoked_at is null;
@@ -223,7 +223,8 @@ begin
   if v_target_role='owner' and v_actor_role<>'owner' then raise exception 'Только владелец может снять ограничение с владельца.'; end if;
   update public.bc_user_sanctions set revoked_at=now(),revoked_by=auth.uid()
   where id=p_sanction_id and revoked_at is null;
-  if v_target is null then return false; end if;
+  v_revoked:=found;
+  if not v_revoked then return false; end if;
   perform public.bc_admin_write_audit('sanction.revoke',v_target::text,jsonb_build_object('sanction_id',p_sanction_id));
   return true;
 end
