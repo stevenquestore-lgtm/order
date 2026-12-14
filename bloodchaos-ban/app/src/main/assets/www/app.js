@@ -428,6 +428,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   log('Кейс '+state.caseType+': найден предмет '+chosen.name);paint();
  });
  $('casinoSound').addEventListener('click',()=>{state.sound=!state.sound;save();paint();if(state.sound)tone(660,.1)});$('casinoClearHistory').addEventListener('click',()=>{state.history=[];save();paintHistory()});
+ window.addEventListener('bc:season-token-bonus',()=>refreshServerState());
  window.addEventListener('focus',()=>refreshServerState());
  tab('lobby');paint();if(window.BloodChaosAuth?.isAuthenticated)refreshServerState();
 })();
