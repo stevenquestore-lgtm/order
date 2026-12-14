@@ -143,7 +143,6 @@ revoke all on public.user_reports from public, anon, authenticated;
 grant select on public.chat_messages,public.direct_messages,public.user_blocks,public.user_reports to authenticated;
 grant select on public.bc_notifications to authenticated;
 grant update(read_at) on public.bc_notifications to authenticated;
-revoke all on sequence public.chat_messages_id_seq,public.direct_messages_id_seq,public.user_reports_id_seq from public,anon,authenticated;
 
 create or replace function public.bc_current_admin_role()
 returns text
@@ -265,7 +264,7 @@ begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   if exists(select 1 from public.bc_sanctions s where s.user_id=v_user and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()) and s.kind='account_lock') then raise exception 'Аккаунт ограничен.'; end if;
   if exists(select 1 from public.bc_sanctions s where s.user_id=v_user and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()) and s.kind='chat_mute') then raise exception 'Чат временно недоступен для этого аккаунта.'; end if;
-  if p_room_id not in ('general','squad','trade','recruit') then raise exception 'Неизвестная комната.'; end if;
+  if p_room_id is null or p_room_id not in ('general','squad','trade','recruit') then raise exception 'Неизвестная комната.'; end if;
   if char_length(v_content)<1 or char_length(v_content)>1000 then raise exception 'Сообщение должно содержать от 1 до 1000 символов.'; end if;
   select username into v_name from public.profiles where id=v_user;
   if v_name is null then raise exception 'Профиль не найден.'; end if;
@@ -524,6 +523,7 @@ declare old_role text;
 begin
   if coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Только владелец может менять роли.'; end if;
   if p_user_id is null or p_role not in ('player','moderator','admin') then raise exception 'Некорректная роль или игрок.'; end if;
+  if not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Игрок не найден.'; end if;
   select role into old_role from public.bc_admin_roles where user_id=p_user_id for update;
   if old_role='owner' then raise exception 'Нельзя изменить роль владельца.'; end if;
   if p_role='player' then
@@ -560,7 +560,7 @@ declare v_id uuid; v_expires timestamptz;
 begin
   perform public.bc_admin_require_owner();
   if p_user_id is null or not exists(select 1 from auth.users where id=p_user_id) then raise exception 'Игрок не найден.'; end if;
-  if p_kind not in ('account_lock','chat_mute') then raise exception 'Неизвестный тип ограничения.'; end if;
+  if p_kind is null or p_kind not in ('account_lock','chat_mute') then raise exception 'Неизвестный тип ограничения.'; end if;
   if char_length(btrim(coalesce(p_reason,'')))<1 or char_length(p_reason)>500 then raise exception 'Укажи причину ограничения.'; end if;
   if p_hours is null or p_hours<0 or p_hours>8760 then raise exception 'Срок должен быть от 0 до 8760 часов.'; end if;
   v_expires:=case when p_hours=0 then null else now()+make_interval(hours=>p_hours) end;
@@ -611,7 +611,7 @@ begin
   perform public.bc_admin_require_owner();
   if char_length(btrim(coalesce(p_title,'')))<1 or char_length(p_title)>120 then raise exception 'Заголовок: от 1 до 120 символов.'; end if;
   if char_length(coalesce(p_body,''))>1000 then raise exception 'Текст уведомления слишком длинный.'; end if;
-  if p_kind not in ('reward','warning','update','system') then raise exception 'Неизвестный тип уведомления.'; end if;
+  if p_kind is null or p_kind not in ('reward','warning','update','system') then raise exception 'Неизвестный тип уведомления.'; end if;
   if p_user_id is null then
     insert into public.bc_notifications(user_id,title,body,kind)
     select id,btrim(p_title),coalesce(p_body,''),p_kind from public.profiles;
