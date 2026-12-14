@@ -1392,7 +1392,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .casino-bj-payout{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0}
 .casino-bj-payout span{padding:6px 8px;border:1px solid #3d514d;border-radius:6px;background:#14251f;color:#c8d6c3;font:700 8px Rajdhani}
 #missions .season-pass-track{grid-template-columns:repeat(6,minmax(0,1fr))}
-.tree-svg,.tree-addon-layer{display:none!important}
+
 .tree-stage{min-height:390px;position:relative;overflow:hidden;border-radius:15px;background:radial-gradient(ellipse at 50% 72%,#27453a 0,#172d2a 36%,#101a23 72%);border:1px solid #344d48}
 .tree-stage:before{content:'';position:absolute;inset:auto 8% 5%;height:24px;border-radius:50%;background:#0007;filter:blur(14px)}
 .tree-stage-3d{min-height:440px}
