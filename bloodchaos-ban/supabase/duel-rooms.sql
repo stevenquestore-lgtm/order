@@ -2366,6 +2366,23 @@ begin
 end;
 $$;
 
+create or replace function public.bc_users_have_block(p_user_a uuid, p_user_b uuid)
+returns boolean
+language plpgsql stable security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or (auth.uid() <> p_user_a and auth.uid() <> p_user_b) then
+    raise exception 'Not a participant in this conversation' using errcode = '42501';
+  end if;
+  return exists (
+    select 1 from public.user_blocks b
+    where (b.blocker_id=p_user_a and b.blocked_id=p_user_b)
+       or (b.blocker_id=p_user_b and b.blocked_id=p_user_a)
+  );
+end;
+$$;
+
 create or replace function public.bc_my_active_sanction()
 returns table(id uuid, kind text, reason text, expires_at timestamptz)
 language sql stable security definer
@@ -2760,11 +2777,7 @@ create policy "bc_dm_read_allowed" on public.direct_messages
   using (
     (auth.uid()=sender_id or auth.uid()=recipient_id)
     and not public.bc_user_has_active_sanction(auth.uid(),'account_lock')
-    and not exists (
-      select 1 from public.user_blocks b
-      where (b.blocker_id=auth.uid() and b.blocked_id=case when auth.uid()=sender_id then recipient_id else sender_id end)
-         or (b.blocker_id=case when auth.uid()=sender_id then recipient_id else sender_id end and b.blocked_id=auth.uid())
-    )
+    and not public.bc_users_have_block(sender_id,recipient_id)
   );
 create policy "bc_dm_insert_allowed" on public.direct_messages
   for insert to authenticated
@@ -2772,11 +2785,7 @@ create policy "bc_dm_insert_allowed" on public.direct_messages
     auth.uid()=sender_id
     and not public.bc_user_has_active_sanction(auth.uid(),'account_lock')
     and not public.bc_user_has_active_sanction(auth.uid(),'chat_mute')
-    and not exists (
-      select 1 from public.user_blocks b
-      where (b.blocker_id=sender_id and b.blocked_id=recipient_id)
-         or (b.blocker_id=recipient_id and b.blocked_id=sender_id)
-    )
+    and not public.bc_users_have_block(sender_id,recipient_id)
     and pg_catalog.char_length(content) between 1 and 1000
     and created_at between pg_catalog.now()-interval '1 minute' and pg_catalog.now()+interval '1 minute'
   );
@@ -2824,6 +2833,8 @@ revoke all on public.bc_admin_roles, public.bc_sanctions, public.bc_admin_audit 
 
 -- Explicit RPC permissions; privileged checks run inside every admin function.
 revoke all on function public.bc_user_has_active_sanction(uuid,text) from public, anon;
+revoke all on function public.bc_users_have_block(uuid,uuid) from public, anon;
+grant execute on function public.bc_users_have_block(uuid,uuid) to authenticated;
 grant execute on function public.bc_user_has_active_sanction(uuid,text) to authenticated;
 revoke all on function public.bc_my_active_sanction() from public, anon;
 grant execute on function public.bc_my_active_sanction() to authenticated;
