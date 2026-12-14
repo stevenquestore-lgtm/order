@@ -2506,3 +2506,63 @@ body.steel-game-open #steelArenaClose{position:fixed!important;z-index:214748364
 .boot-early-access span{color:#ff8798;font:800 8px Oswald,sans-serif;letter-spacing:2px}
 .boot-early-access b{color:#fff;font:900 14px Oswald,sans-serif;letter-spacing:1.2px;text-shadow:0 0 12px #f21b4388}
 .boot-early-access small{color:#c9aeb4;font:600 8px Oswald,sans-serif;letter-spacing:.7px;line-height:1.5}
+
+/* BLOODCHAOS LUXURY EDITION 1.3.35 */
+.casino-wheel{background:conic-gradient(#304d5b 0 30deg,#b18a43 30deg 60deg,#263a4a 60deg 90deg,#98703b 90deg 120deg,#304d5b 120deg 150deg,#b18a43 150deg 180deg,#263a4a 180deg 210deg,#98703b 210deg 240deg,#304d5b 240deg 270deg,#b18a43 270deg 300deg,#263a4a 300deg 330deg,#98703b 330deg 360deg);transform-origin:50% 50%;will-change:transform}
+.casino-wheel span{left:50%!important;top:50%!important;width:34px;text-align:center;font-size:11px!important;transform:translate(-50%,-50%) rotate(calc(var(--sector,0)*30deg)) translateY(-78px) rotate(calc(var(--sector,0)*-30deg))!important}
+.casino-wheel span:nth-child(1){--sector:0}
+.casino-wheel span:nth-child(2){--sector:1}
+.casino-wheel span:nth-child(3){--sector:2}
+.casino-wheel span:nth-child(4){--sector:3}
+.casino-wheel span:nth-child(5){--sector:4}
+.casino-wheel span:nth-child(6){--sector:5}
+.casino-wheel span:nth-child(7){--sector:6}
+.casino-wheel span:nth-child(8){--sector:7}
+.casino-wheel span:nth-child(9){--sector:8}
+.casino-wheel span:nth-child(10){--sector:9}
+.casino-wheel span:nth-child(11){--sector:10}
+.casino-wheel span:nth-child(12){--sector:11}
+.casino-wheel:after{content:'';position:absolute;inset:5px;border:1px solid #fff4;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 18px #0007}
+.casino-machine{border-color:#b99450;box-shadow:0 12px 32px #0007,inset 0 0 25px #e6bd5b12}
+.casino-reel{position:relative;overflow:hidden;border:2px solid #f0d18a;box-shadow:inset 0 0 0 4px #30291f,0 0 14px #e6bd5b25}
+.casino-spinning .casino-reel{animation:bc-reel-roll .42s cubic-bezier(.2,.8,.25,1) infinite alternate}
+.casino-spinning .casino-reel:nth-child(2){animation-delay:.08s}.casino-spinning .casino-reel:nth-child(3){animation-delay:.16s}
+@keyframes bc-reel-roll{from{filter:blur(0);transform:translateY(-3px)}to{filter:blur(1.5px);transform:translateY(3px)}}
+.bc-market-item{position:relative;overflow:hidden;transition:transform .22s,border-color .22s,box-shadow .22s}
+.bc-market-item:before{content:'';position:absolute;inset:-80% auto -80% -45%;width:32%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#fff2,transparent);transition:left .55s;pointer-events:none}
+.bc-market-item:hover{transform:translateY(-3px);border-color:#c49b52;box-shadow:0 12px 28px #0008,0 0 18px #d6aa4b22}
+.bc-market-item:hover:before{left:120%}
+.bc-market-item>i{display:grid;place-items:center;min-width:42px;height:42px;border:1px solid #c6a65e;border-radius:12px;background:linear-gradient(145deg,#45351f,#171720);color:#ffe2a0;text-shadow:0 0 12px #f6c96a;animation:bc-market-idle 3s ease-in-out infinite}
+.bc-market-item.owned{border-color:#9c7945}.bc-market-item.owned>i{box-shadow:0 0 16px #f0c45b33}
+@keyframes bc-market-idle{50%{transform:translateY(-3px) rotate(3deg);filter:brightness(1.25)}}
+.collection-equip{margin-top:7px;padding:6px 10px;border:1px solid #b8944d;border-radius:7px;background:linear-gradient(135deg,#49371e,#1a1a22);color:#ffe4a0;font:700 9px Oswald;letter-spacing:1px}
+.casino-collect-item{transition:transform .2s,border-color .2s,box-shadow .2s}.casino-collect-item.owned i{animation:bc-collection-glow 2.8s ease-in-out infinite}
+.casino-collect-item.equipped{border-color:#f0c96c;box-shadow:0 0 18px #e8ba4c2b,inset 0 0 20px #e8ba4c12}
+@keyframes bc-collection-glow{50%{filter:drop-shadow(0 0 10px #f4c66d);transform:translateY(-3px) scale(1.04)}}
+.commander-card.bc-collection-carbon{outline:2px solid #aab7bf;box-shadow:0 0 24px #aab7bf55}
+.commander-card.bc-collection-signal{outline:2px solid #8de4e4;box-shadow:0 0 24px #8de4e455}
+.commander-card.bc-collection-frost{outline:2px solid #8bc9ff;box-shadow:0 0 24px #8bc9ff55}
+.commander-card.bc-collection-ember{outline:2px solid #ff8c56;box-shadow:0 0 24px #ff8c5655}
+.commander-card.bc-collection-royal{outline:2px solid #f4d16e;box-shadow:0 0 24px #f4d16e55}
+.commander-card.bc-collection-nova{outline:2px solid #b58aff;box-shadow:0 0 24px #b58aff55}
+.commander-card.bc-collection-phantom{outline:2px solid #d3d5ff;box-shadow:0 0 24px #d3d5ff55}
+.commander-card.bc-collection-bloodstar{outline:2px solid #ff4e70;box-shadow:0 0 24px #ff4e7055}
+.blood-season-pass .season-hero-card{border-color:#b88c43;background:radial-gradient(ellipse at 85% 0%,#d4a84b28,transparent 55%),linear-gradient(135deg,#211b14,#100f15 72%);box-shadow:0 12px 34px #0008,inset 0 0 24px #d9b0520c}
+.blood-season-pass .season-hero-card h3{color:#f5d88e;text-shadow:0 0 18px #d6a64e44}
+.blood-season-pass .season-reward{border-color:#755a32;background:linear-gradient(145deg,#2b2115,#111016 76%);box-shadow:inset 0 0 18px #d9a94c0b;transition:transform .2s,border-color .2s,box-shadow .2s}
+.blood-season-pass .season-reward i{border-color:#d6ae5e;background:radial-gradient(circle,#6a4b20,#21180f);color:#ffe5a0;text-shadow:0 0 16px #f3c75e;box-shadow:0 0 16px #d6a64e22}
+.blood-season-pass .season-reward b{color:#f8e6bb}.blood-season-pass .season-reward em{color:#e4bd70}.blood-season-pass .season-reward.claimed{border-color:#f0cb72;background:linear-gradient(145deg,#49361a,#151016);box-shadow:0 0 22px #e4b94a28}
+.blood-season-pass .season-reward.current{outline:1px solid #f2ce7a;box-shadow:0 0 24px #f0c45b38}
+.blood-season-pass .season-reward:not(.claimed) i{animation:bc-pass-shine 3s ease-in-out infinite}
+@keyframes bc-pass-shine{50%{transform:translateY(-3px) rotate(5deg);filter:brightness(1.35);box-shadow:0 0 24px #f5d27b66}}
+.quiz-timer{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;margin:10px 0;padding:9px 11px;border:1px solid #b08a4d;border-radius:8px;background:linear-gradient(120deg,#251d15,#111720);color:#e8d39e;font:700 10px Oswald;letter-spacing:1px}
+.quiz-timer b{font-size:14px}.quiz-timer i{grid-column:1/-1;height:4px;border-radius:4px;background:linear-gradient(90deg,#d9b35d,#a53b4b);width:var(--quiz-time);transition:width .8s linear}
+.quiz-timer.urgent{border-color:#c44c54;color:#ff9a9f;animation:bc-urgent .6s infinite alternate}@keyframes bc-urgent{to{box-shadow:0 0 14px #e3485544}}
+.answer.answer-correct{border-color:#83c69b;background:#183c2b}.answer.answer-wrong{border-color:#d15d65;background:#421d25}
+.range-target{filter:drop-shadow(0 0 7px #e85a4e66)}.range-target.fast{animation-duration:1.15s!important}
+.game-btn,.tab,.pet-action,.casino-tab,.casino-lobby-card,.casino-machine-choice{min-height:44px;touch-action:manipulation}
+.game-btn{box-shadow:0 5px 14px #0004;transition:transform .16s,filter .16s,box-shadow .16s}
+.game-btn:active,.pet-action:active,.casino-tab:active{transform:translateY(1px) scale(.985);filter:brightness(1.15)}
+button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
+@media(max-width:390px){.casino-wheel-wrap{width:196px;height:196px}.casino-wheel span{transform:translate(-50%,-50%) rotate(calc(var(--sector,0)*30deg)) translateY(-69px) rotate(calc(var(--sector,0)*-30deg))!important}.game-controls{gap:7px}.pet-actions-grid{gap:7px}}
+@media(prefers-reduced-motion:reduce){.casino-reel,.bc-market-item>i,.casino-collect-item.owned i,.blood-season-pass .season-reward:not(.claimed) i{animation:none!important}.game-btn,.tab,.pet-action,.casino-tab{transition:none!important}}
