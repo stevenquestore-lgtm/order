@@ -174,7 +174,7 @@ begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   perform 1 from public.profiles p where p.id=v_user for update;
   if not found then raise exception 'Профиль командира не найден.'; end if;
-  if public.bc_user_is_locked(v_user) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_action is null or p_action not in ('load','daily_login') then raise exception 'Неизвестное действие сезонного пропуска.'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Некорректные данные сезонного пропуска.'; end if;
 
