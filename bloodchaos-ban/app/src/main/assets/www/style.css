@@ -2433,3 +2433,6 @@ body.steel-game-open #steelArenaClose{position:fixed!important;z-index:214748364
 @keyframes bcPetIdleDrive{0%,100%{transform:translateX(0)}35%{transform:translateX(7px)}70%{transform:translateX(-4px)}}
 @keyframes bcPetBlink{0%,92%,100%{transform:scaleY(1)}94%,96%{transform:scaleY(.08)}}
 @media(prefers-reduced-motion:reduce){.pet-tank-wrap.pet-idle-look,.pet-tank-wrap.pet-idle-breathe,.pet-tank-wrap.pet-idle-curious,.pet-tank-wrap.pet-idle-drive{animation:none!important}.pet-tank-wrap .pet-tank-art g[filter="url(#petEyeGlow)"]{animation:none!important}}
+
+/* BLOOD PET 2.1 · adaptive local intelligence */
+.pet-brain-card{margin-top:12px;padding:14px 15px;border:1px solid #6b526f;border-radius:12px;background:linear-gradient(135deg,#171927ee,#201323dd);box-shadow:inset 0 0 24px #a34a7a12,0 8px 24px #0004}.pet-brain-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.pet-brain-top span{font:700 10px Oswald,sans-serif;letter-spacing:1.5px;color:#d9b8f0}.pet-brain-top b{font:700 9px Oswald,sans-serif;letter-spacing:1px;color:#8ce2bd}.pet-brain-card p{margin:10px 0 7px;color:#f3eaf5;font:600 14px Rajdhani,sans-serif;line-height:1.35}.pet-brain-card small{display:block;color:#a99bb1;font:600 10px Rajdhani,sans-serif;letter-spacing:.7px;line-height:1.4}
