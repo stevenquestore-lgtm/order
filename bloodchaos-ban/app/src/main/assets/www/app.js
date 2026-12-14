@@ -726,6 +726,24 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const currentName=native?String(window.BloodChaos.appVersionName()||''): 'Браузерный режим';
  if(versionLabel)versionLabel.textContent='Установлена версия '+(currentName||'неизвестна')+(native?' · код '+currentCode:'');
   let downloadState='idle',downloadPoll=null,lastProgressBytes=-1,lastProgressAt=Date.now();
+  let nativeManifestPending=null;
+  window.BloodChaosReceiveUpdateManifest=(raw,error)=>{
+   if(!nativeManifestPending)return;
+   const pending=nativeManifestPending;nativeManifestPending=null;
+   if(error)pending.reject(new Error(error));else pending.resolve(raw);
+  };
+  function fetchNativeManifest(){
+   return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{
+     if(nativeManifestPending){nativeManifestPending=null;reject(new Error('Android не получил ответ от сервера за 30 секунд'))}
+    },30000);
+    nativeManifestPending={
+     resolve:value=>{clearTimeout(timer);resolve(value)},
+     reject:error=>{clearTimeout(timer);reject(error)}
+    };
+    try{window.BloodChaos.checkForUpdates()}catch(error){clearTimeout(timer);nativeManifestPending=null;reject(error)}
+   });
+  }
   function setStatus(message){if(status)status.textContent=message;if(bannerText)bannerText.textContent=message}
   function paintDownloadState(state,percent,detail){
    downloadState=state;
@@ -793,20 +811,27 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   setStatus('Проверяем сервер обновлений…');
   try{
    let meta=null,lastError=null;
-   const manifestSources=[
-    manifestUrl,
-    'https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json'
-   ];
-   for(const source of manifestSources){
-    try{
-     const response=await fetch(source+'?t='+Date.now(),{cache:'no-store'});
-     if(!response.ok)throw new Error('HTTP '+response.status);
-     const candidate=await response.json();
-     if(candidate&&Number(candidate.versionCode)>0&&candidate.apkUrl){meta=candidate;break}
-     throw new Error('Некорректный манифест');
-    }catch(error){lastError=error}
+   if(native&&typeof window.BloodChaos.checkForUpdates==='function'){
+    const raw=await fetchNativeManifest();
+    const candidate=JSON.parse(raw);
+    if(candidate&&Number(candidate.versionCode)>0&&candidate.apkUrl)meta=candidate;
+    else throw new Error('Сервер прислал некорректный манифест');
+   }else{
+    const manifestSources=[
+     manifestUrl,
+     'https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json'
+    ];
+    for(const source of manifestSources){
+     try{
+      const response=await fetch(source+'?t='+Date.now(),{cache:'no-store'});
+      if(!response.ok)throw new Error('HTTP '+response.status+' ('+source+')');
+      const candidate=await response.json();
+      if(candidate&&Number(candidate.versionCode)>0&&candidate.apkUrl){meta=candidate;break}
+      throw new Error('Некорректный манифест ('+source+')');
+     }catch(error){lastError=error}
+    }
+    if(!meta)throw lastError||new Error('Сервер обновлений недоступен');
    }
-   if(!meta)throw lastError||new Error('Сервер обновлений недоступен');
    const latestCode=Number(meta.versionCode)||0;
    if(!meta.apkUrl||!meta.apkUrl.startsWith(releasePrefix)||!meta.apkUrl.endsWith('.apk'))throw new Error('Некорректная ссылка APK');
    if(native&&latestCode>currentCode){
@@ -821,7 +846,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     if(banner)banner.classList.add('hidden');
     setStatus(native?'Установлена последняя версия BLOODCHAOS.':'Проверка доступна в Android-приложении.');
    }
-  }catch(error){setStatus('Не удалось проверить обновления. Проверь интернет и повтори попытку.')}
+  }catch(error){setStatus('Не удалось проверить обновления: '+(error&&error.message?error.message:'неизвестная ошибка')+'. Проверь интернет и повтори попытку.')}
   finally{if(checkButton){checkButton.disabled=false;checkButton.textContent='ПРОВЕРИТЬ ОБНОВЛЕНИЯ'}}
  }
  function startDownload(){
