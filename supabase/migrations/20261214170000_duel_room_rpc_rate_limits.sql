@@ -144,7 +144,7 @@ begin
   where p.id in (v_user,v_room.host_id)
   order by p.id for update;
   get diagnostics v_locked_profiles = row_count;
-  if v_locked_profiles <> case when v_user=v_room.host_id then 1 else 2 end then
+  if v_locked_profiles <> (case when v_user=v_room.host_id then 1 else 2 end) then
     raise exception 'Профиль участника дуэли не найден.';
   end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
@@ -246,7 +246,7 @@ begin
     where p.id in (v_user,v_room.host_id)
     order by p.id for update;
     get diagnostics v_locked_profiles = row_count;
-    if v_locked_profiles<>case when v_user=v_room.host_id then 1 else 2 end then
+    if v_locked_profiles<>(case when v_user=v_room.host_id then 1 else 2 end) then
       raise exception 'Профиль участника дуэли не найден.';
     end if;
     if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
