@@ -261,7 +261,7 @@ begin
     v_value:=v_prizes[v_index];
     v_wheel_spins:=v_wheel_spins+1;
     v_total_wheels:=v_total_wheels+1;
-    v_balance:=v_balance+v_value;
+    v_balance:=least(9000000000000000::bigint,v_balance+v_value);
     v_earned:=v_earned+v_value;
     v_best_win:=greatest(v_best_win,v_value);
     v_result:=jsonb_build_object('index',v_index,'value',v_value);
@@ -326,7 +326,7 @@ begin
       else
         v_payout:=floor(v_bet*2.5)::bigint;v_bj_result:='BLACKJACK · 21 ОЧКО';v_blackjack_wins:=v_blackjack_wins+1;
       end if;
-      v_profit:=v_payout-v_bet;v_balance:=v_balance+v_payout;
+      v_profit:=v_payout-v_bet;v_balance:=least(9000000000000000::bigint,v_balance+v_payout);
       if v_profit>0 then v_earned:=v_earned+v_profit;v_best_win:=greatest(v_best_win,v_profit);end if;
       v_blackjack:=jsonb_set(jsonb_set(v_blackjack,'{active}','false'::jsonb),'{done}','true'::jsonb);
       v_blackjack:=jsonb_set(v_blackjack,'{result}',to_jsonb(v_bj_result),true);
@@ -363,7 +363,7 @@ begin
     else
       v_payout:=0;v_bj_result:='ДИЛЕР ПОБЕДИЛ · '||v_dealer_score||' ПРОТИВ '||v_player_score;
     end if;
-    v_profit:=v_payout-v_bet;v_balance:=v_balance+v_payout;
+    v_profit:=v_payout-v_bet;v_balance:=least(9000000000000000::bigint,v_balance+v_payout);
     if v_profit>0 then v_earned:=v_earned+v_profit;v_best_win:=greatest(v_best_win,v_profit);end if;
     v_blackjack:=jsonb_set(jsonb_set(jsonb_set(jsonb_set(v_blackjack,'{deck}',v_deck,true),'{dealer}',v_dealer,true),'{active}','false'::jsonb),'{done}','true'::jsonb);
     v_blackjack:=jsonb_set(v_blackjack,'{result}',to_jsonb(v_bj_result),true);
