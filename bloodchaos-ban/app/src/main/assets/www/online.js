@@ -144,7 +144,7 @@ $('bcNotificationBell')?.addEventListener('click',()=>{document.querySelector('[
 $('bcCloudReadAll')?.addEventListener('click',markAllCloudNotificationsRead);
 
 /* BLOODCHAOS REALTIME TANK DUEL */
-let duelRoom=null,duelChannel=null,duelTimer=null,duelFrame=0,duelLastSend=0,duelKeys={},duelBullets=[],duelMe=null,duelEnemy=null,duelStarted=false,duelOver=false,duelHost=false,duelOpponentId=null,duelReadyTimer=null,duelQueueActive=false,duelSeq=0,duelRequestInFlight=false,duelLastErrorAt=0;
+let duelRoom=null,duelChannel=null,duelTimer=null,duelFrame=0,duelLastSend=0,duelKeys={},duelBullets=[],duelMe=null,duelEnemy=null,duelStarted=false,duelOver=false,duelHost=false,duelOpponentId=null,duelReadyTimer=null,duelQueueActive=false,duelSeq=0,duelRequestInFlight=false,duelLastErrorAt=0,duelLastAuthorityAt=0;
 const duelCanvas=$('onlineDuelCanvas'),duelCtx=duelCanvas?.getContext('2d');
 const duelSay=(s)=>say('duelStatus',s);
 function duelCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
@@ -161,7 +161,7 @@ function duelDraw(){
 }
 function duelBroadcast(event,payload){if(duelChannel)duelChannel.send({type:'broadcast',event,payload})}
 function duelStart(){
- if(duelStarted||!duelRoom)return;duelStarted=true;duelOver=false;duelBullets=[];duelKeys={};duelOpponentId=null;duelSeq=Date.now();duelRequestInFlight=false;
+ if(duelStarted||!duelRoom)return;duelStarted=true;duelOver=false;duelBullets=[];duelKeys={};duelOpponentId=null;duelSeq=0;duelLastAuthorityAt=0;duelRequestInFlight=false;
  if(duelReadyTimer){clearInterval(duelReadyTimer);duelReadyTimer=null}
  duelQueueActive=false;$('duelMatchmake').disabled=false;$('duelMatchmake').textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';
  duelMe={x:duelHost?115:605,y:210,a:duelHost?0:Math.PI,hp:100,score:0};
@@ -171,11 +171,17 @@ function duelStart(){
 }
 function duelApplyAuthority(result){
  const state=result?.state;if(!state?.host||!state?.guest)return;
+ const stamp=Date.parse(result.updated_at||'');
+ if(Number.isFinite(stamp)&&stamp<duelLastAuthorityAt)return;
+ if(Number.isFinite(stamp))duelLastAuthorityAt=stamp;
  const side=duelHost?'host':'guest',enemy=duelHost?'guest':'host';
  const me=state[side],op=state[enemy];
- duelMe={x:Number(me.x),y:Number(me.y),a:Number(me.a),hp:Number(me.hp),score:Number(me.score)};
- duelEnemy={x:Number(op.x),y:Number(op.y),a:Number(op.a),hp:Number(op.hp),score:Number(op.score)};
- duelBullets=(Array.isArray(state.bullets)?state.bullets:[]).map(b=>({x:Number(b.x),y:Number(b.y),mine:b.owner===side}));
+ const values=[me.x,me.y,me.a,me.hp,me.score,op.x,op.y,op.a,op.hp,op.score].map(Number);
+ if(!values.every(Number.isFinite))return;
+ duelMe={x:values[0],y:values[1],a:values[2],hp:values[3],score:values[4]};
+ duelEnemy={x:values[5],y:values[6],a:values[7],hp:values[8],score:values[9]};
+ duelBullets=(Array.isArray(state.bullets)?state.bullets:[]).filter(b=>[b.x,b.y].every(v=>Number.isFinite(Number(v)))).map(b=>({x:Number(b.x),y:Number(b.y),mine:b.owner===side}));
+ if(Number.isSafeInteger(Number(result.next_seq))&&Number(result.next_seq)>0)duelSeq=Math.max(duelSeq,Number(result.next_seq)-1);
  duelHud();duelDraw();
  if(result.status==='finished'&&!duelOver)duelFinish(result.winner_id===user.id,true,result.winner_id);
 }
@@ -187,13 +193,17 @@ function duelTick(){
  const seq=++duelSeq;
  client.rpc('bc_duel_submit_input',{p_room_id:duelRoom.id,p_seq:seq,p_move_x:mx,p_move_y:my,p_aim:aim,p_fire:!!duelKeys.fire})
  .then(({data,error})=>{
-   if(error){
-     const now=Date.now();if(now-duelLastErrorAt>2200){duelLastErrorAt=now;duelSay('Серверная синхронизация: '+error.message)}
+   if(error||!data){
+     if(duelSeq===seq)duelSeq--;
+     const now=Date.now();if(now-duelLastErrorAt>2200){duelLastErrorAt=now;duelSay('Серверная синхронизация: '+(error?.message||'пустой ответ'))}
      return;
    }
    duelApplyAuthority(data);
  })
- .catch(error=>{const now=Date.now();if(now-duelLastErrorAt>2200){duelLastErrorAt=now;duelSay('Нет ответа сервера: '+(error?.message||'ошибка сети'))}})
+ .catch(error=>{
+   if(duelSeq===seq)duelSeq--;
+   const now=Date.now();if(now-duelLastErrorAt>2200){duelLastErrorAt=now;duelSay('Нет ответа сервера: '+(error?.message||'ошибка сети'))}
+ })
  .finally(()=>{duelRequestInFlight=false});
  duelDraw();
 }
@@ -211,12 +221,16 @@ function duelFinish(win,authoritative=false,winnerId=null){
 }
 async function duelOpenChannel(){
  duelChannel=client.channel('bc-duel-'+duelRoom.id,{config:{broadcast:{self:false}}});
- duelChannel.on('broadcast',{event:'ready'},()=>{if(duelHost&&!duelStarted){duelBroadcast('start',{host:user.id});duelStart()}});
- duelChannel.on('broadcast',{event:'start'},()=>duelStart());
+ duelChannel.on('broadcast',{event:'ready'},()=>{if(duelHost){duelBroadcast('start',{host:user.id});duelStart()}});
+ duelChannel.on('broadcast',{event:'start'},()=>{if(!duelStarted)duelStart()});
  duelChannel.on('postgres_changes',{event:'*',schema:'public',table:'duel_authority',filter:'room_id=eq.'+duelRoom.id},payload=>{
-   if(payload.new?.room_id===duelRoom?.id)duelApplyAuthority({state:payload.new.state,status:payload.new.status,winner_id:payload.new.winner_id});
+   if(payload.new?.room_id===duelRoom?.id)duelApplyAuthority({state:payload.new.state,status:payload.new.status,winner_id:payload.new.winner_id,updated_at:payload.new.updated_at});
  });
- await new Promise(resolve=>duelChannel.subscribe(status=>{if(status==='SUBSCRIBED')resolve();if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')resolve()}));
+ const subscribed=await new Promise(resolve=>duelChannel.subscribe(status=>{if(status==='SUBSCRIBED'||status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')resolve(status)}));
+ if(subscribed!=='SUBSCRIBED'){duelSay('Не удалось подключить канал боя. Проверь интернет и попробуй снова.');return false}
+ const {data:initialState}=await client.from('duel_authority').select('state,status,winner_id,updated_at,host_seq,guest_seq').eq('room_id',duelRoom.id).maybeSingle();
+ if(initialState)duelApplyAuthority({state:initialState.state,status:initialState.status,winner_id:initialState.winner_id,updated_at:initialState.updated_at,next_seq:(duelHost?initialState.host_seq:initialState.guest_seq)+1});
+ return true;
 }
 
 async function duelFindMatch(){
@@ -250,7 +264,7 @@ async function duelLeave(){
  if(duelTimer)clearInterval(duelTimer);duelTimer=null;if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=null;duelStarted=false;duelOver=true;duelQueueActive=false;$('duelMatchmake').disabled=false;$('duelMatchmake').textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';
  if(duelChannel){await client.removeChannel(duelChannel);duelChannel=null}
  if(duelRoom&&duelHost){try{await client.rpc('bc_cancel_duel',{p_room_id:duelRoom.id})}catch(e){}}
- duelRoom=null;duelMe=null;duelEnemy=null;duelOpponentId=null;duelBullets=[];duelShowRoom(false);say('duelNetState','НЕ В БОЮ');duelSay('Ты вышел из комнаты.');
+ duelRoom=null;duelMe=null;duelEnemy=null;duelOpponentId=null;duelBullets=[];duelLastAuthorityAt=0;duelSeq=0;duelShowRoom(false);say('duelNetState','НЕ В БОЮ');duelSay('Ты вышел из комнаты.');
 }
 $('duelMatchmake').onclick=duelFindMatch;$('duelCreate').onclick=duelCreateRoom;$('duelJoin').onclick=duelJoinRoom;$('duelLeave').onclick=duelLeave;
 $('duelCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')duelJoinRoom()});
