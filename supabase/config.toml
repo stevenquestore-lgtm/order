@@ -1,1 +1,2 @@
-[functions.blood-ai]\nverify_jwt = false\n
+[functions.blood-ai]
+verify_jwt = false
