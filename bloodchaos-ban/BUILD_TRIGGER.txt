@@ -1,2 +1,3 @@
 Trigger signed BLOODCHAOS release build after configuring Android signing secrets.
 PR validation builds a debug APK and, when signing secrets exist, a signed release candidate without publishing.
+Verify the release APK signature and package metadata before sharing the candidate.
