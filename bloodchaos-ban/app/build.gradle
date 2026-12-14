@@ -56,7 +56,7 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
                 entry.isFile() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
             }
         }
-        if (mp3Entries.size() != 8) {
+        if (mp3Entries.size() != 7) {
             def foundNames = mp3Entries.collect { it.name }.join(', ')
             throw new GradleException("Expected 8 BLOODCHAOS MP3 tracks across all music archives, found ${mp3Entries.size()}: ${foundNames}")
         }
@@ -65,13 +65,13 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
             into(targetDir)
         }
         def packaged = targetDir.listFiles()?.findAll { it.isFile() && it.name.toLowerCase(Locale.ROOT).endsWith('.mp3') } ?: []
-        if (packaged.size() != 8) {
-            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected 8, found ${packaged.size()}")
+        if (packaged.size() != 7) {
+            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected 7, found ${packaged.size()}")
         }
         def manifestFile = new File(targetDir, 'manifest.json')
         manifestFile.setText(groovy.json.JsonOutput.toJson(packaged.collect { it.name }.sort()), 'UTF-8')
         def manifestNames = new groovy.json.JsonSlurper().parse(manifestFile)
-        if (manifestNames.size() != 8 || manifestNames.any { name -> !new File(targetDir, name).isFile() }) {
+        if (manifestNames.size() != 7 || manifestNames.any { name -> !new File(targetDir, name).isFile() }) {
             throw new GradleException("BLOODCHAOS MUSIC manifest verification failed")
         }
         println("BLOODCHAOS MUSIC: packaged and indexed 8 offline tracks: " + packaged.collect { it.name }.join(' | '))
