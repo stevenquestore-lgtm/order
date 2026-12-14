@@ -126,6 +126,8 @@ function installBackupHooks(){
   return result;
  };
  window.addEventListener('pagehide',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
+ window.addEventListener('online',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
+ window.addEventListener('focus',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&client)syncLocalBackup()});
 }
 installBackupHooks();
