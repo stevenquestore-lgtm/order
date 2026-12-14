@@ -63,7 +63,26 @@ BEGIN
      OR coalesce((v_first #>> '{state,trainingActive}')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'pet training start or retry failed: % / %',v_first,v_retry;
   END IF;
-END $$;
+END $;
+
+-- Exercise both CASE-based cosmetic level checks on PostgreSQL, not only a SQL parser.
+DO $
+DECLARE v_first jsonb; v_retry jsonb;
+BEGIN
+  v_first:=public.bc_pet_action(
+    'cosmetic_update','{"skin":"standard","accessory":"none"}'::jsonb,
+    '30000000-0000-0000-0000-000000000004'
+  );
+  v_retry:=public.bc_pet_action(
+    'cosmetic_update','{"skin":"standard","accessory":"none"}'::jsonb,
+    '30000000-0000-0000-0000-000000000004'
+  );
+  IF v_first IS DISTINCT FROM v_retry
+     OR v_first #>> '{state,skin}'<>'standard'
+     OR v_first #>> '{state,accessory}'<>'none' THEN
+    RAISE EXCEPTION 'pet cosmetic level validation or retry failed: % / %',v_first,v_retry;
+  END IF;
+END $;
 
 -- Start a server-owned Steel Arena run and confirm retry returns the cached response.
 DO $$
@@ -100,6 +119,11 @@ BEGIN
       WHERE user_id='00000000-0000-0000-0000-000000000001'
         AND request_id='30000000-0000-0000-0000-000000000003')<>1 THEN
     RAISE EXCEPTION 'Steel Arena retry created duplicate request rows';
+  END IF;
+  IF (SELECT count(*) FROM public.bc_pet_requests
+      WHERE user_id='00000000-0000-0000-0000-000000000001'
+        AND request_id='30000000-0000-0000-0000-000000000004')<>1 THEN
+    RAISE EXCEPTION 'pet cosmetic retry created duplicate request rows';
   END IF;
   IF (SELECT count(*) FROM public.bc_steel_runs
       WHERE user_id='00000000-0000-0000-0000-000000000001' AND status='active')<>1 THEN
