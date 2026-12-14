@@ -890,3 +890,63 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  if(current<0)current=0;
  render();loadCurrent(false);
 })();
+
+
+/* BLOODCHAOS TANK PET · companion system v1 */
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const STORE='bc_tank_pet_v1';
+ const day=()=>new Date().toLocaleDateString('en-CA');
+ const now=()=>Date.now();
+ const defaults=()=>({level:1,xp:0,rations:25,bond:0,happiness:82,energy:100,energyAt:now(),plays:0,feeds:0,dances:0,tricks:0,skin:'standard',dailyGift:'',missionDate:day(),missionPlays:0,achievements:[],createdAt:now()});
+ const read=()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){return defaults()}};
+ let pet=read(),busy=false,playCooldown=0,animationTimer=null;
+ const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(pet));return true}catch(e){say('Не удалось сохранить питомца. Освободи место в памяти устройства.');return false}};
+ const say=t=>{const el=$('petSpeech');if(el)el.textContent=t};
+ const level=()=>Math.min(50,Math.max(1,Number(pet.level)||1));
+ const stage=lv=>lv>=36?'ЛЕГЕНДА · СТАДИЯ V':lv>=21?'ВЕТЕРАН · СТАДИЯ IV':lv>=11?'БОЕЦ · СТАДИЯ III':lv>=6?'РЕКРУТ · СТАДИЯ II':'МАЛЫШ · СТАДИЯ I';
+ const nextXP=()=>level()>=50?100:100;
+ const stageLines=['Я маленький, но уже готов к большому бою!','Смотри, командир, я научился поворачивать башню!','Можем выдвигаться. Я уже не новичок!','Я прикрою тебя в любой операции.','Легенды не рождаются — они прокачиваются вместе с командиром!'];
+ const stageIndex=()=>level()>=36?4:level()>=21?3:level()>=11?2:level()>=6?1:0;
+ const clamp=n=>Math.max(0,Math.min(100,Math.round(n)));
+ function recoverEnergy(){const elapsed=Math.max(0,now()-(Number(pet.energyAt)||now()));const gain=Math.floor(elapsed/300000);if(gain>0){pet.energy=clamp(Number(pet.energy||0)+gain);pet.energyAt=(Number(pet.energyAt)||now())+gain*300000}}
+ function gainXP(amount){let n=Math.max(0,Number(amount)||0);if(!n)return;pet.xp+=n;while(pet.xp>=nextXP()&&level()<50){pet.xp-=100;pet.level=level()+1;pet.happiness=clamp(pet.happiness+5);say('НОВЫЙ УРОВЕНЬ! '+stageLines[stageIndex()])}if(level()>=50)pet.xp=Math.min(99,pet.xp)}
+ function addBadge(id){if(!pet.achievements.includes(id))pet.achievements.push(id)}
+ function skinUnlocks(){return {standard:1,carbon:5,frost:12,inferno:20,royal:30}}
+ function render(){
+  recoverEnergy();
+  const lv=level(),xp=pet.xp,pct=clamp(xp),h=clamp(pet.happiness),e=clamp(pet.energy),bond=clamp(pet.bond%101);
+  $('petLevel').textContent=lv;$('petStageName').textContent=stage(lv);$('petXpLabel').textContent=xp+' / 100 XP';$('petXpBar').style.width=pct+'%';
+  $('petHappiness').textContent=h+'%';$('petHappinessBar').style.width=h+'%';$('petEnergy').textContent=e+'%';$('petEnergyBar').style.width=e+'%';$('petBond').textContent=pet.bond;$('petBondBar').style.width=bond+'%';
+  $('petRations').textContent=pet.rations;$('petPlayCount').textContent=pet.plays;$('petHomeLevel').textContent=lv;
+  $('petHomeStatus').textContent=h<35?'Кажется, он просит немного внимания':lv>=36?'Легендарный компаньон ждёт тебя':'Он ждёт командира в ангаре';
+  $('petMood').textContent='НАСТРОЕНИЕ: '+(h>=75?'БОЕВОЕ':h>=45?'ДОВОЛЬНОЕ':'ХОЧЕТ ВНИМАНИЯ');
+  $('petGiftStatus').textContent=pet.dailyGift===day()?'ПОЛУЧЕН':'ДОСТУПЕН';
+  $('petDailyGift').disabled=pet.dailyGift===day();
+  $('petMissionState').textContent=Math.min(2,pet.missionPlays)+' / 2 действия';$('petMissionBar').style.width=Math.min(100,pet.missionPlays*50)+'%';
+  $('petMissionText').textContent=pet.missionPlays>=2?'✓ Задание выполнено! Танк получил +15 XP.':'Поиграй с танком дважды за день. Он освоит новый трюк.';
+  $('petSkins').querySelectorAll('[data-skin]').forEach(b=>{const req=skinUnlocks()[b.dataset.skin];b.classList.toggle('active',pet.skin===b.dataset.skin);b.classList.toggle('locked',lv<req);b.querySelector('small').textContent=lv>=req?(b.dataset.skin==='standard'?'СТАРТОВЫЙ':'ОТКРЫТ'):('УРОВЕНЬ '+req)});
+  const colors={standard:['#668c68','#b9d1ad'],carbon:['#35414b','#9db2c0'],frost:['#4b91a8','#d2f3ff'],inferno:['#9e3441','#ffc16d'],royal:['#7153a0','#e6ceff']};
+  const chosen=colors[pet.skin]||colors.standard;document.querySelectorAll('#petTankWrap [fill="url(#petHull)"],#petTankWrap [fill="url(#petTurret)"]').forEach((el,i)=>{el.style.filter='hue-rotate('+(pet.skin==='inferno'?'-45deg':pet.skin==='frost'?'35deg':pet.skin==='royal'?'95deg':pet.skin==='carbon'?'160deg':'0deg')+')'});
+  $('petBadges').innerHTML=[['first','ПЕРВОЕ КОРМЛЕНИЕ','🍖'],['friend','ПЕРВЫЙ ДРУГ','🤝'],['level5','РЕКРУТ','⚙'],['level12','АРКТИКА','❄'],['level20','ИНФЕРНО','🔥'],['level36','ЛЕГЕНДА','♛'],['plays10','10 СОВМЕСТНЫХ ИГР','🎖']].filter(x=>pet.achievements.includes(x[0])).map(x=>'<span class="pet-badge" title="'+x[1]+'">'+x[2]+'<small>'+x[1]+'</small></span>').join('')||'<span class="pet-no-badges">Награды появятся по мере вашей дружбы.</span>';
+  $('petStageCard').dataset.skin=pet.skin;
+  save();
+ }
+ function animate(kind,message,duration=2600){const wrap=$('petTankWrap');wrap.classList.remove('pet-playing','pet-dancing','pet-tricking','pet-levelup');void wrap.offsetWidth;wrap.classList.add(kind);if(animationTimer)clearTimeout(animationTimer);animationTimer=setTimeout(()=>wrap.classList.remove(kind),duration);if(message)say(message)}
+ function feed(){if(busy)return;if(pet.rations<10){say('Пайков пока мало. Сыграй в мини-игру — за XP выдаются пайки!');return}pet.rations-=10;pet.feeds++;pet.happiness=clamp(pet.happiness+16);pet.energy=clamp(pet.energy+5);pet.bond+=2;gainXP(20);addBadge('first');if(pet.feeds>=1)addBadge('friend');animate('pet-playing','М-м-м! Лучший паёк во всём ангаре. Спасибо, командир!');render()}
+ function play(){if(busy)return;recoverEnergy();if(now()<playCooldown){say('Ещё чуть-чуть передышки — скоро снова поиграем!');return}if(pet.energy<10){say('Дай двигателю немного восстановиться. Энергия вернётся со временем.');render();return}playCooldown=now()+45000;pet.energy-=10;pet.plays++;pet.missionPlays=pet.missionDate===day()?pet.missionPlays+1:1;pet.missionDate=day();pet.happiness=clamp(pet.happiness+8);pet.bond+=4;gainXP(12);if(pet.plays>=10)addBadge('plays10');if(pet.missionPlays>=2){gainXP(15);pet.missionPlays=0;say('ЗАДАНИЕ ВЫПОЛНЕНО! +15 XP. Я освоил новый трюк!')}else say(['Попался! Теперь моя очередь догонять тебя!','Ура! Давай ещё один круг по ангару!','Командир, это был лучший тренировочный бой!'][Math.floor(Math.random()*3)]);animate('pet-playing',null,2600);render()}
+ function dance(){pet.dances++;pet.happiness=clamp(pet.happiness+4);pet.bond+=1;const audio=$('bcAudio');const music=audio&&!audio.paused;animate('pet-dancing',music?'Танцую под твой плейлист! Гляди, как башня качается!':'Танцевальный режим включён! Включи BLOODCHAOS MUSIC — будет ещё круче.',4200);render()}
+ function sing(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC){say('Звук недоступен на этом устройстве, но танец работает!');return}const ac=new AC();const notes=[392,494,587,494,440,523,659,587];let t=ac.currentTime;notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.2);t+=.2});setTimeout(()=>ac.close(),2200);pet.happiness=clamp(pet.happiness+3);pet.dances++;animate('pet-dancing','Это мой фирменный сигнал экипажу! Понравилось?',2500);render()}catch(e){say('Не удалось включить фирменную мелодию на этом устройстве.')} }
+ function gift(){if(pet.dailyGift===day()){say('Сегодня подарок уже получен. Загляни завтра — будет новый!');return}pet.dailyGift=day();pet.rations+=12;pet.happiness=clamp(pet.happiness+5);say('Подарок открыт! +12 пайков. Спасибо, что заглянул!');render()}
+ function trick(){pet.tricks++;pet.bond+=2;pet.happiness=clamp(pet.happiness+5);animate('pet-tricking','Смотри: башня — кругом, салют — вверх! Трюк выполнен!',3300);render()}
+ function chooseSkin(id){const req=skinUnlocks()[id];if(!req)return;if(level()<req){say('Этот камуфляж откроется на уровне '+req+'. Растём дальше!');return}pet.skin=id;say('Новый камуфляж установлен. Как тебе мой новый вид?');render()}
+ $('petFeed').addEventListener('click',feed);$('petPlay').addEventListener('click',play);$('petDance').addEventListener('click',dance);$('petSing').addEventListener('click',sing);$('petDailyGift').addEventListener('click',gift);$('petTrick').addEventListener('click',trick);
+ $('petSkins').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)chooseSkin(b.dataset.skin)});
+ $('petHomeOpen').addEventListener('click',()=>$('petNavButton')?.click());
+ const petNav=document.querySelector('[data-tab="pet"]');if(petNav)petNav.id='petNavButton';
+ window.addEventListener('bc:xp-awarded',e=>{const earned=Math.max(0,Number(e.detail?.total)||Number(e.detail?.points)||0);if(!earned)return;pet.rations=Math.min(9999,pet.rations+Math.max(1,Math.floor(earned/4)));say('Отличная сессия! +'+Math.max(1,Math.floor(earned/4))+' пайков за твой боевой опыт.');render()});
+ if(level()>=5)addBadge('level5');if(level()>=12)addBadge('level12');if(level()>=20)addBadge('level20');if(level()>=36)addBadge('level36');
+ if(pet.missionDate!==day()){pet.missionDate=day();pet.missionPlays=0}
+ render();
+})();
