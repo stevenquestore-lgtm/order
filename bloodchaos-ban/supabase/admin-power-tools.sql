@@ -94,13 +94,15 @@ grant execute on function public.bc_admin_clear_direct_messages() to authenticat
 create or replace function public.bc_admin_adjust_xp(p_user_id uuid,p_amount bigint,p_mode text)
 returns bigint language plpgsql security definer set search_path=''
 as $$
-declare old_xp bigint; result_xp bigint;
+declare old_xp bigint; result_xp bigint; target_role text;
 begin
  perform public.bc_admin_require_owner();
  if p_amount < 0 or p_amount > 2147483647 then raise exception 'Количество XP вне допустимого диапазона.'; end if;
  if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
- select xp into old_xp from public.profiles where id=p_user_id for update;
+ select coalesce(r.role,'player') into target_role from public.profiles p left join public.bc_admin_roles r on r.user_id=p.id where p.id=p_user_id for update of p;
  if not found then raise exception 'Игрок не найден.'; end if;
+ if public.bc_current_admin_role()='admin' and target_role in ('owner','admin') then raise exception 'Администратор не может менять XP владельца или другого администратора.'; end if;
+ select xp into old_xp from public.profiles where id=p_user_id for update;
  result_xp:=case when p_mode='add' then least(2147483647::bigint,old_xp+p_amount)
                  when p_mode='subtract' then greatest(0,old_xp-p_amount)
                  else p_amount end;
