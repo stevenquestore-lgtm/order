@@ -384,11 +384,28 @@ returns trigger
 language plpgsql security definer
 set search_path = ''
 as $function$
+declare
+  v_key text;
 begin
   if auth.uid() is null or new.user_id is distinct from auth.uid() then
     raise exception 'Invalid backup owner' using errcode='42501';
   end if;
-  if jsonb_typeof(new.payload)<>'object' or pg_column_size(new.payload)>1000000 then
+  if new.payload is null or jsonb_typeof(new.payload)<>'object' then
+    raise exception 'Backup payload is invalid or too large.';
+  end if;
+  -- Apply the same secret/server-state filter to legacy clients that still
+  -- write their own user_backups row directly instead of using the merge RPC.
+  for v_key in select k from jsonb_object_keys(new.payload) as keys(k) loop
+    if v_key='bc_supabase_config'
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+         'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
+         'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
+       or v_key ~* '^sb-' then
+      new.payload:=new.payload-v_key;
+    end if;
+  end loop;
+  if pg_column_size(new.payload)>1000000 then
     raise exception 'Backup payload is invalid or too large.';
   end if;
   new.updated_at:=clock_timestamp();
