@@ -380,8 +380,7 @@ $$;
 revoke all on function public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean) from public, anon, authenticated;
 grant execute on function public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean) to authenticated;
 
--- A participant can safely leave a waiting or active duel. The room is
--- cancelled for both players and no XP/reward is minted.
+-- Waiting rooms cancel cleanly; leaving an active duel counts as a forfeit.
 alter table public.duel_authority drop constraint if exists duel_authority_status_check;
 alter table public.duel_authority add constraint duel_authority_status_check
   check (status in ('playing','finished','cancelled'));
