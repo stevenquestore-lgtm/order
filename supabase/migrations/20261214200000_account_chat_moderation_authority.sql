@@ -485,14 +485,33 @@ returns void
 language plpgsql security definer
 set search_path = ''
 as $$
-declare v_user_id uuid;
+declare
+  v_user_id uuid;
+  v_created_by uuid;
+  v_actor_role text;
+  v_target_role text;
+  v_creator_role text;
 begin
-  perform public.bc_require_admin('admin');
+  v_actor_role := public.bc_require_admin('admin');
+  select s.user_id, s.created_by into v_user_id, v_created_by
+  from public.bc_sanctions s
+  where s.id=p_sanction_id and s.revoked_at is null
+  for update;
+  if not found then raise exception 'Active sanction not found'; end if;
+
+  select r.role into v_target_role
+  from public.bc_admin_roles r where r.user_id=v_user_id;
+  select r.role into v_creator_role
+  from public.bc_admin_roles r where r.user_id=v_created_by;
+
+  if v_actor_role<>'owner'
+     and (v_target_role in ('owner','admin') or v_creator_role='owner') then
+    raise exception 'Only an owner may revoke this sanction';
+  end if;
+
   update public.bc_sanctions
     set revoked_at=pg_catalog.now(), revoked_by=auth.uid()
-    where id=p_sanction_id and revoked_at is null
-    returning user_id into v_user_id;
-  if not found then raise exception 'Active sanction not found'; end if;
+    where id=p_sanction_id and revoked_at is null;
   perform public.bc_write_admin_audit('sanction_revoked',v_user_id::text,
     jsonb_build_object('sanction_id',p_sanction_id));
 end;
