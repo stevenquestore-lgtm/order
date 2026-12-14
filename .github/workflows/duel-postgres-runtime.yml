@@ -1,0 +1,56 @@
+name: BLOODCHAOS isolated PostgreSQL migration tests
+
+on:
+  push:
+    branches:
+      - security/season-pass-server-authority-v5
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/tests/duel-bootstrap.sql'
+      - '.github/tests/duel-runtime.sql'
+      - '.github/workflows/duel-postgres-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  duel-postgres-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bloodchaos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bloodchaos_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Bootstrap isolated Supabase-like schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/duel-bootstrap.sql
+
+      - name: Apply duel migrations in timestamp order
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214120000_duel_client_write_lockdown.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214140000_duel_authoritative_simulation.sql
+
+      - name: Exercise RPC permissions, RLS, replay protection and rewards
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/duel-runtime.sql
