@@ -115,6 +115,7 @@ begin
   select * into v_account from public.bc_steel_accounts where user_id=v_user for update;
 
   if p_action='load' then
+    perform public.bc_social_rate_limit('steel_load',30,10);
     v_state:=jsonb_build_object(
       'credits',v_account.credits,
       'unlocked',v_account.unlocked_classes,
@@ -201,7 +202,7 @@ begin
     v_valid_kills:=least(v_claimed_kills,greatest(0,floor(v_elapsed*0.35)::integer),500);
     v_valid_bosses:=least(v_claimed_bosses,floor(v_valid_wave/5.0)::integer);
     v_valid_won:=case when p_payload->>'won'='true' then true else false end;
-    if v_run.mode='survival' or (v_run.mode='capture' and v_elapsed<40) or (v_run.mode='defense' and v_elapsed<90) then
+    if v_run.mode='survival' or (v_run.mode='capture' and v_elapsed<38) or (v_run.mode='defense' and v_elapsed<90) then
       v_valid_won:=false;
     end if;
 
@@ -255,6 +256,7 @@ begin
     );
 
   elsif p_action='abandon' then
+    perform public.bc_social_rate_limit('steel_abandon',20,3600);
     v_run_id:=nullif(p_payload->>'run_id','')::uuid;
     update public.bc_steel_runs set status='abandoned',finished_at=now()
     where id=v_run_id and user_id=v_user and status='active';
@@ -274,11 +276,13 @@ begin
             selected_class=v_class,updated_at=now()
         where user_id=v_user returning * into v_account;
       else
+        perform public.bc_social_rate_limit('steel_garage_select',30,60);
         update public.bc_steel_accounts set selected_class=v_class,updated_at=now()
         where user_id=v_user returning * into v_account;
       end if;
     else
       if not coalesce((v_account.unlocked_classes->>v_class)::boolean,false) then raise exception 'Этот танк ещё закрыт.'; end if;
+      perform public.bc_social_rate_limit('steel_garage_select',30,60);
       update public.bc_steel_accounts set selected_class=v_class,updated_at=now()
       where user_id=v_user returning * into v_account;
     end if;
@@ -303,11 +307,13 @@ begin
             selected_paint=v_paint,updated_at=now()
         where user_id=v_user returning * into v_account;
       else
+        perform public.bc_social_rate_limit('steel_garage_select',30,60);
         update public.bc_steel_accounts set selected_paint=v_paint,updated_at=now()
         where user_id=v_user returning * into v_account;
       end if;
     else
       if not coalesce((v_account.unlocked_paints->>v_paint)::boolean,false) then raise exception 'Этот камуфляж ещё закрыт.'; end if;
+      perform public.bc_social_rate_limit('steel_garage_select',30,60);
       update public.bc_steel_accounts set selected_paint=v_paint,updated_at=now()
       where user_id=v_user returning * into v_account;
     end if;
