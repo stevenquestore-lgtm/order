@@ -60,9 +60,9 @@ create or replace function public.bc_pet_random()
 returns double precision
 language plpgsql
 volatile
-set search_path = public, extensions, pg_temp
-as $$
-declare b bytea := gen_random_bytes(4);
+set search_path = ''
+as $
+declare b bytea := extensions.gen_random_bytes(4);
 begin
   return (
     get_byte(b,0)::numeric*16777216 +
@@ -82,8 +82,8 @@ create or replace function public.bc_pet_action(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions, pg_temp
-as $$
+set search_path = ''
+as $
 declare
   v_user uuid := auth.uid();
   v_now timestamptz := clock_timestamp();
