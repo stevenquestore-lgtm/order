@@ -102,10 +102,11 @@ declare
   v_xp_raw bigint;
   v_credits_raw bigint;
   v_xp_award bigint;
+  v_xp_base_award bigint;
   v_credits_award bigint;
   v_daily_xp bigint;
   v_daily_credits bigint;
-  v_profile_xp bigint;
+  v_progression jsonb;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   perform public.bc_assert_account_active();
@@ -216,20 +217,25 @@ begin
 
     v_daily_xp:=case when v_account.daily_date=current_date then v_account.daily_xp else 0 end;
     v_daily_credits:=case when v_account.daily_date=current_date then v_account.daily_credits else 0 end;
-    select xp::bigint into v_profile_xp from public.profiles where id=v_user for update;
-    if not found then raise exception 'Профиль командира не найден.'; end if;
-    v_xp_award:=least(v_xp_raw,greatest(0,5000-v_daily_xp),greatest(0,2147483647-v_profile_xp));
+    v_xp_base_award:=least(v_xp_raw,greatest(0,5000-v_daily_xp));
     v_credits_award:=least(v_credits_raw,greatest(0,1500-v_daily_credits));
 
-    update public.profiles set xp=(v_profile_xp+v_xp_award)::integer where id=v_user;
     update public.bc_steel_accounts
     set credits=credits+v_credits_award,
         daily_date=current_date,
-        daily_xp=v_daily_xp+v_xp_award,
+        daily_xp=v_daily_xp+v_xp_base_award,
         daily_credits=v_daily_credits+v_credits_award,
         best_kills=greatest(best_kills,v_valid_kills),
         updated_at=now()
     where user_id=v_user returning * into v_account;
+
+    if v_elapsed>=20 then
+      v_progression:=public.bc_progression_record_arcade(v_user,'steel',v_xp_base_award::integer);
+      v_xp_award:=coalesce((v_progression->>'xp_awarded')::bigint,0);
+    else
+      v_progression:=null;
+      v_xp_award:=0;
+    end if;
 
     update public.bc_steel_runs
     set status='finished',finished_at=now(),elapsed_seconds=v_elapsed,
@@ -252,7 +258,7 @@ begin
     v_response:=jsonb_build_object(
       'state',v_state,'xp_awarded',v_xp_award,'credits_awarded',v_credits_award,
       'validated_kills',v_valid_kills,'validated_wave',v_valid_wave,
-      'validated_bosses',v_valid_bosses,'elapsed_seconds',v_elapsed,'won',v_valid_won
+      'validated_bosses',v_valid_bosses,'elapsed_seconds',v_elapsed,'won',v_valid_won,'progression',v_progression->'state'
     );
 
   elsif p_action='abandon' then
