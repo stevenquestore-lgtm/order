@@ -161,7 +161,7 @@ async function retryPendingSteelFinish(){
  if(res.error){if(res.error.code){localStorage.removeItem(STEEL_PENDING_KEY);setGarageStatus('Предыдущая операция закрыта сервером без награды.')}else setGarageStatus('Награда ожидает восстановления связи.');return false}
  localStorage.removeItem(STEEL_PENDING_KEY);applyGarageState(res.data?.state);steelOnline=true;setGarageStatus(res.data?.abandoned?'ПРЕДЫДУЩАЯ ОПЕРАЦИЯ ЗАКРЫТА БЕЗ НАГРАДЫ':'НАГРАДА ПОДТВЕРЖДЕНА СЕРВЕРОМ');if(!res.data?.abandoned)try{window.parent.postMessage({type:'bc-steel-reward-confirmed'},'*')}catch(e){}return true
 }
-async function loadGarage(){const res=await steelAction('load',{});if(res.error||!res.data?.state){steelOnline=false;setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}else{steelOnline=true;applyGarageState(res.data.state);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');await retryPendingSteelFinish()}refreshGarage()}
+async function loadGarage(){const res=await steelAction('load',{});if(res.error||!res.data?.state){steelOnline=false;resetGarageLocal();setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}else{steelOnline=true;applyGarageState(res.data.state);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');await retryPendingSteelFinish()}refreshGarage()}
 function refreshGarage(){
  const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.credits);
  document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
