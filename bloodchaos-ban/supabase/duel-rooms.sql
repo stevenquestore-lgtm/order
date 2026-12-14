@@ -3604,7 +3604,6 @@ begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   perform 1 from public.profiles p where p.id=v_user for update;
   if not found then raise exception 'Профиль командира не найден.'; end if;
-  v_now:=clock_timestamp();
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   delete from public.bc_steel_requests where user_id=v_user and created_at<clock_timestamp()-interval '7 days';
 
