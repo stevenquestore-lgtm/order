@@ -113,5 +113,5 @@ begin
   return jsonb_build_object('payload',v_payload,'updated_at',v_updated_at,'revision',v_revision);
 end;
 $backup$;
-revoke all on function public.bc_merge_user_backup(jsonb,text[]) from public,anon;
+revoke all on function public.bc_merge_user_backup(jsonb,text[]) from public,anon,authenticated;
 grant execute on function public.bc_merge_user_backup(jsonb,text[]) to authenticated;
