@@ -529,6 +529,7 @@ end;
 $$;
 revoke all on function public.bc_create_duel_room() from public, anon, authenticated;
 grant execute on function public.bc_create_duel_room() to authenticated;
+drop policy if exists "players can create own duel room" on public.duel_rooms;
 revoke insert on public.duel_rooms from public, anon, authenticated;
 
 -- Room-code joins are rate-limited and expired matchmaking rooms are closed.
