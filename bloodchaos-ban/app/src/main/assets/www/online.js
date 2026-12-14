@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const cfgKey='bc_supabase_config';
-let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,playersCache=[],activeRoom='general';
+let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
 window.BloodChaosAuth={get isAuthenticated(){return !!user},get username(){return profile?.username||'КОМАНДИР'},get userId(){return user?.id||null}};
@@ -74,12 +74,63 @@ function installBackupHooks(){
 }
 installBackupHooks();
 
-async function syncProfile(){const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();if(error)throw error;profile=data;bloodAuthChanged();say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);$('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();await loadGlobal();await presence();globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));await loadRanking();await syncLocalBackup()}
+async function checkAccountAccess(){
+ const {data,error}=await client.rpc('bc_my_active_sanction');
+ if(error){console.warn('BLOODCHAOS sanction check:',error);return true}
+ const sanctions=Array.isArray(data)?data:[];
+ const lock=sanctions.find(x=>x.kind==='account_lock');
+ const mute=sanctions.find(x=>x.kind==='chat_mute');
+ if(mute)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(mute.reason));
+ if(!lock)return true;
+ const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
+ say('authStatus','ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+lock.reason);
+ await client.auth.signOut();
+ user=null;profile=null;adminRole=null;
+ if(notificationChannel){await client.removeChannel(notificationChannel);notificationChannel=null}
+ bloodAuthChanged();
+ $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
+ $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');showApp();
+ return false;
+}
+function renderCloudNotifications(items){
+ const list=$('bcCloudNotifications');if(!list)return;
+ const unread=(items||[]).filter(n=>!n.read_at).length;
+ say('bcCloudUnread',unread+' НЕ ПРОЧИТАНО');
+ const badge=$('bcNotificationBadge');if(badge){badge.textContent=unread>99?'99+':String(unread);badge.classList.toggle('hidden',unread===0)}
+ list.innerHTML=(items||[]).length?(items||[]).map(n=>'<article class="notification-item '+(n.kind==='reward'?'reward':'')+' '+(!n.read_at?'cloud-unread':'')+'"><span class="notification-icon">'+(n.kind==='reward'?'✦':n.kind==='warning'?'⚠':n.kind==='update'?'↻':'◈')+'</span><div><b>'+esc(n.title)+'</b><p>'+esc(n.body||'')+'</p><small>'+esc(new Date(n.created_at).toLocaleString('ru-RU'))+(n.read_at?' · ПРОЧИТАНО':' · НОВОЕ')+'</small></div>'+(!n.read_at?'<button type="button" class="notification-read-one" data-notification-read="'+esc(n.id)+'">✓</button>':'')+'</article>').join(''):'<div class="notifications-empty">Облачных уведомлений пока нет.</div>';
+ list.querySelectorAll('[data-notification-read]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('id',b.dataset.notificationRead).eq('user_id',user.id);if(error){say('bcCloudUnread','Не удалось отметить: '+error.message);b.disabled=false;return}await loadCloudNotifications()});
+}
+async function loadCloudNotifications(){
+ if(!client||!user)return;
+ const {data,error}=await client.from('bc_notifications').select('id,title,body,kind,read_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(60);
+ if(error){say('bcCloudUnread','ОШИБКА ЗАГРУЗКИ');$('bcCloudNotifications').innerHTML='<div class="notifications-empty">Не удалось загрузить уведомления. '+esc(error.message)+'</div>';return}
+ renderCloudNotifications(data||[]);
+}
+async function markAllCloudNotificationsRead(){
+ if(!client||!user)return;
+ const {error}=await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('user_id',user.id).is('read_at',null);
+ if(error){say('bcCloudUnread','Ошибка: '+error.message);return}
+ await loadCloudNotifications();
+}
+async function syncProfile(){
+ const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();if(error)throw error;
+ profile=data;
+ if(!await checkAccountAccess())return false;
+ bloodAuthChanged();say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);
+ $('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();
+ await loadGlobal();await presence();
+ if(globalChannel)await client.removeChannel(globalChannel);
+ globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
+ await loadRanking();await syncLocalBackup();await loadCloudNotifications();
+ if(notificationChannel)await client.removeChannel(notificationChannel);
+ notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},()=>loadCloudNotifications()).subscribe();
+ return true;
+}
 async function init(){const c=config();if(!c){showSetup();return}try{if(!window.supabase?.createClient)throw Error('Не загрузилась библиотека Supabase. Проверь интернет.');client=window.supabase.createClient(c.url,c.key);showApp();const {data}=await client.auth.getSession();if(data.session){user=data.session.user;await syncProfile()}else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}catch(e){say('setupStatus','Ошибка подключения: '+e.message);showSetup()}}
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
 $('signIn').onclick=async()=>{const {data,error}=await client.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});if(error)return say('authStatus',error.message);user=data.user;try{await syncProfile()}catch(e){say('authStatus','Профиль не найден. Проверь, что SQL-скрипт выполнен.')}}
-$('signOut').onclick=async()=>{if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);await client.auth.signOut();user=null;profile=null;bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
+$('signOut').onclick=async()=>{if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
 document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
@@ -87,7 +138,10 @@ async function moderate(kind){const nick=prompt(kind==='report'?'Ник игро
 $('reportUser').onclick=()=>moderate('report');$('blockUser').onclick=()=>moderate('block');
 window.BloodChaosOnline={async askBloodAI(messages,context){if(!client)throw Error('Сервис BLOOD AI ещё подключается. Проверь интернет и повтори запрос.');const {data,error}=await client.functions.invoke('blood-ai',{body:{messages,context}});if(error)throw error;if(!data?.reply)throw Error(data?.error||'Сервер не вернул ответ.');return String(data.reply)},async syncXp(){if(!client||!user)return;try{const local=JSON.parse(localStorage.getItem('bc_arcade')||'{}');const {data,error}=await client.rpc('bc_add_xp',{p_amount:Math.max(0,Math.min(100,Number(local.xp||0)-Number(profile.xp||0)))});if(!error&&data!==null){profile.xp=data;say('myOnlineXp',data);loadRanking()}}catch(e){}}};
 window.addEventListener('bc:xp-awarded',()=>{if(window.BloodChaosOnline?.syncXp)window.BloodChaosOnline.syncXp()});
-window.addEventListener('online',()=>{if(client&&user)loadGlobal()});
+window.addEventListener('online',()=>{if(client&&user){loadGlobal();loadCloudNotifications()}});
+window.addEventListener('focus',()=>{if(client&&user)checkAccountAccess()});
+$('bcNotificationBell')?.addEventListener('click',()=>{document.querySelector('[data-tab="system"]')?.click();setTimeout(()=>$('bcCloudInbox')?.scrollIntoView({behavior:'smooth',block:'start'}),80)});
+$('bcCloudReadAll')?.addEventListener('click',markAllCloudNotificationsRead);
 
 /* BLOODCHAOS REALTIME TANK DUEL */
 let duelRoom=null,duelChannel=null,duelTimer=null,duelFrame=0,duelLastSend=0,duelKeys={},duelBullets=[],duelMe=null,duelEnemy=null,duelStarted=false,duelOver=false,duelHost=false,duelOpponentId=null,duelReadyTimer=null,duelQueueActive=false;
@@ -184,42 +238,65 @@ document.querySelectorAll('[data-duel-key]').forEach(b=>{const k=b.dataset.duelK
 
 async function bcAdminCheck(){
  const entry=$('bcAdminEntry'),panel=$('bcAdminPanel');
- if(!client||!user){entry?.classList.add('online-hidden');panel?.classList.add('online-hidden');return}
+ if(!client||!user){adminRole=null;entry?.classList.add('online-hidden');panel?.classList.add('online-hidden');return}
  const {data,error}=await client.rpc('bc_current_admin_role');
- const allowed=!error&&['owner','admin','moderator'].includes(data);
- entry?.classList.toggle('online-hidden',!allowed);
- if(allowed){say('bcAdminRoleLabel',String(data).toUpperCase());say('bcAdminRole',String(data).toUpperCase())}
+ adminRole=!error&&['owner','admin','moderator'].includes(data)?data:null;
+ entry?.classList.toggle('online-hidden',!adminRole);
+ if(adminRole){say('bcAdminRoleLabel',adminRole.toUpperCase());say('bcAdminRole',adminRole.toUpperCase())}
 }
 function bcAdminStatus(message){say('bcAdminStatus',message)}
+const bcAdminCanManage=()=>['owner','admin'].includes(adminRole);
 async function bcAdminLoad(){
+ if(!adminRole)return;
  bcAdminStatus('Загружаем данные…');
- const [players,reports,chat,dms]=await Promise.all([
-  client.rpc('bc_admin_list_players'),
-  client.rpc('bc_admin_list_reports'),
-  client.rpc('bc_admin_list_chat'),
-  client.rpc('bc_admin_list_direct_messages')
- ]);
- for(const [label,result] of [['игроков',players],['жалоб',reports],['чата',chat],['личных сообщений',dms]]){
-  if(result.error){bcAdminStatus('Ошибка загрузки '+label+': '+result.error.message);return}
- }
- const ps=players.data||[],rs=reports.data||[],cs=chat.data||[],ds=dms.data||[];
- say('bcAdminPlayerCount',ps.length);say('bcAdminReportCount',rs.filter(r=>r.status==='open').length);
- $('bcAdminPlayers').innerHTML=ps.map(p=>'<div class="bc-admin-row bc-admin-player"><div><b>'+esc(p.username)+'</b><small>'+esc(p.user_id)+' · '+Number(p.xp||0)+' XP · '+esc(p.role||'player')+'</small><div class="bc-admin-xp"><input type="text" inputmode="numeric" pattern="[0-9]*" value="1000" data-xp-amount="'+esc(p.user_id)+'" aria-label="Количество XP"><button data-xp-action="add" data-xp-user="'+esc(p.user_id)+'">+ XP</button><button data-xp-action="subtract" data-xp-user="'+esc(p.user_id)+'">− XP</button><button data-xp-action="set" data-xp-user="'+esc(p.user_id)+'">УСТАНОВИТЬ</button></div></div><span>'+esc(p.created_at?new Date(p.created_at).toLocaleDateString('ru-RU'):'—')+'</span></div>').join('')||'<small>Игроков пока нет.</small>';
+ const base=[client.rpc('bc_admin_list_players'),client.rpc('bc_admin_list_reports')];
+ const privileged=bcAdminCanManage()?[client.rpc('bc_admin_list_chat'),client.rpc('bc_admin_list_direct_messages'),client.rpc('bc_admin_list_sanctions'),client.rpc('bc_admin_list_audit')]:[];
+ const results=await Promise.all([...base,...privileged]);
+ for(const result of results){if(result.error){bcAdminStatus('Ошибка загрузки: '+result.error.message);return}}
+ const ps=results[0].data||[],rs=results[1].data||[],cs=results[2]?.data||[],ds=results[3]?.data||[],ss=results[4]?.data||[],audit=results[5]?.data||[];
+ say('bcAdminPlayerCount',ps.length);say('bcAdminReportCount',rs.filter(r=>r.status==='new'||r.status==='reviewed').length);
+ $('bcAdminOwnerTools')?.classList.toggle('online-hidden',!bcAdminCanManage());
+ $('bcAdminNoticeForm')?.classList.toggle('online-hidden',!bcAdminCanManage());
+ $('bcAdminPlayers').innerHTML=ps.map(p=>'<div class="bc-admin-row bc-admin-player"><div><b>'+esc(p.username)+'</b><small>'+esc(p.user_id)+' · '+Number(p.xp||0)+' XP · '+esc(p.role||'player')+'</small>'+(bcAdminCanManage()?'<div class="bc-admin-xp"><input type="text" inputmode="numeric" pattern="[0-9]*" value="1000" data-xp-amount="'+esc(p.user_id)+'" aria-label="Количество XP"><button data-xp-action="add" data-xp-user="'+esc(p.user_id)+'">+ XP</button><button data-xp-action="subtract" data-xp-user="'+esc(p.user_id)+'">− XP</button><button data-xp-action="set" data-xp-user="'+esc(p.user_id)+'">УСТАНОВИТЬ</button></div>':'')+(adminRole==='owner'?'<div class="bc-admin-xp"><select data-role-value="'+esc(p.user_id)+'"><option value="player" '+(p.role==='player'?'selected':'')+'>ИГРОК</option><option value="moderator" '+(p.role==='moderator'?'selected':'')+'>МОДЕРАТОР</option><option value="admin" '+(p.role==='admin'?'selected':'')+'>АДМИН</option></select><button data-role-save="'+esc(p.user_id)+'">РОЛЬ</button></div>':'')+'</div><span>'+esc(p.created_at?new Date(p.created_at).toLocaleDateString('ru-RU'):'—')+'</span></div>').join('')||'<small>Игроков пока нет.</small>';
  $('bcAdminPlayers').querySelectorAll('[data-xp-action]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.xpUser,field=$('bcAdminPlayers').querySelector('[data-xp-amount="'+uid+'"]'),amount=field?.value;if(!/^[0-9]+$/.test(amount||'')){bcAdminStatus('Введи целое неотрицательное число XP.');return}b.disabled=true;const {error}=await client.rpc('bc_admin_adjust_xp',{p_user_id:uid,p_amount:amount,p_mode:b.dataset.xpAction});b.disabled=false;if(error){bcAdminStatus('Не удалось изменить XP: '+error.message);return}bcAdminStatus('XP игрока обновлён.');await bcAdminLoad()});
+ $('bcAdminPlayers').querySelectorAll('[data-role-save]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.roleSave,role=$('bcAdminPlayers').querySelector('[data-role-value="'+uid+'"]')?.value;b.disabled=true;const {error}=await client.rpc('bc_admin_set_role',{p_user_id:uid,p_role:role});b.disabled=false;if(error){bcAdminStatus('Не удалось изменить роль: '+error.message);return}bcAdminStatus('Роль обновлена.');await bcAdminLoad()});
  $('bcAdminChat').innerHTML=cs.map(m=>'<div class="bc-admin-row"><div><b>'+esc(m.username)+' · '+esc(m.room_id)+'</b><small>'+esc(m.content)+' · '+esc(new Date(m.created_at).toLocaleString('ru-RU'))+'</small></div><button class="online-link" data-chat-delete="'+Number(m.id)+'">УДАЛИТЬ</button></div>').join('')||'<small>Сообщений нет.</small>';
  $('bcAdminChat').querySelectorAll('[data-chat-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить это сообщение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_delete_chat_message',{p_message_id:Number(b.dataset.chatDelete)});if(error){bcAdminStatus('Ошибка удаления: '+error.message);b.disabled=false;return}await bcAdminLoad()});
  $('bcAdminDM').innerHTML=ds.map(m=>'<div class="bc-admin-row"><div><b>'+esc(m.sender_username)+' → '+esc(m.recipient_username)+'</b><small>'+esc(m.content)+' · '+esc(new Date(m.created_at).toLocaleString('ru-RU'))+'</small></div><button class="online-link" data-dm-delete="'+Number(m.id)+'">УДАЛИТЬ</button></div>').join('')||'<small>Личных сообщений нет.</small>';
  $('bcAdminDM').querySelectorAll('[data-dm-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить это личное сообщение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_delete_direct_message',{p_message_id:Number(b.dataset.dmDelete)});if(error){bcAdminStatus('Ошибка удаления: '+error.message);b.disabled=false;return}await bcAdminLoad()});
- $('bcAdminReports').innerHTML=rs.map(r=>'<div class="bc-admin-row"><div><b>'+esc(r.reporter_username||'Игрок')+' → '+esc(r.reported_username||'Игрок')+'</b><small>'+esc(r.reason)+' · '+esc(r.created_at?new Date(r.created_at).toLocaleString('ru-RU'):'')+'</small></div><button class="online-link" data-report-resolve="'+Number(r.id)+'">ЗАКРЫТЬ</button></div>').join('')||'<small>Жалоб нет.</small>';
+ $('bcAdminReports').innerHTML=rs.map(r=>'<div class="bc-admin-row"><div><b>'+esc(r.reporter_username||'Игрок')+' → '+esc(r.reported_username||'Игрок')+'</b><small>'+esc(r.reason)+' · '+esc(r.created_at?new Date(r.created_at).toLocaleString('ru-RU'):'')+' · '+esc(r.status||'new')+'</small></div>'+(r.status!=='closed'?'<button class="online-link" data-report-resolve="'+Number(r.id)+'">ЗАКРЫТЬ</button>':'<span>ЗАКРЫТА</span>')+'</div>').join('')||'<small>Жалоб нет.</small>';
  $('bcAdminReports').querySelectorAll('[data-report-resolve]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc('bc_admin_resolve_report',{p_report_id:Number(b.dataset.reportResolve)});if(error){bcAdminStatus('Не удалось закрыть жалобу: '+error.message);b.disabled=false;return}await bcAdminLoad()});
- bcAdminStatus('Данные обновлены. XP, удаление сообщений и массовая очистка доступны владельцу/администратору.');
+ $('bcAdminSanctions').innerHTML=ss.map(s=>'<div class="bc-admin-row"><div><b>'+esc(s.username)+' · '+(s.kind==='account_lock'?'БЛОК ВХОДА':'МУТ ЧАТА')+'</b><small>'+esc(s.reason)+' · '+(s.revoked_at?'СНЯТО':s.expires_at?'до '+esc(new Date(s.expires_at).toLocaleString('ru-RU')):'БЕЗ СРОКА')+'</small></div>'+(s.revoked_at?'':'<button class="online-link" data-sanction-revoke="'+esc(s.id)+'">СНЯТЬ</button>')+'</div>').join('')||'<small>Ограничений нет.</small>';
+ $('bcAdminSanctions').querySelectorAll('[data-sanction-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('Снять это ограничение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_revoke_sanction',{p_sanction_id:b.dataset.sanctionRevoke});if(error){bcAdminStatus('Не удалось снять ограничение: '+error.message);b.disabled=false;return}await bcAdminLoad()});
+ $('bcAdminAudit').innerHTML=audit.map(a=>'<div class="bc-admin-row"><div><b>'+esc(a.actor_username)+' · '+esc(a.action)+'</b><small>'+esc(a.target_id||'—')+' · '+esc(new Date(a.created_at).toLocaleString('ru-RU'))+' · '+esc(JSON.stringify(a.details||{}))+'</small></div></div>').join('')||'<small>Журнал пока пуст.</small>';
+ bcAdminStatus('Данные обновлены. '+(adminRole==='moderator'?'Доступ модератора: игроки и жалобы.':'Доступ владельца/администратора: рассылка, роли, ограничения, XP и журнал действий.'));
 }
+$('bcAdminSendNotice')?.addEventListener('click',async()=>{
+ const title=$('bcAdminNoticeTitle').value.trim(),body=$('bcAdminNoticeBody').value.trim(),target=$('bcAdminNoticeTarget').value.trim(),kind=$('bcAdminNoticeKind').value;
+ if(!title)return bcAdminStatus('Введи заголовок уведомления.');
+ let uid=null;
+ if(target){const {data,error}=await client.from('profiles').select('id,username').ilike('username',target).limit(2);if(error||!data?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');if(data.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');uid=data[0].id}
+ const b=$('bcAdminSendNotice');b.disabled=true;
+ const {data,error}=await client.rpc('bc_admin_send_notification',{p_user_id:uid,p_title:title,p_body:body,p_kind:kind});
+ b.disabled=false;if(error){bcAdminStatus('Рассылка не отправлена: '+error.message);return}
+ $('bcAdminNoticeTitle').value='';$('bcAdminNoticeBody').value='';$('bcAdminNoticeTarget').value='';
+ bcAdminStatus('Уведомление отправлено: '+data+' получателей.');await bcAdminLoad();
+});
+$('bcAdminCreateSanction')?.addEventListener('click',async()=>{
+ const target=$('bcAdminSanctionTarget').value.trim(),kind=$('bcAdminSanctionKind').value,reason=$('bcAdminSanctionReason').value.trim(),hours=Number($('bcAdminSanctionHours').value);
+ if(!target||!reason)return bcAdminStatus('Укажи ник игрока и причину.');
+ const {data:matches,error:findError}=await client.from('profiles').select('id,username').ilike('username',target).limit(2);
+ if(findError||!matches?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');
+ if(matches.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');
+ const b=$('bcAdminCreateSanction');b.disabled=true;
+ const {error}=await client.rpc('bc_admin_set_sanction',{p_user_id:matches[0].id,p_kind:kind,p_reason:reason,p_hours:hours});
+ b.disabled=false;if(error){bcAdminStatus('Не удалось применить ограничение: '+error.message);return}
+ $('bcAdminSanctionReason').value='';bcAdminStatus('Ограничение применено к '+matches[0].username+'.');await bcAdminLoad();
+});
 $('bcAdminClearChat').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ сообщения общего чата во всех комнатах? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_chat');if(error){bcAdminStatus('Ошибка очистки чата: '+error.message);return}bcAdminStatus('Удалено сообщений: '+data);await bcAdminLoad()};
 $('bcAdminClearDM').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ личные сообщения всех игроков? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_direct_messages');if(error){bcAdminStatus('Ошибка очистки личных сообщений: '+error.message);return}bcAdminStatus('Удалено личных сообщений: '+data);await bcAdminLoad()};
-
 $('bcAdminOpen').onclick=async()=>{$('bcAdminPanel').classList.remove('online-hidden');await bcAdminLoad()};
 $('bcAdminClose').onclick=()=>$('bcAdminPanel').classList.add('online-hidden');
 $('bcAdminRefresh').onclick=bcAdminLoad;
-
 init();
 })();
