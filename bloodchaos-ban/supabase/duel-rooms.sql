@@ -1802,6 +1802,7 @@ create table if not exists public.bc_pet_accounts (
   accessory text not null default 'none' check (accessory in ('none','crown','glasses','armor','santa')),
   daily_gift_date date,
   play_at timestamptz,
+  social_at timestamptz,
   secret_events bigint not null default 0 check (secret_events >= 0),
   secret_at timestamptz,
   patrol_at timestamptz,
@@ -1845,7 +1846,7 @@ returns double precision
 language plpgsql
 volatile
 set search_path = ''
-as $
+as $pet$
 declare b bytea := extensions.gen_random_bytes(4);
 begin
   return (
@@ -1855,7 +1856,7 @@ begin
     get_byte(b,3)::numeric
   )::double precision / 4294967296.0;
 end;
-$$;
+$pet$;
 revoke all on function public.bc_pet_random() from public, anon, authenticated;
 
 create or replace function public.bc_pet_action(
@@ -1867,7 +1868,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $pet$
 declare
   v_user uuid := auth.uid();
   v_now timestamptz := clock_timestamp();
@@ -1890,6 +1891,7 @@ declare
   v_accessory text;
   v_daily_gift_date date;
   v_play_at timestamptz;
+  v_social_at timestamptz;
   v_secret_events bigint;
   v_secret_at timestamptz;
   v_patrol_at timestamptz;
@@ -1952,7 +1954,7 @@ begin
   v_energy:=v_account.energy; v_energy_updated_at:=v_account.energy_updated_at;
   v_plays:=v_account.plays; v_feeds:=v_account.feeds; v_dances:=v_account.dances; v_tricks:=v_account.tricks;
   v_skin:=v_account.skin; v_accessory:=v_account.accessory; v_daily_gift_date:=v_account.daily_gift_date;
-  v_play_at:=v_account.play_at; v_secret_events:=v_account.secret_events; v_secret_at:=v_account.secret_at;
+  v_play_at:=v_account.play_at; v_social_at:=v_account.social_at; v_secret_events:=v_account.secret_events; v_secret_at:=v_account.secret_at;
   v_patrol_at:=v_account.patrol_at; v_patrols:=v_account.patrols;
   v_routine_date:=v_account.routine_date; v_routine_actions:=v_account.routine_actions;
   v_routine_claimed:=v_account.routine_claimed;
@@ -1987,6 +1989,11 @@ begin
   if v_action<>'load' then
     if v_account.last_action_at is not null and v_now-v_account.last_action_at<interval '100 milliseconds' then
       raise exception 'Слишком частые действия. Подожди немного.';
+    end if;
+
+    if v_action in ('dance','sing','trick') then
+      if v_social_at is not null and v_now-v_social_at<interval '3 seconds' then raise exception 'Небольшая пауза между действиями питомца.'; end if;
+      v_social_at:=v_now;
     end if;
 
     if v_action='feed' then
@@ -2126,7 +2133,7 @@ begin
   update public.bc_pet_accounts set
     level=v_level,xp=v_xp,rations=v_rations,bond=v_bond,happiness=v_happiness,
     energy=v_energy,energy_updated_at=v_energy_updated_at,plays=v_plays,feeds=v_feeds,dances=v_dances,tricks=v_tricks,
-    skin=v_skin,accessory=v_accessory,daily_gift_date=v_daily_gift_date,play_at=v_play_at,
+    skin=v_skin,accessory=v_accessory,daily_gift_date=v_daily_gift_date,play_at=v_play_at,social_at=v_social_at,
     secret_events=v_secret_events,secret_at=v_secret_at,patrol_at=v_patrol_at,patrols=v_patrols,
     routine_date=v_routine_date,routine_actions=v_routine_actions,routine_claimed=v_routine_claimed,
     training_date=v_training_date,training_active=v_training_active,training_round=v_training_round,
@@ -2164,7 +2171,7 @@ begin
   end if;
   return v_response;
 end;
-$$;
+$pet$;
 
 revoke all on function public.bc_pet_action(text,jsonb,uuid) from public, anon, authenticated;
 grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated;
