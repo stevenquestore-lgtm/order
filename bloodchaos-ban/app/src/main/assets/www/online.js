@@ -171,10 +171,10 @@ function duelStart(){
 }
 function duelApplyAuthority(result){
  const state=result?.state;if(!state?.host||!state?.guest)return;
- if(result.status)duelServerStatus=result.status;
  const stamp=Date.parse(result.updated_at||'');
  if(Number.isFinite(stamp)&&stamp<duelLastAuthorityAt)return;
  if(Number.isFinite(stamp))duelLastAuthorityAt=stamp;
+ if(result.status)duelServerStatus=result.status;
  const side=duelHost?'host':'guest',enemy=duelHost?'guest':'host';
  const me=state[side],op=state[enemy];
  const values=[me.x,me.y,me.a,me.hp,me.score,op.x,op.y,op.a,op.hp,op.score].map(Number);
