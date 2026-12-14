@@ -154,7 +154,8 @@ function setGarageStatus(message){const el=$('garageStatus');if(el)el.textConten
 function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.credits=Math.max(0,Number(s.credits)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected}
 async function retryPendingSteelFinish(){
  let pending;try{pending=JSON.parse(localStorage.getItem(STEEL_PENDING_KEY)||'null')}catch(e){localStorage.removeItem(STEEL_PENDING_KEY);return false}
- if(!pending||!pending.runId||!pending.requestId)return false;
+ if(!pending)return false;
+ if(!pending.runId||!pending.requestId||!pending.userId){localStorage.removeItem(STEEL_PENDING_KEY);return false}
  if(!currentSteelUserId()||pending.userId!==currentSteelUserId()){setGarageStatus('ВОЙДИ В ТОТ ЖЕ АККАУНТ, ЧТОБЫ ВОССТАНОВИТЬ НАГРАДУ');return false}
  const res=await steelAction('finish',{run_id:pending.runId,kills:pending.kills,wave:pending.wave,bosses:pending.bosses,won:pending.won},pending.requestId);
  if(res.error){if(res.error.code){localStorage.removeItem(STEEL_PENDING_KEY);setGarageStatus('Предыдущая операция закрыта сервером без награды.')}else setGarageStatus('Награда ожидает восстановления связи.');return false}
