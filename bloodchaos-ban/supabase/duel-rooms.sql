@@ -2098,12 +2098,8 @@ begin
       'updated_at',v_auth.updated_at);
   end if;
   if v_room.status<>'playing' or v_room.guest_id is null then raise exception 'Duel is not ready'; end if;
-  -- Lock after the room row: concurrent inputs wait on the room before taking
-  -- profile locks, avoiding a room/profile lock-order cycle with reward issuance.
-  perform 1 from public.profiles p where p.id=v_user for update;
-  if not found then raise exception 'Player profile not found'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  -- Lock both participants in deterministic order so sanction changes and reward issuance cannot race an input.
+  -- Lock both participants in deterministic order after the room row. This
+  -- serializes inputs with sanctions and reward issuance without lock-order cycles.
   perform p.id from public.profiles p
   where p.id in (v_room.host_id,v_room.guest_id)
   order by p.id
