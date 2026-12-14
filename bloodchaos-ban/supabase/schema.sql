@@ -302,6 +302,9 @@ declare
   v_achievement_ok boolean;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль пользователя не найден.'; end if;
+  v_now:=clock_timestamp();
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing casino request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid casino payload'; end if;
@@ -651,8 +654,6 @@ $$;
 revoke all on function public.bc_casino_action(text,jsonb,uuid) from public, anon, authenticated;
 grant execute on function public.bc_casino_action(text,jsonb,uuid) to authenticated;
 
-
--- BLOODCHAOS pet progression server authority (2026-12-14)
 -- BLOODCHAOS pet progression: server-owned XP, rations, energy, cooldowns and daily rewards.
 create extension if not exists pgcrypto;
 
@@ -800,6 +801,9 @@ declare
   v_state jsonb;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль пользователя не найден.'; end if;
+  v_now:=clock_timestamp();
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing pet request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid pet payload'; end if;
@@ -1048,7 +1052,6 @@ $pet$;
 revoke all on function public.bc_pet_action(text,jsonb,uuid) from public, anon, authenticated;
 grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated;
 
-
 -- BLOODCHAOS account, chat and moderation hardening.
 -- Uses the existing bc_admin_roles / bc_user_sanctions / bc_admin_audit / bc_notifications model.
 
@@ -1215,6 +1218,7 @@ begin
   where p.id in (p_host_id,p_guest_id)
   order by p.id
   for update;
+  v_now:=clock_timestamp();
 
   with participants(user_id,xp_awarded) as (
     values
@@ -1936,3 +1940,4 @@ do $function$ begin
 exception when duplicate_object then null;
 when undefined_object then null;
 end $function$;
+
