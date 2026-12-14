@@ -104,6 +104,7 @@ create table if not exists public.bc_steel_requests (
 );
 alter table public.bc_steel_requests enable row level security;
 revoke all on public.bc_steel_requests from public,anon,authenticated;
+create index if not exists bc_steel_requests_user_created_idx on public.bc_steel_requests(user_id,created_at);
 
 create or replace function public.bc_steel_action(p_action text,p_payload jsonb default '{}'::jsonb,p_request_id uuid default null)
 returns jsonb
@@ -150,6 +151,7 @@ begin
   perform 1 from public.profiles p where p.id=v_user for update;
   if not found then raise exception 'Профиль командира не найден.'; end if;
   if public.bc_user_is_locked(v_user) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  delete from public.bc_steel_requests where user_id=v_user and created_at<clock_timestamp()-interval '7 days';
 
   insert into public.bc_steel_accounts(user_id) values(v_user)
   on conflict(user_id) do nothing;
@@ -333,13 +335,13 @@ begin
             selected_class=v_class,updated_at=now()
         where user_id=v_user returning * into v_account;
       else
-        perform public.bc_steel_rate_limit('steel_garage_select',30,60);
+        perform public.bc_steel_rate_limit('steel_garage_select',20,3600);
         update public.bc_steel_accounts set selected_class=v_class,updated_at=now()
         where user_id=v_user returning * into v_account;
       end if;
     else
       if not coalesce((v_account.unlocked_classes->>v_class)::boolean,false) then raise exception 'Этот танк ещё закрыт.'; end if;
-      perform public.bc_steel_rate_limit('steel_garage_select',30,60);
+      perform public.bc_steel_rate_limit('steel_garage_select',20,3600);
       update public.bc_steel_accounts set selected_class=v_class,updated_at=now()
       where user_id=v_user returning * into v_account;
     end if;
@@ -364,13 +366,13 @@ begin
             selected_paint=v_paint,updated_at=now()
         where user_id=v_user returning * into v_account;
       else
-        perform public.bc_steel_rate_limit('steel_garage_select',30,60);
+        perform public.bc_steel_rate_limit('steel_garage_select',20,3600);
         update public.bc_steel_accounts set selected_paint=v_paint,updated_at=now()
         where user_id=v_user returning * into v_account;
       end if;
     else
       if not coalesce((v_account.unlocked_paints->>v_paint)::boolean,false) then raise exception 'Этот камуфляж ещё закрыт.'; end if;
-      perform public.bc_steel_rate_limit('steel_garage_select',30,60);
+      perform public.bc_steel_rate_limit('steel_garage_select',20,3600);
       update public.bc_steel_accounts set selected_paint=v_paint,updated_at=now()
       where user_id=v_user returning * into v_account;
     end if;
