@@ -3810,6 +3810,7 @@ create table if not exists public.bc_season_accounts (
   task_day date not null default current_date,
   daily_tasks jsonb not null default '{}'::jsonb check (jsonb_typeof(daily_tasks)='object'),
   unlocked text[] not null default '{}'::text[],
+  last_action_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -3983,6 +3984,10 @@ begin
   insert into public.bc_season_accounts(user_id) values(v_user)
   on conflict(user_id) do nothing;
   select * into v_account from public.bc_season_accounts where user_id=v_user for update;
+  if v_account.last_action_at is not null and clock_timestamp()-v_account.last_action_at<interval '100 milliseconds' then
+    raise exception 'Слишком частые запросы сезонного пропуска.' using errcode='P0001';
+  end if;
+  update public.bc_season_accounts set last_action_at=clock_timestamp() where user_id=v_user;
 
   if v_account.task_day<>current_date then
     update public.bc_season_accounts
