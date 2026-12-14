@@ -2502,6 +2502,12 @@ begin
   end;
   if v_source is not null then
     perform public.bc_season_add_activity(new.user_id,v_source);
+    -- The casino response was assembled immediately before this AFTER INSERT trigger.
+    -- Refresh its cached balance so idempotent retries include any season-token bonus.
+    update public.bc_casino_requests r
+    set response=jsonb_set(r.response,'{state,balance}',to_jsonb(a.balance),true)
+    from public.bc_casino_accounts a
+    where r.user_id=new.user_id and r.request_id=new.request_id and a.user_id=new.user_id;
   end if;
   return new;
 end;
