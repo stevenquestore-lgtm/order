@@ -1440,7 +1440,7 @@ begin
   v_next := case p_mode
     when 'add' then least(2147483647::bigint,v_current+p_amount)
     when 'subtract' then greatest(0::bigint,v_current-p_amount)
-    else pg_catalog.least(2147483647::bigint,p_amount)
+    else least(2147483647::bigint,p_amount)
   end;
   update public.profiles set xp=v_next where id=p_user_id;
   perform public.bc_write_admin_audit('xp_'||p_mode,p_user_id::text,jsonb_build_object('before',v_current,'after',v_next));
