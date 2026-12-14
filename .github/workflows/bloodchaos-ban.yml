@@ -114,10 +114,14 @@ jobs:
           git add bloodchaos-ban/latest.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish BLOODCHAOS v$VERSION_NAME metadata [skip ci]"
-            # Another commit may land while the APK is building; rebase metadata before pushing.
+            # The build injects a temporary Supabase config into the tracked web assets.
+            # Stash that generated file so Git can safely rebase the metadata commit.
+            git stash push -m "temporary Supabase build config" -- bloodchaos-ban/app/src/main/assets/www/supabase-config.js
             git fetch origin main
             git rebase origin/main
             git push
+            # Restore the build-only config after the metadata push.
+            git stash pop
           fi
           echo "target=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
