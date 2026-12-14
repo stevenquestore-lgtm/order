@@ -40,7 +40,7 @@
   'Не переживай за меня. Я из стали. Почти весь.',
   'Тактическая пауза окончена. Можно снова делать вид, что всё под контролем.'
  ];
- $('petMemeButton')?.addEventListener('click',()=>{const line=pick(tankMemes);say(line,true);remember(line);animate('pet-speaking');setThought('Выдал экипажный мем и жду реакцию командира.','ЮМОР ЭКИПАЖА','ВЕСЁЛЫЙ');noteInteraction('meme');});
+ $('petMemeButton')?.addEventListener('click',()=>{const line=pick(tankMemes);say(line,true);remember(line);animate('pet-speaking');setThought('Выдал экипажный мем и жду реакцию командира.','ЮМОР ЭКИПАЖА','ВЕСЁЛЫЙ');});
  const memeStyle=document.createElement('style');memeStyle.textContent='.pet-meme{border-color:#b99752!important;background:linear-gradient(135deg,#38291b,#15151b)!important}.pet-meme span{filter:drop-shadow(0 0 8px #f4c66d)}.pet-meme:active{transform:scale(.97)}';document.head.appendChild(memeStyle);
  const panel=document.querySelector('.pet-personality-panel');
  if(panel&&!$('petBrainCard')){
