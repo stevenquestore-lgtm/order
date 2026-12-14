@@ -403,7 +403,7 @@ bindStick('moveStick',(x,y)=>{keys.KeyW=y<-.25;keys.KeyS=y>.25;keys.KeyA=x<-.25;
 
 function resizeGameViewport(){if(!renderer||!camera||!viewport)return;const w=Math.max(1,viewport.clientWidth||innerWidth),h=Math.max(1,viewport.clientHeight||innerHeight);try{renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}catch(e){}}
 window.addEventListener('resize',resizeGameViewport,{passive:true});
-window.addEventListener('online',()=>{if(steelOnline)retryPendingSteelFinish()});
+window.addEventListener('online',()=>{if(currentSteelUserId()&&state!=='playing'&&state!=='starting')loadGarage();else if(steelOnline)retryPendingSteelFinish()});
 window.parent.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated){if(state==='menu')loadGarage()}else{steelOnline=false;if(state==='menu'){resetGarageLocal();refreshGarage()}setGarageStatus('ОФФЛАЙН · ВОЙДИ В АККАУНТ ДЛЯ НАГРАД')}});
 window.addEventListener('orientationchange',()=>setTimeout(resizeGameViewport,220));
 window.addEventListener('pageshow',resizeGameViewport);
