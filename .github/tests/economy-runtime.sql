@@ -27,8 +27,8 @@ BEGIN
   END IF;
 END $$;
 
--- Exercise casino deck shuffling (extensions.gen_random_bytes under an empty search_path)
--- and ensure a retried request cannot debit the wallet a second time.
+-- Exercise casino deck shuffling (extensions.gen_random_bytes under an empty search_path),
+-- pet random training and cosmetics, and Steel Arena start/retry behavior.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 DO $$
@@ -45,12 +45,7 @@ BEGIN
   IF v_first IS DISTINCT FROM v_retry OR v_first->'state' IS NULL THEN
     RAISE EXCEPTION 'casino request retry or blackjack deck initialization failed: % / %',v_first,v_retry;
   END IF;
-END $$;
 
--- Exercise pet randomness and make sure training start is idempotent.
-DO $$
-DECLARE v_first jsonb; v_retry jsonb;
-BEGIN
   v_first:=public.bc_pet_action(
     'training_start','{}'::jsonb,
     '30000000-0000-0000-0000-000000000002'
@@ -63,14 +58,9 @@ BEGIN
      OR coalesce((v_first #>> '{state,trainingActive}')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'pet training start or retry failed: % / %',v_first,v_retry;
   END IF;
-END $;
 
-SELECT pg_sleep(0.12);
+  PERFORM pg_sleep(0.12);
 
--- Exercise both CASE-based cosmetic level checks on PostgreSQL, not only a SQL parser.
-DO $$
-DECLARE v_first jsonb; v_retry jsonb;
-BEGIN
   v_first:=public.bc_pet_action(
     'cosmetic_update','{"skin":"standard","accessory":"none"}'::jsonb,
     '30000000-0000-0000-0000-000000000004'
@@ -84,12 +74,7 @@ BEGIN
      OR v_first #>> '{state,accessory}'<>'none' THEN
     RAISE EXCEPTION 'pet cosmetic level validation or retry failed: % / %',v_first,v_retry;
   END IF;
-END $$;
 
--- Start a server-owned Steel Arena run and confirm retry returns the cached response.
-DO $$
-DECLARE v_first jsonb; v_retry jsonb;
-BEGIN
   v_first:=public.bc_steel_action(
     'start','{}'::jsonb,
     '30000000-0000-0000-0000-000000000003'
