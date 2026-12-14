@@ -36,6 +36,10 @@ public class MainActivity extends Activity {
     private DownloadManager downloadManager;
     private long pendingDownloadId = -1L;
     private Uri pendingInstallUri;
+    private static final String UPDATE_DOWNLOAD_PREF = "pending_update_download_id";
+    private void savePendingDownloadId() {
+        getPreferences(MODE_PRIVATE).edit().putLong(UPDATE_DOWNLOAD_PREF, pendingDownloadId).apply();
+    }
     private volatile AudioTrack introAudioTrack;
     private volatile AudioTrack effectAudioTrack;
     private TextToSpeech petSpeech;
@@ -63,6 +67,8 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, "Не удалось скачать обновление (код " + reason + ")", Toast.LENGTH_LONG).show();
                     notifyUpdateStatus("Ошибка загрузки обновления");
                     pendingDownloadId = -1L;
+                    savePendingDownloadId();
+                    notifyUpdateStatus("Ошибка загрузки обновления");
                 }
             } catch (Exception e) {
                 Toast.makeText(MainActivity.this, "Ошибка обработки APK: " + e.getMessage(), Toast.LENGTH_LONG).show();
@@ -100,6 +106,18 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
         downloadManager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        pendingDownloadId = getPreferences(MODE_PRIVATE).getLong(UPDATE_DOWNLOAD_PREF, -1L);
+        if (pendingDownloadId != -1L && downloadManager != null) {
+            try (Cursor cursor = downloadManager.query(new DownloadManager.Query().setFilterById(pendingDownloadId))) {
+                if (cursor == null || !cursor.moveToFirst()) {
+                    pendingDownloadId = -1L;
+                    savePendingDownloadId();
+                }
+            } catch (Exception ignored) {
+                pendingDownloadId = -1L;
+                savePendingDownloadId();
+            }
+        }
 
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
@@ -158,6 +176,36 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void downloadUpdate(String url) {
             runOnUiThread(() -> beginUpdateDownload(url));
+        }
+        @JavascriptInterface public String updateDownloadState() {
+            org.json.JSONObject state = new org.json.JSONObject();
+            try {
+                if (pendingDownloadId == -1L || downloadManager == null) {
+                    state.put("state", "idle");
+                    return state.toString();
+                }
+                try (Cursor cursor = downloadManager.query(new DownloadManager.Query().setFilterById(pendingDownloadId))) {
+                    if (cursor == null || !cursor.moveToFirst()) {
+                        state.put("state", "idle");
+                        return state.toString();
+                    }
+                    int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    long downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) state.put("state", "downloaded");
+                    else if (status == DownloadManager.STATUS_FAILED) {
+                        state.put("state", "error");
+                        state.put("reason", cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)));
+                    } else if (status == DownloadManager.STATUS_PAUSED) state.put("state", "paused");
+                    else state.put("state", "downloading");
+                    state.put("downloaded", downloaded);
+                    state.put("total", total);
+                    state.put("percent", total > 0 ? Math.max(0, Math.min(100, (int) (downloaded * 100L / total))) : -1);
+                }
+            } catch (Exception e) {
+                try { state.put("state", "error"); state.put("message", e.getMessage()); } catch (Exception ignored) {}
+            }
+            return state.toString();
         }
         @JavascriptInterface public void playIntroMusic(String style) {
             runOnUiThread(() -> playNativeIntro(style));
@@ -352,10 +400,12 @@ public class MainActivity extends Activity {
             request.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS,
                     "BLOODCHAOS-update-" + System.currentTimeMillis() + ".apk");
             pendingDownloadId = downloadManager.enqueue(request);
-            Toast.makeText(this, "Обновление загружается. Уведомление появится после завершения.", Toast.LENGTH_LONG).show();
+            savePendingDownloadId();
+            Toast.makeText(this, "Обновление загружается. Прогресс виден в приложении и уведомлениях.", Toast.LENGTH_LONG).show();
             notifyUpdateStatus("Загрузка APK…");
         } catch (Exception e) {
             pendingDownloadId = -1L;
+            savePendingDownloadId();
             Toast.makeText(this, "Не удалось начать загрузку: " + e.getMessage(), Toast.LENGTH_LONG).show();
             notifyUpdateStatus("Не удалось начать загрузку");
         }
@@ -375,6 +425,8 @@ public class MainActivity extends Activity {
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(install);
             pendingDownloadId = -1L;
+            pendingInstallUri = null;
+            savePendingDownloadId();
         } catch (Exception e) {
             Toast.makeText(this, "Не удалось открыть установщик Android: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
