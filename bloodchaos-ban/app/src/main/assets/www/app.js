@@ -749,7 +749,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
      const pct=Number.isFinite(Number(info.percent))?Number(info.percent):-1;
      const bytes=Number(info.downloaded)||0;
      if(info.state==='paused'){
-      paintDownloadState('paused',pct,'Загрузка приостановлена Android. Нажми «Повторить загрузку» — зависшая попытка будет сброшена.');
+      paintDownloadState('paused',pct,'Загрузка приостановлена: '+(info.reasonText||('код Android '+(info.reason??'?')))+'. Проверь сеть и нажми «Повторить загрузку».');
      }else{
       if(bytes>lastProgressBytes){lastProgressBytes=bytes;lastProgressAt=Date.now()}
       if(Date.now()-lastProgressAt>45000){
