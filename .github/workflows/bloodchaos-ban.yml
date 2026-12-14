@@ -2,7 +2,7 @@ name: Build and publish BLOODCHAOS Android updates
 
 concurrency:
   group: bloodchaos-android-release
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
@@ -97,9 +97,15 @@ jobs:
           VERSION_NAME=$(node -e "const s=require('fs').readFileSync('bloodchaos-ban/app/build.gradle','utf8'); process.stdout.write(s.match(/versionName '([^']+)'/)[1])")
           VERSION_CODE=$(node -e "const s=require('fs').readFileSync('bloodchaos-ban/app/build.gradle','utf8'); process.stdout.write(s.match(/versionCode ([0-9]+)/)[1])")
           APK_NAME="BLOODCHAOS-${VERSION_NAME}.apk"
+          PREVIOUS_CODE=$(node -e "const fs=require('fs'); const p='bloodchaos-ban/latest.json'; if(!fs.existsSync(p)){process.stdout.write('0');process.exit(0)}; const j=JSON.parse(fs.readFileSync(p,'utf8')); process.stdout.write(String(Number(j.versionCode)||0))")
+          if [ "$VERSION_CODE" -le "$PREVIOUS_CODE" ]; then
+            echo "Refusing to publish non-increasing versionCode ($VERSION_CODE <= $PREVIOUS_CODE)" >&2
+            exit 1
+          fi
           mkdir -p release
           cp bloodchaos-ban/app/build/outputs/apk/release/app-release.apk "release/$APK_NAME"
-          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_NAME="$APK_NAME" node -e "const fs=require('fs'); const v=process.env.VERSION_NAME; const c=Number(process.env.VERSION_CODE); const a=process.env.APK_NAME; fs.writeFileSync('bloodchaos-ban/latest.json', JSON.stringify({versionName:v,versionCode:c,apkUrl:'https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/'+a,releaseNotes:'Обновление BLOODCHAOS '+v}, null, 2)+'\\n');"
+          APK_SHA256=$(sha256sum "release/$APK_NAME" | cut -d ' ' -f 1)
+          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_NAME="$APK_NAME" APK_SHA256="$APK_SHA256" node -e "const fs=require('fs'); const v=process.env.VERSION_NAME; const c=Number(process.env.VERSION_CODE); const a=process.env.APK_NAME; const h=process.env.APK_SHA256; fs.writeFileSync('bloodchaos-ban/latest.json', JSON.stringify({versionName:v,versionCode:c,apkUrl:'https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/'+a,sha256:h,releaseNotes:'Обновление BLOODCHAOS '+v}, null, 2)+'\\n');"
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
