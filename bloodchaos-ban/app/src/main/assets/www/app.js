@@ -719,8 +719,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     downloadButton.textContent=state==='paused'?'ЗАГРУЗКА ПРИОСТАНОВЛЕНА · '+(percent>=0?percent+'%':''):'СКАЧИВАЕМ… '+(percent>=0?percent+'%':'');
     if(detail)setStatus(detail);
    }else if(state==='downloaded'){
-    downloadButton.disabled=true;downloadButton.textContent='APK ЗАГРУЖЕН · ОТКРЫВАЕМ УСТАНОВКУ';
-    setStatus('Обновление загружено. Сейчас откроется системная установка Android.');
+    downloadButton.disabled=false;downloadButton.textContent='ОТКРЫТЬ УСТАНОВКУ';
+    setStatus('Обновление загружено. Нажми, чтобы открыть установщик Android.');
    }else if(state==='error'){
     downloadButton.disabled=false;downloadButton.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';
     setStatus(detail||'Не удалось скачать обновление. Проверь интернет и попробуй снова.');
@@ -783,7 +783,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   finally{if(checkButton){checkButton.disabled=false;checkButton.textContent='ПРОВЕРИТЬ ОБНОВЛЕНИЯ'}}
  }
  function startDownload(){
-  if(!updateUrl||downloadState==='downloading'||downloadState==='paused'||downloadState==='downloaded')return;
+  if(downloadState==='downloaded'){
+   if(native&&window.BloodChaos&&typeof window.BloodChaos.openDownloadedUpdate==='function')window.BloodChaos.openDownloadedUpdate();
+   return;
+  }
+  if(!updateUrl||downloadState==='downloading'||downloadState==='paused')return;
   if(!native||typeof window.BloodChaos.downloadUpdate!=='function'){setStatus('Установка обновлений доступна в Android-приложении.');return}
   paintDownloadState('downloading',0,'Подключаем системный загрузчик Android…');
   window.BloodChaos.downloadUpdate(updateUrl);
