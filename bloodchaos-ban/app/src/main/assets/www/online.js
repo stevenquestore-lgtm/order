@@ -269,10 +269,11 @@ async function duelFindMatch(){
 }
 async function duelCreateRoom(){
  if(!client||!user)return duelSay('Сначала подключи сервер и войди в аккаунт.');
- const code=duelCode();duelHost=true;duelSay('Создаём комнату…');
- const {data,error}=await client.from('duel_rooms').insert({code,host_id:user.id,status:'waiting'}).select().single();
- if(error)return duelSay('Не удалось создать комнату: '+error.message+' · Выполни SQL-настройку ниже.');
- duelRoom=data;$('duelRoomCode').textContent=code;$('duelRoomStatus').textContent='ОЖИДАНИЕ ИГРОКА';duelShowRoom(true);await duelOpenChannel();duelSay('Комната создана. Отправь другу код '+code+'. Ждём подключения…');
+ duelHost=true;duelSay('Создаём комнату…');
+ const {data,error}=await client.rpc('bc_create_duel_room');
+ if(error)return duelSay('Не удалось создать комнату: '+error.message);
+ duelRoom=Array.isArray(data)?data[0]:data;if(!duelRoom)return duelSay('Сервер не вернул созданную комнату.');
+ $('duelRoomCode').textContent=duelRoom.code;$('duelRoomStatus').textContent='ОЖИДАНИЕ ИГРОКА';duelShowRoom(true);await duelOpenChannel();duelSay('Комната создана. Отправь другу код '+duelRoom.code+'. Ждём подключения…');
 }
 async function duelJoinRoom(){
  if(!client||!user)return duelSay('Сначала подключи сервер и войди в аккаунт.');
@@ -280,7 +281,7 @@ async function duelJoinRoom(){
  duelHost=false;duelSay('Ищем комнату…');
  const {data,error}=await client.rpc('bc_join_duel',{p_code:code});
  if(error)return duelSay('Не удалось войти: '+error.message+' · Проверь SQL-настройку и код.');
- duelRoom=Array.isArray(data)?data[0]:data;if(!duelRoom)return duelSay('Комната не найдена или уже занята.');
+ duelRoom=Array.isArray(data)?data[0]:data;if(!duelRoom)return duelSay('Комната не найдена или уже занята.');if(duelRoom.status==='cancelled')return duelSay('Срок действия комнаты истёк. Попроси создать новую.');
  $('duelRoomCode').textContent=duelRoom.code;$('duelRoomStatus').textContent='СОЕДИНЯЕМ ИГРОКОВ';duelShowRoom(true);await duelOpenChannel();duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel&&duelConnected)duelBroadcast('ready',{user_id:user.id})},900);duelSay('Подключено. Синхронизируем бой…');
 }
 async function duelReconnect(){
