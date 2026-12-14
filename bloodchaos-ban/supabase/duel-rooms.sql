@@ -515,324 +515,7 @@ begin
 
     -- Unique (room,player) rows make XP awards idempotent even if the final
     -- state is submitted/retried more than once.
-    with inserted_rewards as (
-      insert into public.duel_rewards(room_id,user_id,xp_awarded)
-      values
-        (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-        (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-      on conflict (room_id,user_id) do nothing
-      returning user_id,xp_awarded
-    )
-    update public.profiles p
-      set xp=coalesce(p.xp,0)+r.xp_awarded
-    from inserted_rewards r
-    where p.id=r.user_id;
-  end if;
-
-  v_auth.state := jsonb_build_object('host',v_host,'guest',v_guest,'bullets',v_bullets);
-  v_auth.host_seq := case when v_side='host' then p_seq else v_auth.host_seq end;
-  v_auth.guest_seq := case when v_side='guest' then p_seq else v_auth.guest_seq end;
-  v_auth.host_input_at := case when v_side='host' then v_now else v_auth.host_input_at end;
-  v_auth.guest_input_at := case when v_side='guest' then v_now else v_auth.guest_input_at end;
-  v_auth.host_last_shot := case when v_side='host' then v_last_shot else v_auth.host_last_shot end;
-  v_auth.guest_last_shot := case when v_side='guest' then v_last_shot else v_auth.guest_last_shot end;
-  v_auth.last_tick_at := v_now;
-  v_auth.status := v_status;
-  v_auth.winner_id := v_winner;
-  v_auth.updated_at := v_now;
-
-  update public.duel_authority
-  set state=v_auth.state,
-      host_seq=v_auth.host_seq,
-      guest_seq=v_auth.guest_seq,
-      host_input_at=v_auth.host_input_at,
-      guest_input_at=v_auth.guest_input_at,
-      host_last_shot=v_auth.host_last_shot,
-      guest_last_shot=v_auth.guest_last_shot,
-      last_tick_at=v_auth.last_tick_at,
-      status=v_auth.status,
-      winner_id=v_auth.winner_id,
-      updated_at=v_auth.updated_at
-  where room_id=p_room_id;
-
-  return jsonb_build_object('state',v_auth.state,'status',v_status,'winner_id',v_winner);
-end;
-$$;
-
-revoke all on function public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean) from public, anon, authenticated;
-grant execute on function public.bc_duel_submit_input(uuid,bigint,integer,integer,double precision,boolean) to authenticated;
-
-do $$
-begin
-  if exists (select 1 from pg_publication where pubname='supabase_realtime')
-     and not exists (
-       select 1 from pg_publication_tables
-       where pubname='supabase_realtime' and schemaname='public' and tablename='duel_authority'
-     ) then
-    alter publication supabase_realtime add table public.duel_authority;
-  end if;
-end;
-$$;
-
-
--- BLOODCHAOS security update 3: harden authoritative duel simulation.
--- Strict per-player sequences, safe retries, bounded turret rotation,
--- server-owned map collision, room abuse limits and reconnect/idle handling.
-
-create or replace function public.bc_duel_next_position(
-  p_x double precision,
-  p_y double precision,
-  p_move_x double precision,
-  p_move_y double precision,
-  p_dt double precision
-)
-returns jsonb
-language plpgsql
-immutable
-set search_path = pg_temp
-as $$
-declare
-  v_x double precision := greatest(24,least(696,p_x + p_move_x * 82 * p_dt));
-  v_y double precision := greatest(24,least(396,p_y + p_move_y * 82 * p_dt));
-  v_old_x double precision := greatest(24,least(696,p_x));
-  v_old_y double precision := greatest(24,least(396,p_y));
-  v_obstacle jsonb;
-  v_ox double precision;
-  v_oy double precision;
-  v_ow double precision;
-  v_oh double precision;
-begin
-  -- Obstacles match the five blocks rendered by duelDraw(). Tanks are
-  -- 40x30, so collision tests expand each obstacle by half tank dimensions.
-  for v_obstacle in
-    select value from jsonb_array_elements(
-      '[{"x":245,"y":90,"w":70,"h":50},
-        {"x":400,"y":270,"w":85,"h":55},
-        {"x":315,"y":185,"w":48,"h":42},
-        {"x":90,"y":300,"w":55,"h":45},
-        {"x":570,"y":85,"w":60,"h":40}]'::jsonb
-    )
-  loop
-    v_ox := (v_obstacle->>'x')::double precision;
-    v_oy := (v_obstacle->>'y')::double precision;
-    v_ow := (v_obstacle->>'w')::double precision;
-    v_oh := (v_obstacle->>'h')::double precision;
-
-    if v_x + 20 > v_ox and v_x - 20 < v_ox + v_ow
-       and v_old_y + 15 > v_oy and v_old_y - 15 < v_oy + v_oh then
-      v_x := v_old_x;
-    end if;
-
-    if v_x + 20 > v_ox and v_x - 20 < v_ox + v_ow
-       and v_y + 15 > v_oy and v_y - 15 < v_oy + v_oh then
-      v_y := v_old_y;
-    end if;
-  end loop;
-
-  return jsonb_build_object('x',v_x,'y',v_y);
-end;
-$$;
-
-create or replace function public.bc_duel_segment_hits_obstacle(
-  p_x1 double precision,
-  p_y1 double precision,
-  p_x2 double precision,
-  p_y2 double precision
-)
-returns boolean
-language plpgsql
-immutable
-set search_path = pg_temp
-as $$
-declare
-  v_steps integer := greatest(1,ceil(sqrt(power(p_x2-p_x1,2)+power(p_y2-p_y1,2))/2)::integer);
-  v_i integer;
-  v_t double precision;
-  v_x double precision;
-  v_y double precision;
-  v_obstacle jsonb;
-  v_ox double precision;
-  v_oy double precision;
-  v_ow double precision;
-  v_oh double precision;
-begin
-  for v_i in 0..v_steps loop
-    v_t := v_i::double precision / v_steps;
-    v_x := p_x1 + (p_x2-p_x1)*v_t;
-    v_y := p_y1 + (p_y2-p_y1)*v_t;
-    if v_x <= 0 or v_x >= 720 or v_y <= 0 or v_y >= 420 then
-      return true;
-    end if;
-    for v_obstacle in
-      select value from jsonb_array_elements(
-        '[{"x":245,"y":90,"w":70,"h":50},
-          {"x":400,"y":270,"w":85,"h":55},
-          {"x":315,"y":185,"w":48,"h":42},
-          {"x":90,"y":300,"w":55,"h":45},
-          {"x":570,"y":85,"w":60,"h":40}]'::jsonb
-      )
-    loop
-      v_ox := (v_obstacle->>'x')::double precision;
-      v_oy := (v_obstacle->>'y')::double precision;
-      v_ow := (v_obstacle->>'w')::double precision;
-      v_oh := (v_obstacle->>'h')::double precision;
-      if v_x >= v_ox-4 and v_x <= v_ox+v_ow+4
-         and v_y >= v_oy-4 and v_y <= v_oy+v_oh+4 then
-        return true;
-      end if;
-    end loop;
-  end loop;
-  return false;
-end;
-$$;
-
-revoke all on function public.bc_duel_next_position(double precision,double precision,double precision,double precision,double precision) from public, anon, authenticated;
-revoke all on function public.bc_duel_segment_hits_obstacle(double precision,double precision,double precision,double precision) from public, anon, authenticated;
-
--- Strict sequence validation and stale-event protection require a server start timestamp.
-alter table public.duel_authority add column if not exists started_at timestamptz not null default clock_timestamp();
-
-create or replace function public.bc_duel_submit_input(
-  p_room_id uuid,
-  p_seq bigint,
-  p_move_x integer,
-  p_move_y integer,
-  p_aim double precision,
-  p_fire boolean
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_user uuid := auth.uid();
-  v_room public.duel_rooms;
-  v_auth public.duel_authority;
-  v_now timestamptz := clock_timestamp();
-  v_side text;
-  v_seq bigint;
-  v_input_at timestamptz;
-  v_opponent_input_at timestamptz;
-  v_last_shot timestamptz;
-  v_dt double precision;
-  v_player_dt double precision;
-  v_move_x double precision;
-  v_move_y double precision;
-  v_norm double precision;
-  v_old_angle double precision;
-  v_angle double precision;
-  v_angle_delta double precision;
-  v_turn_limit double precision;
-  v_pos jsonb;
-  v_host jsonb;
-  v_guest jsonb;
-  v_bullets jsonb;
-  v_new_bullets jsonb := '[]'::jsonb;
-  v_bullet jsonb;
-  v_owner text;
-  v_x double precision;
-  v_y double precision;
-  v_old_bx double precision;
-  v_old_by double precision;
-  v_vx double precision;
-  v_vy double precision;
-  v_life double precision;
-  v_target_x double precision;
-  v_target_y double precision;
-  v_seg_x double precision;
-  v_seg_y double precision;
-  v_seg_len2 double precision;
-  v_project double precision;
-  v_closest_x double precision;
-  v_closest_y double precision;
-  v_hit boolean;
-  v_host_hp integer;
-  v_guest_hp integer;
-  v_winner uuid;
-  v_status text := 'playing';
-begin
-  if v_user is null then raise exception 'Authentication required'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  if p_room_id is null or p_seq is null or p_seq <= 0 then raise exception 'Invalid duel input sequence'; end if;
-  if p_move_x is null or p_move_y is null or p_move_x not in (-1,0,1) or p_move_y not in (-1,0,1) then raise exception 'Invalid movement input'; end if;
-  if p_aim is null or p_aim::text = 'NaN' or p_aim < -pi() or p_aim > pi() then raise exception 'Invalid aim angle'; end if;
-
-  -- Serialize all state changes and rewards for this room.
-  select * into v_room from public.duel_rooms where id=p_room_id for update;
-  if not found then raise exception 'Duel room not found'; end if;
-  if v_user=v_room.host_id then v_side:='host';
-  elsif v_user=v_room.guest_id then v_side:='guest';
-  else raise exception 'Not a participant in this duel'; end if;
-
-  if v_room.status='cancelled' then
-    select * into v_auth from public.duel_authority where room_id=p_room_id;
-    if not found then raise exception 'Cancelled duel state is missing'; end if;
-    return jsonb_build_object('state',v_auth.state,'status','cancelled','winner_id',null,
-      'next_seq',case when v_side='host' then v_auth.host_seq+1 else v_auth.guest_seq+1 end,
-      'updated_at',v_auth.updated_at);
-  end if;
-  if v_room.status='finished' then
-    select * into v_auth from public.duel_authority where room_id=p_room_id;
-    if not found then raise exception 'Finished duel state is missing'; end if;
-    return jsonb_build_object('state',v_auth.state,'status','finished','winner_id',v_room.winner_id,
-      'next_seq',case when v_side='host' then v_auth.host_seq+1 else v_auth.guest_seq+1 end,
-      'updated_at',v_auth.updated_at);
-  end if;
-  if v_room.status<>'playing' or v_room.guest_id is null then raise exception 'Duel is not ready'; end if;
-
-  insert into public.duel_authority(room_id,state)
-  values(p_room_id,jsonb_build_object(
-    'host',jsonb_build_object('x',115,'y',210,'a',0,'hp',100,'score',0),
-    'guest',jsonb_build_object('x',605,'y',210,'a',pi(),'hp',100,'score',0),
-    'bullets','[]'::jsonb
-  )) on conflict(room_id) do nothing;
-
-  select * into v_auth from public.duel_authority where room_id=p_room_id for update;
-  if v_auth.status<>'playing' then
-    return jsonb_build_object('state',v_auth.state,'status',v_auth.status,'winner_id',v_auth.winner_id,
-      'next_seq',case when v_side='host' then v_auth.host_seq+1 else v_auth.guest_seq+1 end,
-      'updated_at',v_auth.updated_at);
-  end if;
-
-  if v_side='host' then
-    v_seq:=v_auth.host_seq; v_input_at:=v_auth.host_input_at; v_last_shot:=v_auth.host_last_shot;
-  else
-    v_seq:=v_auth.guest_seq; v_input_at:=v_auth.guest_input_at; v_last_shot:=v_auth.guest_last_shot;
-  end if;
-
-  -- Rate-limit new inputs and idempotent retries alike, so replayed
-  -- requests cannot be used to hammer the room row or read snapshots.
-  if v_input_at is not null and v_now-v_input_at<interval '45 milliseconds' then
-    raise exception 'Duel input rate limit exceeded';
-  end if;
-
-  -- A retry of an already accepted sequence is read-only and idempotent.
-  -- Skipped sequence numbers are rejected, preventing a client from jumping
-  -- to a huge bigint and permanently freezing its own input stream.
-  if p_seq<=v_seq then
-    return jsonb_build_object('state',v_auth.state,'status',v_auth.status,'winner_id',v_auth.winner_id,
-      'next_seq',v_seq+1,'updated_at',v_auth.updated_at);
-  end if;
-  if p_seq<>v_seq+1 then raise exception 'Duel input sequence gap'; end if;
-
-  -- If the opponent has stopped sending even idle inputs for two minutes,
-  -- the active participant receives a server-confirmed forfeit win.
-  v_opponent_input_at:=case when v_side='host' then v_auth.guest_input_at else v_auth.host_input_at end;
-  if (v_opponent_input_at is null and v_now-v_auth.started_at>interval '120 seconds')
-     or (v_opponent_input_at is not null and v_now-v_opponent_input_at>interval '120 seconds') then
-    v_winner:=v_user;
-    update public.duel_rooms set status='finished',winner_id=v_winner where id=p_room_id;
-    with inserted_rewards as (
-      insert into public.duel_rewards(room_id,user_id,xp_awarded)
-      values
-        (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-        (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-      on conflict(room_id,user_id) do nothing
-      returning user_id,xp_awarded
-    )
-    update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
-    from inserted_rewards r where p.id=r.user_id;
+    perform public.bc_award_duel_rewards(p_room_id,v_room.host_id,v_room.guest_id,v_winner);
 
     update public.duel_authority set
       status='finished',winner_id=v_winner,
@@ -952,16 +635,7 @@ begin
   if v_host_hp<=0 or v_guest_hp<=0 then
     v_status:='finished';
     update public.duel_rooms set status='finished',winner_id=v_winner where id=p_room_id;
-    with inserted_rewards as (
-      insert into public.duel_rewards(room_id,user_id,xp_awarded)
-      values
-        (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-        (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-      on conflict(room_id,user_id) do nothing
-      returning user_id,xp_awarded
-    )
-    update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
-    from inserted_rewards r where p.id=r.user_id;
+    perform public.bc_award_duel_rewards(p_room_id,v_room.host_id,v_room.guest_id,v_winner);
   end if;
 
   v_auth.state:=jsonb_build_object('host',v_host,'guest',v_guest,'bullets',v_bullets);
@@ -1039,16 +713,7 @@ begin
   values(p_room_id,v_initial_state,'finished',v_winner,v_now)
   on conflict(room_id) do update set status='finished',winner_id=v_winner,updated_at=v_now;
 
-  with inserted_rewards as (
-    insert into public.duel_rewards(room_id,user_id,xp_awarded)
-    values
-      (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
-      (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
-    on conflict(room_id,user_id) do nothing
-    returning user_id,xp_awarded
-  )
-  update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
-  from inserted_rewards r where p.id=r.user_id;
+  perform public.bc_award_duel_rewards(p_room_id,v_room.host_id,v_room.guest_id,v_winner);
 
   return true;
 end;
@@ -2313,6 +1978,72 @@ $function$;
 revoke all on function public.bc_my_active_sanction() from public,anon;
 grant execute on function public.bc_my_active_sanction() to authenticated;
 
+-- Award duel XP only to participants whose account is not currently locked.
+-- Profile row locks serialize reward decisions with sanction creation/revocation.
+create or replace function public.bc_award_duel_rewards(
+  p_room_id uuid,
+  p_host_id uuid,
+  p_guest_id uuid,
+  p_winner_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_now timestamptz := clock_timestamp();
+begin
+  if p_room_id is null or p_host_id is null or p_guest_id is null
+     or p_host_id = p_guest_id
+     or (p_winner_id is not null and p_winner_id not in (p_host_id,p_guest_id)) then
+    raise exception 'Invalid duel reward participants';
+  end if;
+  if not exists (
+    select 1 from public.duel_rooms r
+    where r.id=p_room_id and r.host_id=p_host_id and r.guest_id=p_guest_id
+  ) then
+    raise exception 'Duel reward participants do not match the room';
+  end if;
+
+  perform p.id
+  from public.profiles p
+  where p.id in (p_host_id,p_guest_id)
+  order by p.id
+  for update;
+
+  with participants(user_id,xp_awarded) as (
+    values
+      (p_host_id,case when p_winner_id=p_host_id then 25 else 10 end),
+      (p_guest_id,case when p_winner_id=p_guest_id then 25 else 10 end)
+  ),
+  eligible as (
+    select x.user_id,x.xp_awarded
+    from participants x
+    where not exists (
+      select 1
+      from public.bc_user_sanctions s
+      where s.user_id=x.user_id
+        and s.kind='account_lock'
+        and s.revoked_at is null
+        and (s.expires_at is null or s.expires_at>v_now)
+    )
+  ),
+  inserted_rewards as (
+    insert into public.duel_rewards(room_id,user_id,xp_awarded)
+    select p_room_id,e.user_id,e.xp_awarded
+    from eligible e
+    on conflict(room_id,user_id) do nothing
+    returning user_id,xp_awarded
+  )
+  update public.profiles p
+    set xp=least(2147483647::bigint,coalesce(p.xp,0)::bigint+r.xp_awarded)::integer
+  from inserted_rewards r
+  where p.id=r.user_id;
+end;
+$function$;
+revoke all on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) from public,anon,authenticated;
+
 create or replace function public.bc_current_admin_role()
 returns text
 language sql stable security definer
@@ -2808,6 +2539,8 @@ declare new_id uuid; expiry timestamptz; v_role text;
 begin
   perform public.bc_admin_require_owner();
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Выбери другого игрока.'; end if;
+  perform 1 from public.profiles p where p.id=p_user_id for update;
+  if not found then raise exception 'Игрок не найден.'; end if;
   if p_kind is null or p_kind not in ('chat_mute','account_lock') then raise exception 'Неизвестный тип ограничения.'; end if;
   if p_reason is null or char_length(btrim(p_reason)) not between 1 and 300 then raise exception 'Укажи причину (1–300 символов).'; end if;
   if p_hours is null or p_hours<0 or p_hours>8760 then raise exception 'Срок должен быть от 0 до 8760 часов.'; end if;
@@ -2846,6 +2579,7 @@ begin
   where s.id=p_sanction_id and s.revoked_at is null
   for update;
   if target is null then return false; end if;
+  perform 1 from public.profiles p where p.id=target for update;
   select r.role into target_role from public.bc_admin_roles r where r.user_id=target;
   select r.role into creator_role from public.bc_admin_roles r where r.user_id=sanction_creator;
   if v_role<>'owner' and (target_role in ('owner','admin') or creator_role='owner') then
