@@ -2654,6 +2654,10 @@ revoke all on public.user_backups from public,anon,authenticated;
 drop policy if exists "users create own backup" on public.user_backups;
 drop policy if exists "users read own backup" on public.user_backups;
 drop policy if exists "users update own backup" on public.user_backups;
+drop policy if exists "bc users read own backup" on public.user_backups;
+create policy "bc users read own backup" on public.user_backups
+  for select to authenticated using (user_id=(select auth.uid()));
+grant select on public.user_backups to authenticated;
 create table if not exists public.bc_chat_rate_limits (
   user_id uuid primary key references auth.users(id) on delete cascade,
   window_started_at timestamptz not null,
@@ -3466,7 +3470,9 @@ grant select,insert on public.chat_messages to authenticated;
 grant select,insert on public.direct_messages to authenticated;
 grant select,insert,delete on public.user_blocks to authenticated;
 grant select,insert on public.user_reports to authenticated;
-grant select,insert,update on public.user_backups to authenticated;
+-- Backups are read by the client; writes must use the conflict-safe merge RPC.
+grant select on public.user_backups to authenticated;
+revoke insert,update,delete on public.user_backups from authenticated;
 grant select,update(read_at) on public.bc_notifications to authenticated;
 grant usage,select on sequence public.chat_messages_id_seq,public.direct_messages_id_seq,public.user_reports_id_seq to authenticated;
 
