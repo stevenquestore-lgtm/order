@@ -283,6 +283,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(e.detail?.authenticated)refreshServerState();
   else{serverReady=false;serverBusy=false;casinoLoadedUserId=null;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint()}
  });
+ window.addEventListener('bc:season-token-bonus',()=>{if(!serverBusy)refreshServerState();else setTimeout(()=>{if(!serverBusy)refreshServerState()},350)});
  const achievements=[
   {id:'spin1',name:'ПЕРВЫЙ ЗАПУСК',desc:'Сделай первое вращение слотов',reward:15,ok:()=>state.totalSpins>=1,icon:'▶'},
   {id:'spin5',name:'НА РАЗГОНЕ',desc:'Сделай 5 вращений слотов',reward:25,ok:()=>state.totalSpins>=5,icon:'✦'},
@@ -684,11 +685,13 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  async function refresh(dailyLogin=false){
   if(!authenticated){state=defaults();paint();return false}
   const api=window.BloodChaosSeasonAPI;if(!api||typeof api.action!=='function'){paint();return false}
-  const seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
+  const previousUnlocked=new Set(state.unlocked),seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
   try{
    const result=await api.action(dailyLogin?'daily_login':'load');
    if(seq!==requestSeq||!authenticated||userId!==(window.BloodChaosAuth?.userId||null))return false;
    if(result?.error||!applyServerState(result?.data)){paint();return false}
+   const tokenRewards=['tokens_100','tokens_150','tokens_200','tokens_250','tokens_300','tokens_400'];
+   if(tokenRewards.some(id=>state.unlocked.includes(id)&&!previousUnlocked.has(id)))window.dispatchEvent(new CustomEvent('bc:season-token-bonus'));
    paint();return true;
   }catch(e){if(seq===requestSeq)paint();return false}
  }
