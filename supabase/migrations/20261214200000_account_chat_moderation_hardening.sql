@@ -125,6 +125,7 @@ language plpgsql stable security definer
 set search_path = ''
 as $function$
 begin
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin') then
     raise exception 'Недостаточно прав: требуется owner/admin.' using errcode='42501';
   end if;
@@ -407,7 +408,7 @@ returns table(user_id uuid,username text,xp bigint,created_at timestamptz,role t
 language plpgsql security definer set search_path=''
 as $function$
 begin
-  if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then raise exception 'Недостаточно прав.' using errcode='42501'; end if;
+  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then raise exception 'Недостаточно прав.' using errcode='42501'; end if;
   return query select p.id,p.username,p.xp::bigint,p.created_at,coalesce(r.role,'player')
     from public.profiles p left join public.bc_admin_roles r on r.user_id=p.id
     order by p.created_at desc limit 300;
@@ -419,7 +420,7 @@ returns table(id bigint,reporter_username text,reported_username text,reason tex
 language plpgsql stable security definer set search_path=''
 as $function$
 begin
-  if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then raise exception 'Недостаточно прав.' using errcode='42501'; end if;
+  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then raise exception 'Недостаточно прав.' using errcode='42501'; end if;
   return query select r.id,coalesce(a.username,'Удалённый игрок'),coalesce(b.username,'Удалённый игрок'),r.reason,r.created_at,r.status
     from public.user_reports r left join public.profiles a on a.id=r.reporter_id
     left join public.profiles b on b.id=r.reported_id
@@ -501,7 +502,7 @@ language plpgsql security definer set search_path=''
 as $function$
 declare old_role text;
 begin
-  if coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
+  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Нельзя менять собственную роль.'; end if;
   if p_role not in ('player','admin','moderator') then raise exception 'Допустимы роли player, admin или moderator.'; end if;
   select r.role into old_role from public.bc_admin_roles r where r.user_id=p_user_id;
@@ -667,6 +668,8 @@ $function$;
 -- Remove broad default table/sequence grants (including TRUNCATE, TRIGGER and REFERENCES)
 -- and restore only the operations the client actually needs.
 revoke all privileges on all tables in schema public from anon,authenticated;
+revoke update(username) on public.profiles from anon,authenticated;
+revoke update(id,user_id,title,body,kind,read_at,created_at,created_by) on public.bc_notifications from anon,authenticated;
 revoke all privileges on all sequences in schema public from anon,authenticated;
 alter default privileges in schema public revoke all on tables from anon,authenticated;
 alter default privileges in schema public revoke all on sequences from anon,authenticated;
