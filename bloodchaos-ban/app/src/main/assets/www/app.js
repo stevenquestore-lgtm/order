@@ -1155,6 +1155,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const previousVisit=Number(pet.lastSeenAt)||now(),awayFor=now()-previousVisit;
  if(awayFor>600000){const comeback=awayFor>86400000?'Командир, ты вернулся! Я уже соскучился. Хорошо, что экипаж снова вместе.':'С возвращением, командир! Я присматривал за ангаром.';addMemory('Ты вернулся в ангар после перерыва.');say(comeback,pet.voiceEnabled);pet.lastSeenAt=now();save();paintPersonality()}
  const idleMoves=['pet-idle-look','pet-idle-breathe','pet-idle-curious','pet-idle-drive'];let idleMotionTimer=null;setInterval(()=>{const page=$('pet'),wrap=$('petTankWrap');if(!page||page.classList.contains('hidden')||!wrap)return;const busy=['pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-tricking','pet-levelup','pet-speaking'].some(c=>wrap.classList.contains(c));if(busy)return;const move=pick(idleMoves);wrap.classList.remove(...idleMoves);void wrap.offsetWidth;wrap.classList.add(move);if(idleMotionTimer)clearTimeout(idleMotionTimer);idleMotionTimer=setTimeout(()=>wrap.classList.remove(move),2600+Math.random()*1800)},8200);setInterval(()=>{
+  if(window.BloodPetBrainActive)return;
   const page=$('pet'),wrap=$('petTankWrap');
   if(!page||page.classList.contains('hidden')||document.hidden||!wrap)return;
   const busy=['pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-tricking','pet-levelup','pet-speaking'].some(c=>wrap.classList.contains(c));
@@ -1166,5 +1167,5 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   say(event.line,canSpeak);if(canSpeak)pet.lastAutonomousVoiceAt=now();
   save();paintPersonality();
  },32000);
- setInterval(()=>{if(!$('pet')||$('pet').classList.contains('hidden'))return;say(pick(voiceLines.idle),now()-(Number(pet.lastAutonomousVoiceAt)||0)>240000);},165000);
+ setInterval(()=>{if(window.BloodPetBrainActive||!$('pet')||$('pet').classList.contains('hidden'))return;say(pick(voiceLines.idle),now()-(Number(pet.lastAutonomousVoiceAt)||0)>240000);},165000);
 })();
