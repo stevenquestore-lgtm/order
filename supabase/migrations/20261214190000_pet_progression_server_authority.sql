@@ -145,6 +145,7 @@ declare
   v_state jsonb;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  if public.bc_user_is_locked(v_user) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing pet request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid pet payload'; end if;
   if v_action not in ('load','feed','play','dance','sing','trick','gift','secret_event','patrol',
