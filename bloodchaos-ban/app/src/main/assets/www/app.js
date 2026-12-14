@@ -668,7 +668,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  if(previewButton)previewButton.addEventListener('click',()=>playBootJingle(true));
 
  if(main)main.inert=true;
- function playPapaTankAtBoot(){
+ function playJustALilBitAtBoot(){
   if(!soundEnabled())return;
   const audio=new Audio();
   audio.preload='auto';
@@ -677,12 +677,12 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   audio.playbackRate=1.0;
   audio.src='music/tracks/'+encodeURIComponent('Just A Lil Bit - 50 Cent.mp3');
   window.__bcBootAudio=audio;
-  const stop=()=>{audio.pause();audio.currentTime=0;const src=audio.src;audio.removeAttribute('src');if(src)URL.revokeObjectURL(src);if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
+  const stop=()=>{audio.pause();audio.currentTime=0;audio.removeAttribute('src');audio.load();if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
   audio.addEventListener('ended',stop,{once:true});
   const cutoff=window.setTimeout(stop,11000);
   audio.play().catch(()=>{window.clearTimeout(cutoff);stop();window.__bcBootAudioError='Не удалось запустить Just A Lil Bit';});
  }
- window.setTimeout(()=>playPapaTankAtBoot(),350);
+ window.setTimeout(()=>playJustALilBitAtBoot(),350);
  /* BLOODCHAOS · BOOT VOICE: native Android Russian TTS, browser fallback */
  function speakBootGreeting(){
   const line='BLOODCHAOS. Система активирована. Командир, добро пожаловать. Готовься к бою.';
