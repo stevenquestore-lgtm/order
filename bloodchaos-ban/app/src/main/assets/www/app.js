@@ -631,7 +631,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 (()=>{
  const root=document.getElementById('pass');if(!root)return;
  const defaults=()=>({xp:0,lastVisit:'',visits:0,day:'',daily:{},unlocked:[]});
- let state=defaults(),authenticated=false,requestSeq=0,refreshing=false;
+ let state=defaults(),authenticated=false,requestSeq=0,refreshQueue=Promise.resolve();
  const rewards=[
   {id:'frost_recruit',xp:100,icon:'❄',name:'FROST RECRUIT',kind:'ЗНАЧОК',desc:'Первый сезонный знак'},
   {id:'tokens_100',xp:200,icon:'◆',name:'100 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:100},
@@ -682,18 +682,21 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if($('seasonDailyTasks'))$('seasonDailyTasks').innerHTML='<div class="season-task '+(authenticated&&Number(state.daily.login)>=1?'done':'')+'"><b>ВХОД В ПРИЛОЖЕНИЕ</b><span>'+(authenticated?(Number(state.daily.login)>=1?'+35 XP · ВЫПОЛНЕНО':'ПРИ ВХОДЕ'): 'ВОЙДИ В АККАУНТ')+'</span></div>'+Object.entries(taskRules).map(([id,r])=>{const n=authenticated?Math.min(r.cap,Number(state.daily[id])||0):0;return '<div class="season-task '+(n>=r.cap?'done':'')+'"><b>'+r.label.toUpperCase()+'</b><span>'+n+' / '+r.cap+' · +'+r.xp+' XP ЗА ДЕЙСТВИЕ</span></div>'}).join('');
   renderProfile();
  }
- async function refresh(dailyLogin=false){
-  if(!authenticated){state=defaults();paint();return false}
-  const api=window.BloodChaosSeasonAPI;if(!api||typeof api.action!=='function'){paint();return false}
-  const previousUnlocked=new Set(state.unlocked),seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
-  try{
-   const result=await api.action(dailyLogin?'daily_login':'load');
-   if(seq!==requestSeq||!authenticated||userId!==(window.BloodChaosAuth?.userId||null))return false;
-   if(result?.error||!applyServerState(result?.data)){paint();return false}
-   const tokenRewards=['tokens_100','tokens_150','tokens_200','tokens_250','tokens_300','tokens_400'];
-   if(tokenRewards.some(id=>state.unlocked.includes(id)&&!previousUnlocked.has(id)))window.dispatchEvent(new CustomEvent('bc:season-token-bonus'));
-   paint();return true;
-  }catch(e){if(seq===requestSeq)paint();return false}
+ function refresh(dailyLogin=false){
+  const run=async()=>{
+   if(!authenticated){state=defaults();paint();return false}
+   const api=window.BloodChaosSeasonAPI;if(!api||typeof api.action!=='function'){paint();return false}
+   const previousUnlocked=new Set(state.unlocked),seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
+   try{
+    const result=await api.action(dailyLogin?'daily_login':'load');
+    if(seq!==requestSeq||!authenticated||userId!==(window.BloodChaosAuth?.userId||null))return false;
+    if(result?.error||!applyServerState(result?.data)){paint();return false}
+    const tokenRewards=['tokens_100','tokens_150','tokens_200','tokens_250','tokens_300','tokens_400'];
+    if(tokenRewards.some(id=>state.unlocked.includes(id)&&!previousUnlocked.has(id)))window.dispatchEvent(new CustomEvent('bc:season-token-bonus'));
+    paint();return true;
+   }catch(e){if(seq===requestSeq)paint();return false}
+  };
+  const job=refreshQueue.then(run,run);refreshQueue=job.catch(()=>false);return job;
  }
  window.addEventListener('bc:auth-state',e=>{
   authenticated=!!e.detail?.authenticated;
