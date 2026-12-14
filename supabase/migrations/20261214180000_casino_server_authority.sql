@@ -24,8 +24,10 @@ create table if not exists public.bc_casino_accounts (
   blackjack jsonb not null default '{"active":false,"done":true,"bet":0,"deck":[],"player":[],"dealer":[],"result":""}'::jsonb
     check (jsonb_typeof(blackjack)='object'),
   last_action_at timestamptz,
+  last_load_at timestamptz,
   updated_at timestamptz not null default clock_timestamp()
 );
+alter table public.bc_casino_accounts add column if not exists last_load_at timestamptz;
 alter table public.bc_casino_accounts enable row level security;
 revoke all on public.bc_casino_accounts from public, anon, authenticated;
 
@@ -200,8 +202,11 @@ begin
     select * into v_account from public.bc_casino_accounts where user_id=v_user for update;
   end if;
 
-  if v_account.last_action_at is not null then
-    if v_action='load' and v_now-v_account.last_action_at<interval '250 milliseconds' then
+  if v_action='load' and v_account.last_load_at is not null
+     and v_now-v_account.last_load_at<interval '250 milliseconds' then
+    raise exception 'Слишком частые запросы. Подожди немного.';
+  elsif v_action<>'load' and v_account.last_action_at is not null then
+    if v_now-v_account.last_action_at<interval '100 milliseconds' then
       raise exception 'Слишком частые запросы. Подожди немного.';
     elsif v_action<>'load' and v_now-v_account.last_action_at<interval '100 milliseconds' then
       raise exception 'Слишком частые действия. Подожди немного.';
@@ -247,6 +252,7 @@ begin
       'marketOwned',to_jsonb(v_market_owned),'marketEquipped',to_jsonb(v_market_equipped),
       'collectionEquipped',to_jsonb(v_collection_equipped)
     );
+    update public.bc_casino_accounts set last_load_at=v_now,updated_at=v_now where user_id=v_user;
     return jsonb_build_object('state',v_state,'result','{}'::jsonb,'new_achievements','[]'::jsonb);
   end if;
 
