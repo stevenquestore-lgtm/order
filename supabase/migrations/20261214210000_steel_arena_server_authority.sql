@@ -197,9 +197,10 @@ begin
     perform public.bc_steel_rate_limit('steel_start',10,3600);
     update public.bc_steel_runs set status='abandoned',finished_at=now()
     where user_id=v_user and status='active';
-    insert into public.bc_steel_runs(user_id,mode,map,tank_class)
-    values(v_user,v_mode,v_map,v_account.selected_class)
-    returning id into v_run_id;
+    insert into public.bc_steel_runs(user_id,mode,map,tank_class,started_at)
+    values(v_user,v_mode,v_map,v_account.selected_class,clock_timestamp())
+    returning * into v_run;
+    v_run_id:=v_run.id;
     v_state:=jsonb_build_object(
       'credits',v_account.credits,
       'unlocked',v_account.unlocked_classes,
@@ -208,7 +209,7 @@ begin
       'unlockedPaints',v_account.unlocked_paints,
       'bestKills',v_account.best_kills
     );
-    v_response:=jsonb_build_object('run_id',v_run_id,'started_at',now(),'state',v_state);
+    v_response:=jsonb_build_object('run_id',v_run_id,'started_at',v_run.started_at,'state',v_state);
 
   elsif p_action='finish' then
     v_run_id:=nullif(p_payload->>'run_id','')::uuid;
