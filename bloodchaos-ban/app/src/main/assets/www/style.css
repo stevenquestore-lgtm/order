@@ -2231,3 +2231,21 @@ nav.tabs>.more-menu{position:absolute!important;left:auto!important;right:0!impo
 @keyframes petDanceSway{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-16px) rotate(-9deg)}50%{transform:translateX(0) rotate(0)}80%{transform:translateX(16px) rotate(9deg)}}
 @keyframes petDanceTurret{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-10px) rotate(-6deg)}50%{transform:translateY(0) rotate(7deg)}75%{transform:translateY(-7px) rotate(-5deg)}}
 @media(prefers-reduced-motion:reduce){.pet-tank-wrap.pet-dance-spin,.pet-tank-wrap.pet-dance-bounce,.pet-tank-wrap.pet-dance-sway,.pet-tank-wrap.pet-dance-turret{animation:none!important}}
+
+
+/* BLOOD PET REBORN · voice, secret events, evolution and accessories */
+.pet-reborn-panel{margin:12px 0;padding:14px;border:1px solid #6b4850;border-radius:14px;background:linear-gradient(145deg,#261821,#10191d 70%);box-shadow:0 12px 28px #0005}
+.pet-reborn-head{display:grid;gap:4px}.pet-reborn-head small{font:600 8px Oswald;letter-spacing:1.5px;color:#e3a9a0}.pet-reborn-head b{font:700 15px Oswald;color:#f1e7df}
+.pet-voice-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 7px}.pet-voice-controls button,.pet-secret-button{border:1px solid #89505c;border-radius:10px;padding:11px 8px;background:#351923;color:#ffe7e9;font:700 10px Oswald;letter-spacing:.5px}
+.pet-voice-controls button:first-child{background:#1b342c;border-color:#527e68;color:#c9f0d7}.pet-reborn-note{display:block;color:#a9aaa9;font-size:9px;line-height:1.5}
+.pet-evolution-row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:14px 0 10px;padding-top:10px;border-top:1px solid #ffffff18}.pet-evolution-row span{font:600 8px Oswald;letter-spacing:1px;color:#9eafa5}.pet-evolution-row b{font:700 10px Oswald;color:#f0d48e;text-align:right}
+.pet-secret-button{width:100%;background:linear-gradient(100deg,#4a1b2b,#29203d);border-color:#b34a69;box-shadow:0 0 18px #b42d4a22}
+.pet-accessories{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}.pet-accessory{min-width:0;display:grid;justify-items:center;gap:4px;padding:8px 2px;border:1px solid #3b5048;border-radius:9px;background:#0a1318;color:#e0e7dc}
+.pet-accessory b{font-size:20px;line-height:1.2}.pet-accessory span{font:700 7px Oswald;text-align:center}.pet-accessory small{font:600 6px Oswald;color:#9fb2a6;text-align:center}
+.pet-accessory.active{border-color:#e0c47e;box-shadow:0 0 14px #dfc37b2b}.pet-accessory.locked{opacity:.42}
+.pet-accessory-overlay{position:absolute;z-index:5;left:50%;top:13%;transform:translateX(-50%);font-size:clamp(28px,8vw,48px);filter:drop-shadow(0 4px 8px #000);pointer-events:none}
+.pet-stage-card[data-evolution="1"] .pet-aura{background:radial-gradient(ellipse,#68c8ef3b,transparent 70%)}
+.pet-stage-card[data-evolution="2"] .pet-aura{background:radial-gradient(ellipse,#d1d56b44,transparent 70%)}
+.pet-stage-card[data-evolution="3"] .pet-aura{background:radial-gradient(ellipse,#e39b5148,transparent 70%)}
+.pet-stage-card[data-evolution="4"] .pet-aura{background:radial-gradient(ellipse,#d94b744f,transparent 70%)}
+@media(max-width:380px){.pet-accessories{gap:3px}.pet-accessory span{font-size:6px}.pet-voice-controls button{font-size:9px}}
