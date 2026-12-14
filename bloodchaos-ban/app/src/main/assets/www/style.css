@@ -2566,3 +2566,7 @@ body.steel-game-open #steelArenaClose{position:fixed!important;z-index:214748364
 button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 @media(max-width:390px){.casino-wheel-wrap{width:196px;height:196px}.casino-wheel span{transform:translate(-50%,-50%) rotate(calc(var(--sector,0)*30deg)) translateY(-69px) rotate(calc(var(--sector,0)*-30deg))!important}.game-controls{gap:7px}.pet-actions-grid{gap:7px}}
 @media(prefers-reduced-motion:reduce){.casino-reel,.bc-market-item>i,.casino-collect-item.owned i,.blood-season-pass .season-reward:not(.claimed) i{animation:none!important}.game-btn,.tab,.pet-action,.casino-tab{transition:none!important}}
+
+/* Duel reconnect controls */
+#online .duel-room-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#online .duel-room-actions .online-link{flex:1;min-width:140px}
