@@ -13,22 +13,17 @@ alter table public.user_backups enable row level security;
 revoke all on public.user_backups from public,anon,authenticated;
 
 drop policy if exists "users read own backup" on public.user_backups;
-create policy "users read own backup"
+drop policy if exists "users create own backup" on public.user_backups;
+drop policy if exists "users update own backup" on public.user_backups;
+drop policy if exists "bc users read own backup" on public.user_backups;
+create policy "bc users read own backup"
   on public.user_backups for select to authenticated
   using (auth.uid() = user_id);
 
-drop policy if exists "users create own backup" on public.user_backups;
-create policy "users create own backup"
-  on public.user_backups for insert to authenticated
-  with check (auth.uid() = user_id);
-
-drop policy if exists "users update own backup" on public.user_backups;
-create policy "users update own backup"
-  on public.user_backups for update to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-
-grant select, insert, update on public.user_backups to authenticated;
+-- The app reads its own snapshot and writes deltas only through bc_merge_user_backup.
+-- Do not grant direct INSERT/UPDATE: legacy full-payload upserts can overwrite newer device data.
+grant select on public.user_backups to authenticated;
+revoke insert, update, delete on public.user_backups from authenticated;
 revoke all on public.user_backups from anon;
 
 -- Sanitize legacy direct writes as well as writes through the merge RPC.
