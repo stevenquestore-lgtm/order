@@ -8,6 +8,15 @@ on:
       - 'bloodchaos-ban/**'
       - 'supabase/**'
       - '.github/workflows/bloodchaos-validation.yml'
+  pull_request:
+    branches:
+      - security/steel-arena-server-authority-v3
+      - main
+    paths:
+      - 'bloodchaos-ban/**'
+      - 'supabase/**'
+      - '.github/tests/**'
+      - '.github/workflows/bloodchaos-validation.yml'
 
 permissions:
   contents: read
