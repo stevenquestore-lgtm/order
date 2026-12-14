@@ -79,7 +79,7 @@ function installBackupHooks(){
 installBackupHooks();
 
 async function checkAccountAccess(){
- const {data,error}=await client.rpc('bc_my_active_sanction');
+ let data=null,error=null;try{({data,error}=await client.rpc('bc_my_active_sanction'))}catch(e){error=e}
  if(error){console.warn('BLOODCHAOS sanction check:',error);sanctionsKnown=false;chatMuted=false;updateSocialControls();say('chatConnection','НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ · ОТПРАВКА ОТКЛЮЧЕНА');return true}
  const sanctions=Array.isArray(data)?data:[];
  const lock=sanctions.find(x=>x.kind==='account_lock');
