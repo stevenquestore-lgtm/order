@@ -76,7 +76,7 @@ jobs:
           def extract(path):
               text = Path(path).read_text(encoding="utf-8")
               match = re.search(
-                  r"create or replace function public\\.bc_award_duel_rewards\\([\\s\\S]*?\\n\\$function\\$;",
+                  r"create or replace function public\.bc_award_duel_rewards\([\s\S]*?\n\$function\$;",
                   text,
                   flags=re.IGNORECASE,
               )
