@@ -203,12 +203,6 @@ begin
       'updated_at',v_auth.updated_at);
   end if;
   if v_room.status<>'playing' or v_room.guest_id is null then raise exception 'Duel is not ready'; end if;
-  -- Lock both participants after the room row, in stable order, before checking account sanctions.
-  perform p.id from public.profiles p where p.id in (v_room.host_id,v_room.guest_id) order by p.id for update;
-  get diagnostics v_locked_profiles = row_count;
-  if v_locked_profiles<>2 then raise exception 'Duel participant profile missing'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  v_now:=clock_timestamp();
   -- Lock both participants in deterministic order so sanction changes and reward issuance cannot race an input.
   perform p.id from public.profiles p
   where p.id in (v_room.host_id,v_room.guest_id)
