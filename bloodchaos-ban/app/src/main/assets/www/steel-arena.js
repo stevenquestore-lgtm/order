@@ -4,10 +4,11 @@ const root=$('gameRoot'),viewport=$('gameViewport');
 if(!window.THREE){$('loadingScreen').classList.add('hidden');$('errorScreen').classList.remove('hidden');$('errorText').textContent='Не загрузился 3D-движок Three.js. Проверь интернет-соединение и повтори запуск.';return}
 const THREE=window.THREE;
 let renderer,scene,camera,clock,shotAudio=null,arenaGroup=null,weatherGroup=null,selectedMap='depot',selectedWeather='clear',selectedMode='survival',waveKills=0,waveTarget=4,waveBreak=0,objectiveProgress=0,objectiveTime=90,operationWon=false,objectiveMarker=null;
-let state='menu',raf=0,player=null,enemies=[],allies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,bossKills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null,cameraYaw=0,dodgeSide=1,steelOnline=false,activeRunId=null,finishRequestId=null,finishPromise=null,finishPending=false;
+let state='menu',raf=0,player=null,enemies=[],allies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,bossKills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null,cameraYaw=0,dodgeSide=1,steelOnline=false,activeRunId=null,activeRunUserId=null,finishRequestId=null,finishPromise=null,finishPending=false;
 const upgradePool=[{id:'armor',name:'УСИЛЕННАЯ БРОНЯ',desc:'+30 к максимальной прочности и ремонт',icon:'▰'},{id:'gun',name:'ПЕРЕЗАРЯЖАНИЕ',desc:'Орудие перезаряжается на 18% быстрее',icon:'◉'},{id:'caliber',name:'ТЯЖЁЛЫЙ СНАРЯД',desc:'+20% урона основного орудия',icon:'✦'},{id:'engine',name:'ТУРБОДВИГАТЕЛЬ',desc:'+15% скорости и быстрее разгон',icon:'➤'},{id:'field',name:'ПОЛЕВОЙ РЕМКОМПЛЕКТ',desc:'Восстановление 45 единиц прочности',icon:'✚'}];
 let upgradeLevels={armor:0,gun:0,caliber:0,engine:0,field:0};
 const STEEL_PENDING_KEY='bc_steel_pending_run_v1';
+const currentSteelUserId=()=>window.parent.BloodChaosAuth?.userId||null;
 const stats={medium:{hp:100,speed:9,turn:2.25,damage:34,reload:480,color:0x9e9a72},scout:{hp:75,speed:13,turn:2.8,damage:24,reload:360,color:0x769c82},heavy:{hp:145,speed:6.5,turn:1.55,damage:52,reload:700,color:0xb39a69}};
 const mats={ground:new THREE.MeshStandardMaterial({color:0x38483d,roughness:.96}),dark:new THREE.MeshStandardMaterial({color:0x202a27,roughness:.9}),metal:new THREE.MeshStandardMaterial({color:0x65746a,metalness:.55,roughness:.55}),sand:new THREE.MeshStandardMaterial({color:0x81785f,roughness:1}),red:new THREE.MeshStandardMaterial({color:0x9d4439,roughness:.7}),glass:new THREE.MeshStandardMaterial({color:0x9bc2b1,metalness:.4,roughness:.25}),track:new THREE.MeshStandardMaterial({color:0x171d1c,roughness:1}),gold:new THREE.MeshStandardMaterial({color:0xd9ad62,metalness:.55,roughness:.3})};
 function mat(color,metalness=.2,roughness=.7){return new THREE.MeshStandardMaterial({color,metalness,roughness})}
@@ -153,9 +154,10 @@ function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!
 async function retryPendingSteelFinish(){
  let pending;try{pending=JSON.parse(localStorage.getItem(STEEL_PENDING_KEY)||'null')}catch(e){localStorage.removeItem(STEEL_PENDING_KEY);return false}
  if(!pending||!pending.runId||!pending.requestId)return false;
+ if(!currentSteelUserId()||pending.userId!==currentSteelUserId()){setGarageStatus('ВОЙДИ В ТОТ ЖЕ АККАУНТ, ЧТОБЫ ВОССТАНОВИТЬ НАГРАДУ');return false}
  const res=await steelAction('finish',{run_id:pending.runId,kills:pending.kills,wave:pending.wave,bosses:pending.bosses,won:pending.won},pending.requestId);
  if(res.error){if(res.error.code){localStorage.removeItem(STEEL_PENDING_KEY);setGarageStatus('Предыдущая операция закрыта сервером без награды.')}else setGarageStatus('Награда ожидает восстановления связи.');return false}
- localStorage.removeItem(STEEL_PENDING_KEY);applyGarageState(res.data?.state);steelOnline=true;setGarageStatus('НАГРАДА ПОДТВЕРЖДЕНА СЕРВЕРОМ');try{await window.parent.BloodChaosOnline?.syncXp?.()}catch(e){}return true
+ localStorage.removeItem(STEEL_PENDING_KEY);applyGarageState(res.data?.state);steelOnline=true;setGarageStatus(res.data?.abandoned?'ПРЕДЫДУЩАЯ ОПЕРАЦИЯ ЗАКРЫТА БЕЗ НАГРАДЫ':'НАГРАДА ПОДТВЕРЖДЕНА СЕРВЕРОМ');if(!res.data?.abandoned)try{window.parent.postMessage({type:'bc-steel-reward-confirmed'},'*')}catch(e){}return true
 }
 async function loadGarage(){const res=await steelAction('load',{});if(res.error||!res.data?.state){steelOnline=false;setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}else{steelOnline=true;applyGarageState(res.data.state);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');await retryPendingSteelFinish()}refreshGarage()}
 function refreshGarage(){
@@ -264,15 +266,15 @@ async function finish(){
   let resultMessage=operationWon?'Цель операции достигнута.':'Боевой выезд завершён.';
   if(activeRunId){
    finishRequestId=finishRequestId||makeSteelRequestId();
-   const pending={runId:activeRunId,requestId:finishRequestId,kills,wave,bosses:bossKills,won:operationWon};
+   const pending={runId:activeRunId,requestId:finishRequestId,userId:activeRunUserId,kills,wave,bosses:bossKills,won:operationWon};
    try{localStorage.setItem(STEEL_PENDING_KEY,JSON.stringify(pending))}catch(e){}
-   const res=await steelAction('finish',{run_id:activeRunId,kills,wave,bosses:bossKills,won:operationWon},finishRequestId);
+   const res=currentSteelUserId()===activeRunUserId?await steelAction('finish',{run_id:activeRunId,kills,wave,bosses:bossKills,won:operationWon},finishRequestId):{data:null,error:{message:'Сессия аккаунта изменилась. Награда сохранена до возврата в исходный аккаунт.'}};
    if(res.error){
-    if(res.error.code){localStorage.removeItem(STEEL_PENDING_KEY);activeRunId=null;finishPending=false;resultMessage+=' Сервер отклонил результат: '+(res.error.message||'ошибка проверки.');$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ'}
+    if(res.error.code){localStorage.removeItem(STEEL_PENDING_KEY);activeRunId=null;activeRunUserId=null;finishPending=false;resultMessage+=' Сервер отклонил результат: '+(res.error.message||'ошибка проверки.');$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ'}
     else{finishPending=true;resultMessage+=' Сервер не подтвердил результат. Запрос сохранён; нажми «ПОВТОРИТЬ НАЧИСЛЕНИЕ» или дождись восстановления связи.';$('restartGame').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ'}
    }else{
     localStorage.removeItem(STEEL_PENDING_KEY);
-    const data=res.data||{};applyGarageState(data.state);awardXp=Math.max(0,Number(data.xp_awarded)||0);awardCredits=Math.max(0,Number(data.credits_awarded)||0);shownKills=Math.max(0,Number(data.validated_kills)||0);shownWave=Math.max(1,Number(data.validated_wave)||1);activeRunId=null;finishRequestId=null;finishPending=false;$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ';
+    const data=res.data||{};applyGarageState(data.state);awardXp=Math.max(0,Number(data.xp_awarded)||0);awardCredits=Math.max(0,Number(data.credits_awarded)||0);shownKills=Math.max(0,Number(data.validated_kills)||0);shownWave=Math.max(1,Number(data.validated_wave)||1);activeRunId=null;activeRunUserId=null;finishRequestId=null;finishPending=false;$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ';
     if(data.abandoned)resultMessage+=' Слишком долгий перерыв: операция закрыта без награды.';
     else if(!awardXp&&!awardCredits)resultMessage+=' Награда не начислена: проверь минимальное время операции и дневной лимит.';
     else resultMessage+=' Награда подтверждена сервером.';
@@ -367,12 +369,13 @@ function resetBattle(){hideBossIntro();enemies.forEach(e=>scene.remove(e));allie
 async function begin(){
  if(state==='starting'||state==='playing')return;
  state='starting';$('startGame').disabled=true;
+ const existingPending=localStorage.getItem(STEEL_PENDING_KEY);if(existingPending){await retryPendingSteelFinish();if(localStorage.getItem(STEEL_PENDING_KEY)){state='menu';$('startGame').disabled=false;setGarageStatus('СНАЧАЛА ВОССТАНОВИ ПРЕДЫДУЩУЮ НАГРАДУ В СВОЁМ АККАУНТЕ');return}}
  const res=await steelAction('start',{mode:selectedMode,map:selectedMap,class:selectedClass},makeSteelRequestId());
  if(res.error){if(steelOnline){state='menu';$('startGame').disabled=false;setGarageStatus(res.error.message||'Сервер не подтвердил запуск операции.');return}activeRunId=null;setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}
- else{activeRunId=res.data?.run_id||null;if(!activeRunId){state='menu';$('startGame').disabled=false;setGarageStatus('Сервер не выдал номер операции.');return}steelOnline=true;applyGarageState(res.data?.state);setGarageStatus('ОПЕРАЦИЯ ЗАРЕГИСТРИРОВАНА НА СЕРВЕРЕ')}
+ else{activeRunId=res.data?.run_id||null;activeRunUserId=currentSteelUserId();if(!activeRunId){state='menu';$('startGame').disabled=false;setGarageStatus('Сервер не выдал номер операции.');return}steelOnline=true;applyGarageState(res.data?.state);setGarageStatus('ОПЕРАЦИЯ ЗАРЕГИСТРИРОВАНА НА СЕРВЕРЕ')}
  finishPending=false;finishRequestId=null;buildArena();resetBattle();$('menuScreen').classList.add('hidden');$('resultScreen').classList.add('hidden');$('startGame').disabled=false
 }
-function closeGame(){state='closed';cancelAnimationFrame(raf);if(activeRunId)steelAction('abandon',{run_id:activeRunId},makeSteelRequestId());try{window.parent.postMessage({type:'bc-steel-exit'},'*')}catch(e){}}
+function closeGame(){state='closed';cancelAnimationFrame(raf);if(activeRunId&&currentSteelUserId()===activeRunUserId)steelAction('abandon',{run_id:activeRunId},makeSteelRequestId());try{window.parent.postMessage({type:'bc-steel-exit'},'*')}catch(e){}}
 function bindStick(id,onMove){const el=$(id),knob=el.querySelector('i');let active=null;function move(ev){const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=ev.clientX-cx,dy=ev.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy),k=len>max?max/len:1,x=dx*k,y=dy*k;knob.style.transform='translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px))';onMove(x/max,y/max)}function stop(){active=null;knob.style.transform='translate(-50%,-50%)';onMove(0,0)}el.addEventListener('pointerdown',e=>{active=e.pointerId;el.setPointerCapture(active);move(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===active)move(e)});['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,stop))}
 async function init(){
  try{const lowPower=matchMedia('(max-width: 760px)').matches||(navigator.hardwareConcurrency||4)<=4;renderer=new THREE.WebGLRenderer({antialias:!lowPower,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,lowPower?1.1:1.5));cameraYaw=0;renderer.setSize(viewport.clientWidth||innerWidth,viewport.clientHeight||innerHeight,false);renderer.shadowMap.enabled=!lowPower;renderer.shadowMap.type=lowPower?THREE.BasicShadowMap:THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.appendChild(renderer.domElement);makeEnvironment();clock=new THREE.Clock();await loadGarage();spawnPlayer(true);setGarageCamera();$('loadingScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden');animate()}catch(e){$('loadingScreen').classList.add('hidden');$('errorScreen').classList.remove('hidden');$('errorText').textContent='WebGL недоступен на этом устройстве: '+(e.message||'ошибка графики')}}
@@ -399,6 +402,7 @@ bindStick('moveStick',(x,y)=>{keys.KeyW=y<-.25;keys.KeyS=y>.25;keys.KeyA=x<-.25;
 function resizeGameViewport(){if(!renderer||!camera||!viewport)return;const w=Math.max(1,viewport.clientWidth||innerWidth),h=Math.max(1,viewport.clientHeight||innerHeight);try{renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}catch(e){}}
 window.addEventListener('resize',resizeGameViewport,{passive:true});
 window.addEventListener('online',()=>{if(steelOnline)retryPendingSteelFinish()});
+window.parent.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadGarage();else{steelOnline=false;setGarageStatus('ОФФЛАЙН · ВОЙДИ В АККАУНТ ДЛЯ НАГРАД')}});
 window.addEventListener('orientationchange',()=>setTimeout(resizeGameViewport,220));
 window.addEventListener('pageshow',resizeGameViewport);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeGameViewport()});
