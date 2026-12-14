@@ -161,7 +161,7 @@ function duelDraw(){
 }
 function duelBroadcast(event,payload){if(duelChannel)duelChannel.send({type:'broadcast',event,payload})}
 function duelStart(){
- if(duelStarted||!duelRoom||duelServerStatus==='finished')return;duelStarted=true;duelOver=false;duelBullets=[];duelKeys={};duelOpponentId=null;duelSeq=0;duelLastAuthorityAt=0;duelServerStatus=null;duelRequestInFlight=false;
+ if(duelStarted||!duelRoom||duelServerStatus==='finished')return;const resumeServerState=duelServerStatus==='playing';duelStarted=true;duelOver=false;duelBullets=[];duelKeys={};duelOpponentId=null;if(!resumeServerState){duelSeq=0;duelLastAuthorityAt=0;}duelRequestInFlight=false;
  if(duelReadyTimer){clearInterval(duelReadyTimer);duelReadyTimer=null}
  duelQueueActive=false;$('duelMatchmake').disabled=false;$('duelMatchmake').textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';
  duelMe={x:duelHost?115:605,y:210,a:duelHost?0:Math.PI,hp:100,score:0};
