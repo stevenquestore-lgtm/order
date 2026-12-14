@@ -19,6 +19,7 @@ create table if not exists public.bc_pet_accounts (
   daily_gift_date date,
   play_at timestamptz,
   secret_events bigint not null default 0 check (secret_events >= 0),
+  secret_at timestamptz,
   patrol_at timestamptz,
   patrols bigint not null default 0 check (patrols >= 0),
   routine_date date not null default current_date,
@@ -106,6 +107,7 @@ declare
   v_daily_gift_date date;
   v_play_at timestamptz;
   v_secret_events bigint;
+  v_secret_at timestamptz;
   v_patrol_at timestamptz;
   v_patrols bigint;
   v_routine_date date;
@@ -166,7 +168,7 @@ begin
   v_energy:=v_account.energy; v_energy_updated_at:=v_account.energy_updated_at;
   v_plays:=v_account.plays; v_feeds:=v_account.feeds; v_dances:=v_account.dances; v_tricks:=v_account.tricks;
   v_skin:=v_account.skin; v_accessory:=v_account.accessory; v_daily_gift_date:=v_account.daily_gift_date;
-  v_play_at:=v_account.play_at; v_secret_events:=v_account.secret_events;
+  v_play_at:=v_account.play_at; v_secret_events:=v_account.secret_events; v_secret_at:=v_account.secret_at;
   v_patrol_at:=v_account.patrol_at; v_patrols:=v_account.patrols;
   v_routine_date:=v_account.routine_date; v_routine_actions:=v_account.routine_actions;
   v_routine_claimed:=v_account.routine_claimed;
@@ -224,7 +226,8 @@ begin
       if v_daily_gift_date=current_date then raise exception 'Сегодня подарок уже получен.'; end if;
       v_daily_gift_date:=current_date; v_ration_gain:=12; v_happiness_gain:=5; v_action_key:='gift';
     elsif v_action='secret_event' then
-      v_secret_events:=v_secret_events+1; v_roll:=public.bc_pet_random();
+      if v_secret_at is not null and v_now-v_secret_at<interval '10 minutes' then raise exception 'Секретное событие скоро восстановится. Загляни позже.'; end if;
+      v_secret_at:=v_now; v_secret_events:=v_secret_events+1; v_roll:=public.bc_pet_random();
       if v_roll<0.20 then v_ration_gain:=8;
       elsif v_roll<0.40 then v_happiness_gain:=12;
       elsif v_roll<0.60 then v_xp_gain:=10;
@@ -340,7 +343,7 @@ begin
     level=v_level,xp=v_xp,rations=v_rations,bond=v_bond,happiness=v_happiness,
     energy=v_energy,energy_updated_at=v_energy_updated_at,plays=v_plays,feeds=v_feeds,dances=v_dances,tricks=v_tricks,
     skin=v_skin,accessory=v_accessory,daily_gift_date=v_daily_gift_date,play_at=v_play_at,
-    secret_events=v_secret_events,patrol_at=v_patrol_at,patrols=v_patrols,
+    secret_events=v_secret_events,secret_at=v_secret_at,patrol_at=v_patrol_at,patrols=v_patrols,
     routine_date=v_routine_date,routine_actions=v_routine_actions,routine_claimed=v_routine_claimed,
     training_date=v_training_date,training_active=v_training_active,training_round=v_training_round,
     training_hits=v_training_hits,training_target=v_training_target,training_claimed=v_training_claimed,
@@ -356,7 +359,7 @@ begin
     'plays',v_plays,'feeds',v_feeds,'dances',v_dances,'tricks',v_tricks,
     'skin',v_skin,'accessory',v_accessory,'dailyGift',case when v_daily_gift_date=current_date then to_char(current_date,'YYYY-MM-DD') else '' end,
     'missionDate',to_char(current_date,'YYYY-MM-DD'),'missionPlays',0,
-    'secretEvents',v_secret_events,'patrolAt',coalesce(extract(epoch from v_patrol_at)*1000,0),'patrols',v_patrols,
+    'secretEvents',v_secret_events,'secretAt',coalesce(extract(epoch from v_secret_at)*1000,0),'patrolAt',coalesce(extract(epoch from v_patrol_at)*1000,0),'patrols',v_patrols,
     'routineDate',to_char(v_routine_date,'YYYY-MM-DD'),'routineActions',to_jsonb(v_routine_actions),'routineClaimed',v_routine_claimed,
     'trainingDate',to_char(v_training_date,'YYYY-MM-DD'),'trainingActive',v_training_active,
     'trainingRound',v_training_round,'trainingHits',v_training_hits,'trainingTarget',-1,'trainingClaimed',v_training_claimed,
