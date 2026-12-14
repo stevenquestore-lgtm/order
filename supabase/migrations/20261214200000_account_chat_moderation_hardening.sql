@@ -314,8 +314,12 @@ begin
   if v_uid is null or new.sender_id is distinct from v_uid then
     raise exception 'Invalid direct-message sender' using errcode='42501';
   end if;
-  perform 1 from public.profiles p where p.id=v_uid for update;
-  if not found then raise exception 'Player profile not found'; end if;
+  if new.recipient_id is null or new.recipient_id=v_uid then raise exception 'Invalid direct-message recipient'; end if;
+  -- Lock both participants in a stable order so account sanctions cannot race
+  -- the send and opposite-direction DMs cannot deadlock each other.
+  perform p.id from public.profiles p where p.id in (v_uid,new.recipient_id) order by p.id for update;
+  if not found or not exists(select 1 from public.profiles p where p.id=new.recipient_id) then raise exception 'Получатель не найден.'; end if;
+  if public.bc_user_is_locked(new.recipient_id) then raise exception 'Получатель временно недоступен.' using errcode='42501'; end if;
   if public.bc_user_is_restricted('account_lock') or public.bc_user_is_restricted('chat_mute') then
     raise exception 'Отправка сообщений ограничена для этого аккаунта.' using errcode='42501';
   end if;
