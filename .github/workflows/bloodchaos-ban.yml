@@ -128,3 +128,4 @@ jobs:
           files: release/${{ steps.meta.outputs.apk }}
           make_latest: true
 # BLOODCHAOS 1.2.4: landscape game controls and expanded eight-track offline playlist.
+# BLOODCHAOS 1.2.5: corrected offline playlist, audible fireworks, and randomized pet dances.
