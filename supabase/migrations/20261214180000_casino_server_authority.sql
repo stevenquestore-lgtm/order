@@ -33,7 +33,7 @@ create table if not exists public.bc_casino_requests (
   user_id uuid not null references auth.users(id) on delete cascade,
   request_id uuid not null,
   action text not null,
-  response jsonb not null,
+  response jsonb,
   created_at timestamptz not null default clock_timestamp(),
   primary key(user_id,request_id)
 );
@@ -177,7 +177,10 @@ begin
   -- prevents a lost network response from charging twice or dealing twice.
   select response into v_cached from public.bc_casino_requests
   where user_id=v_user and request_id=p_request_id;
-  if found then return v_cached; end if;
+  if found then
+    if v_cached is null then raise exception 'Этот запрос уже обработан. Обнови состояние казино.'; end if;
+    return v_cached;
+  end if;
 
   if v_account.daily_date<>current_date then
     update public.bc_casino_accounts
@@ -498,7 +501,8 @@ begin
   v_response:=jsonb_build_object('state',v_state,'result',v_result,'new_achievements',v_new_achievements);
   insert into public.bc_casino_requests(user_id,request_id,action,response)
   values(v_user,p_request_id,v_action,v_response);
-  delete from public.bc_casino_requests where user_id=v_user and created_at<clock_timestamp()-interval '30 days';
+  update public.bc_casino_requests set response=null
+  where user_id=v_user and created_at<clock_timestamp()-interval '7 days' and response is not null;
   return v_response;
 end;
 $$;
