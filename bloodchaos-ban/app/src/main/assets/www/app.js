@@ -215,6 +215,60 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  state.balance=Math.max(0,Number(state.balance)||0);state.spins=Math.max(0,Number(state.spins)||0);state.totalSpins=Math.max(state.spins,Number(state.totalSpins)||0);state.cases=Math.max(0,Number(state.cases)||0);state.wheelSpins=Math.max(0,Number(state.wheelSpins)||0);if(state.wheelUsed&&state.wheelSpins===0)state.wheelSpins=1;state.wheelUsed=state.wheelSpins>=5;state.earned=Math.max(0,Number(state.earned)||0);state.foundToday=Math.max(0,Number(state.foundToday)||0);state.collection=Array.isArray(state.collection)?state.collection:[];state.history=Array.isArray(state.history)?state.history:[];state.sound=state.sound!==false;state.bestWin=Math.max(0,Number(state.bestWin)||0);state.jackpots=Math.max(0,Number(state.jackpots)||0);state.caseType=['standard','premium','legendary'].includes(state.caseType)?state.caseType:'standard';state.totalCases=Math.max(0,Number(state.totalCases)||0);state.totalWheels=Math.max(0,Number(state.totalWheels)||0);state.totalBlackjack=Math.max(0,Number(state.totalBlackjack)||0);state.blackjackWins=Math.max(0,Number(state.blackjackWins)||0);state.blackjack=state.blackjack&&typeof state.blackjack==='object'?{...blankBJ(),...state.blackjack}:blankBJ();state.achievements=state.achievements&&typeof state.achievements==='object'?state.achievements:{};state.lastAchievement=String(state.lastAchievement||'');state.marketOwned=Array.isArray(state.marketOwned)?state.marketOwned:[];state.marketEquipped=Array.isArray(state.marketEquipped)?state.marketEquipped:[];state.collectionEquipped=Array.isArray(state.collectionEquipped)?state.collectionEquipped:[];
  const symbols=['◆','●','✦','♛','☼'],items=[{id:'carbon',name:'КАРБОН',icon:'⬟',rarity:'ОБЫЧНЫЙ'},{id:'signal',name:'СИГНАЛ',icon:'◈',rarity:'ОБЫЧНЫЙ'},{id:'frost',name:'МОРОЗ',icon:'❄',rarity:'РЕДКИЙ'},{id:'ember',name:'УГОЛЁК',icon:'✦',rarity:'РЕДКИЙ'},{id:'royal',name:'КОРОНА',icon:'♛',rarity:'ЭПИЧЕСКИЙ'},{id:'nova',name:'НОВА',icon:'✺',rarity:'ЭПИЧЕСКИЙ'},{id:'phantom',name:'ФАНТОМ',icon:'◉',rarity:'ЛЕГЕНДАРНЫЙ'},{id:'bloodstar',name:'BLOOD STAR',icon:'✹',rarity:'ЛЕГЕНДАРНЫЙ'}];
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
+ let serverReady=false,serverBusy=false,serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';
+ const casinoRequestId=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+ function applyServerState(data){
+  if(!data||typeof data!=='object')return;
+  state.date=String(data.date||state.date);state.balance=Math.max(0,Number(data.balance)||0);
+  state.spins=Number(data.spins)||0;state.totalSpins=Number(data.totalSpins??data.spins)||0;
+  state.cases=Number(data.cases)||0;state.wheelSpins=Number(data.wheelSpins)||0;state.wheelUsed=!!data.wheelUsed;
+  state.collection=Array.isArray(data.collection)?data.collection:[];
+  state.earned=Number(data.earned)||0;state.foundToday=Number(data.foundToday)||0;
+  state.bestWin=Number(data.bestWin)||0;state.jackpots=Number(data.jackpots)||0;
+  state.totalCases=Number(data.totalCases)||0;state.totalWheels=Number(data.totalWheels)||0;
+  state.totalBlackjack=Number(data.totalBlackjack)||0;state.blackjackWins=Number(data.blackjackWins)||0;
+  state.blackjack=data.blackjack&&typeof data.blackjack==='object'?{...blankBJ(),...data.blackjack}:blankBJ();
+  state.achievements=data.achievements&&typeof data.achievements==='object'?data.achievements:{};
+  state.lastAchievement=String(data.lastAchievement||'');
+  state.marketOwned=Array.isArray(data.marketOwned)?data.marketOwned:[];
+  state.marketEquipped=Array.isArray(data.marketEquipped)?data.marketEquipped:[];
+  state.collectionEquipped=Array.isArray(data.collectionEquipped)?data.collectionEquipped:[];
+  serverReady=true;serverStatus='СЕРВЕРНЫЙ БАЛАНС ЗАЩИЩЁН';
+ }
+ async function casinoAction(action,payload={}){
+  const api=window.BloodChaosCasinoAPI;
+  if(!serverReady||!api){serverStatus='Войди в аккаунт и дождись подключения казино.';paint();return null}
+  if(serverBusy)return null;
+  serverBusy=true;paint();
+  const requestId=casinoRequestId();let response=null;
+  for(let attempt=0;attempt<2;attempt++){
+   try{response=await api.action(action,payload,requestId)}catch(error){response={error}}
+   if(response&&!response.error)break;
+   if(attempt===0)await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  if(!response||response.error||!response.data?.state){
+   serverBusy=false;serverStatus=response?.error?.message||'Сервер не вернул результат. Попробуй ещё раз.';paint();return null;
+  }
+  applyServerState(response.data.state);
+  serverBusy=false;
+  if(Array.isArray(response.data.new_achievements)&&response.data.new_achievements.length)tone(880,.24,'triangle');
+  paint();return response.data;
+ }
+ async function refreshServerState(){
+  const api=window.BloodChaosCasinoAPI;
+  if(!window.BloodChaosAuth?.isAuthenticated||!api){serverReady=false;serverBusy=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint();return}
+  if(serverBusy)return;
+  serverBusy=true;paint();
+  let response=null;
+  try{response=await api.action('load',{},casinoRequestId())}catch(error){response={error}}
+  if(response&&!response.error&&response.data?.state){applyServerState(response.data.state);serverStatus='СЕРВЕРНЫЙ БАЛАНС ЗАЩИЩЁН'}
+  else{serverReady=false;serverStatus=response?.error?.message||'Не удалось загрузить баланс с сервера.'}
+  serverBusy=false;paint();
+ }
+ window.addEventListener('bc:auth-state',e=>{
+  if(e.detail?.authenticated)refreshServerState();
+  else{serverReady=false;serverBusy=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint()}
+ });
  const achievements=[
   {id:'spin1',name:'ПЕРВЫЙ ЗАПУСК',desc:'Сделай первое вращение слотов',reward:15,ok:()=>state.totalSpins>=1,icon:'▶'},
   {id:'spin5',name:'НА РАЗГОНЕ',desc:'Сделай 5 вращений слотов',reward:25,ok:()=>state.totalSpins>=5,icon:'✦'},
