@@ -48,9 +48,9 @@ RESET ROLE;
 
 -- Casino request trigger advances only valid tasks and refreshes the cached balance
 -- after a season token reward is unlocked.
-UPDATE public.bc_season_accounts
-SET xp=199
-WHERE user_id='00000000-0000-0000-0000-000000000002';
+INSERT INTO public.bc_season_accounts(user_id,xp)
+VALUES ('00000000-0000-0000-0000-000000000002',199)
+ON CONFLICT(user_id) DO UPDATE SET xp=excluded.xp;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 INSERT INTO public.bc_casino_requests(user_id,request_id,action,response)
 VALUES (
