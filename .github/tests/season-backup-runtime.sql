@@ -103,14 +103,16 @@ DO $$
 DECLARE v_result jsonb; v_revision bigint;
 BEGIN
   v_result:=public.bc_merge_user_backup(
-    '{"settings":"device-A","progress":"keep","bc_casino_v1":"forged","bc_supabase_config":"secret","sb-access-token":"secret"}'::jsonb,
+    '{"settings":"device-A","progress":"keep","bc_tank_pet_local_v1":"{\"personality\":\"brave\",\"memories\":[]}", "bc_tank_pet_v1":"forged-server-pet","bc_casino_v1":"forged","bc_supabase_config":"secret","sb-access-token":"secret"}'::jsonb,
     '{}'::text[]
   );
   IF v_result->'payload'->>'settings'<>'device-A'
      OR v_result->'payload'->>'progress'<>'keep'
      OR v_result->'payload' ? 'bc_casino_v1'
      OR v_result->'payload' ? 'bc_supabase_config'
-     OR v_result->'payload' ? 'sb-access-token' THEN
+     OR v_result->'payload' ? 'sb-access-token'
+     OR v_result->'payload'->>'bc_tank_pet_local_v1' IS DISTINCT FROM '{"personality":"brave","memories":[]}'
+     OR v_result->'payload' ? 'bc_tank_pet_v1' THEN
     RAISE EXCEPTION 'backup merge did not preserve/filter keys: %',v_result;
   END IF;
   v_revision:=(v_result->>'revision')::bigint;
