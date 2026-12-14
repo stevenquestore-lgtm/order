@@ -255,7 +255,12 @@ public class MainActivity extends Activity {
                         state.put("reason", cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)));
                         pendingDownloadId = -1L;
                         savePendingDownloadId();
-                    } else if (status == DownloadManager.STATUS_PAUSED) state.put("state", "paused");
+                    } else if (status == DownloadManager.STATUS_PAUSED) {
+                        int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                        state.put("state", "paused");
+                        state.put("reason", reason);
+                        state.put("reasonText", downloadPauseReason(reason));
+                    }
                     else state.put("state", "downloading");
                     state.put("downloaded", downloaded);
                     state.put("total", total);
@@ -435,6 +440,20 @@ public class MainActivity extends Activity {
         if (track == null) return;
         try { track.pause(); track.flush(); track.stop(); } catch (Exception ignored) {}
         try { track.release(); } catch (Exception ignored) {}
+    }
+
+    private String downloadPauseReason(int reason) {
+        switch (reason) {
+            case DownloadManager.PAUSED_WAITING_TO_RETRY:
+                return "Android ждёт повторной попытки соединения";
+            case DownloadManager.PAUSED_WAITING_FOR_NETWORK:
+                return "Android не видит подходящую сеть или интернет";
+            case DownloadManager.PAUSED_QUEUED_FOR_WIFI:
+                return "Android ожидает Wi-Fi для загрузки";
+            case DownloadManager.PAUSED_UNKNOWN:
+            default:
+                return "Android приостановил загрузку (причина " + reason + ")";
+        }
     }
 
     private void beginUpdateDownload(String url, boolean forceRetry) {
