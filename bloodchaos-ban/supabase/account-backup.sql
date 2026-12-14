@@ -10,6 +10,7 @@ create table if not exists public.user_backups (
 );
 
 alter table public.user_backups enable row level security;
+revoke all on public.user_backups from public,anon,authenticated;
 
 drop policy if exists "users read own backup" on public.user_backups;
 create policy "users read own backup"
