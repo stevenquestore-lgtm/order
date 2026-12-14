@@ -531,7 +531,6 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if not public.bc_duel_check_rate_limit('create',5,600) then
     raise exception 'Слишком часто создаёшь комнаты. Подожди 10 минут.';
   end if;
@@ -542,7 +541,15 @@ begin
   select * into v_room from public.duel_rooms
   where host_id=v_user and status='waiting' and guest_id is null and matchmaking=false
   order by created_at desc limit 1 for update;
-  if found then return v_room; end if;
+  if found then
+    perform 1 from public.profiles p where p.id=v_user for update;
+    if not found then raise exception 'Профиль командира не найден.'; end if;
+    if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+    return v_room;
+  end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
 
   if exists(select 1 from public.duel_rooms where status in ('waiting','playing')
             and (host_id=v_user or guest_id=v_user)) then
@@ -578,7 +585,6 @@ declare
   v_room public.duel_rooms;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if not public.bc_duel_check_rate_limit('join',8,60) then
     raise exception 'Слишком много попыток входа. Подожди минуту.';
   end if;
@@ -586,6 +592,10 @@ begin
   where code=upper(trim(p_code))
   for update;
   if not found then raise exception 'Комната не найдена.'; end if;
+  -- Match the active-input lock order: room row first, then participant profile.
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if v_room.status='playing' and (v_room.host_id=v_user or v_room.guest_id=v_user) then
     return v_room;
   end if;
@@ -625,7 +635,6 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
 
   if not public.bc_duel_check_rate_limit('match',6,60) then
@@ -642,12 +651,22 @@ begin
   where matchmaking=true and status='playing'
     and (host_id=v_user or guest_id=v_user)
   order by created_at desc limit 1 for update;
-  if found then return v_room; end if;
+  if found then
+    perform 1 from public.profiles p where p.id=v_user for update;
+    if not found then raise exception 'Профиль командира не найден.'; end if;
+    if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+    return v_room;
+  end if;
 
   select * into v_room from public.duel_rooms
   where host_id=v_user and matchmaking=true and status='waiting' and guest_id is null
   order by created_at desc limit 1 for update;
-  if found then return v_room; end if;
+  if found then
+    perform 1 from public.profiles p where p.id=v_user for update;
+    if not found then raise exception 'Профиль командира не найден.'; end if;
+    if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+    return v_room;
+  end if;
 
   if exists(select 1 from public.duel_rooms where status in ('waiting','playing')
             and (host_id=v_user or guest_id=v_user)) then
@@ -660,11 +679,17 @@ begin
   order by created_at asc limit 1 for update;
 
   if found then
+    perform 1 from public.profiles p where p.id=v_user for update;
+    if not found then raise exception 'Профиль командира не найден.'; end if;
+    if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
     update public.duel_rooms set guest_id=v_user,status='playing'
     where id=v_room.id returning * into v_room;
     return v_room;
   end if;
 
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   perform pg_advisory_xact_lock(hashtext('bloodchaos_room_code_generation'));
   loop
     v_code:=upper(substr(md5(random()::text||clock_timestamp()::text||gen_random_uuid()::text),1,6));
