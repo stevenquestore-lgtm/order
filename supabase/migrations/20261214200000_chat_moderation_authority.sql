@@ -196,7 +196,7 @@ begin
      and coalesce(public.bc_current_admin_role(),'')<>'owner' then
     raise exception 'Только владелец может ограничить другой аккаунт владельца.';
   end if;
-  if p_kind not in ('account_lock','chat_mute') then raise exception 'Неизвестный тип ограничения.'; end if;
+  if p_kind is null or p_kind not in ('account_lock','chat_mute') then raise exception 'Неизвестный тип ограничения.'; end if;
   if char_length(trim(coalesce(p_reason,''))) not between 1 and 500 then raise exception 'Укажи причину (до 500 символов).'; end if;
   if not exists(select 1 from public.profiles p where p.id=p_user_id) then raise exception 'Игрок не найден.'; end if;
   if p_hours is null or p_hours<0 or p_hours>87600 then raise exception 'Некорректный срок ограничения.'; end if;
@@ -205,6 +205,9 @@ begin
   values(p_user_id,p_kind,trim(p_reason),auth.uid(),case when v_hours=0 then null else now()+make_interval(hours=>v_hours) end)
   returning id into v_id;
   perform public.bc_admin_write_audit('sanction.create',p_user_id::text,jsonb_build_object('kind',p_kind,'hours',v_hours,'reason',left(trim(p_reason),500)));
+  insert into public.bc_notifications(user_id,title,body,kind)
+  values(p_user_id,case when p_kind='account_lock' then 'Доступ к аккаунту ограничен' else 'Ограничение чата' end,
+    trim(p_reason)||case when v_hours=0 then ' · Без срока.' else ' · Срок: '||v_hours||' ч.' end,'warning');
   return v_id;
 end
 $fn$;
@@ -226,6 +229,8 @@ begin
   v_revoked:=found;
   if not v_revoked then return false; end if;
   perform public.bc_admin_write_audit('sanction.revoke',v_target::text,jsonb_build_object('sanction_id',p_sanction_id));
+  insert into public.bc_notifications(user_id,title,body,kind)
+  values(v_target,'Ограничение снято','Действовавшее ограничение снято администрацией.','info');
   return true;
 end
 $fn$;
@@ -334,7 +339,7 @@ declare v_xp bigint;
 begin
   perform public.bc_require_admin('admin');
   if p_amount is null or p_amount<0 or p_amount>1000000000 then raise exception 'Некорректное количество XP.'; end if;
-  if p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим изменения XP.'; end if;
+  if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим изменения XP.'; end if;
   update public.profiles set xp=case p_mode
     when 'add' then least(2147483647::bigint,xp::bigint+p_amount)
     when 'subtract' then greatest(0::bigint,xp::bigint-p_amount)
