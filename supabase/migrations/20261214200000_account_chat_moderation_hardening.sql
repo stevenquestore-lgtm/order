@@ -213,7 +213,6 @@ begin
   if v_username is null then raise exception 'Player profile not found'; end if;
   new.username:=v_username;
   new.created_at:=clock_timestamp();
-  new.created_at:=clock_timestamp();
   new.content:=btrim(regexp_replace(coalesce(new.content,''),'[[:cntrl:]]','','g'));
   if char_length(new.content)<1 or char_length(new.content)>1000 then
     raise exception 'Сообщение должно содержать от 1 до 1000 символов.';
@@ -246,6 +245,7 @@ begin
       or (b.blocker_id=new.recipient_id and b.blocked_id=new.sender_id)) then
     raise exception 'Переписка между этими аккаунтами заблокирована.' using errcode='42501';
   end if;
+  new.created_at:=clock_timestamp();
   new.content:=btrim(regexp_replace(coalesce(new.content,''),'[[:cntrl:]]','','g'));
   if char_length(new.content)<1 or char_length(new.content)>1000 then
     raise exception 'Сообщение должно содержать от 1 до 1000 символов.';
