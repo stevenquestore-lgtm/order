@@ -175,6 +175,7 @@ declare
   v_winner uuid;
   v_status text := 'playing';
 begin
+  perform public.bc_require_active_account();
   if v_user is null then raise exception 'Authentication required'; end if;
   if p_room_id is null or p_seq is null or p_seq <= 0 then raise exception 'Invalid duel input sequence'; end if;
   if p_move_x is null or p_move_y is null or p_move_x not in (-1,0,1) or p_move_y not in (-1,0,1) then raise exception 'Invalid movement input'; end if;
@@ -436,6 +437,7 @@ declare
     'bullets','[]'::jsonb
   );
 begin
+  perform public.bc_require_active_account();
   if v_user is null then raise exception 'Authentication required'; end if;
   select * into v_room from public.duel_rooms where id=p_room_id for update;
   if not found then raise exception 'Duel room not found'; end if;
@@ -541,6 +543,7 @@ declare
   v_room public.duel_rooms;
   v_code text;
 begin
+  perform public.bc_require_active_account();
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   if not public.bc_duel_check_rate_limit('create',5,600) then
     raise exception 'Слишком часто создаёшь комнаты. Подожди 10 минут.';
@@ -587,6 +590,7 @@ declare
   v_user uuid := auth.uid();
   v_room public.duel_rooms;
 begin
+  perform public.bc_require_active_account();
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   if not public.bc_duel_check_rate_limit('join',8,60) then
     raise exception 'Слишком много попыток входа. Подожди минуту.';
@@ -633,6 +637,7 @@ declare
   v_room public.duel_rooms;
   v_code text;
 begin
+  perform public.bc_require_active_account();
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
   perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
 
