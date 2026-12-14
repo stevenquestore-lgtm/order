@@ -302,6 +302,7 @@ declare
   v_achievement_ok boolean;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  if public.bc_user_is_locked(v_user) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing casino request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid casino payload'; end if;
   if v_action not in ('load','slot','wheel','case','blackjack_deal','blackjack_hit','blackjack_stand',
@@ -649,9 +650,6 @@ $$;
 
 revoke all on function public.bc_casino_action(text,jsonb,uuid) from public, anon, authenticated;
 grant execute on function public.bc_casino_action(text,jsonb,uuid) to authenticated;
-
-
-
 -- BLOODCHAOS pet progression server authority (2026-12-14)
 -- BLOODCHAOS pet progression: server-owned XP, rations, energy, cooldowns and daily rewards.
 create extension if not exists pgcrypto;
@@ -800,6 +798,7 @@ declare
   v_state jsonb;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  if public.bc_user_is_locked(v_user) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing pet request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid pet payload'; end if;
   if v_action not in ('load','feed','play','dance','sing','trick','gift','secret_event','patrol',
@@ -1046,8 +1045,7 @@ $pet$;
 
 revoke all on function public.bc_pet_action(text,jsonb,uuid) from public, anon, authenticated;
 grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated;
-
-
+-- BLOODCHAOS chat, moderation and role authority.
 -- BLOODCHAOS chat, moderation and role authority.
 -- BLOODCHAOS chat, moderation and role authority.
 -- BLOODCHAOS chat, moderation and role authority.
