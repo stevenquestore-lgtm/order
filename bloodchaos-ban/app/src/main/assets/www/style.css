@@ -1846,7 +1846,7 @@ body.app-booting main{pointer-events:none!important;user-select:none!important}
 .boot-tank em{position:absolute;left:61%;bottom:43px;width:38%;height:5px;border-radius:5px;background:#aeb6bd;transform:rotate(-5deg);transform-origin:left center;box-shadow:0 0 8px #ff304a88}
 .boot-tank span{position:absolute;left:4%;right:4%;bottom:4px;height:16px;border:2px solid #70757c;border-radius:9px;background:repeating-linear-gradient(90deg,#1b1b20 0 9px,#7b2738 10px 13px);box-shadow:0 0 8px #e31c3d66}
 .boot-track{width:min(270px,78vw);height:5px;margin-top:8px;overflow:hidden;border-radius:9px;background:#4b1824;box-shadow:0 0 14px #c51c3a55}
-.boot-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#8f1029,#ff4058,#ff9aa7);box-shadow:0 0 12px #ff244b;animation:bootProgress 15s linear forwards}
+.boot-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#8f1029,#ff4058,#ff9aa7);box-shadow:0 0 12px #ff244b;animation:bootProgress 7s linear forwards}
 .boot-countdown{margin-top:13px;color:#ff4058;font:900 28px Oswald;text-shadow:0 0 18px #f21b4388;font-variant-numeric:tabular-nums}
 .boot-content>small{margin-top:3px;color:#bba5aa;font:700 8px Oswald;letter-spacing:2.2px}
 #bootMusic{position:absolute;width:1px;height:1px;left:-10px;bottom:-10px;opacity:0;pointer-events:none}
@@ -1854,7 +1854,7 @@ body.app-booting main{pointer-events:none!important;user-select:none!important}
 @keyframes bootTurretDance{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
 @keyframes bootProgress{to{width:100%}}
 @keyframes bootArtPulse{0%,100%{transform:scale(1.04)}50%{transform:scale(1.12)}}
-@media(prefers-reduced-motion:reduce){.boot-tank,.boot-art img,.boot-track i{animation-duration:15s!important}}
+@media(prefers-reduced-motion:reduce){.boot-tank,.boot-art img,.boot-track i{animation-duration:7s!important}}
 
 .brand .sigil.brand-mask{padding:0;overflow:hidden;background:#13060b;border:1px solid #ff4058}.brand .sigil.brand-mask img{display:block;width:100%;height:100%;object-fit:cover}
 
