@@ -189,7 +189,7 @@ begin
     if v_class<>v_account.selected_class or coalesce((v_account.unlocked_classes->>v_class)::boolean,false)=false then
       raise exception 'Выбранная боевая машина не подтверждена ангаром.';
     end if;
-    perform public.bc_social_rate_limit('steel_start',10,3600);
+    perform public.bc_steel_rate_limit('steel_start',10,3600);
     update public.bc_steel_runs set status='abandoned',finished_at=now()
     where user_id=v_user and status='active';
     insert into public.bc_steel_runs(user_id,mode,map,tank_class)
@@ -294,7 +294,7 @@ begin
     );
 
   elsif p_action='abandon' then
-    perform public.bc_social_rate_limit('steel_abandon',20,3600);
+    perform public.bc_steel_rate_limit('steel_abandon',20,3600);
     v_run_id:=nullif(p_payload->>'run_id','')::uuid;
     update public.bc_steel_runs set status='abandoned',finished_at=now()
     where id=v_run_id and user_id=v_user and status='active';
@@ -307,20 +307,20 @@ begin
       if not coalesce((v_account.unlocked_classes->>v_class)::boolean,false) then
         v_cost:=case v_class when 'scout' then 350 when 'heavy' then 700 else 0 end;
         if v_account.credits<v_cost then raise exception 'Недостаточно кредитов в ангаре.'; end if;
-        perform public.bc_social_rate_limit('steel_garage',20,3600);
+        perform public.bc_steel_rate_limit('steel_garage',20,3600);
         update public.bc_steel_accounts
         set credits=credits-v_cost,
             unlocked_classes=jsonb_set(unlocked_classes,array[v_class],'true'::jsonb,true),
             selected_class=v_class,updated_at=now()
         where user_id=v_user returning * into v_account;
       else
-        perform public.bc_social_rate_limit('steel_garage_select',30,60);
+        perform public.bc_steel_rate_limit('steel_garage_select',30,60);
         update public.bc_steel_accounts set selected_class=v_class,updated_at=now()
         where user_id=v_user returning * into v_account;
       end if;
     else
       if not coalesce((v_account.unlocked_classes->>v_class)::boolean,false) then raise exception 'Этот танк ещё закрыт.'; end if;
-      perform public.bc_social_rate_limit('steel_garage_select',30,60);
+      perform public.bc_steel_rate_limit('steel_garage_select',30,60);
       update public.bc_steel_accounts set selected_class=v_class,updated_at=now()
       where user_id=v_user returning * into v_account;
     end if;
@@ -338,20 +338,20 @@ begin
       if not coalesce((v_account.unlocked_paints->>v_paint)::boolean,false) then
         v_cost:=case v_paint when 'desert' then 250 when 'arctic' then 250 when 'digital' then 500 when 'overlord' then 650 when 'wraith' then 700 when 'abyss' then 800 when 'toxin' then 650 else 0 end;
         if v_account.credits<v_cost then raise exception 'Недостаточно кредитов в ангаре.'; end if;
-        perform public.bc_social_rate_limit('steel_garage',20,3600);
+        perform public.bc_steel_rate_limit('steel_garage',20,3600);
         update public.bc_steel_accounts
         set credits=credits-v_cost,
             unlocked_paints=jsonb_set(unlocked_paints,array[v_paint],'true'::jsonb,true),
             selected_paint=v_paint,updated_at=now()
         where user_id=v_user returning * into v_account;
       else
-        perform public.bc_social_rate_limit('steel_garage_select',30,60);
+        perform public.bc_steel_rate_limit('steel_garage_select',30,60);
         update public.bc_steel_accounts set selected_paint=v_paint,updated_at=now()
         where user_id=v_user returning * into v_account;
       end if;
     else
       if not coalesce((v_account.unlocked_paints->>v_paint)::boolean,false) then raise exception 'Этот камуфляж ещё закрыт.'; end if;
-      perform public.bc_social_rate_limit('steel_garage_select',30,60);
+      perform public.bc_steel_rate_limit('steel_garage_select',30,60);
       update public.bc_steel_accounts set selected_paint=v_paint,updated_at=now()
       where user_id=v_user returning * into v_account;
     end if;
