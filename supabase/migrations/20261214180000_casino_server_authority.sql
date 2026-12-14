@@ -46,10 +46,10 @@ create or replace function public.bc_casino_random()
 returns double precision
 language plpgsql
 volatile
-set search_path = public, extensions, pg_temp
+set search_path = ''
 as $$
 declare
-  b bytea := gen_random_bytes(4);
+  b bytea := extensions.gen_random_bytes(4);
 begin
   return (
     get_byte(b,0)::numeric*16777216 +
@@ -65,7 +65,7 @@ create or replace function public.bc_casino_hand_score(p_hand jsonb)
 returns integer
 language plpgsql
 immutable
-set search_path = pg_temp
+set search_path = ''
 as $$
 declare
   v_card jsonb;
@@ -97,7 +97,7 @@ create or replace function public.bc_casino_action(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
