@@ -64,3 +64,5 @@ begin
   where p.id=r.user_id;
 end;
 $function$;
+
+REVOKE ALL ON FUNCTION public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
