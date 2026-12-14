@@ -45,6 +45,7 @@ as $$
 begin
  perform public.bc_admin_require_owner();
  delete from public.chat_messages where id=p_message_id;
+ if found then perform public.bc_admin_audit_event('delete_chat_message',p_message_id::text,'{}'::jsonb); end if;
  return found;
 end; $$;
 revoke all on function public.bc_admin_delete_chat_message(bigint) from public,anon;
@@ -56,6 +57,7 @@ as $$
 begin
  perform public.bc_admin_require_owner();
  delete from public.direct_messages where id=p_message_id;
+ if found then perform public.bc_admin_audit_event('delete_direct_message',p_message_id::text,'{}'::jsonb); end if;
  return found;
 end; $$;
 revoke all on function public.bc_admin_delete_direct_message(bigint) from public,anon;
@@ -69,8 +71,9 @@ begin
  perform public.bc_admin_require_owner();
  delete from public.chat_messages;
  get diagnostics n = row_count;
+ perform public.bc_admin_audit_event('clear_chat',null,jsonb_build_object('deleted',n));
  return n;
-end; $$;
+end; $;
 revoke all on function public.bc_admin_clear_chat() from public,anon;
 grant execute on function public.bc_admin_clear_chat() to authenticated;
 
@@ -82,29 +85,28 @@ begin
  perform public.bc_admin_require_owner();
  delete from public.direct_messages;
  get diagnostics n = row_count;
+ perform public.bc_admin_audit_event('clear_direct_messages',null,jsonb_build_object('deleted',n));
  return n;
-end; $$;
+end; $;
 revoke all on function public.bc_admin_clear_direct_messages() from public,anon;
 grant execute on function public.bc_admin_clear_direct_messages() to authenticated;
 
 create or replace function public.bc_admin_adjust_xp(p_user_id uuid,p_amount bigint,p_mode text)
 returns bigint language plpgsql security definer set search_path=''
 as $$
-declare result_xp bigint;
+declare old_xp bigint; result_xp bigint;
 begin
  perform public.bc_admin_require_owner();
- if p_amount < 0 then raise exception 'Количество должно быть неотрицательным.'; end if;
- if p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
- update public.profiles
- set xp = case
-  when p_mode='add' then xp + p_amount
-  when p_mode='subtract' then greatest(0,xp-p_amount)
-  else p_amount
- end
- where id=p_user_id
- returning xp into result_xp;
+ if p_amount < 0 or p_amount > 2147483647 then raise exception 'Количество XP вне допустимого диапазона.'; end if;
+ if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
+ select xp into old_xp from public.profiles where id=p_user_id for update;
  if not found then raise exception 'Игрок не найден.'; end if;
+ result_xp:=case when p_mode='add' then least(2147483647::bigint,old_xp+p_amount)
+                 when p_mode='subtract' then greatest(0,old_xp-p_amount)
+                 else p_amount end;
+ update public.profiles set xp=result_xp::integer where id=p_user_id;
+ perform public.bc_admin_audit_event('adjust_xp',p_user_id::text,jsonb_build_object('mode',p_mode,'amount',p_amount,'old_xp',old_xp,'new_xp',result_xp));
  return result_xp;
-end; $$;
+end; $;
 revoke all on function public.bc_admin_adjust_xp(uuid,bigint,text) from public,anon;
 grant execute on function public.bc_admin_adjust_xp(uuid,bigint,text) to authenticated;
