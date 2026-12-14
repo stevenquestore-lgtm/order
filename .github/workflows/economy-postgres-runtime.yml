@@ -5,11 +5,11 @@ on:
     branches:
       - security/season-pass-server-authority-v5
     paths:
-      - 'supabase/migrations/20261214180000_casino_server_authority.sql'
-      - 'supabase/migrations/20261214190000_pet_progression_server_authority.sql'
-      - 'supabase/migrations/20261214210000_steel_arena_server_authority.sql'
-      - 'supabase/migrations/20261215000000_legacy_pet_progress_import.sql'
-      - 'supabase/migrations/20261215010000_legacy_casino_garage_and_arcade_confirmation.sql'
+      - 'supabase/migrations/20261214210205_casino_server_authority.sql'
+      - 'supabase/migrations/20261214210208_pet_progression_server_authority.sql'
+      - 'supabase/migrations/20261214210210_steel_arena_server_authority.sql'
+      - 'supabase/migrations/20261214212539_legacy_pet_progress_import.sql'
+      - 'supabase/migrations/20261214212544_legacy_casino_garage_and_arcade_confirmation.sql'
       - '.github/tests/legacy-pet-import-runtime.sql'
       - '.github/tests/legacy-casino-steel-arcade-runtime.sql'
       - '.github/tests/economy-*.sql'
@@ -57,11 +57,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214180000_casino_server_authority.sql
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214190000_pet_progression_server_authority.sql
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210000_steel_arena_server_authority.sql
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261215000000_legacy_pet_progress_import.sql
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261215010000_legacy_casino_garage_and_arcade_confirmation.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210205_casino_server_authority.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210208_pet_progression_server_authority.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210210_steel_arena_server_authority.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214212539_legacy_pet_progress_import.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214212544_legacy_casino_garage_and_arcade_confirmation.sql
       - name: Exercise authenticated RPCs, randomness, retries, rate limits and sanctions
         env:
           PGPASSWORD: postgres

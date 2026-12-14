@@ -5,9 +5,9 @@ on:
     branches:
       - security/season-pass-server-authority-v5
     paths:
-      - 'supabase/migrations/20261214220000_season_pass_server_authority.sql'
-      - 'supabase/migrations/20261214230000_cloud_backup_conflict_safe_merge.sql'
-      - 'supabase/migrations/20261214240000_sync_pet_local_preferences.sql'
+      - 'supabase/migrations/20261214210212_season_pass_server_authority.sql'
+      - 'supabase/migrations/20261214210214_cloud_backup_conflict_safe_merge.sql'
+      - 'supabase/migrations/20261214210216_sync_pet_local_preferences.sql'
       - '.github/tests/season-backup-bootstrap.sql'
       - '.github/tests/season-backup-runtime.sql'
       - '.github/tests/season-backup-concurrency.sh'
@@ -56,9 +56,9 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214220000_season_pass_server_authority.sql
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214230000_cloud_backup_conflict_safe_merge.sql
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214240000_sync_pet_local_preferences.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210212_season_pass_server_authority.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210214_cloud_backup_conflict_safe_merge.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210216_sync_pet_local_preferences.sql
       - name: Exercise season rewards, task trigger, backup merge and sanctions
         env:
           PGPASSWORD: postgres

@@ -56,16 +56,16 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214120000_duel_client_write_lockdown.sql
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214140000_duel_authoritative_simulation.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214100333_duel_client_write_lockdown.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214100338_duel_authoritative_simulation.sql
           psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/duel-hardening-dependencies.sql
 
       - name: Apply duel hardening and room rate-limit migrations
         env:
           PGPASSWORD: postgres
         run: |
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214160000_duel_simulation_hardening.sql
-          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214170000_duel_room_rpc_rate_limits.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210154_duel_simulation_hardening.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210158_duel_room_rpc_rate_limits.sql
 
       - name: Ensure reward fixture matches production moderation migration
         run: |
@@ -84,7 +84,7 @@ jobs:
                   raise SystemExit(f"Missing duel reward function in {path}")
               return match.group(0).strip()
 
-          actual = extract("supabase/migrations/20261214200000_account_chat_moderation_hardening.sql")
+          actual = extract("supabase/migrations/20261214210200_account_chat_moderation_hardening.sql")
           fixture = extract(".github/tests/duel-hardening-dependencies.sql")
           if actual != fixture:
               raise SystemExit("Duel reward runtime fixture differs from production migration")

@@ -5,7 +5,7 @@ on:
     branches:
       - security/season-pass-server-authority-v5
     paths:
-      - 'supabase/migrations/20261214200000_account_chat_moderation_hardening.sql'
+      - 'supabase/migrations/20261214210200_account_chat_moderation_hardening.sql'
       - '.github/tests/moderation-bootstrap.sql'
       - '.github/tests/moderation-runtime.sql'
       - '.github/workflows/moderation-postgres-runtime.yml'
@@ -51,7 +51,7 @@ jobs:
       - name: Apply the production account/chat/moderation migration
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214200000_account_chat_moderation_hardening.sql
+        run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210200_account_chat_moderation_hardening.sql
       - name: Exercise real moderation RPCs, roles, sanctions, chat and DMs
         env:
           PGPASSWORD: postgres
