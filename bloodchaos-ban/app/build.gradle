@@ -46,18 +46,22 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
             throw new GradleException("BLOODCHAOS music archive is missing: ${archiveFile}")
         }
         delete(targetDir)
+        def mp3Entries = zipTree(archiveFile).files.findAll { entry ->
+            entry.isFile() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
+        }
+        if (mp3Entries.size() != 7) {
+            def foundNames = mp3Entries.collect { it.name }.join(', ')
+            throw new GradleException("Expected 7 BLOODCHAOS MP3 tracks, found ${mp3Entries.size()}: ${foundNames}")
+        }
         copy {
-            from(zipTree(archiveFile))
-            include '**/*.mp3'
-            eachFile { details -> details.path = details.name }
-            includeEmptyDirs = false
+            from(mp3Entries)
             into(targetDir)
         }
-        def mp3Files = targetDir.listFiles()?.findAll { it.isFile() && it.name.toLowerCase().endsWith('.mp3') } ?: []
-        if (mp3Files.size() != 7) {
-            throw new GradleException("Expected 7 BLOODCHAOS MP3 tracks, found ${mp3Files.size()}")
+        def packaged = targetDir.listFiles()?.findAll { it.isFile() && it.name.toLowerCase(Locale.ROOT).endsWith('.mp3') } ?: []
+        if (packaged.size() != 7) {
+            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected 7, found ${packaged.size()}")
         }
-        println("BLOODCHAOS MUSIC: packaged ${mp3Files.size()} offline tracks")
+        println("BLOODCHAOS MUSIC: packaged 7 offline tracks: " + packaged.collect { it.name }.join(' | '))
     }
 }
 tasks.named('preBuild').configure { dependsOn(unpackBloodChaosMusic) }
