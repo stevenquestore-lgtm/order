@@ -126,7 +126,7 @@ begin
     return jsonb_build_object('state',v_state);
   end if;
 
-  if p_action not in ('start','finish','abandon','buy_class','select_class','buy_paint','select_paint') then
+  if p_action is null or p_action not in ('start','finish','abandon','buy_class','select_class','buy_paint','select_paint') then
     raise exception 'Неизвестное действие Steel Arena.';
   end if;
   if p_request_id is null then raise exception 'Не передан идентификатор запроса.'; end if;
@@ -174,6 +174,13 @@ begin
     if not found or v_run.status<>'active' then raise exception 'Операция уже закрыта или не принадлежит аккаунту.'; end if;
 
     v_elapsed:=greatest(0,floor(extract(epoch from (clock_timestamp()-v_run.started_at)))::integer);
+    if v_elapsed>7200 then
+      update public.bc_steel_runs set status='abandoned',finished_at=now(),elapsed_seconds=v_elapsed where id=v_run_id;
+      v_state:=jsonb_build_object('credits',v_account.credits,'unlocked',v_account.unlocked_classes,'selected',v_account.selected_class,'paint',v_account.selected_paint,'unlockedPaints',v_account.unlocked_paints,'bestKills',v_account.best_kills);
+      v_response:=jsonb_build_object('state',v_state,'xp_awarded',0,'credits_awarded',0,'validated_kills',0,'validated_wave',1,'validated_bosses',0,'elapsed_seconds',v_elapsed,'won',false,'abandoned',true);
+      update public.bc_steel_requests set response=v_response where user_id=v_user and request_id=p_request_id;
+      return v_response;
+    end if;
     v_claimed_kills:=greatest(0,least(10000,coalesce(nullif(p_payload->>'kills','')::integer,0)));
     v_claimed_wave:=greatest(1,least(1000,coalesce(nullif(p_payload->>'wave','')::integer,1)));
     v_claimed_bosses:=greatest(0,least(100,coalesce(nullif(p_payload->>'bosses','')::integer,0)));
@@ -191,19 +198,19 @@ begin
       v_max_wave:=1;
     end if;
     v_valid_wave:=least(v_claimed_wave,v_max_wave);
-    v_valid_kills:=least(v_claimed_kills,greatest(0,floor(v_elapsed*0.9)::integer),500);
+    v_valid_kills:=least(v_claimed_kills,greatest(0,floor(v_elapsed*0.35)::integer),500);
     v_valid_bosses:=least(v_claimed_bosses,floor(v_valid_wave/5.0)::integer);
     v_valid_won:=case when p_payload->>'won'='true' then true else false end;
     if v_run.mode='survival' or (v_run.mode='capture' and v_elapsed<40) or (v_run.mode='defense' and v_elapsed<90) then
       v_valid_won:=false;
     end if;
 
-    if v_elapsed<15 then
+    if v_elapsed<20 then
       v_xp_raw:=0;
       v_credits_raw:=0;
     else
       v_xp_raw:=least(1000::bigint,greatest(10::bigint,v_valid_kills*12::bigint+v_valid_wave*8::bigint));
-      v_credits_raw:=least(600::bigint,greatest(25::bigint,v_valid_kills*35::bigint+v_valid_wave*30::bigint+v_valid_bosses*125::bigint));
+      v_credits_raw:=least(500::bigint,greatest(25::bigint,v_valid_kills*35::bigint+v_valid_wave*30::bigint+v_valid_bosses*125::bigint));
     end if;
 
     v_daily_xp:=case when v_account.daily_date=current_date then v_account.daily_xp else 0 end;
@@ -211,7 +218,7 @@ begin
     select xp::bigint into v_profile_xp from public.profiles where id=v_user for update;
     if not found then raise exception 'Профиль командира не найден.'; end if;
     v_xp_award:=least(v_xp_raw,greatest(0,5000-v_daily_xp),greatest(0,2147483647-v_profile_xp));
-    v_credits_award:=least(v_credits_raw,greatest(0,2000-v_daily_credits));
+    v_credits_award:=least(v_credits_raw,greatest(0,1500-v_daily_credits));
 
     update public.profiles set xp=(v_profile_xp+v_xp_award)::integer where id=v_user;
     update public.bc_steel_accounts
