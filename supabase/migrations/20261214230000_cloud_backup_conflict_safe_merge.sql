@@ -22,6 +22,7 @@ declare
   v_payload jsonb;
   v_key text;
   v_value jsonb;
+  v_entry record;
   v_updated_at timestamptz;
   v_revision bigint;
 begin
@@ -53,7 +54,9 @@ begin
     end if;
   end loop;
 
-  for v_key,v_value in select e.key,e.value from jsonb_each(p_changes) as e(key,value) loop
+  for v_entry in select e.key,e.value from jsonb_each(p_changes) as e(key,value) loop
+    v_key:=v_entry.key;
+    v_value:=v_entry.value;
     if v_key is null or char_length(v_key)<1 or char_length(v_key)>256 then
       raise exception 'Недопустимый ключ облачного сохранения.';
     end if;
