@@ -30,7 +30,7 @@ function localBackupSnapshot(){
  const out={};let bytes=0;
  for(let i=0;i<localStorage.length;i++){
   const key=localStorage.key(i);
-  if(!key||key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1')||/^sb-.*-auth-token$/i.test(key))continue;
+  if(!key||key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'||key==='bc_arcade'||key==='bc_daily'||key==='bc_challenges_v1'||key==='bc_steel_garage_v1')||/^sb-.*-auth-token$/i.test(key))continue;
   const value=localStorage.getItem(key);if(value===null)continue;
   bytes+=key.length+value.length;
   if(bytes>850000)throw Error('Локальные данные превышают лимит облачной копии.');
@@ -47,7 +47,7 @@ async function syncLocalBackup(){
   if(data&&data.payload&&typeof data.payload==='object'){
    const merged={...localBackupSnapshot(),...data.payload};
    for(const [key,value] of Object.entries(merged)){
-    if(key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1')||/^sb-.*-auth-token$/i.test(key)||typeof value!=='string')continue;
+    if(key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'||key==='bc_arcade'||key==='bc_daily'||key==='bc_challenges_v1'||key==='bc_steel_garage_v1')||/^sb-.*-auth-token$/i.test(key)||typeof value!=='string')continue;
     localStorage.setItem(key,value);
    }
   }
@@ -69,8 +69,8 @@ function scheduleLocalBackup(){
 function installBackupHooks(){
  if(backupHooksInstalled)return;backupHooksInstalled=true;
  const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem,originalClear=Storage.prototype.clear;
- Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1')scheduleLocalBackup();return result};
- Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1')scheduleLocalBackup();return result};
+ Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1'&&key!=='bc_arcade'&&key!=='bc_daily'&&key!=='bc_challenges_v1'&&key!=='bc_steel_garage_v1')scheduleLocalBackup();return result};
+ Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1'&&key!=='bc_arcade'&&key!=='bc_daily'&&key!=='bc_challenges_v1'&&key!=='bc_steel_garage_v1')scheduleLocalBackup();return result};
  Storage.prototype.clear=function(){const result=originalClear.call(this);if(this===localStorage)scheduleLocalBackup();return result};
  window.addEventListener('pagehide',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&client)syncLocalBackup()});
