@@ -283,7 +283,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(e.detail?.authenticated)refreshServerState();
   else{serverReady=false;serverBusy=false;casinoLoadedUserId=null;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint()}
  });
- window.addEventListener('bc:season-token-bonus',()=>{if(!serverBusy)refreshServerState();else setTimeout(()=>{if(!serverBusy)refreshServerState()},350)});
+ window.addEventListener('bc:season-token-bonus',()=>{const sync=()=>{if(serverBusy){setTimeout(sync,250);return}refreshServerState()};sync()});
  const achievements=[
   {id:'spin1',name:'ПЕРВЫЙ ЗАПУСК',desc:'Сделай первое вращение слотов',reward:15,ok:()=>state.totalSpins>=1,icon:'▶'},
   {id:'spin5',name:'НА РАЗГОНЕ',desc:'Сделай 5 вращений слотов',reward:25,ok:()=>state.totalSpins>=5,icon:'✦'},
