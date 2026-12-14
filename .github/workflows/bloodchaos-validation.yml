@@ -1,0 +1,58 @@
+name: BLOODCHAOS PR validation
+
+on:
+  push:
+    branches:
+      - security/season-pass-server-authority-v5
+    paths:
+      - 'bloodchaos-ban/**'
+      - '.github/workflows/bloodchaos-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check JavaScript syntax
+        working-directory: bloodchaos-ban
+        run: |
+          find app/src/main/assets/www -maxdepth 1 -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          accept-android-sdk-licenses: true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK (validation only)
+        working-directory: bloodchaos-ban
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload validation APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLOODCHAOS-debug-validation-only
+          path: bloodchaos-ban/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
