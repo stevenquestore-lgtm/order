@@ -628,9 +628,11 @@ create policy "bc_reports_read_own" on public.user_reports
 
 -- Direct table writes cannot bypass the audited moderation RPCs.
 revoke insert, update, delete on public.chat_messages from public, anon, authenticated;
-grant select, insert on public.chat_messages to authenticated;
+grant select on public.chat_messages to authenticated;
+grant insert(room_id,user_id,username,content) on public.chat_messages to authenticated;
 revoke insert, update, delete on public.direct_messages from public, anon, authenticated;
-grant select, insert on public.direct_messages to authenticated;
+grant select on public.direct_messages to authenticated;
+grant insert(sender_id,recipient_id,content) on public.direct_messages to authenticated;
 revoke insert, update, delete on public.user_reports from public, anon, authenticated;
 grant select on public.user_reports to authenticated;
 grant insert(reporter_id,reported_id,reason) on public.user_reports to authenticated;
