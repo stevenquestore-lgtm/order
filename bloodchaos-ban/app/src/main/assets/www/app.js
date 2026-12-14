@@ -902,17 +902,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 (()=>{
  const $=id=>document.getElementById(id);
  const audio=$('bcAudio'); if(!audio)return;
- const files=[
-  'Я ТЕБЯ МОГНУ (remix by blesskii) - ЦУЕФА, Вирсавия, Милана Некрасова, LIZOGUB, Давид Туров.mp3',
-  'ПОСОСИ - MORGENSHTERN.mp3',
-  'КАДИЛЛАК - MORGENSHTERN feat. Элджей.mp3',
-  'ПАПИН ТАНК - MORGENSHTERN.mp3',
-  'Da Law - Big Baby Tape, Aarne, ICEGERGERT.mp3',
-  'Fake ID - kizaru, ICEGERGERT.mp3',
-  'Top Dawg - ALBLAK 52, ICEGERGERT.mp3',
-  'æá⌐úá - YASMI.mp3'
- ];
- const tracks=files.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
+ let tracks=[];
  let current=-1,shuffle=true,repeat=false,restorePosition=0,bag=[],history=[];
  const saved=key=>{try{return localStorage.getItem('bc_music_'+key)}catch(e){return null}};
  const persist=(key,value)=>{try{localStorage.setItem('bc_music_'+key,String(value))}catch(e){}};
@@ -982,7 +972,21 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  audio.addEventListener('play',()=>{$('bcPlayTrack').textContent='Ⅱ';render()});
  audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime)});
  audio.addEventListener('ended',()=>{if(!repeat)next()});
- current=Math.floor(Math.random()*tracks.length);refillBag(current);render();loadCurrent(false);
+ fetch('music/tracks/manifest.json',{cache:'no-store'})
+  .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json()})
+  .then(files=>{
+   if(!Array.isArray(files))throw new Error('Некорректный список музыки');
+   const mp3=files.filter(name=>typeof name==='string'&&name.toLowerCase().endsWith('.mp3'));
+   tracks=mp3.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
+   if(!tracks.length)throw new Error('В сборке нет MP3');
+   current=Math.floor(Math.random()*tracks.length);refillBag(current);render();loadCurrent(false);
+   $('bcTrackArtist').textContent='BLOODCHAOS · '+tracks.length+' ТРЕКОВ ОФЛАЙН';
+  })
+  .catch(error=>{
+   tracks=[];$('bcTrackCount').textContent='0';
+   $('bcTrackArtist').textContent='Не удалось загрузить список музыки. Пересобери приложение.';
+   $('bcPlaylist').innerHTML='<div class="bc-empty-library">♫<b>МУЗЫКА НЕ ЗАГРУЗИЛАСЬ</b><span>Проверь целостность музыкальных файлов в APK.</span></div>';
+  });
 })(); 
 
 /* BLOOD PET REBORN */

@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 28
-        versionName '1.3.6'
+        versionCode 29
+        versionName '1.3.7'
     }
 
     signingConfigs {
@@ -68,7 +68,13 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         if (packaged.size() != 8) {
             throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected 8, found ${packaged.size()}")
         }
-        println("BLOODCHAOS MUSIC: packaged 8 offline tracks: " + packaged.collect { it.name }.join(' | '))
+        def manifestFile = new File(targetDir, 'manifest.json')
+        manifestFile.setText(groovy.json.JsonOutput.toJson(packaged.collect { it.name }.sort()), 'UTF-8')
+        def manifestNames = new groovy.json.JsonSlurper().parse(manifestFile)
+        if (manifestNames.size() != 8 || manifestNames.any { name -> !new File(targetDir, name).isFile() }) {
+            throw new GradleException("BLOODCHAOS MUSIC manifest verification failed")
+        }
+        println("BLOODCHAOS MUSIC: packaged and indexed 8 offline tracks: " + packaged.collect { it.name }.join(' | '))
     }
 }
 tasks.named('preBuild').configure { dependsOn(unpackBloodChaosMusic) }
