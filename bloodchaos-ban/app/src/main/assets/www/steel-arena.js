@@ -4,7 +4,7 @@ const root=$('gameRoot'),viewport=$('gameViewport');
 if(!window.THREE){$('loadingScreen').classList.add('hidden');$('errorScreen').classList.remove('hidden');$('errorText').textContent='Не загрузился 3D-движок Three.js. Проверь интернет-соединение и повтори запуск.';return}
 const THREE=window.THREE;
 let renderer,scene,camera,clock,shotAudio=null,arenaGroup=null,weatherGroup=null,selectedMap='depot',selectedWeather='clear',selectedMode='survival',waveKills=0,waveTarget=4,waveBreak=0,objectiveProgress=0,objectiveTime=90,operationWon=false,objectiveMarker=null;
-let state='menu',raf=0,player=null,enemies=[],allies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null,cameraYaw=0,dodgeSide=1;
+let state='menu',raf=0,player=null,enemies=[],allies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,bossKills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null,cameraYaw=0,dodgeSide=1,steelOnline=false,activeRunId=null,finishRequestId=null,finishPromise=null,finishPending=false;
 const upgradePool=[{id:'armor',name:'УСИЛЕННАЯ БРОНЯ',desc:'+30 к максимальной прочности и ремонт',icon:'▰'},{id:'gun',name:'ПЕРЕЗАРЯЖАНИЕ',desc:'Орудие перезаряжается на 18% быстрее',icon:'◉'},{id:'caliber',name:'ТЯЖЁЛЫЙ СНАРЯД',desc:'+20% урона основного орудия',icon:'✦'},{id:'engine',name:'ТУРБОДВИГАТЕЛЬ',desc:'+15% скорости и быстрее разгон',icon:'➤'},{id:'field',name:'ПОЛЕВОЙ РЕМКОМПЛЕКТ',desc:'Восстановление 45 единиц прочности',icon:'✚'}];
 let upgradeLevels={armor:0,gun:0,caliber:0,engine:0,field:0};
 const stats={medium:{hp:100,speed:9,turn:2.25,damage:34,reload:480,color:0x9e9a72},scout:{hp:75,speed:13,turn:2.8,damage:24,reload:360,color:0x769c82},heavy:{hp:145,speed:6.5,turn:1.55,damage:52,reload:700,color:0xb39a69}};
@@ -140,25 +140,28 @@ function updateAllies(dt){
  }
 }
 
-const GARAGE_KEY='bc_steel_garage_v1';
 const garageCosts={medium:0,scout:350,heavy:700};
 const garagePaintCosts={olive:0,desert:250,arctic:250,digital:500,overlord:650,wraith:700,abyss:800,toxin:650};
 const garagePaintColors={olive:0x9e9a72,desert:0xb39a69,arctic:0xaebfc0,digital:0x65745d,overlord:0x672b32,wraith:0x8c9ca8,abyss:0x493a79,toxin:0x477b3c};
 const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital:0x303d31,overlord:0x24171d,wraith:0x27343e,abyss:0x17142c,toxin:0x192b1b};
-let garageSave={credits:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false}};
-function loadGarage(){
- try{const saved=JSON.parse(localStorage.getItem(GARAGE_KEY)||'null');if(saved&&typeof saved==='object'){garageSave.credits=Math.max(0,Number(saved.credits)||0);garageSave.unlocked={medium:true,scout:!!saved.unlocked?.scout,heavy:!!saved.unlocked?.heavy};garageSave.selected=garageSave.unlocked[saved.selected]?saved.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!saved.unlockedPaints?.desert,arctic:!!saved.unlockedPaints?.arctic,digital:!!saved.unlockedPaints?.digital,overlord:!!saved.unlockedPaints?.overlord,wraith:!!saved.unlockedPaints?.wraith,abyss:!!saved.unlockedPaints?.abyss,toxin:!!saved.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[saved.paint]?saved.paint:'olive'}}catch(e){}
- selectedClass=garageSave.selected;refreshGarage();
-}
-function saveGarage(){try{localStorage.setItem(GARAGE_KEY,JSON.stringify(garageSave))}catch(e){}}
+let garageSave={credits:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
+function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
+async function steelAction(action,payload={},requestId=null){try{const api=window.parent&&window.parent.BloodChaosSteelAPI;if(!api||typeof api.action!=='function')return{data:null,error:{message:'Сервер ангара недоступен.'}};return await api.action(action,payload,requestId)}catch(e){return{data:null,error:{message:e?.message||'Ошибка связи с сервером.'}}}}
+function setGarageStatus(message){const el=$('garageStatus');if(el)el.textContent=message}
+function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.credits=Math.max(0,Number(s.credits)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected}
+async function loadGarage(){const res=await steelAction('load',{});if(res.error||!res.data?.state){steelOnline=false;setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}else{steelOnline=true;applyGarageState(res.data.state);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР')}refreshGarage()}
 function refreshGarage(){
  const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.credits);
  document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
  document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=(name==='medium'?'01':name==='scout'?'02':'03')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
 }
-function selectGarageClass(name){
- if(!garageSave.unlocked[name]){const cost=garageCosts[name]||0;if(garageSave.credits<cost){const hint=$('garageCredits');if(hint){hint.classList.remove('garage-pulse');void hint.offsetWidth;hint.classList.add('garage-pulse')}return false}garageSave.credits-=cost;garageSave.unlocked[name]=true;saveGarage()}
- selectedClass=name;garageSave.selected=name;saveGarage();refreshGarage();spawnPlayer(true);return true
+async function selectGarageClass(name){
+ if(!stats[name])return false;
+ if(!steelOnline){if(name!=='medium'||!garageSave.unlocked[name]){setGarageStatus('ВОЙДИ В АККАУНТ ДЛЯ ПОКУПКИ ТАНКОВ');return false}selectedClass=name;garageSave.selected=name;refreshGarage();spawnPlayer(true);return true}
+ const action=garageSave.unlocked[name]?'select_class':'buy_class';
+ const res=await steelAction(action,{class:name},makeSteelRequestId());
+ if(res.error){const hint=$('garageCredits');if(hint){hint.classList.remove('garage-pulse');void hint.offsetWidth;hint.classList.add('garage-pulse')}setGarageStatus(res.error.message||'Не удалось обновить ангар.');return false}
+ applyGarageState(res.data?.state);refreshGarage();spawnPlayer(true);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');return true
 }
 function spawnEnemy(){
  let x=0,z=0;for(let attempt=0;attempt<30;attempt++){const side=Math.floor(Math.random()*4);x=side===0?-38:side===1?38:(Math.random()-.5)*68;z=side===2?-27:side===3?27:(Math.random()-.5)*48;if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22)break}
