@@ -396,6 +396,7 @@ declare
   v_user uuid := auth.uid();
   v_room public.duel_rooms;
   v_now timestamptz := clock_timestamp();
+  v_winner uuid;
   v_initial_state jsonb := jsonb_build_object(
     'host',jsonb_build_object('x',115,'y',210,'a',0,'hp',100,'score',0),
     'guest',jsonb_build_object('x',605,'y',210,'a',pi(),'hp',100,'score',0),
@@ -410,10 +411,34 @@ begin
   end if;
   if v_room.status in ('finished','cancelled') then return false; end if;
 
-  update public.duel_rooms set status='cancelled',winner_id=null where id=p_room_id;
+  -- Leaving a waiting room simply cancels it. Leaving an active duel is a
+  -- forfeit: the opponent receives the server-confirmed win and rewards.
+  if v_room.status='waiting' or v_room.guest_id is null then
+    update public.duel_rooms set status='cancelled',winner_id=null where id=p_room_id;
+    insert into public.duel_authority(room_id,state,status,winner_id,updated_at)
+    values(p_room_id,v_initial_state,'cancelled',null,v_now)
+    on conflict(room_id) do update set status='cancelled',winner_id=null,updated_at=v_now;
+    return true;
+  end if;
+
+  v_winner:=case when v_user=v_room.host_id then v_room.guest_id else v_room.host_id end;
+  update public.duel_rooms set status='finished',winner_id=v_winner where id=p_room_id;
+
   insert into public.duel_authority(room_id,state,status,winner_id,updated_at)
-  values(p_room_id,v_initial_state,'cancelled',null,v_now)
-  on conflict(room_id) do update set status='cancelled',winner_id=null,updated_at=v_now;
+  values(p_room_id,v_initial_state,'finished',v_winner,v_now)
+  on conflict(room_id) do update set status='finished',winner_id=v_winner,updated_at=v_now;
+
+  with inserted_rewards as (
+    insert into public.duel_rewards(room_id,user_id,xp_awarded)
+    values
+      (p_room_id,v_room.host_id,case when v_winner=v_room.host_id then 25 else 10 end),
+      (p_room_id,v_room.guest_id,case when v_winner=v_room.guest_id then 25 else 10 end)
+    on conflict(room_id,user_id) do nothing
+    returning user_id,xp_awarded
+  )
+  update public.profiles p set xp=coalesce(p.xp,0)+r.xp_awarded
+  from inserted_rewards r where p.id=r.user_id;
+
   return true;
 end;
 $$;
