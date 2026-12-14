@@ -95,6 +95,9 @@ returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
+  if p_user_id is distinct from auth.uid() then
+    perform public.bc_require_admin('admin');
+  end if;
   select exists (
     select 1
     from public.bc_sanctions s
@@ -336,9 +339,249 @@ begin
 end;
 $$;
 
-create or replace function public.bc_admin_list_sanctions_placeholder()
-returns void
-language sql
-security definer
+
+create or replace function public.bc_admin_set_sanction(p_user_id uuid, p_kind text, p_reason text, p_hours integer)
+returns uuid
+language plpgsql security definer
 set search_path = ''
-as $$ select; $$;
+as $$
+declare v_id uuid;
+begin
+  perform public.bc_require_admin('admin');
+  if p_user_id is null or p_kind not in ('account_lock','chat_mute')
+     or p_reason is null or pg_catalog.char_length(pg_catalog.btrim(p_reason)) not between 1 and 500
+     or p_hours is null or p_hours < 0 or p_hours > 8760 then
+    raise exception 'Invalid sanction';
+  end if;
+  insert into public.bc_sanctions(user_id,kind,reason,created_by,expires_at)
+  values(p_user_id,p_kind,pg_catalog.btrim(p_reason),auth.uid(),
+    case when p_hours=0 then null else pg_catalog.now()+pg_catalog.make_interval(hours=>p_hours) end)
+  returning id into v_id;
+  perform public.bc_write_admin_audit('sanction_created',p_user_id::text,
+    jsonb_build_object('sanction_id',v_id,'kind',p_kind,'hours',p_hours));
+  return v_id;
+end;
+$$;
+
+create or replace function public.bc_admin_revoke_sanction(p_sanction_id uuid)
+returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare v_user_id uuid;
+begin
+  perform public.bc_require_admin('admin');
+  update public.bc_sanctions
+    set revoked_at=pg_catalog.now(), revoked_by=auth.uid()
+    where id=p_sanction_id and revoked_at is null
+    returning user_id into v_user_id;
+  if not found then raise exception 'Active sanction not found'; end if;
+  perform public.bc_write_admin_audit('sanction_revoked',v_user_id::text,
+    jsonb_build_object('sanction_id',p_sanction_id));
+end;
+$$;
+
+create or replace function public.bc_admin_clear_chat()
+returns bigint
+language plpgsql security definer
+set search_path = ''
+as $$
+declare v_count bigint;
+begin
+  perform public.bc_require_admin('admin');
+  delete from public.chat_messages;
+  get diagnostics v_count = row_count;
+  perform public.bc_write_admin_audit('chat_cleared',null,jsonb_build_object('deleted',v_count));
+  return v_count;
+end;
+$$;
+
+create or replace function public.bc_admin_clear_direct_messages()
+returns bigint
+language plpgsql security definer
+set search_path = ''
+as $$
+declare v_count bigint;
+begin
+  perform public.bc_require_admin('admin');
+  delete from public.direct_messages;
+  get diagnostics v_count = row_count;
+  perform public.bc_write_admin_audit('direct_messages_cleared',null,jsonb_build_object('deleted',v_count));
+  return v_count;
+end;
+$$;
+
+create or replace function public.bc_admin_send_notification(p_user_id uuid, p_title text, p_body text, p_kind text)
+returns integer
+language plpgsql security definer
+set search_path = ''
+as $$
+declare v_count integer;
+begin
+  perform public.bc_require_admin('admin');
+  if p_title is null or pg_catalog.char_length(pg_catalog.btrim(p_title)) not between 1 and 120
+     or pg_catalog.char_length(coalesce(p_body,'')) > 2000
+     or p_kind not in ('info','reward','warning','update') then
+    raise exception 'Invalid notification';
+  end if;
+  if p_user_id is not null and not exists(select 1 from public.profiles p where p.id=p_user_id) then
+    raise exception 'Player not found';
+  end if;
+  insert into public.bc_notifications(user_id,title,body,kind)
+  select p.id,pg_catalog.btrim(p_title),coalesce(p_body,''),p_kind
+  from public.profiles p
+  where p_user_id is null or p.id=p_user_id;
+  get diagnostics v_count = row_count;
+  perform public.bc_write_admin_audit('notification_sent',
+    coalesce(p_user_id::text,'all'),
+    jsonb_build_object('kind',p_kind,'recipients',v_count));
+  return v_count;
+end;
+$$;
+
+-- Server-side access rules. Client-provided user IDs and role labels are never trusted.
+drop policy if exists "authenticated read general chat" on public.chat_messages;
+drop policy if exists "authenticated send general chat" on public.chat_messages;
+drop policy if exists "authenticated can read chat" on public.chat_messages;
+drop policy if exists "players can send chat as themselves" on public.chat_messages;
+drop policy if exists "bc_chat_read_allowed" on public.chat_messages;
+drop policy if exists "bc_chat_insert_allowed" on public.chat_messages;
+create policy "bc_chat_read_allowed" on public.chat_messages
+  for select to authenticated
+  using (not public.bc_user_has_active_sanction(auth.uid(),'account_lock'));
+create policy "bc_chat_insert_allowed" on public.chat_messages
+  for insert to authenticated
+  with check (
+    auth.uid()=user_id
+    and room_id in ('general','squad','trade','recruit')
+    and pg_catalog.char_length(content) between 1 and 1000
+    and username=(select p.username from public.profiles p where p.id=auth.uid())
+    and not public.bc_user_has_active_sanction(auth.uid(),'account_lock')
+    and not public.bc_user_has_active_sanction(auth.uid(),'chat_mute')
+    and created_at between pg_catalog.now()-interval '1 minute' and pg_catalog.now()+interval '1 minute'
+  );
+
+drop policy if exists "participants read direct messages" on public.direct_messages;
+drop policy if exists "participants can read direct messages" on public.direct_messages;
+drop policy if exists "send direct messages" on public.direct_messages;
+drop policy if exists "senders can create direct messages" on public.direct_messages;
+drop policy if exists "bc_dm_read_allowed" on public.direct_messages;
+drop policy if exists "bc_dm_insert_allowed" on public.direct_messages;
+create policy "bc_dm_read_allowed" on public.direct_messages
+  for select to authenticated
+  using (
+    (auth.uid()=sender_id or auth.uid()=recipient_id)
+    and not public.bc_user_has_active_sanction(auth.uid(),'account_lock')
+    and not exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id=auth.uid() and b.blocked_id=case when auth.uid()=sender_id then recipient_id else sender_id end)
+         or (b.blocker_id=case when auth.uid()=sender_id then recipient_id else sender_id end and b.blocked_id=auth.uid())
+    )
+  );
+create policy "bc_dm_insert_allowed" on public.direct_messages
+  for insert to authenticated
+  with check (
+    auth.uid()=sender_id
+    and not public.bc_user_has_active_sanction(auth.uid(),'account_lock')
+    and not public.bc_user_has_active_sanction(recipient_id,'account_lock')
+    and not exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id=sender_id and b.blocked_id=recipient_id)
+         or (b.blocker_id=recipient_id and b.blocked_id=sender_id)
+    )
+    and pg_catalog.char_length(content) between 1 and 1000
+    and created_at between pg_catalog.now()-interval '1 minute' and pg_catalog.now()+interval '1 minute'
+  );
+
+drop policy if exists "users create own blocks" on public.user_blocks;
+drop policy if exists "players manage own blocks" on public.user_blocks;
+drop policy if exists "bc_user_blocks_manage_own" on public.user_blocks;
+create policy "bc_user_blocks_manage_own" on public.user_blocks
+  for all to authenticated
+  using (auth.uid()=blocker_id and not public.bc_user_has_active_sanction(auth.uid(),'account_lock'))
+  with check (auth.uid()=blocker_id and blocker_id<>blocked_id
+    and not public.bc_user_has_active_sanction(auth.uid(),'account_lock'));
+
+drop policy if exists "users submit reports" on public.user_reports;
+drop policy if exists "players can submit reports" on public.user_reports;
+drop policy if exists "bc_reports_insert_own" on public.user_reports;
+create policy "bc_reports_insert_own" on public.user_reports
+  for insert to authenticated
+  with check (auth.uid()=reporter_id and reporter_id<>reported_id
+    and not public.bc_user_has_active_sanction(auth.uid(),'account_lock')
+    and pg_catalog.char_length(reason) between 1 and 500);
+drop policy if exists "users read own reports" on public.user_reports;
+drop policy if exists "bc_reports_read_own" on public.user_reports;
+create policy "bc_reports_read_own" on public.user_reports
+  for select to authenticated using (auth.uid()=reporter_id);
+
+-- Direct table writes cannot bypass the audited moderation RPCs.
+revoke insert, update, delete on public.chat_messages from public, anon, authenticated;
+grant select, insert on public.chat_messages to authenticated;
+revoke insert, update, delete on public.direct_messages from public, anon, authenticated;
+grant select, insert on public.direct_messages to authenticated;
+revoke update, delete on public.user_reports from public, anon, authenticated;
+grant select, insert on public.user_reports to authenticated;
+grant usage, select on sequence public.user_reports_id_seq to authenticated;
+
+-- The user may manage only their own read marker; all notification creation is privileged.
+revoke insert, delete on public.bc_notifications from public, anon, authenticated;
+revoke update on public.bc_notifications from public, anon, authenticated;
+grant update(read_at) on public.bc_notifications to authenticated;
+
+-- Do not allow direct access to private role, sanction or audit records.
+revoke all on public.bc_admin_roles, public.bc_sanctions, public.bc_admin_audit from public, anon, authenticated;
+revoke all on public.bc_admin_roles_user_id_seq from public, anon, authenticated;
+
+-- Explicit RPC permissions; privileged checks run inside every admin function.
+revoke all on function public.bc_user_has_active_sanction(uuid,text) from public, anon;
+grant execute on function public.bc_user_has_active_sanction(uuid,text) to authenticated;
+revoke all on function public.bc_my_active_sanction() from public, anon;
+grant execute on function public.bc_my_active_sanction() to authenticated;
+revoke all on function public.bc_current_admin_role() from public, anon;
+grant execute on function public.bc_current_admin_role() to authenticated;
+revoke all on function public.bc_require_admin(text) from public, anon, authenticated;
+revoke all on function public.bc_write_admin_audit(text,text,jsonb) from public, anon, authenticated;
+
+revoke all on function public.bc_admin_list_players() from public, anon;
+revoke all on function public.bc_admin_list_reports() from public, anon;
+revoke all on function public.bc_admin_list_chat() from public, anon;
+revoke all on function public.bc_admin_list_direct_messages() from public, anon;
+revoke all on function public.bc_admin_list_sanctions() from public, anon;
+revoke all on function public.bc_admin_list_audit() from public, anon;
+revoke all on function public.bc_admin_set_role(uuid,text) from public, anon;
+revoke all on function public.bc_admin_adjust_xp(uuid,bigint,text) from public, anon;
+revoke all on function public.bc_admin_resolve_report(bigint) from public, anon;
+revoke all on function public.bc_admin_delete_chat_message(bigint) from public, anon;
+revoke all on function public.bc_admin_delete_direct_message(bigint) from public, anon;
+revoke all on function public.bc_admin_set_sanction(uuid,text,text,integer) from public, anon;
+revoke all on function public.bc_admin_revoke_sanction(uuid) from public, anon;
+revoke all on function public.bc_admin_clear_chat() from public, anon;
+revoke all on function public.bc_admin_clear_direct_messages() from public, anon;
+revoke all on function public.bc_admin_send_notification(uuid,text,text,text) from public, anon;
+
+grant execute on function public.bc_admin_list_players() to authenticated;
+grant execute on function public.bc_admin_list_reports() to authenticated;
+grant execute on function public.bc_admin_list_chat() to authenticated;
+grant execute on function public.bc_admin_list_direct_messages() to authenticated;
+grant execute on function public.bc_admin_list_sanctions() to authenticated;
+grant execute on function public.bc_admin_list_audit() to authenticated;
+grant execute on function public.bc_admin_set_role(uuid,text) to authenticated;
+grant execute on function public.bc_admin_adjust_xp(uuid,bigint,text) to authenticated;
+grant execute on function public.bc_admin_resolve_report(bigint) to authenticated;
+grant execute on function public.bc_admin_delete_chat_message(bigint) to authenticated;
+grant execute on function public.bc_admin_delete_direct_message(bigint) to authenticated;
+grant execute on function public.bc_admin_set_sanction(uuid,text,text,integer) to authenticated;
+grant execute on function public.bc_admin_revoke_sanction(uuid) to authenticated;
+grant execute on function public.bc_admin_clear_chat() to authenticated;
+grant execute on function public.bc_admin_clear_direct_messages() to authenticated;
+grant execute on function public.bc_admin_send_notification(uuid,text,text,text) to authenticated;
+
+-- Notifications are live-updated for their owner only (RLS remains authoritative).
+do $$
+begin
+  alter publication supabase_realtime add table public.bc_notifications;
+exception when duplicate_object then null;
+when undefined_object then null;
+end
+$$;
