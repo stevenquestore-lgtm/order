@@ -62,6 +62,12 @@ revoke all on public.bc_user_roles,public.bc_sanctions,public.bc_admin_audit,pub
 revoke all on public.bc_notifications from public,anon,authenticated;
 grant select,update(read_at) on public.bc_notifications to authenticated;
 grant usage,select on sequence public.bc_notifications_id_seq to authenticated;
+drop policy if exists "users read own notifications" on public.bc_notifications;
+create policy "users read own notifications" on public.bc_notifications
+for select to authenticated using (auth.uid()=user_id);
+drop policy if exists "users mark own notifications read" on public.bc_notifications;
+create policy "users mark own notifications read" on public.bc_notifications
+for update to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
 
 create or replace function public.bc_has_active_sanction(p_user_id uuid,p_kind text default null)
 returns boolean
@@ -237,8 +243,8 @@ set search_path = ''
 as $pet$
 begin
   perform public.bc_admin_require('moderator');
-  return query select p.id,p.username,p.xp,coalesce(r.role,'player'),p.created_at
-    from public.profiles p left join public.bc_user_roles r on r.user_id=p.id
+  return query select p.id,p.username,p.xp,case when coalesce(u.raw_app_meta_data->>'role','')='owner' then 'owner' else coalesce(r.role,'player') end,p.created_at
+    from public.profiles p left join public.bc_user_roles r on r.user_id=p.id left join auth.users u on u.id=p.id
     order by p.created_at desc limit 500;
 end;
 $pet$;
@@ -397,7 +403,8 @@ begin
   if p_reason is null or char_length(btrim(p_reason))<1 or char_length(p_reason)>500 then raise exception 'Reason must be 1–500 characters'; end if;
   if p_hours is null or p_hours<0 or p_hours>87600 then raise exception 'Duration must be between 0 and 87600 hours'; end if;
   if not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Player not found'; end if;
-  if coalesce((select r.role from public.bc_user_roles r where r.user_id=p_user_id),'') in ('owner','admin')
+  if (coalesce((select r.role from public.bc_user_roles r where r.user_id=p_user_id),'') in ('owner','admin')
+      or coalesce((select u.raw_app_meta_data->>'role' from auth.users u where u.id=p_user_id),'')='owner')
     and v_role<>'owner' then raise exception 'Only owner can sanction another administrator'; end if;
   v_expiry:=case when p_hours=0 then null else now()+make_interval(hours=>p_hours) end;
   insert into public.bc_sanctions(user_id,kind,reason,created_by,expires_at)
@@ -429,7 +436,7 @@ declare v_count integer;
 begin
   perform public.bc_admin_require('admin');
   if p_title is null or char_length(btrim(p_title))<1 or char_length(p_title)>120 then raise exception 'Title must be 1–120 characters'; end if;
-  if coalesce(char_length(p_body),0)>2000 or p_kind not in ('info','warning','update','reward') then raise exception 'Invalid notification'; end if;
+  if coalesce(char_length(p_body),0)>2000 or coalesce(p_kind,'') not in ('info','warning','update','reward') then raise exception 'Invalid notification'; end if;
   if p_user_id is not null then
     if not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Player not found'; end if;
     insert into public.bc_notifications(user_id,title,body,kind) values(p_user_id,btrim(p_title),coalesce(p_body,''),p_kind);
