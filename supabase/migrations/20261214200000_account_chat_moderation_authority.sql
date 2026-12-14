@@ -260,7 +260,7 @@ set search_path = ''
 as $$
 begin
   perform public.bc_require_admin('owner');
-  if p_user_id is null or p_role not in ('player','moderator','admin') then
+  if p_user_id is null or p_role is null or p_role not in ('player','moderator','admin') then
     raise exception 'Invalid role assignment';
   end if;
   if p_role='player' then
@@ -284,7 +284,7 @@ declare v_current bigint; v_next bigint;
 begin
   perform public.bc_require_admin('admin');
   if p_user_id is null or p_amount is null or p_amount < 0 or p_amount > 1000000000
-     or p_mode not in ('add','subtract','set') then
+     or p_mode is null or p_mode not in ('add','subtract','set') then
     raise exception 'Invalid XP adjustment';
   end if;
   select p.xp::bigint into v_current from public.profiles p where p.id=p_user_id for update;
@@ -348,7 +348,7 @@ as $$
 declare v_id uuid;
 begin
   perform public.bc_require_admin('admin');
-  if p_user_id is null or p_kind not in ('account_lock','chat_mute')
+  if p_user_id is null or p_kind is null or p_kind not in ('account_lock','chat_mute')
      or p_reason is null or pg_catalog.char_length(pg_catalog.btrim(p_reason)) not between 1 and 500
      or p_hours is null or p_hours < 0 or p_hours > 8760 then
     raise exception 'Invalid sanction';
@@ -421,7 +421,7 @@ begin
   perform public.bc_require_admin('admin');
   if p_title is null or pg_catalog.char_length(pg_catalog.btrim(p_title)) not between 1 and 120
      or pg_catalog.char_length(coalesce(p_body,'')) > 2000
-     or p_kind not in ('info','reward','warning','update') then
+     or p_kind is null or p_kind not in ('info','reward','warning','update') then
     raise exception 'Invalid notification';
   end if;
   if p_user_id is not null and not exists(select 1 from public.profiles p where p.id=p_user_id) then
