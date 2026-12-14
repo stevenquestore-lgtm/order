@@ -63,10 +63,10 @@ BEGIN
      OR coalesce((v_first #>> '{state,trainingActive}')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'pet training start or retry failed: % / %',v_first,v_retry;
   END IF;
-END $;
+END $$;
 
 -- Exercise both CASE-based cosmetic level checks on PostgreSQL, not only a SQL parser.
-DO $
+DO $$
 DECLARE v_first jsonb; v_retry jsonb;
 BEGIN
   v_first:=public.bc_pet_action(
@@ -82,7 +82,7 @@ BEGIN
      OR v_first #>> '{state,accessory}'<>'none' THEN
     RAISE EXCEPTION 'pet cosmetic level validation or retry failed: % / %',v_first,v_retry;
   END IF;
-END $;
+END $$;
 
 -- Start a server-owned Steel Arena run and confirm retry returns the cached response.
 DO $$
