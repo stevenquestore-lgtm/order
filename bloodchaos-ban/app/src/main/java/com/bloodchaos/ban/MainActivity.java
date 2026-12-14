@@ -75,6 +75,16 @@ public class MainActivity extends Activity {
         if (web != null) {
             web.requestLayout();
             web.invalidate();
+            web.post(() -> {
+                if (web != null) {
+                    web.requestLayout();
+                    web.evaluateJavascript(
+                        "window.dispatchEvent(new Event('resize'));"
+                        + "if(window.visualViewport){window.visualViewport.dispatchEvent(new Event('resize'));}",
+                        null
+                    );
+                }
+            });
         }
     }
 
