@@ -58,7 +58,7 @@ function applyTreeLook(id,save=true){
  document.querySelector('.hero').classList.remove('sparkle');void document.querySelector('.hero').offsetWidth;document.querySelector('.hero').classList.add('sparkle');
  setTimeout(()=>document.querySelector('.hero').classList.remove('sparkle'),850);
 }
-window.BloodChaosCycleTreeLook=()=>{const next=treeLooks[(treeLookIndex+1)%treeLooks.length];applyTreeLook(next.id);};document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks();if(window.BloodChaosPlayFireworkSound)window.BloodChaosPlayFireworkSound();});
+window.BloodChaosCycleTreeLook=()=>{const next=treeLooks[(treeLookIndex+1)%treeLooks.length];applyTreeLook(next.id);};document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks();});
 applyTreeLook(treeLookSaved,false);
 window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Выбери кластер и нажми «ВКЛЮЧИТЬ ФИЛЬТР»');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
@@ -582,7 +582,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   try{localStorage.setItem('bc_last_intro_music',picked)}catch(e){}
   return picked;
  }
- function soundEnabled(){try{return localStorage.getItem('bc_sound_enabled')!=='false'}catch(e){return true}}
+ function soundEnabled(){return true}
  function playBootJingle(preview=false){
   if(!preview&&!soundEnabled())return;
   const track=selectedTrack();
@@ -615,7 +615,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  }
  window.BloodChaosPlayIntroMusic=()=>playBootJingle(true);
  function playFireworkSound(){
-  if(!soundEnabled())return;
   if(window.BloodChaos&&typeof window.BloodChaos.playFireworkSound==='function'){window.BloodChaos.playFireworkSound();return}
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
   try{
@@ -659,9 +658,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   requestAnimationFrame(draw);
  }
  window.BloodChaosLaunchFireworks=launchFireworks;
- window.BloodChaosPlayFireworkSound=()=>{try{if(localStorage.getItem('bc_sound_enabled')==='false')return;if(window.BloodChaos&&typeof window.BloodChaos.playFireworkSound==='function')window.BloodChaos.playFireworkSound()}catch(e){}};
+ window.BloodChaosPlayFireworkSound=()=>playFireworkSound();
  launchFireworks({x:innerWidth*.5,y:innerHeight*.34});
- window.BloodChaosPlayFireworkSound();
  const musicSelect=document.getElementById('bcIntroMusicSelect'),soundToggle=document.getElementById('bcSoundToggle'),previewButton=document.getElementById('bcMusicPreview');
  if(musicSelect){try{musicSelect.value=localStorage.getItem('bc_intro_music')||'turkish'}catch(e){}musicSelect.addEventListener('change',()=>{try{localStorage.setItem('bc_intro_music',musicSelect.value)}catch(e){}})}
  if(soundToggle){soundToggle.checked=soundEnabled();soundToggle.addEventListener('change',()=>{try{localStorage.setItem('bc_sound_enabled',String(soundToggle.checked))}catch(e){}})}
@@ -1054,7 +1052,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const defaults=()=>({level:1,xp:0,rations:25,bond:0,happiness:82,energy:100,energyAt:now(),plays:0,feeds:0,dances:0,tricks:0,skin:'standard',dailyGift:'',missionDate:day(),missionPlays:0,achievements:[],createdAt:now(),voiceEnabled:true,accessory:'none',secretEvents:0,patrolAt:0,patrols:0,routineDate:day(),routineActions:[],routineClaimed:false,trainingDate:day(),trainingActive:false,trainingRound:0,trainingHits:0,trainingTarget:-1,trainingClaimed:false,expeditionDate:day(),expeditionActive:false,expeditionStep:0,expeditionScore:0,expeditionLog:[],expeditionClaimed:false,personality:'brave',memories:[],autonomousCount:0,lastAutonomousAt:0,lastAutonomousVoiceAt:0,lastSeenAt:now()});
  const read=()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){return defaults()}};
  let pet=read(),playCooldown=0,animationTimer=null;
- if(!pet.voiceAutofixV1){pet.voiceEnabled=true;pet.voiceAutofixV1=true;}
+ pet.voiceEnabled=true;pet.voiceAutofixV1=true;
  const clamp=n=>Math.max(0,Math.min(100,Math.round(Number(n)||0))),level=()=>Math.min(50,Math.max(1,Number(pet.level)||1));
  const stageIndex=()=>level()>=36?4:level()>=21?3:level()>=11?2:level()>=6?1:0;
  const stageNames=['МАЛЫШ · СТАДИЯ I','РЕКРУТ · СТАДИЯ II','БОЕЦ · СТАДИЯ III','ВЕТЕРАН · СТАДИЯ IV','ЛЕГЕНДА · СТАДИЯ V'];
@@ -1137,7 +1135,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   document.querySelectorAll('#petTankWrap [fill="url(#petHull)"],#petTankWrap [fill="url(#petTurret)"]').forEach(el=>el.style.filter='hue-rotate('+hue+')');
   const overlay=$('petAccessoryOverlay');if(overlay)overlay.textContent=accessoryIcons[pet.accessory]||'';
   $('petAccessories').querySelectorAll('[data-accessory]').forEach(b=>{const req=accessoryUnlocks[b.dataset.accessory];b.classList.toggle('active',pet.accessory===b.dataset.accessory);b.classList.toggle('locked',lv<req);b.querySelector('small').textContent=lv>=req?'ОТКРЫТО':'УРОВЕНЬ '+req});
-  $('petVoiceToggle').textContent=pet.voiceEnabled?'🔊 ГОЛОС: ВКЛ':'🔇 ГОЛОС: ВЫКЛ';$('petEvolutionLabel').textContent=stage();const patrolButton=$('petPatrol');if(patrolButton){const left=Math.max(0,7200000-(now()-(Number(pet.patrolAt)||0)));patrolButton.disabled=left>0;patrolButton.querySelector('small').textContent=left>0?'СЛЕДУЮЩИЙ ВЫХОД ЧЕРЕЗ '+Math.floor(left/3600000)+'ч '+Math.floor(left%3600000/60000)+'м':'2 часа · добыча в ангаре'}
+  $('petEvolutionLabel').textContent=stage();const patrolButton=$('petPatrol');if(patrolButton){const left=Math.max(0,7200000-(now()-(Number(pet.patrolAt)||0)));patrolButton.disabled=left>0;patrolButton.querySelector('small').textContent=left>0?'СЛЕДУЮЩИЙ ВЫХОД ЧЕРЕЗ '+Math.floor(left/3600000)+'ч '+Math.floor(left%3600000/60000)+'м':'2 часа · добыча в ангаре'}
   paintTraining();paintExpedition();$('petBadges').innerHTML=[['first','ПЕРВОЕ КОРМЛЕНИЕ','🍖'],['friend','ПЕРВЫЙ ДРУГ','🤝'],['level5','РЕКРУТ','⚙'],['level12','АРКТИКА','❄'],['level20','ИНФЕРНО','🔥'],['level36','ЛЕГЕНДА','♛'],['plays10','10 СОВМЕСТНЫХ ИГР','🎖'],['secret5','5 СЕКРЕТНЫХ СОБЫТИЙ','🔎'],['patrol10','10 БОЕВЫХ ПАТРУЛЕЙ','🛰️'],['routine3','КОНТРАКТ ЭКИПАЖА','📜'],['marksman','МЕТКИЙ ЭКИПАЖ','🎯'],['expedition1','ПЕРВАЯ ОПЕРАЦИЯ','🛰️']].filter(x=>pet.achievements.includes(x[0])).map(x=>'<span class="pet-badge" title="'+x[1]+'">'+x[2]+'<small>'+x[1]+'</small></span>').join('')||'<span class="pet-no-badges">Награды появятся по мере вашей дружбы.</span>';
   $('petStageCard').dataset.skin=pet.skin;$('petStageCard').dataset.evolution=stageIndex();save();
  }
@@ -1159,7 +1157,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  function patrol(){const cooldown=7200000-(now()-(Number(pet.patrolAt)||0));if(cooldown>0){say('Патруль ещё не вернулся. Следующий выход через '+Math.ceil(cooldown/60000)+' минут.');return}pet.patrolAt=now();pet.patrols=(Number(pet.patrols)||0)+1;const outcomes=[()=>{const n=5+Math.floor(Math.random()*6);pet.rations+=n;return 'Патруль нашёл склад снабжения! Возвращаюсь с '+n+' пайками.'},()=>{const n=12+Math.floor(Math.random()*9);gainXP(n);return 'Провёл разведку и изучил новые маршруты. +'+n+' XP!'},()=>{const n=2+Math.floor(Math.random()*3);pet.bond+=n;pet.happiness=clamp(pet.happiness+8);return 'Нашёл старый знак нашего экипажа. Связь укрепилась на +'+n+'!'},()=>{const n=4+Math.floor(Math.random()*5);pet.rations+=n;pet.happiness=clamp(pet.happiness+5);return 'Удачный выезд! +'+n+' пайков и отличное настроение.'}];const result=pick(outcomes)();addMemory(result);if(pet.patrols>=10)addBadge('patrol10');animate('pet-tricking',result,3400);trackRoutine('patrol');render()}
   function voiceTest(){
    animate('pet-speaking',null,1800);
-   say(pick(['Командир, проверка связи! Я уже на позиции!','Раз-два! Башня на связи, двигатель работает!','BLOODCHAOS, я здесь. Готов сопровождать тебя!']));
+   say(pick(['Командир, приём! Это твой экипаж. Голосовой канал работает отлично!','Раз-два-три. Башня на связи, двигатель прогрет, броня в норме!','BLOODCHAOS активирован. Я рядом, командир. Куда выдвигаемся?']));
    if(window.BloodChaos&&typeof window.BloodChaos.petSpeechStatus==='function'){
     window.setTimeout(()=>{
      try{
@@ -1182,7 +1180,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  $('petFeed').addEventListener('click',feed);$('petPlay').addEventListener('click',play);$('petPatrol').addEventListener('click',patrol);$('petDance').addEventListener('click',dance);$('petSing').addEventListener('click',sing);$('petDailyGift').addEventListener('click',gift);$('petTrick').addEventListener('click',trick);
  $('petSkins').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)chooseSkin(b.dataset.skin)});
  $('petAccessories').addEventListener('click',e=>{const b=e.target.closest('[data-accessory]');if(b)chooseAccessory(b.dataset.accessory)});
- $('petVoiceToggle').addEventListener('click',()=>{pet.voiceEnabled=!pet.voiceEnabled;render();if(pet.voiceEnabled)voiceTest();else if(window.BloodChaos?.stopSpeech)window.BloodChaos.stopSpeech()});
  $('petVoiceTest').addEventListener('click',voiceTest);$('petSecretEvent').addEventListener('click',secretEvent);
  document.querySelector('.pet-personality-options')?.addEventListener('click',e=>{const b=e.target.closest('[data-pet-personality]');if(b)choosePersonality(b.dataset.petPersonality)});
  $('petTrainingStart').addEventListener('click',startTraining);$('petTrainingTargets').addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(b)shootTrainingTarget(Number(b.dataset.target))});$('petExpeditionStart').addEventListener('click',startExpedition);$('petExpeditionChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)chooseExpedition(b.dataset.expedition)});
