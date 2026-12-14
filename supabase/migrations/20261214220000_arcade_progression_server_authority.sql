@@ -184,7 +184,7 @@ declare
   v_pass_xp bigint;
   v_unlocked jsonb;
 begin
-  if p_source not in ('slot','wheel','case','blackjack','arcade') then raise exception 'Неизвестное действие сезонного пропуска.'; end if;
+  if p_source is null or p_source not in ('slot','wheel','case','blackjack','arcade') then raise exception 'Неизвестное действие сезонного пропуска.'; end if;
   perform public.bc_progression_prepare(p_user_id);
   select * into v_account from public.bc_progression_accounts where user_id=p_user_id for update;
   v_cap:=case p_source when 'slot' then 5 when 'wheel' then 5 when 'case' then 2 when 'blackjack' then 3 else 3 end;
@@ -252,7 +252,7 @@ declare
   v_challenge_ids text[];
   v_state jsonb;
 begin
-  if p_game not in ('range','quiz','steel') then raise exception 'Неизвестная аркадная операция.'; end if;
+  if p_game is null or p_game not in ('range','quiz','steel') then raise exception 'Неизвестная аркадная операция.'; end if;
   perform public.bc_progression_prepare(p_user_id);
   select * into v_account from public.bc_progression_accounts where user_id=p_user_id for update;
   v_score:=greatest(0,least(coalesce(p_score,0),case p_game when 'range' then 3000 when 'quiz' then 100 else 1000 end));
@@ -468,7 +468,7 @@ begin
     end if;
     if coalesce(array_length(v_run.question_order,1),0)<>5 then raise exception 'Порядок вопросов повреждён.'; end if;
     v_answers:=p_payload->'answers';
-    if jsonb_typeof(v_answers)<>'array' or jsonb_array_length(v_answers)<>5 then raise exception 'Нужно отправить ответы на все пять вопросов.'; end if;
+    if v_answers is null or jsonb_typeof(v_answers)<>'array' or jsonb_array_length(v_answers)<>5 then raise exception 'Нужно отправить ответы на все пять вопросов.'; end if;
     for v_i in 0..4 loop
       v_answer:=coalesce(nullif(v_answers->>v_i,'')::integer,-1);
       if v_answer not in (-1,0,1,2) then raise exception 'Недопустимый вариант ответа.'; end if;
