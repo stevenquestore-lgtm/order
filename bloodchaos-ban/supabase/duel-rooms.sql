@@ -2632,6 +2632,10 @@ revoke all on public.user_backups from public,anon,authenticated;
 drop policy if exists "users create own backup" on public.user_backups;
 drop policy if exists "users read own backup" on public.user_backups;
 drop policy if exists "users update own backup" on public.user_backups;
+drop policy if exists "bc users read own backup" on public.user_backups;
+create policy "bc users read own backup" on public.user_backups
+  for select to authenticated using (user_id=(select auth.uid()));
+grant select on public.user_backups to authenticated;
 create table if not exists public.bc_chat_rate_limits (
   user_id uuid primary key references auth.users(id) on delete cascade,
   window_started_at timestamptz not null,
