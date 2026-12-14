@@ -193,7 +193,7 @@ $$;
 
 create or replace function public.bc_require_active_account()
 returns void
-language plpgsql security definer
+language plpgsql stable security definer
 set search_path = ''
 as $$
 declare v_user uuid := auth.uid();
@@ -440,9 +440,9 @@ returns uuid
 language plpgsql security definer
 set search_path = ''
 as $$
-declare v_id uuid;
+declare v_id uuid; v_actor_role text; v_target_role text;
 begin
-  perform public.bc_require_admin('admin');
+  v_actor_role := public.bc_require_admin('admin');
   if p_user_id is null or p_kind is null or p_kind not in ('account_lock','chat_mute')
      or p_reason is null or pg_catalog.char_length(pg_catalog.btrim(p_reason)) not between 1 and 500
      or p_hours is null or p_hours < 0 or p_hours > 8760 then
