@@ -136,7 +136,9 @@ language sql stable security definer
 set search_path = ''
 as $function$
   select r.role from public.bc_admin_roles r
-  where r.user_id=(select auth.uid()) limit 1;
+  where r.user_id=(select auth.uid())
+    and not public.bc_user_is_restricted('account_lock')
+  limit 1;
 $function$;
 revoke all on function public.bc_current_admin_role() from public,anon;
 grant execute on function public.bc_current_admin_role() to authenticated;
@@ -601,7 +603,10 @@ language plpgsql security definer set search_path=''
 as $function$
 declare changed boolean;
 begin
-  if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then raise exception 'Недостаточно прав.' using errcode='42501'; end if;
+  if public.bc_user_is_restricted('account_lock')
+     or coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then
+    raise exception 'Недостаточно прав.' using errcode='42501';
+  end if;
   update public.user_reports set status='closed' where id=p_report_id and status<>'closed';
   changed:=found;
   if changed then
