@@ -127,3 +127,4 @@ jobs:
           body: "Новое обновление BLOODCHAOS для Android. Скачивание доступно прямо из приложения."
           files: release/${{ steps.meta.outputs.apk }}
           make_latest: true
+# BLOODCHAOS 1.2.4: landscape game controls and expanded eight-track offline playlist.
