@@ -159,7 +159,7 @@ function duelDraw(){
  for(const b of duelBullets){c.fillStyle=b.mine?'#ffe0a0':'#f28a64';c.beginPath();c.arc(b.x,b.y,4,0,Math.PI*2);c.fill()}
  c.fillStyle='#dbe4dc';c.font='11px sans-serif';c.fillText(duelStarted?'LIVE DUEL':'WAITING FOR OPPONENT',14,20);
 }
-function duelBroadcast(event,payload){if(duelChannel)duelChannel.send({type:'broadcast',event,payload})}
+function duelBroadcast(event,payload){if(duelChannel&&duelConnected)duelChannel.send({type:'broadcast',event,payload}).catch(()=>{duelConnected=false;duelSay('Связь с комнатой потеряна. Нажми «ПЕРЕПОДКЛЮЧИТЬСЯ».')})}
 function duelStart(){
  if(duelStarted||!duelRoom||(duelServerStatus==='finished'||duelServerStatus==='cancelled'))return;const resumeServerState=duelServerStatus==='playing';duelStarted=true;duelOver=false;duelBullets=[];duelKeys={};duelOpponentId=null;if(!resumeServerState){duelSeq=0;duelLastAuthorityAt=0;}duelRequestInFlight=false;
  if(duelReadyTimer){clearInterval(duelReadyTimer);duelReadyTimer=null}
@@ -186,12 +186,13 @@ function duelApplyAuthority(result){
  duelHud();duelDraw();
  if((result.status==='finished'||result.status==='cancelled')&&!duelOver)duelFinish(result.winner_id===user.id,true,result.winner_id);
 }
-function duelRpcWithTimeout(args){
+function duelCallWithTimeout(promise){
  return new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(new Error('Время ожидания ответа сервера истекло')),5000);
-  Promise.resolve(client.rpc('bc_duel_submit_input',args)).then(value=>{clearTimeout(timer);resolve(value)}).catch(error=>{clearTimeout(timer);reject(error)});
+  Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value)}).catch(error=>{clearTimeout(timer);reject(error)});
  });
 }
+function duelRpcWithTimeout(args){return duelCallWithTimeout(client.rpc('bc_duel_submit_input',args));}
 function duelTick(){
  if(!duelStarted||duelOver||!duelMe||!duelRoom||duelRequestInFlight)return;
  let mx=(duelKeys.right?1:0)-(duelKeys.left?1:0),my=(duelKeys.down?1:0)-(duelKeys.up?1:0);
@@ -258,7 +259,7 @@ async function duelFindMatch(){
  duelRoom=Array.isArray(data)?data[0]:data;if(!duelRoom){duelQueueActive=false;button.disabled=false;button.textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';return duelSay('Сервер не вернул комнату. Попробуй ещё раз.')}
  duelHost=duelRoom.host_id===user.id;$('duelRoomCode').textContent=duelRoom.code;$('duelRoomStatus').textContent=duelHost?'ПОИСК ИГРОКА':'СОПЕРНИК НАЙДЕН';duelShowRoom(true);await duelOpenChannel();
  if(duelHost){duelSay('Ты в очереди. Как только найдётся соперник, бой начнётся автоматически.');}
- else{duelSay('Соперник найден! Подключаемся к бою…');duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel)duelBroadcast('ready',{user_id:user.id})},900)}
+ else{duelSay('Соперник найден! Подключаемся к бою…');duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel&&duelConnected)duelBroadcast('ready',{user_id:user.id})},900)}
 }
 async function duelCreateRoom(){
  if(!client||!user)return duelSay('Сначала подключи сервер и войди в аккаунт.');
@@ -281,19 +282,20 @@ async function duelReconnect(){
  duelSay('Восстанавливаем соединение с боем…');
  if(duelChannel){try{await client.removeChannel(duelChannel)}catch(e){}duelChannel=null;duelConnected=false}
  const ok=await duelOpenChannel();if(!ok)return;
- if(duelServerStatus==='finished'){duelSay('Этот бой уже завершён. Покинь комнату, чтобы начать новый.');return}
+ if(duelServerStatus==='finished'||duelServerStatus==='cancelled'){duelSay('Этот бой уже завершён или отменён. Покинь комнату, чтобы начать новый.');return}
  if(duelHost){duelBroadcast('start',{host:user.id});if(!duelStarted)duelStart()}
  else if(!duelStarted){duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel&&duelConnected)duelBroadcast('ready',{user_id:user.id})},900)}
  duelSay('Соединение восстановлено. Состояние боя синхронизировано с сервером.');
 }
 async function duelLeave(){
+ let leaveWarning='';
  if(duelRoom&&client){
-   const {error}=await client.rpc('bc_leave_duel',{p_room_id:duelRoom.id});
-   if(error)duelSay('Не удалось подтвердить выход на сервере: '+error.message);
+   try{const {error}=await duelCallWithTimeout(client.rpc('bc_leave_duel',{p_room_id:duelRoom.id}));if(error)leaveWarning=' Сервер не подтвердил отмену комнаты: '+error.message}
+   catch(error){leaveWarning=' Не удалось связаться с сервером для отмены комнаты: '+(error?.message||'ошибка сети')}
  }
  if(duelTimer)clearInterval(duelTimer);duelTimer=null;if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=null;duelStarted=false;duelOver=true;duelQueueActive=false;$('duelMatchmake').disabled=false;$('duelMatchmake').textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';
  if(duelChannel){await client.removeChannel(duelChannel);duelChannel=null}duelConnected=false;
- duelRoom=null;duelMe=null;duelEnemy=null;duelOpponentId=null;duelBullets=[];duelLastAuthorityAt=0;duelSeq=0;duelServerStatus=null;duelShowRoom(false);say('duelNetState','НЕ В БОЮ');duelSay('Ты вышел из комнаты.');
+ duelRoom=null;duelMe=null;duelEnemy=null;duelOpponentId=null;duelBullets=[];duelLastAuthorityAt=0;duelSeq=0;duelServerStatus=null;duelShowRoom(false);say('duelNetState','НЕ В БОЮ');duelSay('Ты вышел из комнаты.'+leaveWarning);
 }
 $('duelMatchmake').onclick=duelFindMatch;$('duelCreate').onclick=duelCreateRoom;$('duelJoin').onclick=duelJoinRoom;$('duelReconnect').onclick=duelReconnect;$('duelLeave').onclick=duelLeave;
 $('duelCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')duelJoinRoom()});
