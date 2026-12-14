@@ -123,7 +123,7 @@ declare
 begin
   if v_uid is null then raise exception 'Нужно войти в аккаунт.' using errcode='28000'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  if p_action not in ('load','start','finish','tank_unlock','paint_unlock','tank_select','paint_select') then
+  if coalesce(p_action,'') not in ('load','start','finish','tank_unlock','paint_unlock','tank_select','paint_select') then
     raise exception 'Неизвестное действие Arcade.';
   end if;
   if p_request_id is null then raise exception 'Request ID is required.'; end if;
@@ -157,11 +157,12 @@ begin
 
   if p_action='start' then
     v_activity:=v_payload->>'activity';
-    if v_activity not in ('range','quiz','steel') then raise exception 'Неизвестный тип игровой сессии.'; end if;
+    if coalesce(v_activity,'') not in ('range','quiz','steel') then raise exception 'Неизвестный тип игровой сессии.'; end if;
     if v_account.sessions_today>=20 then raise exception 'Дневной лимит игровых сессий достигнут.'; end if;
     if v_account.last_action_at is not null and clock_timestamp()-v_account.last_action_at<interval '1 second' then
       raise exception 'Подожди перед запуском следующей сессии.' using errcode='P0001';
     end if;
+    delete from public.bc_arcade_sessions s where s.user_id=v_uid and s.finished_at is null and s.started_at<clock_timestamp()-interval '2 hours';
     select * into v_session from public.bc_arcade_sessions s
       where s.user_id=v_uid and s.activity=v_activity and s.finished_at is null
         and s.started_at>clock_timestamp()-interval '2 hours'
@@ -245,7 +246,7 @@ begin
 
   if p_action in ('tank_unlock','tank_select') then
     v_tank:=v_payload->>'tank';
-    if v_tank not in ('medium','scout','heavy') then raise exception 'Unknown tank class.'; end if;
+    if coalesce(v_tank,'') not in ('medium','scout','heavy') then raise exception 'Unknown tank class.'; end if;
     if p_action='tank_unlock' then
       v_cost:=case v_tank when 'scout' then 350 when 'heavy' then 700 else 0 end;
       if coalesce((v_account.unlocked_tanks->>v_tank)::boolean,false) then
@@ -265,7 +266,7 @@ begin
     end if;
   elsif p_action in ('paint_unlock','paint_select') then
     v_paint:=v_payload->>'paint';
-    if v_paint not in ('olive','desert','arctic','digital','overlord','wraith','abyss','toxin') then raise exception 'Unknown paint.'; end if;
+    if coalesce(v_paint,'') not in ('olive','desert','arctic','digital','overlord','wraith','abyss','toxin') then raise exception 'Unknown paint.'; end if;
     if p_action='paint_unlock' then
       v_cost:=case v_paint when 'desert' then 250 when 'arctic' then 250 when 'digital' then 500 when 'overlord' then 650 when 'wraith' then 700 when 'abyss' then 800 when 'toxin' then 650 else 0 end;
       if coalesce((v_account.unlocked_paints->>v_paint)::boolean,false) then
