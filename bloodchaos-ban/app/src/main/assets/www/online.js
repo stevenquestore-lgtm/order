@@ -37,7 +37,7 @@ function backupKeyExcluded(key){
   ||key==='bc_tank_pet_v1'
   ||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'
   ||key==='bc_steel_garage_v1'||key==='bc_steel_pending_run_v1'
-  ||key==='bc_last_blood_2026'||key==='bc_arcade'||key==='bc_daily'||key==='bc_challenges_v1'||/^sb-/i.test(key);
+  ||key==='bc_last_blood_2026'||key==='bc_arcade'||key==='bc_arcade_pending_v1'||key==='bc_daily'||key==='bc_challenges_v1'||/^sb-/i.test(key);
 }
 function localBackupSnapshot(){
  const out={};let bytes=0;const encoder=typeof TextEncoder!=='undefined'?new TextEncoder():null;
