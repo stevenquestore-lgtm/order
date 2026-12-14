@@ -17,7 +17,7 @@ DO $$
 DECLARE v_import jsonb; v_state jsonb; v_retry jsonb;
 BEGIN
   v_import:=public.bc_pet_import_legacy(
-    '{"level":12,"xp":47,"rations":88,"bond":9,"happiness":91,"energy":63,"plays":17,"feeds":8,"dances":3,"tricks":5,"skin":"frost","accessory":"glasses","achievements":["first_feed","pet_friend","INVALID!"],"routineDate":"'||to_char(current_date,'YYYY-MM-DD')||'","routineActions":["feed","play"],"routineClaimed":true}'::jsonb
+    '{"level":12,"xp":47,"rations":88,"bond":9,"happiness":91,"energy":63,"plays":17,"feeds":8,"dances":3,"tricks":5,"skin":"frost","accessory":"glasses","achievements":["first_feed","pet_friend","INVALID!"],"routineDate":"'||to_char(current_date,'YYYY-MM-DD')||'","routineActions":["feed","play"],"routineClaimed":true,"trainingDate":"'||to_char(current_date,'YYYY-MM-DD')||'","trainingHits":3,"trainingClaimed":true,"expeditionDate":"'||to_char(current_date,'YYYY-MM-DD')||'","expeditionClaimed":true}'::jsonb
   );
   IF v_import->>'imported'<>'true' THEN
     RAISE EXCEPTION 'legacy pet import failed: %',v_import;
@@ -26,7 +26,9 @@ BEGIN
   IF (v_state->>'level')::integer<>12 OR (v_state->>'xp')::integer<>47
      OR (v_state->>'rations')::integer<>88 OR v_state->>'skin'<>'frost'
      OR v_state->>'accessory'<>'glasses'
-     OR jsonb_array_length(v_state->'achievements')<>2 THEN
+     OR jsonb_array_length(v_state->'achievements')<>2
+     OR v_state->>'trainingClaimed'<>'true' OR (v_state->>'trainingHits')::integer<>3
+     OR v_state->>'expeditionClaimed'<>'true' THEN
     RAISE EXCEPTION 'imported pet state does not match the bounded legacy snapshot: %',v_state;
   END IF;
   v_retry:=public.bc_pet_import_legacy('{"level":50,"xp":99,"rations":9999}'::jsonb);
