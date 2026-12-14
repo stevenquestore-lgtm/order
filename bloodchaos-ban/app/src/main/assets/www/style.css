@@ -2219,3 +2219,15 @@ nav.tabs>.more-menu{position:absolute!important;left:auto!important;right:0!impo
 .tree-meme-banner b{font:900 clamp(11px,2.7vw,15px) 'Trebuchet MS',system-ui,sans-serif;letter-spacing:.25px;line-height:1.3;background:linear-gradient(90deg,#ff7188 0%,#ffe48a 18%,#8dffc5 38%,#8edbff 58%,#d6a2ff 78%,#ff7188 100%);background-size:240% auto;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 5px #ffe58b66) drop-shadow(0 0 11px #8ce8ff55);animation:bcGarlandText 8s linear infinite}
 @keyframes bcGarlandText{to{background-position:240% center}}
 .bc-library-head,.bc-library-hint,.bc-playlist{display:none!important}
+
+
+/* BLOODCHAOS companion dance variations */
+.pet-tank-wrap.pet-dance-spin{animation:petDanceSpin .62s ease-in-out 8}
+.pet-tank-wrap.pet-dance-bounce{animation:petDanceBounce .42s cubic-bezier(.3,.7,.2,1) 12}
+.pet-tank-wrap.pet-dance-sway{animation:petDanceSway .72s ease-in-out 9}
+.pet-tank-wrap.pet-dance-turret{animation:petDanceTurret .55s ease-in-out 11}
+@keyframes petDanceSpin{0%,100%{transform:translateY(0) rotate(0) scale(1)}25%{transform:translateY(-13px) rotate(-13deg) scale(1.02)}50%{transform:translateY(0) rotate(0) scale(1)}75%{transform:translateY(-10px) rotate(13deg) scale(1.02)}}
+@keyframes petDanceBounce{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-28px) scale(1.04, .97)}65%{transform:translateY(0) scale(.98,1.03)}}
+@keyframes petDanceSway{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-16px) rotate(-9deg)}50%{transform:translateX(0) rotate(0)}80%{transform:translateX(16px) rotate(9deg)}}
+@keyframes petDanceTurret{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-10px) rotate(-6deg)}50%{transform:translateY(0) rotate(7deg)}75%{transform:translateY(-7px) rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){.pet-tank-wrap.pet-dance-spin,.pet-tank-wrap.pet-dance-bounce,.pet-tank-wrap.pet-dance-sway,.pet-tank-wrap.pet-dance-turret{animation:none!important}}
