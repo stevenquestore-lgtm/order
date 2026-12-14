@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
                     pendingInstallUri = downloadManager.getUriForDownloadedFile(id);
                     Toast.makeText(MainActivity.this, "Обновление загружено. Подготовка установки…", Toast.LENGTH_LONG).show();
+                    notifyUpdateStatus("Обновление загружено. Подготовка установки…");
                     installDownloadedUpdate();
                 } else if (status == DownloadManager.STATUS_FAILED) {
                     int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
@@ -175,6 +176,14 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void downloadUpdate(String url) {
             runOnUiThread(() -> beginUpdateDownload(url));
+        }
+        @JavascriptInterface public void openDownloadedUpdate() {
+            runOnUiThread(() -> {
+                if (pendingInstallUri == null && pendingDownloadId != -1L && downloadManager != null) {
+                    pendingInstallUri = downloadManager.getUriForDownloadedFile(pendingDownloadId);
+                }
+                MainActivity.this.installDownloadedUpdate();
+            });
         }
         @JavascriptInterface public String updateDownloadState() {
             org.json.JSONObject state = new org.json.JSONObject();
@@ -428,7 +437,6 @@ public class MainActivity extends Activity {
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(install);
             pendingDownloadId = -1L;
-            pendingInstallUri = null;
             savePendingDownloadId();
         } catch (Exception e) {
             Toast.makeText(this, "Не удалось открыть установщик Android: " + e.getMessage(), Toast.LENGTH_LONG).show();
