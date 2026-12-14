@@ -5,7 +5,7 @@
  const status=document.getElementById('tree3dStatus'),$=id=>document.getElementById(id);
  let THREE=null,renderer=null,scene=null,camera=null,treeGroup=null,ornamentGroup=null,raf=0,active=false,loading=false,failed=false;
  let pitch=0,zoom=8.6,auto=false,drag=null,raycaster=null;
- const ornamentMeshes=new Map(),materials={};
+ const ornamentMeshes=new Map(),materials={},ornamentEffects=new Map();
  let winterSnow=null,winterSnowPositions=null,winterSnowGeometry=null,treeTopper=null,topperGlow=null;
  const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
  let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
@@ -33,7 +33,7 @@
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
   camera=new THREE.PerspectiveCamera(40,1,.1,60);camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.4));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
   renderer.domElement.className='tree-3d-canvas';renderer.domElement.setAttribute('aria-label','Интерактивная трёхмерная новогодняя ёлка');stage.appendChild(renderer.domElement);renderer.domElement.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();zoom=Math.max(6,Math.min(11,zoom+e.deltaY*.008));camera.position.z=zoom;camera.lookAt(0,2.85,0)},{passive:false});
   scene.add(new THREE.HemisphereLight(0xcfe8e0,0x18251d,2.05));
   const keyLight=new THREE.DirectionalLight(0xffdfb1,3.2);keyLight.position.set(-4,7,5);scene.add(keyLight);
@@ -53,18 +53,18 @@
   treeTopper=new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd77e,metalness:.72,roughness:.18,emissive:0x9c5e17,emissiveIntensity:.7}));treeTopper.position.y=5.05;treeGroup.add(treeTopper);
   topperGlow=new THREE.PointLight(0xffd58b,5,3);topperGlow.position.y=5.1;treeGroup.add(topperGlow);
   // Fine, gently drifting snow around the tree (lightweight for mobile GPUs).
-  winterSnowGeometry=new THREE.BufferGeometry();winterSnowPositions=new Float32Array(240*3);
-  for(let i=0;i<240;i++){winterSnowPositions[i*3]=(Math.random()-.5)*6.8;winterSnowPositions[i*3+1]=Math.random()*6.2-.15;winterSnowPositions[i*3+2]=(Math.random()-.5)*5.2}
+  winterSnowGeometry=new THREE.BufferGeometry();winterSnowPositions=new Float32Array(380*3);
+  for(let i=0;i<380;i++){winterSnowPositions[i*3]=(Math.random()-.5)*6.8;winterSnowPositions[i*3+1]=Math.random()*6.2-.15;winterSnowPositions[i*3+2]=(Math.random()-.5)*5.2}
   winterSnowGeometry.setAttribute('position',new THREE.BufferAttribute(winterSnowPositions,3));
-  winterSnow=new THREE.Points(winterSnowGeometry,new THREE.PointsMaterial({color:0xe6f5ff,size:.035,transparent:true,opacity:.78,depthWrite:false,sizeAttenuation:true}));scene.add(winterSnow);
+  winterSnow=new THREE.Points(winterSnowGeometry,new THREE.PointsMaterial({color:0xe6f5ff,size:.042,transparent:true,opacity:.84,depthWrite:false,sizeAttenuation:true}));scene.add(winterSnow);
   buildFestiveDecor();applySet(saved().showroomSet||'classic');buildHolidayCharacters();
   raycaster=new THREE.Raycaster();
   syncOrnaments();resize();
  }
- function ornamentMaterial(id){
-  const colors={ruby:0xd7354c,gold:0xe9bd58,ice:0xa9e7f5,bell:0xe6bf68,candy:0xf4e8d8,snow:0xdff7ff,sapphire:0x38a9e5,halo:0x9affd5,comet:0xe9c56c,crown:0xd9b7ff,lantern:0xffa64d,snowglobe:0xe5f7ff,sapphirestar:0x76caff,moon:0xe7d9a8,rubyheart:0xe64b67,icecrown:0x9beaff,goldenbell:0xf2c96f,auroraring:0x9affd5,crystalwing:0xb8caff,bloodorb:0xe23a58,frostfire:0x8feaff,royalcrest:0xe8c878,polarstar:0xd7f3ff,bloodcrown:0xd34b60};
-  return new THREE.MeshPhysicalMaterial({color:colors[id]||0xe4c77e,metalness:id==='gold'||id==='bell'?.68:.28,roughness:.12,clearcoat:1,clearcoatRoughness:.06,reflectivity:1});
- }
+ function ornamentColor(id){return ({ruby:0xd7354c,gold:0xe9bd58,ice:0xa9e7f5,bell:0xe6bf68,candy:0xf4e8d8,snow:0xdff7ff,sapphire:0x38a9e5,halo:0x9affd5,comet:0xe9c56c,crown:0xd9b7ff,lantern:0xffa64d,snowglobe:0xe5f7ff,sapphirestar:0x76caff,moon:0xe7d9a8,rubyheart:0xe64b67,icecrown:0x9beaff,goldenbell:0xf2c96f,auroraring:0x9affd5,crystalwing:0xb8caff,bloodorb:0xe23a58,frostfire:0x8feaff,royalcrest:0xe8c878,polarstar:0xd7f3ff,bloodcrown:0xd34b60})[id]||0xe4c77e}
+ function ornamentTier(id){return ['bloodcrown','polarstar','royalcrest','frostfire','bloodorb','crystalwing','auroraring','icecrown'].includes(id)?3:['crown','sapphirestar','moon','rubyheart','goldenbell','halo','comet'].includes(id)?2:1}
+ function ornamentMaterial(id){const color=ornamentColor(id),tier=ornamentTier(id);return new THREE.MeshPhysicalMaterial({color,emissive:color,emissiveIntensity:tier===3?1.55:tier===2?.82:.22,metalness:id==='gold'||id==='bell'||id==='goldenbell'?.72:.3,roughness:tier===3?.085:.13,clearcoat:1,clearcoatRoughness:.035,reflectivity:1})}
+ function makeOrnamentAura(id,obj){const tier=ornamentTier(id),color=new THREE.Color(ornamentColor(id));const material=new THREE.ShaderMaterial({uniforms:{uColor:{value:color},uIntensity:{value:tier===3?2.8:tier===2?1.75:.85},uTime:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 uColor;uniform float uIntensity;uniform float uTime;varying vec2 vUv;void main(){float d=distance(vUv,vec2(0.5));float halo=pow(max(0.0,1.0-smoothstep(0.04,0.5,d)),2.0);float pulse=0.82+0.18*sin(uTime*2.8);gl_FragColor=vec4(uColor,halo*uIntensity*pulse);}',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});const aura=new THREE.Sprite(material);aura.scale.set(tier===3?1.2:tier===2?.92:.62,tier===3?1.2:tier===2?.92:.62,1);aura.position.z=-.055;obj.add(aura);const sparks=[];if(tier===3){const sparkMat=new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.95});for(let i=0;i<6;i++){const spark=new THREE.Mesh(new THREE.OctahedronGeometry(.026,0),sparkMat);obj.add(spark);sparks.push(spark)}}ornamentEffects.set(id,{material,aura,sparks,tier,phase:Math.random()*Math.PI*2})}
  function mapPos(id,index){const p=placement(id,index),angle=(p.x/100-.5)*Math.PI*1.38,y=4.82-(p.y/100)*4.05,rad=Math.max(.16,1.62*(1-y/5.45))+.07;return{x:Math.sin(angle)*rad,y,z:Math.cos(angle)*rad,angle}}
  function buildFestiveDecor(){
   garlandGroup=new THREE.Group();treeGroup.add(garlandGroup);
@@ -78,9 +78,9 @@
   const curve=new THREE.CatmullRomCurve3(points);
   const cord=new THREE.Mesh(new THREE.TubeGeometry(curve,520,.018,5,false),new THREE.MeshStandardMaterial({color:0xd5b66e,metalness:.78,roughness:.27,emissive:0x36240a}));
   garlandGroup.add(cord);
-  const bulbGeo=new THREE.SphereGeometry(.045,9,7),bulbColors=[0xffd47c,0x8de9d4,0xe68c9e,0xb3d7ff];
-  for(let i=0;i<64;i++){
-   const p=curve.getPoint(i/64),color=bulbColors[i%bulbColors.length],mat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.35,roughness:.2});
+  const bulbGeo=new THREE.SphereGeometry(.052,12,10),bulbColors=[0xffd47c,0x8de9d4,0xe68c9e,0xb3d7ff,0xfff0b5];
+  for(let i=0;i<104;i++){
+   const p=curve.getPoint(i/104),color=bulbColors[i%bulbColors.length],mat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.25,roughness:.16});
    const bulb=new THREE.Mesh(bulbGeo,mat);bulb.position.copy(p);garlandGroup.add(bulb);garlandBulbs.push({mesh:bulb,phase:i*.31,material:mat});
   }
   const miniGeo=new THREE.SphereGeometry(.075,10,8),miniMats=[0xc83a4e,0xe4bd64,0x9adbea,0xe9e9df].map(color=>new THREE.MeshPhysicalMaterial({color,metalness:.32,roughness:.17,clearcoat:1}));
@@ -306,15 +306,20 @@
  }
  function syncOrnaments(){
   if(!ornamentGroup)return;
-  for(const [id,obj] of ornamentMeshes){if(!equippedIds().includes(id)){ornamentGroup.remove(obj);ornamentMeshes.delete(id)}}
+  for(const [id,obj] of ornamentMeshes){if(!equippedIds().includes(id)){ornamentGroup.remove(obj);ornamentMeshes.delete(id);const effect=ornamentEffects.get(id);if(effect){effect.material.dispose();ornamentEffects.delete(id)}}}
   equippedIds().forEach((id,index)=>{
    let obj=ornamentMeshes.get(id);
    if(!obj){
     obj=new THREE.Group();obj.userData.ornamentId=id;
     let mesh;
     if(id==='bell'||id==='goldenbell'){mesh=new THREE.Mesh(new THREE.SphereGeometry(.13,18,14,0,Math.PI*2,0,Math.PI*.78),ornamentMaterial(id));const rim=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,20),ornamentMaterial(id));rim.position.y=-.09;obj.add(rim)}
-    else if(['ice','snow','sapphire','halo','sapphirestar','icecrown','crystalwing','polarstar','frostfire'].includes(id)){mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.16,1),ornamentMaterial(id))}
-    else if(['crown','bloodcrown','royalcrest'].includes(id)){mesh=new THREE.Mesh(new THREE.TorusKnotGeometry(.105,.035,48,8),ornamentMaterial(id))}
+    else if(['ice','snow','sapphire','halo','sapphirestar','icecrown'].includes(id)){mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.16,1),ornamentMaterial(id))}
+    else if(id==='bloodcrown'){mesh=new THREE.Mesh(new THREE.TorusGeometry(.14,.032,10,40),ornamentMaterial(id));for(let n=0;n<5;n++){const a=n*Math.PI*2/5,spike=new THREE.Mesh(new THREE.ConeGeometry(.035,.17,6),ornamentMaterial(id));spike.position.set(Math.cos(a)*.13,.14,Math.sin(a)*.13);spike.rotation.z=-Math.cos(a)*.35;spike.rotation.x=Math.sin(a)*.35;obj.add(spike)}}
+    else if(id==='crystalwing'){mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.12,1),ornamentMaterial(id));const wingMat=ornamentMaterial(id);for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.OctahedronGeometry(.105,1),wingMat);wing.position.x=side*.16;wing.scale.set(.65,1.25,.42);wing.rotation.z=side*.5;obj.add(wing)}}
+    else if(id==='polarstar'){mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(.17,1),ornamentMaterial(id))}
+    else if(id==='frostfire'){mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(.17,1),ornamentMaterial(id));const core=new THREE.Mesh(new THREE.OctahedronGeometry(.075,1),new THREE.MeshBasicMaterial({color:0xffffff}));obj.add(core)}
+    else if(id==='bloodorb'){mesh=new THREE.Mesh(new THREE.SphereGeometry(.16,32,24),ornamentMaterial(id));const core=new THREE.Mesh(new THREE.SphereGeometry(.07,20,16),new THREE.MeshBasicMaterial({color:0xffdce7}));obj.add(core)}
+    else if(['crown','royalcrest'].includes(id)){mesh=new THREE.Mesh(new THREE.TorusKnotGeometry(.105,.035,64,10),ornamentMaterial(id))}
     else if(id==='auroraring'){mesh=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,10,32),ornamentMaterial(id))}
     else if(id==='moon'){mesh=new THREE.Mesh(new THREE.TorusGeometry(.14,.045,10,24,Math.PI*1.6),ornamentMaterial(id))}
     else if(id==='lantern'||id==='snowglobe'){mesh=new THREE.Mesh(new THREE.SphereGeometry(.17,24,20),ornamentMaterial(id));const cage=new THREE.Mesh(new THREE.TorusGeometry(.18,.018,6,24),ornamentMaterial(id));obj.add(cage)}
@@ -322,7 +327,7 @@
     mesh.userData.ornamentId=id;obj.add(mesh);
     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.055,8),makeMat(0xd8bd7d,.25,.85));cap.position.y=.145;obj.add(cap);
     const glint=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));glint.position.set(-.05,.07,.105);obj.add(glint);
-    ornamentGroup.add(obj);ornamentMeshes.set(id,obj);
+    ornamentGroup.add(obj);ornamentMeshes.set(id,obj);makeOrnamentAura(id,obj);
    }
    const p=mapPos(id,index);obj.position.set(p.x,p.y,p.z);obj.rotation.y=p.angle;
   });
@@ -336,7 +341,7 @@
   if(!active||!renderer)return;
   raf=requestAnimationFrame(renderLoop);
   if(auto&&!drag)treeGroup.rotation.y+=.0025;
-  const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.55+.8*(.5+.5*Math.sin(time*2.1+b.phase))});
+  const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.9+2.25*(.5+.5*Math.sin(time*2.1+b.phase))});for(const [id,effect] of ornamentEffects){effect.material.uniforms.uTime.value=time+effect.phase;const pulse=.82+.18*Math.sin(time*3.1+effect.phase);effect.aura.scale.setScalar((effect.tier===3?1.2:effect.tier===2?.92:.62)*pulse);effect.sparks.forEach((spark,i)=>{const a=time*1.25+i*Math.PI*2/effect.sparks.length+effect.phase,r=.22+.025*Math.sin(time*4+i);spark.position.set(Math.cos(a)*r,Math.sin(a*1.4)*.1,Math.sin(a)*r);spark.rotation.set(time*1.7+i,time*2+i,0);spark.scale.setScalar(.72+.38*(.5+.5*Math.sin(time*5+i)))})}
   if(treeTopper){treeTopper.rotation.y=time*.48;treeTopper.rotation.z=Math.sin(time*.8)*.08;const pulse=.5+.5*Math.sin(time*2.4);treeTopper.scale.setScalar(1+pulse*.075);if(topperGlow)topperGlow.intensity=3.8+pulse*3.2}
   if(winterSnow&&winterSnowPositions){for(let i=0;i<winterSnowPositions.length/3;i++){const k=i*3;winterSnowPositions[k+1]-=.006+(i%5)*.0007;winterSnowPositions[k]+=.0012*Math.sin(time+i*.7);if(winterSnowPositions[k+1]<-.2){winterSnowPositions[k+1]=6;winterSnowPositions[k]=(Math.random()-.5)*6.8;winterSnowPositions[k+2]=(Math.random()-.5)*5.2}}winterSnowGeometry.attributes.position.needsUpdate=true}
   if(santa){const a=time*.72,r=2.42;santa.root.position.set(Math.sin(a)*r,.04,Math.cos(a)*r);santa.root.rotation.y=a;santa.body.rotation.z=Math.sin(time*3.2)*.07;santa.arms[0].rotation.z=-.95+Math.sin(time*5.2)*.5;santa.arms[1].rotation.z=.95-Math.sin(time*5.2)*.5}
