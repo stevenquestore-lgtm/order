@@ -678,6 +678,7 @@ returns text language plpgsql security definer set search_path=''
 as $social$
 declare old_role text;
 begin
+  perform public.bc_assert_account_active();
   if coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Только владелец может менять роли.'; end if;
   if p_user_id is null or p_role is null or p_role not in ('player','moderator','admin') then raise exception 'Некорректная роль или игрок.'; end if;
   if not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Игрок не найден.'; end if;
