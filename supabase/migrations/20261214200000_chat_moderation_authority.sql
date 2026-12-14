@@ -66,6 +66,37 @@ revoke all on public.bc_notifications from anon,authenticated;
 grant select on public.bc_notifications to authenticated;
 grant update(read_at) on public.bc_notifications to authenticated;
 
+-- Replace legacy admin-center / power-tools RPC definitions with one
+-- consistent contract (legacy scripts used 'open'/'resolved' and bigint XP).
+do $block$
+declare v_constraint record;
+begin
+  for v_constraint in
+    select conname from pg_constraint
+    where conrelid='public.user_reports'::regclass
+      and contype='c' and pg_get_constraintdef(oid) ilike '%status%'
+  loop
+    execute format('alter table public.user_reports drop constraint %I',v_constraint.conname);
+  end loop;
+end
+$block$;
+update public.user_reports set status=case status when 'open' then 'new' when 'resolved' then 'closed' else status end;
+alter table public.user_reports alter column status set default 'new';
+alter table public.user_reports add constraint bc_user_reports_status_check
+  check (status in ('new','reviewed','closed'));
+
+drop function if exists public.bc_admin_list_players();
+drop function if exists public.bc_admin_list_reports();
+drop function if exists public.bc_admin_resolve_report(bigint);
+drop function if exists public.bc_admin_list_chat();
+drop function if exists public.bc_admin_list_direct_messages();
+drop function if exists public.bc_admin_delete_chat_message(bigint);
+drop function if exists public.bc_admin_delete_direct_message(bigint);
+drop function if exists public.bc_admin_clear_chat();
+drop function if exists public.bc_admin_clear_direct_messages();
+drop function if exists public.bc_admin_adjust_xp(uuid,bigint,text);
+drop function if exists public.bc_admin_adjust_xp(uuid,integer,text);
+
 create or replace function public.bc_current_admin_role()
 returns text
 language sql stable security definer
@@ -152,6 +183,10 @@ declare v_id uuid; v_hours integer;
 begin
   perform public.bc_require_admin('admin');
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Нельзя применить ограничение к этому аккаунту.'; end if;
+  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role='owner')
+     and coalesce(public.bc_current_admin_role(),'')<>'owner' then
+    raise exception 'Только владелец может ограничить другой аккаунт владельца.';
+  end if;
   if p_kind not in ('account_lock','chat_mute') then raise exception 'Неизвестный тип ограничения.'; end if;
   if char_length(trim(coalesce(p_reason,''))) not between 1 and 500 then raise exception 'Укажи причину (до 500 символов).'; end if;
   if not exists(select 1 from public.profiles p where p.id=p_user_id) then raise exception 'Игрок не найден.'; end if;
@@ -195,27 +230,27 @@ end
 $fn$;
 
 create or replace function public.bc_admin_list_players()
-returns table(user_id uuid,username text,xp integer,role text,created_at timestamptz)
+returns table(user_id uuid,username text,xp bigint,created_at timestamptz,role text)
 language plpgsql stable security definer
 set search_path = ''
 as $fn$
 begin
   perform public.bc_require_admin('moderator');
-  return query select p.id,p.username,p.xp,coalesce(r.role,'player'),p.created_at
+  return query select p.id,p.username,p.xp::bigint,p.created_at,coalesce(r.role,'player')
     from public.profiles p left join public.bc_admin_roles r on r.user_id=p.id
     order by p.created_at desc limit 500;
 end
 $fn$;
 
 create or replace function public.bc_admin_list_reports()
-returns table(id bigint,reporter_username text,reported_username text,reason text,status text,created_at timestamptz)
+returns table(id bigint,reporter_username text,reported_username text,reason text,created_at timestamptz,status text)
 language plpgsql stable security definer
 set search_path = ''
 as $fn$
 begin
   perform public.bc_require_admin('moderator');
   return query select r.id,coalesce(a.username,'Удалённый игрок'),coalesce(b.username,'Удалённый игрок'),r.reason,
-    coalesce(r.status,'new'),r.created_at
+    r.created_at,coalesce(r.status,'new')
     from public.user_reports r left join public.profiles a on a.id=r.reporter_id
     left join public.profiles b on b.id=r.reported_id
     order by r.created_at desc limit 500;
@@ -238,13 +273,13 @@ end
 $fn$;
 
 create or replace function public.bc_admin_list_chat()
-returns table(id bigint,username text,room_id text,content text,created_at timestamptz)
+returns table(id bigint,room_id text,username text,content text,created_at timestamptz)
 language plpgsql stable security definer
 set search_path = ''
 as $fn$
 begin
   perform public.bc_require_admin('admin');
-  return query select m.id,m.username,m.room_id,m.content,m.created_at
+  return query select m.id,m.room_id,m.username,m.content,m.created_at
     from public.chat_messages m order by m.created_at desc limit 500;
 end
 $fn$;
@@ -276,19 +311,19 @@ begin
 end
 $fn$;
 
-create or replace function public.bc_admin_adjust_xp(p_user_id uuid,p_amount integer,p_mode text)
-returns integer
+create or replace function public.bc_admin_adjust_xp(p_user_id uuid,p_amount bigint,p_mode text)
+returns bigint
 language plpgsql security definer
 set search_path = ''
 as $fn$
-declare v_xp integer;
+declare v_xp bigint;
 begin
   perform public.bc_require_admin('admin');
   if p_amount is null or p_amount<0 or p_amount>1000000000 then raise exception 'Некорректное количество XP.'; end if;
   if p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим изменения XP.'; end if;
   update public.profiles set xp=case p_mode
-    when 'add' then least(2147483647::bigint,xp::bigint+p_amount)::integer
-    when 'subtract' then greatest(0,xp-p_amount)
+    when 'add' then least(2147483647::bigint,xp::bigint+p_amount)
+    when 'subtract' then greatest(0::bigint,xp::bigint-p_amount)
     else p_amount end
     where id=p_user_id returning xp into v_xp;
   if v_xp is null then raise exception 'Игрок не найден.'; end if;
@@ -347,11 +382,11 @@ end
 $fn$;
 
 create or replace function public.bc_admin_clear_chat()
-returns integer
+returns bigint
 language plpgsql security definer
 set search_path = ''
 as $fn$
-declare v_count integer;
+declare v_count bigint;
 begin
   perform public.bc_require_admin('admin');
   delete from public.chat_messages;
@@ -362,11 +397,11 @@ end
 $fn$;
 
 create or replace function public.bc_admin_clear_direct_messages()
-returns integer
+returns bigint
 language plpgsql security definer
 set search_path = ''
 as $fn$
-declare v_count integer;
+declare v_count bigint;
 begin
   perform public.bc_require_admin('admin');
   delete from public.direct_messages;
@@ -476,7 +511,7 @@ revoke all on function public.bc_admin_resolve_report(bigint) from public,anon;
 revoke all on function public.bc_admin_list_chat() from public,anon;
 revoke all on function public.bc_admin_list_direct_messages() from public,anon;
 revoke all on function public.bc_admin_list_audit() from public,anon;
-revoke all on function public.bc_admin_adjust_xp(uuid,integer,text) from public,anon;
+revoke all on function public.bc_admin_adjust_xp(uuid,bigint,text) from public,anon;
 revoke all on function public.bc_admin_set_role(uuid,text) from public,anon;
 revoke all on function public.bc_admin_delete_chat_message(bigint) from public,anon;
 revoke all on function public.bc_admin_delete_direct_message(bigint) from public,anon;
@@ -492,7 +527,7 @@ grant execute on function public.bc_admin_resolve_report(bigint) to authenticate
 grant execute on function public.bc_admin_list_chat() to authenticated;
 grant execute on function public.bc_admin_list_direct_messages() to authenticated;
 grant execute on function public.bc_admin_list_audit() to authenticated;
-grant execute on function public.bc_admin_adjust_xp(uuid,integer,text) to authenticated;
+grant execute on function public.bc_admin_adjust_xp(uuid,bigint,text) to authenticated;
 grant execute on function public.bc_admin_set_role(uuid,text) to authenticated;
 grant execute on function public.bc_admin_delete_chat_message(bigint) to authenticated;
 grant execute on function public.bc_admin_delete_direct_message(bigint) to authenticated;
