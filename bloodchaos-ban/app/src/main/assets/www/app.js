@@ -916,7 +916,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  function skinUnlocks(){return {standard:1,carbon:5,frost:12,inferno:20,royal:30}}
  function render(){
   recoverEnergy();
-  const lv=level(),xp=pet.xp,pct=clamp(xp),h=clamp(pet.happiness),e=clamp(pet.energy),bond=clamp(pet.bond%101);
+  const lv=level(),xp=pet.xp,pct=clamp(xp),h=clamp(pet.happiness),e=clamp(pet.energy),bond=clamp(pet.bond%101);if(lv>=5)addBadge('level5');if(lv>=12)addBadge('level12');if(lv>=20)addBadge('level20');if(lv>=36)addBadge('level36');
   $('petLevel').textContent=lv;$('petStageName').textContent=stage(lv);$('petXpLabel').textContent=xp+' / 100 XP';$('petXpBar').style.width=pct+'%';
   $('petHappiness').textContent=h+'%';$('petHappinessBar').style.width=h+'%';$('petEnergy').textContent=e+'%';$('petEnergyBar').style.width=e+'%';$('petBond').textContent=pet.bond;$('petBondBar').style.width=bond+'%';
   $('petRations').textContent=pet.rations;$('petPlayCount').textContent=pet.plays;$('petHomeLevel').textContent=lv;
