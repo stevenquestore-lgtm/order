@@ -853,6 +853,7 @@ alter default privileges in schema public revoke all on tables from anon,authent
 alter default privileges in schema public revoke all on sequences from anon,authenticated;
 alter default privileges in schema public revoke execute on functions from public,anon,authenticated;
 
+revoke all on public.profiles from public,anon,authenticated;
 grant select on public.profiles to authenticated;
 revoke update(username) on public.profiles from anon,authenticated;
 grant update(username) on public.profiles to authenticated;
