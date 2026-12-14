@@ -97,7 +97,15 @@ async function syncLocalBackup(){
    if(Object.keys(remote).length===0){
     Object.assign(changes,current);
    }else{
-    for(const [key,value] of Object.entries(current))if(value!==initial[key])changes[key]=value;
+    // With no shared base, preserve local-only keys and edits made since startup.
+    // Remote values win only where both devices already have the same key and
+    // this device has not changed it during the current session.
+    for(const [key,value] of Object.entries(current)){
+     if(value!==initial[key]||!Object.prototype.hasOwnProperty.call(remote,key))changes[key]=value;
+    }
+    for(const key of Object.keys(initial)){
+     if(!Object.prototype.hasOwnProperty.call(current,key)&&Object.prototype.hasOwnProperty.call(remote,key))deleted.push(key);
+    }
    }
   }
   if(pendingDelta&&typeof pendingDelta==='object'){
