@@ -221,6 +221,7 @@
      <text x="480" y="357" text-anchor="middle" fill="#e8d4a0" font-family="Arial" font-size="21" font-weight="bold" letter-spacing="8">BLOODCHAOS</text>
      <path d="M480 369v12" stroke="#d9c17f" stroke-width="4"/>
     </svg>
+    <div class="pet-accessory-overlay" id="petAccessoryOverlay" aria-hidden="true"></div>
    </div>
    <div class="pet-speech" id="petSpeech">Командир! Я уже прогрел двигатель. Куда выдвигаемся?</div>
   </div>
@@ -240,6 +241,22 @@
   <button type="button" class="pet-action pet-sing" id="petSing"><span>♪</span><b>СПЕТЬ</b><small>Фирменная мелодия танка</small></button>
   <button type="button" class="pet-action pet-gift" id="petDailyGift"><span>🎁</span><b>ПОДАРОК ДНЯ</b><small>12 пайков · без потери прогресса</small></button>
   <button type="button" class="pet-action pet-wave" id="petTrick"><span>★</span><b>ПОКАЗАТЬ ТРЮК</b><small>Салют и башенный финт</small></button>
+ </div>
+ <div class="pet-reborn-panel">
+  <div class="pet-reborn-head"><small>VOICE SYSTEM · 30 RUSSIAN LINES</small><b>ХАРАКТЕР И ГОЛОС ПИТОМЦА</b></div>
+  <div class="pet-voice-controls"><button type="button" id="petVoiceToggle">🔊 ГОЛОС: ВКЛ</button><button type="button" id="petVoiceTest">▶ ПРОВЕРИТЬ ГОЛОС</button></div>
+  <small class="pet-reborn-note">Озвучка через голосовой движок Android. Если русского голоса нет, установи его в настройках синтеза речи устройства.</small>
+  <div class="pet-evolution-row"><span>ТЕКУЩАЯ ЭВОЛЮЦИЯ</span><b id="petEvolutionLabel">МАЛЫШ · СТАДИЯ I</b></div>
+  <button type="button" class="pet-secret-button" id="petSecretEvent">✦ СЕКРЕТНОЕ СОБЫТИЕ</button>
+ </div>
+ <div class="pet-garage pet-accessory-garage"><div class="pet-garage-head"><div><small>PERSONAL CUSTOMIZATION</small><b>АКСЕССУАРЫ И ОБВЕС</b></div><span>ОТКРЫВАЮТСЯ ПО УРОВНЮ</span></div>
+  <div class="pet-accessories" id="petAccessories">
+   <button type="button" class="pet-accessory active" data-accessory="none"><b>✕</b><span>БЕЗ ОБВЕСА</span><small>ОТКРЫТО</small></button>
+   <button type="button" class="pet-accessory" data-accessory="crown"><b>👑</b><span>КОРОНА</span><small>УРОВЕНЬ 6</small></button>
+   <button type="button" class="pet-accessory" data-accessory="glasses"><b>🕶️</b><span>ОЧКИ</span><small>УРОВЕНЬ 11</small></button>
+   <button type="button" class="pet-accessory" data-accessory="armor"><b>🛡️</b><span>БРОНЯ</span><small>УРОВЕНЬ 21</small></button>
+   <button type="button" class="pet-accessory" data-accessory="santa"><b>🎅</b><span>САНТА</span><small>ОТКРЫТО</small></button>
+  </div>
  </div>
  <div class="pet-mission-card"><div><small>DAILY COMPANION ROUTINE</small><b>ЗАДАНИЕ ДЛЯ ЭКИПАЖА</b></div><span id="petMissionState">0 / 2 действия</span><div class="pet-mission-track"><i id="petMissionBar"></i></div><p id="petMissionText">Поиграй с танком дважды за день. Он освоит новый трюк.</p></div>
  <div class="pet-garage"><div class="pet-garage-head"><div><small>PERSONAL ARMORY</small><b>КАМУФЛЯЖИ И ОБВЕС</b></div><span>ВЕКТОРНАЯ ГРАФИКА · HD</span></div><div class="pet-skins" id="petSkins">
