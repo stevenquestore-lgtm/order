@@ -41,7 +41,7 @@ create table if not exists public.bc_notifications (
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 120),
   body text not null default '' check (char_length(body) <= 1000),
-  kind text not null default 'system' check (kind in ('reward','warning','update','system')),
+  kind text not null default 'system' check (kind in ('reward','warning','update','system','admin','info')),
   read_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -642,7 +642,7 @@ begin
   perform public.bc_admin_require_owner();
   if char_length(btrim(coalesce(p_title,'')))<1 or char_length(p_title)>120 then raise exception 'Заголовок: от 1 до 120 символов.'; end if;
   if char_length(coalesce(p_body,''))>1000 then raise exception 'Текст уведомления слишком длинный.'; end if;
-  if p_kind is null or p_kind not in ('reward','warning','update','system') then raise exception 'Неизвестный тип уведомления.'; end if;
+  if p_kind is null or p_kind not in ('reward','warning','update','system','admin','info') then raise exception 'Неизвестный тип уведомления.'; end if;
   if p_user_id is null then
     insert into public.bc_notifications(user_id,title,body,kind)
     select id,btrim(p_title),coalesce(p_body,''),p_kind from public.profiles;
