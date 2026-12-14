@@ -996,6 +996,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const defaults=()=>({level:1,xp:0,rations:25,bond:0,happiness:82,energy:100,energyAt:now(),plays:0,feeds:0,dances:0,tricks:0,skin:'standard',dailyGift:'',missionDate:day(),missionPlays:0,achievements:[],createdAt:now(),voiceEnabled:true,accessory:'none',secretEvents:0,patrolAt:0,patrols:0,routineDate:day(),routineActions:[],routineClaimed:false,trainingDate:day(),trainingActive:false,trainingRound:0,trainingHits:0,trainingTarget:-1,trainingClaimed:false});
  const read=()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){return defaults()}};
  let pet=read(),playCooldown=0,animationTimer=null;
+ if(!pet.voiceAutofixV1){pet.voiceEnabled=true;pet.voiceAutofixV1=true;}
  const clamp=n=>Math.max(0,Math.min(100,Math.round(Number(n)||0))),level=()=>Math.min(50,Math.max(1,Number(pet.level)||1));
  const stageIndex=()=>level()>=36?4:level()>=21?3:level()>=11?2:level()>=6?1:0;
  const stageNames=['МАЛЫШ · СТАДИЯ I','РЕКРУТ · СТАДИЯ II','БОЕЦ · СТАДИЯ III','ВЕТЕРАН · СТАДИЯ IV','ЛЕГЕНДА · СТАДИЯ V'];
