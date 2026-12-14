@@ -1050,6 +1050,7 @@ grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated
 
 -- BLOODCHAOS chat, moderation and role authority.
 -- BLOODCHAOS chat, moderation and role authority.
+-- BLOODCHAOS chat, moderation and role authority.
 -- No client can create roles or sanctions directly. Bootstrap the first owner
 -- by inserting their auth.users UUID as role='owner' with the SQL Editor.
 
@@ -1108,7 +1109,7 @@ create table if not exists public.bc_notifications (
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 120),
   body text not null default '' check (char_length(body) <= 2000),
-  kind text not null default 'system' check (kind in ('system','reward','warning','update')),
+  kind text not null default 'info' check (kind in ('admin','info','reward','warning','update')),
   created_at timestamptz not null default now(),
   read_at timestamptz
 );
@@ -1265,7 +1266,7 @@ returns boolean
 language plpgsql security definer
 set search_path = ''
 as $fn$
-declare v_target uuid; v_target_role text; v_actor_role text;
+declare v_target uuid; v_target_role text; v_actor_role text; v_revoked boolean;
 begin
   v_actor_role:=public.bc_require_admin('admin');
   select user_id into v_target from public.bc_user_sanctions where id=p_sanction_id and revoked_at is null;
@@ -1274,7 +1275,8 @@ begin
   if v_target_role='owner' and v_actor_role<>'owner' then raise exception 'Только владелец может снять ограничение с владельца.'; end if;
   update public.bc_user_sanctions set revoked_at=now(),revoked_by=auth.uid()
   where id=p_sanction_id and revoked_at is null;
-  if v_target is null then return false; end if;
+  v_revoked:=found;
+  if not v_revoked then return false; end if;
   perform public.bc_admin_write_audit('sanction.revoke',v_target::text,jsonb_build_object('sanction_id',p_sanction_id));
   return true;
 end
@@ -1487,7 +1489,7 @@ begin
   perform public.bc_require_admin('admin');
   if char_length(trim(coalesce(p_title,''))) not between 1 and 120 then raise exception 'Заголовок: 1–120 символов.'; end if;
   if char_length(coalesce(p_body,''))>2000 then raise exception 'Текст уведомления слишком длинный.'; end if;
-  if p_kind is null or p_kind not in ('system','reward','warning','update') then raise exception 'Неизвестный тип уведомления.'; end if;
+  if p_kind is null or p_kind not in ('admin','info','reward','warning','update') then raise exception 'Неизвестный тип уведомления.'; end if;
   if p_user_id is null then
     insert into public.bc_notifications(user_id,title,body,kind)
       select id,trim(p_title),coalesce(p_body,''),p_kind from public.profiles;
