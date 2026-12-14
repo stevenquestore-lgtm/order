@@ -2384,3 +2384,39 @@ body.steel-game-open #steelArenaClose{position:fixed!important;z-index:214748364
 @keyframes bcCardIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes bcBootScan{0%,100%{transform:translateX(-65%)}50%{transform:translateX(65%)}}
 @media(prefers-reduced-motion:reduce){.boot-art img,.boot-content,.boot-mark,.boot-title,.boot-tank,.boot-tank em,.boot-tank span,.boot-screen:after,.boot-meme-card{animation:none!important}}
+
+
+/* BLOOD PET · distinct dance choreography + autonomous hangar idles */
+.pet-tank-wrap.pet-dancing{animation:bcPetDanceBase 2.25s cubic-bezier(.45,.05,.35,1) 2!important}
+.pet-tank-wrap.pet-dance-spin{animation:bcPetSpin 2.35s cubic-bezier(.2,.8,.2,1) 2!important}
+.pet-tank-wrap.pet-dance-bounce{animation:bcPetBounce 1.65s cubic-bezier(.2,.8,.2,1) 3!important}
+.pet-tank-wrap.pet-dance-sway{animation:bcPetSway 2.6s ease-in-out 2!important}
+.pet-tank-wrap.pet-dance-turret{animation:bcPetTurretGroove 2.7s ease-in-out 2!important}
+.pet-tank-wrap.pet-dance-spin .pet-track{animation:bcPetTrackSpin .42s linear 6}
+.pet-tank-wrap.pet-dance-bounce .pet-track{animation:bcPetTrackBounce .55s ease-in-out 6}
+.pet-tank-wrap.pet-dance-sway .pet-track{animation:bcPetTrackSway .65s ease-in-out 8}
+.pet-tank-wrap.pet-dance-turret .pet-barrel{animation:bcPetTurretGroove .55s ease-in-out 10}
+.pet-tank-wrap.pet-idle-look{animation:bcPetIdleLook 2.8s ease-in-out both}
+.pet-tank-wrap.pet-idle-look .pet-barrel{animation:bcPetIdleAim 2.8s ease-in-out both}
+.pet-tank-wrap.pet-idle-breathe{animation:bcPetIdleFloat 3.2s ease-in-out both}
+.pet-tank-wrap.pet-idle-breathe .pet-aura{animation-duration:1.2s}
+.pet-tank-wrap.pet-idle-curious{animation:bcPetIdleCurious 2.6s cubic-bezier(.2,.8,.2,1) both}
+.pet-tank-wrap.pet-idle-curious .pet-barrel{animation:bcPetIdleAim 2.6s ease-in-out both}
+.pet-tank-wrap.pet-idle-drive{animation:bcPetIdleDrive 2.7s ease-in-out both}
+.pet-tank-wrap.pet-idle-drive .pet-track{animation:bcPetTrackDrive .42s linear 5}
+.pet-tank-wrap .pet-tank-art g[filter="url(#petEyeGlow)"]{transform-box:fill-box;transform-origin:center;animation:bcPetBlink 6.8s ease-in-out infinite}
+@keyframes bcPetDanceBase{0%,100%{transform:translateY(0) rotateZ(0) rotateY(0)}18%{transform:translateY(-13px) rotateZ(-8deg) rotateY(-12deg)}38%{transform:translateY(0) rotateZ(7deg) rotateY(10deg)}58%{transform:translateY(-17px) rotateZ(0) rotateY(0)}78%{transform:translateY(0) rotateZ(8deg) rotateY(-10deg)}}
+@keyframes bcPetSpin{0%{transform:translateY(0) rotateY(0) rotateZ(0)}35%{transform:translateY(-15px) rotateY(135deg) rotateZ(-8deg)}70%{transform:translateY(-8px) rotateY(285deg) rotateZ(7deg)}100%{transform:translateY(0) rotateY(360deg) rotateZ(0)}}
+@keyframes bcPetBounce{0%,100%{transform:translateY(0) scale(1)}22%{transform:translateY(-20px) scale(1.045)}42%{transform:translateY(0) scale(.98)}64%{transform:translateY(-14px) scale(1.025)}82%{transform:translateY(0) scale(1)}}
+@keyframes bcPetSway{0%,100%{transform:translateX(0) rotateZ(0)}20%{transform:translateX(-11px) rotateZ(-7deg)}45%{transform:translateX(9px) rotateZ(6deg)}70%{transform:translateX(-7px) rotateZ(-5deg)}}
+@keyframes bcPetTurretGroove{0%,100%{transform:translateY(0) rotateZ(0)}20%{transform:translateY(-8px) rotateZ(-4deg)}40%{transform:translateY(0) rotateZ(4deg)}60%{transform:translateY(-7px) rotateZ(0)}80%{transform:translateY(0) rotateZ(-3deg)}}
+@keyframes bcPetTrackSpin{0%,100%{transform:translateY(0)}50%{transform:translateY(5px) rotate(-2deg)}}
+@keyframes bcPetTrackBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+@keyframes bcPetTrackSway{0%,100%{transform:rotate(0)}50%{transform:rotate(1.8deg)}}
+@keyframes bcPetIdleLook{0%,100%{transform:translateY(0) rotateZ(0)}25%{transform:translateY(-3px) rotateZ(-1.5deg)}60%{transform:translateY(-1px) rotateZ(1.5deg)}}
+@keyframes bcPetIdleAim{0%,100%{transform:rotate(0)}35%{transform:rotate(-8deg)}70%{transform:rotate(7deg)}}
+@keyframes bcPetIdleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes bcPetIdleCurious{0%,100%{transform:translateY(0) rotateZ(0)}35%{transform:translateY(-8px) rotateZ(-3deg)}70%{transform:translateY(-2px) rotateZ(2deg)}}
+@keyframes bcPetIdleDrive{0%,100%{transform:translateX(0)}35%{transform:translateX(7px)}70%{transform:translateX(-4px)}}
+@keyframes bcPetBlink{0%,92%,100%{transform:scaleY(1)}94%,96%{transform:scaleY(.08)}}
+@media(prefers-reduced-motion:reduce){.pet-tank-wrap.pet-idle-look,.pet-tank-wrap.pet-idle-breathe,.pet-tank-wrap.pet-idle-curious,.pet-tank-wrap.pet-idle-drive{animation:none!important}.pet-tank-wrap .pet-tank-art g[filter="url(#petEyeGlow)"]{animation:none!important}}
