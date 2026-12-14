@@ -342,7 +342,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const item=events[btn.dataset.marketEvent];if(item)marketEvent(btn.dataset.marketEvent,item.label);
  });
  function paintHistory(){$('casinoHistoryList').innerHTML=state.history.length?state.history.map(x=>'<div class="casino-history-row"><span>'+String(x.msg).replace(/[<>]/g,'')+'</span><small>'+x.time+'</small></div>').join(''):'<small>История пока пуста.</small>'}
- window.addEventListener('bc:pass-casino-bonus',()=>{$('casinoMarketStatus').textContent='Бонус BLOOD PASS будет зачислен после подключения серверной проверки наград.'});
  const caseCost=()=>({standard:25,premium:50,legendary:80}[state.caseType]);
  function cardValue(c){return c.rank==='A'?11:(['K','Q','J'].includes(c.rank)?10:Number(c.rank))}
  function handScore(hand){let sum=hand.reduce((n,c)=>n+cardValue(c),0),aces=hand.filter(c=>c.rank==='A').length;while(sum>21&&aces-->0)sum-=10;return sum}
@@ -626,72 +625,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  render();
 })();
 
-
-/* LAST BLOOD 2026 · seasonal pass with capped daily participation rewards */
-(()=> {
- const root=document.getElementById('pass');if(!root)return;
- const key='bc_last_blood_2026',today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
- const defaults=()=>({xp:0,lastVisit:'',visits:0,day:today(),daily:{},unlocked:[]});
- let state;try{state={...defaults(),...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){state=defaults()}
- state.xp=Math.max(0,Number(state.xp)||0);state.visits=Math.max(0,Number(state.visits)||0);state.unlocked=Array.isArray(state.unlocked)?state.unlocked:[];state.daily=state.daily&&typeof state.daily==='object'?state.daily:{};
- const rewards=[
-  {id:'frost_recruit',xp:100,icon:'❄',name:'FROST RECRUIT',kind:'ЗНАЧОК',desc:'Первый сезонный знак'},
-  {id:'tokens_100',xp:200,icon:'◆',name:'100 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:100},
-  {id:'winter_recruit',xp:300,icon:'✦',name:'ЗИМНИЙ РЕКРУТ',kind:'ТИТУЛ',desc:'Титул в личное дело'},
-  {id:'tokens_150',xp:400,icon:'◆',name:'150 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:150},
-  {id:'winter_elite_frame',xp:500,icon:'▣',name:'WINTER ELITE',kind:'РАМКА',desc:'Элитная рамка профиля'},
-  {id:'blood_santa',xp:600,icon:'☠',name:'BLOOD SANTA',kind:'ЗНАЧОК',desc:'Сезонная эмблема'},
-  {id:'tokens_200',xp:700,icon:'◆',name:'200 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:200},
-  {id:'crimson_snow',xp:800,icon:'✧',name:'CRIMSON SNOW',kind:'ФОН',desc:'Красно-чёрный фон профиля'},
-  {id:'night_raider',xp:900,icon:'♜',name:'NIGHT RAIDER',kind:'ТИТУЛ',desc:'Титул ночного рейдера'},
-  {id:'last_blood_badge',xp:1000,icon:'♛',name:'LAST BLOOD',kind:'ЗНАЧОК',desc:'Знак середины сезона'},
-  {id:'tokens_250',xp:1100,icon:'◆',name:'250 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:250},
-  {id:'red_command_frame',xp:1200,icon:'▣',name:'RED COMMAND',kind:'РАМКА',desc:'Красная командирская рамка'},
-  {id:'frostbite',xp:1300,icon:'❖',name:'FROSTBITE',kind:'ЗНАЧОК',desc:'Редкая зимняя эмблема'},
-  {id:'tokens_300',xp:1400,icon:'◆',name:'300 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:300},
-  {id:'winter_veteran',xp:1500,icon:'⚔',name:'WINTER VETERAN',kind:'ТИТУЛ',desc:'Титул ветерана'},
-  {id:'blood_emperor',xp:1600,icon:'♛',name:'BLOOD EMPEROR',kind:'ЛЕГЕНДАРНЫЙ ЗНАЧОК',desc:'Легендарная эмблема'},
-  {id:'tokens_400',xp:1700,icon:'◆',name:'400 ЖЕТОНОВ',kind:'КАЗИНО',desc:'Бонус виртуальных жетонов',tokens:400},
-  {id:'black_label_bg',xp:1800,icon:'▰',name:'BLACK LABEL',kind:'ФОН',desc:'Эксклюзивный фон профиля'},
-  {id:'gold_reaper',xp:1900,icon:'✹',name:'GOLDEN REAPER',kind:'ЗОЛОТАЯ РАМКА',desc:'Золотое оформление профиля'},
-  {id:'last_blood_2026',xp:2000,icon:'☠',name:'LAST BLOOD 2026',kind:'МИФИЧЕСКИЙ КОМПЛЕКТ',desc:'Главный знак, титул и золотая рамка'}
- ];
- const $=id=>document.getElementById(id),save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
- const owned=()=>rewards.filter(r=>state.unlocked.includes(r.id));
- function unlock(){for(const r of rewards){if(state.xp>=r.xp&&!state.unlocked.includes(r.id)){state.unlocked.push(r.id);if(r.tokens)window.dispatchEvent(new CustomEvent('bc:pass-casino-bonus',{detail:{amount:r.tokens}}))}}}
- function addXP(amount){const n=Math.max(0,Math.floor(Number(amount)||0));if(!n)return;state.xp+=n;unlock();save();paint()}
- const taskRules={slot:{cap:5,xp:4,label:'Сыграть в слоты'},wheel:{cap:5,xp:5,label:'Прокрутить колесо'},case:{cap:2,xp:8,label:'Открыть кейс'},blackjack:{cap:3,xp:5,label:'Сыграть в блэкджек'},arcade:{cap:3,xp:5,label:'Сыграть в другую игру'}};
- function countTask(source){if(state.day!==today()){state.day=today();state.daily={}}const rule=taskRules[source];if(!rule)return;const count=Math.max(0,Number(state.daily[source])||0);if(count>=rule.cap)return;state.daily[source]=count+1;addXP(rule.xp)}
- if(state.lastVisit!==today()){state.lastVisit=today();state.visits++;state.day=today();state.daily={};addXP(35)}else if(state.day!==today()){state.day=today();state.daily={}}
- unlock();save();
- function renderProfile(){
-  const box=$('profileSeasonRewards');if(!box)return;
-  const list=owned().filter(r=>!r.tokens);
-  box.innerHTML=list.length?list.map(r=>'<div class="season-owned-item '+(r.kind.includes('ЛЕГЕНДАРНЫЙ')||r.kind.includes('МИФИЧЕСКИЙ')?'rare':'')+'"><i>'+r.icon+'</i><span><b>'+r.name+'</b><small>'+r.kind+' · LAST BLOOD 2026</small></span><em>ПОЛУЧЕНО</em></div>').join(''):'<small class="season-empty">Пока нет сезонных предметов. Первую эмблему можно открыть на 1 уровне пропуска.</small>';
-  const title=[...list].reverse().find(r=>r.kind==='ТИТУЛ'||r.kind==='МИФИЧЕСКИЙ КОМПЛЕКТ');
-  const el=$('commanderSeasonTitle');if(el)el.textContent=title?(title.id==='last_blood_2026'?'LAST BLOOD 2026':title.name):'СЕЗОННЫЙ СТАТУС НЕ ПОЛУЧЕН';
-  const card=document.querySelector('.commander-card');if(card){card.classList.remove('season-frame-winter','season-frame-red','season-frame-gold','season-bg-black');if(state.unlocked.includes('winter_elite_frame'))card.classList.add('season-frame-winter');if(state.unlocked.includes('red_command_frame'))card.classList.add('season-frame-red');if(state.unlocked.includes('gold_reaper')||state.unlocked.includes('last_blood_2026'))card.classList.add('season-frame-gold');if(state.unlocked.includes('black_label_bg'))card.classList.add('season-bg-black')}
- }
- function paint(){
-  const level=Math.min(20,Math.floor(state.xp/100)),within=state.xp%100,next=rewards[level],end=new Date('2027-01-01T00:00:00'),days=Math.max(0,Math.ceil((end-Date.now())/86400000));
-  if($('seasonPassLevel'))$('seasonPassLevel').textContent=level+' / 20';
-  if($('seasonPassXp'))$('seasonPassXp').textContent=state.xp+' / 2 000 XP';
-  if($('seasonPassBar'))$('seasonPassBar').style.width=(level>=20?100:within)+'%';
-  if($('seasonPassNext'))$('seasonPassNext').textContent=level>=20?'ВСЕ 20 УРОВНЕЙ ЗАВЕРШЕНЫ · НАГРАДЫ СОХРАНЕНЫ НАВСЕГДА':(next?'До уровня '+(level+1)+' · '+next.name+' осталось '+(100-within)+' XP':'Следующая награда скоро откроется');
-  if($('seasonPassDays'))$('seasonPassDays').textContent=days+' ДНЕЙ ДО ФИНАЛА';
-  if($('seasonPassVisitCount'))$('seasonPassVisitCount').textContent=state.visits;
-  if($('seasonPassUnlocked'))$('seasonPassUnlocked').textContent=owned().length+' / 20';
-  if($('seasonPassTrack'))$('seasonPassTrack').innerHTML=rewards.map((r,i)=>{const got=state.unlocked.includes(r.id),current=i===level;return '<article class="season-reward '+(got?'claimed':'')+(current?' current':'')+'"><span class="season-reward-level">'+String(i+1).padStart(2,'0')+'</span><i>'+r.icon+'</i><b>'+r.name+'</b><small>'+r.kind+'</small><em>'+(got?'✓ ПОЛУЧЕНО':r.xp+' XP')+'</em></article>'}).join('');
-  if($('seasonDailyTasks'))$('seasonDailyTasks').innerHTML='<div class="season-task"><b>ВХОД В ПРИЛОЖЕНИЕ</b><span>+'+(state.lastVisit===today()?35:0)+' XP · '+(state.lastVisit===today()?'ВЫПОЛНЕНО':'ПРИ ВХОДЕ')+'</span></div>'+Object.entries(taskRules).map(([id,r])=>{const n=Math.min(r.cap,Number(state.daily[id])||0);return '<div class="season-task '+(n>=r.cap?'done':'')+'"><b>'+r.label.toUpperCase()+'</b><span>'+n+' / '+r.cap+' · +'+r.xp+' XP ЗА ДЕЙСТВИЕ</span></div>'}).join('');
-  renderProfile();
- }
- window.addEventListener('bc:season-action',e=>countTask(e.detail?.source));
- window.addEventListener('bc:xp-awarded',()=>countTask('arcade'));
- window.addEventListener('focus',paint);
- document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',paint));
- window.BloodSeasonPass={paint,paintProfile:renderProfile,getState:()=>({xp:state.xp,unlocked:state.unlocked.slice()})};
- paint();
-})();
 
 /* LAST BLOOD 2026 · server-authoritative seasonal pass */
 (()=>{
