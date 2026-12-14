@@ -557,7 +557,7 @@ $function$;
 
 create or replace function public.bc_admin_list_chat()
 returns table(id bigint,room_id text,username text,content text,created_at timestamptz)
-language plpgsql stable security definer set search_path=''
+language plpgsql volatile security definer set search_path=''
 as $function$
 begin
   perform public.bc_admin_require_owner();
@@ -568,7 +568,7 @@ $function$;
 
 create or replace function public.bc_admin_list_direct_messages()
 returns table(id bigint,sender_username text,recipient_username text,content text,created_at timestamptz)
-language plpgsql stable security definer set search_path=''
+language plpgsql volatile security definer set search_path=''
 as $function$
 begin
   perform public.bc_admin_require_owner();
@@ -581,7 +581,7 @@ $function$;
 
 create or replace function public.bc_admin_list_sanctions()
 returns table(id uuid,user_id uuid,username text,kind text,reason text,expires_at timestamptz,created_at timestamptz,revoked_at timestamptz)
-language plpgsql stable security definer set search_path=''
+language plpgsql volatile security definer set search_path=''
 as $function$
 begin
   perform public.bc_admin_require_owner();
@@ -593,7 +593,7 @@ $function$;
 
 create or replace function public.bc_admin_list_audit()
 returns table(id bigint,actor_username text,action text,target_id uuid,details jsonb,created_at timestamptz)
-language plpgsql stable security definer set search_path=''
+language plpgsql volatile security definer set search_path=''
 as $function$
 begin
   perform public.bc_admin_require_owner();
