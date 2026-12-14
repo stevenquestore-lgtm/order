@@ -29,12 +29,28 @@
   card.innerHTML='<div class="pet-brain-top"><span>🧠 BLOOD PET INTELLIGENCE</span><b id="petBrainMode">ОНЛАЙН · ЛОКАЛЬНЫЙ ИИ</b></div><p id="petBrainThought" aria-live="polite"></p><small id="petBrainGoal"></small>';
   panel.appendChild(card);
  }
+ const speakFallback=line=>{
+  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined')return false;
+  try{
+   const synth=window.speechSynthesis;
+   synth.cancel();
+   const u=new SpeechSynthesisUtterance(String(line));
+   u.lang='ru-RU';u.rate=.94;u.pitch=.92;u.volume=1;
+   const voices=synth.getVoices?synth.getVoices():[];
+   const ru=voices.find(v=>/^ru([_-]|$)/i.test(v.lang||''));
+   if(ru)u.voice=ru;
+   synth.speak(u);
+   return true;
+  }catch(e){return false}
+ };
+ window.BloodPetSpeak=speakFallback;
  const say=(line,voice)=>{
   const speech=$('petSpeech');
   if(speech)speech.textContent=line;
-  if(voice&&pet.voiceEnabled&&window.BloodChaos&&typeof window.BloodChaos.speak==='function'){
-   try{window.BloodChaos.speak(line)}catch(e){}
-  }
+  if(!voice||!pet.voiceEnabled)return;
+  let nativeSpoken=false;
+  try{if(window.BloodChaos&&typeof window.BloodChaos.speak==='function'){window.BloodChaos.speak(String(line));nativeSpoken=true}}catch(e){}
+  if(!nativeSpoken)speakFallback(line);
  };
  const remember=line=>{
   pet.memories.unshift({text:String(line).slice(0,150),at:now()});
