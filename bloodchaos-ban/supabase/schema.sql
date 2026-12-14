@@ -1501,6 +1501,11 @@ begin
      or p_hours is null or p_hours < 0 or p_hours > 8760 then
     raise exception 'Invalid sanction';
   end if;
+  select r.role into v_target_role from public.bc_admin_roles r where r.user_id=p_user_id;
+  if v_target_role='owner' or (v_target_role='admin' and v_actor_role<>'owner') then
+    raise exception 'Only an owner may sanction another administrator';
+  end if;
+  if p_user_id=auth.uid() then raise exception 'You cannot sanction your own account'; end if;
   insert into public.bc_sanctions(user_id,kind,reason,created_by,expires_at)
   values(p_user_id,p_kind,pg_catalog.btrim(p_reason),auth.uid(),
     case when p_hours=0 then null else pg_catalog.now()+pg_catalog.make_interval(hours=>p_hours) end)
