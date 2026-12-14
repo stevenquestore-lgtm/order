@@ -38,7 +38,7 @@ REVOKE ALL ON FUNCTION public.bc_user_is_restricted(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bc_user_is_restricted(text) TO authenticated;
 
 CREATE TABLE public.duel_rooms (
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   code text UNIQUE,
   host_id uuid NOT NULL REFERENCES auth.users(id),
   guest_id uuid REFERENCES auth.users(id),
