@@ -124,6 +124,7 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_room public.duel_rooms;
+  v_locked_profiles integer;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
@@ -138,9 +139,21 @@ begin
   for update;
   -- Return normally so the failed code attempt is committed to the rate-limit counter.
   if not found then return null; end if;
-  perform 1 from public.profiles p where p.id=v_user for update;
-  if not found then raise exception 'Профиль командира не найден.'; end if;
+  -- Lock both participants in the same room -> profiles order used by duel input.
+  perform p.id from public.profiles p
+  where p.id in (v_user,v_room.host_id)
+  order by p.id for update;
+  get diagnostics v_locked_profiles = row_count;
+  if v_locked_profiles <> case when v_user=v_room.host_id then 1 else 2 end then
+    raise exception 'Профиль участника дуэли не найден.';
+  end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if exists(select 1 from public.bc_user_sanctions s
+            where s.user_id=v_room.host_id and s.kind='account_lock'
+              and s.revoked_at is null and (s.expires_at is null or s.expires_at>clock_timestamp())) then
+    update public.duel_rooms set status='cancelled' where id=v_room.id returning * into v_room;
+    return v_room;
+  end if;
 
   if v_room.status='playing' and (v_room.host_id=v_user or v_room.guest_id=v_user) then
     return v_room;
@@ -178,6 +191,7 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_room public.duel_rooms;
+  v_locked_profiles integer;
   v_code text;
 begin
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
@@ -228,9 +242,21 @@ begin
   order by created_at asc limit 1 for update;
 
   if found then
-    perform 1 from public.profiles p where p.id=v_user for update;
-    if not found then raise exception 'Профиль командира не найден.'; end if;
+    -- Lock both participants in the same room -> profiles order used by duel input.
+    perform p.id from public.profiles p
+    where p.id in (v_user,v_room.host_id)
+    order by p.id for update;
+    get diagnostics v_locked_profiles = row_count;
+    if v_locked_profiles<>case when v_user=v_room.host_id then 1 else 2 end then
+      raise exception 'Профиль участника дуэли не найден.';
+    end if;
     if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+    if exists(select 1 from public.bc_user_sanctions s
+              where s.user_id=v_room.host_id and s.kind='account_lock'
+                and s.revoked_at is null and (s.expires_at is null or s.expires_at>clock_timestamp())) then
+      update public.duel_rooms set status='cancelled' where id=v_room.id;
+      return null;
+    end if;
     update public.duel_rooms set guest_id=v_user,status='playing'
     where id=v_room.id returning * into v_room;
     return v_room;
