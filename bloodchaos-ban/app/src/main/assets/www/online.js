@@ -69,7 +69,7 @@ function installBackupHooks(){
  if(backupHooksInstalled)return;backupHooksInstalled=true;
  const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem,originalClear=Storage.prototype.clear;
  Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1')scheduleLocalBackup();return result};
- Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending')scheduleLocalBackup();return result};
+ Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1')scheduleLocalBackup();return result};
  Storage.prototype.clear=function(){const result=originalClear.call(this);if(this===localStorage)scheduleLocalBackup();return result};
  window.addEventListener('pagehide',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&client)syncLocalBackup()});
