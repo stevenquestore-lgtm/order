@@ -89,7 +89,7 @@ declare
   v_action text := lower(trim(coalesce(p_action,'')));
   v_account public.bc_pet_accounts;
   v_cached jsonb;
-  v_energy_gain integer;
+  v_regen_points integer;
   v_energy integer;
   v_energy_updated_at timestamptz;
   v_level integer;
@@ -179,10 +179,10 @@ begin
   v_achievements:=v_account.achievements;
 
   -- Energy regenerates only from server time: one point every five minutes.
-  v_energy_gain:=greatest(0,floor(extract(epoch from (v_now-v_energy_updated_at))/300)::integer);
-  if v_energy_gain>0 then
-    v_energy:=least(100,v_energy+v_energy_gain);
-    v_energy_updated_at:=v_energy_updated_at+make_interval(secs=>v_energy_gain*300);
+  v_regen_points:=greatest(0,floor(extract(epoch from (v_now-v_energy_updated_at))/300)::integer);
+  if v_regen_points>0 then
+    v_energy:=least(100,v_energy+v_regen_points);
+    v_energy_updated_at:=v_energy_updated_at+make_interval(secs=>v_regen_points*300);
     if v_energy=100 then v_energy_updated_at:=v_now; end if;
   end if;
 
@@ -359,7 +359,7 @@ begin
     'secretEvents',v_secret_events,'patrolAt',coalesce(extract(epoch from v_patrol_at)*1000,0),'patrols',v_patrols,
     'routineDate',to_char(v_routine_date,'YYYY-MM-DD'),'routineActions',to_jsonb(v_routine_actions),'routineClaimed',v_routine_claimed,
     'trainingDate',to_char(v_training_date,'YYYY-MM-DD'),'trainingActive',v_training_active,
-    'trainingRound',v_training_round,'trainingHits',v_training_hits,'trainingTarget',v_training_target,'trainingClaimed',v_training_claimed,
+    'trainingRound',v_training_round,'trainingHits',v_training_hits,'trainingTarget',-1,'trainingClaimed',v_training_claimed,
     'expeditionDate',to_char(v_expedition_date,'YYYY-MM-DD'),'expeditionActive',v_expedition_active,
     'expeditionStep',v_expedition_step,'expeditionScore',v_expedition_score,'expeditionLog',v_expedition_log,'expeditionClaimed',v_expedition_claimed,
     'achievements',to_jsonb(v_achievements)
