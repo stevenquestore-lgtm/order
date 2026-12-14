@@ -1048,6 +1048,8 @@ revoke all on function public.bc_pet_action(text,jsonb,uuid) from public, anon, 
 grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated;
 
 
+
+
 -- BLOODCHAOS final security migration sync 2026-12-14
 
 -- BLOODCHAOS casino economy: server-owned wallet, game outcomes and idempotent actions.
@@ -2075,6 +2077,7 @@ create policy "bc_chat_read_unblocked" on public.chat_messages
 for select to authenticated
 using (
   room_id in ('general','squad','trade','recruit')
+  and not exists (select 1 from public.bc_sanctions s where s.user_id=(select auth.uid()) and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()))
   and not exists (
     select 1 from public.user_blocks b
     where b.blocker_id=(select auth.uid()) and b.blocked_id=chat_messages.user_id
@@ -2084,6 +2087,7 @@ create policy "bc_dm_read_participants_unblocked" on public.direct_messages
 for select to authenticated
 using (
   ((select auth.uid())=sender_id or (select auth.uid())=recipient_id)
+  and not exists (select 1 from public.bc_sanctions s where s.user_id=(select auth.uid()) and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>now()))
   and not exists (
     select 1 from public.user_blocks b
     where (b.blocker_id=(select auth.uid()) and b.blocked_id=case when (select auth.uid())=sender_id then recipient_id else sender_id end)
@@ -2481,13 +2485,15 @@ grant execute on function public.bc_admin_clear_direct_messages() to authenticat
 create or replace function public.bc_admin_adjust_xp(p_user_id uuid,p_amount bigint,p_mode text)
 returns bigint language plpgsql security definer set search_path=''
 as $social$
-declare old_xp bigint; new_xp bigint;
+declare old_xp bigint; new_xp bigint; target_role text;
 begin
   perform public.bc_admin_require_owner();
   if p_amount<0 or p_amount>2147483647 then raise exception 'Количество XP вне допустимого диапазона.'; end if;
   if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
-  select xp into old_xp from public.profiles where id=p_user_id for update;
+  select coalesce(r.role,'player') into target_role from public.profiles p left join public.bc_admin_roles r on r.user_id=p.id where p.id=p_user_id for update of p;
   if not found then raise exception 'Игрок не найден.'; end if;
+  if public.bc_current_admin_role()='admin' and target_role in ('owner','admin') then raise exception 'Администратор не может менять XP владельца или другого администратора.'; end if;
+  select xp into old_xp from public.profiles where id=p_user_id for update;
   new_xp:=case when p_mode='add' then least(2147483647::bigint,old_xp+p_amount)
                when p_mode='subtract' then greatest(0,old_xp-p_amount)
                else p_amount end;
@@ -2539,10 +2545,13 @@ grant execute on function public.bc_admin_list_sanctions() to authenticated;
 create or replace function public.bc_admin_set_sanction(p_user_id uuid,p_kind text,p_reason text,p_hours integer)
 returns uuid language plpgsql security definer set search_path=''
 as $social$
-declare v_id uuid; v_expires timestamptz;
+declare v_id uuid; v_expires timestamptz; v_actor_role text; v_target_role text;
 begin
   perform public.bc_admin_require_owner();
   if p_user_id is null or not exists(select 1 from auth.users where id=p_user_id) then raise exception 'Игрок не найден.'; end if;
+  v_actor_role:=public.bc_current_admin_role();
+  select role into v_target_role from public.bc_admin_roles where user_id=p_user_id;
+  if v_target_role='owner' or (v_actor_role='admin' and v_target_role='admin') then raise exception 'Недостаточно прав для ограничения этого администратора.'; end if;
   if p_kind is null or p_kind not in ('account_lock','chat_mute') then raise exception 'Неизвестный тип ограничения.'; end if;
   if char_length(btrim(coalesce(p_reason,'')))<1 or char_length(p_reason)>500 then raise exception 'Укажи причину ограничения.'; end if;
   if p_hours is null or p_hours<0 or p_hours>8760 then raise exception 'Срок должен быть от 0 до 8760 часов.'; end if;
@@ -2559,12 +2568,15 @@ grant execute on function public.bc_admin_set_sanction(uuid,text,text,integer) t
 create or replace function public.bc_admin_revoke_sanction(p_sanction_id uuid)
 returns boolean language plpgsql security definer set search_path=''
 as $social$
-declare v_user uuid;
+declare v_user uuid; v_target_role text; v_actor_role text;
 begin
   perform public.bc_admin_require_owner();
   update public.bc_sanctions set revoked_at=now(),revoked_by=auth.uid()
   where id=p_sanction_id and revoked_at is null returning user_id into v_user;
   if not found then return false; end if;
+  v_actor_role:=public.bc_current_admin_role();
+  select role into v_target_role from public.bc_admin_roles where user_id=v_user;
+  if v_target_role='owner' or (v_actor_role='admin' and v_target_role='admin') then raise exception 'Недостаточно прав для снятия ограничения с этого администратора.'; end if;
   perform public.bc_admin_audit_event('revoke_sanction',v_user::text,jsonb_build_object('sanction_id',p_sanction_id));
   return true;
 end;
