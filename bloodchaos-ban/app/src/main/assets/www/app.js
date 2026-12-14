@@ -558,10 +558,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 /* STEEL ARENA · isolated full-screen game page */
 (()=>{const launch=document.getElementById('launchSteelArena'),overlay=document.getElementById('steelArenaOverlay'),frame=document.getElementById('steelArenaFrame'),close=document.getElementById('steelArenaClose');if(!launch||!overlay||!frame||!close)return;function setGameOrientation(active){if(window.BloodChaos&&typeof BloodChaos.setGameOrientation==='function'){BloodChaos.setGameOrientation(!!active);return}if(screen.orientation&&screen.orientation.lock){if(active)screen.orientation.lock('landscape').catch(()=>{});else if(screen.orientation.unlock)screen.orientation.unlock()}}function hide(){setGameOrientation(false);overlay.classList.add('hidden');frame.src='about:blank';document.body.classList.remove('steel-game-open')}function show(){setGameOrientation(true);overlay.classList.remove('hidden');document.body.classList.add('steel-game-open');if(!frame.src||frame.src==='about:blank')frame.src='steel-arena.html'}launch.addEventListener('click',show);close.addEventListener('click',hide);window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='bc-steel-exit')hide();if(event.data.type==='bc-steel-score'){const points=Math.max(0,Math.min(5000,Number(event.data.points)||0)),kills=Math.max(0,Number(event.data.kills)||0);if(typeof award==='function')award(points);if(typeof arcadeData!=='undefined'&&typeof arcadeStore!=='undefined'){arcadeData.best=Math.max(Number(arcadeData.best)||0,kills);arcadeStore.write(arcadeData);if(typeof paintStats==='function')paintStats()}}})})();
 
-/* BOOT · 15-second cinematic entry + full-volume Papa Tank intro */
+/* BOOT · 7-second cinematic entry + Papa Tank intro */
 (()=>{
  const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown'),main=document.querySelector('main');
- const duration=15000,started=Date.now();let timer=0,finished=false,memeTimer=0;
+ const duration=7000,started=Date.now();let timer=0,finished=false,memeTimer=0;
  const bootMemes=[
   'ЭКИПАЖ НА МЕСТЕ. КОФЕ В БАКЕ. ПОЕХАЛИ.',
   'КОМАНДИР: «ТИХО И АККУРАТНО». ТАНК: «ПОНЯЛ, ТАРАНЮ».',
@@ -678,7 +678,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   window.__bcBootAudio=audio;
   const stop=()=>{audio.pause();audio.currentTime=0;const src=audio.src;audio.removeAttribute('src');if(src)URL.revokeObjectURL(src);if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
   audio.addEventListener('ended',stop,{once:true});
-  const cutoff=window.setTimeout(stop,15000);
+  const cutoff=window.setTimeout(stop,7000);
   audio.play().catch(()=>{window.clearTimeout(cutoff);stop();playBootJingle()});
  }
  window.setTimeout(()=>playPapaTankAtBoot(),350);
