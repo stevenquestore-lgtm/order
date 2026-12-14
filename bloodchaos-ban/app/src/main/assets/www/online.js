@@ -185,13 +185,19 @@ function duelApplyAuthority(result){
  duelHud();duelDraw();
  if(result.status==='finished'&&!duelOver)duelFinish(result.winner_id===user.id,true,result.winner_id);
 }
+function duelRpcWithTimeout(args){
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('Время ожидания ответа сервера истекло')),5000);
+  Promise.resolve(client.rpc('bc_duel_submit_input',args)).then(value=>{clearTimeout(timer);resolve(value)}).catch(error=>{clearTimeout(timer);reject(error)});
+ });
+}
 function duelTick(){
  if(!duelStarted||duelOver||!duelMe||!duelRoom||duelRequestInFlight)return;
  let mx=(duelKeys.right?1:0)-(duelKeys.left?1:0),my=(duelKeys.down?1:0)-(duelKeys.up?1:0);
  const aim=(mx||my)?Math.atan2(my,mx):(Number.isFinite(duelMe.a)?duelMe.a:(duelHost?0:Math.PI));
  duelRequestInFlight=true;
  const seq=++duelSeq;
- Promise.race([client.rpc('bc_duel_submit_input',{p_room_id:duelRoom.id,p_seq:seq,p_move_x:mx,p_move_y:my,p_aim:aim,p_fire:!!duelKeys.fire}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Время ожидания ответа сервера истекло')),5000))])
+ duelRpcWithTimeout({p_room_id:duelRoom.id,p_seq:seq,p_move_x:mx,p_move_y:my,p_aim:aim,p_fire:!!duelKeys.fire})
  .then(({data,error})=>{
    if(error||!data){
      if(duelSeq===seq)duelSeq--;
