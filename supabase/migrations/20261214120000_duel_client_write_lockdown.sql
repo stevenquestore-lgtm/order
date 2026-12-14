@@ -4,7 +4,7 @@
 -- Clients may create and read rooms, but only trusted database functions may
 -- transition room state or assign the winner.
 drop policy if exists "duel participants can update room" on public.duel_rooms;
-revoke update on table public.duel_rooms from anon, authenticated;
+revoke update on table public.duel_rooms from public, anon, authenticated;
 
 -- Host can cancel only their own empty waiting room. No client-supplied winner
 -- or status is accepted by this operation.
