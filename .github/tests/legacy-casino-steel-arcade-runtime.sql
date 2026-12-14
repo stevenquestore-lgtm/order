@@ -97,7 +97,7 @@ BEGIN
   v_start:=public.bc_arcade_action('start','{"game":"quiz"}'::jsonb,'40000000-0000-0000-0000-000000000012'::uuid);
   v_session:=(v_start->>'session_id')::uuid;
   PERFORM set_config('bc.test.quiz_session_id',v_session::text,false);
-END $;
+END $$;
 RESET ROLE;
 UPDATE public.bc_arcade_sessions SET started_at=clock_timestamp()-interval '1 second'
 WHERE id=current_setting('bc.test.quiz_session_id')::uuid;
