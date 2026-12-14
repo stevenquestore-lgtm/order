@@ -442,5 +442,5 @@ begin
 end;
 $$;
 
-revoke all on function public.bc_leave_duel(uuid) from public, anon;
+revoke all on function public.bc_leave_duel(uuid) from public, anon, authenticated;
 grant execute on function public.bc_leave_duel(uuid) to authenticated;
