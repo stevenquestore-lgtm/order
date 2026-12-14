@@ -14,11 +14,18 @@ END $$;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 DO $$
-DECLARE v_import jsonb; v_state jsonb; v_retry jsonb;
+DECLARE v_import jsonb; v_state jsonb; v_retry jsonb; v_payload jsonb;
 BEGIN
-  v_import:=public.bc_pet_import_legacy(
-    '{"level":12,"xp":47,"rations":88,"bond":9,"happiness":91,"energy":63,"plays":17,"feeds":8,"dances":3,"tricks":5,"skin":"frost","accessory":"glasses","achievements":["first_feed","pet_friend","INVALID!"],"routineDate":"'||to_char(current_date,'YYYY-MM-DD')||'","routineActions":["feed","play"],"routineClaimed":true,"trainingDate":"'||to_char(current_date,'YYYY-MM-DD')||'","trainingHits":3,"trainingClaimed":true,"expeditionDate":"'||to_char(current_date,'YYYY-MM-DD')||'","expeditionClaimed":true}'::jsonb
+  v_payload:=jsonb_build_object(
+    'level',12,'xp',47,'rations',88,'bond',9,'happiness',91,'energy',63,
+    'plays',17,'feeds',8,'dances',3,'tricks',5,'skin','frost','accessory','glasses',
+    'achievements',jsonb_build_array('first_feed','pet_friend','INVALID!'),
+    'routineDate',to_char(current_date,'YYYY-MM-DD'),
+    'routineActions',jsonb_build_array('feed','play'),'routineClaimed',true,
+    'trainingDate',to_char(current_date,'YYYY-MM-DD'),'trainingHits',3,'trainingClaimed',true,
+    'expeditionDate',to_char(current_date,'YYYY-MM-DD'),'expeditionClaimed',true
   );
+  v_import:=public.bc_pet_import_legacy(v_payload);
   IF v_import->>'imported'<>'true' THEN
     RAISE EXCEPTION 'legacy pet import failed: %',v_import;
   END IF;
