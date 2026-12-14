@@ -723,7 +723,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const currentCode=native?Number(window.BloodChaos.appVersionCode())||0:0;
  const currentName=native?String(window.BloodChaos.appVersionName()||''): 'Браузерный режим';
  if(versionLabel)versionLabel.textContent='Установлена версия '+(currentName||'неизвестна')+(native?' · код '+currentCode:'');
-  let downloadState='idle',downloadPoll=null,lastProgressBytes=-1,lastProgressAt=Date.now();
+  let downloadState='idle',downloadPoll=null,lastProgressBytes=-1,lastProgressAt=Date.now(),downloadRequestAt=0;
   let nativeManifestPending=null;
   window.BloodChaosReceiveUpdateManifest=(raw,error)=>{
    if(!nativeManifestPending)return;
@@ -792,8 +792,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
      paintDownloadState('downloaded',100,'APK загружен. Подготовка установки…');
     }else if(info.state==='error'){
      paintDownloadState('idle',-1,'');setStatus(info.message||'Предыдущая загрузка не завершилась. Проверь интернет и нажми «ОБНОВИТЬ».');
-    }else if(downloadState==='downloading'||downloadState==='paused'){
-     paintDownloadState('idle',-1,'Загрузка не выполняется. Можно начать заново.');
+    }else if((downloadState==='downloading'||downloadState==='paused')&&Date.now()-downloadRequestAt>12000){
+     paintDownloadState('error',-1,'Android не подтвердил запуск загрузки за 12 секунд. Проверь системный загрузчик и свободное место, затем нажми «ОБНОВИТЬ».');
     }
    }catch(e){}
   }
@@ -877,7 +877,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   }
   const retry=['paused','error','stalled'].includes(downloadState);
   paintDownloadState('downloading',0,retry?'Перезапускаем загрузку APK…':'Подключаем системный загрузчик Android…');
-  lastProgressBytes=-1;lastProgressAt=Date.now();
+  lastProgressBytes=-1;lastProgressAt=Date.now();downloadRequestAt=Date.now();
   try{
    if(retry&&typeof window.BloodChaos.forceRetryUpdateDownload==='function')window.BloodChaos.forceRetryUpdateDownload(updateUrl);
    else window.BloodChaos.downloadUpdate(updateUrl);
