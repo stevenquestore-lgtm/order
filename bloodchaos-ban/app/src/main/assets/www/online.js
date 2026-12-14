@@ -33,7 +33,7 @@ let backupInitialSnapshot=null,backupApplying=false;
 function backupKeyExcluded(key){
  return !key||key===cfgKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
   ||key==='bc_casino_v1'||key==='bc_casino_pending'
-  ||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'
+  ||key==='bc_tank_pet_v1'
   ||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'
   ||key==='bc_steel_garage_v1'||key==='bc_steel_pending_run_v1'
   ||key==='bc_last_blood_2026'||key==='bc_arcade'||key==='bc_daily'||key==='bc_challenges_v1'||/^sb-/i.test(key);
