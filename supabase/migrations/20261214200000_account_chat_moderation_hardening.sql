@@ -40,6 +40,23 @@ create table if not exists public.bc_notifications (
 );
 create index if not exists bc_notifications_user_created_idx on public.bc_notifications(user_id,created_at desc);
 
+create table if not exists public.user_backups (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb check (jsonb_typeof(payload)='object'),
+  updated_at timestamptz not null default now()
+);
+alter table public.user_backups enable row level security;
+drop policy if exists "users create own backup" on public.user_backups;
+drop policy if exists "users read own backup" on public.user_backups;
+drop policy if exists "users update own backup" on public.user_backups;
+create policy "bc users create own backup" on public.user_backups
+  for insert to authenticated with check (auth.uid()=user_id and not public.bc_user_is_restricted('account_lock'));
+create policy "bc users read own backup" on public.user_backups
+  for select to authenticated using (auth.uid()=user_id and not public.bc_user_is_restricted('account_lock'));
+create policy "bc users update own backup" on public.user_backups
+  for update to authenticated using (auth.uid()=user_id and not public.bc_user_is_restricted('account_lock'))
+  with check (auth.uid()=user_id and not public.bc_user_is_restricted('account_lock'));
+
 create table if not exists public.bc_chat_rate_limits (
   user_id uuid primary key references auth.users(id) on delete cascade,
   window_started_at timestamptz not null,
@@ -317,6 +334,11 @@ create policy "bc direct message sanctions are restrictive" on public.direct_mes
   as restrictive for insert to authenticated
   with check (not public.bc_user_is_restricted('account_lock') and not public.bc_user_is_restricted('chat_mute'));
 
+drop policy if exists "players can update own profile" on public.profiles;
+drop policy if exists "users update own profile" on public.profiles;
+create policy "bc users update own username" on public.profiles
+  for update to authenticated using (auth.uid()=id and not public.bc_user_is_restricted('account_lock'))
+  with check (auth.uid()=id and not public.bc_user_is_restricted('account_lock'));
 drop policy if exists "profiles readable by authenticated" on public.profiles;
 drop policy if exists "profiles visible to authenticated players" on public.profiles;
 create policy "bc profiles visible to active accounts" on public.profiles
@@ -338,13 +360,20 @@ create policy "bc report inserts blocked for locked accounts" on public.user_rep
   as restrictive for insert to authenticated
   with check (not public.bc_user_is_restricted('account_lock'));
 
+drop policy if exists "players can see block relationships involving them" on public.user_blocks;
+drop policy if exists "players manage own blocks" on public.user_blocks;
 drop policy if exists "users read own blocks" on public.user_blocks;
-create policy "bc users read own blocks" on public.user_blocks
-  for select to authenticated using (auth.uid()=blocker_id and not public.bc_user_is_restricted('account_lock'));
 drop policy if exists "users create own blocks" on public.user_blocks;
-create policy "bc users create own blocks" on public.user_blocks
-  for insert to authenticated
-  with check (auth.uid()=blocker_id and blocker_id<>blocked_id and not public.bc_user_is_restricted('account_lock'));
+create policy "bc users read relevant blocks" on public.user_blocks
+  for select to authenticated using (auth.uid()=blocker_id or auth.uid()=blocked_id);
+create policy "bc users manage own blocks" on public.user_blocks
+  for all to authenticated using (auth.uid()=blocker_id)
+  with check (auth.uid()=blocker_id and blocker_id<>blocked_id);
+create policy "bc blocks unavailable to locked accounts" on public.user_blocks
+  as restrictive for all to authenticated
+  using (not public.bc_user_is_restricted('account_lock'))
+  with check (not public.bc_user_is_restricted('account_lock'));
+
 
 -- Admin RPCs retained on the same table/return contracts used by the current client.
 create or replace function public.bc_admin_list_players()
@@ -608,6 +637,37 @@ begin
   return n;
 end;
 $function$;
+
+-- Remove broad default table/sequence grants (including TRUNCATE, TRIGGER and REFERENCES)
+-- and restore only the operations the client actually needs.
+revoke all privileges on all tables in schema public from anon,authenticated;
+revoke all privileges on all sequences in schema public from anon,authenticated;
+alter default privileges in schema public revoke all on tables from anon,authenticated;
+alter default privileges in schema public revoke all on sequences from anon,authenticated;
+
+grant select on public.profiles to authenticated;
+revoke update(username) on public.profiles from anon,authenticated;
+grant update(username) on public.profiles to authenticated;
+grant select,insert on public.chat_messages to authenticated;
+grant select,insert on public.direct_messages to authenticated;
+grant select,insert,delete on public.user_blocks to authenticated;
+grant select,insert on public.user_reports to authenticated;
+grant select,insert,update on public.user_backups to authenticated;
+grant select,update(read_at) on public.bc_notifications to authenticated;
+grant usage,select on sequence public.chat_messages_id_seq,public.direct_messages_id_seq,public.user_reports_id_seq to authenticated;
+
+do $function$ begin
+  if to_regclass('public.duel_rooms') is not null then
+    execute 'grant select on public.duel_rooms to authenticated';
+    execute 'drop policy if exists "duel room participants can read" on public.duel_rooms';
+    execute 'create policy "bc duel room participants can read" on public.duel_rooms for select to authenticated using ((auth.uid()=host_id or auth.uid()=guest_id) and not public.bc_user_is_restricted(''account_lock''))';
+    execute 'create policy "bc duel room reads blocked for locked accounts" on public.duel_rooms as restrictive for select to authenticated using (not public.bc_user_is_restricted(''account_lock''))';
+  end if;
+  if to_regclass('public.duel_authority') is not null then
+    execute 'grant select on public.duel_authority to authenticated';
+    execute 'create policy "bc duel authority reads blocked for locked accounts" on public.duel_authority as restrictive for select to authenticated using (not public.bc_user_is_restricted(''account_lock''))';
+  end if;
+end $function$;
 
 revoke all on function public.bc_admin_list_players() from public,anon;
 revoke all on function public.bc_admin_list_reports() from public,anon;
