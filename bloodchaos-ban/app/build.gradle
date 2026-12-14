@@ -51,28 +51,42 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
             }
         }
         delete(targetDir)
-        def mp3Entries = archiveFiles.collectMany { archiveFile ->
-            zipTree(archiveFile).files.findAll { entry ->
-                entry.isFile() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
-            }
+        def baseMp3Entries = zipTree(archiveFiles[0]).files.findAll { entry ->
+            entry.isFile() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
         }
+        def extraMp3Entries = zipTree(archiveFiles[1]).files.findAll { entry ->
+            entry.isFile() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
+        }
+        def requiredNewTracks = [
+            'Marlboro - MiyaGi.mp3',
+            'Малиновый рассвет - MiyaGi & Эндшпиль.mp3',
+            'Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3'
+        ] as Set
+        def extraNames = extraMp3Entries.collect { it.name } as Set
+        def missingNewTracks = requiredNewTracks - extraNames
+        if (!missingNewTracks.isEmpty()) {
+            throw new GradleException("BLOODCHAOS extra playlist is missing the new MiyaGi tracks: ${missingNewTracks.join(', ')}")
+        }
+        if (baseMp3Entries.size() != 4 || extraMp3Entries.size() != 3) {
+            throw new GradleException("Expected 4 original + 3 new MP3 tracks; found ${baseMp3Entries.size()} original and ${extraMp3Entries.size()} new.")
+        }
+        def mp3Entries = baseMp3Entries + extraMp3Entries
         if (mp3Entries.size() != 7) {
-            def foundNames = mp3Entries.collect { it.name }.join(', ')
-            throw new GradleException("Expected 7 BLOODCHAOS MP3 tracks across all music archives, found ${mp3Entries.size()}: ${foundNames}")
+            throw new GradleException("Expected 7 BLOODCHAOS MP3 tracks across all music archives, found ${mp3Entries.size()}.")
         }
         copy {
             from(mp3Entries)
             into(targetDir)
         }
         def packaged = targetDir.listFiles()?.findAll { it.isFile() && it.name.toLowerCase(Locale.ROOT).endsWith('.mp3') } ?: []
-        if (packaged.size() != 7) {
-            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected 7, found ${packaged.size()}")
+        if (packaged.size() != 7 || !(requiredNewTracks - (packaged.collect { it.name } as Set)).isEmpty()) {
+            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected all 7 tracks including the 3 new MiyaGi songs, found ${packaged.size()}.")
         }
         def manifestFile = new File(targetDir, 'manifest.json')
         manifestFile.setText(groovy.json.JsonOutput.toJson(packaged.collect { it.name }.sort()), 'UTF-8')
         def manifestNames = new groovy.json.JsonSlurper().parse(manifestFile)
-        if (manifestNames.size() != 7 || manifestNames.any { name -> !new File(targetDir, name).isFile() }) {
-            throw new GradleException("BLOODCHAOS MUSIC manifest verification failed")
+        if (manifestNames.size() != 7 || manifestNames.any { name -> !new File(targetDir, name).isFile() } || !(requiredNewTracks - (manifestNames as Set)).isEmpty()) {
+            throw new GradleException("BLOODCHAOS MUSIC manifest verification failed: all 7 tracks, including the 3 new MiyaGi songs, must be indexed.")
         }
         println("BLOODCHAOS MUSIC: packaged and indexed 7 offline tracks: " + packaged.collect { it.name }.join(' | '))
     }
