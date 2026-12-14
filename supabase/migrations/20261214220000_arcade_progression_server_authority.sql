@@ -292,14 +292,14 @@ begin
     end if;
   end if;
   select coalesce(bool_and(
-    case id when 'games' then coalesce((v_progress->>'games')::integer,0)>=3
-             when 'xp' then coalesce((v_progress->>'xp')::integer,0)>=100
-             when 'quiz' then coalesce((v_progress->>'quiz')::integer,0)>=1
-             when 'range' then coalesce((v_progress->>'range')::integer,0)>=100
-             when 'best' then coalesce((v_progress->>'best')::integer,0)>=150
-             else false end
+    case challenge_id when 'games' then coalesce((v_progress->>'games')::integer,0)>=3
+                      when 'xp' then coalesce((v_progress->>'xp')::integer,0)>=100
+                      when 'quiz' then coalesce((v_progress->>'quiz')::integer,0)>=1
+                      when 'range' then coalesce((v_progress->>'range')::integer,0)>=100
+                      when 'best' then coalesce((v_progress->>'best')::integer,0)>=150
+                      else false end
   ),false) into v_all_done
-  from unnest(v_challenge_ids) as id;
+  from unnest(v_challenge_ids) as t(challenge_id);
   if v_all_done and not v_account.challenge_claimed then v_challenge_bonus:=40; end if;
   v_challenge_award:=least(v_challenge_bonus,greatest(0,v_daily_remaining-v_daily_bonus_award),greatest(0,v_profile_remaining-v_daily_bonus_award));
   v_total_award:=v_score_award+v_daily_bonus_award+v_challenge_award;
@@ -378,6 +378,7 @@ declare
   v_answers jsonb;
   v_answer integer;
   v_correct integer:=0;
+  v_i integer;
   v_progression jsonb;
   v_state jsonb;
 begin
@@ -423,7 +424,7 @@ begin
     select * into v_run from public.bc_arcade_runs where id=v_run_id and user_id=v_user for update;
     if not found or v_run.status<>'active' or v_run.game<>'range' then raise exception 'Сессия полигона не найдена или уже закрыта.'; end if;
     v_elapsed:=greatest(0,floor(extract(epoch from (clock_timestamp()-v_run.started_at)))::integer);
-    if v_elapsed>180 then
+    if v_elapsed>180 or v_elapsed<28 then
       update public.bc_arcade_runs set status='abandoned',finished_at=now(),elapsed_seconds=v_elapsed where id=v_run_id;
       v_response:=jsonb_build_object('state',public.bc_progression_state(v_user),'score',0,'xp_awarded',0,'abandoned',true);
     else
@@ -458,7 +459,14 @@ begin
     select * into v_run from public.bc_arcade_runs where id=v_run_id and user_id=v_user for update;
     if not found or v_run.status<>'active' or v_run.game<>'quiz' then raise exception 'Сессия викторины не найдена или уже закрыта.'; end if;
     v_elapsed:=greatest(0,floor(extract(epoch from (clock_timestamp()-v_run.started_at)))::integer);
-    if v_elapsed<8 or v_elapsed>600 then raise exception 'Время выполнения викторины не прошло серверную проверку.'; end if;
+    if v_elapsed<8 then raise exception 'Время выполнения викторины не прошло серверную проверку.'; end if;
+    if v_elapsed>600 then
+      update public.bc_arcade_runs set status='abandoned',finished_at=now(),elapsed_seconds=v_elapsed where id=v_run_id;
+      v_response:=jsonb_build_object('state',public.bc_progression_state(v_user),'score',0,'xp_awarded',0,'abandoned',true);
+      update public.bc_arcade_requests set response=v_response where user_id=v_user and request_id=p_request_id;
+      return v_response;
+    end if;
+    if coalesce(array_length(v_run.question_order,1),0)<>5 then raise exception 'Порядок вопросов повреждён.'; end if;
     v_answers:=p_payload->'answers';
     if jsonb_typeof(v_answers)<>'array' or jsonb_array_length(v_answers)<>5 then raise exception 'Нужно отправить ответы на все пять вопросов.'; end if;
     for v_i in 0..4 loop
