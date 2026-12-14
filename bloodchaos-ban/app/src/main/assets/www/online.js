@@ -39,12 +39,12 @@ function backupKeyExcluded(key){
   ||key==='bc_last_blood_2026'||/^sb-.*-auth-token$/i.test(key);
 }
 function localBackupSnapshot(){
- const out={};let bytes=0;
+ const out={};let bytes=0;const encoder=typeof TextEncoder!=='undefined'?new TextEncoder():null;
  for(let i=0;i<localStorage.length;i++){
   const key=localStorage.key(i);if(backupKeyExcluded(key))continue;
   const value=localStorage.getItem(key);if(value===null)continue;
-  bytes+=key.length+value.length;
-  if(bytes>850000)throw Error('Локальные данные превышают лимит облачной копии.');
+  bytes+=encoder?encoder.encode(key).length+encoder.encode(value).length:(key.length+value.length)*3;
+  if(bytes>700000)throw Error('Локальные данные превышают лимит облачной копии.');
   out[key]=value;
  }
  return out;
