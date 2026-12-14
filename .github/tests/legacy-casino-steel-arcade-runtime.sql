@@ -77,17 +77,17 @@ BEGIN
   v_start:=public.bc_arcade_action('start','{"game":"range"}'::jsonb,'40000000-0000-0000-0000-000000000010'::uuid);
   v_session:=(v_start->>'session_id')::uuid;
   IF v_session IS NULL THEN RAISE EXCEPTION 'arcade start did not return a server session'; END IF;
+  PERFORM set_config('bc.test.range_session_id',v_session::text,false);
 END $$;
 RESET ROLE;
 UPDATE public.bc_arcade_sessions SET started_at=clock_timestamp()-interval '20 seconds'
-WHERE user_id='00000000-0000-0000-0000-000000000003' AND status='active' AND game='range';
+WHERE id=current_setting('bc.test.range_session_id')::uuid;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $$
 DECLARE v_finish jsonb; v_retry jsonb; v_state jsonb; v_start jsonb; v_session uuid;
 BEGIN
-  SELECT id INTO v_session FROM public.bc_arcade_sessions
-  WHERE user_id='00000000-0000-0000-0000-000000000003' AND game='range' AND status='active';
+  v_session:=current_setting('bc.test.range_session_id')::uuid;
   v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'40000000-0000-0000-0000-000000000011'::uuid);
   IF v_finish->>'confirmed'<>'true' OR (v_finish->>'reward_xp')::integer<>10 THEN RAISE EXCEPTION 'range session was not server-confirmed: %',v_finish; END IF;
   v_retry:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'40000000-0000-0000-0000-000000000011'::uuid);
@@ -96,17 +96,17 @@ BEGIN
   IF (v_state->>'verifiedSessions')::integer<>1 OR (v_state->>'verifiedXp')::integer<>10 THEN RAISE EXCEPTION 'server-confirmed arcade totals are incorrect: %',v_state; END IF;
   v_start:=public.bc_arcade_action('start','{"game":"quiz"}'::jsonb,'40000000-0000-0000-0000-000000000012'::uuid);
   v_session:=(v_start->>'session_id')::uuid;
-END $$;
+  PERFORM set_config('bc.test.quiz_session_id',v_session::text,false);
+END $;
 RESET ROLE;
 UPDATE public.bc_arcade_sessions SET started_at=clock_timestamp()-interval '1 second'
-WHERE user_id='00000000-0000-0000-0000-000000000003' AND status='active' AND game='quiz';
+WHERE id=current_setting('bc.test.quiz_session_id')::uuid;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $$
 DECLARE v_finish jsonb; v_state jsonb; v_session uuid;
 BEGIN
-  SELECT id INTO v_session FROM public.bc_arcade_sessions
-  WHERE user_id='00000000-0000-0000-0000-000000000003' AND game='quiz' AND status='active';
+  v_session:=current_setting('bc.test.quiz_session_id')::uuid;
   v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'40000000-0000-0000-0000-000000000013'::uuid);
   IF v_finish->>'confirmed'<>'false' OR v_finish->>'reason'<>'too_short' THEN RAISE EXCEPTION 'too-short arcade session was incorrectly confirmed: %',v_finish; END IF;
   v_state:=public.bc_arcade_action('load','{}'::jsonb,null)->'state';
