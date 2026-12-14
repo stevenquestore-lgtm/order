@@ -1,0 +1,117 @@
+\set ON_ERROR_STOP on
+
+DO $$
+BEGIN
+  IF has_function_privilege('anon','public.bc_casino_import_legacy(jsonb)','EXECUTE')
+     OR has_function_privilege('anon','public.bc_steel_import_legacy(jsonb)','EXECUTE')
+     OR has_function_privilege('anon','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute a legacy import or arcade RPC';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.bc_casino_import_legacy(jsonb)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.bc_steel_import_legacy(jsonb)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated cannot execute a migration RPC';
+  END IF;
+  IF has_table_privilege('authenticated','public.bc_arcade_accounts','SELECT')
+     OR has_table_privilege('authenticated','public.bc_arcade_sessions','SELECT') THEN
+    RAISE EXCEPTION 'authenticated can directly read the arcade ledger';
+  END IF;
+END $$;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $$
+DECLARE v_result jsonb; v_state jsonb; v_retry jsonb; v_payload jsonb;
+BEGIN
+  v_payload:=jsonb_build_object(
+    'balance',1234,'totalSpins',8,'totalWheels',3,'totalCases',4,'totalBlackjack',2,
+    'blackjackWins',1,'jackpots',1,'earned',250,'bestWin',100,
+    'date',to_char(current_date,'YYYY-MM-DD'),'wheelSpins',3,'cases',2,
+    'collection',jsonb_build_array('carbon','frost','invalid'),
+    'collectionEquipped',jsonb_build_array('frost','invalid'),
+    'marketOwned',jsonb_build_array('crimson_frame','invalid'),
+    'marketEquipped',jsonb_build_array('crimson_frame','invalid'),
+    'achievements',jsonb_build_object('spin1',true,'spin5',true,'fake',true)
+  );
+  v_result:=public.bc_casino_import_legacy(v_payload);
+  IF v_result->>'imported'<>'true' THEN RAISE EXCEPTION 'casino import failed: %',v_result; END IF;
+  v_state:=public.bc_casino_action('load','{}'::jsonb,'40000000-0000-0000-0000-000000000001'::uuid)->'state';
+  IF (v_state->>'balance')::integer<>1234 OR (v_state->>'totalSpins')::integer<>8
+     OR (v_state->>'wheelSpins')::integer<>3 OR (v_state->>'cases')::integer<>2
+     OR jsonb_array_length(v_state->'collection')<>2 OR jsonb_array_length(v_state->'marketOwned')<>1
+     OR jsonb_array_length(v_state->'marketEquipped')<>1 OR v_state->'achievements'->>'spin1'<>'true'
+     OR v_state->'achievements'->>'fake' IS NOT NULL THEN
+    RAISE EXCEPTION 'casino legacy state was not safely imported: %',v_state;
+  END IF;
+  v_retry:=public.bc_casino_import_legacy('{"balance":9999}'::jsonb);
+  IF v_retry->>'imported'<>'false' OR v_retry->>'reason'<>'already_imported' THEN RAISE EXCEPTION 'casino import was not one-time: %',v_retry; END IF;
+
+  v_result:=public.bc_steel_import_legacy('{"credits":900,"unlocked":{"scout":true,"heavy":false},"selected":"scout","paint":"desert","unlockedPaints":{"desert":true},"bestKills":27}'::jsonb);
+  IF v_result->>'imported'<>'true' THEN RAISE EXCEPTION 'Steel garage import failed: %',v_result; END IF;
+  v_state:=public.bc_steel_action('load','{}'::jsonb,null)->'state';
+  IF (v_state->>'credits')::integer<>900 OR v_state->'unlocked'->>'scout'<>'true'
+     OR v_state->>'selected'<>'scout' OR v_state->>'paint'<>'desert' OR (v_state->>'bestKills')::integer<>27 THEN
+    RAISE EXCEPTION 'Steel garage legacy state was not safely imported: %',v_state;
+  END IF;
+END $$;
+RESET ROLE;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $$
+DECLARE v_casino jsonb; v_steel jsonb;
+BEGIN
+  v_casino:=public.bc_casino_import_legacy('{"balance":9999}'::jsonb);
+  v_steel:=public.bc_steel_import_legacy('{"credits":9999}'::jsonb);
+  IF v_casino->>'reason'<>'server_progress_exists' OR v_steel->>'reason'<>'server_progress_exists' THEN
+    RAISE EXCEPTION 'legacy import overwrote existing server-owned casino/garage state: % / %',v_casino,v_steel;
+  END IF;
+END $$;
+RESET ROLE;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $$
+DECLARE v_start jsonb; v_session uuid;
+BEGIN
+  v_start:=public.bc_arcade_action('start','{"game":"range"}'::jsonb,'40000000-0000-0000-0000-000000000010'::uuid);
+  v_session:=(v_start->>'session_id')::uuid;
+  IF v_session IS NULL THEN RAISE EXCEPTION 'arcade start did not return a server session'; END IF;
+END $$;
+RESET ROLE;
+UPDATE public.bc_arcade_sessions SET started_at=clock_timestamp()-interval '20 seconds'
+WHERE user_id='00000000-0000-0000-0000-000000000003' AND status='active' AND game='range';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $$
+DECLARE v_finish jsonb; v_retry jsonb; v_state jsonb; v_start jsonb; v_session uuid;
+BEGIN
+  SELECT id INTO v_session FROM public.bc_arcade_sessions
+  WHERE user_id='00000000-0000-0000-0000-000000000003' AND game='range' AND status='active';
+  v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'40000000-0000-0000-0000-000000000011'::uuid);
+  IF v_finish->>'confirmed'<>'true' OR (v_finish->>'reward_xp')::integer<>10 THEN RAISE EXCEPTION 'range session was not server-confirmed: %',v_finish; END IF;
+  v_retry:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'40000000-0000-0000-0000-000000000011'::uuid);
+  IF v_retry IS DISTINCT FROM v_finish THEN RAISE EXCEPTION 'arcade finish retry was not idempotent'; END IF;
+  v_state:=public.bc_arcade_action('load','{}'::jsonb,null)->'state';
+  IF (v_state->>'verifiedSessions')::integer<>1 OR (v_state->>'verifiedXp')::integer<>10 THEN RAISE EXCEPTION 'server-confirmed arcade totals are incorrect: %',v_state; END IF;
+  v_start:=public.bc_arcade_action('start','{"game":"quiz"}'::jsonb,'40000000-0000-0000-0000-000000000012'::uuid);
+  v_session:=(v_start->>'session_id')::uuid;
+END $$;
+RESET ROLE;
+UPDATE public.bc_arcade_sessions SET started_at=clock_timestamp()-interval '1 second'
+WHERE user_id='00000000-0000-0000-0000-000000000003' AND status='active' AND game='quiz';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $$
+DECLARE v_finish jsonb; v_state jsonb; v_session uuid;
+BEGIN
+  SELECT id INTO v_session FROM public.bc_arcade_sessions
+  WHERE user_id='00000000-0000-0000-0000-000000000003' AND game='quiz' AND status='active';
+  v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'40000000-0000-0000-0000-000000000013'::uuid);
+  IF v_finish->>'confirmed'<>'false' OR v_finish->>'reason'<>'too_short' THEN RAISE EXCEPTION 'too-short arcade session was incorrectly confirmed: %',v_finish; END IF;
+  v_state:=public.bc_arcade_action('load','{}'::jsonb,null)->'state';
+  IF (v_state->>'verifiedSessions')::integer<>1 OR (v_state->>'verifiedXp')::integer<>10 THEN RAISE EXCEPTION 'unconfirmed arcade session changed verified totals: %',v_state; END IF;
+END $$;
+RESET ROLE;
+
+SELECT 'BLOODCHAOS legacy casino/garage imports and arcade confirmation tests passed' AS result;
