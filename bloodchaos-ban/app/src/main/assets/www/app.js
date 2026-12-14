@@ -158,7 +158,7 @@ async function endArcade(){
  let message='ОФФЛАЙН · РЕЗУЛЬТАТ НЕ СОХРАНЁН';
  if(arcadeRunId){
   arcadeFinishRequestId=arcadeFinishRequestId||arcadeRequestId();
-  const res=await window.BloodArcadeAPI.action('finish_range',{run_id:arcadeRunId,score:arcadePoints,hits:arcadeHits,misses:arcadeMisses},arcadeFinishRequestId);
+  let res;try{res=await window.BloodArcadeAPI.action('finish_range',{run_id:arcadeRunId,score:arcadePoints,hits:arcadeHits,misses:arcadeMisses},arcadeFinishRequestId)}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
   if(res.error){arcadeFinishPending=true;message='СЕРВЕР НЕ ПОДТВЕРДИЛ РЕЗУЛЬТАТ · НАЖМИ ДЛЯ ПОВТОРА';document.getElementById('arcadeStart').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ'}
   else{
    const data=res.data||{};arcadeFinishPending=false;arcadeRunId=null;arcadeFinishRequestId=null;
@@ -195,7 +195,7 @@ function spawnTarget(){
 document.getElementById('arcadeBoard').addEventListener('click',e=>{if(!arcadeRunning||e.target.closest('.range-target'))return;arcadeMisses++;arcadeCombo=0;rangeHud();const board=document.getElementById('arcadeBoard'),mark=document.createElement('i');mark.className='range-shot-miss';mark.style.left=e.offsetX+'px';mark.style.top=e.offsetY+'px';board.appendChild(mark);setTimeout(()=>mark.remove(),420)});
 async function startArcadeSession(){
  if(arcadeRunning)return;
- const res=await window.BloodArcadeAPI.action('start_range',{},arcadeRequestId());
+ let res;try{res=await window.BloodArcadeAPI.action('start_range',{},arcadeRequestId())}catch(e){res={error:{message:e?.message||'Ошибка связи с сервером.'}}}
  arcadeRunId=res.error?null:(res.data?.run_id||null);arcadeFinishPending=false;arcadeFinishRequestId=null;
  arcadePoints=0;arcadeHits=0;arcadeMisses=0;arcadeCombo=0;arcadeLeft=30;arcadeDifficulty=1;arcadeRunning=true;clearInterval(arcadeSpawnTimer);document.querySelectorAll('.range-target').forEach(x=>x.remove());rangeHud();document.getElementById('arcadeTime').textContent='30';document.getElementById('arcadeReady').style.display='none';
  for(let n=0;n<2;n++)spawnTarget();
