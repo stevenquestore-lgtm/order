@@ -1777,6 +1777,7 @@ revoke update(id,user_id,title,body,kind,read_at,created_at,created_by) on publi
 revoke all privileges on all sequences in schema public from anon,authenticated;
 alter default privileges in schema public revoke all on tables from anon,authenticated;
 alter default privileges in schema public revoke all on sequences from anon,authenticated;
+alter default privileges in schema public revoke execute on functions from public,anon,authenticated;
 
 grant select on public.profiles to authenticated;
 revoke update(username) on public.profiles from anon,authenticated;
