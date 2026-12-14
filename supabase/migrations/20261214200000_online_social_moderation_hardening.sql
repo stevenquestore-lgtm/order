@@ -239,6 +239,7 @@ security definer
 set search_path = ''
 as $social$
 begin
+  perform public.bc_assert_account_active();
   if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin') then
     raise exception 'Недостаточно прав: требуется owner/admin.';
   end if;
@@ -254,6 +255,7 @@ security definer
 set search_path = ''
 as $social$
 begin
+  perform public.bc_assert_account_active();
   if coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then
     raise exception 'Недостаточно прав.';
   end if;
@@ -308,6 +310,7 @@ revoke all on function public.bc_social_rate_limit(text,integer,integer) from pu
 create or replace function public.bc_assert_account_active()
 returns void
 language plpgsql
+stable
 security definer
 set search_path = ''
 as $social$
