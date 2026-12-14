@@ -8,8 +8,7 @@ create table if not exists public.bc_admin_roles (
   created_at timestamptz not null default now()
 );
 alter table public.bc_admin_roles enable row level security;
-revoke all on public.bc_admin_roles from anon, authenticated;
-grant select on public.bc_admin_roles to authenticated;
+revoke all on public.bc_admin_roles from public, anon, authenticated;
 
 create table if not exists public.bc_user_sanctions (
   id uuid primary key default gen_random_uuid(),
