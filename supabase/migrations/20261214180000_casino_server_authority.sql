@@ -200,9 +200,12 @@ begin
     select * into v_account from public.bc_casino_accounts where user_id=v_user for update;
   end if;
 
-  if v_action<>'load' and v_account.last_action_at is not null
-     and v_now-v_account.last_action_at<interval '100 milliseconds' then
-    raise exception 'Слишком частые действия. Подожди немного.';
+  if v_account.last_action_at is not null then
+    if v_action='load' and v_now-v_account.last_action_at<interval '1 second' then
+      raise exception 'Слишком частые запросы. Подожди немного.';
+    elsif v_action<>'load' and v_now-v_account.last_action_at<interval '100 milliseconds' then
+      raise exception 'Слишком частые действия. Подожди немного.';
+    end if;
   end if;
 
   v_balance:=v_account.balance;
@@ -505,15 +508,17 @@ begin
     'collectionEquipped',to_jsonb(v_collection_equipped)
   );
   v_response:=jsonb_build_object('state',v_state,'result',v_result,'new_achievements',v_new_achievements);
-  insert into public.bc_casino_requests(user_id,request_id,action,response)
-  values(v_user,p_request_id,v_action,v_response);
-  -- The AFTER INSERT season trigger may add token rewards and refresh the cached balance.
-  -- Return the final cached response so the first client result matches the account balance.
-  select response into v_response
-  from public.bc_casino_requests
-  where user_id=v_user and request_id=p_request_id;
-  update public.bc_casino_requests set response=null
-  where user_id=v_user and created_at<clock_timestamp()-interval '7 days' and response is not null;
+  if v_action<>'load' then
+    insert into public.bc_casino_requests(user_id,request_id,action,response)
+    values(v_user,p_request_id,v_action,v_response);
+    -- The AFTER INSERT season trigger may add token rewards and refresh the cached balance.
+    -- Return the final cached response so the first client result matches the account balance.
+    select response into v_response
+    from public.bc_casino_requests
+    where user_id=v_user and request_id=p_request_id;
+    update public.bc_casino_requests set response=null
+    where user_id=v_user and created_at<clock_timestamp()-interval '7 days' and response is not null;
+  end if;
   return v_response;
 end;
 $$;
