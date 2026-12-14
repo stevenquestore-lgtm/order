@@ -28,10 +28,10 @@ async function presence(){presenceChannel=client.channel('bc-presence',{config:{
 // BLOODCHAOS ACCOUNT BACKUP · sync local progress/settings to the signed-in commander.
 let backupTimer=0,backupBusy=false,backupDirty=false,backupHooksInstalled=false;
 let backupRefreshQueued=false;
-const backupBaseKey='bc_backup_base_v1';
+const backupBaseKey='bc_backup_base_v1',backupPendingPrefix='bc_backup_pending_local_v1:';
 let backupInitialSnapshot=null,backupApplying=false;
 function backupKeyExcluded(key){
- return !key||key===cfgKey||key===backupBaseKey
+ return !key||key===cfgKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
   ||key==='bc_casino_v1'||key==='bc_casino_pending'
   ||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'
   ||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'
@@ -63,9 +63,15 @@ async function syncLocalBackup(){
   const remote=data&&data.payload&&typeof data.payload==='object'?data.payload:{};
   let current=localBackupSnapshot();const baseRecord=readBackupBase();let base=baseRecord?.payload||null;const changes={},deleted=[];
   if(baseRecord&&baseRecord.userId!==syncingUserId){
+   const oldChanges={},oldDeleted=[];
+   for(const [key,value] of Object.entries(current))if(baseRecord.payload[key]!==value)oldChanges[key]=value;
+   for(const key of Object.keys(baseRecord.payload))if(!Object.prototype.hasOwnProperty.call(current,key))oldDeleted.push(key);
+   if(Object.keys(oldChanges).length||oldDeleted.length){backupApplying=true;try{localStorage.setItem(backupPendingPrefix+baseRecord.userId,JSON.stringify({changes:oldChanges,deleted:oldDeleted}))}finally{backupApplying=false}}
    backupApplying=true;try{for(const key of Object.keys(current))localStorage.removeItem(key)}finally{backupApplying=false}
    current=localBackupSnapshot();base=null;backupInitialSnapshot={};
   }
+  const pendingKey=backupPendingPrefix+syncingUserId;let pendingDelta=null;
+  try{const raw=localStorage.getItem(pendingKey);pendingDelta=raw?JSON.parse(raw):null}catch(e){pendingDelta=null}
   if(base){
    for(const [key,value] of Object.entries(current))if(base[key]!==value)changes[key]=value;
    for(const key of Object.keys(base))if(!Object.prototype.hasOwnProperty.call(current,key))deleted.push(key);
@@ -76,6 +82,10 @@ async function syncLocalBackup(){
    }else{
     for(const [key,value] of Object.entries(current))if(value!==initial[key])changes[key]=value;
    }
+  }
+  if(pendingDelta&&typeof pendingDelta==='object'){
+   if(pendingDelta.changes&&typeof pendingDelta.changes==='object')Object.assign(changes,pendingDelta.changes);
+   if(Array.isArray(pendingDelta.deleted))for(const key of pendingDelta.deleted)if(!Object.prototype.hasOwnProperty.call(changes,key)&&!deleted.includes(key))deleted.push(key);
   }
   const merged=await client.rpc('bc_merge_user_backup',{p_changes:changes,p_deleted_keys:deleted});
   if(merged.error)throw merged.error;
@@ -99,6 +109,7 @@ async function syncLocalBackup(){
     else localStorage.removeItem(key);
    }
    localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:serverPayload}));
+   localStorage.removeItem(pendingKey);
   }finally{backupApplying=false}
   backupInitialSnapshot=serverPayload;
   backupDirty=changedDuring.size>0;
