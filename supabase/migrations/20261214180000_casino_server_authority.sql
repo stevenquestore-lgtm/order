@@ -161,6 +161,7 @@ declare
   v_achievement_reward integer;
   v_achievement_ok boolean;
 begin
+  perform public.bc_require_active_account();
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   if p_request_id is null then raise exception 'Missing casino request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid casino payload'; end if;
