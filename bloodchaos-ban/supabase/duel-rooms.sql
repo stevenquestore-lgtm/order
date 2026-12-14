@@ -3159,7 +3159,7 @@ begin
   -- write their own user_backups row directly instead of using the merge RPC.
   for v_key in select k from jsonb_object_keys(new.payload) as keys(k) loop
     if v_key='bc_supabase_config'
-       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1',
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
        or v_key like 'bc_backup_pending_local_v1:%'
@@ -5130,7 +5130,7 @@ begin
   -- Remove legacy secrets and server-owned progress from older backup payloads.
   for v_key in select k from jsonb_object_keys(v_payload) as keys(k) loop
     if v_key='bc_supabase_config'
-       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1',
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
        or v_key like 'bc_backup_pending_local_v1:%'
@@ -5146,7 +5146,7 @@ begin
       raise exception 'Недопустимый ключ облачного сохранения.';
     end if;
     if v_key='bc_supabase_config'
-       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1',
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
        or v_key like 'bc_backup_pending_local_v1:%'
@@ -5164,7 +5164,7 @@ begin
       raise exception 'Недопустимый ключ удаления.';
     end if;
     if v_key='bc_supabase_config'
-       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1',
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
        or v_key like 'bc_backup_pending_local_v1:%'
