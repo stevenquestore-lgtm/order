@@ -4118,7 +4118,7 @@ begin
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_backup_base_v1')
        or v_key like 'bc_backup_pending_local_v1:%'
-       or v_key ~* '^sb-.*-auth-token$' then
+       or v_key ~* '^sb-' then
       v_payload:=v_payload-v_key;
     end if;
   end loop;
@@ -4134,7 +4134,7 @@ begin
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_backup_base_v1')
        or v_key like 'bc_backup_pending_local_v1:%'
-       or v_key ~ '^sb-.*-auth-token$' then
+       or v_key ~ '^sb-' then
       continue;
     end if;
     if jsonb_typeof(v_value)<>'string' then
@@ -4152,7 +4152,7 @@ begin
          'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
          'bc_last_blood_2026','bc_backup_base_v1')
        or v_key like 'bc_backup_pending_local_v1:%'
-       or v_key ~ '^sb-.*-auth-token$' then
+       or v_key ~ '^sb-' then
       continue;
     end if;
     v_payload:=v_payload-v_key;
