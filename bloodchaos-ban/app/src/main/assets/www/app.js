@@ -770,7 +770,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    const value=String(message||'');
    if(/^ЗАГРУЗКА APK/i.test(value)){paintDownloadState('downloading',-1,value);return}
    if(/^ОБНОВЛЕНИЕ ЗАГРУЖЕНО/i.test(value)){paintDownloadState('downloaded',100,value);return}
-   if(/^ОШИБКА ЗАГРУЗКИ/i.test(value)||/^НЕ УДАЛОСЬ НАЧАТЬ/i.test(value)){paintDownloadState('idle',-1,'');setStatus(value+' Нажми «ОБНОВИТЬ», когда сеть будет доступна.');return}
+   if(/^ОШИБКА ЗАГРУЗКИ/i.test(value)||/^НЕ УДАЛОСЬ НАЧАТЬ/i.test(value)){paintDownloadState('error',-1,value+' Проверь интернет и нажми «ОБНОВИТЬ» ещё раз.');return}
    setStatus(value);
   };
   function pollDownloadState(){
@@ -807,6 +807,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  }
  async function checkUpdates(){
   if(downloadState==='downloading'||downloadState==='downloaded')return;
+  updateUrl='';
   if(checkButton){checkButton.disabled=true;checkButton.textContent='ПРОВЕРЯЕМ…'}
   setStatus('Проверяем сервер обновлений…');
   try{
@@ -849,19 +850,36 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   }catch(error){setStatus('Не удалось проверить обновления: '+(error&&error.message?error.message:'неизвестная ошибка')+'. Проверь интернет и повтори попытку.')}
   finally{if(checkButton){checkButton.disabled=false;checkButton.textContent='ПРОВЕРИТЬ ОБНОВЛЕНИЯ'}}
  }
- function startDownload(){
+ async function startDownload(){
   if(downloadState==='downloaded'){
    if(native&&window.BloodChaos&&typeof window.BloodChaos.openDownloadedUpdate==='function')window.BloodChaos.openDownloadedUpdate();
    return;
   }
-  if(!updateUrl||downloadState==='downloading')return;
-  if(!native||typeof window.BloodChaos.downloadUpdate!=='function'){setStatus('Установка обновлений доступна в Android-приложении.');return}
+  if(downloadState==='downloading')return;
+  if(!native||!window.BloodChaos||typeof window.BloodChaos.downloadUpdate!=='function'){
+   setStatus('Установка обновлений доступна в Android-приложении.');
+   return;
+  }
+  // Never silently ignore a retry: refresh the manifest and acquire a fresh APK URL first.
+  if(!updateUrl){
+   if(downloadButton){downloadButton.disabled=true;downloadButton.textContent='ПОЛУЧАЕМ ССЫЛКУ…'}
+   setStatus('Получаем актуальную ссылку на обновление…');
+   await checkUpdates();
+   if(!updateUrl){
+    paintDownloadState('error',-1,'Не удалось получить ссылку на APK. Проверь интернет и нажми «ОБНОВИТЬ» ещё раз.');
+    return;
+   }
+  }
   const retry=['paused','error','stalled'].includes(downloadState);
   paintDownloadState('downloading',0,retry?'Перезапускаем загрузку APK…':'Подключаем системный загрузчик Android…');
   lastProgressBytes=-1;lastProgressAt=Date.now();
-  if(retry&&typeof window.BloodChaos.forceRetryUpdateDownload==='function')window.BloodChaos.forceRetryUpdateDownload(updateUrl);
-  else window.BloodChaos.downloadUpdate(updateUrl);
-  beginDownloadPolling();
+  try{
+   if(retry&&typeof window.BloodChaos.forceRetryUpdateDownload==='function')window.BloodChaos.forceRetryUpdateDownload(updateUrl);
+   else window.BloodChaos.downloadUpdate(updateUrl);
+   beginDownloadPolling();
+  }catch(error){
+   paintDownloadState('error',-1,'Не удалось запустить загрузку: '+(error&&error.message?error.message:'ошибка Android')+'. Нажми «ОБНОВИТЬ» ещё раз.');
+  }
  }
  if(downloadButton)downloadButton.addEventListener('click',startDownload);
  if(checkButton)checkButton.addEventListener('click',checkUpdates);
