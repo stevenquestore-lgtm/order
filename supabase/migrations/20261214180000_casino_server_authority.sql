@@ -202,15 +202,12 @@ begin
     select * into v_account from public.bc_casino_accounts where user_id=v_user for update;
   end if;
 
-  if v_action='load' and v_account.last_load_at is not null
-     and v_now-v_account.last_load_at<interval '250 milliseconds' then
-    raise exception 'Слишком частые запросы. Подожди немного.';
-  elsif v_action<>'load' and v_account.last_action_at is not null then
-    if v_now-v_account.last_action_at<interval '100 milliseconds' then
+  if v_action='load' then
+    if v_account.last_load_at is not null and v_now-v_account.last_load_at<interval '250 milliseconds' then
       raise exception 'Слишком частые запросы. Подожди немного.';
-    elsif v_action<>'load' and v_now-v_account.last_action_at<interval '100 milliseconds' then
-      raise exception 'Слишком частые действия. Подожди немного.';
     end if;
+  elsif v_account.last_action_at is not null and v_now-v_account.last_action_at<interval '100 milliseconds' then
+    raise exception 'Слишком частые действия. Подожди немного.';
   end if;
 
   v_balance:=v_account.balance;
