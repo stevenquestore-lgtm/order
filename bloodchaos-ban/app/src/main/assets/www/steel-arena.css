@@ -142,3 +142,49 @@
 @media (orientation:landscape) and (min-height:521px) {
   .mobile-controls { bottom:calc(82px + env(safe-area-inset-bottom)); }
 }
+
+
+/* BLOODCHAOS FIX · scrollable garage menu after device rotation */
+html,body,#gameRoot{min-height:0}
+.menu-screen{
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+  align-items:stretch;
+  justify-items:stretch;
+  padding-top:0;
+  padding-bottom:0;
+}
+.menu-layout{
+  height:auto;
+  min-height:100%;
+  align-items:start;
+  padding:78px 0 28px;
+}
+.menu-copy{min-width:0;padding-bottom:12px}
+.menu-footer{position:relative;left:auto;right:auto;bottom:auto;margin:0 0 14px;padding-top:10px}
+@media (orientation:landscape) and (max-height:600px){
+  .menu-screen{padding-left:4%;padding-right:4%}
+  .menu-topline{position:relative;left:auto;right:auto;top:auto;margin:0;padding:12px 0 9px;font-size:7px}
+  .menu-layout{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0 18px}
+  .menu-copy{max-width:none}
+  .menu-copy h1{font-size:clamp(38px,7vh,58px);line-height:.86;margin:7px 0 9px;letter-spacing:-2px}
+  .menu-description{font-size:11px;line-height:1.4;margin-bottom:9px}
+  .class-heading{margin:10px 0 6px}
+  .tank-choice{margin-bottom:8px}
+  .tank-choice button{min-height:66px;padding:8px}
+  .tank-choice .class-index{margin-bottom:4px}
+  .paint-choice button{min-height:34px}
+  .menu-actions{grid-template-columns:minmax(160px,230px) 1fr;gap:10px}
+  .primary-button{padding:10px 12px}
+  .menu-side{display:none}
+  .menu-footer{font-size:6px;margin-bottom:8px}
+}
+@media (orientation:portrait) and (max-width:760px){
+  .menu-screen{padding-left:4%;padding-right:4%}
+  .menu-layout{grid-template-columns:minmax(0,1fr);gap:14px;padding:74px 0 24px}
+  .menu-side{display:none}
+  .menu-copy{max-width:none}
+}
