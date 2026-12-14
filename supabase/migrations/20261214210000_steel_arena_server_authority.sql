@@ -19,7 +19,7 @@ as $rate$
 declare v_user uuid:=auth.uid(); v_allowed uuid;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
-  if p_action is null or p_max<1 or p_window_seconds<1 then raise exception 'Некорректный лимит действий.'; end if;
+  if p_action is null or p_max is null or p_window_seconds is null or p_max<1 or p_window_seconds<1 then raise exception 'Некорректный лимит действий.'; end if;
   insert into public.bc_steel_rate_limits(user_id,action,window_started_at,request_count)
   values(v_user,p_action,clock_timestamp(),1)
   on conflict(user_id,action) do update set
