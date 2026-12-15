@@ -282,7 +282,8 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  assert.doesNotMatch(pet,/<svg|<g id="hkFace"|<g id="hkTank"/);
  assert.match(html,/type="importmap"/);
  assert.match(html,/\.\/vendor\/three\.module\.min\.js/);
- assert.match(vrm,/setPointerCapture/);\n assert.match(vrm,/baseYaw = vrm\.scene\.rotation\.y/);
+ assert.match(vrm,/setPointerCapture/);
+ assert.match(vrm,/baseYaw = vrm\.scene\.rotation\.y/);
  assert.match(vrm,/function fitCamera/);
  assert.match(vrm,/function applySkin/);
  assert.match(vrm,/function applyAccessory/);
