@@ -227,8 +227,8 @@ test('Hikari wardrobe swaps real outfits on one character and removes the old me
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.match(html, /ГАРДЕРОБ ХИКАРИ/);
   assert.doesNotMatch(html, /НАШИ ВОСПОМИНАНИЯ|КАМУФЛЯЖИ И ОБРАЗЫ|pet-memory-card|hikari-personality\\.js/);
-  assert.match(app, /dataset\\.skin=pet\\.skin/);
-  assert.match(app, /dataset\\.accessory=pet\\.accessory/);
+  assert.match(app, /dataset\.skin=pet\.skin/);
+  assert.match(app, /dataset\.accessory=pet\.accessory/);
   for (const outfit of ['tactical','elegant','winter','casual','martial']) assert.match(css,new RegExp('#outfit-'+outfit+'\\{display:inline\\}|#outfit-'+outfit+'\\{display:none\\}|#outfit-'+outfit));
   assert.match(css, /#petStageCard\\[data-skin="frost"\\] #outfit-winter/);
   assert.match(css, /#petStageCard\\[data-accessory="santa"\\] #hkAccSanta/);
@@ -264,7 +264,7 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  const gradle=read('bloodchaos-ban/app/build.gradle');
  assert.match(html,/id="hikariSnowballCanvas"/);assert.match(html,/id="hsStart"/);assert.match(html,/id="hsClaim"/);assert.match(html,/hikari-snowball\.js/);
  assert.match(game,/ROUND_SECONDS\s*=\s*60/);assert.match(game,/function dodgeSanta\(/);assert.match(game,/function spawnSanta\(/);assert.match(game,/requestAnimationFrame\(/);assert.match(game,/visibilitychange/);assert.match(game,/rewardClaimed/);assert.match(game,/BloodChaosSnowballReward/);
- assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 83[\\s\\S]*versionName '1\\.3\\.61'/);
+ assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 83[\s\S]*versionName '1\.3\.61'/);
 });
 
 test('Hikari is one anime girl with real outfit layers and no old memory/camouflage panels',()=>{
