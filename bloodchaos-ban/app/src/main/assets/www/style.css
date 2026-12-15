@@ -1971,6 +1971,7 @@ body:not(.app-booting)::before{
 .commander-card.season-frame-obsidian{border-color:#9a8bd8;box-shadow:0 0 0 1px #9a8bd866,0 0 26px #7662c955,inset 0 0 24px #7662c922}
 .commander-card.season-frame-mythic-red{border-color:#ff315b;box-shadow:0 0 0 1px #ff315b99,0 0 32px #ff174d77,inset 0 0 28px #ff174d33}
 .commander-card.season-bg-aurora{background:radial-gradient(ellipse at 80% 0%,#4a9fba55,transparent 50%),linear-gradient(130deg,#102b3c,#090d18 75%)}
+.commander-card.season-bg-crimson{background:radial-gradient(ellipse at 90% 0%,#ff315b44,transparent 55%),linear-gradient(130deg,#35101d,#09090d 78%)}
 .commander-card.season-bg-black{background:linear-gradient(130deg,#24101b,#09090d 75%);background-image:radial-gradient(ellipse at 90% 0%,#d12b4b22,transparent 55%),linear-gradient(130deg,#24101b,#09090d 75%)}
 
 /* BLOODCHAOS · offline music visualizer */
