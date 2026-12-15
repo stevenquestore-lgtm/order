@@ -126,7 +126,7 @@ function frame(now) {
     if (rig.rightUpperArm) {
       rig.rightUpperArm.rotation.z = rig.rightUpperArmBase.z + (activeGesture === 'cheer' ? .42 + Math.sin(t * 5 + 1) * .06 : Math.sin(t * .62 + 1.2) * .012);
     }
-    if (rig.leftLowerArm && activeGesture === 'wave') rig.leftLowerArm.rotation.z = rig.leftLowerArmBase.z + Math.sin(t * 7.2) * .24;
+    if (rig.leftLowerArm) rig.leftLowerArm.rotation.z = rig.leftLowerArmBase.z + (activeGesture === 'wave' ? Math.sin(t * 7.2) * .24 : 0);
     vrm.scene.rotation.y = baseYaw + modelYaw;
   }
   if (now >= blinkAt) {
@@ -170,7 +170,13 @@ function setupGestures() {
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('pointerleave', () => { if (dragPointer === null) { pointer.x = 0; pointer.y = 0; } }, { passive: true });
-  canvas.addEventListener('dblclick', () => { modelYaw = 0; }, { passive: true });
+  canvas.addEventListener('dblclick', () => { modelYaw = 0; if (camera) fitCamera(); }, { passive: true });
+  canvas.addEventListener('wheel', event => {
+    if (!camera) return;
+    event.preventDefault();
+    const factor = event.deltaY > 0 ? 1.08 : .92;
+    camera.position.z = clamp(camera.position.z * factor, 1.4, 12);
+  }, { passive: false });
 }
 function disposeRenderer() {
   if (frameId) cancelAnimationFrame(frameId);
