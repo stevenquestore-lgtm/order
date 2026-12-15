@@ -6,11 +6,35 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('cluster selection restarts the native filter and unlock-all stops it', () => {
+test('cluster controls match the standalone APK workflow', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
-  assert.match(app, /if\(active\)applyCurrentFilter/);
-  assert.match(app, /stopCurrentFilter\('Все 6 кластеров открыты/);
-  assert.match(app, /Array\.from\(blocked\)\.sort/);
+  const activity = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
+  const clusterUi = html.slice(html.indexOf('<section class="cluster-manager"'), html.indexOf('<section id="pet"'));
+  assert.match(clusterUi, /id="clusterPingCheck"/);
+  assert.match(clusterUi, /id="clusterRefresh"/);
+  assert.match(clusterUi, /id="clusters"/);
+  assert.doesNotMatch(clusterUi, /data-mode=|unlockAllClusters|ПЕРЕДАТЬ ПРОФИЛЬ В HAPP|ВКЛЮЧИТЬ ФИЛЬТР/);
+  assert.match(app, /BloodChaos\.start\('CUSTOM',csv\)/);
+  assert.match(app, /BloodChaos\.stop\(\)/);
+  assert.match(app, /window\.BloodChaosClusterPings/);
+  assert.match(app, /БЛОКИРОВКА ВКЛ/);
+  assert.match(app, /БЛОКИРОВКА ВЫКЛ/);
+  assert.match(app, /⭐ Лучший:/);
+  assert.doesNotMatch(app, /happ:\/\/routing\/onadd|BloodChaos\.openUrl/);
+  assert.match(activity, /@JavascriptInterface public void checkClusterPings\(\)/);
+  assert.match(activity, /new InetSocketAddress\(address, Integer\.parseInt\(hosts\[index\]\[1\]\)\)/);
+  assert.match(activity, /@JavascriptInterface public void start\(String mode, String blockedCsv\)/);
+  assert.match(activity, /@JavascriptInterface public void stop\(\)/);
+  assert.match(service, /buildNxDomainResponse\(dnsQuery\)/);
+  assert.match(service, /forwardDnsToUpstream\(dnsQuery\)/);
+});
+
+test('each cluster switch immediately applies its selected DNS block list', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  assert.match(app, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
+  assert.match(app, /Array\.from\(blocked\)\.sort\(\(a,b\)=>a-b\)\.join\(','\)/);
+  assert.match(app, /if\(blocked\.size===0\)\{stopCurrentFilter\(\);return\}/);
   assert.match(app, /s==='active'/);
-  assert.doesNotMatch(app, /ПРОФИЛЬ ПЕРЕДАН В HAPP|HAPP-ФИЛЬТР АКТИВЕН/);
 });
