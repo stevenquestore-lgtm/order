@@ -276,7 +276,22 @@
   </div>
   <div class="pet-memory-card"><span>🧠 ПОСЛЕДНЕЕ ВОСПОМИНАНИЕ</span><b id="petMemoryText">Мы только начинаем нашу историю, командир.</b><small id="petAutonomyStatus">Самостоятельность активна, когда открыт ангар питомца.</small></div>
  </div></details>
- <div class="pet-vitals-grid">
+
+ <details class="pet-drawer hikari-snowball-drawer" id="hikariSnowballDrawer">
+  <summary><span class="pet-drawer-icon">❄️</span><span class="pet-drawer-copy"><b>СНЕЖНАЯ ОХОТА</b><small>60 секунд · Деды Морозы уворачиваются · награды</small></span><i class="pet-drawer-chevron">⌄</i></summary>
+  <div class="hikari-snowball-game" id="hikariSnowballGame">
+   <div class="hs-intro"><div><small>HIKARI WINTER ARCADE</small><h3>СНЕЖНАЯ ОХОТА</h3><p>Кидай снежки по Сантам! Они бегают, прыгают и уворачиваются. Золотой Санта приносит больше очков.</p></div><div class="hs-best"><span>ЛИЧНЫЙ РЕКОРД</span><b id="hsBest">0</b></div></div>
+   <div class="hs-hud"><div><small>ВРЕМЯ</small><b id="hsTime">01:00</b></div><div><small>ОЧКИ</small><b id="hsScore">0</b></div><div><small>ПОПАДАНИЯ</small><b id="hsHits">0</b></div><div><small>КОМБО</small><b id="hsCombo">×1</b></div></div>
+   <div class="hs-timer-track"><i id="hsTimerBar"></i></div>
+   <div class="hs-canvas-wrap"><canvas id="hikariSnowballCanvas" width="900" height="600" tabindex="0" role="img" aria-label="Зимняя арена. Нажимай на Дедов Морозов, чтобы бросать снежки."></canvas>
+    <div class="hs-overlay" id="hsOverlay"><div class="hs-overlay-card"><span class="hs-overlay-icon">❄</span><b id="hsOverlayTitle">ГОТОВА К СНЕЖНОЙ БИТВЕ?</b><p id="hsOverlayText">У тебя одна минута. Попадай по Сантам, собирай комбо и лови золотую цель!</p><button type="button" id="hsStart">НАЧАТЬ ОХОТУ</button></div></div>
+    <div class="hs-pause-indicator hidden" id="hsPauseIndicator">ПАУЗА · ВЕРНИСЬ В ИГРУ</div>
+   </div>
+   <div class="hs-controls"><span>☝️ Нажимай прямо на Санту — снежок полетит в него. Не промахнись: они умеют уворачиваться!</span><button type="button" id="hsPause" disabled>Ⅱ ПАУЗА</button></div>
+   <div class="hs-feedback" id="hsFeedback" aria-live="polite">Попади в 10 Сант за раунд, чтобы получить звание Снежного аса.</div>
+   <div class="hs-reward-row"><div><small>НАГРАДА ЗА ЗАВЕРШЁННЫЙ РАУНД</small><b>+12 XP · +4 СВЯЗИ · +8 СЧАСТЬЯ</b><span>Награда начисляется сервером за совместную игру. Действует обычная пауза между играми.</span></div><button type="button" id="hsClaim" disabled>ЗАБРАТЬ НАГРАДУ</button></div>
+  </div>
+ </details>\n <div class="pet-vitals-grid">
   <div class="pet-vital"><span>❤ СЧАСТЬЕ</span><b id="petHappiness">82%</b><i><em id="petHappinessBar"></em></i></div>
   <div class="pet-vital"><span>⚡ ЭНЕРГИЯ</span><b id="petEnergy">100%</b><i><em id="petEnergyBar"></em></i></div>
   <div class="pet-vital"><span>✦ СВЯЗЬ</span><b id="petBond">0</b><i><em id="petBondBar"></em></i></div>
@@ -572,4 +587,4 @@
 
 <a class="telegram-bar" href="https://t.me/spsno">✈ TELEGRAM <b>@spsno</b> · BLOODCHAOS</a>
 <footer>BLOODCHAOS · INDEPENDENT PROJECT</footer>
-<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="hikari-voice.js"></script><script src="app.js"></script><script src="pet-brain.js"></script><script src="tree-3d.js"></script><script src="supabase-config.js"></script><script src="online.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script><script src="hikari-personality.js"></script></body></html>
+<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="hikari-voice.js"></script><script src="app.js"></script><script src="hikari-snowball.js"></script><script src="pet-brain.js"></script><script src="tree-3d.js"></script><script src="supabase-config.js"></script><script src="online.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script><script src="hikari-personality.js"></script></body></html>

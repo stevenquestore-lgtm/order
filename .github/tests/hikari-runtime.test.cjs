@@ -253,3 +253,14 @@ test('Hikari is a single full-body heroine with always-visible primary actions a
   assert.match(css, /@keyframes hikariHeroSpin/);
   assert.match(css, /\.pet-showcase\{height:clamp\(490px,132vw,610px\)/);
 });
+
+\ntest('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet rewards', () => {
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ const game=read('bloodchaos-ban/app/src/main/assets/www/hikari-snowball.js');
+ const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
+ const gradle=read('bloodchaos-ban/app/build.gradle');
+ assert.match(html,/id="hikariSnowballCanvas"/);assert.match(html,/id="hsStart"/);assert.match(html,/id="hsClaim"/);assert.match(html,/hikari-snowball\.js/);
+ assert.match(game,/ROUND_SECONDS\s*=\s*60/);assert.match(game,/function dodgeSanta\(/);assert.match(game,/function spawnSanta\(/);assert.match(game,/requestAnimationFrame\(/);assert.match(game,/visibilitychange/);assert.match(game,/rewardClaimed/);assert.match(game,/BloodChaosSnowballReward/);
+ assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 82[\s\S]*versionName '1\.3\.60'/);
+});
