@@ -30,7 +30,14 @@ async function prepareLegacyBackupForImport(){
    if(Object.keys(preserved).length){
     let archive={};
     try{const parsed=JSON.parse(localStorage.getItem('bc_legacy_preserve_v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))archive=parsed}catch(e){}
-    for(const [key,value] of Object.entries(preserved))if(typeof archive[key]!=='string')archive[key]=value;
+    if(!archive.remote||typeof archive.remote!=='object'||Array.isArray(archive.remote))archive.remote={};
+    if(!archive.local||typeof archive.local!=='object'||Array.isArray(archive.local))archive.local={};
+    for(const [key,value] of Object.entries(preserved)){
+     archive.remote[key]=value;
+     if(typeof archive[key]!=='string')archive[key]=value;
+     const localValue=localStorage.getItem(key);
+     if(typeof localValue==='string')archive.local[key]=localValue;
+    }
     localStorage.setItem('bc_legacy_preserve_v1',JSON.stringify(archive));
    }
   }finally{backupApplying=false}
