@@ -170,7 +170,7 @@
   <div class="pet-showcase" id="petShowcase">
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
-    <svg class="pet-tank-art hikari-avatar-art" viewBox="0 0 520 760" role="img" aria-label="Хикари — взрослая аниме-девушка с длинными тёмными волосами и сменными нарядами" xmlns="http://www.w3.org/2000/svg">
+    <svg class="pet-tank-art hikari-avatar-art" viewBox="0 0 520 760" role="img" aria-label="Хикари — взрослая виртуальная напарница с длинными тёмными волосами и сменными нарядами" xmlns="http://www.w3.org/2000/svg">
 <defs>
  <linearGradient id="hkHair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b6b69"/><stop offset=".22" stop-color="#49333b"/><stop offset=".58" stop-color="#211b27"/><stop offset="1" stop-color="#0d111b"/></linearGradient>
  <linearGradient id="hkHairShine" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f0c6ad" stop-opacity=".65"/><stop offset=".35" stop-color="#b98a83" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -273,16 +273,26 @@
 </g>
 <!-- face -->
 <g id="hkFace">
- <path d="M190 132Q190 69 260 67Q330 68 340 132L330 213Q318 258 260 266Q204 258 190 213Z" fill="url(#hkSkin)" stroke="#bd8d82" stroke-width="3"/>
- <path d="M190 163Q171 151 170 178Q172 199 193 207M330 163Q349 151 350 178Q348 199 327 207Z" fill="url(#hkSkin)" stroke="#bd8d82" stroke-width="3"/>
- <path d="M205 174Q225 161 246 174Q234 193 211 190Z" fill="#fffaf7"/><path d="M274 174Q295 161 315 174Q309 193 286 190Z" fill="#fffaf7"/>
- <ellipse cx="228" cy="180" rx="8" ry="12" fill="#8a638e"/><ellipse cx="292" cy="180" rx="8" ry="12" fill="#8a638e"/>
- <ellipse cx="229" cy="182" rx="3.2" ry="7" fill="#211a2b"/><ellipse cx="293" cy="182" rx="3.2" ry="7" fill="#211a2b"/>
- <circle cx="231" cy="175" r="2.8" fill="#fff"/><circle cx="295" cy="175" r="2.8" fill="#fff"/>
- <path d="M204 169Q224 158 247 168M273 168Q296 158 316 169" fill="none" stroke="#392a35" stroke-width="4" stroke-linecap="round"/>
- <path d="M259 190 257 198" fill="none" stroke="#c28c83" stroke-width="2" stroke-linecap="round"/>
- <path d="M250 222Q260 228 270 222" fill="none" stroke="#a85e6b" stroke-width="3" stroke-linecap="round"/>
- <ellipse cx="211" cy="204" rx="12" ry="4" fill="#ed8190" opacity=".2"/><ellipse cx="309" cy="204" rx="12" ry="4" fill="#ed8190" opacity=".2"/>
+ <defs>
+  <radialGradient id="hkFaceLight" cx="42%" cy="24%" r="78%"><stop stop-color="#fff5ed"/><stop offset=".48" stop-color="#f3d0c1"/><stop offset=".82" stop-color="#e2aa9e"/><stop offset="1" stop-color="#bd817c"/></radialGradient>
+  <linearGradient id="hkLip" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b96f73"/><stop offset="1" stop-color="#874b56"/></linearGradient>
+  <radialGradient id="hkIris"><stop stop-color="#d7b47a"/><stop offset=".42" stop-color="#80604b"/><stop offset=".8" stop-color="#3c3540"/><stop offset="1" stop-color="#211e2b"/></radialGradient>
+ </defs>
+ <path d="M190 132Q190 75 260 68Q330 75 340 132L333 194Q329 232 304 250Q284 264 260 267Q236 264 216 250Q191 232 187 194Z" fill="url(#hkFaceLight)" stroke="#b9857e" stroke-width="2"/>
+ <path d="M190 157Q176 151 174 171Q174 191 191 199M330 157Q344 151 346 171Q346 191 329 199Z" fill="url(#hkSkin)" stroke="#c18c83" stroke-width="2"/>
+ <path d="M194 185Q199 226 229 246Q246 258 260 260Q274 258 291 246Q321 226 326 185" fill="none" stroke="#c98f87" stroke-width="7" opacity=".16"/>
+ <ellipse cx="211" cy="207" rx="13" ry="5" fill="#d77e80" opacity=".16"/><ellipse cx="309" cy="207" rx="13" ry="5" fill="#d77e80" opacity=".16"/>
+ <path d="M202 159Q222 150 244 158M276 158Q298 150 318 159" fill="none" stroke="#594047" stroke-width="4" stroke-linecap="round"/>
+ <path d="M202 177Q221 164 244 176Q234 190 216 190Q207 188 202 177Z" fill="#fffaf6"/><path d="M276 176Q299 164 318 177Q313 188 304 190Q286 190 276 176Z" fill="#fffaf6"/>
+ <ellipse cx="224" cy="179" rx="6.4" ry="9.2" fill="url(#hkIris)"/><ellipse cx="296" cy="179" rx="6.4" ry="9.2" fill="url(#hkIris)"/>
+ <ellipse cx="224" cy="181" rx="2.8" ry="5.6" fill="#211b24"/><ellipse cx="296" cy="181" rx="2.8" ry="5.6" fill="#211b24"/>
+ <circle cx="226" cy="175" r="2" fill="#fff"/><circle cx="298" cy="175" r="2" fill="#fff"/>
+ <path d="M201 177Q221 163 245 175M275 175Q299 163 319 177" fill="none" stroke="#503840" stroke-width="3.2" stroke-linecap="round"/>
+ <path d="M207 193Q224 198 240 193M280 193Q296 198 313 193" fill="none" stroke="#b77d79" stroke-width="1.4" opacity=".55"/>
+ <path d="M260 181Q256 200 253 211Q260 216 267 211" fill="none" stroke="#c58c83" stroke-width="2" stroke-linecap="round"/><path d="M253 214Q260 218 267 214" fill="none" stroke="#a96f6b" stroke-width="1.4" stroke-linecap="round" opacity=".65"/>
+ <path d="M247 232Q253 228 260 231Q267 228 273 232Q268 241 260 241Q252 241 247 232Z" fill="url(#hkLip)" opacity=".9"/><path d="M251 233Q260 236 269 233" fill="none" stroke="#e9b2a8" stroke-width="1.2" stroke-linecap="round"/>
+ <path d="M251 249Q260 252 269 249" fill="none" stroke="#d49a90" stroke-width="1.5" opacity=".38"/>
+ <path d="M204 139Q215 112 242 105M278 105Q306 112 316 139" fill="none" stroke="#fff7ef" stroke-width="4" stroke-linecap="round" opacity=".28"/>
 </g>
 <!-- dark glossy bangs and framing locks -->
 <g id="hkHairFront" stroke="#1b141f" stroke-width="5" stroke-linejoin="round">
