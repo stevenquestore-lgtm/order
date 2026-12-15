@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
 (async()=>{'use strict';
+let GLTFLoaderClass=null;try{GLTFLoaderClass=(await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')).GLTFLoader}catch(error){console.warn('ROB RUN GLTFLoader unavailable; using procedural fallback.',error)}
 const $=id=>document.getElementById(id),world=$('world');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a8b3);scene.fog=new THREE.FogExp2(0x91a8b3,.0085);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,700);
@@ -43,8 +44,8 @@ if(!npc){const gun=new THREE.Group();gun.position.set(.55,1.62,.16);box(gun,.12,
 root.userData={...root.userData,rig,limbs,phase:Math.random()*6.28,npc};return root}
 const player=makeCharacter(false);scene.add(player);player.position.set(0,0,12);
 let playerMixer=null,playerActions={},activePlayerAction='';
-const playerLoader=new GLTFLoader();
-playerLoader.load('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/models/gltf/Soldier.glb',gltf=>{
+if(GLTFLoaderClass){const playerLoader=new GLTFLoaderClass();
+playerLoader.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Soldier.glb',gltf=>{
  const model=gltf.scene;model.scale.setScalar(1.05);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  player.clear();player.add(model);player.userData.gltfModel=model;
@@ -57,7 +58,7 @@ playerLoader.load('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/models/gl
  const first=playerActions.idle||playerActions.walk||playerActions.run;
  if(first){first.play();activePlayerAction=first===playerActions.idle?'idle':first===playerActions.walk?'walk':'run'}
  notify('АНИМИРОВАННАЯ 3D-МОДЕЛЬ ЗАГРУЖЕНА');
-},undefined,error=>{console.warn('ROB RUN GLB unavailable; using local fallback character.',error)});
+},undefined,error=>{console.warn('ROB RUN GLB unavailable; using local fallback character.',error)});}else notify('ЗАПУЩЕН РЕЗЕРВНЫЙ ПЕРСОНАЖ');
 function playPlayerAction(name){const next=playerActions[name];if(!next||activePlayerAction===name)return;const prev=playerActions[activePlayerAction];next.reset().fadeIn(.2).play();if(prev)prev.fadeOut(.2);activePlayerAction=name;}
 const npcs=[];for(let i=0;i<10;i++){const n=makeCharacter(true);n.position.set((i%5)*8-16,0,-22-Math.floor(i/5)*18);n.rotation.y=Math.random()*6.28;n.userData.walkTarget=new THREE.Vector3(n.position.x+(Math.random()-.5)*10,0,n.position.z+(Math.random()-.5)*10);scene.add(n);npcs.push(n)}
 // mission marker and collectible briefcase
