@@ -3109,3 +3109,5 @@ html,body{margin:0}
 .tb-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:760px;margin:12px auto 0;color:#73818c;font:600 8px Oswald,Arial;letter-spacing:.7px}
 .tb-foot button{min-height:32px;padding:0 10px;font-size:9px}
 @media(max-width:520px){.tb-add-row{gap:6px}.tb-add-row input{font-size:11px}.tb-add-row button{padding:0 10px;font-size:9px}.tb-viewer{width:min(100%,390px);padding:6px}.tb-player-wrap{max-height:64vh}.tb-controls button{font-size:9px;padding:0 10px}.tb-foot{align-items:flex-start;flex-direction:column}}
+
+.tb-player-wrap{position:relative}.tb-swipe-edge{position:absolute;top:0;bottom:0;width:25px;z-index:5;touch-action:pan-y;background:transparent}.tb-swipe-left{left:0}.tb-swipe-right{right:0}
