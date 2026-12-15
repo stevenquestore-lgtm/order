@@ -17,7 +17,7 @@
   try{
    if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
    const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context,'hikari');
-   const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\\[(laughs|whispers|sad)\\]\\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\\[(laughs|whispers|sad)\\]\\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
+   const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\[(laughs|whispers|sad)\]\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\[(laughs|whispers|sad)\]\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
    history.push({role:'assistant',content:answer});history=history.slice(-12);save();
    bubble.textContent=answer;bubble.scrollTop=0;
    if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
