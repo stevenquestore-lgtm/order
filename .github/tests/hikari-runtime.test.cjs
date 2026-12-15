@@ -402,7 +402,7 @@ test('BLOODCHAOS 1.4.1 visualizes offline music without replacing the audio outp
  assert.match(css,/\.bc-player-art canvas/);
 });
 
-test('cluster controls use the APK-style native VPN, per-server switches, ping checks and saved selection',()=>{
+test('cluster controls use the APK-style native VPN, per-server switches, ping checks and saved selection restore',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  const activity=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');

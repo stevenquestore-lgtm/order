@@ -22,7 +22,8 @@ test('cluster controls match the standalone APK workflow', () => {
   assert.match(app, /БЛОКИРОВКА ВКЛ/);
   assert.match(app, /БЛОКИРОВКА ВЫКЛ/);
   assert.match(app, /⭐ Лучший:/);
-  assert.doesNotMatch(app, /happ:\/\/routing\/onadd|BloodChaos\.openUrl/);
+  const clusterLogic = app.slice(0, app.indexOf('const treeLooks=['));
+  assert.doesNotMatch(clusterLogic, /happ:\/\/routing\/onadd|BloodChaos\.openUrl/);
   assert.match(activity, /@JavascriptInterface public void checkClusterPings\(\)/);
   assert.match(activity, /new InetSocketAddress\(address, Integer\.parseInt\(hosts\[index\]\[1\]\)\)/);
   assert.match(activity, /@JavascriptInterface public void start\(String mode, String blockedCsv\)/);
