@@ -274,9 +274,14 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  const game=read('bloodchaos-ban/app/src/main/assets/www/hikari-snowball.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
  const gradle=read('bloodchaos-ban/app/build.gradle');
+ const native=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+ const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
  assert.match(html,/id="hikariSnowballCanvas"/);assert.match(html,/id="hsStart"/);assert.match(html,/id="hsClaim"/);assert.match(html,/hikari-snowball\.js/);
  assert.match(game,/ROUND_SECONDS\s*=\s*60/);assert.match(game,/function dodgeSanta\(/);assert.match(game,/function spawnSanta\(/);assert.match(game,/requestAnimationFrame\(/);assert.match(game,/visibilitychange/);assert.match(game,/rewardClaimed/);assert.match(game,/BloodChaosSnowballReward/);
  assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assertAppVersion(gradle);
+ assert.match(game,/setGameFullscreen\(true\)/);assert.match(game,/BloodChaosExitFullscreen/);assert.match(game,/typeof ctx\.roundRect==='function'/);
+ assert.match(native,/setGameFullscreen\(boolean enabled\)/);assert.match(native,/SCREEN_ORIENTATION_LANDSCAPE/);assert.match(native,/SYSTEM_UI_FLAG_IMMERSIVE_STICKY/);
+ assert.match(vrm,/importRuntimeModule/);assert.match(vrm,/esm\.sh\/@pixiv\/three-vrm/);assert.match(vrm,/35000, 'Загрузка VRM-модели'/);
 });
 
 test('Hikari is rendered as a full-body VRM character, not an SVG illustration',()=>{
