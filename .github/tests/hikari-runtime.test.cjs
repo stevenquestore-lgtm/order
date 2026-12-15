@@ -254,7 +254,8 @@ test('Hikari is a single full-body heroine with always-visible primary actions a
   assert.match(css, /\.pet-showcase\{height:clamp\(490px,132vw,610px\)/);
 });
 
-\ntest('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet rewards', () => {
+
+test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet rewards', () => {
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  const game=read('bloodchaos-ban/app/src/main/assets/www/hikari-snowball.js');
