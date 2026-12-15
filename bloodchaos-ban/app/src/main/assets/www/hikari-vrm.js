@@ -3,6 +3,10 @@
  * Initial rigged base: Sendagaya Shibu, Pixiv VRoid sample, CC0 1.0.
  * Replace HIKARI_VRM_URL with the final custom Hikari export when ready.
  */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
 const HIKARI_VRM_URL = 'https://shapeweld.com/media/vrm/vroid-sendagaya-shibu/vroid-sendagaya-shibu.vrm?dl=1';
 const statusNode = document.getElementById('hikariVrmStatus');
 const canvas = document.getElementById('hikariVrmCanvas');
@@ -62,17 +66,10 @@ async function boot() {
   if (!canvas || !stage) return;
   try {
     status('ЗАГРУЗКА 3D ХИКАРИ', 'Подключаем VRM-движок…');
-    const [THREE, loaderModule, vrmModule] = await Promise.all([
-      import('https://esm.sh/three@0.160.0'),
-      import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
-      import('https://esm.sh/@pixiv/three-vrm@2.1.2?external=three')
-    ]);
-    const { GLTFLoader } = loaderModule;
-    const { VRMLoaderPlugin, VRMUtils } = vrmModule;
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x10131b);
     camera = new THREE.PerspectiveCamera(29, 1, 0.1, 30);
-    camera.position.set(0, 1.32, 3.55);
+    camera.position.set(0, 1.35, 4.15);
     camera.lookAt(0, 1.08, 0);
     renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: 'low-power' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
