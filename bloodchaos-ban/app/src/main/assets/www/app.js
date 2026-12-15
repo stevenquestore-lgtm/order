@@ -314,7 +314,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
  let serverReady=false,serverBusy=false,serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА',casinoLoadedUserId=null;
  let casinoLegacyImportSkippedUserId=null;
- function legacyCasinoStateForUser(uid){if(!legacyCasinoArchive||!legacyCasinoArchive.state)return null;if(legacyCasinoArchive.ownerId&&legacyCasinoArchive.ownerId!==uid)return null;const s=legacyCasinoArchive.state;const hasProgress=Number(s.balance??100)!==100||Number(s.totalSpins??s.spins??0)>0||Number(s.totalCases??0)>0||Number(s.totalWheels??0)>0||Number(s.totalBlackjack??0)>0||Number(s.earned??0)>0||Number(s.bestWin??0)>0||(Array.isArray(s.collection)&&s.collection.length>0)||(Array.isArray(s.marketOwned)&&s.marketOwned.length>0)||(s.achievements&&Object.values(s.achievements).some(Boolean));if(!hasProgress)return null;if(!legacyCasinoArchive.ownerId){legacyCasinoArchive.ownerId=uid;try{localStorage.setItem(legacyCasinoArchiveKey,JSON.stringify(legacyCasinoArchive))}catch(e){}}return s}
+ function legacyCasinoStateForUser(uid){try{const saved=JSON.parse(localStorage.getItem(legacyCasinoArchiveKey)||'null');if(saved&&saved.state&&typeof saved.state==='object')legacyCasinoArchive=saved;else{const oldState=JSON.parse(localStorage.getItem(key)||'null');if(oldState&&typeof oldState==='object'&&!Array.isArray(oldState))legacyCasinoArchive={state:oldState}}}catch(e){}if(!legacyCasinoArchive||!legacyCasinoArchive.state)return null;if(legacyCasinoArchive.ownerId&&legacyCasinoArchive.ownerId!==uid)return null;const s=legacyCasinoArchive.state;const hasProgress=Number(s.balance??100)!==100||Number(s.totalSpins??s.spins??0)>0||Number(s.totalCases??0)>0||Number(s.totalWheels??0)>0||Number(s.totalBlackjack??0)>0||Number(s.earned??0)>0||Number(s.bestWin??0)>0||(Array.isArray(s.collection)&&s.collection.length>0)||(Array.isArray(s.marketOwned)&&s.marketOwned.length>0)||(s.achievements&&Object.values(s.achievements).some(Boolean));if(!hasProgress)return null;if(!legacyCasinoArchive.ownerId){legacyCasinoArchive.ownerId=uid;try{localStorage.setItem(legacyCasinoArchiveKey,JSON.stringify(legacyCasinoArchive))}catch(e){}}return s}
  const casinoRequestId=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
  function applyServerState(data){
   if(!data||typeof data!=='object')return;
@@ -395,8 +395,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   serverBusy=false;paint();
  }
  window.addEventListener('bc:auth-state',e=>{
-  if(e.detail?.authenticated)refreshServerState();
-  else{serverReady=false;serverBusy=false;casinoLoadedUserId=null;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint()}
+  if(e.detail?.authenticated){
+   const uid=e.detail.userId;
+   const task=(async()=>{await refreshServerState();const legacy=legacyCasinoStateForUser(uid);return !legacy||casinoLegacyImportSkippedUserId===uid})().catch(()=>false);
+   e.detail.waitUntil?.(task);
+  }else{serverReady=false;serverBusy=false;casinoLoadedUserId=null;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint()}
  });
  const achievements=[
   {id:'spin1',name:'ПЕРВЫЙ ЗАПУСК',desc:'Сделай первое вращение слотов',reward:15,ok:()=>state.totalSpins>=1,icon:'▶'},
@@ -1399,14 +1402,14 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(legacy){try{
     const imported=await window.BloodChaosPetAPI.importLegacy(legacy);
     if(imported&&imported.error)throw imported.error;
-    if(imported&&imported.data&&imported.data.imported===true){loaded=await petRpc('load',{},petUuid(),uid);say('Старое сохранение питомца перенесено на сервер.',false)}
+    if(imported&&imported.data&&imported.data.imported===true){petLegacyImportSkippedUserId=uid;loaded=await petRpc('load',{},petUuid(),uid);say('Старое сохранение питомца перенесено на сервер.',false)}
     else if(imported&&imported.data&&imported.data.reason==='server_progress_exists'){petLegacyImportSkippedUserId=uid;say('Старое сохранение питомца оставлено в резерве: на сервере уже есть прогресс.',false)}
     else if(imported&&imported.data&&imported.data.reason==='already_imported'){petLegacyImportSkippedUserId=uid;loaded=await petRpc('load',{},petUuid(),uid)}
    }catch(importError){say('Старое сохранение питомца оставлено в резерве. Перенос повторится после восстановления связи.',false)}}
   }
   petServerUserId=uid;petServerReady=true;pet.lastSeenAt=now();save();if(loaded&&loaded.state)applyPetServerState(loaded.state)}catch(e){petServerReady=false;say('Не удалось загрузить прогресс питомца: '+e.message,false)}finally{petServerBusy=false;render();if(petReloadRequested){petReloadRequested=false;loadPetServer()}}}
  async function petAction(action,payload={}){if(!petServerReady||petServerBusy){say('Подожди синхронизацию питомца или войди в аккаунт.',false);return null}const uid=window.BloodChaosAuth&&window.BloodChaosAuth.userId;if(!uid||uid!==petServerUserId){petServerReady=false;render();say('Аккаунт изменился. Обновляю прогресс питомца.',false);loadPetServer();return null}const requestId=petUuid(),pending={userId:uid,action,payload,requestId};let reloadAfter=false;petServerBusy=true;try{localStorage.setItem(PENDING,JSON.stringify(pending));render();const data=await petRpc(action,payload,requestId,uid);localStorage.removeItem(PENDING);return data}catch(e){if(e.code){localStorage.removeItem(PENDING);reloadAfter=true}else petServerReady=false;say('Синхронизация питомца не удалась: '+e.message,false);return null}finally{petServerBusy=false;render();if(reloadAfter||petReloadRequested){petReloadRequested=false;loadPetServer()}}}
- window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};loadPetServer()}}else{petServerReady=false;petServerUserId=null;const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};render()}});
+ window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};const uid=e.detail.userId;const task=(async()=>{await loadPetServer();const legacy=legacyPetStateForUser(uid);return !legacy||petLegacyImportSkippedUserId===uid})().catch(()=>false);e.detail.waitUntil?.(task)}}else{petServerReady=false;petServerUserId=null;const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};render()}});
  window.addEventListener('focus',()=>{if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer()});
  const stage=()=>stageNames[stageIndex()];
