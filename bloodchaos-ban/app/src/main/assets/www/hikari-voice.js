@@ -78,7 +78,7 @@
      if(p&&typeof p.catch==='function')p.catch(()=>fail(token,line));
     }catch(e){fail(token,line)}
    };
-   if(target===0||Math.abs(Number(audio.currentTime)||0-target)<.12){begin();return}
+   if(target===0||Math.abs((Number(audio.currentTime)||0)-target)<.12){begin();return}
    seekHandler=()=>{
     if(token!==playToken||!current||current.id!==cue.id)return;
     if(Math.abs(audio.currentTime-target)<=.75)begin();
