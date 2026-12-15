@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class FilterVpnService extends VpnService {
     public static final String ACTION_START = "com.bloodchaos.ban.START";
+    public static final String ACTION_STOP = "com.bloodchaos.ban.STOP";
     public static final String ACTION_STATUS = "com.bloodchaos.ban.STATUS";
     public static final String EXTRA_MODE = "mode";
     public static final String EXTRA_BLOCKED = "blocked";
@@ -37,9 +38,20 @@ public class FilterVpnService extends VpnService {
     private final Set<String> blockedHosts = new HashSet<>();
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null || !ACTION_START.equals(intent.getAction())) return START_NOT_STICKY;
+        if (intent == null || ACTION_STOP.equals(intent.getAction())) {
+            stopTunnel();
+            sendStatus("stopped", "VPN-фильтр выключен. Обычное подключение восстановлено.");
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+        if (!ACTION_START.equals(intent.getAction())) {
+            stopTunnel();
+            sendStatus("stopped", "VPN-фильтр не запущен.");
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         String mode = intent.getStringExtra(EXTRA_MODE);
-        if (mode == null) mode = "C2";
+        if (mode == null) mode = "CUSTOM";
         if (!"C2".equals(mode) && !"C3".equals(mode) && !"ALL".equals(mode) && !"CUSTOM".equals(mode)) {
             sendStatus("error", "Неизвестный режим фильтра: " + mode);
             stopSelf();
@@ -59,7 +71,7 @@ public class FilterVpnService extends VpnService {
                 int allowed = "C2".equals(mode) ? 2 : ("C3".equals(mode) ? 3 : -1);
                 for (int i = 0; i < HOSTS.length; i++) if (allowed == -1 || i != allowed) blockedIndexes.add(i);
             }
-            // An empty selection is valid: keep the DNS tunnel active while allowing every listed cluster.
+            // An empty selection is valid and means every listed cluster is allowed.
             for (int index : blockedIndexes) blockedHosts.add(HOSTS[index][0]);
 
             // DNS interception: no startup DNS lookup of the game cluster hostnames is needed.
@@ -85,7 +97,7 @@ public class FilterVpnService extends VpnService {
             android.widget.Toast.makeText(this, "Ошибка VPN: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
             stopSelf();
         }
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     private void runPacketLoop(ParcelFileDescriptor active) {
@@ -162,23 +174,39 @@ public class FilterVpnService extends VpnService {
     }
 
     private byte[] forwardDnsToUpstream(byte[] query) {
-        DatagramSocket socket = null;
-        try {
-            socket = new DatagramSocket();
-            if (!protect(socket)) throw new IllegalStateException("Не удалось вывести DNS-запрос за пределы VPN");
-            socket.setSoTimeout(3500);
-            InetAddress upstream = InetAddress.getByName("8.8.8.8");
-            socket.send(new DatagramPacket(query, query.length, upstream, 53));
-            byte[] buffer = new byte[4096];
-            DatagramPacket reply = new DatagramPacket(buffer, buffer.length);
-            socket.receive(reply);
-            byte[] result = new byte[reply.getLength()];
-            System.arraycopy(buffer, 0, result, 0, reply.getLength());
-            return result;
-        } catch (Exception e) {
-            Log.w(TAG, "Upstream DNS request failed", e);
-            return null;
-        } finally { if (socket != null) socket.close(); }
+        // Use independent public resolvers so a single unreachable DNS endpoint
+        // cannot silently black-hole all game-server lookups while the filter is on.
+        String[] resolvers = {"1.1.1.1", "8.8.8.8", "9.9.9.9"};
+        for (String resolver : resolvers) {
+            DatagramSocket socket = null;
+            try {
+                socket = new DatagramSocket();
+                if (!protect(socket)) throw new IllegalStateException("Не удалось вывести DNS-запрос за пределы VPN");
+                socket.setSoTimeout(1400);
+                InetAddress upstream = InetAddress.getByName(resolver);
+                socket.send(new DatagramPacket(query, query.length, upstream, 53));
+                byte[] buffer = new byte[4096];
+                DatagramPacket reply = new DatagramPacket(buffer, buffer.length);
+                socket.receive(reply);
+                if (reply.getLength() < 12 || buffer[0] != query[0] || buffer[1] != query[1]) {
+                    Log.w(TAG, "Invalid DNS reply from " + resolver);
+                    continue;
+                }
+                byte[] result = new byte[reply.getLength()];
+                System.arraycopy(buffer, 0, result, 0, reply.getLength());
+                return result;
+            } catch (Exception e) {
+                Log.w(TAG, "Upstream DNS request failed via " + resolver, e);
+            } finally {
+                if (socket != null) socket.close();
+            }
+        }
+        // Return SERVFAIL instead of silently dropping the DNS packet.
+        byte[] failed = query.clone();
+        failed[2] = (byte) ((failed[2] & 0xFF) | 0x80);
+        failed[3] = (byte) ((failed[3] & 0xF0) | 0x02);
+        for (int i = 6; i <= 11; i++) failed[i] = 0;
+        return failed;
     }
 
     private byte[] buildUdpIpPacket(byte[] srcIp, byte[] dstIp, int srcPort, int dstPort, byte[] payload) {
