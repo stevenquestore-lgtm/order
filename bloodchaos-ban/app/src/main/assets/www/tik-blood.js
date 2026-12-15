@@ -13,7 +13,7 @@
   const raw=String(value||'').trim();
   if(/^[a-zA-Z0-9]{5,20}$/.test(raw))return raw;
   try{const u=new URL(raw);if(!/(^|\.)dailymotion\.com$/i.test(u.hostname)&&!/(^|\.)dai\.ly$/i.test(u.hostname))return null;
-   const m=u.pathname.match(/\\/(?:video|embed\\/video)\\/([a-zA-Z0-9]+)/i);return m?m[1]:null;
+    const parts=u.pathname.split('/').filter(Boolean);const at=parts[0]==='video'?1:(parts[0]==='embed'&&parts[1]==='video'?2:-1);return at>0&&parts[at]?parts[at]:null;
   }catch(e){return null}
  };
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(videos))}catch(e){status.textContent='Не удалось сохранить ленту на устройстве.'}};
