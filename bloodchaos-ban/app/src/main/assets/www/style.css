@@ -2974,3 +2974,16 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .pet-tank-wrap{width:min(100%,520px);height:100%;display:block}.pet-tank-art{display:none!important}
 @media(max-width:480px){.hikari-vrm-stage,.hikari-vrm-canvas{min-height:430px}}
 @media(prefers-reduced-motion:reduce){.hikari-vrm-spinner{animation:none}}
+
+/* VRM wardrobe palettes: preserve face, skin, eyes and hair while recolouring outfit materials in the model. */
+.pet-stage-card[data-skin="standard"] .hikari-avatar-art,
+.pet-stage-card[data-skin="carbon"] .hikari-avatar-art,
+.pet-stage-card[data-skin="frost"] .hikari-avatar-art,
+.pet-stage-card[data-skin="inferno"] .hikari-avatar-art,
+.pet-stage-card[data-skin="royal"] .hikari-avatar-art{filter:drop-shadow(0 12px 22px #0009)!important}
+.hikari-vrm-loading button{border:1px solid #c99e9a;background:#38202c;color:#fff1ee;border-radius:8px;padding:8px 12px;font:700 10px Oswald;letter-spacing:.8px;pointer-events:auto}
+.hikari-vrm-loading button[hidden]{display:none}
+.hikari-vrm-canvas{cursor:grab}
+.hikari-vrm-canvas:active{cursor:grabbing}
+.hikari-vrm-stage:after{content:"ПЕРЕТАСКИВАЙ, ЧТОБЫ ПОВЕРНУТЬ";position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:5px 9px;border:1px solid #ffffff20;border-radius:20px;background:#10172288;color:#d5d8e4;font:600 8px Oswald;letter-spacing:1px;pointer-events:none;white-space:nowrap}
+.hikari-vrm-stage.is-loaded:after{opacity:.55}
