@@ -3,6 +3,14 @@
 
 create extension if not exists pgcrypto;
 
+-- Clients need schema visibility for PostgREST, never CREATE rights.
+-- Prevent object-shadowing attacks against SECURITY DEFINER functions.
+revoke create on schema public from public, anon, authenticated;
+grant usage on schema public to anon, authenticated;
+create schema if not exists extensions;
+revoke create on schema extensions from public, anon, authenticated;
+
+
 create table if not exists public.bc_admin_roles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   role text not null check (role in ('owner','admin','moderator')),
@@ -47,9 +55,14 @@ create table if not exists public.user_backups (
   updated_at timestamptz not null default now()
 );
 alter table public.user_backups enable row level security;
+revoke all on public.user_backups from public,anon,authenticated;
 drop policy if exists "users create own backup" on public.user_backups;
 drop policy if exists "users read own backup" on public.user_backups;
 drop policy if exists "users update own backup" on public.user_backups;
+drop policy if exists "bc users read own backup" on public.user_backups;
+create policy "bc users read own backup" on public.user_backups
+  for select to authenticated using (user_id=(select auth.uid()));
+grant select on public.user_backups to authenticated;
 create table if not exists public.bc_chat_rate_limits (
   user_id uuid primary key references auth.users(id) on delete cascade,
   window_started_at timestamptz not null,
@@ -314,8 +327,14 @@ begin
   if v_uid is null or new.sender_id is distinct from v_uid then
     raise exception 'Invalid direct-message sender' using errcode='42501';
   end if;
-  perform 1 from public.profiles p where p.id=v_uid for update;
-  if not found then raise exception 'Player profile not found'; end if;
+  if new.recipient_id is null or new.recipient_id=v_uid then raise exception 'Invalid direct-message recipient'; end if;
+  -- Lock both participants in a stable order so account sanctions cannot race
+  -- the send and opposite-direction DMs cannot deadlock each other.
+  perform p.id from public.profiles p where p.id in (v_uid,new.recipient_id) order by p.id for update;
+  if not found or not exists(select 1 from public.profiles p where p.id=new.recipient_id) then raise exception 'Получатель не найден.'; end if;
+  if exists(select 1 from public.bc_user_sanctions s where s.user_id=new.recipient_id and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>clock_timestamp())) then
+    raise exception 'Получатель временно недоступен.' using errcode='42501';
+  end if;
   if public.bc_user_is_restricted('account_lock') or public.bc_user_is_restricted('chat_mute') then
     raise exception 'Отправка сообщений ограничена для этого аккаунта.' using errcode='42501';
   end if;
@@ -378,11 +397,34 @@ returns trigger
 language plpgsql security definer
 set search_path = ''
 as $function$
+declare
+  v_key text;
 begin
   if auth.uid() is null or new.user_id is distinct from auth.uid() then
     raise exception 'Invalid backup owner' using errcode='42501';
   end if;
-  if jsonb_typeof(new.payload)<>'object' or pg_column_size(new.payload)>1000000 then
+  -- Match the merge RPC lock order so sanctions cannot race legacy backup writes.
+  perform 1 from public.profiles p where p.id=auth.uid() for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then
+    raise exception 'Аккаунт ограничен.' using errcode='42501';
+  end if;
+  if new.payload is null or jsonb_typeof(new.payload)<>'object' then
+    raise exception 'Backup payload is invalid or too large.';
+  end if;
+  -- Apply the same secret/server-state filter to legacy clients that still
+  -- write their own user_backups row directly instead of using the merge RPC.
+  for v_key in select k from jsonb_object_keys(new.payload) as keys(k) loop
+    if v_key='bc_supabase_config'
+       or v_key in ('bc_casino_v1','bc_casino_pending','bc_tank_pet_v1','bc_tank_pet_local_v1',
+         'bc_pet_brain_v1','bc_pet_pending_v1','bc_steel_garage_v1','bc_steel_pending_run_v1',
+         'bc_last_blood_2026','bc_arcade','bc_daily','bc_challenges_v1','bc_backup_base_v1')
+       or v_key like 'bc_backup_pending_local_v1:%'
+       or v_key ~* '^sb-' then
+      new.payload:=new.payload-v_key;
+    end if;
+  end loop;
+  if pg_column_size(new.payload)>1000000 then
     raise exception 'Backup payload is invalid or too large.';
   end if;
   new.updated_at:=clock_timestamp();
@@ -607,19 +649,12 @@ create or replace function public.bc_admin_adjust_xp(p_user_id uuid,p_amount big
 returns bigint
 language plpgsql security definer set search_path=''
 as $function$
-declare result_xp bigint; previous_xp bigint; v_locked_profiles integer;
+declare result_xp bigint; previous_xp bigint;
 begin
+  perform public.bc_admin_require_owner();
   if p_user_id is null or p_amount is null or p_amount<0 or p_amount>2147483647 then raise exception 'Количество XP должно быть от 0 до 2147483647.'; end if;
   if p_mode is null or p_mode not in ('add','subtract','set') then raise exception 'Неизвестный режим.'; end if;
-  perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
-  get diagnostics v_locked_profiles = row_count;
-  if p_user_id=auth.uid() then
-    if v_locked_profiles<>1 then raise exception 'Игрок не найден.'; end if;
-  elsif v_locked_profiles<>2 then
-    raise exception 'Игрок не найден.';
-  end if;
-  perform public.bc_admin_require_owner();
-  select xp::bigint into previous_xp from public.profiles where id=p_user_id;
+  select xp::bigint into previous_xp from public.profiles where id=p_user_id for update;
   if not found then raise exception 'Игрок не найден.'; end if;
   if p_mode='add' and previous_xp>2147483647-p_amount then raise exception 'Превышен максимальный запас XP.'; end if;
   update public.profiles set xp=case when p_mode='add' then xp+p_amount when p_mode='subtract' then greatest(0,xp-p_amount) else p_amount end
@@ -634,14 +669,14 @@ create or replace function public.bc_admin_set_role(p_user_id uuid,p_role text)
 returns boolean
 language plpgsql security definer set search_path=''
 as $function$
-declare old_role text; v_locked_profiles integer;
+declare old_role text;
 begin
+  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
   if p_user_id is null or p_user_id=auth.uid() then raise exception 'Нельзя менять собственную роль.'; end if;
   if p_role is null or p_role not in ('player','admin','moderator') then raise exception 'Допустимы роли player, admin или moderator.'; end if;
-  perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
-  get diagnostics v_locked_profiles = row_count;
-  if v_locked_profiles<>2 then raise exception 'Игрок не найден.'; end if;
-  if public.bc_user_is_restricted('account_lock') or coalesce(public.bc_current_admin_role(),'')<>'owner' then raise exception 'Недостаточно прав: только владелец может менять роли.' using errcode='42501'; end if;
+  -- Serialize role changes with sanctions and other admin actions on this player.
+  perform 1 from public.profiles p where p.id=p_user_id for update;
+  if not found then raise exception 'Игрок не найден.'; end if;
   select r.role into old_role from public.bc_admin_roles r where r.user_id=p_user_id;
   if old_role='owner' then raise exception 'Роль владельца нельзя изменить из приложения.'; end if;
   if p_role='player' then delete from public.bc_admin_roles where user_id=p_user_id;
@@ -689,10 +724,8 @@ create or replace function public.bc_admin_resolve_report(p_report_id bigint)
 returns boolean
 language plpgsql security definer set search_path=''
 as $function$
-declare changed boolean; v_uid uuid := (select auth.uid());
+declare changed boolean;
 begin
-  perform 1 from public.profiles p where p.id=v_uid for update;
-  if not found then raise exception 'Профиль оператора не найден.'; end if;
   if public.bc_user_is_restricted('account_lock')
      or coalesce(public.bc_current_admin_role(),'') not in ('owner','admin','moderator') then
     raise exception 'Недостаточно прав.' using errcode='42501';
@@ -711,17 +744,17 @@ create or replace function public.bc_admin_set_sanction(p_user_id uuid,p_kind te
 returns uuid
 language plpgsql security definer set search_path=''
 as $function$
-declare new_id uuid; expiry timestamptz; v_locked_profiles integer;
+declare new_id uuid; expiry timestamptz; v_role text;
 begin
-  if p_user_id is null or p_user_id=auth.uid() then raise exception 'Выбери другого игрока.'; end if;
-  perform p.id from public.profiles p where p.id in (auth.uid(),p_user_id) order by p.id for update;
-  get diagnostics v_locked_profiles = row_count;
-  if v_locked_profiles<>2 then raise exception 'Игрок не найден.'; end if;
   perform public.bc_admin_require_owner();
+  if p_user_id is null or p_user_id=auth.uid() then raise exception 'Выбери другого игрока.'; end if;
+  perform 1 from public.profiles p where p.id=p_user_id for update;
+  if not found then raise exception 'Игрок не найден.'; end if;
   if p_kind is null or p_kind not in ('chat_mute','account_lock') then raise exception 'Неизвестный тип ограничения.'; end if;
   if p_reason is null or char_length(btrim(p_reason)) not between 1 and 300 then raise exception 'Укажи причину (1–300 символов).'; end if;
   if p_hours is null or p_hours<0 or p_hours>8760 then raise exception 'Срок должен быть от 0 до 8760 часов.'; end if;
-  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role in ('owner','admin')) and public.bc_current_admin_role()<>'owner' then
+  v_role:=public.bc_current_admin_role();
+  if exists(select 1 from public.bc_admin_roles r where r.user_id=p_user_id and r.role in ('owner','admin')) and v_role<>'owner' then
     raise exception 'Только владелец может ограничить администратора.' using errcode='42501';
   end if;
   expiry:=case when p_hours=0 then null else clock_timestamp()+make_interval(hours=>p_hours) end;
@@ -746,39 +779,23 @@ declare
   sanction_creator uuid;
   target_role text;
   creator_role text;
-  v_locked_profiles integer;
+  v_role text;
 begin
-  select s.user_id,s.created_by into target,sanction_creator
-  from public.bc_user_sanctions s
-  where s.id=p_sanction_id and s.revoked_at is null;
-  if target is null then return false; end if;
-
-  perform p.id from public.profiles p
-  where p.id in (auth.uid(),target)
-  order by p.id
-  for update;
-  get diagnostics v_locked_profiles = row_count;
-  if target=auth.uid() then
-    if v_locked_profiles<>1 then raise exception 'Профиль участника не найден.'; end if;
-  elsif v_locked_profiles<>2 then
-    raise exception 'Профиль участника не найден.';
-  end if;
   perform public.bc_admin_require_owner();
-
+  v_role:=public.bc_current_admin_role();
   select s.user_id,s.created_by into target,sanction_creator
   from public.bc_user_sanctions s
   where s.id=p_sanction_id and s.revoked_at is null
   for update;
   if target is null then return false; end if;
-
+  perform 1 from public.profiles p where p.id=target for update;
   select r.role into target_role from public.bc_admin_roles r where r.user_id=target;
   select r.role into creator_role from public.bc_admin_roles r where r.user_id=sanction_creator;
-  if public.bc_current_admin_role()<>'owner' and (target_role in ('owner','admin') or creator_role='owner') then
+  if v_role<>'owner' and (target_role in ('owner','admin') or creator_role='owner') then
     raise exception 'Только владелец может снимать это ограничение.' using errcode='42501';
   end if;
   update public.bc_user_sanctions set revoked_at=clock_timestamp()
     where id=p_sanction_id and revoked_at is null;
-  if not found then return false; end if;
   insert into public.bc_admin_audit(actor_id,action,target_id,details)
     values(auth.uid(),'sanction_revoked',target,jsonb_build_object('sanction_id',p_sanction_id));
   insert into public.bc_notifications(user_id,title,body,kind,created_by)
@@ -851,6 +868,8 @@ alter default privileges in schema public revoke all on tables from anon,authent
 alter default privileges in schema public revoke all on sequences from anon,authenticated;
 alter default privileges in schema public revoke execute on functions from public,anon,authenticated;
 
+revoke all on public.profiles from public,anon,authenticated;
+revoke all on public.chat_messages,public.direct_messages,public.user_blocks,public.user_reports from public,anon,authenticated;
 grant select on public.profiles to authenticated;
 revoke update(username) on public.profiles from anon,authenticated;
 grant update(username) on public.profiles to authenticated;
@@ -858,7 +877,9 @@ grant select,insert on public.chat_messages to authenticated;
 grant select,insert on public.direct_messages to authenticated;
 grant select,insert,delete on public.user_blocks to authenticated;
 grant select,insert on public.user_reports to authenticated;
-grant select,insert,update on public.user_backups to authenticated;
+-- Backups are read by the client; writes must use the conflict-safe merge RPC.
+grant select on public.user_backups to authenticated;
+revoke insert,update,delete on public.user_backups from authenticated;
 grant select,update(read_at) on public.bc_notifications to authenticated;
 grant usage,select on sequence public.chat_messages_id_seq,public.direct_messages_id_seq,public.user_reports_id_seq to authenticated;
 

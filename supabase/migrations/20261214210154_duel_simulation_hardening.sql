@@ -2,6 +2,12 @@
 -- Strict per-player sequences, safe retries, bounded turret rotation,
 -- server-owned map collision, room abuse limits and reconnect/idle handling.
 
+-- Remove client object-creation rights before installing SECURITY DEFINER RPCs.
+revoke create on schema public from public, anon, authenticated;
+grant usage on schema public to anon, authenticated;
+create schema if not exists extensions;
+revoke create on schema extensions from public, anon, authenticated;
+
 create or replace function public.bc_duel_next_position(
   p_x double precision,
   p_y double precision,
@@ -126,7 +132,7 @@ create or replace function public.bc_duel_submit_input(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -177,7 +183,6 @@ declare
   v_locked_profiles integer;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_room_id is null or p_seq is null or p_seq <= 0 then raise exception 'Invalid duel input sequence'; end if;
   if p_move_x is null or p_move_y is null or p_move_x not in (-1,0,1) or p_move_y not in (-1,0,1) then raise exception 'Invalid movement input'; end if;
   if p_aim is null or p_aim::text = 'NaN' or p_aim < -pi() or p_aim > pi() then raise exception 'Invalid aim angle'; end if;
@@ -416,13 +421,14 @@ create or replace function public.bc_leave_duel(p_room_id uuid)
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
   v_room public.duel_rooms;
   v_now timestamptz := clock_timestamp();
   v_winner uuid;
+  v_locked_profiles integer;
   v_initial_state jsonb := jsonb_build_object(
     'host',jsonb_build_object('x',115,'y',210,'a',0,'hp',100,'score',0),
     'guest',jsonb_build_object('x',605,'y',210,'a',pi(),'hp',100,'score',0),
@@ -436,6 +442,21 @@ begin
     raise exception 'Not a participant in this duel';
   end if;
   if v_room.status in ('finished','cancelled') then return false; end if;
+
+  -- Keep the same room -> profiles lock order as bc_duel_submit_input.
+  -- This serializes leaving with sanctions and reward issuance.
+  perform p.id
+  from public.profiles p
+  where p.id in (v_room.host_id,v_room.guest_id)
+  order by p.id
+  for update;
+  get diagnostics v_locked_profiles = row_count;
+  if v_locked_profiles <> (case when v_room.guest_id is null then 1 else 2 end) then
+    raise exception 'Duel participant profile missing';
+  end if;
+  if public.bc_user_is_restricted('account_lock') then
+    raise exception 'Аккаунт ограничен.' using errcode='42501';
+  end if;
 
   -- Leaving a waiting room simply cancels it. Leaving an active duel is a
   -- forfeit: the opponent receives the server-confirmed win and rewards.
@@ -484,7 +505,7 @@ create or replace function public.bc_duel_check_rate_limit(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -518,7 +539,7 @@ create or replace function public.bc_create_duel_room()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -526,7 +547,6 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if not public.bc_duel_check_rate_limit('create',5,600) then
     raise exception 'Слишком часто создаёшь комнаты. Подожди 10 минут.';
   end if;
@@ -537,7 +557,15 @@ begin
   select * into v_room from public.duel_rooms
   where host_id=v_user and status='waiting' and guest_id is null and matchmaking=false
   order by created_at desc limit 1 for update;
-  if found then return v_room; end if;
+  if found then
+    perform 1 from public.profiles p where p.id=v_user for update;
+    if not found then raise exception 'Профиль командира не найден.'; end if;
+    if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+    return v_room;
+  end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
 
   if exists(select 1 from public.duel_rooms where status in ('waiting','playing')
             and (host_id=v_user or guest_id=v_user)) then
@@ -566,14 +594,13 @@ create or replace function public.bc_join_duel(p_code text)
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
   v_room public.duel_rooms;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if not public.bc_duel_check_rate_limit('join',8,60) then
     raise exception 'Слишком много попыток входа. Подожди минуту.';
   end if;
@@ -581,6 +608,10 @@ begin
   where code=upper(trim(p_code))
   for update;
   if not found then raise exception 'Комната не найдена.'; end if;
+  -- Match the active-input lock order: room row first, then participant profile.
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if v_room.status='playing' and (v_room.host_id=v_user or v_room.guest_id=v_user) then
     return v_room;
   end if;
@@ -612,7 +643,7 @@ create or replace function public.bc_find_match()
 returns public.duel_rooms
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -620,7 +651,6 @@ declare
   v_code text;
 begin
   if v_user is null then raise exception 'Сначала войди в аккаунт.'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   perform pg_advisory_xact_lock(hashtext('bloodchaos_random_matchmaking'));
 
   if not public.bc_duel_check_rate_limit('match',6,60) then
@@ -637,12 +667,22 @@ begin
   where matchmaking=true and status='playing'
     and (host_id=v_user or guest_id=v_user)
   order by created_at desc limit 1 for update;
-  if found then return v_room; end if;
+  if found then
+    perform 1 from public.profiles p where p.id=v_user for update;
+    if not found then raise exception 'Профиль командира не найден.'; end if;
+    if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+    return v_room;
+  end if;
 
   select * into v_room from public.duel_rooms
   where host_id=v_user and matchmaking=true and status='waiting' and guest_id is null
   order by created_at desc limit 1 for update;
-  if found then return v_room; end if;
+  if found then
+    perform 1 from public.profiles p where p.id=v_user for update;
+    if not found then raise exception 'Профиль командира не найден.'; end if;
+    if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+    return v_room;
+  end if;
 
   if exists(select 1 from public.duel_rooms where status in ('waiting','playing')
             and (host_id=v_user or guest_id=v_user)) then
@@ -655,11 +695,17 @@ begin
   order by created_at asc limit 1 for update;
 
   if found then
+    perform 1 from public.profiles p where p.id=v_user for update;
+    if not found then raise exception 'Профиль командира не найден.'; end if;
+    if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
     update public.duel_rooms set guest_id=v_user,status='playing'
     where id=v_room.id returning * into v_room;
     return v_room;
   end if;
 
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   perform pg_advisory_xact_lock(hashtext('bloodchaos_room_code_generation'));
   loop
     v_code:=upper(substr(md5(random()::text||clock_timestamp()::text||gen_random_uuid()::text),1,6));

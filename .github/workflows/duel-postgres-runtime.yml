@@ -1,0 +1,97 @@
+name: BLOODCHAOS isolated PostgreSQL migration tests
+
+on:
+  push:
+    branches:
+      - security/season-pass-server-authority-v5
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/tests/duel-bootstrap.sql'
+      - '.github/tests/duel-hardening-dependencies.sql'
+      - '.github/tests/duel-runtime.sql'
+      - '.github/workflows/duel-postgres-runtime.yml'
+  pull_request:
+    branches:
+      - security/steel-arena-server-authority-v3
+      - main
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/tests/duel-*.sql'
+      - '.github/workflows/duel-postgres-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  duel-postgres-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bloodchaos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bloodchaos_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Bootstrap isolated Supabase-like schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/duel-bootstrap.sql
+
+      - name: Apply first duel migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214100333_duel_client_write_lockdown.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214100338_duel_authoritative_simulation.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/duel-hardening-dependencies.sql
+
+      - name: Apply duel hardening and room rate-limit migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210154_duel_simulation_hardening.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210158_duel_room_rpc_rate_limits.sql
+
+      - name: Ensure reward fixture matches production moderation migration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          def extract(path):
+              text = Path(path).read_text(encoding="utf-8")
+              match = re.search(
+                  r"create or replace function public\.bc_award_duel_rewards\([\s\S]*?\n\$function\$;",
+                  text,
+                  flags=re.IGNORECASE,
+              )
+              if not match:
+                  raise SystemExit(f"Missing duel reward function in {path}")
+              return match.group(0).strip()
+
+          actual = extract("supabase/migrations/20261214210200_account_chat_moderation_hardening.sql")
+          fixture = extract(".github/tests/duel-hardening-dependencies.sql")
+          if actual != fixture:
+              raise SystemExit("Duel reward runtime fixture differs from production migration")
+          print("Duel reward fixture matches production migration")
+          PY
+
+      - name: Exercise duel physics, RPC security, retries, rewards and rate limits
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/duel-runtime.sql

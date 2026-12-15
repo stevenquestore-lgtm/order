@@ -258,10 +258,11 @@ begin
     v_valid_wave:=least(v_claimed_wave,v_max_wave);
     v_valid_kills:=least(v_claimed_kills,greatest(0,floor(v_elapsed*0.35)::integer),500);
     v_valid_bosses:=least(v_claimed_bosses,floor(v_valid_wave/5.0)::integer);
-    v_valid_won:=case when p_payload->>'won'='true' then true else false end;
-    if v_run.mode='survival' or (v_run.mode='capture' and v_elapsed<38) or (v_run.mode='defense' and v_elapsed<90) then
-      v_valid_won:=false;
-    end if;
+    -- Objective completion is currently evaluated only by the game client.
+    -- Do not persist a client-claimed win as authoritative server statistics.
+    -- Rewards remain time-based; wins stay false until objective progress is
+    -- independently reported and validated by the server.
+    v_valid_won:=false;
 
     v_min_reward_seconds:=case v_run.mode when 'capture' then 45 when 'defense' then 90 else 60 end;
     if v_elapsed<v_min_reward_seconds then
@@ -390,5 +391,5 @@ begin
   return v_response;
 end;
 $steel$;
-revoke all on function public.bc_steel_action(text,jsonb,uuid) from public,anon;
+revoke all on function public.bc_steel_action(text,jsonb,uuid) from public,anon,authenticated;
 grant execute on function public.bc_steel_action(text,jsonb,uuid) to authenticated;

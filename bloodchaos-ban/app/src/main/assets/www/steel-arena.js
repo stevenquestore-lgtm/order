@@ -147,6 +147,16 @@ const garagePaintCosts={olive:0,desert:250,arctic:250,digital:500,overlord:650,w
 const garagePaintColors={olive:0x9e9a72,desert:0xb39a69,arctic:0xaebfc0,digital:0x65745d,overlord:0x672b32,wraith:0x8c9ca8,abyss:0x493a79,toxin:0x477b3c};
 const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital:0x303d31,overlord:0x24171d,wraith:0x27343e,abyss:0x17142c,toxin:0x192b1b};
 let garageSave={credits:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
+let garageLegacyImportSkippedUserId=null;
+function legacyGarageStateForUser(uid){
+ let legacy;try{legacy=JSON.parse(localStorage.getItem('bc_steel_garage_v1')||'null')}catch(e){legacy=null}
+ if(!legacy||typeof legacy!=='object'||Array.isArray(legacy))return null;
+ if(legacy._bcLegacyOwnerId&&legacy._bcLegacyOwnerId!==uid)return null;
+ const meaningful=Number(legacy.credits||0)>0||Number(legacy.bestKills||0)>0||!!legacy.unlocked?.scout||!!legacy.unlocked?.heavy||!!legacy.unlockedPaints?.desert||!!legacy.unlockedPaints?.arctic||!!legacy.unlockedPaints?.digital||!!legacy.unlockedPaints?.overlord||!!legacy.unlockedPaints?.wraith||!!legacy.unlockedPaints?.abyss||!!legacy.unlockedPaints?.toxin||legacy.selected&&legacy.selected!=='medium'||legacy.paint&&legacy.paint!=='olive';
+ if(!meaningful)return null;
+ if(!legacy._bcLegacyOwnerId){legacy._bcLegacyOwnerId=uid;try{localStorage.setItem('bc_steel_garage_v1',JSON.stringify(legacy))}catch(e){}}
+ const state={...legacy};delete state._bcLegacyOwnerId;return state;
+}
 function resetGarageLocal(){garageSave.credits=0;garageSave.unlocked={medium:true,scout:false,heavy:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
 function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
 async function steelAction(action,payload={},requestId=null){try{const api=window.parent&&window.parent.BloodChaosSteelAPI;if(!api||typeof api.action!=='function')return{data:null,error:{message:'Сервер ангара недоступен.'}};const expectedUser=currentSteelUserId(),res=await api.action(action,payload,requestId);if(expectedUser&&currentSteelUserId()!==expectedUser)return{data:null,error:{message:'Аккаунт изменился во время запроса. Повтори действие в нужном аккаунте.'}};return res}catch(e){return{data:null,error:{message:e?.message||'Ошибка связи с сервером.'}}}}
@@ -162,7 +172,31 @@ async function retryPendingSteelFinish(){
  if(res.error){if(isTerminalSteelFinishError(res.error)){localStorage.removeItem(STEEL_PENDING_KEY);setGarageStatus('Предыдущая операция уже закрыта сервером.')}else setGarageStatus('Награда ожидает подтверждения сервера. Повтори попытку позже.');return false}
  localStorage.removeItem(STEEL_PENDING_KEY);applyGarageState(res.data?.state);steelOnline=true;setGarageStatus(res.data?.abandoned?'ПРЕДЫДУЩАЯ ОПЕРАЦИЯ ЗАКРЫТА БЕЗ НАГРАДЫ':'НАГРАДА ПОДТВЕРЖДЕНА СЕРВЕРОМ');if(!res.data?.abandoned)try{window.parent.postMessage({type:'bc-steel-reward-confirmed'},'*')}catch(e){}return true
 }
-async function loadGarage(){const res=await steelAction('load',{});if(res.error||!res.data?.state){steelOnline=false;resetGarageLocal();setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}else{steelOnline=true;applyGarageState(res.data.state);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');await retryPendingSteelFinish()}refreshGarage()}
+async function loadGarage(){
+ const uid=currentSteelUserId(),res=await steelAction('load',{});
+ if(res.error||!res.data?.state){steelOnline=false;resetGarageLocal();setGarageStatus('ОФФЛАЙН · НАГРАДЫ НЕ СОХРАНЯЮТСЯ')}
+ else{
+  steelOnline=true;applyGarageState(res.data.state);
+  if(uid&&garageLegacyImportSkippedUserId!==uid){
+   const legacy=legacyGarageStateForUser(uid),api=window.parent&&window.parent.BloodChaosSteelAPI;
+   if(legacy&&api&&typeof api.importLegacy==='function'){
+    try{
+     const imported=await api.importLegacy(legacy);
+     if(imported?.data?.imported===true){
+      const refreshed=await steelAction('load',{});
+      if(!refreshed.error&&refreshed.data?.state)applyGarageState(refreshed.data.state);
+      garageLegacyImportSkippedUserId=uid;setGarageStatus('СТАРЫЙ АНГАР ПЕРЕНЕСЁН · СЕРВЕР');
+     }else if(imported?.data?.reason==='server_progress_exists'||imported?.data?.reason==='already_imported'){
+      garageLegacyImportSkippedUserId=uid;
+      if(imported.data.reason==='server_progress_exists')setGarageStatus('СТАРЫЙ АНГАР ОСТАВЛЕН В РЕЗЕРВЕ · СЕРВЕРНЫЙ ПРОГРЕСС СОХРАНЁН');
+     }
+    }catch(e){setGarageStatus('СТАРОЕ СОХРАНЕНИЕ АНГАРА СОХРАНЕНО · ПЕРЕНОС ПОВТОРИТСЯ ПОЗЖЕ')}
+   }
+  }
+  await retryPendingSteelFinish()
+ }
+ refreshGarage()
+}
 function refreshGarage(){
  const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.credits);
  document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
