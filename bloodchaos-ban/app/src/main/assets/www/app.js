@@ -57,7 +57,7 @@ if(clusterToggle&&clusterDetails){
 render();
 
 document.getElementById('start').addEventListener('click',()=>{if(active)return;applyCurrentFilter('Запрашиваем запуск VPN-фильтра…')});
-document.getElementById('stop').addEventListener('click',()=>{if(window.BloodChaos){setFilterStatus('starting','Останавливаем VPN-фильтр и возвращаем обычное подключение…');BloodChaos.stop()}else setFilterStatus('stopped','VPN-фильтр выключен. Все серверы доступны.')});
+document.getElementById('stop').addEventListener('click',unlockAllClusters);
 const treeLooks=[
  {id:'emerald',cls:'look-emerald',name:'ИЗУМРУД',unlock:0,desc:'Классическая ель'},
  {id:'gold',cls:'look-gold',name:'ЗОЛОТО',unlock:200,desc:'Тёплое золото'},
