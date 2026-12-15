@@ -215,6 +215,74 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  state.balance=Math.max(0,Number(state.balance)||0);state.spins=Math.max(0,Number(state.spins)||0);state.totalSpins=Math.max(state.spins,Number(state.totalSpins)||0);state.cases=Math.max(0,Number(state.cases)||0);state.wheelSpins=Math.max(0,Number(state.wheelSpins)||0);if(state.wheelUsed&&state.wheelSpins===0)state.wheelSpins=1;state.wheelUsed=state.wheelSpins>=5;state.earned=Math.max(0,Number(state.earned)||0);state.foundToday=Math.max(0,Number(state.foundToday)||0);state.collection=Array.isArray(state.collection)?state.collection:[];state.history=Array.isArray(state.history)?state.history:[];state.sound=state.sound!==false;state.bestWin=Math.max(0,Number(state.bestWin)||0);state.jackpots=Math.max(0,Number(state.jackpots)||0);state.caseType=['standard','premium','legendary'].includes(state.caseType)?state.caseType:'standard';state.totalCases=Math.max(0,Number(state.totalCases)||0);state.totalWheels=Math.max(0,Number(state.totalWheels)||0);state.totalBlackjack=Math.max(0,Number(state.totalBlackjack)||0);state.blackjackWins=Math.max(0,Number(state.blackjackWins)||0);state.blackjack=state.blackjack&&typeof state.blackjack==='object'?{...blankBJ(),...state.blackjack}:blankBJ();state.achievements=state.achievements&&typeof state.achievements==='object'?state.achievements:{};state.lastAchievement=String(state.lastAchievement||'');state.marketOwned=Array.isArray(state.marketOwned)?state.marketOwned:[];state.marketEquipped=Array.isArray(state.marketEquipped)?state.marketEquipped:[];state.collectionEquipped=Array.isArray(state.collectionEquipped)?state.collectionEquipped:[];
  const symbols=['◆','●','✦','♛','☼'],items=[{id:'carbon',name:'КАРБОН',icon:'⬟',rarity:'ОБЫЧНЫЙ'},{id:'signal',name:'СИГНАЛ',icon:'◈',rarity:'ОБЫЧНЫЙ'},{id:'frost',name:'МОРОЗ',icon:'❄',rarity:'РЕДКИЙ'},{id:'ember',name:'УГОЛЁК',icon:'✦',rarity:'РЕДКИЙ'},{id:'royal',name:'КОРОНА',icon:'♛',rarity:'ЭПИЧЕСКИЙ'},{id:'nova',name:'НОВА',icon:'✺',rarity:'ЭПИЧЕСКИЙ'},{id:'phantom',name:'ФАНТОМ',icon:'◉',rarity:'ЛЕГЕНДАРНЫЙ'},{id:'bloodstar',name:'BLOOD STAR',icon:'✹',rarity:'ЛЕГЕНДАРНЫЙ'}];
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
+ let serverReady=false,serverBusy=false,serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА',casinoLoadedUserId=null;
+ const casinoRequestId=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+ function applyServerState(data){
+  if(!data||typeof data!=='object')return;
+  state.date=String(data.date||state.date);state.balance=Math.max(0,Number(data.balance)||0);
+  state.spins=Number(data.spins)||0;state.totalSpins=Number(data.totalSpins??data.spins)||0;
+  state.cases=Number(data.cases)||0;state.wheelSpins=Number(data.wheelSpins)||0;state.wheelUsed=!!data.wheelUsed;
+  state.collection=Array.isArray(data.collection)?data.collection:[];
+  state.earned=Number(data.earned)||0;state.foundToday=Number(data.foundToday)||0;
+  state.bestWin=Number(data.bestWin)||0;state.jackpots=Number(data.jackpots)||0;
+  state.totalCases=Number(data.totalCases)||0;state.totalWheels=Number(data.totalWheels)||0;
+  state.totalBlackjack=Number(data.totalBlackjack)||0;state.blackjackWins=Number(data.blackjackWins)||0;
+  state.blackjack=data.blackjack&&typeof data.blackjack==='object'?{...blankBJ(),...data.blackjack}:blankBJ();
+  state.achievements=data.achievements&&typeof data.achievements==='object'?data.achievements:{};
+  state.lastAchievement=String(data.lastAchievement||'');
+  state.marketOwned=Array.isArray(data.marketOwned)?data.marketOwned:[];
+  state.marketEquipped=Array.isArray(data.marketEquipped)?data.marketEquipped:[];
+  state.collectionEquipped=Array.isArray(data.collectionEquipped)?data.collectionEquipped:[];
+  serverReady=true;serverStatus='СЕРВЕРНЫЙ БАЛАНС ЗАЩИЩЁН';
+ }
+ async function casinoAction(action,payload={}){
+  const api=window.BloodChaosCasinoAPI;
+  if(!serverReady||!api){serverStatus='Войди в аккаунт и дождись подключения казино.';paint();return null}
+  if(serverBusy)return null;
+  serverBusy=true;paint();
+  const requestId=casinoRequestId(),pending={userId:window.BloodChaosAuth?.userId||null,id:requestId,action,payload,createdAt:Date.now()};let response=null;
+  try{localStorage.setItem('bc_casino_pending',JSON.stringify(pending))}catch(e){}
+  for(let attempt=0;attempt<2;attempt++){
+   try{response=await api.action(action,payload,requestId)}catch(error){response={error}}
+   if(response&&!response.error)break;
+   if(attempt===0)await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  if(!window.BloodChaosAuth?.isAuthenticated){serverBusy=false;serverReady=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint();return null}
+  if(!response||response.error||!response.data?.state){
+   const err=response?.error;if(err?.status&&err.status<500){try{localStorage.removeItem('bc_casino_pending')}catch(e){}}
+   serverBusy=false;serverStatus=err?.message||'Сервер не вернул результат. Попробуй ещё раз.';paint();return null;
+  }
+  try{localStorage.removeItem('bc_casino_pending')}catch(e){}
+  applyServerState(response.data.state);
+  serverBusy=false;
+  if(Array.isArray(response.data.new_achievements)&&response.data.new_achievements.length)tone(880,.24,'triangle');
+  paint();return response.data;
+ }
+ async function refreshServerState(){
+  const api=window.BloodChaosCasinoAPI;
+  if(!window.BloodChaosAuth?.isAuthenticated||!api){serverReady=false;serverBusy=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint();return}
+  if(serverBusy)return;
+  serverBusy=true;paint();
+  const uid=window.BloodChaosAuth?.userId||null;if(casinoLoadedUserId!==uid){state.history=[];casinoLoadedUserId=uid}
+  try{
+   const pending=JSON.parse(localStorage.getItem('bc_casino_pending')||'null');
+   if(pending&&pending.userId===uid&&pending.id&&pending.action){
+    const recovered=await api.action(pending.action,pending.payload||{},pending.id);
+    if(recovered&&!recovered.error&&recovered.data?.state){applyServerState(recovered.data.state);try{localStorage.removeItem('bc_casino_pending')}catch(e){}log('Восстановлен незавершённый запрос казино: '+pending.action)}
+    else if(recovered?.error?.status&&recovered.error.status<500){try{localStorage.removeItem('bc_casino_pending')}catch(e){}}
+   }else if(pending&&pending.userId!==uid){try{localStorage.removeItem('bc_casino_pending')}catch(e){}}
+  }catch(e){}
+  let response=null;
+  try{response=await api.action('load',{},casinoRequestId())}catch(error){response={error}}
+  if(!window.BloodChaosAuth?.isAuthenticated){serverReady=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА'}
+  else if(response&&!response.error&&response.data?.state){applyServerState(response.data.state);serverStatus='СЕРВЕРНЫЙ БАЛАНС ЗАЩИЩЁН'}
+  else{serverReady=false;serverStatus=response?.error?.message||'Не удалось загрузить баланс с сервера.'}
+  serverBusy=false;paint();
+ }
+ window.addEventListener('bc:auth-state',e=>{
+  if(e.detail?.authenticated)refreshServerState();
+  else{serverReady=false;serverBusy=false;casinoLoadedUserId=null;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint()}
+ });
  const achievements=[
   {id:'spin1',name:'ПЕРВЫЙ ЗАПУСК',desc:'Сделай первое вращение слотов',reward:15,ok:()=>state.totalSpins>=1,icon:'▶'},
   {id:'spin5',name:'НА РАЗГОНЕ',desc:'Сделай 5 вращений слотов',reward:25,ok:()=>state.totalSpins>=5,icon:'✦'},
@@ -228,7 +296,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   {id:'rare',name:'РЕДКИЙ ЭКЗЕМПЛЯР',desc:'Найди предмет эпического или легендарного уровня',reward:45,ok:()=>items.some(x=>state.collection.includes(x.id)&&['ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'].includes(x.rarity)),icon:'✺'},
   {id:'collector',name:'ПОЛНАЯ КОЛЛЕКЦИЯ',desc:'Собери все 8 предметов',reward:100,ok:()=>state.collection.length>=items.length,icon:'✹'}
  ];
- function checkAchievements(){const fresh=[];achievements.forEach(x=>{if(!state.achievements[x.id]&&x.ok()){state.achievements[x.id]=true;state.balance+=x.reward;state.earned+=x.reward;fresh.push(x)}});if(fresh.length){state.lastAchievement=fresh.map(x=>x.name+' +'+x.reward).join(' · ');tone(880,.24,'triangle')}}
+ function checkAchievements(){}
  const tone=(freq=440,dur=.12,wave='sine')=>{if(!state.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const ctx=new A(),o=ctx.createOscillator(),g=ctx.createGain();o.type=wave;o.frequency.value=freq;g.gain.setValueAtTime(.055,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+dur);o.onended=()=>ctx.close()}catch(e){}};
  const log=msg=>{state.history.unshift({msg,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});state.history=state.history.slice(0,10);save();paintHistory()};
  const marketItems=[
@@ -241,7 +309,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const grid=$('casinoMarketItems');if(!grid)return;
   grid.innerHTML=marketItems.map(x=>{
    const owned=state.marketOwned.includes(x.id),equipped=state.marketEquipped.includes(x.id);
-   return '<article class="bc-market-item '+(owned?'owned':'')+'"><i>'+x.icon+'</i><div><b>'+x.name+'</b><small>'+x.desc+'</small><em>'+(owned?(equipped?'ЭКИПИРОВАНО':'КУПЛЕНО НАВСЕГДА'):x.price+' ЖЕТОНОВ')+'</em></div><button type="button" data-market-action="'+(owned?'equip':'buy')+'" data-market-id="'+x.id+'">'+(owned?(equipped?'СНЯТЬ':'НАДЕТЬ'):'КУПИТЬ')+'</button></article>';
+   return '<article class="bc-market-item '+(owned?'owned':'')+'"><i>'+x.icon+'</i><div><b>'+x.name+'</b><small>'+x.desc+'</small><em>'+(owned?(equipped?'ЭКИПИРОВАНО':'КУПЛЕНО НАВСЕГДА'):x.price+' ЖЕТОНОВ')+'</em></div><button type="button" data-market-action="'+(owned?'equip':'buy')+'" data-market-id="'+x.id+'" '+(!serverReady||serverBusy||(!owned&&state.balance<x.price)?'disabled':'')+'>'+(owned?(equipped?'СНЯТЬ':'НАДЕТЬ'):'КУПИТЬ')+'</button></article>';
   }).join('');
   const card=document.querySelector('.commander-card');
   if(card){
@@ -251,47 +319,42 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(title){const tycoon=state.marketEquipped.includes('blood_tycoon');title.dataset.marketTitle=tycoon?'BLOOD TYCOON':'';if(tycoon&&!title.textContent.includes('BLOOD TYCOON'))title.textContent='BLOOD TYCOON';}
   }
  }
- function marketEvent(type,cost,label){
-  if(state.balance<cost){$('casinoMarketEventStatus').textContent='НЕ ХВАТАЕТ ЖЕТОНОВ · НУЖНО '+cost;return}
-  state.balance-=cost;log('Запущено событие: '+label+' · −'+cost+' жетонов');const old=document.getElementById('bcMarketEvent');if(old)old.remove();
-  const el=document.createElement('div');el.id='bcMarketEvent';el.className='bc-market-event '+type;el.innerHTML='<div class="bc-market-event-content"><small>BLOODCHAOS LIVE EFFECT</small><b>'+label+'</b><span>ЭФФЕКТ АКТИВИРОВАН</span></div>';
-  document.body.appendChild(el);setTimeout(()=>el.remove(),4600);$('casinoMarketEventStatus').textContent=label+' · эффект показан на этом устройстве';tone(760,.25,'sawtooth');paint();
- }
- $('casinoCollectionGrid')?.addEventListener('click',e=>{const btn=e.target.closest('[data-collection-equip]');if(!btn)return;const id=btn.dataset.collectionEquip;if(!state.collection.includes(id))return;state.collectionEquipped=state.collectionEquipped.includes(id)?state.collectionEquipped.filter(x=>x!==id):[id];log('КОЛЛЕКЦИЯ: '+(state.collectionEquipped.includes(id)?'надет ':'снят ')+id);paint()});
- $('casinoMarketItems')?.addEventListener('click',e=>{
-  const btn=e.target.closest('[data-market-action]');if(!btn)return;
-  const item=marketItems.find(x=>x.id===btn.dataset.marketId);if(!item)return;
-  if(btn.dataset.marketAction==='buy'){
-   if(state.marketOwned.includes(item.id))return;
-   if(state.balance<item.price){$('casinoMarketStatus').textContent='Не хватает жетонов. Нужно '+item.price+'.';return}
-   state.balance-=item.price;state.marketOwned.push(item.id);state.marketEquipped.push(item.id);
-   log('BLACK MARKET: приобретено '+item.name+' · −'+item.price+' жетонов');
-  }else if(state.marketOwned.includes(item.id)){
-   state.marketEquipped=state.marketEquipped.includes(item.id)?state.marketEquipped.filter(x=>x!==item.id):[...state.marketEquipped,item.id];
-   log('BLACK MARKET: '+(state.marketEquipped.includes(item.id)?'экипировано ':'снято ')+item.name);
+ async function marketEvent(event,label){
+   const data=await casinoAction('market_event',{event});if(!data)return;
+   log('Запущено событие: '+label+' · −'+data.result.cost+' жетонов');const old=document.getElementById('bcMarketEvent');if(old)old.remove();
+   const type=({rain:'blood-rain',skulls:'skull-parade',alert:'red-alert'})[event];
+   const el=document.createElement('div');el.id='bcMarketEvent';el.className='bc-market-event '+type;el.innerHTML='<div class="bc-market-event-content"><small>BLOODCHAOS LIVE EFFECT</small><b>'+label+'</b><span>ЭФФЕКТ АКТИВИРОВАН</span></div>';
+   document.body.appendChild(el);setTimeout(()=>el.remove(),4600);$('casinoMarketEventStatus').textContent=label+' · эффект показан на этом устройстве';tone(760,.25,'sawtooth');paint();
   }
-  $('casinoMarketStatus').textContent='Покупки сохраняются на этом устройстве. Предметы остаются навсегда.';
+ $('casinoCollectionGrid')?.addEventListener('click',async e=>{const btn=e.target.closest('[data-collection-equip]');if(!btn||serverBusy)return;const id=btn.dataset.collectionEquip;const was=state.collectionEquipped.includes(id);const data=await casinoAction('collection_toggle',{item_id:id});if(!data)return;log('КОЛЛЕКЦИЯ: '+(was?'снят ':'надет ')+id);paint()});
+ $('casinoMarketItems')?.addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-market-action]');if(!btn||serverBusy)return;
+  const item=marketItems.find(x=>x.id===btn.dataset.marketId);if(!item)return;
+  const wasOwned=state.marketOwned.includes(item.id),wasEquipped=state.marketEquipped.includes(item.id);
+  const data=await casinoAction(wasOwned?'market_toggle':'market_buy',{item_id:item.id});if(!data)return;
+  log(wasOwned?'BLACK MARKET: '+(wasEquipped?'снято ':'экипировано ')+item.name:'BLACK MARKET: приобретено '+item.name+' · −'+item.price+' жетонов');
+  $('casinoMarketStatus').textContent='Покупка и экипировка подтверждены сервером. Предмет сохранён в аккаунте.';
   paint();
  });
  $('casinoMarketEventButtons')?.addEventListener('click',e=>{
-  const btn=e.target.closest('[data-market-event]');if(!btn)return;
-  const events={rain:{type:'blood-rain',cost:120,label:'КРОВАВЫЙ ДОЖДЬ'},skulls:{type:'skull-parade',cost:180,label:'SKULL PARADE'},alert:{type:'red-alert',cost:90,label:'RED ALERT'}};
-  const item=events[btn.dataset.marketEvent];if(item)marketEvent(item.type,item.cost,item.label);
+  const btn=e.target.closest('[data-market-event]');if(!btn||serverBusy)return;
+  const events={rain:{label:'КРОВАВЫЙ ДОЖДЬ'},skulls:{label:'SKULL PARADE'},alert:{label:'RED ALERT'}};
+  const item=events[btn.dataset.marketEvent];if(item)marketEvent(btn.dataset.marketEvent,item.label);
  });
  function paintHistory(){$('casinoHistoryList').innerHTML=state.history.length?state.history.map(x=>'<div class="casino-history-row"><span>'+String(x.msg).replace(/[<>]/g,'')+'</span><small>'+x.time+'</small></div>').join(''):'<small>История пока пуста.</small>'}
- window.addEventListener('bc:pass-casino-bonus',e=>{const amount=Math.max(0,Math.floor(Number(e.detail?.amount)||0));if(!amount)return;state.balance+=amount;state.earned+=amount;log('Награда BLOOD PASS: +'+amount+' жетонов');paint()});
+ window.addEventListener('bc:pass-casino-bonus',()=>{$('casinoMarketStatus').textContent='Бонус BLOOD PASS будет зачислен после подключения серверной проверки наград.'});
  const caseCost=()=>({standard:25,premium:50,legendary:80}[state.caseType]);
  function cardValue(c){return c.rank==='A'?11:(['K','Q','J'].includes(c.rank)?10:Number(c.rank))}
  function handScore(hand){let sum=hand.reduce((n,c)=>n+cardValue(c),0),aces=hand.filter(c=>c.rank==='A').length;while(sum>21&&aces-->0)sum-=10;return sum}
- function makeDeck(){const suits=['♠','♥','♦','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],deck=[];for(const suit of suits)for(const rank of ranks)deck.push({suit,rank});for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}return deck}
+
  function cardHTML(card,hidden=false){if(hidden)return '<span class="casino-bj-card back"><i>BC</i></span>';return '<span class="casino-bj-card '+('♥♦'.includes(card.suit)?'red':'')+'"><b>'+card.rank+'</b><i>'+card.suit+'</i></span>'}
- function paintBJ(){const b=state.blackjack;$('casinoBJDealerHand').innerHTML=b.dealer.length?b.dealer.map((x,i)=>b.active&&i===1?cardHTML(x,true):cardHTML(x)).join(''):'<span class="casino-bj-empty">КАРТЫ ДИЛЕРА</span>';$('casinoBJPlayerHand').innerHTML=b.player.length?b.player.map(cardHTML).join(''):'<span class="casino-bj-empty">ТВОИ КАРТЫ</span>';$('casinoBJDealerScore').textContent=b.dealer.length?(b.active?handScore([b.dealer[0]]):handScore(b.dealer)):'—';$('casinoBJPlayerScore').textContent=b.player.length?handScore(b.player):'—';$('casinoBJDeal').disabled=b.active||state.balance<5;$('casinoBJHit').disabled=!b.active;$('casinoBJStand').disabled=!b.active;$('casinoBJBet').disabled=b.active;document.querySelectorAll('[data-bj-bet]').forEach(x=>x.disabled=b.active);if(b.result)$('casinoBJResult').textContent=b.result}
+ function paintBJ(){const b=state.blackjack;$('casinoBJDealerHand').innerHTML=b.dealer.length?b.dealer.map((x,i)=>b.active&&i===1?cardHTML(x,true):cardHTML(x)).join(''):'<span class="casino-bj-empty">КАРТЫ ДИЛЕРА</span>';$('casinoBJPlayerHand').innerHTML=b.player.length?b.player.map(cardHTML).join(''):'<span class="casino-bj-empty">ТВОИ КАРТЫ</span>';$('casinoBJDealerScore').textContent=b.dealer.length?(b.active?handScore([b.dealer[0]]):handScore(b.dealer)):'—';$('casinoBJPlayerScore').textContent=b.player.length?handScore(b.player):'—';$('casinoBJDeal').disabled=!serverReady||serverBusy||b.active||state.balance<5;$('casinoBJHit').disabled=!serverReady||serverBusy||!b.active;$('casinoBJStand').disabled=!serverReady||serverBusy||!b.active;$('casinoBJBet').disabled=!serverReady||serverBusy||b.active;document.querySelectorAll('[data-bj-bet]').forEach(x=>x.disabled=!serverReady||serverBusy||b.active);if(b.result)$('casinoBJResult').textContent=b.result}
  let wheelSpinning=false;
  function paint(){
-  $('casinoBestWin').textContent=state.bestWin?('+'+state.bestWin):'—';$('casinoJackpotCount').textContent=state.jackpots;$('casinoBalance').textContent=state.balance;$('casinoEarned').textContent=state.earned||0;$('casinoFoundToday').textContent=state.foundToday||0;$('casinoSound').textContent='ЗВУК: '+(state.sound?'ВКЛ':'ВЫКЛ');$('casinoSound').setAttribute('aria-pressed',String(state.sound));$('casinoPlays').textContent=state.totalSpins;$('casinoSpin').disabled=state.balance<10;$('casinoSpin').textContent=state.balance<10?'НЕДОСТАТОЧНО ЖЕТОНОВ':'КРУТИТЬ · 10 ЖЕТОНОВ';$('casinoWheelSpin').disabled=state.wheelSpins>=5||wheelSpinning;$('casinoWheelSpin').textContent=wheelSpinning?'КОЛЕСО ВРАЩАЕТСЯ…':state.wheelSpins>=5?'ВСЕ 5 ВРАЩЕНИЙ ИСПОЛЬЗОВАНЫ':'КРУТИТЬ · ОСТАЛОСЬ '+(5-state.wheelSpins);$('casinoWheelStatus').textContent=state.wheelSpins+' / 5 вращений использовано сегодня';$('casinoOpenCase').disabled=state.balance<caseCost()||state.cases>=3;$('casinoOpenCase').textContent=state.cases>=3?'ЛИМИТ КЕЙСОВ НА СЕГОДНЯ ИСЧЕРПАН':'ОТКРЫТЬ КЕЙС · '+caseCost()+' ЖЕТОНОВ';document.querySelectorAll('[data-case-type]').forEach(x=>x.classList.toggle('active',x.dataset.caseType===state.caseType));
+  $('casinoBestWin').textContent=state.bestWin?('+'+state.bestWin):'—';$('casinoJackpotCount').textContent=state.jackpots;$('casinoBalance').textContent=serverReady?state.balance:'—';$('casinoDailyGrant').textContent=serverStatus;$('casinoEarned').textContent=state.earned||0;$('casinoFoundToday').textContent=state.foundToday||0;$('casinoSound').textContent='ЗВУК: '+(state.sound?'ВКЛ':'ВЫКЛ');$('casinoSound').setAttribute('aria-pressed',String(state.sound));$('casinoPlays').textContent=state.totalSpins;$('casinoSpin').disabled=!serverReady||serverBusy||state.balance<10;$('casinoSpin').textContent=state.balance<10?'НЕДОСТАТОЧНО ЖЕТОНОВ':'КРУТИТЬ · 10 ЖЕТОНОВ';$('casinoWheelSpin').disabled=!serverReady||serverBusy||state.wheelSpins>=5||wheelSpinning;$('casinoWheelSpin').textContent=wheelSpinning?'КОЛЕСО ВРАЩАЕТСЯ…':state.wheelSpins>=5?'ВСЕ 5 ВРАЩЕНИЙ ИСПОЛЬЗОВАНЫ':'КРУТИТЬ · ОСТАЛОСЬ '+(5-state.wheelSpins);$('casinoWheelStatus').textContent=state.wheelSpins+' / 5 вращений использовано сегодня';$('casinoOpenCase').disabled=!serverReady||serverBusy||state.balance<caseCost()||state.cases>=3;$('casinoOpenCase').textContent=state.cases>=3?'ЛИМИТ КЕЙСОВ НА СЕГОДНЯ ИСЧЕРПАН':'ОТКРЫТЬ КЕЙС · '+caseCost()+' ЖЕТОНОВ';document.querySelectorAll('[data-case-type]').forEach(x=>{x.classList.toggle('active',x.dataset.caseType===state.caseType);x.disabled=!serverReady||serverBusy});const eventCosts={rain:120,skulls:180,alert:90};document.querySelectorAll('[data-market-event]').forEach(x=>x.disabled=!serverReady||serverBusy||state.balance<(eventCosts[x.dataset.marketEvent]||Infinity));
   const remaining=items.filter(x=>!state.collection.includes(x.id)),weights={standard:{'ОБЫЧНЫЙ':34,'РЕДКИЙ':24,'ЭПИЧЕСКИЙ':12,'ЛЕГЕНДАРНЫЙ':5},premium:{'ОБЫЧНЫЙ':12,'РЕДКИЙ':25,'ЭПИЧЕСКИЙ':22,'ЛЕГЕНДАРНЫЙ':14},legendary:{'ОБЫЧНЫЙ':3,'РЕДКИЙ':12,'ЭПИЧЕСКИЙ':25,'ЛЕГЕНДАРНЫЙ':30}}[state.caseType],sum=remaining.reduce((n,x)=>n+(weights[x.rarity]||1),0);
   $('casinoCaseOdds').textContent=sum?'Шансы сейчас · '+['ОБЫЧНЫЙ','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'].map(r=>r+': '+Math.round(remaining.filter(x=>x.rarity===r).reduce((n,x)=>n+(weights[r]||1),0)/sum*100)+'%').join(' · ')+' · меняются по мере сбора коллекции.':'Коллекция собрана полностью.';
-  $('casinoCollectionCount').textContent=state.collection.length+' / '+items.length;$('casinoCollectionProgress').textContent=state.collection.length+' / '+items.length+' СОБРАНО';$('casinoCollectionGrid').innerHTML=items.map((x,i)=>{const owned=state.collection.includes(x.id),equipped=state.collectionEquipped.includes(x.id);return '<div class="casino-collect-item '+(owned?'owned rarity-'+x.rarity.toLowerCase():'locked')+(equipped?' equipped':'')+'"><span class="casino-card-index">0'+(i+1)+'</span><i>'+(owned?x.icon:'?')+'</i><b>'+(owned?x.name:'ЗАСЕКРЕЧЕНО')+'</b><small>'+(owned?x.rarity:'НЕ НАЙДЕНО')+'</small><em>'+(equipped?'УСТАНОВЛЕНО':owned?'В АРХИВЕ':'ОТКРОЙ В КЕЙСЕ')+'</em>'+(owned?'<button type="button" class="collection-equip" data-collection-equip="'+x.id+'">'+(equipped?'СНЯТЬ':'НАДЕТЬ')+'</button>':'')+'</div>'}).join('');const commander=document.querySelector('.commander-card');if(commander){commander.removeAttribute('data-collection-equipped');items.forEach(x=>commander.classList.remove('bc-collection-'+x.id));const active=state.collectionEquipped.find(id=>state.collection.includes(id));if(active){commander.dataset.collectionEquipped=active;commander.classList.add('bc-collection-'+active)}}
+  $('casinoCollectionCount').textContent=state.collection.length+' / '+items.length;$('casinoCollectionProgress').textContent=state.collection.length+' / '+items.length+' СОБРАНО';$('casinoCollectionGrid').innerHTML=items.map((x,i)=>{const owned=state.collection.includes(x.id),equipped=state.collectionEquipped.includes(x.id);return '<div class="casino-collect-item '+(owned?'owned rarity-'+x.rarity.toLowerCase():'locked')+(equipped?' equipped':'')+'"><span class="casino-card-index">0'+(i+1)+'</span><i>'+(owned?x.icon:'?')+'</i><b>'+(owned?x.name:'ЗАСЕКРЕЧЕНО')+'</b><small>'+(owned?x.rarity:'НЕ НАЙДЕНО')+'</small><em>'+(equipped?'УСТАНОВЛЕНО':owned?'В АРХИВЕ':'ОТКРОЙ В КЕЙСЕ')+'</em>'+(owned?'<button type="button" class="collection-equip" data-collection-equip="'+x.id+'" '+(!serverReady||serverBusy?'disabled':'')+'>'+(equipped?'СНЯТЬ':'НАДЕТЬ')+'</button>':'')+'</div>'}).join('');const commander=document.querySelector('.commander-card');if(commander){commander.removeAttribute('data-collection-equipped');items.forEach(x=>commander.classList.remove('bc-collection-'+x.id));const active=state.collectionEquipped.find(id=>state.collection.includes(id));if(active){commander.dataset.collectionEquipped=active;commander.classList.add('bc-collection-'+active)}}
   const unlocked=achievements.filter(x=>state.achievements[x.id]).length;$('casinoAchievementCount').textContent=unlocked+' / '+achievements.length;$('casinoAchievementGrid').innerHTML=achievements.map(x=>{const ok=!!state.achievements[x.id];return '<div class="casino-achievement-card '+(ok?'unlocked':'')+'"><i>'+(ok?x.icon:'🔒')+'</i><div><b>'+x.name+'</b><small>'+x.desc+'</small><em>'+(ok?'ПОЛУЧЕНО':'НАГРАДА · '+x.reward+' ЖЕТОНОВ')+'</em></div><span>'+(ok?'✓':'+'+x.reward)+'</span></div>'}).join('');
   $('casinoAchievementNotice').textContent=state.lastAchievement;$('casinoAchievementNotice').classList.toggle('hidden',!state.lastAchievement);$('casinoLobbySlotsMeta').textContent='БЕЗ ЛИМИТА · '+state.totalSpins+' СЫГРАНО';$('casinoLobbyWheelMeta').textContent=(5-state.wheelSpins)+' / 5 БЕСПЛАТНЫХ СПИНОВ';$('casinoLobbyCasesMeta').textContent=(3-state.cases)+' / 3 ОТКРЫТИЙ ОСТАЛОСЬ';$('casinoLobbyCollectionMeta').textContent=state.collection.length+' / '+items.length+' ПРЕДМЕТОВ';$('casinoLobbyProgressLabel').textContent=state.collection.length+' / '+items.length;$('casinoLobbyProgressBar').style.width=(state.collection.length/items.length*100)+'%';$('casinoLobbyDaily').textContent=state.wheelSpins+' / 5';paintBJ();paintHistory();paintMarket();save()
  }
@@ -299,18 +362,74 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  root.querySelectorAll('[data-casino-tab]').forEach(x=>x.addEventListener('click',()=>tab(x.dataset.casinoTab)));
  root.querySelectorAll('[data-casino-machine]').forEach(b=>b.addEventListener('click',()=>{root.querySelectorAll('[data-casino-machine]').forEach(x=>x.classList.toggle('active',x===b));$('casinoMachine').dataset.skin=b.dataset.casinoMachine}));
  root.querySelectorAll('[data-case-type]').forEach(b=>b.addEventListener('click',()=>{state.caseType=b.dataset.caseType;save();paint()}));
- $('casinoSpin').addEventListener('click',()=>{if(state.balance<10)return;state.spins++;state.totalSpins++;state.balance-=10;const r=Math.random(),triple=r<.05,pair=r>=.05&&r<.30;let result,payout=0,roll;if(triple){roll=[symbols[4],symbols[4],symbols[4]];payout=100;result='Три одинаковых символа · +100 жетонов'}else if(pair){const v=symbols[Math.floor(Math.random()*symbols.length)];roll=[v,v,symbols[(symbols.indexOf(v)+1)%symbols.length]];payout=20;result='Пара символов · +20 жетонов'}else{roll=[0,1,2].map(()=>symbols[Math.floor(Math.random()*symbols.length)]);while(roll[0]===roll[1]&&roll[1]===roll[2])roll[2]=symbols[(symbols.indexOf(roll[2])+1)%symbols.length];result='Совпадений нет · 0 жетонов'}['casinoReel1','casinoReel2','casinoReel3'].forEach((id,i)=>$(id).textContent=roll[i]);state.balance+=payout;state.earned+=payout;state.bestWin=Math.max(state.bestWin,payout);seasonAction('slot',{win:payout>0});if(triple){state.jackpots++;$('casinoJackpotValue').textContent='+'+payout;$('casinoJackpot').classList.remove('show');void $('casinoJackpot').offsetWidth;$('casinoJackpot').classList.add('show');setTimeout(()=>$('casinoJackpot').classList.remove('show'),2600)}tone(triple?880:pair?620:220,.18,triple?'triangle':'sine');checkAchievements();$('casinoMachine').classList.remove('casino-spinning');void $('casinoMachine').offsetWidth;$('casinoMachine').classList.add('casino-spinning');$('casinoSlotResult').textContent=result+' · Баланс: '+state.balance;log('Слоты: '+result);paint()});
- const wheelPrizes=[10,20,0,50,15,100,25,5,75,0,30,200];
- $('casinoWheelSpin').addEventListener('click',()=>{if(state.wheelSpins>=5||wheelSpinning)return;wheelSpinning=true;state.wheelSpins++;state.wheelUsed=state.wheelSpins>=5;state.totalWheels++;seasonAction('wheel');const index=Math.floor(Math.random()*wheelPrizes.length),value=wheelPrizes[index];$('casinoWheelVisual').style.transform='rotate('+(1440+360-(index*30+15))+'deg)';state.balance+=value;state.earned+=value;state.bestWin=Math.max(state.bestWin,value);tone(value>=75?980:value?740:280,.22,value>=75?'triangle':'sine');$('casinoWheelResult').textContent=value?'СЕКТОР '+(index+1)+' · ПОЛУЧЕНО +'+value+' ЖЕТОНОВ':'СЕКТОР '+(index+1)+' · ПУСТОЙ СЕКТОР';log('Колесо: '+(value?'+'+value+' жетонов':'0 жетонов'));checkAchievements();paint();$('casinoWheelSpin').disabled=true;$('casinoWheelSpin').textContent='КОЛЕСО ВРАЩАЕТСЯ…';window.setTimeout(()=>{wheelSpinning=false;paint()},2550)});
- function settleBJ(result,multiplier){const bj=state.blackjack,bet=bj.bet,payout=Math.floor(bet*multiplier),profit=payout-bet;state.balance+=payout;seasonAction('blackjack',{win:profit>0});if(profit>0){state.earned+=profit;state.bestWin=Math.max(state.bestWin,profit)}if(result.startsWith('ПОБЕДА')||result.startsWith('BLACKJACK'))state.blackjackWins++;bj.active=false;bj.done=true;bj.result=result+(payout?' · '+(profit>=0?'+'+profit:'−'+Math.abs(profit))+' жетонов':' · ставка потеряна');checkAchievements();log('Блэкджек: '+bj.result);tone(multiplier>=2?900:multiplier===1?520:180,.24,multiplier>=2?'triangle':'sine');paint()}
- function bjHit(){const bj=state.blackjack;if(!bj.active)return;bj.player.push(bj.deck.pop());const score=handScore(bj.player);if(score>21)settleBJ('ПЕРЕБОР · '+score+' ОЧКОВ',0);else{bj.result='У тебя '+score+'. Ещё карту или остановиться?';paint()}}
- function bjStand(){const bj=state.blackjack;if(!bj.active)return;while(handScore(bj.dealer)<17&&bj.deck.length)bj.dealer.push(bj.deck.pop());const p=handScore(bj.player),d=handScore(bj.dealer);if(d>21||p>d)settleBJ('ПОБЕДА · '+p+' ПРОТИВ '+d,2);else if(p===d)settleBJ('НИЧЬЯ · '+p+' : '+d,1);else settleBJ('ДИЛЕР ПОБЕДИЛ · '+d+' ПРОТИВ '+p,0)}
- $('casinoBJDeal').addEventListener('click',()=>{const bet=Math.floor(Number($('casinoBJBet').value));if(!Number.isFinite(bet)||bet<5||bet>state.balance||bet%5!==0){$('casinoBJResult').textContent='Ставка от 5 жетонов, кратная 5. Не больше текущего баланса.';return}state.balance-=bet;state.totalBlackjack++;const deck=makeDeck();state.blackjack={active:true,done:false,bet,deck,player:[deck.pop(),deck.pop()],dealer:[deck.pop(),deck.pop()],result:'Раунд начался · выбери действие.'};const bj=state.blackjack,p=handScore(bj.player),d=handScore(bj.dealer);if(p===21)settleBJ(d===21?'НИЧЬЯ · BLACKJACK У ОБОИХ':'BLACKJACK · 21 ОЧКО',d===21?1:2.5);else if(d===21)settleBJ('ДИЛЕР ОТКРЫЛ BLACKJACK',0);else{checkAchievements();log('Блэкджек: ставка '+bet+' жетонов');paint()}});
- $('casinoBJHit').addEventListener('click',bjHit);$('casinoBJStand').addEventListener('click',bjStand);document.querySelectorAll('[data-bj-bet]').forEach(x=>x.addEventListener('click',()=>{$('casinoBJBet').value=x.dataset.bjBet}));
- $('casinoOpenCase').addEventListener('click',()=>{const cost=caseCost();if(state.cases>=3||state.balance<cost)return;state.balance-=cost;state.cases++;state.totalCases++;const available=items.filter(x=>!state.collection.includes(x.id));if(!available.length){state.balance+=cost;$('casinoCaseResult').textContent='Коллекция собрана полностью. Жетоны возвращены.';paint();return}const weights={standard:{'ОБЫЧНЫЙ':34,'РЕДКИЙ':24,'ЭПИЧЕСКИЙ':12,'ЛЕГЕНДАРНЫЙ':5},premium:{'ОБЫЧНЫЙ':12,'РЕДКИЙ':25,'ЭПИЧЕСКИЙ':22,'ЛЕГЕНДАРНЫЙ':14},legendary:{'ОБЫЧНЫЙ':3,'РЕДКИЙ':12,'ЭПИЧЕСКИЙ':25,'ЛЕГЕНДАРНЫЙ':30}}[state.caseType],pool=available.map(x=>({item:x,weight:weights[x.rarity]||1})),total=pool.reduce((n,x)=>n+x.weight,0);let pick=Math.random()*total,chosen=pool[0].item;for(const x of pool){pick-=x.weight;if(pick<=0){chosen=x.item;break}}state.collection.push(chosen.id);state.foundToday++;seasonAction('case',{rarity:chosen.rarity});$('casinoRarityName').textContent=chosen.name;$('casinoRarityType').textContent=chosen.rarity;$('casinoRarityReveal').className='casino-rarity-reveal rarity-'+chosen.rarity.toLowerCase()+' revealed';tone(chosen.rarity==='ЛЕГЕНДАРНЫЙ'?980:chosen.rarity==='ЭПИЧЕСКИЙ'?760:chosen.rarity==='РЕДКИЙ'?560:380,.28,'triangle');$('casinoCaseVisual').classList.remove('opening');void $('casinoCaseVisual').offsetWidth;$('casinoCaseVisual').classList.add('opening');$('casinoCaseResult').textContent='НАЙДЕНО: '+chosen.name+' · '+chosen.rarity+' · '+({standard:'SUPPLY',premium:'ELITE',legendary:'RELIC'}[state.caseType]);log('Кейс '+state.caseType+': найден предмет '+chosen.name);checkAchievements();paint()});
+ $('casinoSpin').addEventListener('click',async()=>{
+  if(!serverReady||serverBusy)return;
+  const data=await casinoAction('slot');if(!data)return;
+  const result=data.result||{},roll=Array.isArray(result.roll)?result.roll:symbols;
+  const triple=!!result.triple,pair=!!result.pair,payout=Number(result.payout)||0;
+  ['casinoReel1','casinoReel2','casinoReel3'].forEach((id,i)=>$(id).textContent=roll[i]||'◆');
+  seasonAction('slot',{win:payout>0});
+  if(triple){$('casinoJackpotValue').textContent='+'+payout;$('casinoJackpot').classList.remove('show');void $('casinoJackpot').offsetWidth;$('casinoJackpot').classList.add('show');setTimeout(()=>$('casinoJackpot').classList.remove('show'),2600)}
+  tone(triple?880:pair?620:220,.18,triple?'triangle':'sine');
+  $('casinoMachine').classList.remove('casino-spinning');void $('casinoMachine').offsetWidth;$('casinoMachine').classList.add('casino-spinning');
+  $('casinoSlotResult').textContent=(result.message||'Раунд завершён')+' · Баланс: '+state.balance;
+  log('Слоты: '+(result.message||'Раунд завершён'));paint();
+ });
+ $('casinoWheelSpin').addEventListener('click',async()=>{
+  if(!serverReady||serverBusy||state.wheelSpins>=5||wheelSpinning)return;
+  wheelSpinning=true;paint();
+  const data=await casinoAction('wheel');
+  if(!data){wheelSpinning=false;paint();return}
+  const index=Math.max(1,Number(data.result?.index)||1),value=Number(data.result?.value)||0;
+  seasonAction('wheel');
+  $('casinoWheelVisual').style.transform='rotate('+(1440+360-((index-1)*30+15))+'deg)';
+  tone(value>=75?980:value?740:280,.22,value>=75?'triangle':'sine');
+  $('casinoWheelResult').textContent=value?'СЕКТОР '+index+' · ПОЛУЧЕНО +'+value+' ЖЕТОНОВ':'СЕКТОР '+index+' · ПУСТОЙ СЕКТОР';
+  log('Колесо: '+(value?'+'+value+' жетонов':'0 жетонов'));paint();
+  $('casinoWheelSpin').disabled=true;$('casinoWheelSpin').textContent='КОЛЕСО ВРАЩАЕТСЯ…';
+  window.setTimeout(()=>{wheelSpinning=false;paint()},2550);
+ });
+ function bjResultSettled(){
+  const bj=state.blackjack;if(!bj||bj.active||!bj.done)return;
+  const result=String(bj.result||'Раунд завершён'),won=result.startsWith('ПОБЕДА')||result.startsWith('BLACKJACK');
+  seasonAction('blackjack',{win:won});log('Блэкджек: '+result);
+  tone(won?900:result.startsWith('НИЧЬЯ')?520:180,.24,won?'triangle':'sine');paint();
+ }
+ async function bjHit(){
+  if(!state.blackjack.active||serverBusy)return;
+  const data=await casinoAction('blackjack_hit');if(!data)return;
+  if(!state.blackjack.active)bjResultSettled();else paint();
+ }
+ async function bjStand(){
+  if(!state.blackjack.active||serverBusy)return;
+  const data=await casinoAction('blackjack_stand');if(!data)return;
+  bjResultSettled();
+ }
+ $('casinoBJDeal').addEventListener('click',async()=>{
+  const bet=Math.floor(Number($('casinoBJBet').value));
+  if(!Number.isFinite(bet)||bet<5||bet>state.balance||bet%5!==0){$('casinoBJResult').textContent='Ставка от 5 жетонов, кратная 5. Не больше текущего баланса.';return}
+  const data=await casinoAction('blackjack_deal',{bet});if(!data)return;
+  if(state.blackjack.active){log('Блэкджек: ставка '+bet+' жетонов');paint()}
+  else bjResultSettled();
+ });
+ $('casinoBJHit').addEventListener('click',bjHit);$('casinoBJStand').addEventListener('click',bjStand);
+ document.querySelectorAll('[data-bj-bet]').forEach(x=>x.addEventListener('click',()=>{$('casinoBJBet').value=x.dataset.bjBet}));
+ $('casinoOpenCase').addEventListener('click',async()=>{
+  if(!serverReady||serverBusy||state.cases>=3||state.balance<caseCost())return;
+  const data=await casinoAction('case',{case_type:state.caseType});if(!data)return;
+  if(data.result?.complete){$('casinoCaseResult').textContent='Коллекция собрана полностью. Жетоны не списаны.';paint();return}
+  const chosen=items.find(x=>x.id===data.result?.id);if(!chosen){$('casinoCaseResult').textContent='Сервер вернул неизвестный предмет. Состояние сохранено.';paint();return}
+  seasonAction('case',{rarity:chosen.rarity});
+  $('casinoRarityName').textContent=chosen.name;$('casinoRarityType').textContent=chosen.rarity;
+  $('casinoRarityReveal').className='casino-rarity-reveal rarity-'+chosen.rarity.toLowerCase()+' revealed';
+  tone(chosen.rarity==='ЛЕГЕНДАРНЫЙ'?980:chosen.rarity==='ЭПИЧЕСКИЙ'?760:chosen.rarity==='РЕДКИЙ'?560:380,.28,'triangle');
+  $('casinoCaseVisual').classList.remove('opening');void $('casinoCaseVisual').offsetWidth;$('casinoCaseVisual').classList.add('opening');
+  $('casinoCaseResult').textContent='НАЙДЕНО: '+chosen.name+' · '+chosen.rarity+' · '+({standard:'SUPPLY',premium:'ELITE',legendary:'RELIC'}[state.caseType]);
+  log('Кейс '+state.caseType+': найден предмет '+chosen.name);paint();
+ });
  $('casinoSound').addEventListener('click',()=>{state.sound=!state.sound;save();paint();if(state.sound)tone(660,.1)});$('casinoClearHistory').addEventListener('click',()=>{state.history=[];save();paintHistory()});
- window.addEventListener('focus',()=>{if(state.date!==day()){state.date=day();state.cases=0;state.wheelSpins=0;state.wheelUsed=false;state.earned=0;state.foundToday=0;state.balance=Math.max(100,state.balance);paint()}});
- tab('lobby');paint();
+ window.addEventListener('focus',()=>refreshServerState());
+ tab('lobby');paint();if(window.BloodChaosAuth?.isAuthenticated)refreshServerState();
 })();
 
 /* DEMO VISITOR COUNTER — clearly marked as illustrative, not live users */
