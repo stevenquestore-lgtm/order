@@ -301,3 +301,19 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  assert.match(pet,/ГАРДЕРОБ ХИКАРИ/);
  assert.match(gradle,/versionCode 86[\s\S]*versionName '1\.3\.64'/);
 });
+
+
+test('Hikari supports importing and persisting a user-provided VRM model with a safe fallback',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
+ const gradle=read('bloodchaos-ban/app/build.gradle');
+ assert.match(html,/id="hikariVrmPicker"[^>]+accept="\.vrm/);
+ assert.match(html,/id="hikariVrmImport"/);
+ assert.match(html,/id="hikariVrmReset"/);
+ assert.match(vrm,/indexedDB\.open\(MODEL_DB, 1\)/);
+ assert.match(vrm,/writeCustomModel\(file\)/);
+ assert.match(vrm,/file\.size > 100 \* 1024 \* 1024/);
+ assert.match(vrm,/falling back to licensed base model/);
+ assert.match(vrm,/loadedCustomModel \? 'ТВОЯ VRM-МОДЕЛЬ/);
+ assert.match(gradle,/versionCode 87[\s\S]*versionName '1\.3\.65'/);
+});
