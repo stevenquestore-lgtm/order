@@ -79,7 +79,7 @@
   for(let i=0;i<380;i++){winterSnowPositions[i*3]=(Math.random()-.5)*6.8;winterSnowPositions[i*3+1]=Math.random()*6.2-.15;winterSnowPositions[i*3+2]=(Math.random()-.5)*5.2}
   winterSnowGeometry.setAttribute('position',new THREE.BufferAttribute(winterSnowPositions,3));
   winterSnow=new THREE.Points(winterSnowGeometry,new THREE.PointsMaterial({color:0xe6f5ff,size:.042,transparent:true,opacity:.84,depthWrite:false,sizeAttenuation:true}));scene.add(winterSnow);
-  buildFestiveDecor();applySet(saved().showroomSet||'classic');buildHolidayCharacters();
+  buildFestiveDecor();applySet(saved().showroomSet||'classic');buildHolidayCharacters();buildTanks();
   raycaster=new THREE.Raycaster();
   syncOrnaments();resize();
  }
@@ -90,8 +90,8 @@
  function mapPos(id,index){const p=placement(id,index),angle=(p.x/100-.5)*Math.PI*1.38,y=4.82-(p.y/100)*4.05,rad=Math.max(.16,1.62*(1-y/5.45))+.07;return{x:Math.sin(angle)*rad,y,z:Math.cos(angle)*rad,angle}}
  function buildFestiveDecor(){
   garlandGroup=new THREE.Group();treeGroup.add(garlandGroup);
-  giftGroup=new THREE.Group();treeGroup.add(giftGroup);
-  miniGroup=new THREE.Group();treeGroup.add(miniGroup);
+  giftGroup=new THREE.Group();treeGroup.add(giftGroup);giftGroup.visible=false;
+  miniGroup=new THREE.Group();treeGroup.add(miniGroup);miniGroup.visible=false;
   const points=[];
   for(let i=0;i<=340;i++){
    const u=i/260,y=4.78-u*3.92,rad=Math.max(.12,1.56*(1-y/5.35))+.055,angle=u*Math.PI*2*5.2;
@@ -400,7 +400,10 @@
   if(!active||!renderer)return;
   raf=requestAnimationFrame(renderLoop);
   if(auto&&!drag)treeGroup.rotation.y+=.0025;
-  const time=performance.now()*.001;garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.9+2.25*(.5+.5*Math.sin(time*2.1+b.phase))});for(const [id,effect] of ornamentEffects){effect.material.uniforms.uTime.value=time+effect.phase;const pulse=.82+.18*Math.sin(time*3.1+effect.phase);effect.aura.scale.setScalar((effect.tier===3?1.2:effect.tier===2?.92:.62)*pulse);effect.sparks.forEach((spark,i)=>{const a=time*1.25+i*Math.PI*2/effect.sparks.length+effect.phase,r=.22+.025*Math.sin(time*4+i);spark.position.set(Math.cos(a)*r,Math.sin(a*1.4)*.1,Math.sin(a)*r);spark.rotation.set(time*1.7+i,time*2+i,0);spark.scale.setScalar(.72+.38*(.5+.5*Math.sin(time*5+i)))})}
+  const time=performance.now()*.001;
+  tankShots=tankShots.filter(shot=>{shot.life+=.016;shot.mesh.position.copy(shot.origin).addScaledVector(shot.direction,shot.life*8.5);shot.glow.position.copy(shot.mesh.position);if(shot.life>.16){shot.flash.visible=false;shot.glow.intensity=Math.max(0,5*(1-(shot.life-.16)/.7))}if(shot.life>.86){const boom=new THREE.PointLight(0xff8b42,12,2.6);boom.position.copy(shot.mesh.position);scene.add(boom);setTimeout(()=>scene.remove(boom),180);scene.remove(shot.mesh,shot.flash,shot.glow);shot.mesh.geometry.dispose();shot.mesh.material.dispose();shot.flash.geometry.dispose();shot.flash.material.dispose();return false}return true});
+  tankModels.forEach(t=>{if(t.userData.recoil){const r=t.userData.recoil;r.time+=.016;t.position.z=r.base-Math.sin(Math.min(1,r.time/.12)*Math.PI)*.07;if(r.time>.24){t.position.z=r.base;delete t.userData.recoil}});
+  garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.9+2.25*(.5+.5*Math.sin(time*2.1+b.phase))});for(const [id,effect] of ornamentEffects){effect.material.uniforms.uTime.value=time+effect.phase;const pulse=.82+.18*Math.sin(time*3.1+effect.phase);effect.aura.scale.setScalar((effect.tier===3?1.2:effect.tier===2?.92:.62)*pulse);effect.sparks.forEach((spark,i)=>{const a=time*1.25+i*Math.PI*2/effect.sparks.length+effect.phase,r=.22+.025*Math.sin(time*4+i);spark.position.set(Math.cos(a)*r,Math.sin(a*1.4)*.1,Math.sin(a)*r);spark.rotation.set(time*1.7+i,time*2+i,0);spark.scale.setScalar(.72+.38*(.5+.5*Math.sin(time*5+i)))})}
   if(treeTopper){treeTopper.rotation.y=time*.48;treeTopper.rotation.z=Math.sin(time*.8)*.08;const pulse=.5+.5*Math.sin(time*2.4);treeTopper.scale.setScalar(1+pulse*.075);if(topperGlow)topperGlow.intensity=3.8+pulse*3.2}
   if(winterSnow&&winterSnowPositions){for(let i=0;i<winterSnowPositions.length/3;i++){const k=i*3;winterSnowPositions[k+1]-=.006+(i%5)*.0007;winterSnowPositions[k]+=.0012*Math.sin(time+i*.7);if(winterSnowPositions[k+1]<-.2){winterSnowPositions[k+1]=6;winterSnowPositions[k]=(Math.random()-.5)*6.8;winterSnowPositions[k+2]=(Math.random()-.5)*5.2}}winterSnowGeometry.attributes.position.needsUpdate=true}
   if(santa){const a=time*.72,r=2.42;santa.root.position.set(Math.sin(a)*r,.04,Math.cos(a)*r);santa.root.rotation.y=a;santa.body.rotation.z=Math.sin(time*3.2)*.07;santa.arms[0].rotation.z=-.95+Math.sin(time*5.2)*.5;santa.arms[1].rotation.z=.95-Math.sin(time*5.2)*.5}
@@ -446,19 +449,20 @@
  $('treeResetView')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · ВИД СБРОШЕН')}},true);
  function pointerDown(e){
   if(!active||!renderer)return;const rect=renderer.domElement.getBoundingClientRect(),ndc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
-  raycaster.setFromCamera(ndc,camera);const hits=raycaster.intersectObjects([...ornamentGroup.children].flatMap(o=>o.children),true);
-  const hit=hits.find(h=>h.object.userData.ornamentId);
-  drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,ornament:hit?.object.userData.ornamentId||null};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();
+  raycaster.setFromCamera(ndc,camera);const hits=raycaster.intersectObjects([...tankGroup.children,...ornamentGroup.children].flatMap(o=>o.children),true);
+  const hit=hits.find(h=>h.object.userData.tankId||h.object.userData.ornamentId);
+  drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,tank:hit?.object.userData.tankId||null,ornament:hit?.object.userData.ornamentId||null};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();
  }
  function pointerMove(e){
   if(!drag||!active)return;
+  if(drag.tank)return;
   if(drag.ornament){
    const rect=renderer.domElement.getBoundingClientRect(),nx=(e.clientX-rect.left)/rect.width,ny=(e.clientY-rect.top)/rect.height;
    const id=drag.ornament,angle=Math.atan2(nx-.5,.52),x=Math.max(8,Math.min(92,(angle/(Math.PI*1.38)+.5)*100)),y=Math.max(8,Math.min(88,ny*100));
    const data=saved();data.placements=data.placements||{};data.placements[id]={x,y};try{localStorage.setItem('bc_tree_garage',JSON.stringify(data))}catch(err){}syncOrnaments();window.dispatchEvent(new Event('bc-tree-3d-change'));
   }else{treeGroup.rotation.y+=(e.clientX-drag.x)*.009;pitch=Math.max(-.35,Math.min(.35,pitch+(e.clientY-drag.y)*.003));treeGroup.rotation.x=pitch;drag.x=e.clientX;drag.y=e.clientY}
  }
- function pointerUp(e){if(drag&&!drag.ornament&&Math.hypot((e.clientX??drag.x)-drag.startX,(e.clientY??drag.y)-drag.startY)<7&&window.BloodChaosCycleTreeLook){window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks()}drag=null}
+ function pointerUp(e){if(drag&&Math.hypot((e.clientX??drag.x)-drag.startX,(e.clientY??drag.y)-drag.startY)<9){if(drag.tank){const tank=tankModels.find(t=>t.userData.tankId===drag.tank);if(tank)fireTank(tank)}else if(!drag.ornament&&window.BloodChaosCycleTreeLook){window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks()}}drag=null}
  stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);stage.addEventListener('pointerup',pointerUp);stage.addEventListener('pointercancel',pointerUp);
  setStatus('3D · ЗАГРУЗКА РЕАЛИСТИЧНОЙ ЁЛКИ…');toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');start();
 })();
