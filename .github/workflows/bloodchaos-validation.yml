@@ -59,6 +59,12 @@ jobs:
           console.log('Hikari offline voice: 54 cues, both pet speech paths wired, local MP3 player OK');
           NODE
 
+
+      - name: Validate Hikari personality OS
+        working-directory: bloodchaos-ban
+        run: |
+          node --check app/src/main/assets/www/hikari-personality.js
+          node -e "const fs=require('fs'),s=fs.readFileSync('app/src/main/assets/www/hikari-personality.js','utf8'),h=fs.readFileSync('app/src/main/assets/www/index.html','utf8'); for(const x of ['bc_hikari_personality_v1:','bc:pet-action-complete','НАШИ ВОСПОМИНАНИЯ','window.HikariPersonality']) if(!s.includes(x)) throw Error('Missing '+x); if(!h.includes('hikari-personality.js')) throw Error('Hikari module not loaded'); if(/supabase\\.from\\s*\\(/.test(s)) throw Error('Unexpected cloud write'); console.log('Hikari personality and account memory validated')"
       - name: Validate pet expansion boundaries
         working-directory: bloodchaos-ban
         run: |
