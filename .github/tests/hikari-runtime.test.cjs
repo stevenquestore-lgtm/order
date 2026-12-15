@@ -355,10 +355,10 @@ test('cluster filter opens all servers by default and exposes a one-tap unlock-a
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
-  assert.match(app, /let mode='CUSTOM',active=false;\s*let blocked=new Set\(\)/,
+  assert.match(app, /let mode='CUSTOM',active=false,pingBusy=false;\s*let blocked=new Set\(\)/,
     'all clusters must start open with no blocked entries');
-  assert.match(html, /id="unlockAllClusters">✓ РАЗБЛОКИРОВАТЬ ВСЁ/);
-  assert.match(app, /function unlockAllClusters\(\)[\s\S]*?blocked\.clear\(\)/);
+  assert.doesNotMatch(html, /unlockAllClusters|data-mode=/);
+  assert.match(app, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
   assert.match(app, /Все 6 кластеров открыты · фильтр выключен/);
   assert.match(native, /private String pendingMode = "CUSTOM";\s*private String pendingBlocked = "";/);
   assert.match(native, /stopService\(new Intent\(this, FilterVpnService\.class\)\)/,
@@ -371,8 +371,8 @@ test('cluster VPN shutdown is explicit and DNS forwarding has multiple failover 
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
-  assert.match(app, /getElementById\('stop'\)\.addEventListener\('click',unlockAllClusters\)/,
-    'the stop button must use the same unlock-all path');
+  assert.match(app, /function stopCurrentFilter\(\)[\s\S]*?BloodChaos\.stop\(\)/,
+    'turning off the final cluster switch must stop the VPN service');
   assert.match(native, /stopService\(new Intent\(MainActivity\.this, FilterVpnService\.class\)\)/,
     'disabling the filter must stop the service without restarting it');
   assert.match(service, /ACTION_STOP\.equals\(intent\.getAction\(\)\)/);
