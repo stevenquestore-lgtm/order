@@ -145,6 +145,7 @@ declare
   v_state jsonb;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
+  perform public.bc_assert_account_active();
   if p_request_id is null then raise exception 'Missing pet request id'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Invalid pet payload'; end if;
   if v_action not in ('load','feed','play','dance','sing','trick','gift','secret_event','patrol',
