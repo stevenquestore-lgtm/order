@@ -468,6 +468,7 @@ test('Hikari actions have bounded cloud requests, durable offline progress and g
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   assert.match(app, /withPetTimeout\(window\.BloodChaosPetAPI\.action\(action,payload\|\|\{\},requestId\),12000\)/);
   assert.match(app, /OFFLINE_PET_QUEUE/);
+  assert.match(app, /withPetTimeout\(window\.BloodChaosPetAPI\.importLegacy\(legacy\),12000\)/, 'legacy import must not hold the pet controls indefinitely');
   assert.match(app, /saveOfflinePetSnapshot\(userId\)/);
   assert.match(app, /offlinePetAction\(action,payload,uid,requestId\)/);
   const dance = app.slice(app.indexOf('async function dance()'), app.indexOf('function fly()', app.indexOf('async function dance()')));
