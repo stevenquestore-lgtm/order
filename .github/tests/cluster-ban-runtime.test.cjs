@@ -37,5 +37,5 @@ test('each cluster switch immediately applies its selected DNS block list', () =
   assert.match(clusterLogic, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
   assert.match(clusterLogic, /Array\.from\(blocked\)\.sort\(\(a,b\)=>a-b\)\.join\(','\)/);
   assert.match(clusterLogic, /if\(blocked\.size===0\)\{stopCurrentFilter\(\);return\}/);
-  assert.match(clusterLogic, /s==='active'/);
+  assert.match(app, /active=s==='starting'\|\|s==='active'/);
 });
