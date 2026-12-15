@@ -40,9 +40,11 @@ create table if not exists public.bc_pet_accounts (
   expedition_claimed boolean not null default false,
   achievements text[] not null default '{}',
   last_action_at timestamptz,
+  last_load_at timestamptz,
   created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default clock_timestamp()
 );
+alter table public.bc_pet_accounts add column if not exists last_load_at timestamptz;
 alter table public.bc_pet_accounts enable row level security;
 revoke all on public.bc_pet_accounts from public, anon, authenticated;
 
@@ -91,6 +93,7 @@ declare
   v_action text := lower(trim(coalesce(p_action,'')));
   v_account public.bc_pet_accounts;
   v_cached jsonb;
+  v_cached_action text;
   v_regen_points integer;
   v_energy integer;
   v_energy_updated_at timestamptz;
@@ -161,9 +164,10 @@ begin
   select * into v_account from public.bc_pet_accounts where user_id=v_user for update;
 
   if v_action<>'load' then
-    select response into v_cached from public.bc_pet_requests
+    select action,response into v_cached_action,v_cached from public.bc_pet_requests
     where user_id=v_user and request_id=p_request_id;
     if found then
+      if v_cached_action<>v_action then raise exception 'Этот идентификатор уже использован для другого действия.'; end if;
       if v_cached is null then raise exception 'Этот запрос уже обработан. Обнови состояние питомца.'; end if;
       return v_cached;
     end if;
@@ -204,6 +208,11 @@ begin
   if v_expedition_date<>current_date then
     v_expedition_date:=current_date; v_expedition_active:=false; v_expedition_step:=0;
     v_expedition_score:=0; v_expedition_log:='[]'::jsonb; v_expedition_claimed:=false;
+  end if;
+
+  if v_action='load' and v_account.last_load_at is not null
+     and v_now-v_account.last_load_at<interval '250 milliseconds' then
+    raise exception 'Слишком частые запросы. Подожди немного.';
   end if;
 
   if v_action<>'load' then
@@ -312,11 +321,11 @@ begin
     elsif v_action='cosmetic_update' then
       v_choice:=coalesce(p_payload->>'skin',v_skin);
       if v_choice not in ('standard','carbon','frost','inferno','royal') then raise exception 'Некорректный камуфляж.'; end if;
-      if v_level<case v_choice when 'standard' then 1 when 'carbon' then 5 when 'frost' then 12 when 'inferno' then 20 else 30 end then raise exception 'Этот камуфляж ещё закрыт.'; end if;
+      if v_level < (case v_choice when 'standard' then 1 when 'carbon' then 5 when 'frost' then 12 when 'inferno' then 20 else 30 end) then raise exception 'Этот камуфляж ещё закрыт.'; end if;
       v_skin:=v_choice;
       v_choice:=coalesce(p_payload->>'accessory',v_accessory);
       if v_choice not in ('none','crown','glasses','armor','santa') then raise exception 'Некорректный аксессуар.'; end if;
-      if v_level<case v_choice when 'none' then 1 when 'crown' then 6 when 'glasses' then 11 when 'armor' then 21 else 1 end then raise exception 'Этот аксессуар ещё закрыт.'; end if;
+      if v_level < (case v_choice when 'none' then 1 when 'crown' then 6 when 'glasses' then 11 when 'armor' then 21 else 1 end) then raise exception 'Этот аксессуар ещё закрыт.'; end if;
       v_accessory:=v_choice; v_action_key:=null;
     end if;
 
@@ -360,7 +369,9 @@ begin
     training_hits=v_training_hits,training_target=v_training_target,training_claimed=v_training_claimed,
     expedition_date=v_expedition_date,expedition_active=v_expedition_active,expedition_step=v_expedition_step,
     expedition_score=v_expedition_score,expedition_log=v_expedition_log,expedition_claimed=v_expedition_claimed,
-    achievements=v_achievements,last_action_at=case when v_action='load' then v_account.last_action_at else v_now end,
+    achievements=v_achievements,
+    last_action_at=case when v_action='load' then v_account.last_action_at else v_now end,
+    last_load_at=case when v_action='load' then v_now else v_account.last_load_at end,
     updated_at=v_now
   where user_id=v_user;
 

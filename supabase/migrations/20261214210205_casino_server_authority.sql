@@ -24,8 +24,10 @@ create table if not exists public.bc_casino_accounts (
   blackjack jsonb not null default '{"active":false,"done":true,"bet":0,"deck":[],"player":[],"dealer":[],"result":""}'::jsonb
     check (jsonb_typeof(blackjack)='object'),
   last_action_at timestamptz,
+  last_load_at timestamptz,
   updated_at timestamptz not null default clock_timestamp()
 );
+alter table public.bc_casino_accounts add column if not exists last_load_at timestamptz;
 alter table public.bc_casino_accounts enable row level security;
 revoke all on public.bc_casino_accounts from public, anon, authenticated;
 
@@ -44,10 +46,10 @@ create or replace function public.bc_casino_random()
 returns double precision
 language plpgsql
 volatile
-set search_path = public, extensions, pg_temp
+set search_path = ''
 as $$
 declare
-  b bytea := gen_random_bytes(4);
+  b bytea := extensions.gen_random_bytes(4);
 begin
   return (
     get_byte(b,0)::numeric*16777216 +
@@ -63,7 +65,7 @@ create or replace function public.bc_casino_hand_score(p_hand jsonb)
 returns integer
 language plpgsql
 immutable
-set search_path = pg_temp
+set search_path = ''
 as $$
 declare
   v_card jsonb;
@@ -95,7 +97,7 @@ create or replace function public.bc_casino_action(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
@@ -103,6 +105,7 @@ declare
   v_action text := lower(trim(coalesce(p_action,'')));
   v_account public.bc_casino_accounts;
   v_cached jsonb;
+  v_cached_action text;
   v_balance bigint;
   v_wheel_spins integer;
   v_cases_opened integer;
@@ -179,9 +182,10 @@ begin
 
   -- Retries with the same request id return the exact original result. This
   -- prevents a lost network response from charging twice or dealing twice.
-  select response into v_cached from public.bc_casino_requests
-  where user_id=v_user and request_id=p_request_id;
+  select action,response into v_cached_action,v_cached from public.bc_casino_requests
+    where user_id=v_user and request_id=p_request_id;
   if found then
+      if v_cached_action<>v_action then raise exception 'Этот идентификатор уже использован для другого действия.'; end if;
     if v_cached is null then raise exception 'Этот запрос уже обработан. Обнови состояние казино.'; end if;
     return v_cached;
   end if;
@@ -198,8 +202,11 @@ begin
     select * into v_account from public.bc_casino_accounts where user_id=v_user for update;
   end if;
 
-  if v_action<>'load' and v_account.last_action_at is not null
-     and v_now-v_account.last_action_at<interval '100 milliseconds' then
+  if v_action='load' then
+    if v_account.last_load_at is not null and v_now-v_account.last_load_at<interval '250 milliseconds' then
+      raise exception 'Слишком частые запросы. Подожди немного.';
+    end if;
+  elsif v_account.last_action_at is not null and v_now-v_account.last_action_at<interval '100 milliseconds' then
     raise exception 'Слишком частые действия. Подожди немного.';
   end if;
 
@@ -242,6 +249,7 @@ begin
       'marketOwned',to_jsonb(v_market_owned),'marketEquipped',to_jsonb(v_market_equipped),
       'collectionEquipped',to_jsonb(v_collection_equipped)
     );
+    update public.bc_casino_accounts set last_load_at=v_now,updated_at=v_now where user_id=v_user;
     return jsonb_build_object('state',v_state,'result','{}'::jsonb,'new_achievements','[]'::jsonb);
   end if;
 
@@ -321,7 +329,7 @@ begin
     begin v_bet:=(p_payload->>'bet')::bigint; exception when others then raise exception 'Некорректная ставка.'; end;
     if coalesce((v_blackjack->>'active')::boolean,false) then raise exception 'Сначала заверши текущую раздачу.'; end if;
     if v_bet is null or v_bet<5 or v_bet>v_balance or v_bet%5<>0 then raise exception 'Ставка от 5 жетонов, кратная 5, не больше баланса.'; end if;
-    select jsonb_agg(jsonb_build_object('suit',suit,'rank',rank) order by gen_random_bytes(4))
+    select jsonb_agg(jsonb_build_object('suit',suit,'rank',rank) order by extensions.gen_random_bytes(4))
       into v_deck
     from unnest(array['♠','♥','♦','♣']) as suits(suit)
     cross join unnest(array['A','2','3','4','5','6','7','8','9','10','J','Q','K']) as ranks(rank);
@@ -348,7 +356,7 @@ begin
       v_blackjack:=jsonb_set(v_blackjack,'{result}',to_jsonb(v_bj_result),true);
     elsif v_dealer_score=21 then
       v_blackjack:=jsonb_set(jsonb_set(v_blackjack,'{active}','false'::jsonb),'{done}','true'::jsonb);
-      v_blackjack:=jsonb_set(v_blackjack,'{result}',to_jsonb('ДИЛЕР ОТКРЫЛ BLACKJACK'),true);
+      v_blackjack:=jsonb_set(v_blackjack,'{result}',to_jsonb('ДИЛЕР ОТКРЫЛ BLACKJACK'::text),true);
     end if;
     v_result:=jsonb_build_object('blackjack_result',v_blackjack->>'result');
   elsif v_action='blackjack_hit' then
@@ -503,10 +511,17 @@ begin
     'collectionEquipped',to_jsonb(v_collection_equipped)
   );
   v_response:=jsonb_build_object('state',v_state,'result',v_result,'new_achievements',v_new_achievements);
-  insert into public.bc_casino_requests(user_id,request_id,action,response)
-  values(v_user,p_request_id,v_action,v_response);
-  update public.bc_casino_requests set response=null
-  where user_id=v_user and created_at<clock_timestamp()-interval '7 days' and response is not null;
+  if v_action<>'load' then
+    insert into public.bc_casino_requests(user_id,request_id,action,response)
+    values(v_user,p_request_id,v_action,v_response);
+    -- The AFTER INSERT season trigger may add token rewards and refresh the cached balance.
+    -- Return the final cached response so the first client result matches the account balance.
+    select response into v_response
+    from public.bc_casino_requests
+    where user_id=v_user and request_id=p_request_id;
+    update public.bc_casino_requests set response=null
+    where user_id=v_user and created_at<clock_timestamp()-interval '7 days' and response is not null;
+  end if;
   return v_response;
 end;
 $$;

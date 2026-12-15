@@ -1,1 +1,5 @@
 Trigger signed BLOODCHAOS release build after configuring Android signing secrets.
+PR validation builds a debug APK and, when signing secrets exist, a signed release candidate without publishing.
+Verify the release APK signature and package metadata before sharing the candidate.
+Run PostgreSQL parser checks for migrations and Supabase setup scripts.
+CI trigger: verify root supabase migration path filter.
