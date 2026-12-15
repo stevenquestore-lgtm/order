@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 71
-        versionName '1.3.49'
+        versionCode 72
+        versionName '1.3.50'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
@@ -134,8 +134,40 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         println("BLOODCHAOS MUSIC: packaged and indexed 15 offline tracks: " + packaged.collect { it.name }.sort().join(' | '))
     }
 }
+def downloadHikariVoicePack = tasks.register('downloadHikariVoicePack') {
+    def voiceFile = file("$buildDir/generated/hikariVoice/www/hikari/hikari_voice_pack.mp3")
+    outputs.file(voiceFile)
+    doLast {
+        if (!voiceFile.exists() || voiceFile.length() != 4742294L) {
+            voiceFile.parentFile.mkdirs()
+            def source = new URL('https://resource2.heygen.ai/text_to_speech/2ef89077672d419e80494f419646ab25/cb404f2d35334184839c66cbab7937b2/id=de29d548238b40d7a1125ebebefa2c77.mp3')
+            source.openConnection().with { connection ->
+                connection.connectTimeout = 20000
+                connection.readTimeout = 60000
+                connection.inputStream.withCloseable { input ->
+                    voiceFile.withOutputStream { output -> output << input }
+                }
+            }
+        }
+        if (voiceFile.length() != 4742294L) {
+            throw new GradleException("Hikari voice pack download size mismatch: ${voiceFile.length()} bytes")
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        voiceFile.withInputStream { input ->
+            byte[] buffer = new byte[8192]
+            int count
+            while ((count = input.read(buffer)) > 0) digest.update(buffer, 0, count)
+        }
+        def hash = digest.digest().collect { String.format('%02x', it & 0xff) }.join()
+        if (hash != '32ece185ae86472595ebcb0031f6e34baca26febfac9da1ab7801031aa29f8de') {
+            throw new GradleException("Hikari voice pack SHA-256 verification failed: " + hash)
+        }
+        println("HIKARI VOICE: verified offline Alisa pack (" + voiceFile.length() + " bytes)")
+    }
+}
 def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
-    dependsOn(unpackBloodChaosMusic)
+    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack)
+    from(downloadHikariVoicePack) { into 'www/hikari' }
     from('src/main/assets') {
         exclude 'www/music/*.zip'
         exclude 'www/music/*.mp3'

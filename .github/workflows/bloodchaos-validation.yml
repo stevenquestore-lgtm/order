@@ -40,6 +40,25 @@ jobs:
         run: |
           find app/src/main/assets/www -maxdepth 1 -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
+      - name: Validate Hikari offline voice integration
+        working-directory: bloodchaos-ban
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const voice = fs.readFileSync('app/src/main/assets/www/hikari-voice.js', 'utf8');
+          const app = fs.readFileSync('app/src/main/assets/www/app.js', 'utf8');
+          const brain = fs.readFileSync('app/src/main/assets/www/pet-brain.js', 'utf8');
+          const html = fs.readFileSync('app/src/main/assets/www/index.html', 'utf8');
+          const cues = [...voice.matchAll(/"id":\d+,"text":/g)].length;
+          if (cues !== 54) throw new Error('Hikari voice must contain exactly 54 dialogue cues; found ' + cues);
+          for (const [name, source] of [['app.js', app], ['pet-brain.js', brain]]) {
+            if (!source.includes('window.HikariVoice')) throw new Error(name + ' is not connected to Hikari voice.');
+          }
+          if (!html.includes('<script src="hikari-voice.js"></script>')) throw new Error('Hikari voice module is not loaded by the app.');
+          if (!voice.includes('hikari/hikari_voice_pack.mp3') || !voice.includes('Alisa — Vibrant & Punchy')) throw new Error('Hikari voice asset or selected voice metadata is missing.');
+          console.log('Hikari offline voice: 54 cues, both pet speech paths wired, local MP3 player OK');
+          NODE
+
       - name: Validate pet expansion boundaries
         working-directory: bloodchaos-ban
         run: |
