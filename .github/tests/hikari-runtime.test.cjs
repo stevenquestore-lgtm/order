@@ -240,7 +240,9 @@ test('Hikari is a single full-body heroine with always-visible primary actions a
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   const pet = html.slice(html.indexOf('<section id="pet"'), html.indexOf('<section id="music"'));
-  assert.match(pet, /aria-label="Хикари — взрослая аниме-девушка/);\n  assert.match(pet, /id="hikariVrmCanvas"/);\n  assert.match(html, /hikari-vrm\.js/);
+  assert.match(pet, /aria-label="Хикари — взрослая аниме-девушка/);
+  assert.match(pet, /id="hikariVrmCanvas"/);
+  assert.match(html, /hikari-vrm\.js/);
   assert.doesNotMatch(pet, /<g id="hkTank"|<path[^>]+tank/i);
   assert.match(pet, /id="petFeed"/);
   assert.match(pet, /id="petPlay"/);
