@@ -3061,3 +3061,7 @@ html,body{margin:0}
 .hikari-snowball-game.hs-fullscreen-fallback{display:flex!important;flex-direction:column!important}
 .hikari-vrm-stage{position:relative!important;width:100%!important;height:100%!important;min-width:0;box-sizing:border-box}
 .hikari-vrm-canvas{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important}
+
+/* Classic Hikari portrait is the default; imported VRM is opt-in. */
+.hikari-vrm-stage.is-classic:after{content:"ХИКАРИ · СНЕЖНАЯ БОГИНЯ";opacity:.8}
+.hikari-vrm-stage.is-classic .hikari-vrm-fallback{opacity:1!important;visibility:visible!important}
