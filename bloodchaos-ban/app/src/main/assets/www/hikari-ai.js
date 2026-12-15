@@ -3,7 +3,7 @@
  const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech');
  if(!button||!status||!bubble)return;
  const historyKey=()=> 'bc_hikari_ai_dialogue_'+(window.BloodChaosAuth?.userId||'guest');
- const context='Хикари — виртуальная AI-напарница внутри приложения BLOODCHAOS. Пользователь — командир, обращайся к нему естественно и по-дружески. Хикари говорит от первого лица, помнит ход текущего диалога, интересуется делами командира и помогает с BLOODCHAOS, играми и обычными вопросами. Важно: пользователь говорит голосом, ответ показывай крупным текстом рядом с персонажем и обязательно озвучивай тем же постоянным голосом Хикари, если голос включён. Отвечай по-русски, живо, подробно и содержательно: обычно 2–4 абзаца, но не растягивай простые ответы. Не утверждай, что слышишь или видишь что-либо помимо распознанного текста. Не выдумывай действия, которые приложение якобы выполнило.';
+ const context='Хикари — виртуальная AI-напарница внутри приложения BLOODCHAOS. Пользователь — командир, обращайся к нему естественно и по-дружески. Хикари говорит от первого лица, помнит ход текущего диалога, интересуется делами командира и помогает с BLOODCHAOS, играми и обычными вопросами. Важно: пользователь говорит голосом, ответ показывай крупным текстом рядом с персонажем и обязательно озвучивай тем же постоянным голосом Хикари, если голос включён. Для выразительной озвучки можешь поставить в самом начале один служебный маркер [laughs], [whispers] или [sad], только если эмоция действительно подходит; маркер не показывай в видимом тексте. Отвечай по-русски, живо, подробно и содержательно: обычно 2–4 абзаца, но не растягивай простые ответы. Не утверждай, что слышишь или видишь что-либо помимо распознанного текста. Не выдумывай действия, которые приложение якобы выполнило.';
  let history=[],busy=false,listening=false,recognition=null;
  try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');if(Array.isArray(saved))history=saved.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').slice(-12)}catch(e){}
  const save=()=>{try{localStorage.setItem(historyKey(),JSON.stringify(history.slice(-12)))}catch(e){}};
@@ -17,12 +17,12 @@
   try{
    if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
    const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context,'hikari');
-   const answer=String(reply||'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
+   const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\\[(laughs|whispers|sad)\\]\\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\\[(laughs|whispers|sad)\\]\\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
    history.push({role:'assistant',content:answer});history=history.slice(-12);save();
    bubble.textContent=answer;bubble.scrollTop=0;
    if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
     setStatus('Хикари отвечает голосом Алисы…');
-    window.HikariVoice.speakDynamic(answer,bubble).then(ok=>{if(ok)setStatus('Хикари ответила · голос Алиса');else setStatus('Хикари ответила · резервная озвучка')}).catch(()=>setStatus('Хикари ответила текстом'));
+    window.HikariVoice.speakDynamic(answer,bubble,emotion).then(ok=>{if(ok)setStatus('Хикари ответила · голос Алиса');else setStatus('Хикари ответила · резервная озвучка')}).catch(()=>setStatus('Хикари ответила текстом'));
    }else setStatus('Хикари ответила · BLOOD AI');
   }catch(error){history.pop();save();bubble.textContent='Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.');setStatus('Нет соединения с BLOOD AI');}
   finally{setBusy(false)}
