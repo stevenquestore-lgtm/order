@@ -3,7 +3,7 @@
  'use strict';
  if(window.BloodPetCompanionOS)return;
  window.BloodPetCompanionOS=true;
- const $=id=>document.getElementById(id),now=()=>Date.now(),day=()=>new Date().toISOString().slice(0,10);
+ const $=id=>document.getElementById(id),now=()=>Date.now(),day=()=>new Date().toLocaleDateString('en-CA');
  const root=$('#pet'),anchor=$('#petExpansionCard')||$('.pet-personality-panel');
  if(!root||!anchor)return;
  const clamp=(n,min=0,max=100)=>Math.max(min,Math.min(max,Number(n)||0));
