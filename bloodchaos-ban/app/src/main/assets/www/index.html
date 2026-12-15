@@ -22,7 +22,7 @@
   <button class="tab" data-tab="system"><span>⚙</span>СИСТЕМА</button>
   <button class="tab" data-tab="ai"><span>✦</span>BLOOD AI</button>
   <button class="tab" data-tab="music"><span>♫</span>BLOODCHAOS MUSIC</button>
-  <button class="tab" data-tab="pet"><span>♜</span>ТАНК-ПИТОМЕЦ</button>
+  <button class="tab" data-tab="pet"><span>✦</span>ХИКАРИ</button>
  </div>
 </nav>
 
@@ -45,8 +45,8 @@
  </div>
 </div>
 <button type="button" class="pet-home-card" id="petHomeOpen">
- <span class="pet-home-portrait"><svg viewBox="0 0 220 130" role="img" aria-label="Маленький танк-компаньон"><ellipse cx="110" cy="111" rx="82" ry="9" fill="#05090e" opacity=".7"/><path d="M37 87h145l-12 22H51z" fill="#18232d" stroke="#8fa9bb" stroke-width="2"/><path d="M53 86h118a15 15 0 0 1 0 30H53a15 15 0 0 1 0-30Z" fill="#253744" stroke="#b4c6cf" stroke-width="3"/><g fill="#0b121a" stroke="#8fa9bb" stroke-width="3"><circle cx="69" cy="101" r="10"/><circle cx="96" cy="101" r="10"/><circle cx="124" cy="101" r="10"/><circle cx="151" cy="101" r="10"/></g><path d="M57 83q5-25 34-28h41q23 3 28 28z" fill="#47705a" stroke="#c1d6b5" stroke-width="3"/><path d="M86 56q8-20 27-20h15q17 0 22 20" fill="#668a69" stroke="#c1d6b5" stroke-width="3"/><path d="M119 45h78" stroke="#b6c8c9" stroke-width="8" stroke-linecap="round"/><path d="M119 45h78" stroke="#263b42" stroke-width="4" stroke-linecap="round"/><circle cx="102" cy="68" r="7" fill="#f3f5d6"/><circle cx="130" cy="68" r="7" fill="#f3f5d6"/><circle cx="103" cy="69" r="3" fill="#17212a"/><circle cx="131" cy="69" r="3" fill="#17212a"/><path d="M108 82q8 6 16 0" fill="none" stroke="#f4d8bc" stroke-width="3" stroke-linecap="round"/><path d="m88 48 10-13 12 9" fill="#c4d5ba"/><path d="m139 43 12-10 8 15" fill="#c4d5ba"/></svg></span>
- <span class="pet-home-copy"><small>НОВЫЙ ЧЛЕН ЭКИПАЖА</small><b>ТВОЙ ТАНК-ПИТОМЕЦ</b><span id="petHomeStatus">Он ждёт командира в ангаре</span></span>
+ <span class="pet-home-portrait"><svg viewBox="0 0 220 130" role="img" aria-label="Хикари — портрет напарницы" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="miniHair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8eaff"/><stop offset=".5" stop-color="#a89be7"/><stop offset="1" stop-color="#4a477f"/></linearGradient><linearGradient id="miniSkin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0e7"/><stop offset="1" stop-color="#e4b6b7"/></linearGradient></defs><ellipse cx="110" cy="122" rx="70" ry="7" fill="#05090e" opacity=".55"/><path d="M56 126Q54 73 76 48L145 39Q180 69 174 126Z" fill="url(#miniHair)"/><path d="M77 58Q81 22 112 20Q151 19 157 59L150 91Q138 112 111 112Q83 108 75 84Z" fill="url(#miniSkin)" stroke="#b48ca9" stroke-width="2"/><path d="M73 64Q58 22 103 10Q147-1 166 37L155 65Q143 38 126 36Q105 57 84 78Z" fill="url(#miniHair)" stroke="#6b63a6" stroke-width="2"/><path d="M90 69q10-12 22 0q-10 13-22 0m22 0q11-12 22 0q-10 13-22 0" fill="#fff"/><ellipse cx="101" cy="69" rx="4" ry="7" fill="#4a77b7"/><ellipse cx="124" cy="69" rx="4" ry="7" fill="#4a77b7"/><path d="M107 89q5 4 10 0" fill="none" stroke="#a65e78" stroke-width="2" stroke-linecap="round"/><path d="M57 123Q67 91 91 100L111 114 132 99Q160 92 174 123" fill="#25304f" stroke="#8e9bcb" stroke-width="3"/><path d="m105 104 6 8 7-8" fill="#e24d78"/><path d="m68 40-12-10 17-9 10 12m70-4 14-13 9 18" fill="#d94a79" stroke="#f6c6d6" stroke-width="2"/></svg></span>
+ <span class="pet-home-copy"><small>ТВОЯ AI-НАПАРНИЦА</small><b>ХИКАРИ · BLOODCHAOS</b><span id="petHomeStatus">Она ждёт тебя в своей комнате</span></span>
  <span class="pet-home-level">LVL <b id="petHomeLevel">1</b> ↗</span>
 </button>
 <section class="hero"><div class="hero-topline"><span class="season">✧ WINTER COLLECTION · NEXT GEN</span><span class="hero-edition">SPECIAL EDITION</span></div>
@@ -164,64 +164,82 @@
 </div>
 
 <section id="pet" class="store pet-page hidden">
- <div class="store-head"><small>COMPANION PROGRAM · NEXT-GEN HANGAR</small><h2>BLOODCHAOS <em>TANK PET</em></h2><p>Твой личный боевой компаньон. Растёт вместе с твоими победами.</p></div>
+ <div class="store-head hikari-page-head"><small>HIKARI · YOUR AI COMPANION</small><h2>ЗНАКОМЬСЯ, <em>ХИКАРИ</em></h2><p>Живая напарница с характером, голосом, памятью и собственными историями.</p></div>
  <div class="pet-stage-card" id="petStageCard">
   <div class="pet-stage-top"><span class="pet-live"><i></i> КОМПАНЬОН НА СВЯЗИ</span><span id="petMood">НАСТРОЕНИЕ: БОДРОЕ</span></div>
   <div class="pet-showcase" id="petShowcase">
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
-    <svg class="pet-tank-art" viewBox="0 0 960 600" role="img" aria-label="Детализированный бронированный танк-компаньон BLOODCHAOS" xmlns="http://www.w3.org/2000/svg">
-     <defs>
-      <linearGradient id="petHull" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9d1ad"/><stop offset=".18" stop-color="#668c68"/><stop offset=".52" stop-color="#315744"/><stop offset=".82" stop-color="#1b342f"/><stop offset="1" stop-color="#0b171b"/></linearGradient>
-      <linearGradient id="petTurret" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#d0dfbd"/><stop offset=".2" stop-color="#75966e"/><stop offset=".55" stop-color="#3d644d"/><stop offset="1" stop-color="#142b2b"/></linearGradient>
-      <linearGradient id="petMetal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d7e5df"/><stop offset=".25" stop-color="#627b80"/><stop offset=".6" stop-color="#263d48"/><stop offset="1" stop-color="#101b25"/></linearGradient>
-      <linearGradient id="petGlass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fff0"/><stop offset=".35" stop-color="#b7f3ed"/><stop offset="1" stop-color="#55b5c8"/></linearGradient>
-      <linearGradient id="petTrack" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#526b75"/><stop offset=".4" stop-color="#1c3039"/><stop offset="1" stop-color="#080f17"/></linearGradient>
-      <radialGradient id="petGlow"><stop stop-color="#a7fff4" stop-opacity=".55"/><stop offset="1" stop-color="#8ef5ee" stop-opacity="0"/></radialGradient>
-      <filter id="petShadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="15"/></filter>
-      <filter id="petEyeGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-     </defs>
-     <ellipse cx="480" cy="510" rx="330" ry="35" fill="#02070c" opacity=".8" filter="url(#petShadow)"/>
-     <ellipse cx="480" cy="484" rx="300" ry="65" fill="url(#petGlow)" opacity=".55"/>
-     <g class="pet-track">
-      <path d="M174 365Q184 316 250 305H696Q773 311 790 369L767 457Q746 491 689 495H268Q194 486 171 437Z" fill="#080f16" stroke="#9eb4b6" stroke-width="13"/>
-      <path d="M204 374Q218 336 270 334H683Q738 337 758 382L742 438Q724 466 675 469H279Q223 465 204 426Z" fill="url(#petTrack)" stroke="#526d76" stroke-width="9"/>
-      <path d="M230 377H735M219 427H750" stroke="#9ab2b6" stroke-width="5" opacity=".45"/>
-      <g fill="#182934" stroke="#9db3b7" stroke-width="7">
-       <circle cx="277" cy="405" r="44"/><circle cx="367" cy="405" r="44"/><circle cx="457" cy="405" r="44"/><circle cx="547" cy="405" r="44"/><circle cx="637" cy="405" r="44"/><circle cx="712" cy="405" r="30"/>
-      </g>
-      <g fill="none" stroke="#c0d0cb" stroke-width="6" opacity=".8">
-       <circle cx="277" cy="405" r="19"/><circle cx="367" cy="405" r="19"/><circle cx="457" cy="405" r="19"/><circle cx="547" cy="405" r="19"/><circle cx="637" cy="405" r="19"/>
-      </g>
-      <path d="M220 359h520M213 448h535" stroke="#d3e2d7" stroke-width="5" stroke-dasharray="17 15" opacity=".55"/>
-     </g>
-     <path d="M189 347Q204 294 278 278L682 279Q752 294 776 350L740 390H228Z" fill="url(#petHull)" stroke="#c1d6b5" stroke-width="9"/>
-     <path d="M219 337 271 296 336 292 303 365 229 371Z" fill="#a4bd98" opacity=".3"/>
-     <path d="M630 292 716 306 751 348 690 370 645 348Z" fill="#0c2829" opacity=".65"/>
-     <path d="M270 281 302 248 654 248 693 286Z" fill="url(#petTurret)" stroke="#b8d0b1" stroke-width="9"/>
-     <path d="M320 257 361 226 592 226 646 261 620 307 337 307Z" fill="url(#petTurret)" stroke="#d1dfc2" stroke-width="8"/>
-     <path d="M385 236 406 205 551 205 579 236" fill="#496d53" stroke="#c1d5b5" stroke-width="7"/>
-     <path d="M472 210 475 174 526 174 535 212" fill="url(#petMetal)" stroke="#b4c7c7" stroke-width="7"/>
-     <g class="pet-barrel">
-      <path d="M526 185 780 165 820 176 820 197 785 207 527 205Z" fill="url(#petMetal)" stroke="#d2dfd9" stroke-width="7"/>
-      <path d="M772 166 819 171 839 181 839 194 818 205 777 205Z" fill="#1b303a" stroke="#a9c2c6" stroke-width="5"/>
-      <path d="M800 176v19" stroke="#d7e6e2" stroke-width="4"/>
-     </g>
-     <path d="M324 251 350 235 390 236 379 265 336 278Z" fill="#d0dfbe" opacity=".3"/>
-     <path d="M587 249 628 261 616 292 579 283Z" fill="#142d2b" opacity=".6"/>
-     <path d="M393 294Q399 267 430 266H554Q585 269 590 296L578 326H404Z" fill="#183c3c" stroke="#a5c9b9" stroke-width="7"/>
-     <g filter="url(#petEyeGlow)"><ellipse cx="451" cy="296" rx="17" ry="22" fill="url(#petGlass)"/><ellipse cx="541" cy="296" rx="17" ry="22" fill="url(#petGlass)"/><ellipse cx="451" cy="298" rx="6" ry="12" fill="#102b37"/><ellipse cx="541" cy="298" rx="6" ry="12" fill="#102b37"/></g>
-     <path d="M476 324q20 13 40 0" fill="none" stroke="#f2d6c3" stroke-width="6" stroke-linecap="round"/>
-     <path d="m428 273 18-11m74 11 19-11" stroke="#dce8cf" stroke-width="6" stroke-linecap="round"/>
-     <path d="M290 319 340 311 327 347 278 353Z" fill="#d3e2c1" opacity=".5"/>
-     <path d="M645 316 696 330 713 361 665 355Z" fill="#d3e2c1" opacity=".4"/>
-     <path d="M246 370h74m365 0h74" stroke="#f4d88b" stroke-width="10" stroke-linecap="round"/>
-     <path d="M251 373h61m382 0h61" stroke="#fff4bf" stroke-width="3" stroke-linecap="round"/>
-     <path d="M480 244v-28m-15 0h30" stroke="#d7b76f" stroke-width="7" stroke-linecap="round"/>
-     <path d="M483 225 513 225" stroke="#e9c77e" stroke-width="6" stroke-linecap="round"/>
-     <text x="480" y="357" text-anchor="middle" fill="#e8d4a0" font-family="Arial" font-size="21" font-weight="bold" letter-spacing="8">BLOODCHAOS</text>
-     <path d="M480 369v12" stroke="#d9c17f" stroke-width="4"/>
-    </svg>
+    <svg class="pet-tank-art hikari-avatar-art" viewBox="0 0 640 720" role="img" aria-label="Хикари — аниме-компаньон BLOODCHAOS" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="hkHair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8eaff"/><stop offset=".28" stop-color="#c9b9f4"/><stop offset=".62" stop-color="#8278c9"/><stop offset="1" stop-color="#373b75"/></linearGradient>
+ <linearGradient id="hkHairLight" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff5ff"/><stop offset="1" stop-color="#9b91dd"/></linearGradient>
+ <linearGradient id="hkSkin" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff0e7"/><stop offset=".65" stop-color="#f3cdbf"/><stop offset="1" stop-color="#d99d9c"/></linearGradient>
+ <linearGradient id="hkJacket" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#465277"/><stop offset=".45" stop-color="#202d4d"/><stop offset="1" stop-color="#10182d"/></linearGradient>
+ <linearGradient id="hkShirt" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cbd7eb"/></linearGradient>
+ <linearGradient id="hkRed" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff718b"/><stop offset="1" stop-color="#a91f4b"/></linearGradient>
+ <radialGradient id="hkEye"><stop stop-color="#b8ffff"/><stop offset=".35" stop-color="#55b5dc"/><stop offset=".72" stop-color="#5865ba"/><stop offset="1" stop-color="#252b5c"/></radialGradient>
+ <filter id="hkGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="13"/></filter>
+ <filter id="hkShadow" x="-30%" y="-20%" width="160%" height="170%"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<ellipse cx="320" cy="680" rx="150" ry="20" fill="#030712" opacity=".7" filter="url(#hkShadow)"/>
+<ellipse cx="320" cy="650" rx="125" ry="28" fill="#a5a8ff" opacity=".16" filter="url(#hkGlow)"/>
+<!-- flowing back hair -->
+<path d="M183 210Q137 260 155 383L116 560Q161 610 214 555L243 388 394 388 428 565Q492 606 531 548L488 376Q513 247 452 179Z" fill="url(#hkHair)" stroke="#514d91" stroke-width="7"/>
+<path d="M180 268Q170 420 150 532M212 300Q204 438 193 560M448 268Q468 423 495 537M420 300Q440 438 457 558" fill="none" stroke="#f1e7ff" stroke-opacity=".48" stroke-width="8" stroke-linecap="round"/>
+<!-- legs and boots -->
+<path d="M256 516 245 624Q236 649 215 665L207 681Q258 700 301 672L305 637 321 535Z" fill="url(#hkSkin)" stroke="#bd9298" stroke-width="5"/>
+<path d="M343 526 354 628Q365 651 389 665L397 682Q350 702 309 673L306 637 294 530Z" fill="url(#hkSkin)" stroke="#bd9298" stroke-width="5"/>
+<path d="M212 655Q252 668 299 650L304 680Q266 710 199 691Z" fill="#202c4c" stroke="#8291c2" stroke-width="6"/>
+<path d="M313 650Q359 669 394 654L411 690Q351 711 308 680Z" fill="#202c4c" stroke="#8291c2" stroke-width="6"/>
+<path d="M205 683 300 677 293 705 185 705Z" fill="#111a30" stroke="#a9b5dc" stroke-width="5"/>
+<path d="M310 678 405 683 426 705 315 705Z" fill="#111a30" stroke="#a9b5dc" stroke-width="5"/>
+<!-- torso -->
+<path d="M236 366Q266 340 320 340Q378 340 406 367L441 534Q385 566 320 563Q251 562 199 533Z" fill="url(#hkJacket)" stroke="#8995c4" stroke-width="7"/>
+<path d="M272 357 320 405 369 356 392 518 320 548 248 518Z" fill="url(#hkShirt)" stroke="#d8e3f3" stroke-width="5"/>
+<path d="M305 396 320 415 336 396 349 489 320 517 291 489Z" fill="url(#hkRed)" stroke="#ffb5c2" stroke-width="4"/>
+<path d="M236 386 204 432 221 530 258 541 276 452Z" fill="#263454" stroke="#9aa5d2" stroke-width="6"/>
+<path d="M403 386 438 430 422 530 383 541 365 452Z" fill="#263454" stroke="#9aa5d2" stroke-width="6"/>
+<path d="M211 457 247 449M393 449 430 457M220 520 254 529M386 529 420 520" stroke="#d4b77a" stroke-width="6" stroke-linecap="round"/>
+<path d="M267 532Q320 552 373 532L366 579Q320 596 274 579Z" fill="#172440" stroke="#a3add3" stroke-width="6"/>
+<path d="M292 555h56v17h-56z" rx="5" fill="#d5b875"/><text x="320" y="568" text-anchor="middle" fill="#28314d" font-size="10" font-family="Arial" font-weight="bold">HK</text>
+<!-- raised waving arm -->
+<path d="M220 389Q185 374 169 332L143 269Q132 245 150 231Q169 220 181 246L218 310Q248 337 267 368Z" fill="url(#hkSkin)" stroke="#c28e9a" stroke-width="6"/>
+<path d="M143 252Q122 226 119 197Q117 181 130 176Q145 171 151 194L159 215 155 180Q154 163 169 162Q184 163 181 185L177 218 188 187Q196 170 209 179Q221 188 210 207L196 240Q179 264 155 266Z" fill="url(#hkSkin)" stroke="#c28e9a" stroke-width="5"/>
+<path d="M152 286 177 273 195 303 172 322Z" fill="#222f50" stroke="#9ba8d0" stroke-width="5"/>
+<!-- other arm -->
+<path d="M408 389Q447 399 461 445L474 505Q480 531 458 540Q438 544 430 518L405 463 382 426Z" fill="url(#hkSkin)" stroke="#c28e9a" stroke-width="6"/>
+<path d="M431 511Q454 525 472 510L484 539Q471 562 440 550Z" fill="#202d4d" stroke="#a2acd1" stroke-width="5"/>
+<!-- head and hair silhouette -->
+<path d="M185 197Q171 83 274 54Q377 17 450 95Q496 150 460 275L429 354Q389 390 320 391Q245 388 207 341Z" fill="url(#hkHair)" stroke="#514d91" stroke-width="8"/>
+<path d="M218 179Q225 80 314 68Q400 56 441 143Q405 114 378 111Q348 146 306 145Q267 145 236 191Z" fill="url(#hkHairLight)" opacity=".85"/>
+<!-- face -->
+<path d="M220 174Q232 105 319 104Q410 103 426 183L411 267Q398 329 321 348Q245 329 230 265Z" fill="url(#hkSkin)" stroke="#d19ca2" stroke-width="5"/>
+<!-- ears -->
+<ellipse cx="222" cy="239" rx="18" ry="28" fill="#efc1b6"/><ellipse cx="420" cy="239" rx="18" ry="28" fill="#efc1b6"/>
+<!-- fringe locks -->
+<path d="M197 194Q177 112 248 70Q228 140 278 167Q251 201 238 244Q222 224 220 198Q212 236 192 254Z" fill="url(#hkHair)" stroke="#6c63a9" stroke-width="5"/>
+<path d="M270 151Q266 79 340 55Q319 119 357 155Q335 187 324 218Q303 187 304 162Q288 192 269 210Z" fill="url(#hkHair)" stroke="#6c63a9" stroke-width="5"/>
+<path d="M352 151Q378 87 435 116Q468 150 444 229Q424 199 406 187Q382 181 352 151Z" fill="url(#hkHair)" stroke="#6c63a9" stroke-width="5"/>
+<path d="M204 142Q222 72 287 55M370 86Q415 83 442 131" fill="none" stroke="#fff4ff" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+<!-- eyes -->
+<path d="M245 231Q274 202 303 231Q280 263 249 245Z" fill="#fff"/><path d="M339 231Q370 202 397 231Q370 263 344 245Z" fill="#fff"/>
+<ellipse cx="277" cy="235" rx="17" ry="22" fill="url(#hkEye)"/><ellipse cx="368" cy="235" rx="17" ry="22" fill="url(#hkEye)"/>
+<ellipse cx="279" cy="238" rx="7" ry="12" fill="#151d3c"/><ellipse cx="370" cy="238" rx="7" ry="12" fill="#151d3c"/>
+<circle cx="284" cy="226" r="7" fill="#fff"/><circle cx="375" cy="226" r="7" fill="#fff"/>
+<path d="M241 226Q271 194 307 222M335 222Q372 193 402 226" fill="none" stroke="#43385f" stroke-width="9" stroke-linecap="round"/>
+<path d="M244 253Q275 268 303 253M341 253Q369 268 397 253" fill="none" stroke="#8b536c" stroke-width="4" stroke-linecap="round"/>
+<!-- blush and smile -->
+<ellipse cx="247" cy="276" rx="22" ry="9" fill="#ef8f9e" opacity=".35"/><ellipse cx="397" cy="276" rx="22" ry="9" fill="#ef8f9e" opacity=".35"/>
+<path d="M300 294Q320 309 340 294" fill="none" stroke="#a64f6a" stroke-width="5" stroke-linecap="round"/>
+<path d="M314 315Q320 318 326 315" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<!-- hair ornaments -->
+<path d="M195 130 167 105 193 91 217 113Z" fill="#d83e69" stroke="#ffc4d2" stroke-width="5"/><path d="m193 111-21-26 34-2 14 25Z" fill="#8b74c8" stroke="#d9ceff" stroke-width="4"/>
+<path d="M433 142 462 117 474 147 445 163Z" fill="#d83e69" stroke="#ffc4d2" stroke-width="5"/>
+<circle cx="320" cy="43" r="12" fill="#fff0a8" stroke="#fff" stroke-width="4"/>
+<path d="M320 16v-10m0 74v-10m-37-27h-10m84 0h-10" stroke="#fff0b5" stroke-width="4" stroke-linecap="round"/>
+<text x="320" y="626" text-anchor="middle" fill="#dfe7ff" font-family="Arial" font-size="19" font-weight="bold" letter-spacing="9">HIKARI</text>
+</svg>
     <div class="pet-accessory-overlay" id="petAccessoryOverlay" aria-hidden="true"></div>
    </div>
    <div class="pet-speech" id="petSpeech">Командир! Я уже прогрел двигатель. Куда выдвигаемся?</div>
@@ -229,7 +247,9 @@
   <div class="pet-stage-caption"><span id="petStageName">МАЛЫШ · СТАДИЯ I</span><b>УРОВЕНЬ <i id="petLevel">1</i> / 50</b></div>
   <div class="pet-xp-line"><span>ОПЫТ ПИТОМЦА</span><b id="petXpLabel">0 / 100 XP</b></div><div class="pet-xp-track"><i id="petXpBar"></i></div>
  </div>
- <div class="pet-personality-panel">
+ <div id="petCompanionOS" class="hikari-panel-anchor"></div>
+
+ <details class="pet-drawer pet-drawer-secondary"><summary><span class="pet-drawer-icon">🧠</span><span class="pet-drawer-copy"><b>СТАРЫЕ НАСТРОЙКИ ХАРАКТЕРА</b><small>Дополнительные параметры и история</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-personality-panel">
   <div class="pet-personality-head"><small>COMPANION AI · PERSONALITY & MEMORY</small><b>ХАРАКТЕР И ПАМЯТЬ ПИТОМЦА</b></div>
   <p class="pet-personality-copy">Выбери характер. Он будет влиять на самостоятельные реакции, поведение и реплики.</p>
   <div class="pet-personality-options">
@@ -238,23 +258,28 @@
    <button type="button" data-pet-personality="calm"><b>🌙 СПОКОЙНЫЙ</b><small>Добрый и невозмутимый</small></button>
   </div>
   <div class="pet-memory-card"><span>🧠 ПОСЛЕДНЕЕ ВОСПОМИНАНИЕ</span><b id="petMemoryText">Мы только начинаем нашу историю, командир.</b><small id="petAutonomyStatus">Самостоятельность активна, когда открыт ангар питомца.</small></div>
- </div>
+ </div></details>
  <div class="pet-vitals-grid">
   <div class="pet-vital"><span>❤ СЧАСТЬЕ</span><b id="petHappiness">82%</b><i><em id="petHappinessBar"></em></i></div>
   <div class="pet-vital"><span>⚡ ЭНЕРГИЯ</span><b id="petEnergy">100%</b><i><em id="petEnergyBar"></em></i></div>
   <div class="pet-vital"><span>✦ СВЯЗЬ</span><b id="petBond">0</b><i><em id="petBondBar"></em></i></div>
  </div>
+ <div class="pet-connection-card" role="status" aria-live="polite">
+  <div class="pet-connection-main"><i id="petConnectionDot" class="pet-connection-dot"></i><b id="petConnectionStatus">ПРОВЕРЯЮ СОЕДИНЕНИЕ</b></div>
+  <small id="petConnectionHint">Проверяю аккаунт и облачное сохранение Хикари.</small>
+  <button type="button" id="petSyncRetry">ПОВТОРИТЬ СИНХРОНИЗАЦИЮ</button>
+ </div>
  <div class="pet-wallet"><div><small>ПАЙКИ ДЛЯ ПИТОМЦА</small><b>▣ <span id="petRations">25</span></b></div><div><small>ВСЕГО СЫГРАНО ВМЕСТЕ</small><b id="petPlayCount">0</b></div><div><small>ПОСЛЕДНИЙ ПОДАРОК</small><b id="petGiftStatus">ДОСТУПЕН</b></div></div>
- <div class="pet-actions-grid">
+ <details class="pet-drawer pet-drawer-actions" id="petActionsDrawer"><summary><span class="pet-drawer-icon">✦</span><span class="pet-drawer-copy"><b>УХОД И ДЕЙСТВИЯ</b><small>Покормить, поиграть, танец, подарок и патруль</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-actions-grid">
   <button type="button" class="pet-action pet-feed" id="petFeed"><span>🍖</span><b>ПОКОРМИТЬ</b><small>10 пайков · +20 XP</small></button>
   <button type="button" class="pet-action pet-play" id="petPlay"><span>🎾</span><b>ПОИГРАТЬ</b><small>10 энергии · +связь</small></button>
   <button type="button" class="pet-action pet-dance" id="petDance"><span>♫</span><b>ТАНЕЦ</b><small>Под музыку BLOODCHAOS</small></button>
-  <button type="button" class="pet-action pet-sing" id="petSing"><span>♪</span><b>СПЕТЬ</b><small>Фирменная мелодия танка</small></button>
+  <button type="button" class="pet-action pet-sing" id="petSing"><span>♪</span><b>СПЕТЬ</b><small>Наша фирменная мелодия</small></button>
   <button type="button" class="pet-action pet-gift" id="petDailyGift"><span>🎁</span><b>ПОДАРОК ДНЯ</b><small>12 пайков · без потери прогресса</small></button>
   <button type="button" class="pet-action pet-wave" id="petTrick"><span>★</span><b>ПОКАЗАТЬ ТРЮК</b><small>Салют и башенный финт</small></button>
    <button type="button" class="pet-action pet-patrol" id="petPatrol"><span>🛰️</span><b>БОЕВОЙ ПАТРУЛЬ</b><small>2 часа · добыча в ангаре</small></button>
- </div>
- <div class="pet-training-card" id="petTraining">
+ </div></details>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎯</span><span class="pet-drawer-copy"><b>ПОЛИГОН МЕТКОСТИ</b><small>Ежедневное испытание · 3 выстрела</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-training-card" id="petTraining">
   <div class="pet-training-head"><div><small>LIVE FIRE · DAILY CHALLENGE</small><b>ПОЛИГОН МЕТКОСТИ</b></div><span>3 ВЫСТРЕЛА</span></div>
   <p id="petTrainingPrompt">Три выстрела. Попади по правильной мишени и получи награды.</p>
   <div class="pet-training-targets" id="petTrainingTargets">
@@ -264,8 +289,8 @@
   </div>
   <div class="pet-training-footer"><span id="petTrainingStatus">ЕЩЁ НЕ ПРОХОДИЛИ СЕГОДНЯ</span><button type="button" id="petTrainingStart">НАЧАТЬ ТРЕНИРОВКУ</button></div>
   <small class="pet-training-reward">За попадание: +8 XP и +4 пайка. Идеальная серия 3/3 даёт бонус.</small>
- </div>
- <div class="pet-expedition-card" id="petExpedition">
+ </div></details>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">🛰️</span><span class="pet-drawer-copy"><b>ТАКТИЧЕСКАЯ ЭКСПЕДИЦИЯ</b><small>Операция «Красный рубеж»</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-expedition-card" id="petExpedition">
   <div class="pet-expedition-head"><div><small>TACTICAL COMPANION OPS · DAILY MISSION</small><b>ОПЕРАЦИЯ «КРАСНЫЙ РУБЕЖ»</b></div><span>3 ЭТАПА</span></div>
   <div class="pet-expedition-map" aria-hidden="true"><span>⌖</span><i></i><span>♜</span><i></i><span>⌂</span></div>
   <h3 id="petExpeditionTitle">СЕКТОР «КРАСНЫЙ РУБЕЖ»</h3>
@@ -275,15 +300,15 @@
   <div class="pet-expedition-log" id="petExpeditionLog"><div class="pet-expedition-empty">Журнал операции появится после первого решения.</div></div>
   <button type="button" class="pet-expedition-start" id="petExpeditionStart">НАЧАТЬ ОПЕРАЦИЮ</button>
   <small class="pet-expedition-reward">Награда зависит от качества решений: до 60 XP · до 26 пайков · до 7 связи. Одна операция в день.</small>
- </div>
- <div class="pet-reborn-panel">
+ </div></details>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎙️</span><span class="pet-drawer-copy"><b>ГОЛОС И СОБЫТИЯ ХИКАРИ</b><small>Проверка озвучки и секретное событие</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-reborn-panel">
   <div class="pet-reborn-head"><small>VOICE SYSTEM · 30 RUSSIAN LINES</small><b>ХАРАКТЕР И ГОЛОС ПИТОМЦА</b></div>
   <div class="pet-voice-controls pet-voice-always-on"><span class="pet-voice-live"><i></i> ГОЛОСОВОЙ КАНАЛ АКТИВЕН</span><button type="button" id="petVoiceTest">▶ ПРОВЕРИТЬ НОВЫЙ ГОЛОС</button></div>
   <small class="pet-reborn-note">Голос всегда включён. Новый низкий тембр, улучшенная подача реплик и автоматический выбор доступного русского голоса Android.</small>
   <div class="pet-evolution-row"><span>ТЕКУЩАЯ ЭВОЛЮЦИЯ</span><b id="petEvolutionLabel">МАЛЫШ · СТАДИЯ I</b></div>
   <button type="button" class="pet-secret-button" id="petSecretEvent">✦ СЕКРЕТНОЕ СОБЫТИЕ</button>
- </div>
- <div class="pet-garage pet-accessory-garage"><div class="pet-garage-head"><div><small>PERSONAL CUSTOMIZATION</small><b>АКСЕССУАРЫ И ОБВЕС</b></div><span>ОТКРЫВАЮТСЯ ПО УРОВНЮ</span></div>
+ </div></details>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">✧</span><span class="pet-drawer-copy"><b>АКСЕССУАРЫ ХИКАРИ</b><small>Косметические предметы</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage pet-accessory-garage"><div class="pet-garage-head"><div><small>PERSONAL CUSTOMIZATION</small><b>АКСЕССУАРЫ И ОБВЕС</b></div><span>ОТКРЫВАЮТСЯ ПО УРОВНЮ</span></div>
   <div class="pet-accessories" id="petAccessories">
    <button type="button" class="pet-accessory active" data-accessory="none"><b>✕</b><span>БЕЗ ОБВЕСА</span><small>ОТКРЫТО</small></button>
    <button type="button" class="pet-accessory" data-accessory="crown"><b>👑</b><span>КОРОНА</span><small>УРОВЕНЬ 6</small></button>
@@ -291,17 +316,17 @@
    <button type="button" class="pet-accessory" data-accessory="armor"><b>🛡️</b><span>БРОНЯ</span><small>УРОВЕНЬ 21</small></button>
    <button type="button" class="pet-accessory" data-accessory="santa"><b>🎅</b><span>САНТА</span><small>ОТКРЫТО</small></button>
   </div>
- </div>
- <div class="pet-mission-card"><div><small>DAILY COMPANION ROUTINE</small><b>ЗАДАНИЕ ДЛЯ ЭКИПАЖА</b></div><span id="petMissionState">0 / 2 действия</span><div class="pet-mission-track"><i id="petMissionBar"></i></div><p id="petMissionText">Поиграй с танком дважды за день. Он освоит новый трюк.</p></div>
- <div class="pet-garage"><div class="pet-garage-head"><div><small>PERSONAL ARMORY</small><b>КАМУФЛЯЖИ И ОБВЕС</b></div><span>ВЕКТОРНАЯ ГРАФИКА · HD</span></div><div class="pet-skins" id="petSkins">
+ </div></details>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">📜</span><span class="pet-drawer-copy"><b>ЕЖЕДНЕВНЫЙ КОНТРАКТ</b><small>Прогресс совместных действий</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-mission-card"><div><small>DAILY COMPANION ROUTINE</small><b>ЗАДАНИЕ ДЛЯ ЭКИПАЖА</b></div><span id="petMissionState">0 / 2 действия</span><div class="pet-mission-track"><i id="petMissionBar"></i></div><p id="petMissionText">Проведи время с Хикари дважды за день. Она откроет новую реакцию.</p></div></details>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎨</span><span class="pet-drawer-copy"><b>ОБРАЗЫ И КАМУФЛЯЖИ</b><small>Настрой внешний вид</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage"><div class="pet-garage-head"><div><small>PERSONAL ARMORY</small><b>КАМУФЛЯЖИ И ОБВЕС</b></div><span>ВЕКТОРНАЯ ГРАФИКА · HD</span></div><div class="pet-skins" id="petSkins">
   <button type="button" class="pet-skin active" data-skin="standard"><i class="skin-swatch skin-standard"></i><b>ИЗУМРУД</b><small>СТАРТОВЫЙ</small></button>
   <button type="button" class="pet-skin locked" data-skin="carbon"><i class="skin-swatch skin-carbon"></i><b>КАРБОН</b><small>УРОВЕНЬ 5</small></button>
   <button type="button" class="pet-skin locked" data-skin="frost"><i class="skin-swatch skin-frost"></i><b>АРКТИКА</b><small>УРОВЕНЬ 12</small></button>
   <button type="button" class="pet-skin locked" data-skin="inferno"><i class="skin-swatch skin-inferno"></i><b>ИНФЕРНО</b><small>УРОВЕНЬ 20</small></button>
   <button type="button" class="pet-skin locked" data-skin="royal"><i class="skin-swatch skin-royal"></i><b>КОРОЛЕВСКИЙ</b><small>УРОВЕНЬ 30</small></button>
- </div></div>
- <div class="pet-achievements"><div><small>COMPANION RECORD</small><b>ИСТОРИЯ ТАНКА</b></div><div id="petBadges" class="pet-badges"></div></div>
- <p class="pet-safety-note">Танк не умирает, не голодает и не теряет уровень, если ты долго не заходишь. Энергия восстанавливается со временем. Прогресс хранится на этом устройстве.</p>
+ </div></div></details>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">🏆</span><span class="pet-drawer-copy"><b>ДОСТИЖЕНИЯ И ИСТОРИЯ</b><small>Твои совместные результаты</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-achievements"><div><small>COMPANION RECORD</small><b>ИСТОРИЯ ХИКАРИ</b></div><div id="petBadges" class="pet-badges"></div></div></details>
+ <p class="pet-safety-note">Хикари не теряет уровень и награды, если ты долго не заходишь. Её прогресс и отношения сохраняются за твоим аккаунтом.</p>
 </section>
 <section id="music" class="store bc-music-page hidden">
  <div class="store-head"><small>OFFLINE AUDIO PLAYER · YOUR LIBRARY</small><h2>BLOODCHAOS <em>MUSIC</em></h2><p>Твоя музыка. Без интернета. Переключай разделы приложения — воспроизведение продолжится.</p></div>

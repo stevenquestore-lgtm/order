@@ -2631,3 +2631,45 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#pet[data-pet-evolution="legend"] .pet-aura,#pet[data-pet-evolution="legend"] .pet-sparks{animation:none!important}}
 /* HIKARI CHARACTER OS */
 .hikari-personality-card{margin:13px 0;padding:14px;border:1px solid #dab16f47;border-radius:15px;background:radial-gradient(ellipse at 5% 0%,#7e559238,transparent 48%),linear-gradient(145deg,#171923f2,#0b1118f5);box-shadow:0 12px 30px #0005;color:#e9e4ed}.hikari-personality-top,.hikari-memory-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.hikari-personality-top small{display:block;color:#c5a6d8;font:700 9px Oswald,sans-serif;letter-spacing:1.2px}.hikari-personality-top b{display:block;margin-top:3px;color:#f2d9a8;font:700 15px Oswald,sans-serif}.hikari-status{color:#91d9ac;font:700 8px Oswald,sans-serif}.hikari-profile{display:flex;align-items:center;gap:11px;margin:13px 0;padding:11px;border:1px solid #ffffff12;border-radius:11px;background:#ffffff06}.hikari-emblem{display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#74558c,#32283f);color:#ffe0a6;font-size:25px}.hikari-profile-copy{min-width:0}.hikari-profile-copy>b{color:#f3d9a9;font:700 11px Oswald,sans-serif}.hikari-profile-copy p{margin:5px 0 0;color:#c2c6d0;font-size:10px;line-height:1.5}.hikari-topic-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.hikari-topic{min-width:0;min-height:36px;padding:7px 3px;border:1px solid #9a7db04a;border-radius:8px;background:#31283b;color:#eadcf4;font:700 8px Oswald,sans-serif;cursor:pointer}.hikari-memory{margin-top:12px;padding:10px;border:1px solid #ffffff13;border-radius:10px;background:#070b117a}.hikari-memory-head{margin-bottom:7px;color:#d9bd8c;font:700 9px Oswald,sans-serif}.hikari-memory-head span{color:#8994a5;font-size:8px}.hikari-memory-list{display:grid;gap:4px}.hikari-memory-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff0d;color:#d1d3dc;font-size:9px;line-height:1.45}.hikari-memory-row time{flex:none;color:#8791a1;font-size:8px}.hikari-foot{display:block;margin:10px 2px 0;color:#85909e;font-size:8px;line-height:1.5;text-align:center}@media(max-width:390px){.hikari-topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.hikari-personality-card *{animation:none!important;transition:none!important}}
+/* HIKARI COMPANION REBUILD · responsive collapsible navigation and scalable character art */
+.pet-page .store-head h2 em{color:#d7baff;text-shadow:0 0 24px #a88dff55}
+.pet-stage-card{border-color:#665d92;background:radial-gradient(ellipse at 50% 18%,#8d77d933,transparent 58%),linear-gradient(155deg,#171b32,#0b1020 70%,#1d142b)}
+.pet-stage-top{color:#c6c7ec}.pet-live{color:#9df4e4}
+.pet-showcase{height:430px;background:radial-gradient(ellipse at 50% 68%,#9a8bff22,transparent 58%)}
+.pet-tank-wrap{width:min(100%,430px);max-height:100%;display:grid;place-items:center;filter:drop-shadow(0 22px 24px #050817aa)}
+.hikari-avatar-art{width:100%;height:420px;object-fit:contain;overflow:visible;filter:drop-shadow(0 0 18px #b8a4ff22)}
+.pet-tank-wrap.pet-speaking .hikari-avatar-art{filter:drop-shadow(0 0 26px #a8fff2aa);animation:hikariSpeak .42s ease-in-out 4}
+.pet-tank-wrap.pet-playing .hikari-avatar-art{animation:hikariBounce .55s ease-in-out 4}
+.pet-tank-wrap.pet-dancing .hikari-avatar-art{animation:hikariDance .55s ease-in-out 7}
+@keyframes hikariSpeak{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.015)}}
+@keyframes hikariBounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-16px)}70%{transform:translateY(0)}}
+@keyframes hikariDance{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) translateY(-4px)}75%{transform:rotate(4deg) translateY(-4px)}}
+.hikari-panel-anchor{height:1px}
+.hikari-personality-card{margin:12px 0;padding:16px;border:1px solid #6d659a;border-radius:17px;background:radial-gradient(ellipse at 8% 0%,#8b77c833,transparent 58%),linear-gradient(145deg,#191d35,#101626 70%,#21162e);box-shadow:0 15px 34px #0005;color:#f0edff}
+.hikari-personality-top,.hikari-profile,.hikari-memory-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hikari-personality-top small{display:block;color:#c9b6ff;font:700 9px Oswald;letter-spacing:1.8px}.hikari-personality-top b{display:block;margin-top:4px;font:700 17px Oswald;letter-spacing:.5px}
+.hikari-status{font:700 8px Oswald;color:#9df4d4;white-space:nowrap}
+.hikari-profile{justify-content:flex-start;margin:14px 0;padding:13px;border:1px solid #ffffff19;border-radius:13px;background:#ffffff08}
+.hikari-emblem{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#806bc8,#443c79);color:#fff;font-size:25px;box-shadow:0 0 22px #9a8aff33}
+.hikari-profile-copy{min-width:0}.hikari-profile-copy b{font:700 11px Oswald;letter-spacing:1px;color:#d9caff}.hikari-profile-copy p{margin:5px 0 0;font-size:11px;line-height:1.5;color:#c3c6df}
+.hikari-topic-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.hikari-topic{min-height:44px;padding:7px 3px;border:1px solid #6e6599;border-radius:10px;background:#282747;color:#eeeaff;font:700 8px Oswald;letter-spacing:.4px}
+.hikari-topic:active{transform:scale(.97);background:#51467f}
+.hikari-memory{margin-top:13px;padding:11px;border:1px solid #ffffff18;border-radius:12px;background:#090e1b88}
+.hikari-memory-head b{font:700 9px Oswald;letter-spacing:1px;color:#d8c9ff}.hikari-memory-head span{font:600 8px Oswald;color:#9ca8ce}
+.hikari-memory-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff10;font-size:10px;color:#cbd0e5}.hikari-memory-row time{flex:0 0 auto;color:#929ab8;font-size:8px}
+.hikari-foot{display:block;margin-top:10px;color:#8994b8;font-size:8px;line-height:1.4}
+.pet-drawer{margin:10px 0;border:1px solid #46506d;border-radius:14px;overflow:hidden;background:linear-gradient(145deg,#151d2b,#101521);box-shadow:0 8px 22px #0003}
+.pet-drawer>summary{min-height:62px;display:flex;align-items:center;gap:11px;padding:11px 13px;cursor:pointer;list-style:none;user-select:none}
+.pet-drawer>summary::-webkit-details-marker{display:none}
+.pet-drawer>summary:focus-visible{outline:2px solid #bba8ff;outline-offset:-3px}
+.pet-drawer-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:#a999ff1b;color:#e0d3ff;font-size:18px}
+.pet-drawer-copy{display:grid;gap:4px;min-width:0;flex:1}.pet-drawer-copy b{font:700 12px Oswald;letter-spacing:.7px;color:#e9e9fa}.pet-drawer-copy small{font-size:9px;color:#9ca8c1;line-height:1.35}
+.pet-drawer-chevron{font-style:normal;color:#b8a9e9;font-size:20px;transition:transform .2s}.pet-drawer[open]>summary{border-bottom:1px solid #ffffff18;background:#ffffff06}.pet-drawer[open] .pet-drawer-chevron{transform:rotate(180deg)}
+.pet-drawer>.pet-actions-grid,.pet-drawer>.pet-training-card,.pet-drawer>.pet-expedition-card,.pet-drawer>.pet-reborn-panel,.pet-drawer>.pet-garage,.pet-drawer>.pet-mission-card,.pet-drawer>.pet-achievements,.pet-drawer>.pet-personality-panel{margin:0;border:0;border-radius:0;box-shadow:none}
+.pet-drawer>.pet-actions-grid{padding:10px}.pet-drawer>.pet-training-card,.pet-drawer>.pet-expedition-card,.pet-drawer>.pet-reborn-panel,.pet-drawer>.pet-garage,.pet-drawer>.pet-mission-card,.pet-drawer>.pet-achievements,.pet-drawer>.pet-personality-panel{padding:12px}
+.pet-drawer .pet-garage{background:transparent}.pet-drawer .pet-safety-note{margin:10px}
+@media(max-width:430px){.pet-showcase{height:390px}.hikari-avatar-art{height:380px}.hikari-topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pet-drawer>summary{min-height:58px}.pet-drawer-copy b{font-size:11px}}
+
+.pet-connection-card{display:grid;grid-template-columns:1fr auto;gap:7px 10px;align-items:center;margin:10px 0;padding:11px 12px;border:1px solid #485477;border-radius:12px;background:linear-gradient(120deg,#171e31,#101624)}
+.pet-connection-main{display:flex;align-items:center;gap:8px;min-width:0}.pet-connection-main b{font:700 9px Oswald;letter-spacing:1px;color:#c9d6f3}.pet-connection-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#e5b86d;box-shadow:0 0 10px #e5b86d77}.pet-connection-dot.online{background:#75e5b1;box-shadow:0 0 10px #75e5b177}.pet-connection-dot.error{background:#ff718b;box-shadow:0 0 10px #ff718b77}.pet-connection-card>small{grid-column:1/-1;color:#9eabc5;font-size:9px;line-height:1.4}.pet-connection-card>button{padding:7px 9px;border:1px solid #786ca7;border-radius:8px;background:#282744;color:#e8e2ff;font:700 8px Oswald;letter-spacing:.5px}.pet-connection-card>button:disabled{opacity:.5}
