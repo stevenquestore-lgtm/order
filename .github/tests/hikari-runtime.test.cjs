@@ -164,3 +164,31 @@ test('Android fallback prefers a feminine Russian voice for Hikari', () => {
   assert.match(java, /bestFemale/);
   assert.match(java, /petSpeech\.setPitch\(1\.08f\)/);
 });
+
+
+test('Hikari 2.0 uses scalable full-body vector art with opaque tights and multi-style choreography', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  const start = html.indexOf('<svg class="pet-tank-art hikari-avatar-art"');
+  const end = html.indexOf('</svg>', start);
+  const art = html.slice(start, end);
+  assert.match(art, /viewBox="0 0 720 960"/, 'character art must be scalable vector artwork');
+  assert.match(art, /id="hkLegs"/);
+  assert.match(art, /id="hkTights"/);
+  assert.match(art, /url\(#hkTights\)/, 'both legs must use opaque tights, not bare skin');
+  for (const move of ['pet-dance-spin','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop']) {
+    assert.ok(app.includes(move), 'dance selector must be available: ' + move);
+    assert.ok(css.includes('.pet-tank-wrap.' + move), 'dance animation must be styled: ' + move);
+  }
+});
+
+test('Pet actions remain tappable while cloud state is loading and recover with a throttled retry', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  assert.match(app, /let petLastLoadStartedAt=0/);
+  assert.match(app, /elapsed<350[\s\S]*?setTimeout\(resolve,350-elapsed\)/, 'server load calls must be spaced beyond the 250ms RPC throttle');
+  assert.match(app, /if\(!petServerReady\)\{const authenticated=/, 'an action tap should try to recover the cloud session before failing');
+  assert.match(app, /Хикари пока не может подтвердить действие/);
+  assert.doesNotMatch(app, /el\.disabled=!petServerReady\|\|petServerBusy/, 'ordinary actions must not be disabled solely because the initial sync has not finished');
+  assert.doesNotMatch(app, /petDailyGift'\)\.disabled=!petServerReady/, 'gift must remain tappable so it can explain a sync/login issue');
+});
