@@ -1543,11 +1543,37 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  }
  let petLegacyImportSkippedUserId=null;
  let petLastLoadStartedAt=0;
- async function loadPetServer(){if(petServerBusy){petReloadRequested=true;return}const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=window.BloodChaosAuth&&window.BloodChaosAuth.userId;if(!authenticated||!uid){petServerReady=false;petServerUserId=null;petServerError='Войди в аккаунт, чтобы сохранять прогресс Хикари.';render();return}const elapsed=now()-petLastLoadStartedAt;if(elapsed<350){if(petServerReady&&petServerUserId===uid)return;await new Promise(resolve=>setTimeout(resolve,350-elapsed));if(petServerBusy){petReloadRequested=true;return}}petLastLoadStartedAt=now();petServerBusy=true;petServerReady=false;petServerError=null;render();try{let pending=null;try{pending=JSON.parse(localStorage.getItem(PENDING)||'null')}catch(e){}if(pending&&pending.userId===uid&&pending.action&&pending.requestId){try{await petRpc(pending.action,pending.payload,pending.requestId,uid);localStorage.removeItem(PENDING)}catch(retryError){if(retryError.code){localStorage.removeItem(PENDING)}else throw retryError}}else if(pending&&pending.userId!==uid){localStorage.removeItem(PENDING)}let loaded=await petRpc('load',{},petUuid(),uid);
-  let offlineQueue=readOfflinePetQueue().filter(x=>x.userId===uid),hadOfflineQueue=offlineQueue.length>0;
-  for(const entry of offlineQueue){await petRpc(entry.action,entry.payload,entry.requestId,uid);offlineQueue=readOfflinePetQueue().filter(x=>x.requestId!==entry.requestId);writeOfflinePetQueue(offlineQueue)}
-  if(hadOfflineQueue)loaded=await petRpc('load',{},petUuid(),uid);
-  if(!readOfflinePetQueue().some(x=>x.userId===uid)){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_PET_STATE)||'null');if(saved&&saved.userId===uid)localStorage.removeItem(OFFLINE_PET_STATE)}catch(e){}}
+ let petQueueSyncBusy=false;
+ async function flushOfflinePetQueue(uid){
+  if(petQueueSyncBusy||!uid||!petServerReady||petServerUserId!==uid)return;
+  const batch=readOfflinePetQueue().filter(x=>x.userId===uid).slice(0,3);
+  if(!batch.length)return;
+  petQueueSyncBusy=true;
+  try{
+   for(const entry of batch){
+    const stillQueued=readOfflinePetQueue().some(x=>x.requestId===entry.requestId&&x.userId===uid);
+    if(!stillQueued||!petServerReady||petServerUserId!==uid)continue;
+    try{
+     await petRpc(entry.action,entry.payload,entry.requestId,uid);
+     writeOfflinePetQueue(readOfflinePetQueue().filter(x=>x.requestId!==entry.requestId));
+    }catch(syncError){console.warn('[Hikari] Offline action remains queued for retry:',syncError);break}
+   }
+   const remaining=readOfflinePetQueue().some(x=>x.userId===uid);
+   if(!remaining&&petServerReady&&petServerUserId===uid){
+    try{
+     const latest=await petRpc('load',{},petUuid(),uid);
+     if(latest&&latest.state)applyPetServerState(latest.state);
+     const saved=JSON.parse(localStorage.getItem(OFFLINE_PET_STATE)||'null');
+     if(saved&&saved.userId===uid)localStorage.removeItem(OFFLINE_PET_STATE);
+     render();
+    }catch(refreshError){console.warn('[Hikari] Server refresh after queue sync failed:',refreshError)}
+   }
+  }finally{petQueueSyncBusy=false}
+ }
+ async function loadPetServer(){if(petServerBusy)returnconst authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=window.BloodChaosAuth&&window.BloodChaosAuth.userId;if(!authenticated||!uid){petServerReady=false;petServerUserId=null;petServerError='Войди в аккаунт, чтобы сохранять прогресс Хикари.';render();return}const elapsed=now()-petLastLoadStartedAt;if(elapsed<350){if(petServerReady&&petServerUserId===uid)return;await new Promise(resolve=>setTimeout(resolve,350-elapsed));if(petServerBusy){petReloadRequested=true;return}}petLastLoadStartedAt=now();petServerBusy=true;petServerReady=false;petServerError=null;render();try{let pending=null;try{pending=JSON.parse(localStorage.getItem(PENDING)||'null')}catch(e){}if(pending&&pending.userId===uid&&pending.action&&pending.requestId){try{await petRpc(pending.action,pending.payload,pending.requestId,uid);localStorage.removeItem(PENDING)}catch(retryError){if(retryError.code){localStorage.removeItem(PENDING)}else throw retryError}}else if(pending&&pending.userId!==uid){localStorage.removeItem(PENDING)}let loaded=await petRpc('load',{},petUuid(),uid);
+  // Do not replay queued actions while the pet UI is locked. The queue is
+  // synchronized separately after the initial server snapshot unlocks controls.
+
   if(petLegacyImportSkippedUserId!==uid&&window.BloodChaosPetAPI&&typeof window.BloodChaosPetAPI.importLegacy==='function'){
    const legacy=legacyPetStateForUser(uid);
    if(legacy){try{
@@ -1558,13 +1584,14 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     else if(imported&&imported.data&&imported.data.reason==='already_imported'){petLegacyImportSkippedUserId=uid;loaded=await petRpc('load',{},petUuid(),uid)}
    }catch(importError){say('Старое сохранение питомца оставлено в резерве. Перенос повторится после восстановления связи.',false)}}
   }
-  petServerUserId=uid;petServerReady=true;petServerError=null;pet.lastSeenAt=now();save();if(loaded&&loaded.state)applyPetServerState(loaded.state)}catch(e){restoreOfflineSnapshot(uid);petServerReady=false;petServerError=e.message||'Не удалось загрузить прогресс питомца.';say('Не удалось загрузить прогресс питомца: '+e.message,false)}finally{petServerBusy=false;render();if(petReloadRequested){petReloadRequested=false;loadPetServer()}}}
+  petServerUserId=uid;petServerReady=true;petServerError=null;pet.lastSeenAt=now();save();if(loaded&&loaded.state)applyPetServerState(loaded.state)}catch(e){restoreOfflineSnapshot(uid);petServerReady=false;petServerError=e.message||'Не удалось загрузить прогресс питомца.';say('Не удалось загрузить прогресс питомца: '+e.message,false)}finally{petServerBusy=false;render();if(petReloadRequested){petReloadRequested=false;loadPetServer()}else if(petServerReady&&petServerUserId===uid){setTimeout(()=>flushOfflinePetQueue(uid),0)}}}
  window.BloodChaosSnowballReward=async()=>{const data=await petAction('play');return data?{ok:true,result:data.result||{},state:data.state||{}}:{ok:false,error:petServerError||'Награда пока недоступна. Проверь подключение и попробуй позже.'}};
  async function petAction(action,payload={}){
   if(petServerBusy){say('Подожди завершения синхронизации Хикари.',false);return null}
   const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=authenticated?String(window.BloodChaosAuth.userId||''):'guest';
   if(!petServerReady&&authenticated&&(!petServerError||now()-petLastLoadStartedAt>30000))await loadPetServer();
   if(!petServerReady)return offlinePetAction(action,payload,uid,petUuid());
+  if(readOfflinePetQueue().some(x=>x.userId===uid))return offlinePetAction(action,payload,uid,petUuid());
   if(!authenticated||!uid||uid!==petServerUserId){petServerReady=false;render();return offlinePetAction(action,payload,uid||'guest',petUuid())}
   const requestId=petUuid(),pending={userId:uid,action,payload,requestId};let reloadAfter=false;
   petServerBusy=true;
