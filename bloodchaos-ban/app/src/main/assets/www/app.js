@@ -1544,10 +1544,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  let petLegacyImportSkippedUserId=null;
  let petLastLoadStartedAt=0;
  async function loadPetServer(){if(petServerBusy){petReloadRequested=true;return}const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=window.BloodChaosAuth&&window.BloodChaosAuth.userId;if(!authenticated||!uid){petServerReady=false;petServerUserId=null;petServerError='Войди в аккаунт, чтобы сохранять прогресс Хикари.';render();return}const elapsed=now()-petLastLoadStartedAt;if(elapsed<350){if(petServerReady&&petServerUserId===uid)return;await new Promise(resolve=>setTimeout(resolve,350-elapsed));if(petServerBusy){petReloadRequested=true;return}}petLastLoadStartedAt=now();petServerBusy=true;petServerReady=false;petServerError=null;render();try{let pending=null;try{pending=JSON.parse(localStorage.getItem(PENDING)||'null')}catch(e){}if(pending&&pending.userId===uid&&pending.action&&pending.requestId){try{await petRpc(pending.action,pending.payload,pending.requestId,uid);localStorage.removeItem(PENDING)}catch(retryError){if(retryError.code){localStorage.removeItem(PENDING)}else throw retryError}}else if(pending&&pending.userId!==uid){localStorage.removeItem(PENDING)}let loaded=await petRpc('load',{},petUuid(),uid);
-  let offlineQueue=readOfflinePetQueue().filter(x=>x.userId===uid);
+  let offlineQueue=readOfflinePetQueue().filter(x=>x.userId===uid),hadOfflineQueue=offlineQueue.length>0;
   for(const entry of offlineQueue){await petRpc(entry.action,entry.payload,entry.requestId,uid);offlineQueue=readOfflinePetQueue().filter(x=>x.requestId!==entry.requestId);writeOfflinePetQueue(offlineQueue)}
+  if(hadOfflineQueue)loaded=await petRpc('load',{},petUuid(),uid);
   if(!readOfflinePetQueue().some(x=>x.userId===uid)){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_PET_STATE)||'null');if(saved&&saved.userId===uid)localStorage.removeItem(OFFLINE_PET_STATE)}catch(e){}}
-  if(offlineQueue.length)loaded=await petRpc('load',{},petUuid(),uid);
   if(petLegacyImportSkippedUserId!==uid&&window.BloodChaosPetAPI&&typeof window.BloodChaosPetAPI.importLegacy==='function'){
    const legacy=legacyPetStateForUser(uid);
    if(legacy){try{
@@ -1563,7 +1563,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  async function petAction(action,payload={}){
   if(petServerBusy){say('Подожди завершения синхронизации Хикари.',false);return null}
   const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=authenticated?String(window.BloodChaosAuth.userId||''):'guest';
-  if(!petServerReady&&authenticated)await loadPetServer();
+  if(!petServerReady&&authenticated&&(!petServerError||now()-petLastLoadStartedAt>30000))await loadPetServer();
   if(!petServerReady)return offlinePetAction(action,payload,uid,petUuid());
   if(!authenticated||!uid||uid!==petServerUserId){petServerReady=false;render();return offlinePetAction(action,payload,uid||'guest',petUuid())}
   const requestId=petUuid(),pending={userId:uid,action,payload,requestId};let reloadAfter=false;
