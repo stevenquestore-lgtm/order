@@ -267,14 +267,26 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 84[\s\S]*versionName '1\.3\.62'/);
 });
 
-test('Hikari uses a VRM 3D render surface and keeps the existing companion systems',()=>{
+test('Hikari is rendered as a full-body VRM character, not an SVG illustration',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
  const gradle=read('bloodchaos-ban/app/build.gradle');
- assert.match(html,/id="hkFace"/);assert.match(html,/id="hkHairFront"/);assert.match(html,/id="outfit-tactical"/);assert.match(html,/id="outfit-elegant"/);assert.match(html,/id="outfit-winter"/);assert.match(html,/id="outfit-casual"/);assert.match(html,/id="outfit-martial"/);
- assert.match(html,/ГАРДЕРОБ ХИКАРИ/);assert.doesNotMatch(html,/НАШИ ВОСПОМИНАНИЯ|КАМУФЛЯЖИ И ОБРАЗЫ|pet-memory-card/);
- assert.match(app,/dataset\.skin=pet\.skin/);assert.match(app,/dataset\.accessory=pet\.accessory/);assert.match(app,/Этот наряд откроется/);
- assert.match(css,/#petStageCard\[data-skin="frost"\] #outfit-winter/);assert.match(css,/@keyframes hikariDance/);assert.match(css,/@keyframes hikariFloat/);
- assert.match(gradle,/versionCode 83[\s\S]*versionName '1\.3\.61'/);
+ const pet=html.slice(html.indexOf('<section id="pet"'),html.indexOf('<section id="music"'));
+ assert.match(pet,/id="hikariVrmCanvas"/);
+ assert.match(pet,/aria-label="Хикари — взрослая аниме-девушка/);
+ assert.doesNotMatch(pet,/<svg|<g id="hkFace"|<g id="hkTank"/);
+ assert.match(html,/type="importmap"/);
+ assert.match(html,/src="hikari-vrm\\.js"/);
+ assert.match(vrm,/VRMLoaderPlugin/);
+ assert.match(vrm,/GLTFLoader/);
+ assert.match(vrm,/HIKARI_VRM_URL/);
+ assert.match(vrm,/setExpression\('blink'/);
+ assert.match(vrm,/setExpression\('aa'/);
+ assert.match(vrm,/getNormalizedBoneNode\('head'\)/);
+ assert.match(vrm,/requestAnimationFrame\(frame\)/);
+ assert.match(css,/\.hikari-vrm-stage/);
+ assert.match(css,/\.hikari-vrm-canvas/);
+ assert.match(pet,/ГАРДЕРОБ ХИКАРИ/);
+ assert.match(gradle,/versionCode 84[\\s\\S]*versionName '1\\.3\\.62'/);
 });
