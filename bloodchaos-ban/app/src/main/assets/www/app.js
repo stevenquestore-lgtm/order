@@ -1047,9 +1047,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    downloadState=state;
    if(!downloadButton)return;
    if(state==='downloading'){
-    downloadButton.disabled=true;
-    downloadButton.textContent='СКАЧИВАЕМ… '+(percent>=0?percent+'%':'');
-    if(detail)setStatus(detail);
+    // Keep retry available: Android may retain a stale DownloadManager job after the app is closed.
+    downloadButton.disabled=false;
+    downloadButton.textContent='ПЕРЕЗАПУСТИТЬ ЗАГРУЗКУ';
+    if(detail)setStatus(detail+' Можно нажать кнопку, чтобы перезапустить загрузку.');
    }else if(state==='paused'||state==='stalled'){
     downloadButton.disabled=false;
     downloadButton.textContent='ОБНОВИТЬ';
@@ -1160,26 +1161,31 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(native&&window.BloodChaos&&typeof window.BloodChaos.openDownloadedUpdate==='function')window.BloodChaos.openDownloadedUpdate();
    return;
   }
-  if(downloadState==='downloading')return;
   if(!native||!window.BloodChaos||typeof window.BloodChaos.downloadUpdate!=='function'){
    setStatus('Установка обновлений доступна в Android-приложении.');
    return;
   }
-  // Never silently ignore a retry: refresh the manifest and acquire a fresh APK URL first.
+  // Obtain the manifest directly instead of calling checkUpdates(): that function
+  // intentionally ignores checks while a previous DownloadManager job is marked active.
   if(!updateUrl){
    if(downloadButton){downloadButton.disabled=true;downloadButton.textContent='ПОЛУЧАЕМ ССЫЛКУ…'}
-   setStatus('Получаем актуальную ссылку на обновление…');
-   await checkUpdates();
-   if(!updateUrl){
-    paintDownloadState('error',-1,'Не удалось получить ссылку на APK. Проверь интернет и нажми «ОБНОВИТЬ» ещё раз.');
+   setStatus('Восстанавливаем обновление и получаем свежую ссылку…');
+   try{
+    const raw=await fetchNativeManifest();
+    const meta=JSON.parse(raw);
+    const candidate=String(meta.apkUrl||'');
+    if(Number(meta.versionCode)<=currentCode||!candidate.startsWith(releasePrefix)||!candidate.endsWith('.apk'))throw new Error('Новая версия не найдена или ссылка APK некорректна');
+    updateUrl=candidate;
+   }catch(error){
+    paintDownloadState('error',-1,'Не удалось получить ссылку на APK: '+(error&&error.message?error.message:'ошибка сервера')+'. Проверь интернет и повтори попытку.');
     return;
    }
   }
-  const retry=['paused','error','stalled'].includes(downloadState);
-  paintDownloadState('downloading',0,retry?'Перезапускаем загрузку APK…':'Подключаем системный загрузчик Android…');
+  paintDownloadState('downloading',0,'Перезапускаем или восстанавливаем загрузку APK…');
   lastProgressBytes=-1;lastProgressAt=Date.now();downloadRequestAt=Date.now();
   try{
-   if(retry&&typeof window.BloodChaos.forceRetryUpdateDownload==='function')window.BloodChaos.forceRetryUpdateDownload(updateUrl);
+   // Always clear a possibly orphaned DownloadManager entry before enqueueing a fresh APK.
+   if(typeof window.BloodChaos.forceRetryUpdateDownload==='function')window.BloodChaos.forceRetryUpdateDownload(updateUrl);
    else window.BloodChaos.downloadUpdate(updateUrl);
    beginDownloadPolling();
   }catch(error){
