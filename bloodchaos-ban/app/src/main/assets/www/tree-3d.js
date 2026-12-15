@@ -9,10 +9,10 @@
  let winterSnow=null,winterSnowPositions=null,winterSnowGeometry=null,treeTopper=null,topperGlow=null;
  const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
  let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
- let holidayGroup=null,santa=null,maidens=[],heroes=[],foliageMaterials=[],leaderMaterial=null;
+ let holidayGroup=null,santa=null,maidens=[],heroes=[],foliageMaterials=[],leaderMaterial=null,tankGroup=null,tankModels=[],tankShots=[],tankAudio=null;
  const palette={warm:{bg:0x101b19,fog:0x101b19,key:0xffd69a,fill:0x8bc8ad},aurora:{bg:0x0b2024,fog:0x0b2024,key:0x7dffe0,fill:0x8dcaff},night:{bg:0x0a1020,fog:0x0a1020,key:0x9db7ff,fill:0x7189d8}};
  const saved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
- const equippedIds=()=>Array.isArray(saved().equipped)?saved().equipped.filter(x=>x!=='redstar').slice(0,12):[];
+ const equippedIds=()=>[]; // Старые ёлочные игрушки заменены интерактивными танками.
  const placement=(id,index)=>{const p=saved().placements?.[id];return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:Math.max(8,Math.min(92,p.x)),y:Math.max(8,Math.min(88,p.y))}:{x:[43,61,31,52,70,23,77,39,63,16,84,50][index]||50,y:[32,47,58,69,73,24,28,58,60,74,76,16][index]||50}};
  function applyFoliageLook(id){
   const looks={
@@ -30,6 +30,28 @@
  function setStatus(s){if(status)status.textContent=s}
  function loadThree(){return new Promise((resolve,reject)=>{if(THREE){resolve(THREE);return}import('./vendor/three.module.min.js').then(module=>resolve(module)).catch(reject)})}
  function makeMat(color,roughness=.72,metalness=.02){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
+ 
+ function tankMesh(name,paint,scale=1){
+  const root=new THREE.Group();root.userData.tankId=name;const hull=makeMat(paint,.76,.48),dark=makeMat(0x171c1e,.94,.16),rubber=makeMat(0x090c0e,.98,0),metal=makeMat(0x747d7e,.42,.82),lamp=makeMat(0xffd58a,.2,.32);
+  const part=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.userData.tankId=name;root.add(m);return m};
+  part(new THREE.BoxGeometry(1.02,.34,1.55),hull,0,.48,0);part(new THREE.BoxGeometry(.96,.22,.62),hull,0,.68,.53,-.18);part(new THREE.BoxGeometry(.96,.2,.62),hull,0,.67,-.5,.12);part(new THREE.BoxGeometry(.92,.22,.7),dark,0,.36,0);
+  for(const side of [-1,1]){
+   part(new THREE.BoxGeometry(.12,.28,1.22),hull,side*.55,.55,-.02,0,0,side*-.12);part(new THREE.BoxGeometry(.1,.12,1.36),metal,side*.615,.4,0,0,0,side*-.08);
+   const track=new THREE.Mesh(new THREE.TorusGeometry(.39,.105,12,48),dark);track.rotation.y=Math.PI/2;track.scale.set(1,1.72,1);track.position.set(side*.61,.39,0);track.userData.tankId=name;root.add(track);
+   for(let i=0;i<7;i++){const z=-.62+i*.205;part(new THREE.CylinderGeometry(.145,.145,.105,20),rubber,side*.62,.38,z,0,0,Math.PI/2);part(new THREE.CylinderGeometry(.073,.073,.112,16),metal,side*.68,.38,z,0,0,Math.PI/2)}
+   for(let i=0;i<18;i++){const a=i/18*Math.PI*2,y=.39+Math.sin(a)*.39,z=Math.cos(a)*.67;part(new THREE.BoxGeometry(.12,.045,.105),metal,side*.69,y,z,Math.cos(a)*.16,0,0)}
+   for(let i=0;i<3;i++)part(new THREE.BoxGeometry(.035,.06,.24),dark,side*.57,.68,-.42+i*.38,0,0,side*.08);
+  }
+  part(new THREE.CylinderGeometry(.37,.42,.13,32),dark,0,.79,-.02);part(new THREE.CylinderGeometry(.34,.4,.25,10),hull,0,.94,-.04);part(new THREE.BoxGeometry(.66,.23,.72),hull,0,1.05,-.05,-.12);part(new THREE.BoxGeometry(.43,.15,.34),hull,0,1.17,-.09,-.08);
+  part(new THREE.CylinderGeometry(.12,.14,.13,18),dark,0,1.26,-.16);part(new THREE.CylinderGeometry(.09,.1,.08,18),hull,0,1.35,-.16);
+  part(new THREE.CylinderGeometry(.052,.073,1.02,20),metal,0,1.14,.68,Math.PI/2);part(new THREE.CylinderGeometry(.072,.085,.19,20),dark,0,1.14,1.22,Math.PI/2);part(new THREE.CylinderGeometry(.055,.055,.08,20),metal,0,1.14,1.34,Math.PI/2);part(new THREE.BoxGeometry(.24,.11,.3),hull,0,1.17,.28);
+  for(const side of [-1,1]){part(new THREE.BoxGeometry(.18,.035,.11),metal,side*.2,1.29,-.18,0,0,side*.12);part(new THREE.BoxGeometry(.1,.09,.13),dark,side*.24,1.14,-.38);part(new THREE.SphereGeometry(.055,14,10),lamp,side*.39,.68,.77);part(new THREE.CylinderGeometry(.045,.055,.18,12),dark,side*.34,.72,-.65,Math.PI/2);for(let i=0;i<4;i++)part(new THREE.SphereGeometry(.025,8,8),metal,side*.57,.74,-.48+i*.29)}
+  part(new THREE.BoxGeometry(.16,.06,.18),dark,0,1.3,-.34);root.scale.setScalar(scale);return root;
+ }
+ function buildTanks(){tankGroup=new THREE.Group();treeGroup.add(tankGroup);tankModels=[];const specs=[['СТАЛЬНОЙ ВОЛК',0x424b43,.51,-1.05,1.65,.88,-.18],['ЛЕДЯНОЙ КЛЫК',0x384654,.49,.95,2.45,.72,.16],['ПУСТЫННЫЙ ГРОМ',0x8b7049,.52,-.05,3.25,.58,0]];for(const [name,paint,scale,x,y,z,rotation] of specs){const tank=tankMesh(name,paint,scale);tank.position.set(x,y,z);tank.rotation.y=rotation;tankGroup.add(tank);tankModels.push(tank)}}
+ function tankBlastSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!tankAudio)tankAudio=new C();if(tankAudio.state==='suspended')tankAudio.resume();const c=tankAudio,n=c.currentTime,noise=c.createBufferSource(),buf=c.createBuffer(1,Math.floor(c.sampleRate*.8),c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);noise.buffer=buf;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(950,n);lp.frequency.exponentialRampToValueAtTime(48,n+.72);const ng=c.createGain();ng.gain.setValueAtTime(.95,n);ng.gain.exponentialRampToValueAtTime(.001,n+.78);noise.connect(lp);lp.connect(ng);ng.connect(c.destination);noise.start(n);noise.stop(n+.8);const boom=c.createOscillator(),bg=c.createGain();boom.type='sine';boom.frequency.setValueAtTime(72,n);boom.frequency.exponentialRampToValueAtTime(24,n+.48);bg.gain.setValueAtTime(.9,n);bg.gain.exponentialRampToValueAtTime(.001,n+.55);boom.connect(bg);bg.connect(c.destination);boom.start(n);boom.stop(n+.56)}catch(e){}}
+ function fireTank(tank){tankBlastSound();const muzzle=new THREE.Vector3(0,1.14,1.43);tank.localToWorld(muzzle);const direction=new THREE.Vector3(0,0,1).applyQuaternion(tank.getWorldQuaternion(new THREE.Quaternion())).normalize();const flash=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshBasicMaterial({color:0xffd38a,transparent:true,opacity:.95}));flash.position.copy(muzzle);scene.add(flash);const projectile=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshBasicMaterial({color:0xffe4a6}));projectile.position.copy(muzzle);scene.add(projectile);const glow=new THREE.PointLight(0xff9c45,5,2);glow.position.copy(muzzle);scene.add(glow);tankShots.push({mesh:projectile,flash,glow,direction,life:0,origin:muzzle.clone()});tank.userData.recoil={time:0,base:tank.position.z}}
+
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
   camera=new THREE.PerspectiveCamera(40,1,.1,60);camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);
