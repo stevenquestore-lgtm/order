@@ -44,6 +44,7 @@ document.addEventListener('click',function(event){
   <button class="tab" data-tab="system"><span>⚙</span>СИСТЕМА</button>
   <button class="tab" data-tab="ai"><span>✦</span>BLOOD AI</button>
   <button class="tab" data-tab="music"><span>♫</span>BLOODCHAOS MUSIC</button>
+  <button class="tab" data-tab="tikblood"><span>▶</span>TIK BLOOD</button>
   <button class="tab" data-tab="pet"><span>✦</span>ХИКАРИ</button>
  </div>
 </nav>
@@ -277,6 +278,16 @@ document.addEventListener('click',function(event){
  <div class="bc-library-hint">Музыка играет в случайном порядке. Названия композиций скрыты.</div>
  <div id="bcPlaylist" class="bc-playlist"><div class="bc-empty-library">♫<b>БИБЛИОТЕКА ПОКА ПУСТА</b><span>Добавь свои MP3, чтобы начать слушать.</span></div></div>
 </section>
+<section id="tikblood" class="store hidden bc-tikblood-page">
+ <div class="store-head"><small>SHORT VIDEO FEED · DAILYMOTION</small><h2>TIK <em>BLOOD</em></h2><p>Вертикальная лента видео. Добавляй ссылки Dailymotion и листай ролики свайпом.</p></div>
+ <div class="tb-add-row"><input id="tbVideoUrl" type="url" inputmode="url" autocomplete="off" placeholder="Вставь ссылку на видео Dailymotion"><button id="tbAddVideo" type="button">ДОБАВИТЬ</button></div>
+ <div class="tb-status" id="tbStatus" role="status">Демонстрационный ролик загружается. Для своей ленты добавь ссылку выше.</div>
+ <div class="tb-viewer" id="tbViewer">
+  <div class="tb-player-wrap" id="tbPlayerWrap"><iframe id="tbPlayer" title="Tik Blood · Dailymotion" src="https://geo.dailymotion.com/player/xpiw2.html?video=x84sh87" allow="autoplay; fullscreen; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <div class="tb-controls"><button type="button" id="tbPrev" aria-label="Предыдущее видео">↑ НАЗАД</button><span id="tbCounter">ДЕМО · 1 / 1</span><button type="button" id="tbNext" aria-label="Следующее видео">СЛЕДУЮЩЕЕ ↓</button></div>
+ </div>
+ <div class="tb-foot"><span>ВИДЕО ВСТРАИВАЮТСЯ ЧЕРЕЗ ОФИЦИАЛЬНЫЙ ПЛЕЕР DAILYMOTION</span><button type="button" id="tbClear">ОЧИСТИТЬ МОЮ ЛЕНТУ</button></div>
+ </section>
 <section id="market" class="store hidden"><div class="store-head"><small>BLOODCHAOS PRIVATE OFFERS</small><h2>ВЫГОДНЫЕ <em>НАБОРЫ</em></h2><p>Один каталог вместо десятков карточек. Состав, актуальность и условия каждого предложения уточняются лично.</p></div>
 <div class="market-trust-row">
  <div><span>01</span><b>ПОДБОР</b><small>Под запрос</small></div>
@@ -508,4 +519,4 @@ document.addEventListener('click',function(event){
 
 <a class="telegram-bar" href="https://t.me/spsno">✈ TELEGRAM <b>@spsno</b> · BLOODCHAOS</a>
 <footer>BLOODCHAOS · INDEPENDENT PROJECT</footer>
-<div id="robRunOverlay" class="rob-run-overlay hidden" aria-label="ROB RUN"><iframe id="robRunFrame" title="ROB RUN 3D" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="robRunClose" aria-label="Закрыть ROB RUN">×</button></div><div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="hikari-voice.js"></script><script src="bloodchaos-snoop-finale.js"></script><script src="app.js"></script><script src="hikari-snowball.js"></script><script src="pet-brain.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="supabase-config.js"></script><script src="online.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script></body></html>
+<div id="robRunOverlay" class="rob-run-overlay hidden" aria-label="ROB RUN"><iframe id="robRunFrame" title="ROB RUN 3D" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="robRunClose" aria-label="Закрыть ROB RUN">×</button></div><div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="hikari-voice.js"></script><script src="bloodchaos-snoop-finale.js"></script><script src="app.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="pet-brain.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="supabase-config.js"></script><script src="online.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script></body></html>
