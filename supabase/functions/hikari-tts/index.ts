@@ -42,7 +42,9 @@ Deno.serve(async (req: Request) => {
   let body: { text?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
   if (typeof body.text !== "string") return json({ error: "Не передан текст для озвучивания." }, 400);
-  const text = body.text.trim();\n  const mood = typeof body.mood === 'string' && ['laughs', 'whispers', 'sad'].includes(body.mood) ? body.mood : '';\n  const speechText = mood ? '[' + mood + '] ' + text : text;
+  const text = body.text.trim();
+  const mood = typeof body.mood === 'string' && ['laughs', 'whispers', 'sad'].includes(body.mood) ? body.mood : '';
+  const speechText = mood ? '[' + mood + '] ' + text : text;
   if (!text || text.length > 3000) return json({ error: "Текст должен содержать от 1 до 3000 символов." }, 400);
 
   const heygenKey = Deno.env.get("HEYGEN_API_KEY");
@@ -59,7 +61,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model: "heygen-voice-1-turbo-free",
         voice_id: VOICE_ID,
-        text,
+        text: speechText,
       }),
     });
 
