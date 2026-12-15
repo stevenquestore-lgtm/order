@@ -1057,6 +1057,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  };
  const finale=document.getElementById('bootSnoopFinale'),bootContent=document.querySelector('.boot-content');
  const finaleImage=document.getElementById('bootSnoopImage');if(finaleImage&&window.BC_SNOOP_FINAL_BASE64)finaleImage.src='data:image/webp;base64,'+window.BC_SNOOP_FINAL_BASE64;else console.warn('[BLOODCHAOS] Snoop finale image asset missing');
+ const snoopQuote=document.getElementById('bootSnoopQuote');
+ const snoopLines=['НАДО КУРНУТЬ? СНАЧАЛА ПОЙМАЙ ВАЙБ, БРАТИК.','ТЫ ХОЧЕШЬ ДЫМ? Я ЗНАЮ, ТЫ ХОЧЕШЬ ХОРОШИЙ ТРЕК.','БРАТИК, НЕ СУЕТИСЬ. СТИЛЬ САМ СЕБЯ НЕ СОЗДАСТ.','СНАЧАЛА МУЗЫКА, ПОТОМ ВСЕ ОСТАЛЬНЫЕ ДЕЛА.','Я ВИЖУ ТВОЙ ВАЙБ. ТЫ СЕГОДНЯ ЛЕГЕНДА.','МЕНЬШЕ СУЕТЫ — БОЛЬШЕ GROOVE.'];
+ let snoopIndex=0;
+ if(snoopQuote){snoopQuote.textContent=snoopLines[0];window.setInterval(()=>{snoopIndex=(snoopIndex+1)%snoopLines.length;snoopQuote.classList.add('quote-switch');window.setTimeout(()=>{snoopQuote.textContent=snoopLines[snoopIndex];snoopQuote.classList.remove('quote-switch')},180)},2300)}
  const tick=()=>{const left=Math.max(0,duration-(Date.now()-started));if(counter)counter.textContent=String(Math.ceil(left/1000));if(left<=5000&&finale){finale.classList.add('show');if(bootContent)bootContent.classList.add('boot-finale-active')}if(left<=0)finish()};
  tick();timer=window.setInterval(tick,80);
 })();
