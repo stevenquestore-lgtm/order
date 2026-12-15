@@ -1097,8 +1097,26 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    });
   }
   function setStatus(message){if(status)status.textContent=message;if(bannerText)bannerText.textContent=message}
+  function paintUpdateProgress(state,percent,downloaded,total){
+   const active=state==='downloading'||state==='paused'||state==='stalled';
+   const hasBytes=Number(downloaded)>0;
+   const knownTotal=Number(total)>0;
+   let pct=Number(percent);if(!Number.isFinite(pct)||pct<0)pct=knownTotal?Math.max(0,Math.min(100,Math.floor(Number(downloaded)*100/Number(total)))):-1;
+   const fmt=n=>{n=Math.max(0,Number(n)||0);const units=['Б','КБ','МБ','ГБ'];let i=0;while(n>=1024&&i<units.length-1){n/=1024;i++}return (i===0?Math.round(n):n.toFixed(1))+' '+units[i]};
+   const bytes=hasBytes?(fmt(downloaded)+(knownTotal?' / '+fmt(total):' загружено')):'Подключаемся к серверу и получаем APK…';
+   for(const [boxId,pctId,fillId,bytesId] of [['updateBannerProgress','updateBannerPercent','updateBannerFill','updateBannerBytes'],['updateCardProgress','updateCardPercent','updateCardFill','updateCardBytes']]){
+    const box=document.getElementById(boxId),label=document.getElementById(pctId),fill=document.getElementById(fillId),detail=document.getElementById(bytesId);if(!box||!label||!fill||!detail)continue;
+    box.classList.toggle('hidden',!active&&state!=='downloaded');
+    if(!active&&state!=='downloaded')continue;
+    label.textContent=state==='downloaded'?'100%':(pct>=0?pct+'%':'…');
+    fill.style.width=(state==='downloaded'?100:(pct>=0?pct:0))+'%';
+    fill.classList.toggle('indeterminate',active&&pct<0);
+    detail.textContent=state==='downloaded'?'APK полностью загружен · готов к установке':bytes;
+   }
+  }
   function paintDownloadState(state,percent,detail){
    downloadState=state;
+   if(state==='downloading'||state==='paused'||state==='stalled'||state==='downloaded')paintUpdateProgress(state,percent,-1,-1);else paintUpdateProgress('idle',-1,0,0);
    if(!downloadButton)return;
    if(state==='downloading'){
     // Keep retry available: Android may retain a stale DownloadManager job after the app is closed.
@@ -1133,6 +1151,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     if(info.state==='downloading'||info.state==='paused'){
      const pct=Number.isFinite(Number(info.percent))?Number(info.percent):-1;
      const bytes=Number(info.downloaded)||0;
+     const total=Number(info.total)||0;
+     paintUpdateProgress(info.state,pct,bytes,total);
      if(info.state==='paused'){
       paintDownloadState('idle',-1,'');setStatus(info.message||'Предыдущая загрузка остановилась. Нажми «ОБНОВИТЬ», чтобы начать заново.');
      }else{
@@ -1144,6 +1164,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
       }
      }
     }else if(info.state==='downloaded'){
+     paintUpdateProgress('downloaded',100,Number(info.downloaded)||0,Number(info.total)||0);
      paintDownloadState('downloaded',100,'APK загружен. Подготовка установки…');
     }else if(info.state==='error'){
      paintDownloadState('idle',-1,'');setStatus(info.message||'Предыдущая загрузка не завершилась. Проверь интернет и нажми «ОБНОВИТЬ».');
