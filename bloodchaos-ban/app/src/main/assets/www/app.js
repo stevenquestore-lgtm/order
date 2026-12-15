@@ -1,8 +1,14 @@
 const clusters=[['RU C0','Москва','login0.tanksblitz.ru'],['RU C1','Москва','login1.tanksblitz.ru'],['RU C2','Красноярск','login2.tanksblitz.ru'],['RU C3','Екатеринбург','login3.tanksblitz.ru'],['RU C4','временный','login4.tanksblitz.ru'],['RU C5','временный','login5.tanksblitz.ru']];
-let mode='C2',active=false;
-let blocked=new Set([0,1,3,4,5]);
+let mode='CUSTOM',active=false;
+let blocked=new Set();
 const list=document.getElementById('clusters');
 function applyCurrentFilter(message='Применяем настройки кластеров…'){
+ if(!blocked.size){
+  const detail='Все 6 кластеров доступны. VPN-фильтр не требуется.';
+  if(window.BloodChaos){setFilterStatus('starting','Отключаем VPN: все кластеры открыты…');try{BloodChaos.stop()}catch(error){setFilterStatus('error','Не удалось остановить VPN: '+(error&&error.message?error.message:'ошибка'))}}
+  else setFilterStatus('stopped',detail);
+  return;
+ }
  if(!window.BloodChaos){setFilterStatus('denied');return}
  setFilterStatus('starting',message);
  try{BloodChaos.start(mode,Array.from(blocked).sort((a,b)=>a-b).join(','))}
@@ -20,12 +26,23 @@ function toggleCluster(i){
 function render(){
  list.innerHTML=clusters.map((c,i)=>{const x=blocked.has(i);return '<div class="cluster '+(x?'is-blocked':'is-open')+'"><span class="emoji">'+(x?'⛔':'🟢')+'</span><div class="info"><b>'+c[0]+' · '+c[1]+'</b><small>'+c[2]+':20016</small></div><span class="pill '+(!x?'allowed':'')+'">'+(x?'ЗАБЛОКИРОВАН':'ДОСТУПЕН')+'</span><button type="button" class="cluster-toggle '+(x?'blocked':'unblocked')+'" data-cluster="'+i+'" aria-pressed="'+x+'">'+(x?'РАЗБЛОКИРОВАТЬ':'ЗАБЛОКИРОВАТЬ')+'</button></div>'}).join('');
  const summary=document.getElementById('clusterManagerSummary');
- if(summary)summary.textContent=blocked.size+' из '+clusters.length+' серверов заблокировано · '+(mode==='CUSTOM'?'свой режим':mode==='ALL'?'бан всех':'режим RU '+mode);
+ if(summary)summary.textContent=blocked.size===0?'Все 6 кластеров открыты · фильтр выключен':blocked.size+' из '+clusters.length+' серверов заблокировано · '+(mode==='CUSTOM'?'свой режим':mode==='ALL'?'бан всех':'режим RU '+mode);
 }
 function select(m){preset(m);const detail='Выбран '+(m==='ALL'?'режим «БАН ВСЕХ»':'кластер RU '+m.slice(1))+'.';
  if(active)applyCurrentFilter(detail+' Обновляем активный фильтр…');
  else document.getElementById('statusText').textContent=detail+' Можно изменить серверы отдельно и включить фильтр.';
 }
+function unlockAllClusters(){
+ mode='CUSTOM';blocked.clear();
+ document.querySelectorAll('.mode').forEach(b=>b.classList.remove('active'));
+ render();
+ const detail='Все 6 кластеров разблокированы. VPN-фильтр выключен — подключайся к любому серверу.';
+ if(window.BloodChaos){
+  setFilterStatus('starting','Отключаем VPN и открываем все серверы…');
+  try{BloodChaos.stop()}catch(error){setFilterStatus('error','Не удалось отключить VPN: '+(error&&error.message?error.message:'ошибка'))}
+ }else setFilterStatus('stopped',detail);
+}
+document.getElementById('unlockAllClusters')?.addEventListener('click',unlockAllClusters);
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>select(b.dataset.mode)));
 list.addEventListener('click',event=>{const button=event.target.closest('.cluster-toggle');if(!button)return;event.preventDefault();event.stopPropagation();toggleCluster(Number(button.dataset.cluster))});
 const clusterToggle=document.getElementById('clusterManagerToggle'),clusterDetails=document.getElementById('clusterManagerDetails');
@@ -38,9 +55,10 @@ if(clusterToggle&&clusterDetails){
  });
 }
 render();
+setFilterStatus('stopped','Все 6 кластеров доступны. VPN-фильтр выключен.');
 
 document.getElementById('start').addEventListener('click',()=>{if(active)return;applyCurrentFilter('Запрашиваем запуск VPN-фильтра…')});
-document.getElementById('stop').addEventListener('click',()=>{if(window.BloodChaos){document.getElementById('statusText').textContent='Отправлена команда остановки VPN-фильтра…';BloodChaos.stop()}else setFilterStatus('stopped')});
+document.getElementById('stop').addEventListener('click',()=>{if(window.BloodChaos){setFilterStatus('starting','Останавливаем VPN-фильтр и возвращаем обычное подключение…');BloodChaos.stop()}else setFilterStatus('stopped','VPN-фильтр выключен. Все серверы доступны.')});
 const treeLooks=[
  {id:'emerald',cls:'look-emerald',name:'ИЗУМРУД',unlock:0,desc:'Классическая ель'},
  {id:'gold',cls:'look-gold',name:'ЗОЛОТО',unlock:200,desc:'Тёплое золото'},
