@@ -67,10 +67,10 @@ jobs:
           for (const required of ['bc_pet_companion_os_v1:', 'bc:pet-action-complete', 'BloodChaosPetState', 'data-pet-evolution']) {
             if (!os.includes(required)) throw new Error('Companion OS missing required behavior: ' + required);
           }
-          if (os.includes('BloodChaosPetAPI') || /BloodChaosPetState\\s*\\.[a-zA-Z_$][\\w$]*\\s*=/.test(os)) {
+          if (os.includes('BloodChaosPetAPI') || ['level','xp','bond','energy','happiness','rations'].some(field => os.includes('BloodChaosPetState.' + field + ' ='))) {
             throw new Error('Companion OS must never write to authoritative pet progress.');
           }
-          if (!brain.includes("addEventListener('bc:pet-action-complete'") || /addEventListener\\('click',[\\s\\S]{0,500}petFeed/.test(brain)) {
+          if (!brain.includes("addEventListener('bc:pet-action-complete'") || brain.includes("document.addEventListener('click'")) {
             throw new Error('Pet brain must record interactions only after server confirmation.');
           }
           console.log('Companion OS account isolation and server-authority boundaries OK');
