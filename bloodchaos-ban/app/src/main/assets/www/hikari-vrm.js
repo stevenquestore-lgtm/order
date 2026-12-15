@@ -1,7 +1,6 @@
 /* BLOODCHAOS · HIKARI VRM RUNTIME
- * VRM 0.x renderer built on the Three.js copy bundled in the APK.
- * Initial rigged base: Sky by VTubeMe, CC BY 4.0. See VTubeMe-ATTRIBUTION.txt.
- * This is a licensed base avatar, not yet a bespoke Hikari sculpt.
+ * Optional renderer for a user-imported VRM model.
+ * The default Hikari appearance remains the original snow-goddess portrait.
  */
 let THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils;
 
