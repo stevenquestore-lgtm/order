@@ -149,10 +149,13 @@
 <section class="status"><span class="pulse"></span><div><b id="statusTitle">КЛАСТЕРНЫЙ ФИЛЬТР · ГОТОВ</b><small id="statusText">Все 6 кластеров доступны. Выбери серверы для блокировки и включи фильтр.</small></div></section>
 <section class="cluster-manager" aria-label="Управление кластерами">
  <button type="button" class="cluster-manager-toggle" id="clusterManagerToggle" aria-expanded="false" aria-controls="clusterManagerDetails">
-  <span class="cluster-manager-icon">⌘</span><span class="cluster-manager-copy"><b>КЛАСТЕРНЫЙ БАН</b><small id="clusterManagerSummary">Все 6 кластеров открыты · фильтр выключен</small></span><span class="cluster-manager-action" id="clusterManagerAction">РАСКРЫТЬ <i>⌄</i></span>
+  <span class="cluster-manager-icon">⌘</span><span class="cluster-manager-copy"><b>КЛАСТЕРНЫЙ БАН</b><small id="clusterManagerSummary">Все 6 кластеров доступны · фильтр выключен</small></span><span class="cluster-manager-action" id="clusterManagerAction">РАСКРЫТЬ <i>⌄</i></span>
  </button>
  <div class="cluster-manager-details hidden" id="clusterManagerDetails">
-  <section class="actions" aria-label="Выбор режима фильтра"><button type="button" data-mode="C2" class="mode"><small>ТОЛЬКО</small><b>RU C2</b><span>Красноярск</span></button><button type="button" data-mode="C3" class="mode"><small>ТОЛЬКО</small><b>RU C3</b><span>Екатеринбург</span></button><button type="button" data-mode="ALL" class="mode danger"><small>РЕЖИМ</small><b>БАН ВСЕХ</b><span>Все кластеры</span></button></section>
+  <div class="cluster-tools"><button type="button" id="clusterPingCheck">⌁ ПРОВЕРИТЬ ПИНГ</button><button type="button" id="clusterRefresh">↻ ОБНОВИТЬ</button></div>
+  <section class="clusters" id="clusters"></section>
+ </div>
+</section>
   <section class="clusters" id="clusters"></section>
   <button type="button" class="cluster-unlock-all" id="unlockAllClusters">✓ РАЗБЛОКИРОВАТЬ ВСЁ · 6 СЕРВЕРОВ</button>
   <button type="button" class="game-btn" id="start">▶ ВКЛЮЧИТЬ ФИЛЬТР</button>

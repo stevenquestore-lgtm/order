@@ -3039,3 +3039,11 @@ body.bc-v14-shell .bc-player-art span,body.bc-v14-shell .bc-player-art i{z-index
 .hikari-vrm-canvas{position:relative;z-index:1}
 .hikari-vrm-loading{z-index:3}
 @media(prefers-reduced-motion:reduce){body.bc-v14-shell button,body.bc-v14-shell .tabs>.tab{transition:none!important}}
+
+/* Cluster controls: original BLOODCHAOS palette, APK-style per-server switches. */
+.cluster-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.cluster-tools button{min-height:40px;padding:9px 10px;border:1px solid #536b62;border-radius:8px;background:linear-gradient(145deg,#172b25,#101a1a);color:#d8eee0;font:700 10px Oswald;letter-spacing:1px;cursor:pointer;touch-action:manipulation}
+.cluster-tools button:disabled{opacity:.55}
+.cluster-ping{color:#d7c28d!important;font-variant-numeric:tabular-nums}
+.cluster-toggle{flex:0 0 100%;margin:2px 0 0 28px;padding:9px 10px;border:1px solid #8e3948;border-radius:7px;background:#29141c;color:#ffb5c0;font:600 10px Oswald;letter-spacing:.7px;cursor:pointer;touch-action:manipulation}
+.cluster-toggle.unblocked{border-color:#347b62;background:#112a23;color:#91e7c0}

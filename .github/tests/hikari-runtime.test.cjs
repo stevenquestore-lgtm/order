@@ -402,22 +402,28 @@ test('BLOODCHAOS 1.4.1 visualizes offline music without replacing the audio outp
  assert.match(css,/\.bc-player-art canvas/);
 });
 
-test('Happ cluster controls report profile handoff and never claim the VPN tunnel was stopped',()=>{
+test('cluster controls use the APK-style native VPN and per-server switches',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
- assert.match(html,/ПЕРЕДАТЬ ПРОФИЛЬ В HAPP/);
- assert.match(html,/СНЯТЬ БЛОКИРОВКИ/);
- assert.match(app,/setFilterStatus\('sent'/);
- assert.match(app,/сам VPN Happ останется включённым/);
- assert.match(app,/ПРОФИЛЬ ПЕРЕДАН В HAPP/);
- assert.match(app,/typeof window\.BloodChaos\.openUrl==='function'/);
+ const activity=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+ assert.match(html,/id="clusterPingCheck"/);
+ assert.match(html,/id="clusterRefresh"/);
+ assert.doesNotMatch(html,/data-mode=|unlockAllClusters|ПЕРЕДАТЬ ПРОФИЛЬ В HAPP/);
+ assert.match(app,/BloodChaos\.start\('CUSTOM',csv\)/);
+ assert.match(app,/BloodChaos\.stop\(\)/);
+ assert.match(app,/window\.BloodChaosClusterPings/);
+ assert.match(app,/БЛОКИРОВКА ВКЛ/);
+ assert.match(app,/БЛОКИРОВКА ВЫКЛ/);
+ assert.doesNotMatch(app,/happ:\/\/routing\/onadd|BloodChaos\.openUrl/);
+ assert.match(activity,/@JavascriptInterface public void checkClusterPings\(\)/);
+ assert.match(activity,/new InetSocketAddress\(address, Integer\.parseInt\(hosts\[index\]\[1\]\)\)/);
 });
 
-test('diagnostics checks WebGL, IndexedDB, Happ bridge and packaged offline music',()=>{
+test('diagnostics checks WebGL, IndexedDB, native cluster VPN bridge and packaged offline music',()=>{
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  assert.match(app,/getContext\('webgl2'\)/);
  assert.match(app,/window\.indexedDB/);
- assert.match(app,/Интеграция Happ/);
+ assert.match(app,/Кластерный VPN-фильтр/);
  assert.match(app,/music\/tracks\/manifest\.json/);
  assert.match(app,/finally\{btn\.disabled=false/);
 });

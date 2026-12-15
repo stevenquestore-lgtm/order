@@ -30,6 +30,9 @@ import androidx.webkit.WebViewClientCompat;
 import java.util.Locale;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.Socket;
+import java.net.InetSocketAddress;
+import java.net.InetAddress;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.IOException;
@@ -406,6 +409,43 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
                 catch (Exception e) { Toast.makeText(MainActivity.this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show(); }
             });
+        }
+        @JavascriptInterface public void checkClusterPings() {
+            new Thread(() -> {
+                String[][] hosts = {
+                    {"login0.tanksblitz.ru", "20016"}, {"login1.tanksblitz.ru", "20016"},
+                    {"login2.tanksblitz.ru", "20016"}, {"login3.tanksblitz.ru", "20016"},
+                    {"login4.tanksblitz.ru", "20016"}, {"login5.tanksblitz.ru", "20016"}
+                };
+                org.json.JSONArray results = new org.json.JSONArray();
+                for (int index = 0; index < hosts.length; index++) {
+                    org.json.JSONObject item = new org.json.JSONObject();
+                    try {
+                        long started = android.os.SystemClock.elapsedRealtime();
+                        InetAddress[] addresses = InetAddress.getAllByName(hosts[index][0]);
+                        if (addresses.length == 0) throw new IOException("DNS не вернул адрес");
+                        boolean connected = false;
+                        long elapsed = -1L;
+                        for (InetAddress address : addresses) {
+                            try (Socket socket = new Socket()) {
+                                socket.connect(new InetSocketAddress(address, Integer.parseInt(hosts[index][1])), 1600);
+                                elapsed = android.os.SystemClock.elapsedRealtime() - started;
+                                connected = true;
+                                break;
+                            } catch (IOException ignored) { }
+                        }
+                        item.put("id", index);
+                        item.put("ok", connected);
+                        item.put("ping", connected ? elapsed : org.json.JSONObject.NULL);
+                    } catch (Exception e) {
+                        try { item.put("id", index); item.put("ok", false); item.put("ping", org.json.JSONObject.NULL); } catch (Exception ignored) { }
+                    }
+                    results.put(item);
+                }
+                final String payload = results.toString();
+                if (web != null) web.post(() -> web.evaluateJavascript(
+                        "window.BloodChaosClusterPings && window.BloodChaosClusterPings(" + org.json.JSONObject.quote(payload) + ")", null));
+            }, "BloodChaos-ClusterPing").start();
         }
         @JavascriptInterface public void checkForUpdates() {
             new Thread(() -> {
