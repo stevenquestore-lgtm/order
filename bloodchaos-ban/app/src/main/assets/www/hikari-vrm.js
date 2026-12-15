@@ -62,8 +62,8 @@ function fitCamera() {
   const vfov = THREE.MathUtils.degToRad(camera.fov);
   const hfov = 2 * Math.atan(Math.tan(vfov / 2) * Math.max(.35, camera.aspect));
   const distance = Math.max(size.y * .5 / Math.tan(vfov / 2), size.x * .5 / Math.tan(hfov / 2)) * 1.18;
-  camera.position.set(center.x, center.y + size.y * .025, Math.max(2.65, distance));
-  camera.lookAt(center.x, center.y + size.y * .015, 0);
+  camera.position.set(center.x, center.y + size.y * .025, center.z + Math.max(2.65, distance));
+  camera.lookAt(center.x, center.y + size.y * .015, center.z);
 }
 function applySkin(name) {
   const skin = SKINS[name] ? name : 'standard';
@@ -219,6 +219,7 @@ async function boot() {
     VRMUtils.combineSkeletons(vrm.scene);
     if (VRMUtils.combineMorphs) VRMUtils.combineMorphs(vrm);
     VRMUtils.rotateVRM0(vrm);
+    baseYaw = vrm.scene.rotation.y;
     vrm.scene.traverse(object => { object.frustumCulled = false; });
     scene.add(vrm.scene);
     if (vrm.lookAt) {
