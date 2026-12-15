@@ -175,6 +175,8 @@ test('Hikari 2.0 uses scalable full-body vector art with opaque tights and multi
   const art = html.slice(start, end);
   assert.match(art, /viewBox="0 0 720 960"/, 'character art must be scalable vector artwork');
   assert.match(art, /id="hkLegs"/);
+  assert.match(art, /id="hkHeadScale" transform="translate\(144 35\) scale\(\.6\)"/, "head-to-body proportions must read as an adult anime character");
+  assert.match(art, /id="hkSkirtGroup" transform="translate\(0 -38\)"/, "longer leg line must remain visible above the boots");
   assert.match(art, /id="hkTights"/);
   assert.match(art, /url\(#hkTights\)/, 'both legs must use opaque tights, not bare skin');
   for (const move of ['pet-dance-spin','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop']) {
