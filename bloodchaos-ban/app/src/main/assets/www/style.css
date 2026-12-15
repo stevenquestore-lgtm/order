@@ -3142,3 +3142,9 @@ html,body{margin:0}
 .boot-snoop-quote.quote-switch{opacity:0;transform:translateY(5px)}
 /* Hide all collectible toy overlays and their old workshop badges on the tree. */
 .tree-addon-layer{display:none!important}
+
+/* Tank showroom replaces the old collectible tree-toy workshop. */
+.tree-addon-layer,.tree-toolbar,.tree-theme-picker,.tree-workshop,.tree-set-picker{display:none!important}
+.tree-meme-banner{border-color:#8298a8;background:linear-gradient(100deg,#0a111bef,#1c2a36ee,#0a111bef);box-shadow:0 8px 24px #0009,0 0 20px #a5c8df22}
+.tree-meme-banner>span{color:#c5d6e4}
+.tree-meme-banner>b{color:#f4f0e7;text-shadow:0 0 14px #91b7d166}
