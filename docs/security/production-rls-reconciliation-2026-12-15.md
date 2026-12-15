@@ -260,3 +260,23 @@ Priority before next release:
 4. Add a non-destructive test proving that import is idempotent and that a populated server account is never overwritten by legacy data.
 
 No Production writes, DDL, imports, merges, grants, APK publication, or PR merges were performed during this audit.
+
+
+### Client-side legacy migration ordering fix prepared (2026-12-15)
+
+Implemented on the existing PR head branch `security/season-pass-server-authority-v5` (PR #19), not merged:
+- `online.js` now fetches the signed-in user's existing backup payload before starting first-login migration work.
+- Legacy pet/casino local keys are hydrated from that user's remote backup only when the local key is absent.
+- Cloud legacy values for pet, casino, arcade, daily challenges are copied into `bc_legacy_preserve_v1`, with separate `remote` and `local` snapshots so differing local/cloud copies are retained.
+- Auth-state dispatch now supports `waitUntil(promise)`; `syncProfile` waits for pet and casino legacy import attempts before allowing `syncLocalBackup`.
+- If backup preparation or either import is not confirmed (including transient RPC failure), backup merge is paused rather than allowing the server merge function to strip legacy keys. This is a fail-closed preservation guard.
+- Pet import success now records the per-user completion marker, preventing the gate from treating a successful import as unfinished.
+- Casino legacy archive lookup now refreshes from localStorage at migration time, so cloud-hydrated legacy state is visible even though the casino module initialized earlier.
+
+Verification:
+- The current PR workflow run `49508020591` (run #114, head `e90a1c2fde1609ddbd8811f2cc79b25b23050a71`) has passed the JavaScript syntax check; SQL syntax validation is in progress at the time of this report update. Android build and signing/upgrade checks have not yet completed.
+- Source-level checks confirm the backup gate, promise barrier, dual local/cloud archive, pet/casino wait hooks, and existing Steel Arena legacy importer are present.
+- `bc_legacy_preserve_v1` is not in the client or SQL exclusion lists, so it remains eligible for normal backup payload merge. The SQL function excludes only the named legacy keys and permits ordinary string-valued keys.
+- Arcade legacy state is now preserved in the archive but is not yet imported into server-owned arcade account rows. No arcade conversion is claimed.
+
+No Production DDL, RPC imports, backup merge, user data writes, APK publishing, or PR merge were performed. The fix is committed to the PR branch for CI review only.
