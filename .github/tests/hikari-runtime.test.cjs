@@ -122,6 +122,7 @@ test('Hikari UI is organized into collapsed drawers and displays the actual Hika
   assert.ok(pet.includes('hikari-avatar-art'), 'the tank illustration must be replaced with Hikari character art');
   assert.ok(pet.includes('id="petCompanionOS"'), 'the persistent Hikari panel anchor must exist outside drawers');
   assert.ok(pet.includes('id="petActionsDrawer"'), 'actions must have a dedicated drawer');
+  assert.ok(pet.includes('id="petConnectionStatus"') && pet.includes('id="petSyncRetry"'), 'cloud sync state and retry must be visible when actions are unavailable');
   assert.ok((pet.match(/<details class="pet-drawer/g) || []).length >= 8, 'long pet panels must start collapsed');
   for (const id of ['petFeed','petPlay','petDance','petSing','petDailyGift','petTrick','petPatrol','petTrainingStart','petExpeditionStart','petVoiceTest','petSecretEvent']) {
     assert.ok(pet.includes('id="' + id + '"'), 'existing action control must be preserved: ' + id);
@@ -132,6 +133,9 @@ test('Hikari UI is organized into collapsed drawers and displays the actual Hika
 test('Hikari voice has a no-silence fallback and a playback progress watchdog', () => {
   const voice = read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
   const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  assert.match(app, /petConnectionStatus/);
+  assert.match(app, /petServerError/);
   assert.match(voice, /function browserFallback\(/);
   assert.match(voice, /petSpeechLastStartedAt/);
   assert.match(voice, /playbackTimer=setTimeout/);
