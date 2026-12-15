@@ -3135,3 +3135,10 @@ html,body{margin:0}
 @keyframes bcNyGiftPulse{50%{transform:translateY(-8px) scale(1.08)}}
 @keyframes bcNyToastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.bc-ny-faller,.bc-ny-gift,.bc-ny-card-icon{animation-duration:.01ms;animation-iteration-count:1}}
+
+/* Snoop boot finale: the image already contains the greeting, so keep only rotating meme lines below it. */
+.boot-snoop-finale .boot-snoop-caption{display:block;padding:7px 10px 2px;color:#f0c779;background:linear-gradient(90deg,#21130d,#4a2016,#21130d);font:900 9px Oswald,sans-serif;letter-spacing:2px}
+.boot-snoop-quote{display:block;min-height:42px;padding:7px 12px 10px;color:#fff0d0;background:linear-gradient(90deg,#160d0b,#352014,#160d0b);font:900 clamp(12px,3.2vw,17px) Oswald,sans-serif;letter-spacing:.7px;line-height:1.25;text-shadow:0 0 12px #e8a84b66;transition:opacity .18s,transform .18s}
+.boot-snoop-quote.quote-switch{opacity:0;transform:translateY(5px)}
+/* Hide all collectible toy overlays and their old workshop badges on the tree. */
+.tree-addon-layer{display:none!important}
