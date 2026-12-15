@@ -1,0 +1,117 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+
+class MockAudio {
+  static instances = [];
+  constructor(url) {
+    this.url = url;
+    this.readyState = 1;
+    this.duration = 360;
+    this.seekable = { length: 1 };
+    this.paused = true;
+    this._currentTime = 0;
+    this.listeners = new Map();
+    this.playCalls = [];
+    MockAudio.instances.push(this);
+  }
+  addEventListener(type, fn, options = {}) {
+    const list = this.listeners.get(type) || [];
+    list.push({ fn, once: !!options.once });
+    this.listeners.set(type, list);
+  }
+  removeEventListener(type, fn) {
+    const list = this.listeners.get(type) || [];
+    this.listeners.set(type, list.filter(x => x.fn !== fn));
+  }
+  dispatch(type) {
+    const list = [...(this.listeners.get(type) || [])];
+    for (const item of list) {
+      item.fn();
+      if (item.once) this.removeEventListener(type, item.fn);
+    }
+  }
+  get currentTime() { return this._currentTime; }
+  set currentTime(value) {
+    this._currentTime = Number(value);
+    queueMicrotask(() => this.dispatch('seeked'));
+  }
+  play() {
+    this.paused = false;
+    this.playCalls.push(this._currentTime);
+    return Promise.resolve();
+  }
+  pause() { this.paused = true; }
+  load() {
+    this.readyState = 1;
+    queueMicrotask(() => this.dispatch('loadedmetadata'));
+  }
+}
+
+function loadVoice() {
+  MockAudio.instances = [];
+  const math = Object.create(Math);
+  math.random = () => 0;
+  const sandbox = {
+    window: {},
+    document: { baseURI: 'file:///bloodchaos/index.html' },
+    Audio: MockAudio,
+    URL,
+    Math: math,
+    setTimeout,
+    clearTimeout,
+    console
+  };
+  vm.runInNewContext(read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js'), sandbox);
+  return sandbox.window.HikariVoice;
+}
+
+test('Hikari voice seeks to the selected cue instead of replaying the MP3 intro', async () => {
+  const voice = loadVoice();
+  assert.equal(voice.speak('Пора на патруль!'), true);
+  await new Promise(resolve => setImmediate(resolve));
+  const audio = MockAudio.instances[0];
+  assert.ok(audio, 'voice player should create one audio element');
+  assert.ok(Math.abs(audio.playCalls[0] - 165.62) < 0.02, 'patrol cue must start at its timestamp');
+
+  assert.equal(voice.speak('Тренировка начинается!'), true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(MockAudio.instances.length, 1, 'one reusable audio element should be used');
+  assert.ok(Math.abs(audio.playCalls[1] - 94.44) < 0.02, 'second cue must seek to its own timestamp');
+  assert.equal(audio.playCalls.length, 2, 'one playback per requested line');
+});
+
+test('unknown Hikari text does not accidentally play the first intro cue', () => {
+  const voice = loadVoice();
+  assert.equal(voice.speak('Совершенно уникальный фрагмент без совпадений'), false);
+  assert.equal(MockAudio.instances.length, 0);
+});
+
+test('pet action events update Hikari memory without starting a second voice line', () => {
+  const source = read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
+  const reaction = source.match(/function react\(k\)\{([^}]+)\}/);
+  assert.ok(reaction, 'Hikari action reaction handler must exist');
+  assert.doesNotMatch(reaction[1], /\bsay\s*\(/, 'action events must not speak over the explicit action response');
+  assert.match(source, /function openView\(\)[\s\S]*?greet\(\)/, 'the single Hikari welcome is tied to opening the pet view');
+});
+
+test('the legacy app does not force voice on or run a second welcome speech', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  assert.doesNotMatch(app, /pet\.voiceEnabled\s*=\s*true\s*;/, 'saved mute preference must be respected');
+  assert.doesNotMatch(app, /petWelcomedThisSession|say\(comeback,pet\.voiceEnabled\)/, 'legacy duplicate greetings must be removed');
+});
+
+test('Hikari memory remains account scoped and the companion OS owns no progress writes', () => {
+  const personality = read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
+  const companion = read('bloodchaos-ban/app/src/main/assets/www/pet-companion-os.js');
+  assert.match(personality, /bc_hikari_personality_v1:\s*\+uid/);
+  assert.doesNotMatch(personality, /supabase\.from\s*\(/);
+  assert.match(companion, /bc_pet_companion_os_v1:/);
+  assert.doesNotMatch(companion, /BloodChaosPetState\.(level|xp|bond|energy|happiness)\s*=/);
+});
