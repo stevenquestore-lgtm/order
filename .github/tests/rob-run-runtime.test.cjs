@@ -1,0 +1,30 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www');
+const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+
+test('ROB RUN is isolated and wired into the BLOODCHAOS arcade', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  assert.match(html, /id="launchRobRun"/);
+  assert.match(html, /id="robRunOverlay"/);
+  assert.match(html, /id="robRunFrame"/);
+  assert.match(app, /frame\.src='rob-run\.html'/);
+  assert.match(app, /bc-rob-run-exit/);
+});
+
+test('ROB RUN loads the local Three.js module and exposes its core gameplay loop', () => {
+  const html = read('rob-run.html');
+  const js = read('rob-run.js');
+  const css = read('rob-run.css');
+  assert.match(html, /rob-run\.css/);
+  assert.match(html, /type="module" src="rob-run\.js"/);
+  assert.match(js, /from '\.\/vendor\/three\.module\.min\.js'/);
+  for (const feature of ['makeCharacter', 'enterCar', 'leaveCar', 'setWanted', 'mission===1', 'requestAnimationFrame(frame)']) {
+    assert.ok(js.includes(feature), 'Missing ROB RUN feature: ' + feature);
+  }
+  assert.match(css, /@media\(max-width:700px\)/);
+  assert.doesNotMatch(js, /cdn\.jsdelivr\.net\/npm\/three/);
+});
