@@ -438,14 +438,14 @@ test('classic snow-goddess Hikari is the default and optional VRM imports stay l
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const vrm = read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
   assert.match(gradle, /downloadHikari3dRuntime/);
-  assert.doesNotMatch(gradle, /vtubeme\\.com\\/media\\/free\\/sky/);
-  assert.match(html, /src="\\.\\/hikari-snow-goddess\\.webp"/);
-  assert.match(html, /"three":"\\.\\/vendor\\/three\\.module\\.min\\.js"/);
-  assert.match(html, /"three\\/addons\\/":"\\.\\/vendor\\/three-addons\\/"/);
-  assert.match(html, /"@pixiv\\/three-vrm":"\\.\\/vendor\\/three-vrm\\.bundle\\.js"/);
-  assert.match(vrm, /showClassicHikari\\(\\)/);
-  assert.match(vrm, /readCustomModel\\(\\)/);
-  assert.doesNotMatch(vrm, /https:\\/\\/(?:cdn\\.jsdelivr\\.net|esm\\.sh|vtubeme\\.com)/);
+  assert.doesNotMatch(gradle, /vtubeme\.com\/media\/free\/sky/);
+  assert.match(html, /src="\.\/hikari-snow-goddess\.webp"/);
+  assert.match(html, /"three":"\.\/vendor\/three\.module\.min\.js"/);
+  assert.match(html, /"three\/addons\/":"\.\/vendor\/three-addons\/"/);
+  assert.match(html, /"@pixiv\/three-vrm":"\.\/vendor\/three-vrm\.bundle\.js"/);
+  assert.match(vrm, /showClassicHikari\(\)/);
+  assert.match(vrm, /readCustomModel\(\)/);
+  assert.doesNotMatch(vrm, /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|vtubeme\.com)/);
 });
 
 test('boot overlay cannot permanently disable app controls if another script fails', () => {
@@ -459,12 +459,14 @@ test('boot overlay cannot permanently disable app controls if another script fai
 });
 
 
+
+
 test('Hikari actions have bounded cloud requests, durable offline progress and gesture-safe audio', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
-  assert.match(app, /withPetTimeout\\(window\\.BloodChaosPetAPI\\.action\\(action,payload\\|\\|\\{\\},requestId\\),12000\\)/);
+  assert.match(app, /withPetTimeout\(window\.BloodChaosPetAPI\.action\(action,payload\|\|\{\},requestId\),12000\)/);
   assert.match(app, /OFFLINE_PET_QUEUE/);
-  assert.match(app, /saveOfflinePetSnapshot\\(userId\\)/);
-  assert.match(app, /offlinePetAction\\(action,payload,uid,requestId\\)/);
+  assert.match(app, /saveOfflinePetSnapshot\(userId\)/);
+  assert.match(app, /offlinePetAction\(action,payload,uid,requestId\)/);
   const dance = app.slice(app.indexOf('async function dance()'), app.indexOf('function fly()', app.indexOf('async function dance()')));
   assert.ok(dance.indexOf('BloodChaosPlayDanceTrack') < dance.indexOf('await petAction'), 'dance music must start inside the original tap gesture');
   const sing = app.slice(app.indexOf('async function sing()'), app.indexOf('async function gift()', app.indexOf('async function sing()')));
