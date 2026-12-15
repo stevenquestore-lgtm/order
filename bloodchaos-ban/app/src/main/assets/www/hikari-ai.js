@@ -21,8 +21,8 @@
    history.push({role:'assistant',content:answer});history=history.slice(-12);save();
    bubble.textContent=answer;bubble.scrollTop=0;
    if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
-    setStatus('Хикари отвечает голосом Алисы…');
-    window.HikariVoice.speakDynamic(answer,bubble,emotion).then(ok=>{if(ok)setStatus('Хикари ответила · голос Алиса');else setStatus('Хикари ответила · резервная озвучка')}).catch(()=>setStatus('Хикари ответила текстом'));
+    setStatus('Хикари отвечает…');
+    window.HikariVoice.speakDynamic(answer,bubble,emotion).then(ok=>{if(ok)setStatus('Хикари ответила · голос Хикари');else setStatus('Хикари ответила · голос Хикари')}).catch(()=>setStatus('Хикари ответила текстом'));
    }else setStatus('Хикари ответила · BLOOD AI');
   }catch(error){history.pop();save();bubble.textContent='Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.');setStatus('Нет соединения с BLOOD AI');}
   finally{setBusy(false)}
