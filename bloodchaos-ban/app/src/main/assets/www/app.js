@@ -1520,10 +1520,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     },2200);
    }
   }
+  function runVoiceTest(){if(!pet.voiceEnabled){pet.voiceEnabled=true;save();render()}voiceTest()}
  $('petFeed').addEventListener('click',feed);$('petPlay').addEventListener('click',play);$('petPatrol').addEventListener('click',patrol);$('petDance').addEventListener('click',dance);$('petSing').addEventListener('click',sing);$('petDailyGift').addEventListener('click',gift);$('petTrick').addEventListener('click',trick);
  $('petSkins').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)chooseSkin(b.dataset.skin)});
  $('petAccessories').addEventListener('click',e=>{const b=e.target.closest('[data-accessory]');if(b)chooseAccessory(b.dataset.accessory)});
- $('petVoiceTest').addEventListener('click',voiceTest);$('petVoiceQuickTest').addEventListener('click',voiceTest);
+ $('petVoiceTest').addEventListener('click',runVoiceTest);$('petVoiceQuickTest').addEventListener('click',runVoiceTest);
  $('petVoiceToggle').addEventListener('click',()=>{pet.voiceEnabled=!pet.voiceEnabled;save();render();if(pet.voiceEnabled)voiceTest();else{try{window.HikariVoice&&window.HikariVoice.stop()}catch(e){}try{window.BloodChaos&&window.BloodChaos.stopSpeech&&window.BloodChaos.stopSpeech()}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}const speech=$('petSpeech');if(speech)speech.textContent='Голос выключен. Нажми «ГОЛОС: ВКЛ», чтобы снова услышать Хикари.'}});
  $('petSecretEvent').addEventListener('click',secretEvent);$('petSyncRetry').addEventListener('click',loadPetServer);
  document.querySelector('.pet-personality-options')?.addEventListener('click',e=>{const b=e.target.closest('[data-pet-personality]');if(b)choosePersonality(b.dataset.petPersonality)});
