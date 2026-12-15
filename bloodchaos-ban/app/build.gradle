@@ -108,7 +108,7 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
                 throw new GradleException("The three-track archive must contain exactly: " + requiredArchiveTracks.join(', ') + ". Found: " + archiveNames.join(', '))
             }
             extraMp3Entries.each { entry ->
-                if (entry.name.contains('/') || entry.name.contains('\\\\') || entry.name in ['.', '..']) {
+                if (entry.name.contains('/') || entry.name.indexOf(92) >= 0 || entry.name in ['.', '..']) {
                     throw new GradleException("Unsafe path in BLOODCHAOS music archive: ${entry.name}")
                 }
                 def outputFile = new File(targetDir, entry.name)
