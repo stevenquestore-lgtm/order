@@ -300,8 +300,8 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  assert.match(vrm,/HIKARI_VRM_URL/);
  assert.match(vrm,/setExpression\('blink'/);
  assert.match(vrm,/setExpression\('aa'/);
- assert.match(vrm,/getNormalizedBoneNode\('head'\)/);
- assert.match(vrm,/requestAnimationFrame\(frame\)/);
+ assert.match(vrm,/getNormalizedBoneNode\(name\)/);
+ assert.match(vrm,/requestAnimationFrame\(frame\)/);assert.match(vrm,/perform\(action='happy'\)/);assert.match(vrm,/wheel/);
  assert.match(css,/\.hikari-vrm-stage/);
  assert.match(css,/\.hikari-vrm-canvas/);
  assert.match(pet,/ГАРДЕРОБ ХИКАРИ/);
