@@ -1,6 +1,8 @@
 package com.bloodchaos.ban;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.app.DownloadManager;
@@ -16,6 +18,9 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioAttributes;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.RecognizerIntent;
+import android.speech.RecognitionListener;
+import android.speech.SpeechRecognizer;
 import android.media.AudioTrack;
 import android.os.Bundle;
 import android.os.Environment;
@@ -63,6 +68,9 @@ public class MainActivity extends Activity {
     private volatile String petSpeechStatus = "not_initialized";
     private volatile long petSpeechLastStartedAt = 0L;
     private volatile String pendingPetSpeechText;
+    private static final int AUDIO_PERMISSION_REQUEST = 43;
+    private SpeechRecognizer hikariRecognizer;
+    private boolean pendingHikariRecognition = false;
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -289,6 +297,87 @@ public class MainActivity extends Activity {
             pendingPetSpeechText = line;
         }
     }
+    private void notifyHikariVoice(String state, String text) {
+        if (web == null) return;
+        String script = "window.HikariVoiceInput&&window.HikariVoiceInput.onNativeResult("
+                + org.json.JSONObject.quote(state) + ","
+                + org.json.JSONObject.quote(text == null ? "" : text) + ")";
+        web.post(() -> { if (web != null) web.evaluateJavascript(script, null); });
+    }
+
+    private void startHikariRecognition() {
+        runOnUiThread(this::startHikariRecognitionNow);
+    }
+
+    private void startHikariRecognitionNow() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingHikariRecognition = true;
+            notifyHikariVoice("permission", "Нужно разрешить доступ к микрофону.");
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, AUDIO_PERMISSION_REQUEST);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            notifyHikariVoice("error", "На устройстве не найден сервис распознавания речи. Установи или включи системный сервис голосового ввода Android.");
+            return;
+        }
+        try {
+            if (hikariRecognizer != null) {
+                try { hikariRecognizer.destroy(); } catch (Exception ignored) {}
+                hikariRecognizer = null;
+            }
+            hikariRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            hikariRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) { notifyHikariVoice("listening", ""); }
+                @Override public void onBeginningOfSpeech() { notifyHikariVoice("listening", ""); }
+                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() { notifyHikariVoice("processing", ""); }
+                @Override public void onError(int error) {
+                    String message;
+                    switch (error) {
+                        case SpeechRecognizer.ERROR_AUDIO: message = "Ошибка аудиовхода. Проверь микрофон."; break;
+                        case SpeechRecognizer.ERROR_CLIENT: message = "Голосовой ввод остановлен."; break;
+                        case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: message = "Нет разрешения на микрофон."; break;
+                        case SpeechRecognizer.ERROR_NETWORK:
+                        case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: message = "Сервис распознавания речи не смог подключиться к сети."; break;
+                        case SpeechRecognizer.ERROR_NO_MATCH:
+                        case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: message = "Я не расслышала речь. Нажми микрофон и попробуй ещё раз."; break;
+                        case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: message = "Распознавание уже выполняется. Подожди секунду."; break;
+                        default: message = "Не удалось распознать речь. Попробуй ещё раз.";
+                    }
+                    notifyHikariVoice("error", message);
+                }
+                @Override public void onResults(Bundle results) {
+                    java.util.ArrayList<String> matches = results == null ? null
+                            : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    String recognized = matches != null && !matches.isEmpty() ? matches.get(0) : "";
+                    notifyHikariVoice("result", recognized);
+                }
+                @Override public void onPartialResults(Bundle partialResults) {}
+                @Override public void onEvent(int eventType, Bundle params) {}
+            });
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU");
+            intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            hikariRecognizer.startListening(intent);
+        } catch (Exception error) {
+            notifyHikariVoice("error", "Не удалось запустить распознавание речи Android.");
+        }
+    }
+
+    private void stopHikariRecognition() {
+        runOnUiThread(() -> {
+            if (hikariRecognizer != null) {
+                try { hikariRecognizer.cancel(); } catch (Exception ignored) {}
+            }
+            notifyHikariVoice("stopped", "Прослушивание остановлено.");
+        });
+    }
+
     private void setGameImmersiveMode(boolean enabled) {
         View decor = getWindow().getDecorView();
         if (enabled) {
@@ -558,6 +647,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setGameOrientation(boolean landscape) {
             runOnUiThread(() -> applyGameOrientation(landscape));
         }
+        @JavascriptInterface public void startVoiceRecognition() { startHikariRecognition(); }
+        @JavascriptInterface public void stopVoiceRecognition() { stopHikariRecognition(); }
     }
 
     private void playNativeIntro(String style) {
@@ -868,10 +959,23 @@ public class MainActivity extends Activity {
                 "window.setFilterStatus('" + safeStatus + "','" + safeDetail + "')", null));
     }
 
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == AUDIO_PERMISSION_REQUEST && pendingHikariRecognition) {
+            pendingHikariRecognition = false;
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startHikariRecognitionNow();
+            } else {
+                notifyHikariVoice("error", "Доступ к микрофону не разрешён. Разреши его в настройках приложения.");
+            }
+        }
+    }
+
     @Override protected void onDestroy() {
         try { unregisterReceiver(statusReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
         stopTrack(introAudioTrack); stopTrack(effectAudioTrack);
+        if (hikariRecognizer != null) { try { hikariRecognizer.destroy(); } catch (Exception ignored) {} hikariRecognizer = null; }
         if (petSpeech != null) { petSpeech.stop(); petSpeech.shutdown(); petSpeech = null; petSpeechReady = false; }
         super.onDestroy();
     }
