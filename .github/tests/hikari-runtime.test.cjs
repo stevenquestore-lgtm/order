@@ -166,20 +166,21 @@ test('Android fallback prefers a feminine Russian voice for Hikari', () => {
 });
 
 
-test('Hikari uses scalable integrated anime art with five real outfits and choreographed movement', () => {
+test('Hikari uses a rigged 3D VRM model with expression controls and choreographed movement', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  const start = html.indexOf('<svg class="pet-tank-art hikari-avatar-art"');
-  const end = html.indexOf('</svg>', start);
+  const vrm = read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
+  const start = html.indexOf('<div class="hikari-vrm-stage"');
+  const end = html.indexOf('</div>', start);
   const art = html.slice(start, end);
-  assert.match(art, /viewBox="0 0 520 760"/, 'character art must be scalable vector artwork');
-  assert.match(art, /id="hkLegs"/);
-  assert.match(art, /id="hkFace"/, 'face is integrated into the same full-body character');
-  assert.match(art, /id="hkHairBack"/);
-  assert.match(art, /id="hkHairFront"/);
-  for (const outfit of ['tactical','elegant','winter','casual','martial']) assert.match(art,new RegExp('id="outfit-'+outfit+'"'));
-  for (const accessory of ['Crown','Glasses','Armor','Santa']) assert.match(art,new RegExp('id="hkAcc'+accessory+'"'));
+  assert.match(art, /id="hikariVrmCanvas"/, 'the character must render to a real WebGL canvas');
+  assert.match(vrm, /VRMLoaderPlugin/);
+  assert.match(vrm, /getNormalizedBoneNode\('head'\)/);
+  assert.match(vrm, /setExpression\('blink'/);
+  assert.match(vrm, /setExpression\('aa'/);
+  assert.match(vrm, /VRMUtils\.combineSkeletons/);
+  for (const outfit of ['standard','carbon','frost','inferno','royal']) assert.ok(vrm.includes(outfit), 'VRM wardrobe mapping must include ' + outfit);
   for (const move of ['pet-dance-spin','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop']) {
     assert.ok(app.includes(move), 'dance selector must be available: ' + move);
     assert.ok(css.includes('#petTankWrap.' + move), 'dance animation must be styled: ' + move);
