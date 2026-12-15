@@ -1,0 +1,9 @@
+HIKARI VRM MODEL ATTRIBUTION
+
+Base model: Sky
+Creator / source: VTubeMe
+Model page: https://vtubeme.com/free-vrm-avatars/sky
+Direct VRM: https://vtubeme.com/media/free/sky/model.vrm
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+Required credit: VTubeMe — https://vtubeme.com
+The model may be used, modified and redistributed under CC BY 4.0. Preserve this attribution with the model.
