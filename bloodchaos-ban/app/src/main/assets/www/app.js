@@ -1042,23 +1042,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   audio.play().catch(()=>{window.clearTimeout(cutoff);stop();window.__bcBootAudioError='Не удалось запустить Just A Lil Bit';});
  }
  window.setTimeout(()=>playJustALilBitAtBoot(),350);
- /* BLOODCHAOS · BOOT VOICE: native Android Russian TTS, browser fallback */
- function speakBootGreeting(){
-  const line='BLOODCHAOS. Система активирована. Командир, добро пожаловать. Готовься к бою.';
-  try{
-   if(window.BloodChaos&&typeof window.BloodChaos.speak==='function'){window.BloodChaos.speak(line);return}
-   if('speechSynthesis' in window){
-    window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(line);
-    utterance.lang='ru-RU';utterance.rate=.92;utterance.pitch=.88;utterance.volume=1;
-    const voices=window.speechSynthesis.getVoices();
-    const russian=voices.find(v=>/^ru(-|$)/i.test(v.lang));
-    if(russian)utterance.voice=russian;
-    window.speechSynthesis.speak(utterance);
-   }
-  }catch(e){}
- }
- window.setTimeout(speakBootGreeting,1050);
  // The launch overlay alone blocks taps while visible. Never inert the main app.
  const finish=()=>{
   if(finished)return;finished=true;clearInterval(timer);clearInterval(memeTimer);
