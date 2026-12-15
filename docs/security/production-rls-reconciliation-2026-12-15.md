@@ -237,3 +237,26 @@ The legacy keys are still present in the sole Production backup row. However, th
 The connected GitHub account's accessible repositories were also inspected. `bloodchaos` is a separate Unity third-person city prototype (README describes “Чепрасов: Последний район”); `blood` is a Tanks Blitz companion; `-` is a New Year 2027 Android game; and `2281337` is a separate cluster-ban utility. None of their inspected project manifests/entry points identifies the BLOODCHAOS pet/casino/garage Android app whose Production data is in this Supabase project. The app source repository remains unidentified from the currently accessible repository list.
 
 No Production changes were made. Keep the one existing legacy backup row intact until the correct Android app source and import-before-merge call path are established.
+
+
+### Correction and client migration-path audit (2026-12-15)
+
+The earlier statement that the Android app source was not present in this repository was incorrect. The actual Android app is under `bloodchaos-ban/`; the relevant WebView source is `bloodchaos-ban/app/src/main/assets/www/`, and the release validation workflow builds `bloodchaos-ban/app`. The root-level `src/main.js` is unrelated to the BLOODCHAOS Android APK. The source mismatch section above is superseded by this correction.
+
+The workflow run `49399250458` (`BLOODCHAOS PR validation`, commit `edff0925c9e1e28c2432355cacaa6d3656d1bb73`) completed successfully. Its steps include JS syntax validation, SQL syntax validation, debug APK build, signed release candidate build, signature/metadata verification, and old-to-new package/version/signing-certificate compatibility checks. This is CI validation, not a physical-device test.
+
+Client flow findings:
+- `online.js` calls `bloodAuthChanged()` in `syncProfile()`, which synchronously dispatches `bc:auth-state`, then proceeds to `await syncLocalBackup()`. Event listeners in `app.js` start asynchronous pet/casino loads/imports, but the event dispatch does not await those listeners. Thus the first backup merge can race the pet/casino legacy import calls.
+- The pet importer reads `bc_tank_pet_v1` from localStorage (plus its current pet store). The casino importer reads a local archive `bc_casino_legacy_v1`, built from local `bc_casino_v1`. Both import calls occur after a server load. The cloud backup's legacy values are not restored into localStorage because `backupKeyExcluded()` excludes `bc_tank_pet_v1` and `bc_casino_v1`; `bc_merge_user_backup` strips these keys from the remote payload.
+- The garage import path DOES exist in `steel-arena.js`: `loadGarage()` loads the server state, then calls `BloodChaosSteelAPI.importLegacy` with local `bc_steel_garage_v1`. The HTML/iframe flow loads Steel Arena separately. The live backup payload currently has no `bc_steel_garage_v1` key, so no claim is made that garage legacy progress exists in cloud backup.
+- Arcade has local `bc_arcade` stats and server-confirmed session start/finish actions, but no legacy arcade import call was found in the shipped `app.js` / `online.js` / `steel-arena.js` sources. The live cloud backup contains the legacy `bc_arcade` key; the backup merge excludes/strips it. Existing arcade XP/best/played values are therefore not yet shown to be transferred into server-owned arcade state.
+
+A fresh aggregate-only Production query confirmed: 1 backup row; legacy keys `bc_tank_pet_v1`, `bc_casino_v1`, `bc_arcade`, `bc_daily`, and `bc_challenges_v1` occur in that row; `bc_steel_garage_v1` does not. Server account row counts remain pet=0, casino=0, steel=0, arcade=0; pet/casino/steel import markers remain 0. No payload values or user identifiers were selected.
+
+Priority before next release:
+1. Make backup restore/import ordering explicit and await import completion before any merge that strips legacy keys.
+2. Provide a safe, idempotent migration for the legacy arcade summary, or explicitly preserve it outside the stripped backup until a supported conversion is designed.
+3. Test Steel Arena import on the existing device with local `bc_steel_garage_v1` present; do not infer its presence from cloud backup.
+4. Add a non-destructive test proving that import is idempotent and that a populated server account is never overwritten by legacy data.
+
+No Production writes, DDL, imports, merges, grants, APK publication, or PR merges were performed during this audit.
