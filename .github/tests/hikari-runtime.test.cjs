@@ -267,7 +267,7 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  const gradle=read('bloodchaos-ban/app/build.gradle');
  assert.match(html,/id="hikariSnowballCanvas"/);assert.match(html,/id="hsStart"/);assert.match(html,/id="hsClaim"/);assert.match(html,/hikari-snowball\.js/);
  assert.match(game,/ROUND_SECONDS\s*=\s*60/);assert.match(game,/function dodgeSanta\(/);assert.match(game,/function spawnSanta\(/);assert.match(game,/requestAnimationFrame\(/);assert.match(game,/visibilitychange/);assert.match(game,/rewardClaimed/);assert.match(game,/BloodChaosSnowballReward/);
- assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 84[\s\S]*versionName '1\.3\.62'/);
+ assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 85[\s\S]*versionName '1\.3\.63'/);
 });
 
 test('Hikari is rendered as a full-body VRM character, not an SVG illustration',()=>{
@@ -291,5 +291,5 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  assert.match(css,/\.hikari-vrm-stage/);
  assert.match(css,/\.hikari-vrm-canvas/);
  assert.match(pet,/ГАРДЕРОБ ХИКАРИ/);
- assert.match(gradle,/versionCode 84[\s\S]*versionName '1\.3\.62'/);
+ assert.match(gradle,/versionCode 85[\s\S]*versionName '1\.3\.63'/);
 });
