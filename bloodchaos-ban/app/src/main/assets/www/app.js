@@ -247,7 +247,7 @@ function mergeLegacyArcadeStats(archive){
  let changed=false;
  for(const field of ['xp','best','played']){
   const values=[Number(arcadeData[field])||0,...candidates.map(item=>Number(item[field])||0)];
-  const next=Math.max(0,Math.min(50000000,Math.floor(...values)));
+  const next=Math.max(0,Math.min(50000000,Math.floor(Math.max(...values))));
   if(next>(Number(arcadeData[field])||0)){arcadeData[field]=next;changed=true}
  }
  if(changed){arcadeStore.write(arcadeData);paintStats();paintArcadeServer()}
