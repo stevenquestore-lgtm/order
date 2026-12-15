@@ -7,13 +7,14 @@ const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
 test('ROB RUN is isolated and wired into the BLOODCHAOS arcade', () => {
   const html = read('index.html');
+  const gameHtml = read('rob-run.html');
   const app = read('app.js');
   const js = read('rob-run.js');
   assert.match(html, /id="launchRobRun"/);
   assert.match(html, /id="robRunOverlay"/);
   assert.match(html, /id="robRunFrame"/);
-  assert.match(html, /id="saveState"/);
-  assert.match(html, /GLOBAL EVOLUTION 1\\.0/);
+  assert.match(gameHtml, /id="saveState"/);
+  assert.match(gameHtml, /GLOBAL EVOLUTION 1\\.0/);
   assert.match(app, /new URL\('rob-run\.html',document\.baseURI\)/);
   assert.match(js, /window\.location\.replace\(new URL\('index\.html',document\.baseURI\)\.href\)/);
   assert.match(js, /const SAVE_KEY='bloodchaos\.rob-run\.save\.v1'/);
