@@ -277,7 +277,7 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  assert.match(pet,/aria-label="Хикари — взрослая аниме-девушка/);
  assert.doesNotMatch(pet,/<svg|<g id="hkFace"|<g id="hkTank"/);
  assert.match(html,/type="importmap"/);
- assert.match(html,/src="hikari-vrm\\.js"/);
+ assert.match(html,/src="hikari-vrm\.js"/);
  assert.match(vrm,/VRMLoaderPlugin/);
  assert.match(vrm,/GLTFLoader/);
  assert.match(vrm,/HIKARI_VRM_URL/);
@@ -288,5 +288,5 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  assert.match(css,/\.hikari-vrm-stage/);
  assert.match(css,/\.hikari-vrm-canvas/);
  assert.match(pet,/ГАРДЕРОБ ХИКАРИ/);
- assert.match(gradle,/versionCode 84[\\s\\S]*versionName '1\\.3\\.62'/);
+ assert.match(gradle,/versionCode 84[\s\S]*versionName '1\.3\.62'/);
 });
