@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const root=document.querySelector('#game');
@@ -36,12 +37,45 @@ const sign=box(5,1.2,.2,mat(0x8c1026),8,4,-22);const signLight=new THREE.PointLi
 const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const ctx=signCanvas.getContext('2d');ctx.fillStyle='#19070d';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#d91d3b';ctx.lineWidth=8;ctx.strokeRect(5,5,502,118);ctx.fillStyle='#f4e9e9';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.fillText('THE LAST BAR',256,84);const signTex=new THREE.CanvasTexture(signCanvas);const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),new THREE.MeshBasicMaterial({map:signTex}));signMesh.position.set(8,4,-21.86);scene.add(signMesh);
 
 const player=new THREE.Group();scene.add(player);
-const body=box(.8,1.25,.45,mat(0x111318),0,1.05,0,player);body.castShadow=true;
-const head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),mat(0x9a7564));head.position.set(0,1.86,0);head.castShadow=true;player.add(head);
-const jacket=box(.86,.25,.48,mat(0x8e1027),0,1.48,0,player);
-const legMat=mat(0x17171c);const leg1=box(.28,.75,.32,legMat,-.22,.38,0,player),leg2=box(.28,.75,.32,legMat,.22,.38,0,player);
-const arms=[];arms.push(box(.22,.78,.25,mat(0x15151a),-.55,1.12,0,player),box(.22,.78,.25,mat(0x15151a),.55,1.12,0,player));
+const fallback=new THREE.Group();player.add(fallback);
+const body=box(.8,1.25,.45,mat(0x111318),0,1.05,0,fallback);body.castShadow=true;
+const head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),mat(0x9a7564));head.position.set(0,1.86,0);head.castShadow=true;fallback.add(head);
+const jacket=box(.86,.25,.48,mat(0x8e1027),0,1.48,0,fallback);
+const legMat=mat(0x17171c);const leg1=box(.28,.75,.32,legMat,-.22,.38,0,fallback),leg2=box(.28,.75,.32,legMat,.22,.38,0,fallback);
+const arms=[];arms.push(box(.22,.78,.25,mat(0x15151a),-.55,1.12,0,fallback),box(.22,.78,.25,mat(0x15151a),.55,1.12,0,fallback));
 player.position.set(-5,0,8);
+
+let playerMixer=null,activePlayerAction=null;
+const playerActions={};
+function switchPlayerAnimation(name){
+ const next=playerActions[name]||playerActions.Idle;
+ if(!next||next===activePlayerAction)return;
+ next.reset().play();
+ if(activePlayerAction)activePlayerAction.crossFadeTo(next,.22,true);
+ else next.fadeIn(.18);
+ activePlayerAction=next;
+}
+const playerLoader=new GLTFLoader();
+playerLoader.load('/models/Soldier.glb',gltf=>{
+ const model=gltf.scene;
+ model.rotation.y=Math.PI;
+ model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+ player.add(model);
+ fallback.visible=false;
+ playerMixer=new THREE.AnimationMixer(model);
+ const clipNames={Idle:'Idle',Walk:'Walk',Run:'Run'};
+ for(const [key,clipName] of Object.entries(clipNames)){
+  const clip=THREE.AnimationClip.findByName(gltf.animations,clipName);
+  if(clip){playerActions[key]=playerMixer.clipAction(clip);playerActions[key].setLoop(THREE.LoopRepeat,Infinity);}
+ }
+ switchPlayerAnimation('Idle');
+ const state=document.querySelector('#model-status');
+ if(state)state.textContent='3D-ПЕРСОНАЖ ГОТОВ · IDLE / WALK / RUN';
+},undefined,error=>{
+ console.warn('BLOODCHAOS player model unavailable; using procedural fallback.',error);
+ const state=document.querySelector('#model-status');
+ if(state)state.textContent='РЕЗЕРВНЫЙ ПЕРСОНАЖ АКТИВЕН';
+});
 
 const car=new THREE.Group();scene.add(car);car.position.set(1,0,5);
 box(2.2,.65,4,mat(0x771326,.32,.5),0,.8,0,car);box(1.8,.7,2.1,darkGlass,0,1.42,-.05,car);box(2.05,.12,1.7,mat(0x25262b),0,1.06,-.95,car);
@@ -74,8 +108,8 @@ function completeMission(){
 function interact(){
  const hint=document.querySelector('#hint');
  if(missionIndex<missions.length&&player.position.distanceTo(marker.position)<3.2){completeMission();return;}
- if(!driving&&player.position.distanceTo(car.position)<4){driving=true;carSpeed=0;hint.textContent='WASD — управление · E — выйти';return;}
- if(driving){driving=false;const exit=new THREE.Vector3(2,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);player.position.copy(car.position).add(exit);hint.textContent='WASD — движение · E — действие';return;}
+ if(!driving&&player.position.distanceTo(car.position)<4){driving=true;player.visible=false;carSpeed=0;hint.textContent='WASD — управление · E — выйти';return;}
+ if(driving){driving=false;const exit=new THREE.Vector3(2,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);player.position.copy(car.position).add(exit);player.visible=true;hint.textContent='WASD — движение · E — действие';return;}
  hint.textContent='Подойди к машине или красной метке';
 }
 document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#start-screen').classList.add('hidden');document.querySelector('#hud').classList.remove('hidden');document.querySelector('#loading').style.opacity='0';setTimeout(()=>document.querySelector('#loading').remove(),700);});
@@ -110,11 +144,15 @@ if(driving){
  if(!circleHitsBuilding(nextX,player.position.z,.48))player.position.x=nextX;else velocity.x=0;
  if(!circleHitsBuilding(player.position.x,nextZ,.48))player.position.z=nextZ;else velocity.z=0;
  if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);
+ switchPlayerAnimation(moving?(keys.ShiftLeft||keys.ShiftRight?'Run':'Walk'):'Idle');
+ if(fallback.visible){
  leg1.rotation.x=moving?Math.sin(clock.elapsedTime*11)*.48:THREE.MathUtils.damp(leg1.rotation.x,0,10,dt);
  leg2.rotation.x=moving?-Math.sin(clock.elapsedTime*11)*.48:THREE.MathUtils.damp(leg2.rotation.x,0,10,dt);
  arms[0].rotation.x=moving?-Math.sin(clock.elapsedTime*11)*.28:THREE.MathUtils.damp(arms[0].rotation.x,0,10,dt);
  arms[1].rotation.x=moving?Math.sin(clock.elapsedTime*11)*.28:THREE.MathUtils.damp(arms[1].rotation.x,0,10,dt);
+ }
 }
+if(playerMixer)playerMixer.update(dt);
 const dist=player.position.distanceTo(marker.position);
 if(missionIndex<missions.length){
  document.querySelector('#mission-distance').textContent=missions[missionIndex].desc+' · '+Math.round(dist)+' М';
