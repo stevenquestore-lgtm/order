@@ -109,7 +109,7 @@ test('pet action events update Hikari memory without starting a second voice lin
 
 test('the legacy app does not force voice on or run a second welcome speech', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
-  assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/, 'Hikari voice should preserve the user's saved enabled preference');
+  assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/, "Hikari voice should preserve the user's saved enabled preference");
   assert.match(app, /if\(!speak\|\|!pet\.voiceEnabled\)return/, 'ordinary speech must respect the saved mute preference');
   assert.match(app, /function runVoiceTest\(\)\{if\(!pet\.voiceEnabled\)\{pet\.voiceEnabled=true;save\(\);render\(\)\}voiceTest\(\)\}/, 'an explicit user voice test may re-enable speech');
   assert.doesNotMatch(app, /petWelcomedThisSession|say\(comeback,pet\.voiceEnabled\)/, 'legacy duplicate greetings must be removed');
