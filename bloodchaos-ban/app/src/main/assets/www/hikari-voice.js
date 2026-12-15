@@ -45,8 +45,8 @@
  }
  function onTime(){if(current&&audio&&audio.currentTime>=current.end)stop()}
  function play(cue,original){
-  if(!audio){audio=new Audio(new URL('hikari/hikari_voice_pack.mp3',document.baseURI).toString());audio.preload='auto';audio.addEventListener('error',()=>{if(current)fallback(original||current.text)})}
-  stop();current=cue;audio.addEventListener('timeupdate',onTime);
+  if(!audio){audio=new Audio(new URL('hikari/hikari_voice_pack.mp3',document.baseURI).toString());audio.preload='auto'}
+  stop();current=cue;audio.onerror=()=>{if(current&&current.id===cue.id){stop();fallback(original||cue.text)}};audio.addEventListener('timeupdate',onTime);
   const begin=()=>{if(!current||current.id!==cue.id)return;try{audio.currentTime=Math.max(0,cue.start);const p=audio.play();if(p&&typeof p.catch==='function')p.catch(()=>{stop();fallback(original||cue.text)})}catch(e){stop();fallback(original||cue.text)}};
   if(audio.readyState>=1)begin();else audio.addEventListener('loadedmetadata',begin,{once:true});
  }
