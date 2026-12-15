@@ -3005,3 +3005,9 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .hikari-dialogue-actions button:active{transform:scale(.96);border-color:rgba(150,216,245,.7);background:rgba(47,77,103,.96)}
 .hikari-dialogue-actions button:focus-visible{outline:2px solid #9bd9f0;outline-offset:2px}
 @media(max-width:420px){.hikari-dialogue-actions{gap:5px}.hikari-dialogue-actions button{min-height:29px;padding:0 9px;font-size:8px}}
+
+
+/* Cluster safety: one-tap fail-open control */
+.cluster-unlock-all{display:block;width:100%;min-height:42px;margin:10px 0 3px;padding:10px 12px;border:1px solid #4b9b78;border-radius:10px;background:linear-gradient(110deg,#173f30,#10271f);color:#d9ffeb;font:800 10px Oswald,sans-serif;letter-spacing:.8px;box-shadow:inset 0 1px #ffffff12,0 5px 14px #0003;cursor:pointer;touch-action:manipulation}
+.cluster-unlock-all:active{transform:scale(.99);filter:brightness(1.15)}
+.cluster-unlock-all:focus-visible{outline:2px solid #8ce6b6;outline-offset:2px}
