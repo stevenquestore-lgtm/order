@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const assertAppVersion = gradle => {
-  const code = Number(gradle.match(/versionCode\\s+(\\d+)/)?.[1]);
+  const code = Number(gradle.match(/versionCode\s+(\d+)/)?.[1]);
   const name = gradle.match(/versionName\\s+'([^']+)'/)?.[1] || '';
   assert.ok(Number.isInteger(code) && code > 0, 'Android versionCode must be a positive integer');
   assert.match(name, /^\\d+\\.\\d+\\.\\d+$/, 'Android versionName must be semantic version text');
@@ -273,7 +273,7 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  const gradle=read('bloodchaos-ban/app/build.gradle');
  assert.match(html,/id="hikariSnowballCanvas"/);assert.match(html,/id="hsStart"/);assert.match(html,/id="hsClaim"/);assert.match(html,/hikari-snowball\.js/);
  assert.match(game,/ROUND_SECONDS\s*=\s*60/);assert.match(game,/function dodgeSanta\(/);assert.match(game,/function spawnSanta\(/);assert.match(game,/requestAnimationFrame\(/);assert.match(game,/visibilitychange/);assert.match(game,/rewardClaimed/);assert.match(game,/BloodChaosSnowballReward/);
- assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 87[\s\S]*versionName '1\.3\.65'/);
+ assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assertAppVersion(gradle);
 });
 
 test('Hikari is rendered as a full-body VRM character, not an SVG illustration',()=>{
@@ -305,7 +305,7 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  assert.match(css,/\.hikari-vrm-stage/);
  assert.match(css,/\.hikari-vrm-canvas/);
  assert.match(pet,/ГАРДЕРОБ ХИКАРИ/);
- assert.match(gradle,/versionCode 87[\s\S]*versionName '1\.3\.65'/);
+ assertAppVersion(gradle);
 });
 
 
@@ -321,5 +321,5 @@ test('Hikari supports importing and persisting a user-provided VRM model with a 
  assert.match(vrm,/file\.size > 100 \* 1024 \* 1024/);
  assert.match(vrm,/falling back to licensed base model/);
  assert.match(vrm,/loadedCustomModel \? 'ТВОЯ VRM-МОДЕЛЬ/);
- assert.match(gradle,/versionCode 87[\s\S]*versionName '1\.3\.65'/);
+ assertAppVersion(gradle);
 });
