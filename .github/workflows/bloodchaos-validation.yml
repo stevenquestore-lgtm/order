@@ -5,10 +5,13 @@ on:
     branches:
       - security/season-pass-server-authority-v5
       - 'feature/**'
+      - main
     paths:
       - 'bloodchaos-ban/**'
       - 'supabase/**'
+      - '.github/tests/hikari-runtime.test.cjs'
       - '.github/workflows/bloodchaos-validation.yml'
+  workflow_dispatch:
   pull_request:
     branches:
       - security/steel-arena-server-authority-v3
@@ -34,6 +37,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Test Hikari playback and greeting regressions
+        run: node --test .github/tests/hikari-runtime.test.cjs
 
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban
