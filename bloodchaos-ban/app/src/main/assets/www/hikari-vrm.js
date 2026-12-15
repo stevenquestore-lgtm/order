@@ -23,6 +23,8 @@ const SKINS = {
 let renderer, scene, camera, vrm, frameId = 0, blinkAt = 0, blinkUntil = 0, speakingUntil = 0, lastFrame = 0;
 let booting = false, loaded = false, modelYaw = 0, baseYaw = 0, dragPointer = null, lastPointerX = 0;
 let resizeObserver = null, stageObserver = null, moodTimer = null;
+let gestureName = 'idle', gestureUntil = 0, gestureStarted = 0;
+let rig = {};
 const pointer = { x: 0, y: 0 };
 
 function status(title, detail, failed=false) {
@@ -105,15 +107,26 @@ function frame(now) {
   lastFrame = now;
   const t = now / 1000;
   if (!reducedMotion) {
-    const head = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode('head');
-    const neck = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode('neck');
-    const chest = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode('chest');
+    const activeGesture = now < gestureUntil ? gestureName : 'idle';
+    const phase = Math.max(0, Math.min(1, (now - gestureStarted) / 420));
+    const wave = Math.sin(t * 7.2) * (activeGesture === 'wave' ? .22 : 0);
+    const nod = Math.sin(t * 5.4) * (activeGesture === 'nod' ? .13 : 0);
+    const head = rig.head, neck = rig.neck, chest = rig.chest;
     if (head) {
-      head.rotation.y = Math.sin(t * .42) * .035 + pointer.x * .12;
-      head.rotation.x = Math.sin(t * .31) * .018 - pointer.y * .065;
+      head.rotation.y = rig.headBase.y + Math.sin(t * .34) * .022 + pointer.x * .10;
+      head.rotation.x = rig.headBase.x + Math.sin(t * .27) * .012 - pointer.y * .05 - nod;
+      head.rotation.z = rig.headBase.z + Math.sin(t * .22) * .009;
     }
-    if (neck) neck.rotation.z = Math.sin(t * .55) * .012;
-    if (chest) chest.rotation.x = Math.sin(t * 1.2) * .009;
+    if (neck) neck.rotation.z = rig.neckBase.z + Math.sin(t * .48) * .009;
+    if (chest) chest.rotation.x = rig.chestBase.x + Math.sin(t * 1.05) * .006 + (activeGesture === 'happy' ? Math.sin(t * 4) * .018 : 0);
+    if (rig.leftUpperArm) {
+      rig.leftUpperArm.rotation.z = rig.leftUpperArmBase.z + (activeGesture === 'wave' ? -.72 + wave : activeGesture === 'cheer' ? -.42 + Math.sin(t * 5) * .06 : Math.sin(t * .62) * .012);
+      rig.leftUpperArm.rotation.x = rig.leftUpperArmBase.x + (activeGesture === 'wave' ? -.12 : 0);
+    }
+    if (rig.rightUpperArm) {
+      rig.rightUpperArm.rotation.z = rig.rightUpperArmBase.z + (activeGesture === 'cheer' ? .42 + Math.sin(t * 5 + 1) * .06 : Math.sin(t * .62 + 1.2) * .012);
+    }
+    if (rig.leftLowerArm && activeGesture === 'wave') rig.leftLowerArm.rotation.z = rig.leftLowerArmBase.z + Math.sin(t * 7.2) * .24;
     vrm.scene.rotation.y = baseYaw + modelYaw;
   }
   if (now >= blinkAt) {
@@ -293,6 +306,9 @@ async function boot() {
     }
     vrm = gltf.userData.vrm;
     if (!vrm) throw new Error('В файле не найдена VRM-модель.');
+    const bone = name => vrm.humanoid && vrm.humanoid.getNormalizedBoneNode(name);
+    rig = { head:bone('head'), neck:bone('neck'), chest:bone('chest'), leftUpperArm:bone('leftUpperArm'), rightUpperArm:bone('rightUpperArm'), leftLowerArm:bone('leftLowerArm') };
+    ['head','neck','chest','leftUpperArm','rightUpperArm','leftLowerArm'].forEach(name => { const node=rig[name]; rig[name+'Base']=node ? {x:node.rotation.x,y:node.rotation.y,z:node.rotation.z} : {x:0,y:0,z:0}; });
     VRMUtils.removeUnnecessaryVertices(vrm.scene);
     VRMUtils.combineSkeletons(vrm.scene);
     if (VRMUtils.combineMorphs) VRMUtils.combineMorphs(vrm);
@@ -337,6 +353,11 @@ async function boot() {
         if (moodTimer) clearTimeout(moodTimer);
         moodTimer = window.setTimeout(() => ['joy','angry','sorrow','fun'].forEach(k => setExpression(k, 0)), 2400);
       },
+      perform(action='happy') {
+        const map={feed:'happy',play:'cheer',dance:'cheer',sing:'happy',trick:'wave',patrol:'nod',gift:'happy',greet:'wave',happy:'happy'};
+        gestureName=map[action]||'nod'; gestureStarted=performance.now(); gestureUntil=gestureStarted+(gestureName==='wave'?2600:1900);
+        this.setMood(action==='patrol'?'fun':'happy');
+      },
       speak(ms=1800) { speakingUntil = performance.now() + clamp(Number(ms) || 1800, 250, 12000); },
       stopSpeaking() { speakingUntil = 0; clearMouth(); },
       setOutfit(name) { applySkin(name); },
@@ -349,10 +370,12 @@ async function boot() {
       if (window.HikariVRM && !window.HikariVoice) window.HikariVRM.speak(3600);
     }).observe(speech, { childList:true, subtree:true, characterData:true });
     const actionButtons = ['petFeed','petPlay','petDance','petTrick','petFly','petSing','petDailyGift','petPatrol'];
+    const actionMap={petFeed:'feed',petPlay:'play',petDance:'dance',petTrick:'trick',petFly:'cheer',petSing:'sing',petDailyGift:'gift',petPatrol:'patrol'};
     actionButtons.forEach(id => {
       const button = document.getElementById(id);
-      if (button) button.addEventListener('click', () => window.HikariVRM && window.HikariVRM.setMood('happy'));
+      if (button) button.addEventListener('click', () => window.HikariVRM && window.HikariVRM.perform(actionMap[id]||'happy'));
     });
+    canvas.addEventListener('click', () => { if (window.HikariVRM && dragPointer === null) window.HikariVRM.perform('greet'); });
     status('ХИКАРИ ГОТОВА', (loadedCustomModel ? 'ТВОЯ VRM-МОДЕЛЬ · ' : 'ЛИЦЕНЗИОННАЯ VRM-БАЗА · ') + 'поворот, мимика и гардероб активны');
     if (statusNode) { statusNode.classList.add('is-ready'); window.setTimeout(hideStatus, 1700); }
     loaded = true;
