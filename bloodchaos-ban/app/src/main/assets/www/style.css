@@ -2745,3 +2745,67 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 #hkHeadScale{transform-origin:360px 180px}
 #hkEyes{transform-box:view-box;transform-origin:360px 265px;animation:hkBlink 5.4s ease-in-out infinite}
 @keyframes hkBlink{0%,91%,95%,100%{transform:scaleY(1)}93%{transform:scaleY(.045)}}
+
+
+/* HIKARI COMMAND DECK — premium, compact, touch-first customization */
+.pet-page{padding-bottom:26px}
+.pet-page .hikari-page-head{margin-bottom:14px}
+.pet-page .pet-stage-card{border:1px solid #59617e;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#a99cff20,transparent 58%),linear-gradient(155deg,#171e31,#0b111c 75%);box-shadow:0 18px 40px #0007;overflow:hidden}
+.pet-drawer{margin:12px 0;border:1px solid #3b4863;border-radius:17px;background:linear-gradient(145deg,#171f30,#0c1420 78%);box-shadow:0 12px 26px #0004;transition:border-color .18s,box-shadow .18s}
+.pet-drawer[open]{border-color:#9587c8;box-shadow:0 14px 32px #0006,0 0 0 1px #b6a4ff12}
+.pet-drawer>summary{min-height:70px;padding:13px 15px;gap:13px}
+.pet-drawer>summary:active{background:#ffffff0a}
+.pet-drawer-icon{width:42px;height:42px;flex-basis:42px;border:1px solid #9e91d72b;border-radius:13px;background:linear-gradient(145deg,#292d4b,#151b2d);font-size:20px}
+.pet-drawer-copy b{font-size:13px;letter-spacing:.9px}
+.pet-drawer-copy small{font-size:10px;line-height:1.4}
+.pet-drawer-chevron{font-size:22px}
+.pet-drawer>.pet-garage{padding:15px;background:transparent}
+.pet-garage-head{align-items:flex-end;margin-bottom:12px}
+.pet-garage-head small{font-size:9px;letter-spacing:1.8px;color:#b8a7ee}
+.pet-garage-head b{font-size:17px;letter-spacing:.5px}
+.pet-garage-head>span{font-size:8px;line-height:1.35;text-align:right;max-width:112px}
+.pet-accessories{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:12px}
+.pet-accessory{min-height:94px;padding:10px 5px;border:1px solid #43516c;border-radius:13px;background:linear-gradient(155deg,#111d2a,#0a121c);display:grid;align-content:center;justify-items:center;gap:7px;transition:transform .15s,border-color .15s,background .15s}
+.pet-accessory:active,.pet-skin:active{transform:scale(.97)}
+.pet-accessory b{font-size:25px;line-height:1}
+.pet-accessory span{font:700 10px Oswald;letter-spacing:.5px}
+.pet-accessory small{font:600 8px Oswald;color:#9eacc2}
+.pet-accessory.active{border-color:#d9bd7a;background:linear-gradient(145deg,#3b3023,#151d2b);box-shadow:0 0 18px #d9bd7a20}
+.pet-skins{grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:8px;margin-top:12px}
+.pet-skin{min-height:104px;padding:10px 7px;border:1px solid #3d4a65;border-radius:13px;background:linear-gradient(155deg,#121d2c,#0a121d);gap:8px}
+.pet-skin.active{border-color:#d9bd7a;background:linear-gradient(145deg,#3a3023,#151d2b);box-shadow:0 0 18px #d9bd7a20}
+.pet-skin.locked{opacity:.68}
+.skin-swatch{width:42px;height:30px;border-radius:8px;border-width:2px;box-shadow:inset 0 -8px #0004,0 4px 12px #0005}
+.pet-skin b{font:700 10px Oswald;letter-spacing:.6px}
+.pet-skin small{font:600 8px Oswald;color:#a8b4c8}
+.pet-drawer-secondary,.pet-expansion-card,.pet-os-card{display:none!important}
+.hikari-personality-card{margin:12px 0;padding:14px;border:1px solid #4b5677;border-radius:17px;background:radial-gradient(ellipse at 12% 0%,#a99cff1b,transparent 48%),linear-gradient(145deg,#171f31,#0b121e);box-shadow:0 12px 28px #0005}
+.hikari-personality-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #ffffff12}
+.hikari-personality-top>div{display:grid;gap:4px}
+.hikari-personality-top small{font:700 8px Oswald;letter-spacing:1.5px;color:#b8a7ee}
+.hikari-personality-top b{font:700 13px Oswald;letter-spacing:.6px;color:#f0e9ff}
+.hikari-status{font:700 8px Oswald;color:#91d6ad;white-space:nowrap}
+.hikari-profile{display:flex;gap:11px;align-items:center;margin:12px 0;padding:11px;border:1px solid #ffffff12;border-radius:12px;background:#090f1a}
+.hikari-emblem{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:12px;background:linear-gradient(145deg,#3a345f,#171c31);color:#e0d1ff;font-size:23px}
+.hikari-profile-copy{min-width:0}
+.hikari-profile-copy b{font:700 11px Oswald;color:#e9e3fa}
+.hikari-profile-copy p{margin:4px 0 0;font-size:10px;line-height:1.45;color:#aeb8d0}
+.hikari-topic-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+.hikari-topic{min-height:40px;padding:7px 3px;border:1px solid #46516d;border-radius:9px;background:#10192a;color:#d9d4f1;font:700 9px Oswald;letter-spacing:.4px}
+.hikari-topic:active{border-color:#c5b2ff;background:#282541}
+.hikari-memory{margin-top:11px;padding:11px;border:1px solid #ffffff16;border-radius:12px;background:#080f19}
+.hikari-memory-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+.hikari-memory-head b{font:700 10px Oswald;letter-spacing:1px;color:#d8c9ff}
+.hikari-memory-head span{font:600 9px Oswald;color:#a8b2ce}
+.hikari-memory-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff10;font-size:11px;line-height:1.4;color:#d4d8e8}
+.hikari-memory-row:last-child{border-bottom:0}
+.hikari-memory-row time{flex:0 0 auto;color:#929ab8;font-size:9px}
+.hikari-foot{display:block;margin-top:10px;color:#929db7;font-size:9px;line-height:1.45}
+@media(max-width:390px){.pet-drawer>summary{padding:11px 12px}.pet-garage-head{align-items:flex-start;flex-direction:column}.pet-garage-head>span{text-align:left;max-width:none}.hikari-topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pet-accessories,.pet-skins{grid-template-columns:repeat(3,minmax(0,1fr))}.pet-accessory,.pet-skin{min-height:88px}}
+
+/* Distinct Hikari wardrobe palettes */
+.skin-standard{background:repeating-linear-gradient(135deg,#668f65 0 7px,#345f45 7px 12px,#8ca77a 12px 15px)}
+.skin-carbon{background:repeating-linear-gradient(45deg,#68717c 0 3px,#222a36 3px 8px,#3c4653 8px 13px)}
+.skin-frost{background:repeating-linear-gradient(135deg,#d9f3f5 0 6px,#8fc7d9 6px 12px,#eefaff 12px 16px)}
+.skin-inferno{background:repeating-linear-gradient(135deg,#f08b56 0 5px,#a93232 5px 11px,#5d202d 11px 15px)}
+.skin-royal{background:repeating-linear-gradient(135deg,#c8a9ff 0 5px,#6650a1 5px 11px,#e6cf91 11px 15px)}

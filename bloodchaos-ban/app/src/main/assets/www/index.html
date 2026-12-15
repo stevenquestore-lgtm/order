@@ -319,28 +319,8 @@
   <button type="button" class="pet-action pet-wave" id="petTrick"><span>★</span><b>ПОКАЗАТЬ ТРЮК</b><small>Салют и башенный финт</small></button>
    <button type="button" class="pet-action pet-patrol" id="petPatrol"><span>🛰️</span><b>БОЕВОЙ ПАТРУЛЬ</b><small>2 часа · добыча в ангаре</small></button>
  </div></details>
- <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎯</span><span class="pet-drawer-copy"><b>ПОЛИГОН МЕТКОСТИ</b><small>Ежедневное испытание · 3 выстрела</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-training-card" id="petTraining">
-  <div class="pet-training-head"><div><small>LIVE FIRE · DAILY CHALLENGE</small><b>ПОЛИГОН МЕТКОСТИ</b></div><span>3 ВЫСТРЕЛА</span></div>
-  <p id="petTrainingPrompt">Три выстрела. Попади по правильной мишени и получи награды.</p>
-  <div class="pet-training-targets" id="petTrainingTargets">
-   <button type="button" data-target="0" disabled aria-label="Мишень Альфа">◎<small>АЛЬФА</small></button>
-   <button type="button" data-target="1" disabled aria-label="Мишень Браво">◉<small>БРАВО</small></button>
-   <button type="button" data-target="2" disabled aria-label="Мишень Чарли">⊕<small>ЧАРЛИ</small></button>
-  </div>
-  <div class="pet-training-footer"><span id="petTrainingStatus">ЕЩЁ НЕ ПРОХОДИЛИ СЕГОДНЯ</span><button type="button" id="petTrainingStart">НАЧАТЬ ТРЕНИРОВКУ</button></div>
-  <small class="pet-training-reward">За попадание: +8 XP и +4 пайка. Идеальная серия 3/3 даёт бонус.</small>
- </div></details>
- <details class="pet-drawer"><summary><span class="pet-drawer-icon">🛰️</span><span class="pet-drawer-copy"><b>ТАКТИЧЕСКАЯ ЭКСПЕДИЦИЯ</b><small>Операция «Красный рубеж»</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-expedition-card" id="petExpedition">
-  <div class="pet-expedition-head"><div><small>TACTICAL COMPANION OPS · DAILY MISSION</small><b>ОПЕРАЦИЯ «КРАСНЫЙ РУБЕЖ»</b></div><span>3 ЭТАПА</span></div>
-  <div class="pet-expedition-map" aria-hidden="true"><span>⌖</span><i></i><span>♜</span><i></i><span>⌂</span></div>
-  <h3 id="petExpeditionTitle">СЕКТОР «КРАСНЫЙ РУБЕЖ»</h3>
-  <p id="petExpeditionDesc">Три этапа тактической операции. Потрать 12 энергии, принимай решения и забери награду за возвращение.</p>
-  <div class="pet-expedition-status" id="petExpeditionStatus">ГОТОВ К ВЫЕЗДУ · 3 ЭТАПА</div>
-  <div class="pet-expedition-choices hidden" id="petExpeditionChoices"></div>
-  <div class="pet-expedition-log" id="petExpeditionLog"><div class="pet-expedition-empty">Журнал операции появится после первого решения.</div></div>
-  <button type="button" class="pet-expedition-start" id="petExpeditionStart">НАЧАТЬ ОПЕРАЦИЮ</button>
-  <small class="pet-expedition-reward">Награда зависит от качества решений: до 60 XP · до 26 пайков · до 7 связи. Одна операция в день.</small>
- </div></details>
+ 
+ 
  <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎙️</span><span class="pet-drawer-copy"><b>ГОЛОС И СОБЫТИЯ ХИКАРИ</b><small>Проверка озвучки и секретное событие</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-reborn-panel">
   <div class="pet-reborn-head"><small>VOICE SYSTEM · 54 RUSSIAN LINES</small><b>ХАРАКТЕР И ГОЛОС ПИТОМЦА</b></div>
   <div class="pet-voice-controls pet-voice-always-on"><span class="pet-voice-live"><i></i> ГОЛОС ХИКАРИ · УПРАВЛЯЕТСЯ КНОПКОЙ ВЫШЕ</span><button type="button" id="petVoiceTest">▶ ПРОВЕРИТЬ НОВЫЙ ГОЛОС</button></div>
@@ -348,7 +328,7 @@
   <div class="pet-evolution-row"><span>ТЕКУЩАЯ ЭВОЛЮЦИЯ</span><b id="petEvolutionLabel">МАЛЫШ · СТАДИЯ I</b></div>
   <button type="button" class="pet-secret-button" id="petSecretEvent">✦ СЕКРЕТНОЕ СОБЫТИЕ</button>
  </div></details>
- <details class="pet-drawer"><summary><span class="pet-drawer-icon">✧</span><span class="pet-drawer-copy"><b>АКСЕССУАРЫ ХИКАРИ</b><small>Косметические предметы</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage pet-accessory-garage"><div class="pet-garage-head"><div><small>PERSONAL CUSTOMIZATION</small><b>АКСЕССУАРЫ И ОБВЕС</b></div><span>ОТКРЫВАЮТСЯ ПО УРОВНЮ</span></div>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">✧</span><span class="pet-drawer-copy"><b>АКСЕССУАРЫ ХИКАРИ</b><small>Украшения и детали образа</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage pet-accessory-garage"><div class="pet-garage-head"><div><small>PERSONAL CUSTOMIZATION</small><b>АКСЕССУАРЫ</b></div><span>ОТКРЫВАЮТСЯ ПО УРОВНЮ</span></div>
   <div class="pet-accessories" id="petAccessories">
    <button type="button" class="pet-accessory active" data-accessory="none"><b>✕</b><span>БЕЗ ОБВЕСА</span><small>ОТКРЫТО</small></button>
    <button type="button" class="pet-accessory" data-accessory="crown"><b>👑</b><span>КОРОНА</span><small>УРОВЕНЬ 6</small></button>
@@ -357,8 +337,8 @@
    <button type="button" class="pet-accessory" data-accessory="santa"><b>🎅</b><span>САНТА</span><small>ОТКРЫТО</small></button>
   </div>
  </div></details>
- <details class="pet-drawer"><summary><span class="pet-drawer-icon">📜</span><span class="pet-drawer-copy"><b>ЕЖЕДНЕВНЫЙ КОНТРАКТ</b><small>Прогресс совместных действий</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-mission-card"><div><small>DAILY COMPANION ROUTINE</small><b>ЗАДАНИЕ ДЛЯ ЭКИПАЖА</b></div><span id="petMissionState">0 / 2 действия</span><div class="pet-mission-track"><i id="petMissionBar"></i></div><p id="petMissionText">Проведи время с Хикари дважды за день. Она откроет новую реакцию.</p></div></details>
- <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎨</span><span class="pet-drawer-copy"><b>ОБРАЗЫ И КАМУФЛЯЖИ</b><small>Настрой внешний вид</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage"><div class="pet-garage-head"><div><small>PERSONAL ARMORY</small><b>КАМУФЛЯЖИ И ОБВЕС</b></div><span>ВЕКТОРНАЯ ГРАФИКА · HD</span></div><div class="pet-skins" id="petSkins">
+ 
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎨</span><span class="pet-drawer-copy"><b>КАМУФЛЯЖИ И ОБРАЗЫ</b><small>Пять коллекционных тем оформления</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage"><div class="pet-garage-head"><div><small>PERSONAL ARMORY</small><b>КАМУФЛЯЖИ И ОБРАЗЫ</b></div><span>ВЕКТОРНАЯ ГРАФИКА · HD</span></div><div class="pet-skins" id="petSkins">
   <button type="button" class="pet-skin active" data-skin="standard"><i class="skin-swatch skin-standard"></i><b>ИЗУМРУД</b><small>СТАРТОВЫЙ</small></button>
   <button type="button" class="pet-skin locked" data-skin="carbon"><i class="skin-swatch skin-carbon"></i><b>КАРБОН</b><small>УРОВЕНЬ 5</small></button>
   <button type="button" class="pet-skin locked" data-skin="frost"><i class="skin-swatch skin-frost"></i><b>АРКТИКА</b><small>УРОВЕНЬ 12</small></button>
