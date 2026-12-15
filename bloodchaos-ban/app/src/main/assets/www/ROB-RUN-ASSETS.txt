@@ -1,0 +1,7 @@
+ROB RUN — THIRD-PARTY ASSET ATTRIBUTION
+
+Character model: Soldier.glb
+Source: https://github.com/mrdoob/three.js/tree/r160/examples/models/gltf
+Original project: three.js
+License: MIT (see https://github.com/mrdoob/three.js/blob/r160/LICENSE)
+The model is loaded from the matching three.js 0.160.0 CDN release and includes Idle, Walk, Run and TPose animation clips. ROB RUN uses Idle, Walk and Run.
