@@ -120,6 +120,7 @@ test('Hikari UI is organized into collapsed drawers and displays the actual Hika
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const pet = html.slice(html.indexOf('<section id="pet"'), html.indexOf('<section id="music"'));
   assert.ok(pet.includes('hikari-avatar-art'), 'the tank illustration must be replaced with Hikari character art');
+  assert.ok(html.includes('ХИКАРИ · BLOODCHAOS') && html.includes('aria-label="Хикари — портрет напарницы"'), 'the home shortcut must also show Hikari');
   assert.ok(pet.includes('id="petCompanionOS"'), 'the persistent Hikari panel anchor must exist outside drawers');
   assert.ok(pet.includes('id="petActionsDrawer"'), 'actions must have a dedicated drawer');
   assert.ok(pet.includes('id="petConnectionStatus"') && pet.includes('id="petSyncRetry"'), 'cloud sync state and retry must be visible when actions are unavailable');
