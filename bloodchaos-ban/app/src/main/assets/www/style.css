@@ -1939,7 +1939,7 @@ body:not(.app-booting)::before{
 .season-task span{color:#ba9aa5;font-size:9px}
 .season-task.done{border-color:#7c3447;background:#24111a}
 .season-task.done span{color:#f4c66d}
-.season-reward-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.season-reward-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .season-reward{position:relative;display:flex;min-width:0;min-height:130px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 7px;border:1px solid #3a2932;border-radius:10px;background:linear-gradient(145deg,#171018,#0d0d13);text-align:center}
 .season-reward i{display:grid;place-items:center;width:42px;height:42px;border:1px solid #68404d;border-radius:50%;background:#29131d;color:#ffd36b;font-size:23px;font-style:normal;text-shadow:0 0 14px #f54b6b66}
 .season-reward b{color:#f2dce2;font:700 10px Oswald;letter-spacing:.5px;overflow-wrap:anywhere}
@@ -1968,6 +1968,9 @@ body:not(.app-booting)::before{
 .commander-card.season-frame-winter{border-color:#a9eaff;box-shadow:0 0 0 1px #a9eaff55,0 0 22px #55c8ff33,inset 0 0 22px #5dbce51a}
 .commander-card.season-frame-red{border-color:#f04b69;box-shadow:0 0 0 1px #f04b6977,0 0 24px #f04b6944,inset 0 0 20px #f04b691a}
 .commander-card.season-frame-gold{border-color:#ffd36b;box-shadow:0 0 0 1px #ffd36b88,0 0 26px #e9b64d55,inset 0 0 24px #e9b64d22}
+.commander-card.season-frame-obsidian{border-color:#9a8bd8;box-shadow:0 0 0 1px #9a8bd866,0 0 26px #7662c955,inset 0 0 24px #7662c922}
+.commander-card.season-frame-mythic-red{border-color:#ff315b;box-shadow:0 0 0 1px #ff315b99,0 0 32px #ff174d77,inset 0 0 28px #ff174d33}
+.commander-card.season-bg-aurora{background:radial-gradient(ellipse at 80% 0%,#4a9fba55,transparent 50%),linear-gradient(130deg,#102b3c,#090d18 75%)}
 .commander-card.season-bg-black{background:linear-gradient(130deg,#24101b,#09090d 75%);background-image:radial-gradient(ellipse at 90% 0%,#d12b4b22,transparent 55%),linear-gradient(130deg,#24101b,#09090d 75%)}
 
 /* BLOODCHAOS · offline music visualizer */
