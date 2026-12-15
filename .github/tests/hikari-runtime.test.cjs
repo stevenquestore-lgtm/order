@@ -109,7 +109,7 @@ test('pet action events update Hikari memory without starting a second voice lin
 
 test('the legacy app does not force voice on or run a second welcome speech', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
-  assert.match(app, /pet\.voiceEnabled=false;/, 'legacy Hikari speech output must remain muted; AI replies are text-only');
+  assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/, 'Hikari voice should preserve the user's saved enabled preference');
   assert.match(app, /if\(!speak\|\|!pet\.voiceEnabled\)return/, 'ordinary speech must respect the saved mute preference');
   assert.match(app, /function runVoiceTest\(\)\{if\(!pet\.voiceEnabled\)\{pet\.voiceEnabled=true;save\(\);render\(\)\}voiceTest\(\)\}/, 'an explicit user voice test may re-enable speech');
   assert.doesNotMatch(app, /petWelcomedThisSession|say\(comeback,pet\.voiceEnabled\)/, 'legacy duplicate greetings must be removed');
@@ -162,7 +162,7 @@ test('Hikari voice input has a visible microphone button and text reply area', (
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   assert.ok(html.includes('id="hikariListenButton"') && html.includes('id="hikariVoiceStatus"'));
-  assert.match(app, /pet\.voiceEnabled=false;/);
+  assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/);
   assert.match(ai, /window\.BloodChaos\.startVoiceRecognition/);
   assert.match(ai, /bubble\.textContent=answer/);
   assert.match(css, /\.hikari-voice-bar/);
@@ -509,12 +509,12 @@ test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD 
   assert.match(manifest, /android\.speech\.RecognitionService/);
 });
 
-test('Hikari AI response is text-only and large beside the character', () => {
+test('Hikari AI response is spoken with Alisa TTS and remains large beside the character', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(app, /pet\.voiceEnabled=false;/);
+  assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/);
   assert.match(ai, /bubble\.textContent=answer/);
-  assert.match(ai, /не запускай озвучку ответа/);
+  assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);\n  assert.match(ai, /speakDynamic\\(answer,bubble\\)/);
   assert.match(css, /\.pet-speech\.hikari-ai-reply[^{]*\{[^}]*font-size:clamp\(15px,3\.8vw,19px\)/);
 });
