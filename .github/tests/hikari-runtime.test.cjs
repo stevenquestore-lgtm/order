@@ -230,8 +230,8 @@ test('Hikari wardrobe swaps real outfits on one character and removes the old me
   assert.match(app, /dataset\.skin=pet\.skin/);
   assert.match(app, /dataset\.accessory=pet\.accessory/);
   for (const outfit of ['tactical','elegant','winter','casual','martial']) assert.match(css,new RegExp('#outfit-'+outfit+'\\{display:inline\\}|#outfit-'+outfit+'\\{display:none\\}|#outfit-'+outfit));
-  assert.match(css, /#petStageCard\\[data-skin="frost"\\] #outfit-winter/);
-  assert.match(css, /#petStageCard\\[data-accessory="santa"\\] #hkAccSanta/);
+  assert.match(css, /#petStageCard\[data-skin="frost"\] #outfit-winter/);
+  assert.match(css, /#petStageCard\[data-accessory="santa"\] #hkAccSanta/);
 });
 
 
