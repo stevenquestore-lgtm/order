@@ -9,9 +9,9 @@ const root = path.resolve(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const assertAppVersion = gradle => {
   const code = Number(gradle.match(/versionCode\s+(\d+)/)?.[1]);
-  const name = gradle.match(/versionName\\s+'([^']+)'/)?.[1] || '';
+  const name = gradle.match(/versionName\s+'([^']+)'/)?.[1] || '';
   assert.ok(Number.isInteger(code) && code > 0, 'Android versionCode must be a positive integer');
-  assert.match(name, /^\\d+\\.\\d+\\.\\d+$/, 'Android versionName must be semantic version text');
+  assert.match(name, /^\d+\.\d+\.\d+$/, 'Android versionName must be semantic version text');
 };
 
 class MockAudio {
