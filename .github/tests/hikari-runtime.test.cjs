@@ -286,7 +286,7 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  assert.match(vrm,/import\('three\/addons\/loaders\/GLTFLoader\.js'\)/);assert.match(vrm,/showClassicHikari\(\)/);assert.match(vrm,/35000, 'Загрузка VRM-модели'/);
 });
 
-test('Hikari is rendered as a full-body VRM character, not an SVG illustration',()=>{
+test('Hikari keeps the original snow-goddess portrait and supports optional full-body VRM',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
@@ -328,6 +328,8 @@ test('Hikari supports importing and persisting a user-provided VRM model with a 
  assert.match(html,/id="hikariVrmReset"/);
  assert.match(vrm,/indexedDB\.open\(MODEL_DB, 1\)/);
  assert.match(vrm,/writeCustomModel\(file\)/);
+ assert.match(vrm,/localStorage\.getItem\(MODEL_ENABLED_KEY\) === '1'/,'an old saved avatar must not replace the classic Hikari by default');
+ assert.match(vrm,/localStorage\.removeItem\(MODEL_ENABLED_KEY\)/,'reset must return to classic Hikari');
  assert.match(vrm,/file\.size > 100 \* 1024 \* 1024/);
  assert.match(vrm,/restoring classic Hikari portrait/);
  assert.match(vrm,/loadedCustomModel \? 'ТВОЯ VRM-МОДЕЛЬ/);
