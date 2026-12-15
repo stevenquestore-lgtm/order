@@ -2,40 +2,31 @@ const clusters=[['RU C0','Москва','login0.tanksblitz.ru'],['RU C1','Мос
 let mode='CUSTOM',active=false;
 let blocked=new Set();
 const list=document.getElementById('clusters');
-function buildHappRoutingLink(){
- const profile={
-  Name:'BLOODCHAOS CLUSTERS',
-  GlobalProxy:'true',
-  RemoteDNSType:'DoH',
-  RemoteDNSDomain:'https://cloudflare-dns.com/dns-query',
-  RemoteDNSIP:'1.1.1.1',
-  DomesticDNSType:'DoH',
-  DomesticDNSDomain:'https://dns.google/dns-query',
-  DomesticDNSIP:'8.8.8.8',
-  Geoipurl:'https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat',
-  Geositeurl:'https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat',
-  DnsHosts:{'cloudflare-dns.com':'1.1.1.1','dns.google':'8.8.8.8'},
-  DirectSites:[],
-  DirectIp:['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','169.254.0.0/16','224.0.0.0/4','255.255.255.255'],
-  ProxySites:[],ProxyIp:[],
-  BlockSites:Array.from(blocked).sort((a,b)=>a-b).map(i=>'full:'+clusters[i][2]),
-  BlockIp:[],
-  DomainStrategy:'IPIfNonMatch',
-  FakeDNS:'false'
- };
- const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(profile))));
- return 'happ://routing/onadd/'+encoded;
-}
-function applyCurrentFilter(message='Передаём правила кластеров в Happ…'){
- if(!window.BloodChaos||typeof BloodChaos.openUrl!=='function'){
-  setFilterStatus('denied','Не удалось открыть Happ. Убедись, что Happ установлен на этом устройстве.');
+function applyCurrentFilter(message='Запрашиваем запуск нативного VPN-фильтра…'){
+ if(!window.BloodChaos||typeof BloodChaos.start!=='function'){
+  setFilterStatus('denied','Android-мост не готов. Перезапусти приложение и повтори попытку.');
   return;
  }
- setFilterStatus('starting',blocked.size
-  ?'Открываем Happ и передаём блокировку '+blocked.size+' кластеров. После импорта переподключи Happ.'
-  :'Открываем Happ и снимаем блокировку всех кластеров.');
- try{BloodChaos.openUrl(buildHappRoutingLink());setFilterStatus('sent','Профиль передан в Happ. Вернись в Happ и переподключи соединение — правила применятся после переподключения. BLOODCHAOS не запускает второй VPN-туннель.')}
- catch(error){setFilterStatus('error','Не удалось передать профиль в Happ: '+(error&&error.message?error.message:'ошибка'))}
+ if(blocked.size===0){
+  stopCurrentFilter('Все 6 кластеров доступны. Фильтр выключен.');
+  return;
+ }
+ const csv=Array.from(blocked).sort((a,b)=>a-b).join(',');
+ setFilterStatus('starting','Запускаем встроенный VPN-фильтр: заблокировано '+blocked.size+' из '+clusters.length+' кластеров…');
+ try{BloodChaos.start(mode,csv)}
+ catch(error){setFilterStatus('error','Не удалось запустить VPN-фильтр: '+(error&&error.message?error.message:'ошибка'))}
+}
+function stopCurrentFilter(message='Все 6 кластеров доступны. VPN-фильтр выключен.'){
+ blocked.clear();mode='CUSTOM';
+ document.querySelectorAll('.mode').forEach(b=>b.classList.remove('active'));
+ render();
+ if(!window.BloodChaos||typeof BloodChaos.stop!=='function'){
+  setFilterStatus('denied','Не удалось связаться с Android-службой. Перезапусти приложение.');
+  return;
+ }
+ setFilterStatus('starting','Останавливаем VPN-фильтр и восстанавливаем обычное подключение…');
+ try{BloodChaos.stop();setFilterStatus('stopped',message)}
+ catch(error){setFilterStatus('error','Не удалось выключить VPN-фильтр: '+(error&&error.message?error.message:'ошибка'))}
 }
 function preset(m){mode=m;blocked=new Set(clusters.map((_,i)=>i).filter(i=>m==='ALL'||i!==(m==='C2'?2:3)));document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));render()}
 function toggleCluster(i){
@@ -43,7 +34,7 @@ function toggleCluster(i){
  if(blocked.has(i))blocked.delete(i);else blocked.add(i);
  mode='CUSTOM';document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));render();
  const detail='Индивидуальный режим · заблокировано '+blocked.size+' из '+clusters.length+' серверов.';
- if(active)applyCurrentFilter(detail+' Обновляем профиль Happ…');
+ if(active)applyCurrentFilter(detail+' Перезапускаем фильтр с новыми правилами…');
  else document.getElementById('statusText').textContent=detail+' Изменения вступят в силу после запуска фильтра.';
 }
 function render(){
@@ -52,19 +43,11 @@ function render(){
  if(summary)summary.textContent=blocked.size===0?'Все 6 кластеров открыты · фильтр выключен':blocked.size+' из '+clusters.length+' серверов заблокировано · '+(mode==='CUSTOM'?'свой режим':mode==='ALL'?'бан всех':'режим RU '+mode);
 }
 function select(m){preset(m);const detail='Выбран '+(m==='ALL'?'режим «БАН ВСЕХ»':'кластер RU '+m.slice(1))+'.';
- if(active)applyCurrentFilter(detail+' Обновляем активный фильтр…');
+ if(active)applyCurrentFilter(detail+' Перезапускаем фильтр с выбранным режимом…');
  else document.getElementById('statusText').textContent=detail+' Можно изменить серверы отдельно и включить фильтр.';
 }
 function unlockAllClusters(){
- mode='CUSTOM';blocked.clear();
- document.querySelectorAll('.mode').forEach(b=>b.classList.remove('active'));
- render();
- const detail='Все 6 кластеров открыты. Отправляем в Happ профиль без блокировок; сам VPN Happ останется включённым.';
- if(window.BloodChaos&&typeof BloodChaos.openUrl==='function'){
-  setFilterStatus('starting','Передаём в Happ профиль со всеми открытыми кластерами…');
-  try{BloodChaos.openUrl(buildHappRoutingLink());setFilterStatus('sent','Профиль без блокировок передан в Happ. Переподключи Happ, чтобы применить изменения; VPN-соединение останется включённым.')}
-  catch(error){setFilterStatus('error','Не удалось обновить Happ: '+(error&&error.message?error.message:'ошибка'))}
- }else setFilterStatus('denied','Не найден Android-мост для открытия Happ. Проверь установку Happ и повтори.');
+ stopCurrentFilter('Все 6 кластеров открыты. VPN-фильтр выключен; обычное подключение восстановлено.');
 }
 document.getElementById('unlockAllClusters')?.addEventListener('click',unlockAllClusters);
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>select(b.dataset.mode)));
@@ -116,7 +99,17 @@ window.BloodChaosLaunchFireworks=()=>{
 };
 window.BloodChaosCycleTreeLook=()=>{const next=treeLooks[(treeLookIndex+1)%treeLooks.length];applyTreeLook(next.id);};document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks();});
 applyTreeLook(treeLookSaved,false);
-window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active'||s==='sent';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'ОТКРЫВАЕМ ПРОФИЛЬ HAPP':s==='sent'?'ПРОФИЛЬ ПЕРЕДАН В HAPP':s==='active'?'HAPP-ФИЛЬТР АКТИВЕН':s==='denied'?'HAPP НЕ ДОСТУПЕН':s==='error'?'ОШИБКА ПРОФИЛЯ HAPP':'HAPP ROUTING · ГОТОВ';document.getElementById('statusText').textContent=detail||(s==='active'?'Профиль маршрутизации активен.':s==='starting'?'Открываем Happ и передаём правила…':s==='denied'?'Проверь, что Happ установлен и доступен.':s==='error'?'Не удалось передать профиль в Happ. Проверь приложение и повтори попытку.':'Все 6 кластеров открыты. Happ может работать без правил блокировки.');document.getElementById('start').disabled=s==='starting'||s==='active'||s==='sent';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
+window.setFilterStatus=(s,detail='')=>{
+ active=s==='starting'||s==='active';
+ const box=document.querySelector('.status');if(box)box.classList.toggle('on',active);
+ const title=document.getElementById('statusTitle'),text=document.getElementById('statusText');
+ if(title)title.textContent=s==='starting'?'ЗАПУСК / ОСТАНОВКА ФИЛЬТРА':s==='active'?'КЛАСТЕРНЫЙ ФИЛЬТР АКТИВЕН':s==='denied'?'НЕТ ДОСТУПА К ANDROID VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'КЛАСТЕРНЫЙ ФИЛЬТР · ГОТОВ';
+ if(text)text.textContent=detail||(s==='active'?'Встроенный VPN-фильтр работает.':s==='starting'?'Выполняется операция с VPN-фильтром…':s==='denied'?'Проверь разрешение на создание VPN-подключения.':s==='error'?'Не удалось выполнить операцию. Проверь разрешение VPN и повтори.':'Все 6 кластеров доступны. Фильтр выключен.');
+ const startButton=document.getElementById('start'),stopButton=document.getElementById('stop');
+ if(startButton)startButton.disabled=s==='starting'||s==='active';
+ if(stopButton)stopButton.disabled=s==='stopped'||s==='error'||s==='denied';
+ render();
+};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
 const treeTankerTips=[
  'ТЯЖЁЛЫЙ ТАНК: ИГРАЙ ОТ БАШНИ И УКРЫТИЙ. НЕ ПОДСТАВЛЯЙ НИЖНЮЮ ЛОБОВУЮ ДЕТАЛЬ.',
@@ -676,8 +669,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    const audio=!!(window.AudioContext||window.webkitAudioContext);
    rows.push(diagRow('Аудиосистема',audio?'Web Audio доступен':'Web Audio недоступен',audio));
    rows.push(diagRow('Хранилище VRM',!!window.indexedDB?'IndexedDB доступен':'IndexedDB недоступен',!!window.indexedDB));
-   const happ=!!(window.BloodChaos&&typeof window.BloodChaos.openUrl==='function');
-   rows.push(diagRow('Интеграция Happ',happ?'Можно передать routing-профиль':'Android-мост не готов',happ));
+   const nativeVpn=!!(window.BloodChaos&&typeof window.BloodChaos.start==='function'&&typeof window.BloodChaos.stop==='function');
+   rows.push(diagRow('Кластерный VPN-фильтр',nativeVpn?'Android-служба готова':'Android-мост не готов',nativeVpn));
    let musicLabel='Не проверено',musicOk=null;
    try{
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
