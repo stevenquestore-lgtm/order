@@ -5,7 +5,6 @@
  */
 let THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils;
 
-const HIKARI_VRM_URL = './hikari/sky.vrm';
 const statusNode = document.getElementById('hikariVrmStatus');
 const retryButton = document.getElementById('hikariVrmRetry');
 const fallbackNode = document.getElementById('hikariVrmFallback');
@@ -252,6 +251,28 @@ async function clearCustomModel() {
     tx.onerror = () => { db.close(); reject(tx.error); };
   });
 }
+function showClassicHikari() {
+  if (renderer) disposeRenderer();
+  if (canvas) { canvas.style.display = 'none'; canvas.setAttribute('aria-hidden', 'true'); }
+  if (stage) { stage.classList.remove('is-loaded'); stage.classList.add('is-classic'); }
+  if (fallbackNode) {
+    fallbackNode.classList.remove('is-hidden');
+    fallbackNode.style.opacity = '1';
+    fallbackNode.style.visibility = 'visible';
+  }
+  if (statusNode) statusNode.classList.add('is-hidden');
+  window.HikariVRM = {
+    setMood() {},
+    perform() {},
+    speak() {},
+    stopSpeaking() {},
+    setOutfit(name) { if (stageCard && name) stageCard.dataset.skin = name; },
+    setAccessory(name) { if (stageCard && name) stageCard.dataset.accessory = name; },
+    resetView() {},
+    dispose() {}
+  };
+  loaded = true;
+}
 function withTimeout(promise, ms, label) {
   let timer;
   return Promise.race([
@@ -273,9 +294,15 @@ async function boot() {
   if (!canvas || !stage || booting || loaded) return;
   booting = true;
   if (retryButton) retryButton.hidden = true;
-  status('ЗАГРУЗКА 3D ХИКАРИ', 'Подключаем 3D-движок и загружаем VRM-модель…');
+  let customBlob = null;
+  try { customBlob = await readCustomModel(); } catch (storageError) { console.warn('[Hikari VRM] Local model storage unavailable', storageError); }
+  if (!customBlob) { showClassicHikari(); booting = false; return; }
+  if (canvas) { canvas.style.display = 'block'; canvas.removeAttribute('aria-hidden'); }
+  if (stage) stage.classList.remove('is-classic');
+  if (fallbackNode) { fallbackNode.classList.remove('is-hidden'); fallbackNode.style.opacity = ''; fallbackNode.style.visibility = ''; }
+  status('ЗАГРУЗКА 3D ХИКАРИ', 'Подготавливаем сохранённую VRM-модель…');
   try {
-    // All 3D dependencies are packaged inside the APK; no CDN access is required.
+    // Three.js and VRM support are bundled locally for user-imported models.
     status('ПОДКЛЮЧАЕМ ЛОКАЛЬНЫЙ 3D-ДВИЖОК', 'Открываем встроенные Three.js и VRM-модули…');
     const modules = await Promise.all([
       import('three'),
@@ -305,30 +332,21 @@ async function boot() {
     const halo = new THREE.Mesh(new THREE.TorusGeometry(.82, .009, 8, 96), new THREE.MeshBasicMaterial({ color:0x9a759f, transparent:true, opacity:.72 }));
     halo.rotation.x = Math.PI / 2; halo.position.y = -.006; scene.add(halo);
     const loader = new GLTFLoader();
-    loader.crossOrigin = 'anonymous';
     loader.register(parser => new VRMLoaderPlugin(parser));
-    let customBlob = null;
-    try { customBlob = await readCustomModel(); } catch (storageError) { console.warn('[Hikari VRM] Local model storage unavailable', storageError); }
     let gltf;
-    if (customBlob) {
-      modelObjectUrl = URL.createObjectURL(customBlob);
-      try {
-        gltf = await loadGltf(loader, modelObjectUrl);
-        loadedCustomModel = true;
-      } catch (customError) {
-        URL.revokeObjectURL(modelObjectUrl);
-        modelObjectUrl = null;
-        loadedCustomModel = false;
-        console.warn('[Hikari VRM] Saved custom model failed; falling back to licensed base model', customError);
-        try { await clearCustomModel(); } catch (_) {}
-        status('ВОССТАНАВЛИВАЕМ 3D ХИКАРИ', 'Локальная модель не открылась. Загружаем резервную модель…');
-        gltf = await loadGltf(loader, HIKARI_VRM_URL);
-      }
+    modelObjectUrl = URL.createObjectURL(customBlob);
+    try {
+      gltf = await loadGltf(loader, modelObjectUrl);
+      loadedCustomModel = true;
+    } catch (customError) {
       if (modelObjectUrl) { URL.revokeObjectURL(modelObjectUrl); modelObjectUrl = null; }
-    } else {
       loadedCustomModel = false;
-      gltf = await loadGltf(loader, HIKARI_VRM_URL);
+      console.warn('[Hikari VRM] Saved custom model failed; restoring classic Hikari portrait', customError);
+      try { await clearCustomModel(); } catch (_) {}
+      showClassicHikari();
+      return;
     }
+    if (modelObjectUrl) { URL.revokeObjectURL(modelObjectUrl); modelObjectUrl = null; }
     vrm = gltf.userData.vrm;
     if (!vrm) throw new Error('В файле не найдена VRM-модель.');
     const bone = name => vrm.humanoid && vrm.humanoid.getNormalizedBoneNode(name);
@@ -410,6 +428,8 @@ async function boot() {
   } catch (error) {
     console.error('[Hikari VRM]', error);
     disposeRenderer();
+    if (canvas) canvas.style.display = 'none';
+    if (stage) stage.classList.add('is-classic');
     const reason = error && error.message ? String(error.message).slice(0, 150) : 'Неизвестная ошибка';
     const networkHint = /fetch|network|cors|load|timeout|ожидания|cdn|http/i.test(reason) ? 'Проверь целостность встроенных 3D-файлов приложения и повтори загрузку.' : 'Проверь файл модели и повтори загрузку.';
     status('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D-МОДЕЛЬ', 'Ошибка: ' + reason + '. ' + networkHint, true);
