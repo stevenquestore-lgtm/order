@@ -230,3 +230,24 @@ test('Hikari camouflage palettes target the actual anime character artwork and m
     assert.match(css, new RegExp('\\.skin-' + skin + '\\{background:repeating-linear-gradient'));
   }
 });
+
+
+test('Hikari is a single full-body heroine with always-visible primary actions and safe click wiring', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  const pet = html.slice(html.indexOf('<section id="pet"'), html.indexOf('<section id="music"'));
+  assert.match(pet, /aria-label="Хикари — взрослая аниме-девушка/);
+  assert.doesNotMatch(pet, /<g id="hkTank"|<path[^>]+tank/i);
+  assert.match(pet, /id="petFeed"/);
+  assert.match(pet, /id="petPlay"/);
+  assert.match(pet, /id="petDance"/);
+  assert.match(pet, /id="petFly"/);
+  assert.match(pet, /hikari-quick-actions/);
+  assert.match(app, /bindPetAction\('petFeed',feed\)/);
+  assert.match(app, /bindPetAction\('petFly',fly\)/);
+  assert.match(app, /function fly\(\)\{animate\('pet-fly-loop'/);
+  assert.match(css, /@keyframes hikariHeroFly/);
+  assert.match(css, /@keyframes hikariHeroSpin/);
+  assert.match(css, /\.pet-showcase\{height:clamp\(490px,132vw,610px\)/);
+});
