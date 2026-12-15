@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 101
-        versionName '1.4.6'
+        versionCode 102
+        versionName '1.4.7'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
@@ -208,14 +208,12 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
     def loaderFile = new File(runtimeRoot, 'vendor/three-addons/loaders/GLTFLoader.js')
     def geometryUtilsFile = new File(runtimeRoot, 'vendor/three-addons/utils/BufferGeometryUtils.js')
     def vrmRuntimeFile = new File(runtimeRoot, 'vendor/three-vrm.bundle.js')
-    def modelFile = new File(runtimeRoot, 'hikari/sky.vrm')
     outputs.dir(runtimeRoot)
     doLast {
         def downloads = [
             [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js', file: loaderFile, min: 30000L, marker: 'GLTFLoader'],
             [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js', file: geometryUtilsFile, min: 5000L, marker: 'toTrianglesDrawMode'],
             [url: 'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js', file: vrmRuntimeFile, min: 100000L, marker: 'VRMLoaderPlugin'],
-            [url: 'https://vtubeme.com/media/free/sky/model.vrm', file: modelFile, min: 1000000L, marker: 'glTF']
         ]
         downloads.each { item ->
             def target = item.file as File
@@ -251,13 +249,6 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
                         temp.delete()
                         throw new GradleException('Bundled three-vrm runtime must import the app-local Three.js module.')
                     }
-                } else {
-                    def header = new byte[4]
-                    temp.withInputStream { input -> input.read(header) }
-                    if (header[0] != 0x67 || header[1] != 0x6c || header[2] != 0x54 || header[3] != 0x46) {
-                        temp.delete()
-                        throw new GradleException('Downloaded Hikari model is not a valid GLB/VRM container.')
-                    }
                 }
                 if (target.exists()) target.delete()
                 if (!temp.renameTo(target)) {
@@ -269,7 +260,7 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
                 throw new GradleException('Hikari 3D asset verification failed: ' + target)
             }
         }
-        println('HIKARI 3D: local runtime and licensed VRM packaged (' + modelFile.length() + ' bytes).')
+        println('HIKARI 3D: local runtime packaged for optional user-imported VRM models.')
     }
 }
 
