@@ -170,92 +170,132 @@
   <div class="pet-showcase" id="petShowcase">
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
-    <svg class="pet-tank-art hikari-avatar-art" viewBox="0 0 520 760" role="img" aria-label="Хикари — взрослая аниме-девушка с серебристыми волосами, чёрно-красной формой и высокими чулками" xmlns="http://www.w3.org/2000/svg">
+    <svg class="pet-tank-art hikari-avatar-art" viewBox="0 0 520 760" role="img" aria-label="Хикари — взрослая аниме-девушка с длинными тёмными волосами и сменными нарядами" xmlns="http://www.w3.org/2000/svg">
 <defs>
- <linearGradient id="hHair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#d9dce6"/><stop offset=".55" stop-color="#9ca5b5"/><stop offset=".82" stop-color="#687386"/><stop offset="1" stop-color="#30394c"/></linearGradient>
- <linearGradient id="hSkin" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff0e8"/><stop offset=".55" stop-color="#f4cfc5"/><stop offset="1" stop-color="#d99fa0"/></linearGradient>
- <linearGradient id="hBlack" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3d4656"/><stop offset=".35" stop-color="#171d29"/><stop offset="1" stop-color="#070b13"/></linearGradient>
- <linearGradient id="hRed" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6478"/><stop offset=".48" stop-color="#b9213c"/><stop offset="1" stop-color="#641326"/></linearGradient>
- <linearGradient id="hStocking" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#080c14"/><stop offset=".35" stop-color="#343c4b"/><stop offset=".6" stop-color="#151b27"/><stop offset="1" stop-color="#05080e"/></linearGradient>
- <radialGradient id="hEye"><stop stop-color="#a8fff1"/><stop offset=".5" stop-color="#36b8ae"/><stop offset="1" stop-color="#164b5b"/></radialGradient>
- <filter id="hShadow" x="-40%" y="-30%" width="180%" height="180%"><feGaussianBlur stdDeviation="10"/></filter>
+ <linearGradient id="hkHair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b6b69"/><stop offset=".22" stop-color="#49333b"/><stop offset=".58" stop-color="#211b27"/><stop offset="1" stop-color="#0d111b"/></linearGradient>
+ <linearGradient id="hkHairShine" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f0c6ad" stop-opacity=".65"/><stop offset=".35" stop-color="#b98a83" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="hkSkin" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#fff0e5"/><stop offset=".55" stop-color="#f0c4b5"/><stop offset="1" stop-color="#c98e83"/></linearGradient>
+ <linearGradient id="hkBlack" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#343744"/><stop offset=".45" stop-color="#171a25"/><stop offset="1" stop-color="#080b13"/></linearGradient>
+ <linearGradient id="hkRed" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ed6674"/><stop offset=".5" stop-color="#a92b40"/><stop offset="1" stop-color="#551626"/></linearGradient>
+ <linearGradient id="hkEmerald" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3a9d83"/><stop offset=".5" stop-color="#0c594d"/><stop offset="1" stop-color="#092b2d"/></linearGradient>
+ <linearGradient id="hkGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0ad"/><stop offset=".5" stop-color="#d5a84e"/><stop offset="1" stop-color="#805321"/></linearGradient>
+ <radialGradient id="hkEye"><stop stop-color="#e8b77b"/><stop offset=".42" stop-color="#8b4e37"/><stop offset="1" stop-color="#281c23"/></radialGradient>
+ <filter id="hkGlow" x="-50%" y="-40%" width="200%" height="190%"><feGaussianBlur stdDeviation="9"/></filter>
 </defs>
-<ellipse cx="260" cy="735" rx="112" ry="15" fill="#02040b" opacity=".65" filter="url(#hShadow)"/>
-<!-- long silver hair behind the silhouette -->
-<g id="hHairBack" stroke="#424c60" stroke-width="5" stroke-linejoin="round">
- <path d="M174 139Q103 170 126 316L104 542Q100 625 151 651L185 552 205 371 320 372 348 562Q364 644 415 653Q462 608 423 492L405 291Q421 151 331 112Z" fill="url(#hHair)"/>
- <path d="M153 224Q139 369 132 545M181 250Q174 421 160 587M378 228Q402 392 429 544M345 240Q365 408 390 588" fill="none" stroke="#f7f8ff" stroke-width="8" opacity=".48" stroke-linecap="round"/>
- <path d="M128 364Q166 421 130 582M410 348Q382 451 427 578" fill="none" stroke="#657185" stroke-width="10" opacity=".8"/>
+<ellipse cx="260" cy="735" rx="112" ry="13" fill="#02040b" opacity=".55" filter="url(#hkGlow)"/>
+<!-- long flowing hair behind the body -->
+<g id="hkHairBack" stroke="#17131d" stroke-width="5" stroke-linejoin="round">
+ <path d="M174 129Q118 147 125 287L103 523Q95 632 149 676Q179 679 194 600L211 367 314 367 337 603Q350 678 395 675Q447 627 416 507L398 287Q405 148 338 116Z" fill="url(#hkHair)"/>
+ <path d="M151 221Q139 390 126 568M179 240Q172 437 158 616M368 231Q390 411 421 567M340 235Q357 434 383 618" fill="none" stroke="url(#hkHairShine)" stroke-width="11" stroke-linecap="round"/>
+ <path d="M130 372Q160 435 126 590M404 359Q379 459 421 594" fill="none" stroke="#9b6c6a" stroke-width="5" opacity=".42"/>
 </g>
-<!-- legs, thigh-high stockings and boots -->
-<g id="hLegs" stroke="#080b12" stroke-width="6" stroke-linejoin="round">
- <path d="M214 481Q202 546 198 608L188 688Q211 704 247 692L270 605 278 493Z" fill="url(#hStocking)"/>
- <path d="M291 489 300 604 322 692Q357 705 379 686L360 601Q356 537 337 477Z" fill="url(#hStocking)"/>
- <path d="M207 526Q207 602 198 670M313 520Q328 604 348 671" fill="none" stroke="#aab5c8" stroke-width="8" opacity=".18" stroke-linecap="round"/>
- <path d="M188 670Q215 685 249 674L258 721Q241 741 185 733L166 711Z" fill="url(#hBlack)" stroke="#626e82"/>
- <path d="M321 675Q350 687 378 670L398 711Q380 741 327 733L310 709Z" fill="url(#hBlack)" stroke="#626e82"/>
- <path d="M168 712Q210 728 256 711L260 733Q219 754 160 735Z" fill="#090d15" stroke="#a4adbc" stroke-width="4"/>
- <path d="M311 710Q357 729 394 709L405 734Q358 753 321 735Z" fill="#090d15" stroke="#a4adbc" stroke-width="4"/>
- <path d="M184 690 245 690M326 690 382 690" stroke="#b52b46" stroke-width="5"/>
- <path d="M203 700 239 700M338 700 373 700" stroke="#d8b66f" stroke-width="3"/>
+<!-- legs and boots -->
+<g id="hkLegs" stroke="#0b0d14" stroke-width="5" stroke-linejoin="round">
+ <path d="M210 470Q201 548 197 612L183 687Q208 704 247 691L267 601 278 475Z" fill="url(#hkSkin)"/>
+ <path d="M289 474 300 603 321 691Q355 704 382 687L359 602Q354 533 337 468Z" fill="url(#hkSkin)"/>
+ <path d="M204 543Q201 613 193 673M310 535Q329 616 348 673" fill="none" stroke="#fff0e8" stroke-width="7" opacity=".35" stroke-linecap="round"/>
+ <path d="M183 670Q215 683 250 671L259 722Q236 741 179 733L164 710Z" fill="url(#hkBlack)" stroke="#6e5360"/>
+ <path d="M321 671Q352 684 382 670L400 710Q380 740 325 733L309 709Z" fill="url(#hkBlack)" stroke="#6e5360"/>
+ <path d="M164 711Q210 728 259 710L263 735Q213 755 157 736Z" fill="#080b13" stroke="#c5a06a" stroke-width="3"/>
+ <path d="M309 710Q356 728 400 709L407 735Q358 754 320 736Z" fill="#080b13" stroke="#c5a06a" stroke-width="3"/>
+ <path d="M184 690 245 690M326 690 383 690" stroke="#c5a06a" stroke-width="4"/>
 </g>
-<!-- neck and body -->
-<path d="M228 215Q260 237 291 215L294 280 226 280Z" fill="url(#hSkin)" stroke="#cb9695" stroke-width="4"/>
-<g id="hBody" stroke="#10141e" stroke-width="6" stroke-linejoin="round">
- <path d="M207 267Q231 249 260 250Q291 250 314 269L342 469Q301 493 260 493Q218 493 178 469Z" fill="url(#hBlack)"/>
- <path d="M220 273 260 313 300 273 318 440 260 463 202 440Z" fill="#111722" stroke="#6b2638"/>
- <path d="M220 276 238 300 260 322 282 300 300 276 320 342 289 373 260 348 231 373 200 342Z" fill="url(#hRed)" stroke="#e65a6e" stroke-width="4"/>
- <path d="M260 345 260 457" stroke="#e8e8ed" stroke-width="3" opacity=".5"/>
- <path d="M191 292 160 329 178 423 211 438 230 333Z" fill="url(#hRed)" stroke="#711b30"/>
- <path d="M329 292 360 329 342 423 309 438 290 333Z" fill="url(#hRed)" stroke="#711b30"/>
- <path d="M183 330 210 345M310 345 337 330" stroke="#d4b16f" stroke-width="5"/>
- <path d="M185 418Q260 445 335 418L348 486Q260 516 172 486Z" fill="url(#hRed)" stroke="#6d1b2c"/>
- <path d="M181 445 207 487 225 493 218 447M339 445 313 487 295 493 302 447" fill="none" stroke="#f07b84" stroke-width="4"/>
- <path d="M197 475Q260 499 323 475L310 545Q260 563 210 545Z" fill="#202735" stroke="#8993a5"/>
- <path d="M210 489 230 544M240 496 248 552M280 496 272 552M310 489 290 544" stroke="#697386" stroke-width="4"/>
- <path d="M207 541Q260 559 313 541" fill="none" stroke="#d9b36f" stroke-width="5"/>
- <path d="M222 258 260 279 298 258" fill="none" stroke="#e4e6ec" stroke-width="4"/>
- <path d="M242 254 260 269 278 254" fill="none" stroke="#b62a43" stroke-width="5"/>
+<!-- arms behind outfit -->
+<g id="hkArms" stroke="#bd857d" stroke-width="4" stroke-linejoin="round">
+ <path d="M201 274Q171 276 158 312L132 393Q123 423 145 434Q165 440 177 412L215 331Z" fill="url(#hkSkin)"/>
+ <path d="M320 274Q350 274 367 310L385 370Q397 398 378 414Q359 426 345 396L307 331Z" fill="url(#hkSkin)"/>
+ <path d="M375 390Q386 367 390 338L391 309Q391 288 405 289Q421 291 417 316L414 338 425 318Q434 303 445 312Q457 324 444 342L426 383Q411 403 391 404Z" fill="url(#hkSkin)"/>
+ <path d="M388 337Q401 348 414 339M406 318 408 340" fill="none" stroke="#d99f94" stroke-width="3"/>
 </g>
-<!-- arms and hands -->
-<g id="hArms" stroke="#c58e8c" stroke-width="5" stroke-linejoin="round">
- <path d="M194 296Q165 293 153 328L132 402Q124 429 145 438Q164 442 174 416L204 350Z" fill="url(#hSkin)"/>
- <path d="M143 422Q163 435 180 418L190 443Q169 460 143 447Z" fill="url(#hBlack)" stroke="#8d273b"/>
- <path d="M326 294Q354 289 369 320L386 377Q396 400 376 412Q358 420 345 393L318 347Z" fill="url(#hSkin)"/>
- <path d="M375 399Q392 407 405 392L418 413Q401 433 377 421Z" fill="url(#hBlack)" stroke="#8d273b"/>
- <path d="M382 377Q394 348 394 322Q395 301 410 303Q424 306 419 328L416 351 427 327Q435 313 446 321Q457 331 443 348L426 381Q409 399 390 397Z" fill="url(#hSkin)"/>
+<!-- neck and shoulders -->
+<path d="M229 221Q260 241 291 221L295 279 225 279Z" fill="url(#hkSkin)" stroke="#c48b83" stroke-width="3"/>
+<!-- outfit variants: the same body, five different looks -->
+<g id="outfit-tactical" class="hk-outfit" stroke="#080b12" stroke-width="5" stroke-linejoin="round">
+ <path d="M205 269Q232 246 260 250Q290 247 315 269L344 467Q302 491 260 491Q218 491 176 467Z" fill="url(#hkBlack)"/>
+ <path d="M226 269 260 298 294 269 312 431 260 453 208 431Z" fill="#090d15" stroke="#8d3448"/>
+ <path d="M225 274 260 303 295 274 283 344 260 359 237 344Z" fill="#151a25" stroke="#c5a06a" stroke-width="3"/>
+ <path d="M194 286 162 319 179 418 213 434 231 328Z" fill="url(#hkBlack)"/><path d="M326 286 358 319 341 418 307 434 289 328Z" fill="url(#hkBlack)"/>
+ <path d="M184 411Q260 437 336 411L347 477Q260 506 173 477Z" fill="#121721" stroke="#555d6b"/>
+ <path d="M184 437 211 481 226 484 215 437M336 437 309 481 294 484 305 437" fill="none" stroke="#8d3448" stroke-width="5"/>
+ <path d="M199 480Q260 496 321 480L312 535Q260 550 208 535Z" fill="#10141e" stroke="#8b909d"/>
+ <path d="M212 492 229 540M240 497 247 545M280 497 273 545M308 492 291 540" stroke="#4c5362" stroke-width="4"/>
+ <path d="M211 326 230 346M309 346 329 326" stroke="#c5a06a" stroke-width="4"/>
+ <path d="M180 435 213 445 208 465 176 455M340 435 307 445 312 465 344 455" fill="#252b37" stroke="#a0a7b6" stroke-width="3"/>
+ <path d="M208 539Q260 555 312 539" fill="none" stroke="#c5a06a" stroke-width="4"/>
 </g>
-<!-- face, ears and expression -->
-<g id="hHead">
- <path d="M185 136Q185 68 258 65Q337 61 345 139L333 220Q318 270 260 276Q201 268 186 220Z" fill="url(#hSkin)" stroke="#bd8a8b" stroke-width="5"/>
- <path d="M185 174Q164 153 161 181Q162 212 190 216M335 174Q356 153 359 181Q358 212 330 216Z" fill="url(#hSkin)" stroke="#bd8a8b" stroke-width="4"/>
- <g id="hEyes">
-  <path d="M205 176Q230 153 250 177Q231 203 207 190Z" fill="#fff"/>
-  <path d="M270 177Q293 153 316 176Q313 194 287 193Z" fill="#fff"/>
-  <ellipse cx="229" cy="179" rx="12" ry="19" fill="url(#hEye)"/><ellipse cx="294" cy="179" rx="12" ry="19" fill="url(#hEye)"/>
-  <ellipse cx="230" cy="183" rx="5" ry="11" fill="#071724"/><ellipse cx="295" cy="183" rx="5" ry="11" fill="#071724"/>
-  <circle cx="233" cy="171" r="4.5" fill="#fff"/><circle cx="298" cy="171" r="4.5" fill="#fff"/>
-  <path d="M201 172Q225 149 252 169M269 169Q295 148 320 171" fill="none" stroke="#4b3b48" stroke-width="7" stroke-linecap="round"/>
-  <path d="M204 197Q230 209 251 197M271 197Q294 209 316 197" fill="none" stroke="#9e5363" stroke-width="3"/>
- </g>
- <path d="M260 190Q255 201 262 204" fill="none" stroke="#c28c8b" stroke-width="3"/>
- <path d="M246 225Q260 236 276 224" fill="none" stroke="#a94b60" stroke-width="4" stroke-linecap="round"/>
+<g id="outfit-elegant" class="hk-outfit" stroke="#061b1b" stroke-width="5" stroke-linejoin="round" style="display:none">
+ <path d="M207 268Q232 247 260 250Q291 247 313 268L335 458Q363 548 404 691Q337 720 260 716Q183 720 116 691Q157 548 185 458Z" fill="url(#hkEmerald)"/>
+ <path d="M220 267 260 303 300 267 318 428 260 451 202 428Z" fill="#0a3534" stroke="#d8b76f"/>
+ <path d="M221 270Q260 304 299 270L282 349Q260 363 238 349Z" fill="#082a2a" stroke="#d8b76f" stroke-width="3"/>
+ <path d="M184 438Q260 466 336 438" fill="none" stroke="#f0d38a" stroke-width="5"/>
+ <path d="M260 452Q278 523 260 714" fill="none" stroke="#e4c37c" stroke-width="4"/>
+ <path d="M180 530Q260 558 340 530" fill="none" stroke="#58bda0" stroke-width="4" opacity=".7"/>
+ <path d="M216 268 232 290M304 268 288 290" stroke="#fff0ca" stroke-width="4"/>
+ <path d="M239 282 260 304 281 282" fill="none" stroke="#f1d18a" stroke-width="4"/>
+ <path d="M226 481 208 535M294 481 312 535" stroke="#d2b06a" stroke-width="3"/>
+</g>
+<g id="outfit-winter" class="hk-outfit" stroke="#24131c" stroke-width="5" stroke-linejoin="round" style="display:none">
+ <path d="M205 268Q232 247 260 250Q291 247 315 268L344 465Q302 492 260 492Q218 492 176 465Z" fill="#f4eee9"/>
+ <path d="M218 273 260 309 302 273 321 435 260 458 199 435Z" fill="url(#hkRed)"/>
+ <path d="M219 271 260 311 301 271" fill="none" stroke="#fff" stroke-width="18"/>
+ <path d="M193 285 161 319 179 416 211 435 230 329M327 285 359 319 341 416 309 435 290 329" fill="#fff4ed" stroke="#d4b7ac"/>
+ <path d="M180 411Q260 438 340 411L350 479Q260 509 170 479Z" fill="#a72b40"/>
+ <path d="M180 416Q260 441 340 416" fill="none" stroke="#fff" stroke-width="16"/>
+ <path d="M198 479Q260 501 322 479L311 541Q260 558 209 541Z" fill="#f3e9e4" stroke="#c6a9a0"/>
+ <path d="M208 492 229 544M240 499 248 551M280 499 272 551M311 492 290 544" stroke="#c6a9a0" stroke-width="4"/>
+ <path d="M206 545Q260 564 314 545" fill="none" stroke="#d4b06b" stroke-width="5"/>
+ <path d="M218 318 235 337M302 318 285 337" stroke="#f7d98f" stroke-width="5"/>
+</g>
+<g id="outfit-casual" class="hk-outfit" stroke="#20202a" stroke-width="5" stroke-linejoin="round" style="display:none">
+ <path d="M204 269Q232 247 260 250Q290 247 316 269L341 460Q302 488 260 488Q218 488 179 460Z" fill="#e9e3dc"/>
+ <path d="M217 268 260 306 303 268 319 431 260 453 201 431Z" fill="#f3eee8" stroke="#b4a9a4"/>
+ <path d="M220 274 260 308 300 274" fill="none" stroke="#d3c4ba" stroke-width="7"/>
+ <path d="M184 420Q260 447 336 420L349 503Q260 532 171 503Z" fill="#22202a"/>
+ <path d="M183 439 206 506M216 444 226 516M260 449 260 525M304 444 294 516M337 439 314 506" fill="none" stroke="#67606b" stroke-width="4"/>
+ <path d="M174 501Q260 529 346 501" fill="none" stroke="#c7a36e" stroke-width="4"/>
+ <path d="M211 537 260 549 309 537" fill="none" stroke="#171923" stroke-width="7"/>
+</g>
+<g id="outfit-martial" class="hk-outfit" stroke="#080b12" stroke-width="5" stroke-linejoin="round" style="display:none">
+ <path d="M206 269Q232 247 260 250Q291 247 314 269L344 466Q302 493 260 493Q218 493 176 466Z" fill="#151923"/>
+ <path d="M220 267 260 307 301 267 320 434 260 460 200 434Z" fill="#10131d" stroke="#a52d45"/>
+ <path d="M222 272 260 309 298 272 279 363 260 381 241 363Z" fill="#262c38" stroke="#b98d63"/>
+ <path d="M193 286 161 318 180 418 212 435 230 330M327 286 359 318 340 418 308 435 290 330" fill="#191d29"/>
+ <path d="M182 420Q260 447 338 420L350 488Q260 520 170 488Z" fill="#11151f" stroke="#8d3046"/>
+ <path d="M194 487 216 540 241 552 250 492M326 487 304 540 279 552 270 492" fill="none" stroke="#a52d45" stroke-width="10"/>
+ <path d="M203 540Q260 559 317 540L311 588Q260 603 209 588Z" fill="#141923" stroke="#b98d63"/>
+ <path d="M205 554 235 584M315 554 285 584" stroke="#b98d63" stroke-width="4"/>
+</g>
+<!-- hands and sleeve cuffs over outfits -->
+<g id="hkHands" fill="url(#hkSkin)" stroke="#bd857d" stroke-width="4" stroke-linejoin="round">
+ <path d="M127 393Q119 419 141 433Q162 442 177 414L188 390 166 378 151 407Z"/>
+ <path d="M378 388Q389 362 390 334L391 308Q391 288 405 289Q421 291 417 316L414 338 425 318Q434 303 445 312Q457 324 444 342L426 383Q411 403 391 404Z"/>
+</g>
+<!-- face -->
+<g id="hkFace">
+ <path d="M185 131Q185 64 258 63Q335 61 345 132L333 220Q319 270 260 276Q201 268 186 220Z" fill="url(#hkSkin)" stroke="#bd8d82" stroke-width="4"/>
+ <path d="M185 168Q164 150 162 179Q163 207 190 215M335 168Q356 150 358 179Q357 207 330 215Z" fill="url(#hkSkin)" stroke="#bd8d82" stroke-width="4"/>
+ <path d="M204 174Q228 151 252 175Q233 204 207 191Z" fill="#fff"/><path d="M268 175Q293 151 317 174Q313 195 287 192Z" fill="#fff"/>
+ <ellipse cx="229" cy="180" rx="12" ry="19" fill="url(#hkEye)"/><ellipse cx="294" cy="180" rx="12" ry="19" fill="url(#hkEye)"/>
+ <ellipse cx="230" cy="184" rx="5" ry="11" fill="#160f18"/><ellipse cx="295" cy="184" rx="5" ry="11" fill="#160f18"/>
+ <circle cx="233" cy="171" r="4.5" fill="#fff"/><circle cx="298" cy="171" r="4.5" fill="#fff"/>
+ <path d="M201 171Q225 148 253 169M268 169Q295 148 321 171" fill="none" stroke="#3a2930" stroke-width="7" stroke-linecap="round"/>
+ <path d="M205 198Q229 209 251 198M270 198Q294 209 316 198" fill="none" stroke="#9f5e61" stroke-width="3"/>
+ <path d="M260 190Q255 201 262 204" fill="none" stroke="#bd897f" stroke-width="3"/>
+ <path d="M245 226Q260 238 277 225" fill="none" stroke="#a64d5a" stroke-width="4" stroke-linecap="round"/>
  <ellipse cx="210" cy="211" rx="17" ry="6" fill="#ed8190" opacity=".28"/><ellipse cx="310" cy="211" rx="17" ry="6" fill="#ed8190" opacity=".28"/>
 </g>
-<!-- sweeping silver fringe and long side locks -->
-<g id="hHairFront" stroke="#536074" stroke-width="5" stroke-linejoin="round">
- <path d="M177 177Q153 83 224 54Q301 17 349 103Q366 145 340 194Q323 156 300 138Q285 178 267 196Q260 153 244 137Q230 184 207 203Q207 166 194 145Z" fill="url(#hHair)"/>
- <path d="M180 123Q195 58 256 47M235 70Q228 112 239 155M284 59Q311 87 312 133M325 92Q349 127 332 163" fill="none" stroke="#fff" stroke-width="7" opacity=".55" stroke-linecap="round"/>
- <path d="M178 140Q139 164 152 283L140 450Q145 509 175 529L190 397 198 235M338 145Q379 172 366 298L383 459Q376 507 346 527L331 397 326 236" fill="url(#hHair)" stroke="#4a5569"/>
+<!-- dark glossy bangs and framing locks -->
+<g id="hkHairFront" stroke="#1b141f" stroke-width="5" stroke-linejoin="round">
+ <path d="M176 173Q151 84 222 48Q297 13 349 97Q370 142 340 195Q325 153 302 132Q285 177 267 194Q260 151 243 134Q230 182 207 201Q207 162 194 143Z" fill="url(#hkHair)"/>
+ <path d="M179 122Q199 53 258 43M235 65Q228 108 239 151M286 53Q313 84 313 132M326 90Q351 126 332 163" fill="none" stroke="#c59a91" stroke-width="7" opacity=".43" stroke-linecap="round"/>
+ <path d="M177 139Q139 162 152 283L139 455Q143 516 175 537L190 400 198 232M340 140Q379 167 367 295L383 456Q377 515 345 537L331 399 326 232" fill="url(#hkHair)" stroke="#211821"/>
 </g>
-<!-- black beret with crimson piping -->
-<g id="hBeret" transform="rotate(-9 266 70)">
- <path d="M204 75Q207 23 263 18Q324 16 334 65Q294 86 210 83Z" fill="#141923" stroke="#596273" stroke-width="5"/>
- <path d="M211 72Q270 91 331 62" fill="none" stroke="#b72c45" stroke-width="7"/>
- <path d="M270 43 278 55 291 57 281 66 284 79 271 72 260 79 263 65 253 57 266 55Z" fill="#d9dbe3" opacity=".9"/>
- <circle cx="293" cy="38" r="5" fill="#f3f1e9"/>
-</g>
-<g fill="#e8d7ac"><path d="m105 284 6 13 14 2-11 9 3 14-12-7-12 7 3-14-11-9 14-2z"/><path d="m408 220 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z"/></g>
+<!-- hair accessories are attached to her, not floating beside the character -->
+<g id="hkAccCrown" style="display:none" stroke="#805321" stroke-width="4" stroke-linejoin="round"><path d="M217 81 225 48 246 69 260 37 276 69 298 48 305 83Z" fill="url(#hkGold)"/><path d="M225 81H299" stroke="#fff0b4" stroke-width="5"/><circle cx="260" cy="58" r="6" fill="#a92b40"/></g>
+<g id="hkAccGlasses" style="display:none" fill="none" stroke="#151923" stroke-width="5"><path d="M201 177Q225 165 250 178L247 197Q226 208 208 194Z M270 178Q294 165 319 177L312 194Q293 208 273 197Z M250 183Q260 178 270 183"/></g>
+<g id="hkAccArmor" style="display:none" fill="url(#hkGold)" stroke="#8c642e" stroke-width="3"><path d="M190 285 159 317 178 353 211 328Z M330 285 361 317 342 353 309 328Z"/><circle cx="183" cy="326" r="6" fill="#f8e2a2"/><circle cx="337" cy="326" r="6" fill="#f8e2a2"/></g>
+<g id="hkAccSanta" style="display:none"><path d="M198 83Q250 32 314 79L322 94Q254 74 199 101Z" fill="#a92b40" stroke="#f4e9df" stroke-width="6"/><circle cx="316" cy="88" r="12" fill="#fff"/></g>
+<g fill="#e9d7ad"><path d="m105 294 6 13 14 2-11 9 3 14-12-7-12 7 3-14-11-9 14-2z"/><path d="m409 229 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z"/></g>
 </svg>
     <div class="pet-accessory-overlay" id="petAccessoryOverlay" aria-hidden="true"></div>
    </div>
@@ -264,18 +304,9 @@
   <div class="pet-stage-caption"><span id="petStageName">МАЛЫШ · СТАДИЯ I</span><b>УРОВЕНЬ <i id="petLevel">1</i> / 50</b></div>
   <div class="pet-xp-line"><span>ОПЫТ ПИТОМЦА</span><b id="petXpLabel">0 / 100 XP</b></div><div class="pet-xp-track"><i id="petXpBar"></i></div>
  </div>
- <div id="petCompanionOS" class="hikari-panel-anchor"></div>
+ 
 
- <details class="pet-drawer pet-drawer-secondary"><summary><span class="pet-drawer-icon">🧠</span><span class="pet-drawer-copy"><b>СТАРЫЕ НАСТРОЙКИ ХАРАКТЕРА</b><small>Дополнительные параметры и история</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-personality-panel">
-  <div class="pet-personality-head"><small>COMPANION AI · PERSONALITY & MEMORY</small><b>ХАРАКТЕР И ПАМЯТЬ ПИТОМЦА</b></div>
-  <p class="pet-personality-copy">Выбери характер. Он будет влиять на самостоятельные реакции, поведение и реплики.</p>
-  <div class="pet-personality-options">
-   <button type="button" data-pet-personality="brave"><b>⚔️ БОЕВОЙ</b><small>Смелый и решительный</small></button>
-   <button type="button" data-pet-personality="playful"><b>🎉 ВЕСЁЛЫЙ</b><small>Шутит и любит шоу</small></button>
-   <button type="button" data-pet-personality="calm"><b>🌙 СПОКОЙНЫЙ</b><small>Добрый и невозмутимый</small></button>
-  </div>
-  <div class="pet-memory-card"><span>🧠 ПОСЛЕДНЕЕ ВОСПОМИНАНИЕ</span><b id="petMemoryText">Мы только начинаем нашу историю, командир.</b><small id="petAutonomyStatus">Самостоятельность активна, когда открыт ангар питомца.</small></div>
- </div></details>
+
 
  <details class="pet-drawer hikari-snowball-drawer" id="hikariSnowballDrawer">
   <summary><span class="pet-drawer-icon">❄️</span><span class="pet-drawer-copy"><b>СНЕЖНАЯ ОХОТА</b><small>60 секунд · Деды Морозы уворачиваются · награды</small></span><i class="pet-drawer-chevron">⌄</i></summary>
@@ -324,22 +355,22 @@
   <div class="pet-evolution-row"><span>ТЕКУЩАЯ ЭВОЛЮЦИЯ</span><b id="petEvolutionLabel">МАЛЫШ · СТАДИЯ I</b></div>
   <button type="button" class="pet-secret-button" id="petSecretEvent">✦ СЕКРЕТНОЕ СОБЫТИЕ</button>
  </div></details>
- <details class="pet-drawer"><summary><span class="pet-drawer-icon">✧</span><span class="pet-drawer-copy"><b>АКСЕССУАРЫ ХИКАРИ</b><small>Украшения и детали образа</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage pet-accessory-garage"><div class="pet-garage-head"><div><small>PERSONAL CUSTOMIZATION</small><b>АКСЕССУАРЫ</b></div><span>ОТКРЫВАЮТСЯ ПО УРОВНЮ</span></div>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">✧</span><span class="pet-drawer-copy"><b>АКСЕССУАРЫ ХИКАРИ</b><small>Украшения и детали образа</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage pet-accessory-garage"><div class="pet-garage-head"><div><small>PERSONAL CUSTOMIZATION</small><b>АКСЕССУАРЫ ДЛЯ ХИКАРИ</b></div><span>УКРАШЕНИЯ НА ПЕРСОНАЖЕ</span></div>
   <div class="pet-accessories" id="petAccessories">
-   <button type="button" class="pet-accessory active" data-accessory="none"><b>✕</b><span>БЕЗ ОБВЕСА</span><small>ОТКРЫТО</small></button>
-   <button type="button" class="pet-accessory" data-accessory="crown"><b>👑</b><span>КОРОНА</span><small>УРОВЕНЬ 6</small></button>
-   <button type="button" class="pet-accessory" data-accessory="glasses"><b>🕶️</b><span>ОЧКИ</span><small>УРОВЕНЬ 11</small></button>
-   <button type="button" class="pet-accessory" data-accessory="armor"><b>🛡️</b><span>БРОНЯ</span><small>УРОВЕНЬ 21</small></button>
-   <button type="button" class="pet-accessory" data-accessory="santa"><b>🎅</b><span>САНТА</span><small>ОТКРЫТО</small></button>
+   <button type="button" class="pet-accessory active" data-accessory="none"><b>✧</b><span>БЕЗ АКСЕССУАРА</span><small>ОТКРЫТО</small></button>
+   <button type="button" class="pet-accessory" data-accessory="crown"><b>♛</b><span>КОРОНА</span><small>УРОВЕНЬ 6</small></button>
+   <button type="button" class="pet-accessory" data-accessory="glasses"><b>◉</b><span>ОЧКИ</span><small>УРОВЕНЬ 11</small></button>
+   <button type="button" class="pet-accessory" data-accessory="armor"><b>✦</b><span>ПЛЕЧЕВЫЕ УКРАШЕНИЯ</span><small>УРОВЕНЬ 21</small></button>
+   <button type="button" class="pet-accessory" data-accessory="santa"><b>❄</b><span>НОВОГОДНИЙ ОБОДОК</span><small>ОТКРЫТО</small></button>
   </div>
  </div></details>
  
- <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎨</span><span class="pet-drawer-copy"><b>КАМУФЛЯЖИ И ОБРАЗЫ</b><small>Пять коллекционных тем оформления</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage"><div class="pet-garage-head"><div><small>PERSONAL ARMORY</small><b>КАМУФЛЯЖИ И ОБРАЗЫ</b></div><span>ВЕКТОРНАЯ ГРАФИКА · HD</span></div><div class="pet-skins" id="petSkins">
-  <button type="button" class="pet-skin active" data-skin="standard"><i class="skin-swatch skin-standard"></i><b>ИЗУМРУД</b><small>СТАРТОВЫЙ</small></button>
-  <button type="button" class="pet-skin locked" data-skin="carbon"><i class="skin-swatch skin-carbon"></i><b>КАРБОН</b><small>УРОВЕНЬ 5</small></button>
-  <button type="button" class="pet-skin locked" data-skin="frost"><i class="skin-swatch skin-frost"></i><b>АРКТИКА</b><small>УРОВЕНЬ 12</small></button>
-  <button type="button" class="pet-skin locked" data-skin="inferno"><i class="skin-swatch skin-inferno"></i><b>ИНФЕРНО</b><small>УРОВЕНЬ 20</small></button>
-  <button type="button" class="pet-skin locked" data-skin="royal"><i class="skin-swatch skin-royal"></i><b>КОРОЛЕВСКИЙ</b><small>УРОВЕНЬ 30</small></button>
+ <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎨</span><span class="pet-drawer-copy"><b>ГАРДЕРОБ ХИКАРИ</b><small>Пять полноценных нарядов одной девушки</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage"><div class="pet-garage-head"><div><small>PERSONAL ARMORY</small><b>КОЛЛЕКЦИЯ НАРЯДОВ</b></div><span>ОДНА ХИКАРИ · ПЯТЬ ОБРАЗОВ</span></div><div class="pet-skins" id="petSkins">
+  <button type="button" class="pet-skin active" data-skin="standard"><i class="skin-swatch skin-standard"></i><b>ТАКТИЧЕСКИЙ</b><small>СТАРТОВЫЙ</small></button>
+  <button type="button" class="pet-skin locked" data-skin="carbon"><i class="skin-swatch skin-carbon"></i><b>ЭЛЕГАНТНЫЙ</b><small>УРОВЕНЬ 5</small></button>
+  <button type="button" class="pet-skin locked" data-skin="frost"><i class="skin-swatch skin-frost"></i><b>ЗИМНИЙ</b><small>УРОВЕНЬ 12</small></button>
+  <button type="button" class="pet-skin locked" data-skin="inferno"><i class="skin-swatch skin-inferno"></i><b>ПОВСЕДНЕВНЫЙ</b><small>УРОВЕНЬ 20</small></button>
+  <button type="button" class="pet-skin locked" data-skin="royal"><i class="skin-swatch skin-royal"></i><b>БОЕВОЙ</b><small>УРОВЕНЬ 30</small></button>
  </div></div></details>
  <details class="pet-drawer"><summary><span class="pet-drawer-icon">🏆</span><span class="pet-drawer-copy"><b>ДОСТИЖЕНИЯ И ИСТОРИЯ</b><small>Твои совместные результаты</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-achievements"><div><small>COMPANION RECORD</small><b>ИСТОРИЯ ХИКАРИ</b></div><div id="petBadges" class="pet-badges"></div></div></details>
  <p class="pet-safety-note">Хикари не теряет уровень и награды, если ты долго не заходишь. Её прогресс и отношения сохраняются за твоим аккаунтом.</p>
@@ -588,4 +619,4 @@
 
 <a class="telegram-bar" href="https://t.me/spsno">✈ TELEGRAM <b>@spsno</b> · BLOODCHAOS</a>
 <footer>BLOODCHAOS · INDEPENDENT PROJECT</footer>
-<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="hikari-voice.js"></script><script src="app.js"></script><script src="hikari-snowball.js"></script><script src="pet-brain.js"></script><script src="tree-3d.js"></script><script src="supabase-config.js"></script><script src="online.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script><script src="hikari-personality.js"></script></body></html>
+<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="hikari-voice.js"></script><script src="app.js"></script><script src="hikari-snowball.js"></script><script src="pet-brain.js"></script><script src="tree-3d.js"></script><script src="supabase-config.js"></script><script src="online.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script></body></html>

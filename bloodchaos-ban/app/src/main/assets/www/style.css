@@ -2878,3 +2878,46 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .hs-reward-row button{flex:0 0 auto;max-width:126px;padding:0 10px;font-size:9px}.hs-reward-row button:disabled{opacity:.45}
 @media(max-width:420px){.hikari-snowball-game{padding:10px}.hs-intro h3{font-size:17px}.hs-best{flex-basis:72px}.hs-hud{gap:5px}.hs-hud>div{padding:7px 3px}.hs-hud small{font-size:7px}.hs-hud b{font-size:16px}.hs-controls{align-items:flex-start}.hs-reward-row{align-items:flex-start;flex-direction:column}.hs-reward-row button{width:100%;max-width:none}}
 @media(prefers-reduced-motion:reduce){.hs-timer-track i{transition:none}}
+
+/* HIKARI ANIME WARDROBE · single character, outfit layers and graceful motion */
+.pet-showcase{height:470px;min-height:430px;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#7b4b6033,transparent 60%),radial-gradient(ellipse at 50% 100%,#bd8c6230,transparent 70%)}
+.pet-tank-wrap{width:min(100%,450px);height:100%;display:grid;place-items:center;position:relative}
+.hikari-avatar-art{width:100%;height:465px;max-height:100%;object-fit:contain;overflow:visible;filter:drop-shadow(0 16px 20px #03040b88)}
+.hk-outfit{transition:opacity .25s ease}
+#petStageCard[data-skin="standard"] #outfit-tactical{display:inline}
+#petStageCard[data-skin="standard"] #outfit-elegant,#petStageCard[data-skin="standard"] #outfit-winter,#petStageCard[data-skin="standard"] #outfit-casual,#petStageCard[data-skin="standard"] #outfit-martial{display:none}
+#petStageCard[data-skin="carbon"] #outfit-tactical,#petStageCard[data-skin="carbon"] #outfit-winter,#petStageCard[data-skin="carbon"] #outfit-casual,#petStageCard[data-skin="carbon"] #outfit-martial{display:none}
+#petStageCard[data-skin="carbon"] #outfit-elegant{display:inline}
+#petStageCard[data-skin="frost"] #outfit-tactical,#petStageCard[data-skin="frost"] #outfit-elegant,#petStageCard[data-skin="frost"] #outfit-casual,#petStageCard[data-skin="frost"] #outfit-martial{display:none}
+#petStageCard[data-skin="frost"] #outfit-winter{display:inline}
+#petStageCard[data-skin="inferno"] #outfit-tactical,#petStageCard[data-skin="inferno"] #outfit-elegant,#petStageCard[data-skin="inferno"] #outfit-winter,#petStageCard[data-skin="inferno"] #outfit-martial{display:none}
+#petStageCard[data-skin="inferno"] #outfit-casual{display:inline}
+#petStageCard[data-skin="royal"] #outfit-tactical,#petStageCard[data-skin="royal"] #outfit-elegant,#petStageCard[data-skin="royal"] #outfit-winter,#petStageCard[data-skin="royal"] #outfit-casual{display:none}
+#petStageCard[data-skin="royal"] #outfit-martial{display:inline}
+#petStageCard[data-accessory="crown"] #hkAccCrown,#petStageCard[data-accessory="glasses"] #hkAccGlasses,#petStageCard[data-accessory="armor"] #hkAccArmor,#petStageCard[data-accessory="santa"] #hkAccSanta{display:inline}
+#petStageCard[data-skin="frost"] .pet-aura{background:radial-gradient(ellipse,#bcecff55,transparent 68%)}
+#petStageCard[data-skin="carbon"] .pet-aura{background:radial-gradient(ellipse,#2ebc9950,transparent 68%)}
+#petStageCard[data-skin="inferno"] .pet-aura{background:radial-gradient(ellipse,#e7a8c044,transparent 68%)}
+#petStageCard[data-skin="royal"] .pet-aura{background:radial-gradient(ellipse,#d34d6d44,transparent 68%)}
+#petTankWrap.pet-speaking .hikari-avatar-art{filter:drop-shadow(0 0 25px #f1d3a2aa);animation:hikariSpeak .42s ease-in-out 4}
+#petTankWrap.pet-playing .hikari-avatar-art{animation:hikariBounce .55s ease-in-out 4}
+#petTankWrap.pet-dancing .hikari-avatar-art{animation:hikariDance 1.05s ease-in-out 5}
+#petTankWrap.pet-dancing #hkHairFront{transform-origin:260px 120px;animation:hikariHairSway .7s ease-in-out 8}
+#petTankWrap.pet-dancing #hkArms{transform-origin:260px 300px;animation:hikariArmsDance .7s ease-in-out 8}
+#petTankWrap.pet-dancing #hkLegs{transform-origin:260px 470px;animation:hikariSteps .7s ease-in-out 8}
+#petTankWrap.pet-flying .hikari-avatar-art{animation:hikariFloat 1.7s ease-in-out infinite}
+@keyframes hikariSpeak{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.012)}}
+@keyframes hikariBounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-15px)}70%{transform:translateY(0)}}
+@keyframes hikariDance{0%,100%{transform:translateY(0) rotate(0) scale(1)}20%{transform:translateY(-9px) rotate(-5deg) scale(1.02)}45%{transform:translateY(-2px) rotate(4deg) scale(1.01)}70%{transform:translateY(-10px) rotate(-3deg) scale(1.02)}}
+@keyframes hikariHairSway{0%,100%{transform:rotate(0)}50%{transform:rotate(5deg)}}
+@keyframes hikariArmsDance{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
+@keyframes hikariSteps{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes hikariFloat{0%,100%{transform:translateY(5px)}50%{transform:translateY(-17px)}}
+.pet-accessories{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pet-accessory{min-height:90px}
+.pet-accessory b{font-size:22px}
+.pet-accessory span{font-size:9px;line-height:1.25}
+.pet-skin{min-height:104px}
+.pet-skin b{font-size:10px;line-height:1.25}
+@media(max-width:390px){.pet-showcase{height:430px}.hikari-avatar-art{height:425px}.pet-accessories{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){#petTankWrap.pet-dancing .hikari-avatar-art,#petTankWrap.pet-dancing #hkHairFront,#petTankWrap.pet-dancing #hkArms,#petTankWrap.pet-dancing #hkLegs,#petTankWrap.pet-flying .hikari-avatar-art{animation:none!important}}
