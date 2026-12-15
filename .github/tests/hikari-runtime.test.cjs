@@ -513,9 +513,9 @@ test('Hikari AI response is spoken with Alisa TTS and remains large beside the c
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(app, /pet\\.voiceEnabled=pet\\.voiceEnabled!==false;/);
-  assert.match(ai, /bubble\\.textContent=answer/);
+  assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/);
+  assert.match(ai, /bubble\.textContent=answer/);
   assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);
-  assert.match(ai, /speakDynamic\\(answer,bubble\\)/);
-  assert.match(css, /\\.pet-speech\\.hikari-ai-reply[^\\{]*\\{[^}]*font-size:clamp\\(15px,3\\.8vw,19px\\)/);
+  assert.match(ai, /speakDynamic\(answer,bubble\)/);
+  assert.match(css, /\.pet-speech\.hikari-ai-reply[^{]*\{[^}]*font-size:clamp\(15px,3\.8vw,19px\)/);
 });
