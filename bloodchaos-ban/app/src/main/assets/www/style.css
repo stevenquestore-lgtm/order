@@ -2684,3 +2684,59 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .pet-stage-card[data-accessory="crown"] .pet-accessory-overlay,.pet-stage-card[data-accessory="santa"] .pet-accessory-overlay{top:0%;font-size:clamp(28px,7vw,42px)}
 .pet-stage-card[data-accessory="glasses"] .pet-accessory-overlay{top:29%;font-size:clamp(22px,6vw,34px)}
 .pet-stage-card[data-accessory="armor"] .pet-accessory-overlay{top:57%;font-size:clamp(24px,6vw,38px)}
+
+/* HIKARI 2.0 · scalable ultra-detailed vector character, stage choreography */
+.pet-showcase{height:500px;min-height:450px;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#a28aff2d,transparent 58%),radial-gradient(ellipse at 50% 0%,#d7c6ff12,transparent 62%),linear-gradient(180deg,#12172b,#0a1020 78%,#090e1b)}
+.pet-showcase:before{content:"";position:absolute;inset:7% 12% 9%;border:1px solid #c8b7ff1c;border-radius:48% 48% 42% 42%;box-shadow:0 0 0 16px #a38aff08,0 0 54px #a38aff19,inset 0 0 42px #9a8bff0b;pointer-events:none}
+.pet-showcase:after{content:"";position:absolute;left:15%;right:15%;bottom:7%;height:24px;border-radius:50%;background:#a18bff25;filter:blur(20px);pointer-events:none}
+.pet-aura{width:340px;height:340px;background:radial-gradient(circle,#a28cff35,transparent 70%);filter:blur(18px);animation:hkAuraBreath 4.5s ease-in-out infinite alternate}
+.pet-tank-wrap{width:min(100%,420px);height:100%;max-height:490px;display:grid;place-items:center;filter:drop-shadow(0 24px 24px #020617bb);transform-origin:50% 58%;will-change:transform}
+.hikari-avatar-art{display:block;width:100%;height:100%;max-height:490px;object-fit:contain;overflow:visible;filter:drop-shadow(0 0 24px #b8a4ff25);shape-rendering:geometricPrecision}
+#hkHairBack{transform-origin:360px 200px;animation:hkHairSway 5.5s ease-in-out infinite}
+#hkHairFront{transform-origin:360px 170px;animation:hkFringeSway 4.2s ease-in-out infinite}
+#hkArmWave{transform-box:view-box;transform-origin:460px 420px}
+#hkArmHip{transform-box:view-box;transform-origin:276px 420px}
+#hkHead{transform-box:view-box;transform-origin:360px 340px;animation:hkHeadIdle 6s ease-in-out infinite}
+#hkLegs{transform-box:view-box;transform-origin:360px 650px}
+.pet-tank-wrap.pet-speaking .hikari-avatar-art{filter:drop-shadow(0 0 30px #a8fff2aa)}
+.pet-tank-wrap.pet-playing .hikari-avatar-art{animation:hkCheer .58s ease-in-out 4}
+.pet-tank-wrap.pet-dancing .hikari-avatar-art{animation:hkDance .58s ease-in-out 7}
+.pet-tank-wrap.pet-dance-spin{animation:hkSpin 1.05s cubic-bezier(.3,.75,.2,1) 2}
+.pet-tank-wrap.pet-dance-bounce{animation:hkFlyBounce .46s cubic-bezier(.25,.8,.25,1) 9}
+.pet-tank-wrap.pet-dance-sway{animation:hkSway .72s ease-in-out 8}
+.pet-tank-wrap.pet-dance-turret{animation:hkGroove .62s ease-in-out 9}
+.pet-tank-wrap.pet-dance-wave{animation:hkWaveDance .58s ease-in-out 8}
+.pet-tank-wrap.pet-dance-wave #hkArmWave{animation:hkArmWave .42s ease-in-out 12}
+.pet-tank-wrap.pet-dance-step{animation:hkStepDance .5s ease-in-out 10}
+.pet-tank-wrap.pet-dance-step #hkLegs{animation:hkLegStep .5s ease-in-out 10}
+.pet-tank-wrap.pet-dance-twirl{animation:hkTwirl 1.15s ease-in-out 5}
+.pet-tank-wrap.pet-dance-twirl #hkHairBack{animation:hkHairTwirl .8s ease-in-out 7}
+.pet-tank-wrap.pet-fly-loop{animation:hkFlyLoop 1.25s cubic-bezier(.35,.05,.35,1) 4}
+.pet-tank-wrap.pet-tricking{animation:hkTrick 1s ease-in-out 3}
+.pet-tank-wrap.pet-levelup{animation:hkLevelBurst .55s cubic-bezier(.2,.8,.2,1) 5}
+@keyframes hkAuraBreath{to{transform:scale(1.16);opacity:.62}}
+@keyframes hkHairSway{0%,100%{transform:rotate(-1deg) translateX(0)}50%{transform:rotate(1.4deg) translateX(5px)}}
+@keyframes hkFringeSway{0%,100%{transform:rotate(0)}50%{transform:rotate(1.2deg)}}
+@keyframes hkHeadIdle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-.8deg)}}
+@keyframes hkCheer{0%,100%{transform:translateY(0) scale(1)}38%{transform:translateY(-22px) scale(1.025)}70%{transform:translateY(0) scale(.99)}}
+@keyframes hkDance{0%,100%{transform:translateY(0) rotate(0) scale(1)}20%{transform:translateY(-12px) rotate(-5deg) scale(1.02)}45%{transform:translateY(0) rotate(0) scale(.99)}70%{transform:translateY(-10px) rotate(5deg) scale(1.02)}}
+@keyframes hkSpin{0%{transform:perspective(900px) rotateY(0) rotateZ(0) scale(1)}40%{transform:perspective(900px) rotateY(180deg) rotateZ(-8deg) scale(.94)}75%{transform:perspective(900px) rotateY(320deg) rotateZ(6deg) scale(1.04)}100%{transform:perspective(900px) rotateY(360deg) rotateZ(0) scale(1)}}
+@keyframes hkFlyBounce{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-42px) scale(1.04,.98)}65%{transform:translateY(-5px) scale(.98,1.02)}}
+@keyframes hkSway{0%,100%{transform:translateX(0) rotate(0)}22%{transform:translateX(-22px) rotate(-7deg)}50%{transform:translateX(0) rotate(0)}78%{transform:translateX(22px) rotate(7deg)}}
+@keyframes hkGroove{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-13px) rotate(-6deg)}50%{transform:translateY(0) rotate(6deg)}75%{transform:translateY(-9px) rotate(-4deg)}}
+@keyframes hkWaveDance{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-15px) rotate(-4deg)}60%{transform:translateY(0) rotate(4deg)}}
+@keyframes hkArmWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-17deg)}75%{transform:rotate(13deg)}}
+@keyframes hkStepDance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-9px) rotate(-4deg)}50%{transform:translateY(0) rotate(4deg)}75%{transform:translateY(-7px) rotate(-3deg)}}
+@keyframes hkLegStep{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-7px) rotate(-2deg)}75%{transform:translateX(7px) rotate(2deg)}}
+@keyframes hkTwirl{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-12deg) translateY(-17px)}70%{transform:rotate(12deg) translateY(-17px)}}
+@keyframes hkHairTwirl{0%,100%{transform:rotate(0)}50%{transform:rotate(7deg)}}
+@keyframes hkFlyLoop{0%,100%{transform:translate3d(0,0,0) rotate(0) scale(1)}20%{transform:translate3d(-28px,-24px,0) rotate(-5deg) scale(1.03)}50%{transform:translate3d(30px,-54px,0) rotate(5deg) scale(1.06)}80%{transform:translate3d(18px,-18px,0) rotate(-3deg) scale(1.02)}}
+@keyframes hkTrick{0%,100%{transform:rotate(0) scale(1)}30%{transform:rotate(-10deg) translateY(-12px) scale(1.04)}65%{transform:rotate(10deg) translateY(-6px) scale(1.04)}}
+@keyframes hkLevelBurst{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-24px) scale(1.08)}}
+.pet-stage-card{border-color:#8171ba;background:linear-gradient(155deg,#171b32,#0b1020 70%,#1d142b)}
+.pet-stage-caption{color:#e4ddff;border-top-color:#b9a5ff2c}
+.pet-stage-caption b{color:#f3d9a1}
+.pet-stage-caption i{color:#c7b5ff}
+@media(min-width:700px){.pet-showcase{height:520px}.pet-tank-wrap{width:min(100%,450px)}}
+@media(max-width:420px){.pet-showcase{height:440px;min-height:410px}.pet-tank-wrap{width:min(100%,390px)}.hikari-avatar-art{max-height:430px}}
+@media(prefers-reduced-motion:reduce){#hkHairBack,#hkHairFront,#hkHead,.pet-tank-wrap,.pet-aura{animation:none!important}}
