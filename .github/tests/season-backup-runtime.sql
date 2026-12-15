@@ -165,8 +165,6 @@ EXCEPTION WHEN others THEN
 END $$;
 RESET ROLE;
 
-SELECT 'BLOODCHAOS season and cloud-backup runtime tests passed' AS result;
-
 -- 30-level LAST BLOOD pass unlocks every reward exactly once at the final threshold.
 INSERT INTO public.bc_casino_accounts(user_id,balance)
 VALUES ('00000000-0000-0000-0000-000000000003',0)
@@ -177,7 +175,7 @@ ON CONFLICT(user_id) DO UPDATE SET xp=excluded.xp,unlocked='{}'::text[];
 SELECT public.bc_season_unlock_rewards('00000000-0000-0000-0000-000000000003'::uuid);
 -- A retry must not grant the same token rewards twice.
 SELECT public.bc_season_unlock_rewards('00000000-0000-0000-0000-000000000003'::uuid);
-DO $
+DO $$
 DECLARE v_count integer; v_unlocked text[]; v_balance bigint;
 BEGIN
   SELECT cardinality(unlocked),unlocked INTO v_count,v_unlocked
@@ -193,3 +191,5 @@ BEGIN
 END $$;
 
 -- CI: exercise the expanded 30-level season reward ladder and idempotent token grants.
+
+SELECT 'BLOODCHAOS season, backup and 30-level pass runtime tests passed' AS result;
