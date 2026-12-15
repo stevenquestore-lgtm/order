@@ -193,3 +193,5 @@ END $$;
 -- CI: exercise the expanded 30-level season reward ladder and idempotent token grants.
 
 SELECT 'BLOODCHAOS season, backup and 30-level pass runtime tests passed' AS result;
+
+-- Runtime validation trigger for the expanded reward ladder.
