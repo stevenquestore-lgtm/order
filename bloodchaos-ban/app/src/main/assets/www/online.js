@@ -10,7 +10,44 @@ window.BloodChaosPetAPI={action:(action,payload,requestId)=>{if(!client||!user)r
 window.BloodChaosSteelAPI={action:async(action,payload,requestId)=>{if(!client||!user){const ready=await new Promise(resolve=>{let settled=false;const done=value=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener('bc:auth-state',onAuth);resolve(value)};const onAuth=()=>{if(client&&user)done(true)};const timer=setTimeout(()=>done(false),5000);window.addEventListener('bc:auth-state',onAuth);if(client&&user)done(true)});if(!ready||!client||!user)return{data:null,error:{message:'Войди в аккаунт, чтобы сохранять ангар и награды Steel Arena.'}}}return client.rpc('bc_steel_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса ангара.'}});return client.rpc('bc_steel_import_legacy',{p_state:state})}};
 window.BloodChaosSeasonAPI={action:(action,payload={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять сезонный прогресс.'}});return client.rpc('bc_season_action',{p_action:action,p_payload:payload||{}})}};
 window.BloodChaosArcadeAPI={action:(action,payload={},requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного подтверждения аркады.'}});return client.rpc('bc_arcade_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
-function bloodAuthChanged(){window.dispatchEvent(new CustomEvent('bc:auth-state',{detail:{authenticated:!!user,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}))}
+let legacyMigrationReadyForBackup=false;
+async function prepareLegacyBackupForImport(){
+ if(!client||!user)return false;
+ try{
+  const {data,error}=await client.from('user_backups').select('payload').eq('user_id',user.id).maybeSingle();
+  if(error)throw error;
+  const payload=data?.payload&&typeof data.payload==='object'&&!Array.isArray(data.payload)?data.payload:{};
+  const keys=['bc_tank_pet_v1','bc_casino_v1','bc_arcade','bc_daily','bc_challenges_v1'];
+  const preserved={};
+  backupApplying=true;
+  try{
+   for(const key of keys){
+    const remoteValue=payload[key];
+    if(typeof remoteValue!=='string')continue;
+    preserved[key]=remoteValue;
+    if((key==='bc_tank_pet_v1'||key==='bc_casino_v1')&&!localStorage.getItem(key))localStorage.setItem(key,remoteValue);
+   }
+   if(Object.keys(preserved).length){
+    let archive={};
+    try{const parsed=JSON.parse(localStorage.getItem('bc_legacy_preserve_v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))archive=parsed}catch(e){}
+    for(const [key,value] of Object.entries(preserved))if(typeof archive[key]!=='string')archive[key]=value;
+    localStorage.setItem('bc_legacy_preserve_v1',JSON.stringify(archive));
+   }
+  }finally{backupApplying=false}
+  return true;
+ }catch(error){
+  say('authStatus','Старые облачные сохранения защищены: перенос не подтверждён, синхронизация временно остановлена.');
+  return false;
+ }
+}
+async function bloodAuthChanged(){
+ const waits=[];
+ const detail={authenticated:!!user,username:profile?.username||'КОМАНДИР',userId:user?.id||null,waitUntil(promise){if(promise&&typeof promise.then==='function')waits.push(Promise.resolve(promise))}};
+ window.dispatchEvent(new CustomEvent('bc:auth-state',{detail}));
+ if(!waits.length)return true;
+ const results=await Promise.allSettled(waits);
+ return results.every(result=>result.status==='fulfilled'&&result.value!==false);
+}
 const config=()=>{try{return JSON.parse(localStorage.getItem(cfgKey)||'null')||window.BC_SUPABASE_CONFIG||null}catch{return window.BC_SUPABASE_CONFIG||null}};
 function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
 function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
@@ -55,6 +92,7 @@ function readBackupBase(){
 }
 async function syncLocalBackup(){
  if(!client||!user)return true;
+ if(!legacyMigrationReadyForBackup)return false;
  if(backupBusy){backupRefreshQueued=true;return false}
  backupBusy=true;const syncingUserId=user.id;let retryForChanges=false,failed=false;
  try{
@@ -259,12 +297,19 @@ async function syncProfile(){
  if(!await checkAccountAccess())return false;
  const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();if(error)throw error;
  profile=data;
- bloodAuthChanged();say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);
+ legacyMigrationReadyForBackup=false;
+ const legacyBackupReady=await prepareLegacyBackupForImport();
+ const legacyImportsReady=legacyBackupReady&&await bloodAuthChanged();
+ legacyMigrationReadyForBackup=!!(legacyBackupReady&&legacyImportsReady);
+ say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);
  $('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();
  await loadGlobal();await presence();
  if(globalChannel)await client.removeChannel(globalChannel);
  globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
- await loadRanking();await syncLocalBackup();await loadCloudNotifications();
+ await loadRanking();
+ if(legacyMigrationReadyForBackup)await syncLocalBackup();
+ else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
+ await loadCloudNotifications();
  if(notificationChannel)await client.removeChannel(notificationChannel);
  notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},payload=>{loadCloudNotifications();if(payload.eventType==='INSERT')checkAccountAccess()}).subscribe();
  await duelTryResume();
