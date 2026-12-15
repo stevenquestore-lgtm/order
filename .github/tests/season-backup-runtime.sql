@@ -169,19 +169,21 @@ SELECT 'BLOODCHAOS season and cloud-backup runtime tests passed' AS result;
 
 -- 30-level LAST BLOOD pass unlocks every reward exactly once at the final threshold.
 INSERT INTO public.bc_casino_accounts(user_id,balance)
-VALUES ('00000000-0000-0000-0000-000000000004',0)
+VALUES ('00000000-0000-0000-0000-000000000003',0)
 ON CONFLICT(user_id) DO UPDATE SET balance=0;
 INSERT INTO public.bc_season_accounts(user_id,xp)
-VALUES ('00000000-0000-0000-0000-000000000004',2250)
+VALUES ('00000000-0000-0000-0000-000000000003',2250)
 ON CONFLICT(user_id) DO UPDATE SET xp=excluded.xp,unlocked='{}'::text[];
-SELECT public.bc_season_unlock_rewards('00000000-0000-0000-0000-000000000004'::uuid);
-DO $$
+SELECT public.bc_season_unlock_rewards('00000000-0000-0000-0000-000000000003'::uuid);
+-- A retry must not grant the same token rewards twice.
+SELECT public.bc_season_unlock_rewards('00000000-0000-0000-0000-000000000003'::uuid);
+DO $
 DECLARE v_count integer; v_unlocked text[]; v_balance bigint;
 BEGIN
   SELECT cardinality(unlocked),unlocked INTO v_count,v_unlocked
-  FROM public.bc_season_accounts WHERE user_id='00000000-0000-0000-0000-000000000004';
+  FROM public.bc_season_accounts WHERE user_id='00000000-0000-0000-0000-000000000003';
   SELECT balance INTO v_balance FROM public.bc_casino_accounts
-  WHERE user_id='00000000-0000-0000-0000-000000000004';
+  WHERE user_id='00000000-0000-0000-0000-000000000003';
   IF v_count<>30 OR NOT (v_unlocked @> ARRAY['frost_warden','obsidian_frame','aurora_bg','mythic_red_frame','eternal_blood_set']) THEN
     RAISE EXCEPTION '30-level season pass reward set is incomplete: count %, unlocked %',v_count,v_unlocked;
   END IF;
