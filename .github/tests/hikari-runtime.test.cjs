@@ -191,4 +191,5 @@ test('Pet actions remain tappable while cloud state is loading and recover with 
   assert.match(app, /Хикари пока не может подтвердить действие/);
   assert.doesNotMatch(app, /el\.disabled=!petServerReady\|\|petServerBusy/, 'ordinary actions must not be disabled solely because the initial sync has not finished');
   assert.doesNotMatch(app, /petDailyGift'\)\.disabled=!petServerReady/, 'gift must remain tappable so it can explain a sync/login issue');
+  assert.match(app, /petAccessories'\)\.querySelectorAll\('\[data-accessory\]'\)\.forEach\(b=>b\.disabled=petServerBusy\)/, 'cosmetic controls must remain tappable during initial sync');
 });
