@@ -51,7 +51,7 @@ create or replace function public.bc_duel_submit_input(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();

@@ -400,7 +400,6 @@
  }
  toggle.addEventListener('click',()=>active?resetView():start());
  // Витрина сразу открывается при входе: 3D-ель не спрятана за дополнительным нажатием.
- window.setTimeout(()=>{if(!document.hidden)start()},650);
  window.addEventListener('bc-tree-3d-change',syncOrnaments);
  window.addEventListener('storage',syncOrnaments);
  window.addEventListener('resize',refreshAfterLayout);
@@ -408,6 +407,13 @@
  window.addEventListener('bc-view-changed',()=>{if(active)refreshAfterLayout()});
  const treeResizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(active)refreshAfterLayout()}):null;
  if(treeResizeObserver)treeResizeObserver.observe(stage);
+ // Stop the WebGL loop while the tree's tab is hidden; resume after layout is visible again.
+ const treeVisibilityObserver=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(entries=>{
+  const visible=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>0);
+  if(!visible){cancelAnimationFrame(raf);raf=0}
+  else if(active)refreshAfterLayout();
+ },{threshold:0.01}):null;
+ if(treeVisibilityObserver)treeVisibilityObserver.observe(stage);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else if(active)refreshAfterLayout()});
  document.querySelectorAll('[data-tree-scene]').forEach(btn=>btn.addEventListener('click',()=>{if(renderer)applyScene(btn.dataset.treeScene)}));
  document.querySelectorAll('[data-tree-set]').forEach(btn=>btn.addEventListener('click',()=>applySet(btn.dataset.treeSet)));

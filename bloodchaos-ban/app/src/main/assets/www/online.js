@@ -1,21 +1,83 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const cfgKey='bc_supabase_config';
-let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null;
+let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
 window.BloodChaosAuth={get isAuthenticated(){return !!user},get username(){return profile?.username||'КОМАНДИР'},get userId(){return user?.id||null}};
-function bloodAuthChanged(){window.dispatchEvent(new CustomEvent('bc:auth-state',{detail:{authenticated:!!user,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}))}
+window.BloodChaosCasinoAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного казино.'}});return client.rpc('bc_casino_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса казино.'}});return client.rpc('bc_casino_import_legacy',{p_state:state})}};
+window.BloodChaosPetAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять прогресс питомца.'}});return client.rpc('bc_pet_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса питомца.'}});return client.rpc('bc_pet_import_legacy',{p_state:state})}};
+window.BloodChaosSteelAPI={action:async(action,payload,requestId)=>{if(!client||!user){const ready=await new Promise(resolve=>{let settled=false;const done=value=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener('bc:auth-state',onAuth);resolve(value)};const onAuth=()=>{if(client&&user)done(true)};const timer=setTimeout(()=>done(false),5000);window.addEventListener('bc:auth-state',onAuth);if(client&&user)done(true)});if(!ready||!client||!user)return{data:null,error:{message:'Войди в аккаунт, чтобы сохранять ангар и награды Steel Arena.'}}}return client.rpc('bc_steel_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса ангара.'}});return client.rpc('bc_steel_import_legacy',{p_state:state})}};
+window.BloodChaosSeasonAPI={action:(action,payload={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять сезонный прогресс.'}});return client.rpc('bc_season_action',{p_action:action,p_payload:payload||{}})}};
+window.BloodChaosArcadeAPI={action:(action,payload={},requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного подтверждения аркады.'}});return client.rpc('bc_arcade_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
+let legacyMigrationReadyForBackup=false;
+async function prepareLegacyBackupForImport(){
+ if(!client||!user)return false;
+ try{
+  const {data,error}=await client.from('user_backups').select('payload').eq('user_id',user.id).maybeSingle();
+  if(error)throw error;
+  const payload=data?.payload&&typeof data.payload==='object'&&!Array.isArray(data.payload)?data.payload:{};
+  const keys=['bc_tank_pet_v1','bc_casino_v1','bc_arcade','bc_daily','bc_challenges_v1'];
+  const preserved={};
+  let archive={};
+  try{const parsed=JSON.parse(localStorage.getItem('bc_legacy_preserve_v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))archive=parsed}catch(e){}
+  try{
+   const remoteArchive=typeof payload.bc_legacy_preserve_v1==='string'?JSON.parse(payload.bc_legacy_preserve_v1):null;
+   if(remoteArchive&&typeof remoteArchive==='object'&&!Array.isArray(remoteArchive)){
+    for(const [key,value] of Object.entries(remoteArchive)){
+     if((key==='remote'||key==='local')&&value&&typeof value==='object'&&!Array.isArray(value)){
+      if(!archive[key]||typeof archive[key]!=='object'||Array.isArray(archive[key]))archive[key]={};
+      for(const [nestedKey,nestedValue] of Object.entries(value))if(typeof archive[key][nestedKey]!=='string')archive[key][nestedKey]=nestedValue;
+     }else if(archive[key]===undefined)archive[key]=value;
+    }
+   }
+  }catch(e){}
+  backupApplying=true;
+  try{
+   for(const key of keys){
+    const remoteValue=payload[key];
+    if(typeof remoteValue!=='string')continue;
+    preserved[key]=remoteValue;
+    if((key==='bc_tank_pet_v1'||key==='bc_casino_v1')&&!localStorage.getItem(key))localStorage.setItem(key,remoteValue);
+   }
+   if(!archive.remote||typeof archive.remote!=='object'||Array.isArray(archive.remote))archive.remote={};
+   if(!archive.local||typeof archive.local!=='object'||Array.isArray(archive.local))archive.local={};
+   for(const [key,value] of Object.entries(preserved)){
+    archive.remote[key]=value;
+    if(typeof archive[key]!=='string')archive[key]=value;
+    const localValue=localStorage.getItem(key);
+    if(typeof localValue==='string')archive.local[key]=localValue;
+   }
+   const hasArchive=Object.keys(preserved).length>0||Object.keys(archive.remote).length>0||Object.keys(archive.local).length>0;
+   if(hasArchive){
+    localStorage.setItem('bc_legacy_preserve_v1',JSON.stringify(archive));
+    window.dispatchEvent(new CustomEvent('bc:legacy-archive-ready',{detail:{archive}}));
+   }
+  }finally{backupApplying=false}
+  return true;
+ }catch(error){
+  say('authStatus','Старые облачные сохранения защищены: перенос не подтверждён, синхронизация временно остановлена.');
+  return false;
+ }
+}
+async function bloodAuthChanged(){
+ const waits=[];
+ const detail={authenticated:!!user,username:profile?.username||'КОМАНДИР',userId:user?.id||null,waitUntil(promise){if(promise&&typeof promise.then==='function')waits.push(Promise.resolve(promise))}};
+ window.dispatchEvent(new CustomEvent('bc:auth-state',{detail}));
+ if(!waits.length)return true;
+ const results=await Promise.allSettled(waits);
+ return results.every(result=>result.status==='fulfilled'&&result.value!==false);
+}
 const config=()=>{try{return JSON.parse(localStorage.getItem(cfgKey)||'null')||window.BC_SUPABASE_CONFIG||null}catch{return window.BC_SUPABASE_CONFIG||null}};
 function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
 function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
 function formatTime(s){return new Date(s).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
 function messageHtml(m){const mine=m.user_id===user?.id;return '<div class="chat-msg '+(mine?'mine':'')+'"><b>'+esc(m.username||'Командир')+'</b><p>'+esc(m.content)+'</p><small>'+formatTime(m.created_at)+'</small></div>'}
 async function loadGlobal(){const {data,error}=await client.from('chat_messages').select('id,user_id,username,content,created_at').eq('room_id',activeRoom).order('created_at',{ascending:false}).limit(60);if(error){say('chatConnection','Ошибка загрузки');return} $('globalMessages').innerHTML=(data||[]).reverse().map(messageHtml).join('');$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
-async function sendGlobal(){const content=$('globalInput').value.trim();if(!content||!user)return; if(content.length>1000)return;const {error}=await client.from('chat_messages').insert({room_id:activeRoom,user_id:user.id,username:profile.username,content});if(error){say('chatConnection','Не отправлено: '+error.message);return}$('globalInput').value=''}
+async function sendGlobal(){if(chatMuted)return say('chatConnection','Отправка сообщений ограничена для этого аккаунта.');const content=$('globalInput').value.trim();if(!content||!user)return; if(content.length>1000)return;const {error}=await client.from('chat_messages').insert({room_id:activeRoom,user_id:user.id,username:profile.username,content});if(error){say('chatConnection','Не отправлено: '+error.message);return}$('globalInput').value=''}
 async function loadDm(){if(!dmUser||!user)return;const {data,error}=await client.from('direct_messages').select('id,sender_id,recipient_id,content,created_at').or('and(sender_id.eq.'+user.id+',recipient_id.eq.'+dmUser.id+'),and(sender_id.eq.'+dmUser.id+',recipient_id.eq.'+user.id+')').order('created_at',{ascending:true}).limit(100);if(error){say('dmStatus','Не удалось загрузить диалог: '+error.message);return}$('directMessages').innerHTML=(data||[]).map(m=>messageHtml({...m,user_id:m.sender_id,username:m.sender_id===user.id?profile.username:dmUser.username})).join('');$('directMessages').scrollTop=$('directMessages').scrollHeight}
-async function openDm(){const nick=$('dmTarget').value.trim();if(!nick)return say('dmStatus','Введи ник игрока.');const {data,error}=await client.from('profiles').select('id,username').ilike('username',nick).limit(2);if(error)return say('dmStatus','Ошибка поиска игрока.');if(!data?.length)return say('dmStatus','Игрок не найден.');if(data.length>1)return say('dmStatus','Найдено несколько совпадений — уточни ник.');if(data[0].id===user.id)return say('dmStatus','Нельзя написать самому себе.');dmUser=data[0];say('dmStatus','Диалог с '+dmUser.username);if(dmChannel)await client.removeChannel(dmChannel);dmChannel=client.channel('dm-'+[user.id,dmUser.id].sort().join('-')).on('postgres_changes',{event:'*',schema:'public',table:'direct_messages'},()=>loadDm()).subscribe();await loadDm()}
-async function sendDm(){const content=$('directInput').value.trim();if(!content||!dmUser)return say('dmStatus','Сначала открой диалог.');const {error}=await client.from('direct_messages').insert({sender_id:user.id,recipient_id:dmUser.id,content});if(error){say('dmStatus','Сообщение не отправлено: '+error.message);return}$('directInput').value='';await loadDm()}
+async function openDm(){const nick=$('dmTarget').value.trim();if(!nick)return say('dmStatus','Введи ник игрока.');const {data,error}=await client.from('profiles').select('id,username').eq('username',nick).limit(2);if(error)return say('dmStatus','Ошибка поиска игрока.');if(!data?.length)return say('dmStatus','Игрок не найден.');if(data.length>1)return say('dmStatus','Найдено несколько совпадений — уточни ник.');if(data[0].id===user.id)return say('dmStatus','Нельзя написать самому себе.');dmUser=data[0];say('dmStatus','Диалог с '+dmUser.username);if(dmChannel)await client.removeChannel(dmChannel);dmChannel=client.channel('dm-'+[user.id,dmUser.id].sort().join('-')).on('postgres_changes',{event:'*',schema:'public',table:'direct_messages'},()=>loadDm()).subscribe();await loadDm()}
+async function sendDm(){if(chatMuted)return say('dmStatus','Отправка сообщений ограничена для этого аккаунта.');const content=$('directInput').value.trim();if(!content||!dmUser)return say('dmStatus','Сначала открой диалог.');const {error}=await client.from('direct_messages').insert({sender_id:user.id,recipient_id:dmUser.id,content});if(error){say('dmStatus','Сообщение не отправлено: '+error.message);return}$('directInput').value='';await loadDm()}
 async function loadPlayers(){const {data,error}=await client.from('profiles').select('id,username,xp,created_at').order('username').limit(100);if(error)return;playersCache=data||[];$('playersList').innerHTML=playersCache.filter(p=>p.id!==user.id).map(p=>'<div class="online-user"><div><b>'+esc(p.username)+'</b><small>'+Number(p.xp||0)+' XP</small></div><button data-dm="'+esc(p.username)+'">НАПИСАТЬ</button></div>').join('')||'<small>Пока нет других командиров.</small>';$('playersList').querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{$('dmTarget').value=b.dataset.dm;switchOnlineTab('directChat');openDm()})}
 async function loadRanking(){const {data,error}=await client.from('profiles').select('id,username,xp').order('xp',{ascending:false}).order('username').limit(50);if(error)return;$('rankingList').innerHTML=(data||[]).map((p,i)=>'<div class="online-user"><b>#'+(i+1)+'</b><div><b>'+esc(p.username)+'</b><small>'+Number(p.xp||0)+' XP</small></div></div>').join('')||'<small>Рейтинг пока пуст.</small>';const rank=(data||[]).findIndex(p=>p.id===user.id);say('myRank',rank<0?'—':'#'+(rank+1))}
 function switchOnlineTab(id){document.querySelectorAll('.online-tab').forEach(b=>b.classList.toggle('active',b.dataset.onlineTab===id));document.querySelectorAll('.online-pane').forEach(p=>p.classList.toggle('online-hidden',p.id!==id));if(id==='players')loadPlayers();if(id==='ranking')loadRanking()}
@@ -23,40 +85,131 @@ async function presence(){presenceChannel=client.channel('bc-presence',{config:{
 
 // BLOODCHAOS ACCOUNT BACKUP · sync local progress/settings to the signed-in commander.
 let backupTimer=0,backupBusy=false,backupDirty=false,backupHooksInstalled=false;
+let backupRefreshQueued=false;
+const backupBaseKey='bc_backup_base_v1',backupPendingPrefix='bc_backup_pending_local_v1:';
+let backupInitialSnapshot=null,backupApplying=false;
+function backupKeyExcluded(key){
+ return !key||key===cfgKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
+  ||key==='bc_casino_v1'||key==='bc_casino_pending'
+  ||key==='bc_tank_pet_v1'
+  ||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'
+  ||key==='bc_steel_garage_v1'||key==='bc_steel_pending_run_v1'
+  ||key==='bc_last_blood_2026'||key==='bc_arcade'||key==='bc_arcade_pending_v1'||key==='bc_daily'||key==='bc_challenges_v1'||/^sb-/i.test(key);
+}
 function localBackupSnapshot(){
- const out={};let bytes=0;
+ const out={};let bytes=0;const encoder=typeof TextEncoder!=='undefined'?new TextEncoder():null;
  for(let i=0;i<localStorage.length;i++){
-  const key=localStorage.key(i);
-  if(!key||key===cfgKey||/^sb-.*-auth-token$/i.test(key))continue;
+  const key=localStorage.key(i);if(backupKeyExcluded(key))continue;
   const value=localStorage.getItem(key);if(value===null)continue;
-  bytes+=key.length+value.length;
-  if(bytes>850000)throw Error('Локальные данные превышают лимит облачной копии.');
+  bytes+=encoder?encoder.encode(key).length+encoder.encode(value).length:(key.length+value.length)*3;
+  if(bytes>700000)throw Error('Локальные данные превышают лимит облачной копии.');
   out[key]=value;
  }
  return out;
 }
+function readBackupBase(){
+ try{const raw=localStorage.getItem(backupBaseKey),parsed=raw?JSON.parse(raw):null;return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.userId==='string'&&parsed.payload&&typeof parsed.payload==='object'&&!Array.isArray(parsed.payload)?parsed:null}catch(e){return null}
+}
 async function syncLocalBackup(){
- if(!client||!user||backupBusy)return;
- backupBusy=true;
+ if(!client||!user)return true;
+ if(!legacyMigrationReadyForBackup)return false;
+ if(backupBusy){backupRefreshQueued=true;return false}
+ backupBusy=true;const syncingUserId=user.id;let retryForChanges=false,failed=false;
  try{
-  const {data,error}=await client.from('user_backups').select('payload,updated_at').eq('user_id',user.id).maybeSingle();
+  const {data,error}=await client.from('user_backups').select('payload,updated_at,revision').eq('user_id',syncingUserId).maybeSingle();
   if(error)throw error;
-  if(data&&data.payload&&typeof data.payload==='object'){
-   const merged={...localBackupSnapshot(),...data.payload};
-   for(const [key,value] of Object.entries(merged)){
-    if(key===cfgKey||/^sb-.*-auth-token$/i.test(key)||typeof value!=='string')continue;
-    localStorage.setItem(key,value);
+  if(!user||user.id!==syncingUserId)return;
+  const remote=data&&data.payload&&typeof data.payload==='object'?data.payload:{};
+  let current=localBackupSnapshot();let baseRecord=readBackupBase(),base=baseRecord?.payload||null;const changes={},deleted=[];
+  if(baseRecord&&baseRecord.userId!==syncingUserId){
+   const oldChanges={},oldDeleted=[];
+   for(const [key,value] of Object.entries(current))if(baseRecord.payload[key]!==value)oldChanges[key]=value;
+   for(const key of Object.keys(baseRecord.payload))if(!Object.prototype.hasOwnProperty.call(current,key))oldDeleted.push(key);
+   if(Object.keys(oldChanges).length||oldDeleted.length){backupApplying=true;try{localStorage.setItem(backupPendingPrefix+baseRecord.userId,JSON.stringify({changes:oldChanges,deleted:oldDeleted}))}finally{backupApplying=false}}
+   backupApplying=true;
+   try{
+    for(const key of Object.keys(current))localStorage.removeItem(key);
+    for(const [key,value] of Object.entries(remote))if(typeof value==='string'&&!backupKeyExcluded(key))localStorage.setItem(key,value);
+    localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:remote}));
+   }finally{backupApplying=false}
+   baseRecord={userId:syncingUserId,payload:remote};base=remote;current=localBackupSnapshot();backupInitialSnapshot=remote;
+  }
+  const pendingKey=backupPendingPrefix+syncingUserId;let pendingDelta=null;
+  try{const raw=localStorage.getItem(pendingKey);pendingDelta=raw?JSON.parse(raw):null}catch(e){pendingDelta=null}
+  if(pendingDelta&&baseRecord&&baseRecord.userId===syncingUserId){
+   const localEdits={},initial=backupInitialSnapshot||{},pendingDeleted=Array.isArray(pendingDelta.deleted)?pendingDelta.deleted:[];
+   for(const [key,value] of Object.entries(current))if(value!==initial[key])localEdits[key]=value;
+   backupApplying=true;
+   try{
+    for(const [key,value] of Object.entries(baseRecord.payload))if(!pendingDeleted.includes(key)&&!Object.prototype.hasOwnProperty.call(localEdits,key))localStorage.setItem(key,value);
+    if(pendingDelta.changes&&typeof pendingDelta.changes==='object')for(const [key,value] of Object.entries(pendingDelta.changes))if(!Object.prototype.hasOwnProperty.call(localEdits,key))localStorage.setItem(key,value);
+    for(const key of pendingDeleted)if(!Object.prototype.hasOwnProperty.call(localEdits,key))localStorage.removeItem(key);
+    for(const [key,value] of Object.entries(localEdits))localStorage.setItem(key,value);
+   }finally{backupApplying=false}
+   current=localBackupSnapshot();
+  }
+  if(base){
+   for(const [key,value] of Object.entries(current))if(base[key]!==value)changes[key]=value;
+   for(const key of Object.keys(base))if(!Object.prototype.hasOwnProperty.call(current,key))deleted.push(key);
+  }else{
+   const initial=backupInitialSnapshot||{};
+   if(Object.keys(remote).length===0){
+    Object.assign(changes,current);
+   }else{
+    // With no shared base, preserve local-only keys and edits made since startup.
+    // Remote values win only where both devices already have the same key and
+    // this device has not changed it during the current session.
+    for(const [key,value] of Object.entries(current)){
+     if(value!==initial[key]||!Object.prototype.hasOwnProperty.call(remote,key))changes[key]=value;
+    }
+    for(const key of Object.keys(initial)){
+     if(!Object.prototype.hasOwnProperty.call(current,key)&&Object.prototype.hasOwnProperty.call(remote,key))deleted.push(key);
+    }
    }
   }
-  const payload=localBackupSnapshot();
-  const saved=await client.from('user_backups').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(saved.error)throw saved.error;
-  backupDirty=false;
-  say('authStatus','Аккаунт подключён · прогресс и настройки сохранены в облаке ✓');
+  if(pendingDelta&&typeof pendingDelta==='object'){
+   if(pendingDelta.changes&&typeof pendingDelta.changes==='object')for(const [key,value] of Object.entries(pendingDelta.changes))if(!Object.prototype.hasOwnProperty.call(changes,key)&&!deleted.includes(key))changes[key]=value;
+   if(Array.isArray(pendingDelta.deleted))for(const key of pendingDelta.deleted)if(!Object.prototype.hasOwnProperty.call(changes,key)&&!deleted.includes(key))deleted.push(key);
+  }
+  const merged=await client.rpc('bc_merge_user_backup',{p_changes:changes,p_deleted_keys:deleted});
+  if(merged.error)throw merged.error;
+  const serverPayload=merged.data?.payload;
+  if(!serverPayload||typeof serverPayload!=='object'||Array.isArray(serverPayload))throw Error('Сервер вернул некорректную облачную копию.');
+  if(!user||user.id!==syncingUserId)return;
+
+  const after=localBackupSnapshot(),changedDuring=new Set();
+  const keys=new Set([...Object.keys(current),...Object.keys(after)]);
+  for(const key of keys){
+   const had=Object.prototype.hasOwnProperty.call(current,key),has=Object.prototype.hasOwnProperty.call(after,key);
+   if(had!==has||(had&&current[key]!==after[key]))changedDuring.add(key);
+  }
+
+  backupApplying=true;
+  try{
+   const applyKeys=new Set([...Object.keys(after),...Object.keys(serverPayload)]);
+   for(const key of applyKeys){
+    if(changedDuring.has(key)||backupKeyExcluded(key))continue;
+    if(typeof serverPayload[key]==='string')localStorage.setItem(key,serverPayload[key]);
+    else localStorage.removeItem(key);
+   }
+   localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:serverPayload}));
+   localStorage.removeItem(pendingKey);
+  }finally{backupApplying=false}
+  backupInitialSnapshot=serverPayload;
+  backupDirty=changedDuring.size>0;
+  retryForChanges=backupDirty;
+  say('authStatus','Аккаунт подключён · облачные данные объединены без потери изменений ✓');
+  return true;
  }catch(e){
+  failed=true;backupDirty=true;clearTimeout(backupTimer);
   console.warn('BLOODCHAOS account backup:',e);
-  say('authStatus','Аккаунт подключён, но облачное сохранение не настроено. Выполни account-backup.sql в Supabase.');
- }finally{backupBusy=false}
+  say('authStatus','Аккаунт подключён, но облачное сохранение не удалось. Повтори позже.');
+  return false;
+ }finally{
+  backupBusy=false;
+  if(backupRefreshQueued){backupRefreshQueued=false;syncLocalBackup();return}
+  if(retryForChanges&&!failed)scheduleLocalBackup();
+ }
 }
 function scheduleLocalBackup(){
  if(!user||!client)return;
@@ -65,32 +218,80 @@ function scheduleLocalBackup(){
 }
 function installBackupHooks(){
  if(backupHooksInstalled)return;backupHooksInstalled=true;
- const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem,originalClear=Storage.prototype.clear;
- Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage)scheduleLocalBackup();return result};
- Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage)scheduleLocalBackup();return result};
- Storage.prototype.clear=function(){const result=originalClear.call(this);if(this===localStorage)scheduleLocalBackup();return result};
+ const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem,originalClear=Storage.prototype.clear,originalGet=Storage.prototype.getItem;
+ try{backupInitialSnapshot=localBackupSnapshot()}catch(error){backupInitialSnapshot={};console.warn('BLOODCHAOS backup snapshot:',error)}
+ Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage&&!backupApplying&&!backupKeyExcluded(key))scheduleLocalBackup();return result};
+ Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&!backupApplying&&!backupKeyExcluded(key))scheduleLocalBackup();return result};
+ Storage.prototype.clear=function(){
+  if(this!==localStorage)return originalClear.call(this);
+  const preserved=[];
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);
+   if(key===backupBaseKey||key.startsWith(backupPendingPrefix))preserved.push([key,originalGet.call(this,key)]);
+  }
+  const result=originalClear.call(this);
+  for(const [key,value] of preserved)if(value!==null)originalSet.call(this,key,value);
+  if(!backupApplying)scheduleLocalBackup();
+  return result;
+ };
  window.addEventListener('pagehide',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
+ window.addEventListener('online',()=>{if(user&&client)syncLocalBackup()});
+ window.addEventListener('focus',()=>{if(user&&client)syncLocalBackup()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&client)syncLocalBackup()});
 }
 installBackupHooks();
 
-async function checkAccountAccess(){
- const {data,error}=await client.rpc('bc_my_active_sanction');
- if(error){console.warn('BLOODCHAOS sanction check:',error);return true}
- const sanctions=Array.isArray(data)?data:[];
- const lock=sanctions.find(x=>x.kind==='account_lock');
- const mute=sanctions.find(x=>x.kind==='chat_mute');
- if(mute)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(mute.reason));
- if(!lock)return true;
- const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
- say('authStatus','ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+lock.reason);
- await client.auth.signOut();
- user=null;profile=null;adminRole=null;
- if(notificationChannel){await client.removeChannel(notificationChannel);notificationChannel=null}
+// Do not change auth identity while a cloud-backup request is still in flight.
+async function waitForBackupIdle(){
+ while(backupBusy)await new Promise(resolve=>setTimeout(resolve,50));
+}
+
+function setChatMuted(value,reason=''){
+ chatMuted=!!value;
+ ['sendGlobal','sendDirect','globalInput','directInput'].forEach(id=>{const el=$(id);if(el)el.disabled=chatMuted});
+ if(chatMuted)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(reason||'Отправка сообщений временно недоступна.'));
+}
+async function closeOnlineSession(message){
+ say('authStatus',message);
+ if(duelRoom){try{await duelLeave()}catch(e){console.warn('Duel leave after access denial:',e)}}
+ for(const ch of [globalChannel,presenceChannel,dmChannel,notificationChannel]){
+  if(ch){try{await client.removeChannel(ch)}catch(e){console.warn('Channel cleanup:',e)}}
+ }
+ globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
+ try{await client.auth.signOut()}catch(e){console.warn('Sign-out after access denial:',e)}
+ user=null;profile=null;adminRole=null;setChatMuted(false);
  bloodAuthChanged();
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
- $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');showApp();
- return false;
+ $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+ $('globalMessages').innerHTML='';$('directMessages').innerHTML='';
+ showApp();
+}
+async function checkAccountAccess(){
+ if(accountAccessCheckPromise)return accountAccessCheckPromise;
+ accountAccessCheckPromise=(async()=>{
+  let response;
+  try{
+   response=await client.rpc('bc_my_active_sanction');
+  }catch(error){
+   console.error('BLOODCHAOS sanction verification threw:',error);
+   await closeOnlineSession('НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Вход временно закрыт. Повтори попытку позже.');
+   return false;
+  }
+  const data=response?.data,error=response?.error;
+  if(error||!Array.isArray(data)){
+   console.error('BLOODCHAOS sanction verification failed:',error||'Invalid sanction response');
+   await closeOnlineSession('НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Вход временно закрыт. Повтори попытку позже.');
+   return false;
+  }
+  const lock=data.find(x=>x?.kind==='account_lock');
+  const mute=data.find(x=>x?.kind==='chat_mute');
+  setChatMuted(!!mute,mute?.reason||'');
+  if(!lock)return true;
+  const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
+  await closeOnlineSession('ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+(lock.reason||'Нарушение правил'));
+  return false;
+ })().finally(()=>{accountAccessCheckPromise=null});
+ return accountAccessCheckPromise;
 }
 function renderCloudNotifications(items){
  const list=$('bcCloudNotifications');if(!list)return;
@@ -113,24 +314,32 @@ async function markAllCloudNotificationsRead(){
  await loadCloudNotifications();
 }
 async function syncProfile(){
+ if(!await checkAccountAccess())return false;
  const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();if(error)throw error;
  profile=data;
- if(!await checkAccountAccess())return false;
- bloodAuthChanged();say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);
+ legacyMigrationReadyForBackup=false;
+ const legacyBackupReady=await prepareLegacyBackupForImport();
+ const legacyImportsReady=legacyBackupReady&&await bloodAuthChanged();
+ legacyMigrationReadyForBackup=!!(legacyBackupReady&&legacyImportsReady);
+ say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);
  $('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();
  await loadGlobal();await presence();
  if(globalChannel)await client.removeChannel(globalChannel);
  globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
- await loadRanking();await syncLocalBackup();await loadCloudNotifications();
+ await loadRanking();
+ if(legacyMigrationReadyForBackup)await syncLocalBackup();
+ else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
+ await loadCloudNotifications();
  if(notificationChannel)await client.removeChannel(notificationChannel);
- notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},()=>loadCloudNotifications()).subscribe();
+ notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},payload=>{loadCloudNotifications();if(payload.eventType==='INSERT')checkAccountAccess()}).subscribe();
+ await duelTryResume();
  return true;
 }
 async function init(){const c=config();if(!c){showSetup();return}try{if(!window.supabase?.createClient)throw Error('Не загрузилась библиотека Supabase. Проверь интернет.');client=window.supabase.createClient(c.url,c.key);showApp();const {data}=await client.auth.getSession();if(data.session){user=data.session.user;await syncProfile()}else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}catch(e){say('setupStatus','Ошибка подключения: '+e.message);showSetup()}}
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
 $('signIn').onclick=async()=>{const {data,error}=await client.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});if(error)return say('authStatus',error.message);user=data.user;try{await syncProfile()}catch(e){say('authStatus','Профиль не найден. Проверь, что SQL-скрипт выполнен.')}}
-$('signOut').onclick=async()=>{if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
+$('signOut').onclick=async()=>{if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
 document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
@@ -144,10 +353,11 @@ $('bcNotificationBell')?.addEventListener('click',()=>{document.querySelector('[
 $('bcCloudReadAll')?.addEventListener('click',markAllCloudNotificationsRead);
 
 /* BLOODCHAOS REALTIME TANK DUEL */
-let duelRoom=null,duelChannel=null,duelTimer=null,duelFrame=0,duelLastSend=0,duelKeys={},duelBullets=[],duelMe=null,duelEnemy=null,duelStarted=false,duelOver=false,duelHost=false,duelOpponentId=null,duelReadyTimer=null,duelQueueActive=false,duelSeq=0,duelRequestInFlight=false,duelLastErrorAt=0;
+let duelRoom=null,duelChannel=null,duelTimer=null,duelFrame=0,duelLastSend=0,duelKeys={},duelBullets=[],duelMe=null,duelEnemy=null,duelStarted=false,duelOver=false,duelHost=false,duelOpponentId=null,duelReadyTimer=null,duelQueueActive=false,duelSeq=0,duelRequestInFlight=false,duelLastErrorAt=0,duelLastAuthorityAt=0,duelConnected=false,duelServerStatus=null;
 const duelCanvas=$('onlineDuelCanvas'),duelCtx=duelCanvas?.getContext('2d');
 const duelSay=(s)=>say('duelStatus',s);
 function duelCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function duelRememberRoom(){if(duelRoom?.id)localStorage.setItem('bc_active_duel_room',duelRoom.id)}
 function duelShowRoom(show){$('duelLobby').classList.toggle('hidden',show);$('duelRoom').classList.toggle('hidden',!show)}
 function duelHud(){say('duelMyHp',Math.max(0,Math.ceil(duelMe?.hp||0)));say('onlineDuelEnemyHp',Math.max(0,Math.ceil(duelEnemy?.hp||0)));say('duelScore',(duelMe?.score||0)+' : '+(duelEnemy?.score||0))}
 function duelDraw(){
@@ -159,9 +369,9 @@ function duelDraw(){
  for(const b of duelBullets){c.fillStyle=b.mine?'#ffe0a0':'#f28a64';c.beginPath();c.arc(b.x,b.y,4,0,Math.PI*2);c.fill()}
  c.fillStyle='#dbe4dc';c.font='11px sans-serif';c.fillText(duelStarted?'LIVE DUEL':'WAITING FOR OPPONENT',14,20);
 }
-function duelBroadcast(event,payload){if(duelChannel)duelChannel.send({type:'broadcast',event,payload})}
+function duelBroadcast(event,payload){if(duelChannel&&duelConnected)duelChannel.send({type:'broadcast',event,payload}).catch(()=>{duelConnected=false;duelSay('Связь с комнатой потеряна. Нажми «ПЕРЕПОДКЛЮЧИТЬСЯ».')})}
 function duelStart(){
- if(duelStarted||!duelRoom)return;duelStarted=true;duelOver=false;duelBullets=[];duelKeys={};duelOpponentId=null;duelSeq=Date.now();duelRequestInFlight=false;
+ if(duelStarted||!duelRoom||(duelServerStatus==='finished'||duelServerStatus==='cancelled'))return;const resumeServerState=duelServerStatus==='playing';duelStarted=true;duelOver=false;duelBullets=[];duelKeys={};duelOpponentId=null;if(!resumeServerState){duelSeq=0;duelLastAuthorityAt=0;}duelRequestInFlight=false;
  if(duelReadyTimer){clearInterval(duelReadyTimer);duelReadyTimer=null}
  duelQueueActive=false;$('duelMatchmake').disabled=false;$('duelMatchmake').textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';
  duelMe={x:duelHost?115:605,y:210,a:duelHost?0:Math.PI,hp:100,score:0};
@@ -171,35 +381,55 @@ function duelStart(){
 }
 function duelApplyAuthority(result){
  const state=result?.state;if(!state?.host||!state?.guest)return;
+ const stamp=Date.parse(result.updated_at||'');
+ if(Number.isFinite(stamp)&&stamp<duelLastAuthorityAt)return;
+ if(Number.isFinite(stamp))duelLastAuthorityAt=stamp;
+ if(result.status)duelServerStatus=result.status;
  const side=duelHost?'host':'guest',enemy=duelHost?'guest':'host';
  const me=state[side],op=state[enemy];
- duelMe={x:Number(me.x),y:Number(me.y),a:Number(me.a),hp:Number(me.hp),score:Number(me.score)};
- duelEnemy={x:Number(op.x),y:Number(op.y),a:Number(op.a),hp:Number(op.hp),score:Number(op.score)};
- duelBullets=(Array.isArray(state.bullets)?state.bullets:[]).map(b=>({x:Number(b.x),y:Number(b.y),mine:b.owner===side}));
+ const values=[me.x,me.y,me.a,me.hp,me.score,op.x,op.y,op.a,op.hp,op.score].map(Number);
+ if(!values.every(Number.isFinite))return;
+ duelMe={x:values[0],y:values[1],a:values[2],hp:values[3],score:values[4]};
+ duelEnemy={x:values[5],y:values[6],a:values[7],hp:values[8],score:values[9]};
+ duelBullets=(Array.isArray(state.bullets)?state.bullets:[]).filter(b=>[b.x,b.y].every(v=>Number.isFinite(Number(v)))).map(b=>({x:Number(b.x),y:Number(b.y),mine:b.owner===side}));
+ if(Number.isSafeInteger(Number(result.next_seq))&&Number(result.next_seq)>0)duelSeq=Math.max(duelSeq,Number(result.next_seq)-1);
  duelHud();duelDraw();
- if(result.status==='finished'&&!duelOver)duelFinish(result.winner_id===user.id,true,result.winner_id);
+ if((result.status==='finished'||result.status==='cancelled')&&!duelOver)duelFinish(result.winner_id===user.id,true,result.winner_id);
 }
+function duelCallWithTimeout(promise){
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('Время ожидания ответа сервера истекло')),5000);
+  Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value)}).catch(error=>{clearTimeout(timer);reject(error)});
+ });
+}
+function duelRpcWithTimeout(args){return duelCallWithTimeout(client.rpc('bc_duel_submit_input',args));}
 function duelTick(){
  if(!duelStarted||duelOver||!duelMe||!duelRoom||duelRequestInFlight)return;
  let mx=(duelKeys.right?1:0)-(duelKeys.left?1:0),my=(duelKeys.down?1:0)-(duelKeys.up?1:0);
  const aim=(mx||my)?Math.atan2(my,mx):(Number.isFinite(duelMe.a)?duelMe.a:(duelHost?0:Math.PI));
  duelRequestInFlight=true;
  const seq=++duelSeq;
- client.rpc('bc_duel_submit_input',{p_room_id:duelRoom.id,p_seq:seq,p_move_x:mx,p_move_y:my,p_aim:aim,p_fire:!!duelKeys.fire})
+ duelRpcWithTimeout({p_room_id:duelRoom.id,p_seq:seq,p_move_x:mx,p_move_y:my,p_aim:aim,p_fire:!!duelKeys.fire})
  .then(({data,error})=>{
-   if(error){
-     const now=Date.now();if(now-duelLastErrorAt>2200){duelLastErrorAt=now;duelSay('Серверная синхронизация: '+error.message)}
+   if(error||!data){
+     if(duelSeq===seq)duelSeq--;
+     const now=Date.now();if(now-duelLastErrorAt>2200){duelLastErrorAt=now;duelSay('Серверная синхронизация: '+(error?.message||'пустой ответ'))}
      return;
    }
    duelApplyAuthority(data);
  })
- .catch(error=>{const now=Date.now();if(now-duelLastErrorAt>2200){duelLastErrorAt=now;duelSay('Нет ответа сервера: '+(error?.message||'ошибка сети'))}})
+ .catch(error=>{
+   if(duelSeq===seq)duelSeq--;
+   const now=Date.now();if(now-duelLastErrorAt>2200){duelLastErrorAt=now;duelSay('Нет ответа сервера: '+(error?.message||'ошибка сети'))}
+ })
  .finally(()=>{duelRequestInFlight=false});
  duelDraw();
 }
 function duelFinish(win,authoritative=false,winnerId=null){
- if(duelOver)return;duelOver=true;duelStarted=false;if(duelTimer)clearInterval(duelTimer);duelTimer=null;
- if(authoritative){
+ if(duelOver)return;duelOver=true;duelStarted=false;if(duelTimer)clearInterval(duelTimer);duelTimer=null;if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=null;
+ if(authoritative&&duelServerStatus==='cancelled'){
+   say('duelRoomStatus','БОЙ ОТМЕНЁН');duelSay('Один из игроков покинул комнату. Бой отменён, награда не начислялась.');
+ }else if(authoritative){
    const draw=!winnerId;
    say('duelRoomStatus',draw?'НИЧЬЯ':win?'ПОБЕДА':'ПОРАЖЕНИЕ');
    duelSay(draw?'Сервер завершил бой вничью. Награда начислена автоматически.':win?'Сервер подтвердил победу. Награда начислена автоматически.':'Сервер подтвердил поражение. Награда начислена автоматически.');
@@ -211,14 +441,55 @@ function duelFinish(win,authoritative=false,winnerId=null){
 }
 async function duelOpenChannel(){
  duelChannel=client.channel('bc-duel-'+duelRoom.id,{config:{broadcast:{self:false}}});
- duelChannel.on('broadcast',{event:'ready'},()=>{if(duelHost&&!duelStarted){duelBroadcast('start',{host:user.id});duelStart()}});
- duelChannel.on('broadcast',{event:'start'},()=>duelStart());
- duelChannel.on('postgres_changes',{event:'*',schema:'public',table:'duel_authority',filter:'room_id=eq.'+duelRoom.id},payload=>{
-   if(payload.new?.room_id===duelRoom?.id)duelApplyAuthority({state:payload.new.state,status:payload.new.status,winner_id:payload.new.winner_id});
+ duelChannel.on('broadcast',{event:'ready'},async()=>{
+   if(!duelHost||!duelRoom)return;
+   const {data:roomState,error}=await client.from('duel_rooms').select('status,host_id,guest_id').eq('id',duelRoom.id).maybeSingle();
+   if(!error&&roomState?.status==='playing'&&roomState.guest_id){Object.assign(duelRoom,roomState);duelBroadcast('start',{host:user.id});duelStart()}
  });
- await new Promise(resolve=>duelChannel.subscribe(status=>{if(status==='SUBSCRIBED')resolve();if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')resolve()}));
+ duelChannel.on('broadcast',{event:'start'},()=>{if(!duelStarted)duelStart()});
+ duelChannel.on('postgres_changes',{event:'*',schema:'public',table:'duel_authority',filter:'room_id=eq.'+duelRoom.id},payload=>{
+   if(payload.new?.room_id===duelRoom?.id)duelApplyAuthority({state:payload.new.state,status:payload.new.status,winner_id:payload.new.winner_id,updated_at:payload.new.updated_at});
+ });
+ let settled=false;
+ const subscribed=await new Promise(resolve=>duelChannel.subscribe(status=>{
+   if(status==='SUBSCRIBED'){duelConnected=true;if(!settled){settled=true;resolve(status)}}
+   else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+     duelConnected=false;duelSay('Связь с комнатой потеряна. Нажми «ПЕРЕПОДКЛЮЧИТЬСЯ».');
+     if(!settled){settled=true;resolve(status)}
+   }
+ }));
+ if(subscribed!=='SUBSCRIBED'){duelSay('Не удалось подключить канал боя. Проверь интернет и попробуй снова.');return false}
+ const {data:roomState}=await client.from('duel_rooms').select('status,host_id,guest_id').eq('id',duelRoom.id).maybeSingle();
+ if(roomState)Object.assign(duelRoom,roomState);
+ const {data:initialState}=await client.from('duel_authority').select('state,status,winner_id,updated_at,host_seq,guest_seq').eq('room_id',duelRoom.id).maybeSingle();
+ if(initialState)duelApplyAuthority({state:initialState.state,status:initialState.status,winner_id:initialState.winner_id,updated_at:initialState.updated_at,next_seq:Number(duelHost?initialState.host_seq:initialState.guest_seq)+1});
+ return true;
 }
 
+async function duelTryResume(){
+ const roomId=localStorage.getItem('bc_active_duel_room');
+ if(!roomId||!client||!user)return;
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roomId)){localStorage.removeItem('bc_active_duel_room');return}
+ try{
+   const {data,error}=await client.from('duel_rooms').select('*').eq('id',roomId).maybeSingle();
+   if(error){duelSay('Не удалось восстановить прошлую комнату: '+error.message);return}
+   if(!data){localStorage.removeItem('bc_active_duel_room');return}
+   duelRoom=data;duelHost=data.host_id===user.id;duelShowRoom(true);
+   $('duelRoomCode').textContent=data.code;
+   $('duelRoomStatus').textContent=data.status==='waiting'?'ОЖИДАНИЕ ИГРОКА':data.status==='playing'?'ВОССТАНАВЛИВАЕМ БОЙ':'БОЙ ЗАВЕРШЁН';
+   const ok=await duelOpenChannel();if(!ok)return;
+   if(data.status==='finished'||data.status==='cancelled'){
+     if(!duelServerStatus)duelServerStatus=data.status;
+     if(!duelOver)duelFinish(data.winner_id===user.id,true,data.winner_id);
+     return;
+   }
+   if(duelServerStatus==='finished'||duelServerStatus==='cancelled')return;
+   if(data.status==='playing'){
+     if(duelHost){duelBroadcast('start',{host:user.id});if(!duelStarted)duelStart()}
+     else if(!duelStarted){duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel&&duelConnected)duelBroadcast('ready',{user_id:user.id})},900)}
+   }else duelSay('Вернулись в твою комнату. Ожидаем соперника.');
+ }catch(error){duelSay('Не удалось восстановить бой: '+(error?.message||'ошибка сети'))}
+}
 async function duelFindMatch(){
  if(!client||!user)return duelSay('Сначала подключи сервер и войди в аккаунт.');
  if(duelRoom)return duelSay('Сначала выйди из текущей комнаты.');
@@ -226,16 +497,17 @@ async function duelFindMatch(){
  const {data,error}=await client.rpc('bc_find_match');
  if(error){duelQueueActive=false;button.disabled=false;button.textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';return duelSay('Автоподбор недоступен: '+error.message+' · Обнови SQL-настройку сервера.')}
  duelRoom=Array.isArray(data)?data[0]:data;if(!duelRoom){duelQueueActive=false;button.disabled=false;button.textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';return duelSay('Сервер не вернул комнату. Попробуй ещё раз.')}
- duelHost=duelRoom.host_id===user.id;$('duelRoomCode').textContent=duelRoom.code;$('duelRoomStatus').textContent=duelHost?'ПОИСК ИГРОКА':'СОПЕРНИК НАЙДЕН';duelShowRoom(true);await duelOpenChannel();
+ duelRememberRoom();duelHost=duelRoom.host_id===user.id;$('duelRoomCode').textContent=duelRoom.code;$('duelRoomStatus').textContent=duelHost?'ПОИСК ИГРОКА':'СОПЕРНИК НАЙДЕН';duelShowRoom(true);await duelOpenChannel();
  if(duelHost){duelSay('Ты в очереди. Как только найдётся соперник, бой начнётся автоматически.');}
- else{duelSay('Соперник найден! Подключаемся к бою…');duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel)duelBroadcast('ready',{user_id:user.id})},900)}
+ else{duelSay('Соперник найден! Подключаемся к бою…');duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel&&duelConnected)duelBroadcast('ready',{user_id:user.id})},900)}
 }
 async function duelCreateRoom(){
  if(!client||!user)return duelSay('Сначала подключи сервер и войди в аккаунт.');
- const code=duelCode();duelHost=true;duelSay('Создаём комнату…');
- const {data,error}=await client.from('duel_rooms').insert({code,host_id:user.id,status:'waiting'}).select().single();
- if(error)return duelSay('Не удалось создать комнату: '+error.message+' · Выполни SQL-настройку ниже.');
- duelRoom=data;$('duelRoomCode').textContent=code;$('duelRoomStatus').textContent='ОЖИДАНИЕ ИГРОКА';duelShowRoom(true);await duelOpenChannel();duelSay('Комната создана. Отправь другу код '+code+'. Ждём подключения…');
+ duelHost=true;duelSay('Создаём комнату…');
+ const {data,error}=await client.rpc('bc_create_duel_room');
+ if(error)return duelSay('Не удалось создать комнату: '+error.message);
+ duelRoom=Array.isArray(data)?data[0]:data;if(!duelRoom)return duelSay('Сервер не вернул созданную комнату.');
+ duelRememberRoom();$('duelRoomCode').textContent=duelRoom.code;$('duelRoomStatus').textContent='ОЖИДАНИЕ ИГРОКА';duelShowRoom(true);await duelOpenChannel();duelSay('Комната создана. Отправь другу код '+duelRoom.code+'. Ждём подключения…');
 }
 async function duelJoinRoom(){
  if(!client||!user)return duelSay('Сначала подключи сервер и войди в аккаунт.');
@@ -243,20 +515,37 @@ async function duelJoinRoom(){
  duelHost=false;duelSay('Ищем комнату…');
  const {data,error}=await client.rpc('bc_join_duel',{p_code:code});
  if(error)return duelSay('Не удалось войти: '+error.message+' · Проверь SQL-настройку и код.');
- duelRoom=Array.isArray(data)?data[0]:data;if(!duelRoom)return duelSay('Комната не найдена или уже занята.');
- $('duelRoomCode').textContent=duelRoom.code;$('duelRoomStatus').textContent='СОЕДИНЯЕМ ИГРОКОВ';duelShowRoom(true);await duelOpenChannel();duelBroadcast('ready',{user_id:user.id});duelSay('Подключено. Синхронизируем бой…');
+ duelRoom=Array.isArray(data)?data[0]:data;if(!duelRoom)return duelSay('Комната не найдена или уже занята.');if(duelRoom.status==='cancelled')return duelSay('Срок действия комнаты истёк. Попроси создать новую.');
+ duelRememberRoom();$('duelRoomCode').textContent=duelRoom.code;$('duelRoomStatus').textContent='СОЕДИНЯЕМ ИГРОКОВ';duelShowRoom(true);await duelOpenChannel();duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel&&duelConnected)duelBroadcast('ready',{user_id:user.id})},900);duelSay('Подключено. Синхронизируем бой…');
+}
+async function duelReconnect(){
+ if(!duelRoom||!client||!user)return duelSay('Нет активной комнаты для переподключения.');
+ duelSay('Восстанавливаем соединение с боем…');
+ if(duelChannel){try{await client.removeChannel(duelChannel)}catch(e){}duelChannel=null;duelConnected=false}
+ const ok=await duelOpenChannel();if(!ok)return;
+ if(duelServerStatus==='finished'||duelServerStatus==='cancelled'){duelSay('Этот бой уже завершён или отменён. Покинь комнату, чтобы начать новый.');return}
+ if(duelHost){if(duelRoom.status==='playing'&&duelRoom.guest_id){duelBroadcast('start',{host:user.id});if(!duelStarted)duelStart()}else duelSay('Комната подключена. Ожидаем второго игрока.')}
+ else if(!duelStarted){duelBroadcast('ready',{user_id:user.id});if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=setInterval(()=>{if(!duelStarted&&!duelOver&&duelChannel&&duelConnected)duelBroadcast('ready',{user_id:user.id})},900)}
+ duelSay('Соединение восстановлено. Состояние боя синхронизировано с сервером.');
 }
 async function duelLeave(){
+ let leaveWarning='';
+ if(duelRoom&&client){
+   try{const {error}=await duelCallWithTimeout(client.rpc('bc_leave_duel',{p_room_id:duelRoom.id}));if(error)leaveWarning=' Сервер не подтвердил отмену комнаты: '+error.message}
+   catch(error){leaveWarning=' Не удалось связаться с сервером для отмены комнаты: '+(error?.message||'ошибка сети')}
+ }
  if(duelTimer)clearInterval(duelTimer);duelTimer=null;if(duelReadyTimer)clearInterval(duelReadyTimer);duelReadyTimer=null;duelStarted=false;duelOver=true;duelQueueActive=false;$('duelMatchmake').disabled=false;$('duelMatchmake').textContent='⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА';
- if(duelChannel){await client.removeChannel(duelChannel);duelChannel=null}
- if(duelRoom&&duelHost){try{await client.rpc('bc_cancel_duel',{p_room_id:duelRoom.id})}catch(e){}}
- duelRoom=null;duelMe=null;duelEnemy=null;duelOpponentId=null;duelBullets=[];duelShowRoom(false);say('duelNetState','НЕ В БОЮ');duelSay('Ты вышел из комнаты.');
+ if(duelChannel){await client.removeChannel(duelChannel);duelChannel=null}duelConnected=false;
+ if(!leaveWarning)localStorage.removeItem('bc_active_duel_room');
+ duelRoom=null;duelMe=null;duelEnemy=null;duelOpponentId=null;duelBullets=[];duelLastAuthorityAt=0;duelSeq=0;duelServerStatus=null;duelShowRoom(false);say('duelNetState','НЕ В БОЮ');duelSay('Ты вышел из комнаты.'+leaveWarning);
 }
-$('duelMatchmake').onclick=duelFindMatch;$('duelCreate').onclick=duelCreateRoom;$('duelJoin').onclick=duelJoinRoom;$('duelLeave').onclick=duelLeave;
+$('duelMatchmake').onclick=duelFindMatch;$('duelCreate').onclick=duelCreateRoom;$('duelJoin').onclick=duelJoinRoom;$('duelReconnect').onclick=duelReconnect;$('duelLeave').onclick=duelLeave;
 $('duelCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')duelJoinRoom()});
 function duelKey(k,on){duelKeys[k]=on}
 window.addEventListener('keydown',e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',' ':'fire'};const k=map[e.key];if(k&&duelRoom){e.preventDefault();duelKey(k,true)}});
 window.addEventListener('keyup',e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',' ':'fire'};if(map[e.key])duelKey(map[e.key],false)});
+window.addEventListener('blur',()=>{duelKeys={}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)duelKeys={}});
 document.querySelectorAll('[data-duel-key]').forEach(b=>{const k=b.dataset.duelKey;['pointerdown'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();duelKey(k,true)}));['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>duelKey(k,false)))});
 
 
@@ -299,7 +588,7 @@ $('bcAdminSendNotice')?.addEventListener('click',async()=>{
  const title=$('bcAdminNoticeTitle').value.trim(),body=$('bcAdminNoticeBody').value.trim(),target=$('bcAdminNoticeTarget').value.trim(),kind=$('bcAdminNoticeKind').value;
  if(!title)return bcAdminStatus('Введи заголовок уведомления.');
  let uid=null;
- if(target){const {data,error}=await client.from('profiles').select('id,username').ilike('username',target).limit(2);if(error||!data?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');if(data.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');uid=data[0].id}
+ if(target){const {data,error}=await client.from('profiles').select('id,username').eq('username',target).limit(2);if(error||!data?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');if(data.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');uid=data[0].id}
  const b=$('bcAdminSendNotice');b.disabled=true;
  const {data,error}=await client.rpc('bc_admin_send_notification',{p_user_id:uid,p_title:title,p_body:body,p_kind:kind});
  b.disabled=false;if(error){bcAdminStatus('Рассылка не отправлена: '+error.message);return}
@@ -309,7 +598,7 @@ $('bcAdminSendNotice')?.addEventListener('click',async()=>{
 $('bcAdminCreateSanction')?.addEventListener('click',async()=>{
  const target=$('bcAdminSanctionTarget').value.trim(),kind=$('bcAdminSanctionKind').value,reason=$('bcAdminSanctionReason').value.trim(),hours=Number($('bcAdminSanctionHours').value);
  if(!target||!reason)return bcAdminStatus('Укажи ник игрока и причину.');
- const {data:matches,error:findError}=await client.from('profiles').select('id,username').ilike('username',target).limit(2);
+ const {data:matches,error:findError}=await client.from('profiles').select('id,username').eq('username',target).limit(2);
  if(findError||!matches?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');
  if(matches.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');
  const b=$('bcAdminCreateSanction');b.disabled=true;

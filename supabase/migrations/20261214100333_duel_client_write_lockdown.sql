@@ -12,7 +12,7 @@ create or replace function public.bc_cancel_duel(p_room_id uuid)
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_changed integer;
