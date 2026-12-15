@@ -157,3 +157,10 @@ test('voice preference has a visible toggle and a direct test button', () => {
   assert.match(app, /function runVoiceTest\(\)\{if\(!pet\.voiceEnabled\)\{pet\.voiceEnabled=true;save\(\);render\(\)\}voiceTest\(\)\}/);
   assert.match(css, /\.hikari-voice-quick/);
 });
+
+test('Android fallback prefers a feminine Russian voice for Hikari', () => {
+  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  assert.match(java, /candidateFemale/);
+  assert.match(java, /bestFemale/);
+  assert.match(java, /petSpeech\.setPitch\(1\.08f\)/);
+});
