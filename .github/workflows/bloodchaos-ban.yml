@@ -5,6 +5,12 @@ concurrency:
   cancel-in-progress: false
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'bloodchaos-ban/**'
+      - '.github/workflows/bloodchaos-ban.yml'
   workflow_dispatch:
 
 permissions:
