@@ -34,9 +34,10 @@ test('ROB RUN loads the local Three.js module and exposes its core gameplay loop
   assert.match(js, /Soldier\.glb/);
   assert.match(js, /AnimationMixer/);
   assert.match(js, /from '\.\/vendor\/three\.module\.min\.js'/);
-  for (const feature of ['makeCharacter', 'enterCar', 'leaveCar', 'setWanted', 'mission===1', 'requestAnimationFrame(frame)']) {
+  for (const feature of ['makeCharacter', 'enterCar', 'leaveCar', 'setWanted', 'mission===1', 'contractStage', 'contractTimer', 'upgradeEngine', 'upgradeArmor', 'engineLevel', 'armorLevel', 'requestAnimationFrame(frame)']) {
     assert.ok(js.includes(feature), 'Missing ROB RUN feature: ' + feature);
   }
+  assert.match(html, /id="mobileTune"/);
   assert.match(css, /@media\(max-width:700px\)/);
   assert.ok(js.includes("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js"));
 });
