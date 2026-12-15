@@ -152,5 +152,6 @@ test('voice preference has a visible toggle and a direct test button', () => {
   assert.match(app, /pet\.voiceEnabled\?['"]ГОЛОС: ВКЛ/);
   assert.match(app, /petVoiceToggle.*addEventListener/);
   assert.match(app, /petVoiceQuickTest.*addEventListener/);
+  assert.match(app, /function runVoiceTest\(\)\{if\(!pet\.voiceEnabled\)\{pet\.voiceEnabled=true;save\(\);render\(\)\}voiceTest\(\)\}/);
   assert.match(css, /\.hikari-voice-quick/);
 });
