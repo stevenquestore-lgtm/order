@@ -185,7 +185,8 @@ test('Hikari uses a rigged 3D VRM model with expression controls and choreograph
   assert.match(vrm, /getNormalizedBoneNode\(name\)/);
   assert.match(vrm, /setExpression\('blink'/);
   assert.match(vrm, /setExpression\('aa'/);
-  assert.match(vrm, /VRMUtils\.combineSkeletons/);
+  assert.doesNotMatch(vrm, /VRMUtils\.combineSkeletons\s*\(/, 'do not call optional VRMUtils helpers that are absent in the bundled runtime');
+  assert.match(vrm, /typeof VRMUtils\.removeUnnecessaryVertices\s*===\s*'function'/, 'optional VRM optimizations must be guarded by feature detection');
   for (const outfit of ['standard','carbon','frost','inferno','royal']) assert.ok(vrm.includes(outfit), 'VRM wardrobe mapping must include ' + outfit);
   for (const move of ['pet-dance-spin','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop']) {
     assert.ok(app.includes(move), 'dance selector must be available: ' + move);
