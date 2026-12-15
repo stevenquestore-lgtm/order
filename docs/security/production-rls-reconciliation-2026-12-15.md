@@ -280,3 +280,16 @@ Verification:
 - Arcade legacy state is now preserved in the archive but is not yet imported into server-owned arcade account rows. No arcade conversion is claimed.
 
 No Production DDL, RPC imports, backup merge, user data writes, APK publishing, or PR merge were performed. The fix is committed to the PR branch for CI review only.
+
+
+### Follow-up: preserve legacy arcade counters across devices
+
+Extended the client archive handling:
+- The remote legacy payload and current device's local legacy payload are retained separately under `bc_legacy_preserve_v1`.
+- If a later device already receives only the preservation archive (because the original legacy keys were previously stripped by the merge), the archive is rehydrated from the backup and the restore event is still dispatched.
+- Legacy arcade `xp`, `best`, and `played` counters are reconciled by taking the greatest non-negative bounded value from current, remote-archive, and local-archive snapshots. This restores the historical local arcade level/statistics display without minting server-verified arcade XP or bypassing the server's session verification.
+- The separate server-authoritative arcade counters remain unchanged; a dedicated one-time server migration is still outstanding.
+
+Latest implementation commit on PR head: `b710f951d6afb4f1a9d3070a3480997b67f9598e` (subsequent workflow runs are queued/in progress). The current validation run for this exact head is `49508288638` (run #115); no conclusion yet. Previous run `49508020591` passed JavaScript syntax and SQL syntax checks, then proceeded into the Android debug build, but it targeted the prior code revision and is not final verification of the latest head.
+
+All changes remain on the unmerged PR branch. No Production writes or APK publication.
