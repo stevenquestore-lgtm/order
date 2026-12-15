@@ -239,6 +239,21 @@ function saveChallenges(){try{localStorage.setItem('bc_challenges_v1',JSON.strin
 function paintChallenges(){const done=todaysChallenges.filter(m=>(challengeData.progress[m.id]||0)>=m.goal).length;document.getElementById('dailyChallengeCount').textContent=done+' / 3';document.getElementById('dailyChallengeList').innerHTML=todaysChallenges.map(m=>{const v=Math.min(m.goal,challengeData.progress[m.id]||0),pct=Math.round(v/m.goal*100);return '<article class="daily-challenge '+(v>=m.goal?'complete':'')+'"><div class="daily-challenge-icon">'+(v>=m.goal?'✓':'◆')+'</div><div class="daily-challenge-copy"><b>'+m.title+'</b><small>'+m.desc+'</small><span><i style="width:'+pct+'%"></i></span></div><strong>'+v+' / '+m.goal+'</strong></article>'}).join('');document.getElementById('dailyChallengeReward').textContent=challengeData.claimed?'✓ БОНУС ЗА ВСЕ ИСПЫТАНИЯ ПОЛУЧЕН':done===3?'ВСЕ ИСПЫТАНИЯ ВЫПОЛНЕНЫ · +40 XP':'Выполни все три задания и получи бонус +40 XP';}
 function trackChallenge(id,amount){if(!todaysChallenges.some(m=>m.id===id))return;const m=todaysChallenges.find(x=>x.id===id);challengeData.progress[id]=Math.min(m.goal,(challengeData.progress[id]||0)+Math.max(0,Number(amount)||0));const done=todaysChallenges.filter(x=>(challengeData.progress[x.id]||0)>=x.goal).length;if(done===3&&!challengeData.claimed){challengeData.claimed=true;arcadeData.xp+=40;arcadeStore.write(arcadeData);window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:40,bonus:0,total:40}}))}saveChallenges();paintChallenges();paintStats();}
 function paintStats(){const level=Math.min(500,1+Math.floor(arcadeData.xp/100)),tier=[...rankTiers].reverse().find(x=>level>=x.level)||rankTiers[0],next=rankTiers.find(x=>x.level>level);document.getElementById('playerLevel').textContent=level;document.getElementById('playerXp').textContent=arcadeData.xp+' XP';document.getElementById('playerBest').textContent=arcadeData.best;document.getElementById('playerRank').textContent=tier.name;document.getElementById('playerRankIcon').textContent=tier.icon;document.getElementById('rankEmblem').textContent=tier.icon;document.getElementById('rankHeadline').textContent=tier.name+' · '+tier.level+'+';document.getElementById('rankLevelMark').textContent='LVL '+level;document.getElementById('rankProgressText').textContent=next?'До '+next.name+': '+(next.level-level)+' уровней':'Максимальное звание достигнуто';document.getElementById('rankProgressFill').style.width=next?Math.max(0,Math.min(100,(level-tier.level)/(next.level-tier.level)*100))+'%':'100%'}
+
+function mergeLegacyArcadeStats(archive){
+ const candidates=[];
+ const push=value=>{try{const parsed=typeof value==='string'?JSON.parse(value):value;if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))candidates.push(parsed)}catch(e){}};
+ push(archive?.remote?.bc_arcade);push(archive?.local?.bc_arcade);push(archive?.bc_arcade);
+ let changed=false;
+ for(const field of ['xp','best','played']){
+  const values=[Number(arcadeData[field])||0,...candidates.map(item=>Number(item[field])||0)];
+  const next=Math.max(0,Math.min(50000000,Math.floor(...values)));
+  if(next>(Number(arcadeData[field])||0)){arcadeData[field]=next;changed=true}
+ }
+ if(changed){arcadeStore.write(arcadeData);paintStats();paintArcadeServer()}
+}
+window.addEventListener('bc:legacy-archive-ready',e=>mergeLegacyArcadeStats(e.detail?.archive||{}));
+
 function award(points){let bonus=0;if(!dailyData.done){dailyData.done=true;bonus=25;try{localStorage.setItem('bc_daily',JSON.stringify(dailyData))}catch(e){}paintDaily()}arcadeData.xp+=points+bonus;arcadeData.played++;arcadeStore.write(arcadeData);trackChallenge('games',1);trackChallenge('xp',points+bonus);paintStats();window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:points,bonus:bonus,total:points+bonus}}))}
 paintStats();paintChallenges();
 let arcadeHits=0,arcadeMisses=0,arcadeCombo=0,arcadeSpawnTimer=null,arcadeDifficulty=1;
