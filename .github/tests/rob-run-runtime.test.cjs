@@ -32,7 +32,7 @@ test('Hikari routes dynamic BLOOD AI replies through HeyGen Alisa TTS with a saf
   assert.match(voice, /BC_SUPABASE_CONFIG/);
   assert.match(voice, /Alisa — Vibrant & Punchy/);
   assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);
-  assert.match(ai, /speakDynamic\(answer,bubble\)/);
+  assert.match(ai, /speakDynamic\(answer,bubble,emotion\)/);
 });
 
 test('ROB RUN loads the local Three.js module and exposes its core gameplay loop', () => {
