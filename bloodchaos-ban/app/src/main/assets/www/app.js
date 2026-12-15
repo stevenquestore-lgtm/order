@@ -1459,6 +1459,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 
  async function shootTrainingTarget(index){if(!pet.trainingActive||index<0||index>2)return;const data=await petAction('training_shoot',{target:index});if(!data)return;const hit=!!(data.result&&data.result.trainingHit);if(hit)say('Точное попадание! Отличный выстрел.',false);else say('Мимо! Соберись, следующий выстрел.',false);if(data.result&&data.result.trainingFinished){const hits=pet.trainingHits,xp=data.result.xpGain||0,rations=data.result.rationsGain||0;if(hits===3)say('ИДЕАЛЬНАЯ СЕРИЯ! 3 из 3. Награда: +'+xp+' XP, +'+rations+' пайков и +6 связи!');else say('Полигон завершён: '+hits+'/3. Награда: +'+xp+' XP и +'+rations+' пайков. Завтра попробуем лучше!')}paintTraining();render()}
  function render(){
+  const voiceToggle=$('petVoiceToggle');
+  if(voiceToggle){voiceToggle.textContent=pet.voiceEnabled?'ГОЛОС: ВКЛ':'ГОЛОС: ВЫКЛ';voiceToggle.setAttribute('aria-pressed',String(!!pet.voiceEnabled));}
   const connection=$('petConnectionStatus'),hint=$('petConnectionHint'),dot=$('petConnectionDot'),retry=$('petSyncRetry');
   const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated);
   if(connection){
@@ -1521,7 +1523,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  $('petFeed').addEventListener('click',feed);$('petPlay').addEventListener('click',play);$('petPatrol').addEventListener('click',patrol);$('petDance').addEventListener('click',dance);$('petSing').addEventListener('click',sing);$('petDailyGift').addEventListener('click',gift);$('petTrick').addEventListener('click',trick);
  $('petSkins').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)chooseSkin(b.dataset.skin)});
  $('petAccessories').addEventListener('click',e=>{const b=e.target.closest('[data-accessory]');if(b)chooseAccessory(b.dataset.accessory)});
- $('petVoiceTest').addEventListener('click',voiceTest);$('petSecretEvent').addEventListener('click',secretEvent);$('petSyncRetry').addEventListener('click',loadPetServer);
+ $('petVoiceTest').addEventListener('click',voiceTest);$('petVoiceQuickTest').addEventListener('click',voiceTest);
+ $('petVoiceToggle').addEventListener('click',()=>{pet.voiceEnabled=!pet.voiceEnabled;save();render();if(pet.voiceEnabled)voiceTest();else{try{window.HikariVoice&&window.HikariVoice.stop()}catch(e){}try{window.BloodChaos&&window.BloodChaos.stopSpeech&&window.BloodChaos.stopSpeech()}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}const speech=$('petSpeech');if(speech)speech.textContent='Голос выключен. Нажми «ГОЛОС: ВКЛ», чтобы снова услышать Хикари.'}});
+ $('petSecretEvent').addEventListener('click',secretEvent);$('petSyncRetry').addEventListener('click',loadPetServer);
  document.querySelector('.pet-personality-options')?.addEventListener('click',e=>{const b=e.target.closest('[data-pet-personality]');if(b)choosePersonality(b.dataset.petPersonality)});
  $('petTrainingStart').addEventListener('click',startTraining);$('petTrainingTargets').addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(b)shootTrainingTarget(Number(b.dataset.target))});$('petExpeditionStart').addEventListener('click',startExpedition);$('petExpeditionChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)chooseExpedition(b.dataset.expedition)});
  $('petHomeOpen').addEventListener('click',()=>$('petNavButton')?.click());
