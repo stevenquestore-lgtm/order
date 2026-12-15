@@ -2740,3 +2740,8 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 @media(min-width:700px){.pet-showcase{height:520px}.pet-tank-wrap{width:min(100%,450px)}}
 @media(max-width:420px){.pet-showcase{height:440px;min-height:410px}.pet-tank-wrap{width:min(100%,390px)}.hikari-avatar-art{max-height:430px}}
 @media(prefers-reduced-motion:reduce){#hkHairBack,#hkHairFront,#hkHead,.pet-tank-wrap,.pet-aura{animation:none!important}}
+
+/* HIKARI 2.0.1 · adult anime proportions and natural blinking */
+#hkHeadScale{transform-origin:360px 180px}
+#hkEyes{transform-box:view-box;transform-origin:360px 265px;animation:hkBlink 5.4s ease-in-out infinite}
+@keyframes hkBlink{0%,91%,95%,100%{transform:scaleY(1)}93%{transform:scaleY(.045)}}
