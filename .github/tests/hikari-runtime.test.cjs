@@ -126,8 +126,8 @@ test('Hikari UI is organized into collapsed drawers and displays the actual Hika
   assert.ok(pet.includes('id="petCompanionOS"'), 'the persistent Hikari panel anchor must exist outside drawers');
   assert.ok(pet.includes('id="petActionsDrawer"'), 'actions must have a dedicated drawer');
   assert.ok(pet.includes('id="petConnectionStatus"') && pet.includes('id="petSyncRetry"'), 'cloud sync state and retry must be visible when actions are unavailable');
-  assert.ok((pet.match(/<details class="pet-drawer/g) || []).length >= 8, 'long pet panels must start collapsed');
-  for (const id of ['petFeed','petPlay','petDance','petSing','petDailyGift','petTrick','petPatrol','petTrainingStart','petExpeditionStart','petVoiceTest','petSecretEvent']) {
+  assert.ok((pet.match(/<details class="pet-drawer/g) || []).length >= 4, 'useful pet panels must remain collapsible');
+  for (const id of ['petFeed','petPlay','petDance','petSing','petDailyGift','petTrick','petPatrol','petVoiceTest','petSecretEvent']) {
     assert.ok(pet.includes('id="' + id + '"'), 'existing action control must be preserved: ' + id);
   }
   assert.equal((pet.match(/<details class="pet-drawer/g) || []).length, (pet.match(/<\/details>/g) || []).length, 'all drawers must be balanced');
@@ -194,4 +194,17 @@ test('Pet actions remain tappable while cloud state is loading and recover with 
   assert.doesNotMatch(app, /el\.disabled=!petServerReady\|\|petServerBusy/, 'ordinary actions must not be disabled solely because the initial sync has not finished');
   assert.doesNotMatch(app, /petDailyGift'\)\.disabled=!petServerReady/, 'gift must remain tappable so it can explain a sync/login issue');
   assert.match(app, /petAccessories'\)\.querySelectorAll\('\[data-accessory\]'\)\.forEach\(b=>b\.disabled=petServerBusy\)/, 'cosmetic controls must remain tappable during initial sync');
+});
+
+
+test('Hikari command deck removes filler panels, preserves customization and deduplicates repeated memories', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const pet = html.slice(html.indexOf('<section id="pet"'), html.indexOf('<section id="music"'));
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  const personality = read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
+  assert.doesNotMatch(pet, /ПОЛИГОН МЕТКОСТИ|ОПЕРАЦИЯ «КРАСНЫЙ РУБЕЖ»|ЕЖЕДНЕВНЫЙ КОНТРАКТ/);
+  assert.match(pet, /id="petAccessories"[\s\S]*?id="petSkins"/, 'all accessory and camouflage choices remain available');
+  assert.match(css, /\.pet-drawer-secondary,\.pet-expansion-card,\.pet-os-card\{display:none!important\}/);
+  assert.match(css, /\.pet-skins\{grid-template-columns:repeat\(auto-fit,minmax\(94px,1fr\)\)/);
+  assert.match(personality, /s\.memories\.some\(m=>m&&m\.text===text&&now-Number\(m\.at\)<2\*60\*60\*1000\)/);
 });
