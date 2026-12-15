@@ -41,7 +41,7 @@ const lArm=limb(-.5,2.08,0,.68,.23,M.hood),rArm=limb(.5,2.08,0,.68,.23,M.hood),l
 for(const [x,z] of [[-.22,.09],[.22,.09]]){box(rig,.32,.2,.55,M.shoe,x,.12,z+.12)}
 // jacket seams, belt, backpack
 box(rig,.82,.13,.46,M.dark,0,1.25,0);box(rig,.08,.8,.1,M.metal,-.2,1.75,-.24);box(rig,.42,.5,.22,mat(0x17232d),0,1.75,-.3);
-{const gun=new THREE.Group();gun.position.set(npc?.48:.55,npc?1.55:1.62,.16);box(gun,.12,.15,.42,M.dark,0,0,.12);box(gun,.1,.23,.11,M.dark,0,-.13,.04);box(gun,.07,.07,.25,M.metal,0,.08,.27);rig.add(gun);root.userData.gun=gun}
+{const gun=new THREE.Group();gun.position.set(npc?.48:.55,npc?1.55:1.62,.16);box(gun,.14,.16,.34,M.dark,0,0,.13);box(gun,.115,.25,.16,M.dark,0,-.16,.02);box(gun,.075,.07,.34,M.metal,0,.075,.34);box(gun,.15,.055,.24,M.metal,0,.11,.16);box(gun,.08,.08,.07,M.dark,0,.13,-.02);box(gun,.085,.045,.12,M.dark,0,-.28,.015);rig.add(gun);root.userData.deagle=gun}
 root.userData={...root.userData,rig,limbs,phase:Math.random()*6.28,npc};return root}
 const player=makeCharacter(false);const bananaCostume=new THREE.Group();const bananaBody=sphere(bananaCostume,.42,mat(0xffd92e),0,1.45,0,.7,1.65,.65);sphere(bananaCostume,.12,mat(0x302020),-.13,2.05,.12);sphere(bananaCostume,.12,mat(0x302020),.13,2.05,.12);bananaCostume.visible=false;player.add(bananaCostume);player.userData.bananaCostume=bananaCostume;scene.add(player);player.position.set(0,0,12);
 let playerMixer=null,playerActions={},activePlayerAction='';
