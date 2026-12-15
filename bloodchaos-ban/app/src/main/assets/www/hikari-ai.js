@@ -1,0 +1,63 @@
+(()=>{'use strict';
+ const $=id=>document.getElementById(id);
+ const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech');
+ if(!button||!status||!bubble)return;
+ const historyKey=()=> 'bc_hikari_ai_dialogue_'+(window.BloodChaosAuth?.userId||'guest');
+ const context='Хикари — виртуальная AI-напарница внутри приложения BLOODCHAOS. Пользователь — командир, обращайся к нему естественно и по-дружески. Хикари говорит от первого лица, помнит ход текущего диалога, интересуется делами командира и помогает с BLOODCHAOS, играми и обычными вопросами. Важно: пользователь говорит голосом, но ответ Хикари нужно показывать ТОЛЬКО текстом рядом с персонажем; не запускай озвучку ответа. Отвечай по-русски, живо, подробно и содержательно: обычно 2–4 абзаца, но не растягивай простые ответы. Не утверждай, что слышишь или видишь что-либо помимо распознанного текста. Не выдумывай действия, которые приложение якобы выполнило.';
+ let history=[],busy=false,listening=false,recognition=null;
+ try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');if(Array.isArray(saved))history=saved.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').slice(-12)}catch(e){}
+ const save=()=>{try{localStorage.setItem(historyKey(),JSON.stringify(history.slice(-12)))}catch(e){}};
+ const setStatus=(text)=>{status.textContent=text};
+ const setListening=value=>{listening=!!value;button.setAttribute('aria-pressed',String(listening));button.textContent=listening?'■ ОСТАНОВИТЬ':'🎙 ГОВОРИТЬ С ХИКАРИ'};
+ const setBusy=value=>{busy=!!value;button.disabled=busy;button.textContent=busy?'ХИКАРИ ДУМАЕТ…':(listening?'■ ОСТАНОВИТЬ':'🎙 ГОВОРИТЬ С ХИКАРИ')};
+ async function askHikari(transcript){
+  const question=String(transcript||'').trim();if(!question||busy)return;
+  setListening(false);setBusy(true);bubble.textContent='Я услышала тебя, командир. Сейчас подумаю над ответом…';setStatus('Ты: '+question);
+  history.push({role:'user',content:question});history=history.slice(-12);save();
+  try{
+   if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
+   const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context,'hikari');
+   const answer=String(reply||'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
+   history.push({role:'assistant',content:answer});history=history.slice(-12);save();
+   bubble.textContent=answer;setStatus('Хикари ответила · BLOOD AI');bubble.scrollTop=0;
+  }catch(error){history.pop();save();bubble.textContent='Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.');setStatus('Нет соединения с BLOOD AI');}
+  finally{setBusy(false)}
+ }
+ function handleNative(state,text){
+  if(state==='listening'){setListening(true);setStatus('Слушаю тебя, командир…');return}
+  if(state==='processing'){setListening(false);setStatus('Распознаю речь…');return}
+  if(state==='result'){setListening(false);if(text)askHikari(text);else setStatus('Не расслышала. Попробуй ещё раз.');return}
+  if(state==='error'){setListening(false);setStatus(text||'Не удалось распознать речь. Проверь разрешение микрофона.');}
+ }
+ window.HikariVoiceInput={onNativeResult:handleNative};
+ function startBrowserRecognition(){
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Speech){setStatus('Голосовой ввод недоступен в этом браузере. Открой Хикари в приложении BLOODCHAOS.');return}
+  try{
+   recognition=new Speech();recognition.lang='ru-RU';recognition.interimResults=false;recognition.maxAlternatives=1;
+   recognition.onstart=()=>{setListening(true);setStatus('Слушаю тебя, командир…')};
+   recognition.onresult=event=>{const text=event.results?.[0]?.[0]?.transcript||'';setListening(false);askHikari(text)};
+   recognition.onerror=event=>{setListening(false);setStatus(event.error==='not-allowed'?'Разреши доступ к микрофону в настройках браузера.':'Не удалось распознать речь: '+event.error)};
+   recognition.onend=()=>{if(listening)setListening(false)};
+   recognition.start();
+  }catch(error){setListening(false);setStatus('Не удалось включить микрофон. Попробуй ещё раз.')}
+ }
+ function startListening(){
+  if(busy)return;
+  if(listening){stopListening();return}
+  if(window.BloodChaos&&typeof window.BloodChaos.startVoiceRecognition==='function'){
+   setStatus('Запрашиваю микрофон…');
+   try{window.BloodChaos.startVoiceRecognition()}catch(e){setStatus('Не удалось запустить микрофон Android.')}
+  }else startBrowserRecognition();
+ }
+ function stopListening(){
+  setListening(false);
+  try{if(window.BloodChaos&&typeof window.BloodChaos.stopVoiceRecognition==='function')window.BloodChaos.stopVoiceRecognition()}catch(e){}
+  try{if(recognition)recognition.stop()}catch(e){}
+  setStatus('Прослушивание остановлено.');
+ }
+ button.addEventListener('click',startListening);
+ window.addEventListener('bc:auth-state',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}});
+ if(history.length){const last=history.filter(x=>x.role==='assistant').slice(-1)[0];if(last)bubble.textContent=last.content}
+ setStatus('Голосовой ввод готов · BLOOD AI');
+})();
