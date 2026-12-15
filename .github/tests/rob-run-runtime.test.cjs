@@ -24,7 +24,7 @@ test('ROB RUN is isolated and wired into the BLOODCHAOS arcade', () => {
   assert.match(js, /storedRun\.x/);
 });
 
-test('ROB RUN loads the local Three.js module and exposes its core gameplay loop', () => {
+test('Hikari routes dynamic BLOOD AI replies through HeyGen Alisa TTS with a safe fallback', () => {\n  const voice = read('hikari-voice.js');\n  const ai = read('hikari-ai.js');\n  assert.match(voice, /functions\\/v1\\/hikari-tts/);\n  assert.match(voice, /speakDynamic/);\n  assert.match(voice, /BC_SUPABASE_CONFIG/);\n  assert.match(voice, /Alisa — Vibrant & Punchy/);\n  assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);\n  assert.match(ai, /speakDynamic\\(answer,bubble\\)/);\n});\n\ntest('ROB RUN loads the local Three.js module and exposes its core gameplay loop', () => {
   const html = read('rob-run.html');
   const js = read('rob-run.js');
   const css = read('rob-run.css');
