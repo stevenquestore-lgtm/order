@@ -25,6 +25,34 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Auto-increment Android release version
+        id: version
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const gradlePath = 'bloodchaos-ban/app/build.gradle';
+          const latestPath = 'bloodchaos-ban/latest.json';
+          let gradle = fs.readFileSync(gradlePath, 'utf8');
+          const latest = fs.existsSync(latestPath) ? JSON.parse(fs.readFileSync(latestPath, 'utf8')) : {};
+          const currentCodeMatch = gradle.match(/versionCode (\\d+)/);
+          const currentNameMatch = gradle.match(/versionName '([^']+)'/);
+          if (!currentCodeMatch || !currentNameMatch) throw new Error('Cannot read Android version from build.gradle');
+          const currentCode = Number(currentCodeMatch[1]);
+          const publishedCode = Number(latest.versionCode || 0);
+          let nextCode = currentCode;
+          let nextName = currentNameMatch[1];
+          if (nextCode <= publishedCode) {
+            nextCode = publishedCode + 1;
+            const match = nextName.match(/^(\\d+)\\.(\\d+)\\.(\\d+)$/);
+            if (!match) throw new Error('versionName must use MAJOR.MINOR.PATCH before automatic increment');
+            nextName = `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+          }
+          gradle = gradle.replace(/versionCode \\d+/, `versionCode ${nextCode}`);
+          gradle = gradle.replace(/versionName '[^']+'/, `versionName '${nextName}'`);
+          fs.writeFileSync(gradlePath, gradle);
+          console.log(`Android release version selected: ${nextName} (versionCode ${nextCode}); last published code: ${publishedCode}`);
+          NODE
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -112,7 +140,7 @@ jobs:
           echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bloodchaos-ban/latest.json
+          git add bloodchaos-ban/app/build.gradle bloodchaos-ban/latest.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish BLOODCHAOS v$VERSION_NAME metadata [skip ci]"
             # The build injects a temporary Supabase config into the tracked web assets.
