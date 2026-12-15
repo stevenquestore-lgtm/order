@@ -927,15 +927,22 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown');
  const duration=11000,started=Date.now();let timer=0,finished=false,memeTimer=0;
  const bootMemes=[
-  'ЭКИПАЖ НА МЕСТЕ. КОФЕ В БАКЕ. ПОЕХАЛИ.',
-  'КОМАНДИР: «ТИХО И АККУРАТНО». ТАНК: «ПОНЯЛ, ТАРАНЮ».',
-  'ПРОБИТИЕ ЕСТЬ. ПЛАНА НЕТ. НО ЕСТЬ УВЕРЕННОСТЬ.',
-  'ТАНКИСТЫ НЕ СПЯТ — ОНИ СТОЯТ В ОЧЕРЕДИ НА РЕМОНТ.',
-  'МИССИЯ ПРОСТАЯ: ВЫЖИТЬ ДО СЛЕДУЮЩЕГО «ПОСЛЕДНЕГО БОЯ».'
+  'МЕХАНИК СКАЗАЛ: «БУДЕТ ГОРЯЧО». ОПЯТЬ ЗАБЫЛИ МАСЛО.',
+  'КОМАНДИР, НЕ СМОТРИ НА БАШНЮ ТАК — ОНА СЕГОДНЯ НЕ В НАСТРОЕНИИ.',
+  'ТАНКИСТ НА СВИДАНИИ: «Я НЕ РЕВНУЮ, ПРОСТО ПРОВЕРЯЮ ТВОЙ УГОЛ БРОНИ».',
+  'В ЭКИПАЖЕ ВСЁ КАК В ОТНОШЕНИЯХ: ОДИН КРУТИТ БАШНЮ, ДРУГОЙ НЕ ПОНИМАЕТ ЗАЧЕМ.',
+  'МЕХВОД, НЕ ДЁРГАЙ РЫЧАГ ТАК РЕЗКО — МЫ ЖЕ ДОГОВАРИВАЛИСЬ НЕ СПЕШИТЬ.',
+  'БРОНЯ КРЕПКАЯ, НЕРВЫ СТАЛЬНЫЕ, А ЛИЧНАЯ ЖИЗНЬ — СПЛОШНОЙ РИКОШЕТ.',
+  'ЗАРЯЖАЮЩИЙ СКАЗАЛ «Я ГОТОВ». КОМАНДИР УТОЧНИЛ: «К СНАРЯДУ ИЛИ К ЖИЗНИ?»',
+  'ТАНКИСТ НЕ ИЩЕТ ЛЁГКИХ ПУТЕЙ. ОН ИЩЕТ, КТО ЕМУ ПОСЛЕ БОЯ ПОМАССИРУЕТ ГУСЕНИЦЫ.',
+  'КОМАНДИР: «РАБОТАЕМ ТИХО». ЭКИПАЖ: ВКЛЮЧАЕТ МУЗЫКУ И ЛОМАЕТ ВОРОТА.',
+  'ЕСЛИ ТЫ СЕГОДНЯ НЕ ПРОБИЛ — НЕ ПЕРЕЖИВАЙ. МОЖЕТ, ЭТО ПРОСТО НЕ ТВОЙ КАЛИБР.',
+  'В ТАНКЕ ТЕСНО, ЗАТО ВСЕ ЗНАЮТ, КТО С КЕМ И КТО КОМУ ПЕРЕДАЛ СНАРЯД.',
+  'ПОСЛЕ БОЯ НЕ СПРАШИВАЙ «КАК ПРОШЛО?». СПРОСИ «ГДЕ МОЯ ГУСЕНИЦА?»'
  ];
  const meme=document.getElementById('bootMemeText');let memeIndex=Math.floor(Math.random()*bootMemes.length);
  const paintBootMeme=()=>{if(!meme)return;const phrase=bootMemes[memeIndex++%bootMemes.length];meme.classList.remove('meme-pop');void meme.offsetWidth;meme.textContent=phrase;meme.classList.add('meme-pop')};
- paintBootMeme();memeTimer=window.setInterval(paintBootMeme,4500);
+ paintBootMeme();memeTimer=window.setInterval(paintBootMeme,2200);
  function selectedTrack(){
   const requested=(()=>{try{return localStorage.getItem('bc_intro_music')||'turkish'}catch(e){return'random'}})();
   const tracks=["winter","bells","aurora","clair","moonlight","fur_elise","canon","gymnopedie","swan","sugar","ave","nocturne","prelude","greensleeves","turkish"];
@@ -1048,7 +1055,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   document.body.classList.remove('app-booting');
   if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
  };
- const tick=()=>{const left=Math.max(0,duration-(Date.now()-started));if(counter)counter.textContent=String(Math.ceil(left/1000));if(left<=0)finish()};
+ const finale=document.getElementById('bootSnoopFinale'),bootContent=document.querySelector('.boot-content');
+ fetch('bloodchaos-snoop-finale.webp.b64').then(r=>{if(!r.ok)throw new Error('finale asset missing');return r.text()}).then(encoded=>{const image=document.getElementById('bootSnoopImage');if(image)image.src='data:image/webp;base64,'+encoded.trim()}).catch(error=>console.warn('[BLOODCHAOS] Snoop finale image unavailable',error));
+ const tick=()=>{const left=Math.max(0,duration-(Date.now()-started));if(counter)counter.textContent=String(Math.ceil(left/1000));if(left<=5000&&finale){finale.classList.add('show');if(bootContent)bootContent.classList.add('boot-finale-active')}if(left<=0)finish()};
  tick();timer=window.setInterval(tick,80);
 })();
  
