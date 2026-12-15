@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 92
-        versionName '1.3.70'
+        versionCode 93
+        versionName '1.3.71'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
@@ -43,7 +43,7 @@ android {
 }
 
 
-// Release candidate 1.3.70 — validated offline music bundle.
+// Release 1.3.71 — Hikari Three.js import-map compatibility fix.
 // Package the four original tracks, fourteen standalone additions, and the three
 // tracks from the latest archive. Two archive tracks intentionally replace
 // same-named standalone copies, so the final offline library contains 19 unique MP3s.
