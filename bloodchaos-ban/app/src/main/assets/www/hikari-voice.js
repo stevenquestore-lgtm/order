@@ -38,7 +38,7 @@
   try{if(typeof window.BloodPetSpeak==='function'){window.BloodPetSpeak(line);return}}
   catch(e){}
  }
- let seekTimer=null,playToken=0,metadataHandler=null,seekHandler=null;
+ let seekTimer=null,playbackTimer=null,playToken=0,metadataHandler=null,seekHandler=null;\n function browserFallback(line){try{if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined')return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(line));u.lang='ru-RU';u.rate=.94;u.pitch=1.08;u.volume=1;const list=window.speechSynthesis.getVoices();const v=list.find(x=>/^ru(-|$)/i.test(x.lang)&&/female|жен/i.test(x.name))||list.find(x=>/^ru(-|$)/i.test(x.lang));if(v)u.voice=v;window.speechSynthesis.speak(u)}catch(e){}}
  function clearPending(){
   if(seekTimer){clearTimeout(seekTimer);seekTimer=null}
   if(audio&&metadataHandler){audio.removeEventListener('loadedmetadata',metadataHandler);metadataHandler=null}
