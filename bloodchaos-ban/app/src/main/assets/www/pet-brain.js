@@ -1,7 +1,7 @@
 (()=> {
  'use strict';
  window.BloodPetBrainActive = true;
- const STORE='bc_tank_pet_v1';
+ const STORE='bc_tank_pet_local_v1';
  const $=id=>document.getElementById(id);
  const now=()=>Date.now();
  const day=()=>new Date().toLocaleDateString('en-CA');
@@ -106,7 +106,8 @@
   {goal:'ОХРАНА КОМАНДИРА',mood:'ПРЕДАННЫЙ',thought:'Остаюсь рядом. Командир — мой главный приоритет.',line:'Я рядом, командир. Не переживай, я никуда не денусь.',move:'pet-idle-look',personalities:['calm']}
  ];
  const contextual=()=>{
-  const happiness=clamp(pet.happiness,0,100),energy=clamp(pet.energy,0,100),rations=Number(pet.rations)||0;
+  const live=window.BloodChaosPetState||{};
+  const happiness=clamp(live.happiness,0,100),energy=clamp(live.energy,0,100),rations=Number(live.rations)||0;
   const last=Number(pet.brainLastInteractionAt)||0,away=last?now()-last:Infinity;
   if(energy<22)return {goal:'ВОССТАНОВЛЕНИЕ',mood:'УСТАЛ',thought:'Энергии мало. Берегу силы и не начинаю тяжёлую тренировку.',line:'Командир, двигатель немного устал. Дай мне передышку, скоро снова буду в строю.',move:'pet-idle-breathe'};
   if(happiness<30)return {goal:'ПОДНЯТЬ НАСТРОЕНИЕ',mood:'СКУЧАЮ',thought:'Мне не хватает общения с командиром. Жду совместного занятия.',line:'Командир, я немного загрустил. Может, поиграем или просто побудем вместе?',move:'pet-idle-look'};
@@ -125,7 +126,7 @@
    if(replies[action])return replies[action];
   }
   if(happiness>80&&energy>55&&pet.personality==='playful')return {goal:'РАЗВЛЕЧЕНИЕ',mood:'ИГРИВЫЙ',thought:'Настроение отличное! Ищу повод устроить маленькое шоу.',line:'Командир, у меня отличное настроение! Может, устроим танцевальную паузу?',move:'pet-dance-bounce'};
-  if(Number(pet.bond)>=60&&Math.random()<.35)return {goal:'УКРЕПЛЕНИЕ СВЯЗИ',mood:'ПРЕДАННЫЙ',thought:'Наша связь стала крепкой. Я помню, сколько всего мы прошли вместе.',line:'Знаешь, командир, мы уже настоящая команда. Я горжусь тем, что служу рядом с тобой.',move:'pet-idle-look'};
+  if(Number(live.bond)>=60&&Math.random()<.35)return {goal:'УКРЕПЛЕНИЕ СВЯЗИ',mood:'ПРЕДАННЫЙ',thought:'Наша связь стала крепкой. Я помню, сколько всего мы прошли вместе.',line:'Знаешь, командир, мы уже настоящая команда. Я горжусь тем, что служу рядом с тобой.',move:'pet-idle-look'};
   const options=decisions.filter(x=>!x.personalities||x.personalities.includes(pet.personality));
   return pick(options.length?options:decisions);
  };

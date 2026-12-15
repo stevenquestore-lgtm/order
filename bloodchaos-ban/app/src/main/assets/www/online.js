@@ -6,6 +6,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
 window.BloodChaosAuth={get isAuthenticated(){return !!user},get username(){return profile?.username||'КОМАНДИР'},get userId(){return user?.id||null}};
 window.BloodChaosCasinoAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного казино.'}});return client.rpc('bc_casino_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})}};
+window.BloodChaosPetAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять прогресс питомца.'}});return client.rpc('bc_pet_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})}};
 function bloodAuthChanged(){window.dispatchEvent(new CustomEvent('bc:auth-state',{detail:{authenticated:!!user,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}))}
 const config=()=>{try{return JSON.parse(localStorage.getItem(cfgKey)||'null')||window.BC_SUPABASE_CONFIG||null}catch{return window.BC_SUPABASE_CONFIG||null}};
 function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
@@ -28,7 +29,7 @@ function localBackupSnapshot(){
  const out={};let bytes=0;
  for(let i=0;i<localStorage.length;i++){
   const key=localStorage.key(i);
-  if(!key||key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending')||/^sb-.*-auth-token$/i.test(key))continue;
+  if(!key||key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1')||/^sb-.*-auth-token$/i.test(key))continue;
   const value=localStorage.getItem(key);if(value===null)continue;
   bytes+=key.length+value.length;
   if(bytes>850000)throw Error('Локальные данные превышают лимит облачной копии.');
@@ -45,7 +46,7 @@ async function syncLocalBackup(){
   if(data&&data.payload&&typeof data.payload==='object'){
    const merged={...localBackupSnapshot(),...data.payload};
    for(const [key,value] of Object.entries(merged)){
-    if(key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending')||/^sb-.*-auth-token$/i.test(key)||typeof value!=='string')continue;
+    if(key===cfgKey||(key==='bc_casino_v1'||key==='bc_casino_pending'||key==='bc_tank_pet_v1'||key==='bc_tank_pet_local_v1'||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1')||/^sb-.*-auth-token$/i.test(key)||typeof value!=='string')continue;
     localStorage.setItem(key,value);
    }
   }
@@ -67,8 +68,8 @@ function scheduleLocalBackup(){
 function installBackupHooks(){
  if(backupHooksInstalled)return;backupHooksInstalled=true;
  const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem,originalClear=Storage.prototype.clear;
- Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending')scheduleLocalBackup();return result};
- Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending')scheduleLocalBackup();return result};
+ Storage.prototype.setItem=function(key,value){const result=originalSet.call(this,key,value);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1')scheduleLocalBackup();return result};
+ Storage.prototype.removeItem=function(key){const result=originalRemove.call(this,key);if(this===localStorage&&key!=='bc_casino_v1'&&key!=='bc_casino_pending'&&key!=='bc_tank_pet_v1'&&key!=='bc_tank_pet_local_v1'&&key!=='bc_pet_brain_v1'&&key!=='bc_pet_pending_v1')scheduleLocalBackup();return result};
  Storage.prototype.clear=function(){const result=originalClear.call(this);if(this===localStorage)scheduleLocalBackup();return result};
  window.addEventListener('pagehide',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&client)syncLocalBackup()});
