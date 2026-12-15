@@ -47,13 +47,23 @@ function setExpression(name, value) {
 function clearMouth() {
   ['aa','ih','ou','ee','oh'].forEach(name => setExpression(name, 0));
 }
+let resizeRaf = 0, resizeTimer = 0;
 function resize() {
   if (!renderer || !stage || !camera) return;
-  const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
+  const rect = stage.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width || window.innerWidth));
+  const h = Math.max(1, Math.round(rect.height || window.innerHeight));
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+}
+function scheduleResize() {
+  if (resizeRaf) cancelAnimationFrame(resizeRaf);
+  if (resizeTimer) clearTimeout(resizeTimer);
+  resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; resize(); if (loaded) fitCamera(); });
+  // BlueStacks 5 sometimes reports the pre-fullscreen dimensions for one frame.
+  resizeTimer = window.setTimeout(() => { resizeTimer = 0; resize(); if (loaded) fitCamera(); }, 160);
 }
 function fitCamera() {
   if (!vrm || !camera || !stage) return;
@@ -324,10 +334,11 @@ async function boot() {
     const bone = name => vrm.humanoid && vrm.humanoid.getNormalizedBoneNode(name);
     rig = { head:bone('head'), neck:bone('neck'), chest:bone('chest'), leftUpperArm:bone('leftUpperArm'), rightUpperArm:bone('rightUpperArm'), leftLowerArm:bone('leftLowerArm') };
     ['head','neck','chest','leftUpperArm','rightUpperArm','leftLowerArm'].forEach(name => { const node=rig[name]; rig[name+'Base']=node ? {x:node.rotation.x,y:node.rotation.y,z:node.rotation.z} : {x:0,y:0,z:0}; });
-    VRMUtils.removeUnnecessaryVertices(vrm.scene);
-    VRMUtils.combineSkeletons(vrm.scene);
-    if (VRMUtils.combineMorphs) VRMUtils.combineMorphs(vrm);
-    VRMUtils.rotateVRM0(vrm);
+    // Skeletons are already usable after VRM parsing; combineSkeletons is not part of this VRMUtils build.
+    // Keep optional optimizations version-safe so a missing helper never prevents model loading.
+    if (typeof VRMUtils.removeUnnecessaryVertices === 'function') VRMUtils.removeUnnecessaryVertices(vrm.scene);
+    if (typeof VRMUtils.combineMorphs === 'function') VRMUtils.combineMorphs(vrm);
+    if (typeof VRMUtils.rotateVRM0 === 'function') VRMUtils.rotateVRM0(vrm);
     baseYaw = vrm.scene.rotation.y;
     vrm.scene.traverse(object => { object.frustumCulled = false; });
     scene.add(vrm.scene);
@@ -347,8 +358,10 @@ async function boot() {
       if (entries[0] && entries[0].isIntersecting) { resize(); fitCamera(); }
     }) : null;
     if (stageObserver) stageObserver.observe(stage);
-    window.addEventListener('resize', () => { resize(); fitCamera(); }, { passive:true });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { resize(); fitCamera(); } });
+    window.addEventListener('resize', scheduleResize, { passive:true });
+    window.addEventListener('orientationchange', scheduleResize, { passive:true });
+    document.addEventListener('fullscreenchange', scheduleResize);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleResize(); });
     setupGestures();
     const cardObserver = window.MutationObserver && stageCard ? new MutationObserver(() => {
       applySkin(stageCard.dataset.skin || 'standard');
