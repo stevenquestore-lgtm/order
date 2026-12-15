@@ -155,16 +155,16 @@ test('Hikari voice has a no-silence fallback and a playback progress watchdog', 
   assert.match(java, /petSpeechLastStartedAt = System\.currentTimeMillis\(\)/);
 });
 
-test('voice preference has a visible toggle and a direct test button', () => {
+test('Hikari voice input has a visible microphone button and text reply area', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.ok(html.includes('id="petVoiceToggle"') && html.includes('id="petVoiceQuickTest"'));
-  assert.match(app, /pet\.voiceEnabled\?['"]ГОЛОС: ВКЛ/);
-  assert.match(app, /petVoiceToggle.*addEventListener/);
-  assert.match(app, /bindPetAction\('petVoiceQuickTest',runVoiceTest\)/);
-  assert.match(app, /function runVoiceTest\(\)\{if\(!pet\.voiceEnabled\)\{pet\.voiceEnabled=true;save\(\);render\(\)\}voiceTest\(\)\}/);
-  assert.match(css, /\.hikari-voice-quick/);
+  const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
+  assert.ok(html.includes('id="hikariListenButton"') && html.includes('id="hikariVoiceStatus"'));
+  assert.match(app, /pet\.voiceEnabled=false;/);
+  assert.match(ai, /window\.BloodChaos\.startVoiceRecognition/);
+  assert.match(ai, /bubble\.textContent=answer/);
+  assert.match(css, /\.hikari-voice-bar/);
 });
 
 test('Android fallback prefers a feminine Russian voice for Hikari', () => {
@@ -253,7 +253,7 @@ test('Hikari wardrobe swaps real outfits on one character and removes the old me
 });
 
 
-test('Hikari is a single full-body heroine with always-visible primary actions and safe click wiring', () => {
+test('Hikari remains a full-body heroine while removed daily actions stay out of the UI', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
@@ -262,13 +262,14 @@ test('Hikari is a single full-body heroine with always-visible primary actions a
   assert.match(pet, /id="hikariVrmCanvas"/);
   assert.match(html, /hikari-vrm\.js/);
   assert.doesNotMatch(pet, /<g id="hkTank"|<path[^>]+tank/i);
-  assert.match(pet, /id="petFeed"/);
-  assert.match(pet, /id="petPlay"/);
-  assert.match(pet, /id="petDance"/);
+  for (const id of ['petFeed','petPlay','petDance','petSing','petDailyGift','petPatrol','petVoiceTest','petVoiceToggle','petSecretEvent']) {
+    assert.doesNotMatch(pet, new RegExp('id="' + id + '"'));
+  }
   assert.match(pet, /id="petFly"/);
+  assert.match(pet, /id="petTrick"/);
   assert.match(pet, /hikari-quick-actions/);
-  assert.match(app, /bindPetAction\('petFeed',feed\)/);
   assert.match(app, /bindPetAction\('petFly',fly\)/);
+  assert.match(app, /bindPetAction\('petTrick',trick\)/);
   assert.match(app, /function fly\(\)\{animate\('pet-fly-loop'/);
   assert.match(css, /@keyframes hikariHeroFly/);
   assert.match(css, /@keyframes hikariHeroSpin/);
