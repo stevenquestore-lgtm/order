@@ -64,7 +64,7 @@ jobs:
           const fs = require('node:fs');
           const os = fs.readFileSync('app/src/main/assets/www/pet-companion-os.js', 'utf8');
           const brain = fs.readFileSync('app/src/main/assets/www/pet-brain.js', 'utf8');
-          for (const required of ['bc_pet_companion_os_v1:', 'bc:pet-action-complete', 'BloodChaosPetState', 'data-pet-evolution']) {
+          for (const required of ['bc_pet_companion_os_v1:', 'bc:pet-action-complete', 'BloodChaosPetState', 'dataset.petEvolution']) {
             if (!os.includes(required)) throw new Error('Companion OS missing required behavior: ' + required);
           }
           if (os.includes('BloodChaosPetAPI') || ['level','xp','bond','energy','happiness','rations'].some(field => os.includes('BloodChaosPetState.' + field + ' ='))) {
