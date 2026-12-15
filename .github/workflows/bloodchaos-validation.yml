@@ -140,10 +140,10 @@ jobs:
           test -s "$NEW_APK"
           OLD_BADGING=$("$AAPT" dump badging "$OLD_APK" | sed -n '1p')
           NEW_BADGING=$("$AAPT" dump badging "$NEW_APK" | sed -n '1p')
-          OLD_PACKAGE=$(printf '%s\n' "$OLD_BADGING" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
-          NEW_PACKAGE=$(printf '%s\n' "$NEW_BADGING" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
-          OLD_CODE=$(printf '%s\n' "$OLD_BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
-          NEW_CODE=$(printf '%s\n' "$NEW_BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
+          OLD_PACKAGE=$(printf '%s\n' "$OLD_BADGING" | sed -E "s/^package: name='([^']+)'.*/\1/")
+          NEW_PACKAGE=$(printf '%s\n' "$NEW_BADGING" | sed -E "s/^package: name='([^']+)'.*/\1/")
+          OLD_CODE=$(printf '%s\n' "$OLD_BADGING" | sed -E "s/.*versionCode='([^']+)'.*/\1/")
+          NEW_CODE=$(printf '%s\n' "$NEW_BADGING" | sed -E "s/.*versionCode='([^']+)'.*/\1/")
           OLD_CERT=$("$APKSIGNER" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')
           NEW_CERT=$("$APKSIGNER" verify --print-certs "$NEW_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')
           echo "Previous package: $OLD_PACKAGE"
