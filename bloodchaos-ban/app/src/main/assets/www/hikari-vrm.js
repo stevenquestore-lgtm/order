@@ -1,7 +1,7 @@
 /* BLOODCHAOS · HIKARI VRM RUNTIME
- * VRM 0.x loader, face expressions, idle motion and mobile-safe rendering.
- * Initial rigged base: Sky by VTubeMe, CC BY 4.0. Attribution is bundled in VTubeMe-ATTRIBUTION.txt.
- * Replace HIKARI_VRM_URL with the final custom Hikari export when ready.
+ * VRM 0.x renderer built on the Three.js copy bundled in the APK.
+ * Initial rigged base: Sky by VTubeMe, CC BY 4.0. See VTubeMe-ATTRIBUTION.txt.
+ * This is a licensed base avatar, not yet a bespoke Hikari sculpt.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -9,82 +9,209 @@ import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 
 const HIKARI_VRM_URL = 'https://vtubeme.com/media/free/sky/model.vrm';
 const statusNode = document.getElementById('hikariVrmStatus');
+const retryButton = document.getElementById('hikariVrmRetry');
 const canvas = document.getElementById('hikariVrmCanvas');
 const stage = canvas && canvas.closest('.hikari-vrm-stage');
+const stageCard = document.getElementById('petStageCard');
 const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, scene, camera, vrm, clock, frameId = 0, blinkAt = 0, blinkUntil = 0, speakingUntil = 0, lastFrame = 0;
-const pointer = { x: 0, y: 0 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const SKINS = {
+  standard: 0x35485f,
+  carbon: 0x252a35,
+  frost: 0x85c8d8,
+  inferno: 0x9a3548,
+  royal: 0x7351a2
+};
+let renderer, scene, camera, vrm, frameId = 0, blinkAt = 0, blinkUntil = 0, speakingUntil = 0, lastFrame = 0;
+let booting = false, loaded = false, modelYaw = 0, baseYaw = 0, dragPointer = null, lastPointerX = 0;
+let resizeObserver = null, stageObserver = null, moodTimer = null;
+const pointer = { x: 0, y: 0 };
+
 function status(title, detail, failed=false) {
   if (!statusNode) return;
-  statusNode.classList.toggle('is-error', !!failed);
-  statusNode.innerHTML = '<b></b><small></small>';
   statusNode.querySelector('b').textContent = title;
   statusNode.querySelector('small').textContent = detail;
+  statusNode.classList.toggle('is-error', !!failed);
   statusNode.classList.remove('is-hidden');
+  if (retryButton) retryButton.hidden = !failed;
 }
-function hideStatus(){ if(statusNode) statusNode.classList.add('is-hidden'); }
+function hideStatus() {
+  if (statusNode) statusNode.classList.add('is-hidden');
+}
 function setExpression(name, value) {
-  try { if(vrm && vrm.expressionManager) vrm.expressionManager.setValue(name, value); } catch (_) {}
+  try { if (vrm && vrm.expressionManager) vrm.expressionManager.setValue(name, value); } catch (_) {}
+}
+function clearMouth() {
+  ['aa','ih','ou','ee','oh'].forEach(name => setExpression(name, 0));
 }
 function resize() {
-  if (!renderer || !stage) return;
+  if (!renderer || !stage || !camera) return;
   const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
-  renderer.setSize(w, h, false);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
+function fitCamera() {
+  if (!vrm || !camera || !stage) return;
+  vrm.scene.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(vrm.scene);
+  if (bounds.isEmpty()) return;
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const vfov = THREE.MathUtils.degToRad(camera.fov);
+  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * Math.max(.35, camera.aspect));
+  const distance = Math.max(size.y * .5 / Math.tan(vfov / 2), size.x * .5 / Math.tan(hfov / 2)) * 1.18;
+  camera.position.set(center.x, center.y + size.y * .025, Math.max(2.65, distance));
+  camera.lookAt(center.x, center.y + size.y * .015, 0);
+}
+function applySkin(name) {
+  const skin = SKINS[name] ? name : 'standard';
+  if (stageCard) stageCard.dataset.skin = skin;
+  if (!vrm) return;
+  const target = new THREE.Color(SKINS[skin]);
+  const excluded = /skin|face|eye|hair|lash|brow|mouth|teeth|tongue|nail|eyelash/i;
+  vrm.scene.traverse(object => {
+    if (!object.isMesh) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    materials.forEach(material => {
+      if (!material || !material.color) return;
+      const label = (String(object.name || '') + ' ' + String(material.name || '')).toLowerCase();
+      if (excluded.test(label)) return;
+      if (!material.userData.hikariBaseColor) material.userData.hikariBaseColor = material.color.clone();
+      const base = material.userData.hikariBaseColor;
+      const hsl = {};
+      base.getHSL(hsl);
+      // Avoid accidentally recolouring generic, unlabelled skin-tone or near-black materials.
+      const warmSkin = hsl.h > .015 && hsl.h < .14 && hsl.s > .16 && hsl.l > .34;
+      if (warmSkin || hsl.l < .075) {
+        material.color.copy(base);
+      } else {
+        material.color.copy(base).lerp(target, .58);
+      }
+      material.needsUpdate = true;
+    });
+  });
+}
+function applyAccessory(name) {
+  const icons = { none:'', crown:'👑', glasses:'🕶️', armor:'🛡️', santa:'🎅' };
+  const overlay = document.getElementById('petAccessoryOverlay');
+  if (stageCard) stageCard.dataset.accessory = icons[name] === undefined ? 'none' : name;
+  if (overlay) overlay.textContent = icons[name] || '';
+}
 function frame(now) {
   frameId = requestAnimationFrame(frame);
-  if (!renderer || !vrm) return;
-  const delta = Math.min(0.05, Math.max(0.001, (now - (lastFrame || now)) / 1000));
+  if (!renderer || !vrm || document.hidden || !stage || stage.clientWidth < 2 || !stage.offsetParent) return;
+  const delta = Math.min(.05, Math.max(.001, (now - (lastFrame || now)) / 1000));
   lastFrame = now;
   const t = now / 1000;
   if (!reducedMotion) {
     const head = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode('head');
     const neck = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode('neck');
-    if (head) { head.rotation.y = Math.sin(t * 0.42) * 0.045 + pointer.x * 0.13; head.rotation.x = Math.sin(t * 0.31) * 0.025 - pointer.y * 0.08; }
-    if (neck) neck.rotation.z = Math.sin(t * 0.55) * 0.018;
     const chest = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode('chest');
-    if (chest) chest.rotation.x = Math.sin(t * 1.2) * 0.012;
+    if (head) {
+      head.rotation.y = Math.sin(t * .42) * .035 + pointer.x * .12;
+      head.rotation.x = Math.sin(t * .31) * .018 - pointer.y * .065;
+    }
+    if (neck) neck.rotation.z = Math.sin(t * .55) * .012;
+    if (chest) chest.rotation.x = Math.sin(t * 1.2) * .009;
+    vrm.scene.rotation.y = baseYaw + modelYaw;
   }
-  if (now > blinkAt && now < blinkUntil) setExpression('blink', 1);
-  else {
-    setExpression('blink', 0);
-    if (now >= blinkAt) { blinkAt = now + 2400 + Math.random() * 3300; blinkUntil = blinkAt + 135; }
+  if (now >= blinkAt) {
+    blinkAt = now + 2500 + Math.random() * 3300;
+    blinkUntil = now + 115;
   }
+  setExpression('blink', now < blinkUntil ? 1 : 0);
   if (now < speakingUntil) {
-    const mouth = 0.35 + Math.abs(Math.sin(t * 13)) * 0.5;
-    setExpression('aa', mouth);
-    setExpression('oh', Math.max(0, Math.sin(t * 8)) * 0.2);
-  } else { setExpression('aa', 0); setExpression('oh', 0); }
+    const phase = Math.abs(Math.sin(t * 10.5));
+    setExpression('aa', .18 + phase * .55);
+    setExpression('ih', Math.max(0, Math.sin(t * 7.2)) * .16);
+    setExpression('ou', Math.max(0, Math.cos(t * 6.3)) * .12);
+    setExpression('oh', Math.max(0, Math.sin(t * 4.7)) * .18);
+  } else {
+    clearMouth();
+  }
   vrm.update(delta);
   renderer.render(scene, camera);
 }
+function setupGestures() {
+  if (!canvas) return;
+  canvas.addEventListener('pointerdown', event => {
+    dragPointer = event.pointerId;
+    lastPointerX = event.clientX;
+    try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('pointermove', event => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = clamp(((event.clientX - rect.left) / rect.width - .5) * 2, -1, 1);
+    pointer.y = clamp(((event.clientY - rect.top) / rect.height - .5) * 2, -1, 1);
+    if (dragPointer === event.pointerId) {
+      modelYaw += (event.clientX - lastPointerX) * .009;
+      lastPointerX = event.clientX;
+    }
+  }, { passive: true });
+  const endDrag = event => {
+    if (dragPointer !== event.pointerId) return;
+    dragPointer = null;
+    try { canvas.releasePointerCapture(event.pointerId); } catch (_) {}
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerleave', () => { if (dragPointer === null) { pointer.x = 0; pointer.y = 0; } }, { passive: true });
+  canvas.addEventListener('dblclick', () => { modelYaw = 0; }, { passive: true });
+}
+function disposeRenderer() {
+  if (frameId) cancelAnimationFrame(frameId);
+  if (resizeObserver) resizeObserver.disconnect();
+  if (stageObserver) stageObserver.disconnect();
+  resizeObserver = stageObserver = null;
+  if (renderer) {
+    try { renderer.dispose(); } catch (_) {}
+    renderer = null;
+  }
+  if (vrm && vrm.scene) {
+    vrm.scene.traverse(object => {
+      if (object.geometry) object.geometry.dispose();
+      if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(m => m && m.dispose && m.dispose());
+    });
+  }
+  vrm = null;
+  loaded = false;
+}
 async function boot() {
-  if (!canvas || !stage) return;
+  if (!canvas || !stage || booting || loaded) return;
+  booting = true;
+  if (retryButton) retryButton.hidden = true;
+  status('ЗАГРУЗКА 3D ХИКАРИ', 'Подключаем 3D-движок и загружаем VRM-модель…');
   try {
-    status('ЗАГРУЗКА 3D ХИКАРИ', 'Подключаем VRM-движок…');
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x10131b);
-    camera = new THREE.PerspectiveCamera(29, 1, 0.1, 30);
-    camera.position.set(0, 1.35, 4.15);
-    camera.lookAt(0, 1.08, 0);
+    camera = new THREE.PerspectiveCamera(29, 1, .1, 40);
     renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: 'low-power' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    scene.add(new THREE.HemisphereLight(0xe7edff, 0x30232a, 1.75));
-    const key = new THREE.DirectionalLight(0xffe2cf, 2.35); key.position.set(-2.4, 4.2, 3.4); scene.add(key);
-    const fill = new THREE.DirectionalLight(0x8bb9ff, 1.05); fill.position.set(2.8, 2.2, -2); scene.add(fill);
-    const rim = new THREE.PointLight(0xd64b72, 18, 8); rim.position.set(0.4, 2.4, -1.8); scene.add(rim);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.05, 48), new THREE.MeshBasicMaterial({color:0x1c2631, transparent:true, opacity:.6}));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.015; scene.add(floor);
+    renderer.toneMappingExposure = 1.08;
+    scene.add(new THREE.HemisphereLight(0xe7edff, 0x30232a, 1.65));
+    const key = new THREE.DirectionalLight(0xffe2cf, 2.15); key.position.set(-2.4, 4.2, 3.4); scene.add(key);
+    const fill = new THREE.DirectionalLight(0x8bb9ff, .9); fill.position.set(2.8, 2.2, -2); scene.add(fill);
+    const rim = new THREE.PointLight(0xd64b72, 13, 8); rim.position.set(.4, 2.4, -1.8); scene.add(rim);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.05, 64), new THREE.MeshBasicMaterial({ color:0x1c2631, transparent:true, opacity:.55 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -.018; scene.add(floor);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(.82, .009, 8, 96), new THREE.MeshBasicMaterial({ color:0x9a759f, transparent:true, opacity:.72 }));
+    halo.rotation.x = Math.PI / 2; halo.position.y = -.006; scene.add(halo);
     const loader = new GLTFLoader();
     loader.crossOrigin = 'anonymous';
     loader.register(parser => new VRMLoaderPlugin(parser));
-    const gltf = await loader.loadAsync(HIKARI_VRM_URL);
+    const gltf = await new Promise((resolve, reject) => {
+      loader.load(HIKARI_VRM_URL, resolve, progress => {
+        if (progress && progress.total) {
+          const percent = Math.round(progress.loaded / progress.total * 100);
+          status('ЗАГРУЗКА 3D ХИКАРИ · ' + percent + '%', 'Загружаем модель и встроенные текстуры…');
+        } else {
+          status('ЗАГРУЗКА 3D ХИКАРИ', 'Получаем модель и встроенные текстуры…');
+        }
+      }, reject);
+    });
     vrm = gltf.userData.vrm;
     if (!vrm) throw new Error('В файле не найдена VRM-модель.');
     VRMUtils.removeUnnecessaryVertices(vrm.scene);
@@ -92,43 +219,70 @@ async function boot() {
     if (VRMUtils.combineMorphs) VRMUtils.combineMorphs(vrm);
     VRMUtils.rotateVRM0(vrm);
     vrm.scene.traverse(object => { object.frustumCulled = false; });
-    vrm.scene.position.y = -0.03;
     scene.add(vrm.scene);
-    if (vrm.lookAt) vrm.lookAt.autoUpdate = true;
-    clock = new THREE.Clock();
+    if (vrm.lookAt) {
+      vrm.lookAt.target = camera;
+      vrm.lookAt.autoUpdate = true;
+    }
     resize();
+    fitCamera();
     hideStatus();
-    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
-    window.addEventListener('resize', resize, {passive:true});
-    canvas.addEventListener('pointermove', e => {
-      const r = canvas.getBoundingClientRect();
-      pointer.x = clamp(((e.clientX-r.left)/r.width-.5)*2, -1, 1);
-      pointer.y = clamp(((e.clientY-r.top)/r.height-.5)*2, -1, 1);
-    }, {passive:true});
-    canvas.addEventListener('pointerleave', () => {pointer.x=0;pointer.y=0;}, {passive:true});
+    stage.classList.add('is-loaded');
+    if (window.ResizeObserver) {
+      resizeObserver = new ResizeObserver(() => { resize(); fitCamera(); });
+      resizeObserver.observe(stage);
+    }
+    stageObserver = window.IntersectionObserver ? new IntersectionObserver(entries => {
+      if (entries[0] && entries[0].isIntersecting) { resize(); fitCamera(); }
+    }) : null;
+    if (stageObserver) stageObserver.observe(stage);
+    window.addEventListener('resize', () => { resize(); fitCamera(); }, { passive:true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { resize(); fitCamera(); } });
+    setupGestures();
+    const cardObserver = window.MutationObserver && stageCard ? new MutationObserver(() => {
+      applySkin(stageCard.dataset.skin || 'standard');
+      applyAccessory(stageCard.dataset.accessory || 'none');
+    }) : null;
+    if (cardObserver) cardObserver.observe(stageCard, { attributes:true, attributeFilter:['data-skin','data-accessory'] });
+    applySkin(stageCard && stageCard.dataset.skin || 'standard');
+    applyAccessory(stageCard && stageCard.dataset.accessory || 'none');
     frameId = requestAnimationFrame(frame);
     window.HikariVRM = {
       setMood(mood) {
-        ['joy','angry','sorrow','fun'].forEach(k=>setExpression(k,0));
-        if (mood==='happy') setExpression('joy',.8);
-        else if (mood==='sad') setExpression('sorrow',.7);
-        else if (mood==='angry') setExpression('angry',.55);
-        else setExpression('fun',.25);
+        ['joy','angry','sorrow','fun'].forEach(k => setExpression(k, 0));
+        if (mood === 'happy') setExpression('joy', .8);
+        else if (mood === 'sad') setExpression('sorrow', .7);
+        else if (mood === 'angry') setExpression('angry', .55);
+        else setExpression('fun', .25);
+        if (moodTimer) clearTimeout(moodTimer);
+        moodTimer = window.setTimeout(() => ['joy','angry','sorrow','fun'].forEach(k => setExpression(k, 0)), 2400);
       },
-      speak(ms=1800) { speakingUntil = performance.now() + clamp(Number(ms)||1800, 250, 12000); },
-      setOutfit(name) { const filters={standard:'none',carbon:'contrast(1.12) saturate(.72)',frost:'hue-rotate(185deg) saturate(.82)',inferno:'hue-rotate(320deg) saturate(1.22)',royal:'hue-rotate(35deg) saturate(1.14)'}; if(canvas) canvas.style.filter=filters[name]||'none'; if(vrm&&vrm.scene) vrm.scene.traverse(o=>{if(o.isMesh)o.userData.hikariOutfit=name;}); },
-      dispose() { cancelAnimationFrame(frameId); renderer && renderer.dispose(); }
+      speak(ms=1800) { speakingUntil = performance.now() + clamp(Number(ms) || 1800, 250, 12000); },
+      stopSpeaking() { speakingUntil = 0; clearMouth(); },
+      setOutfit(name) { applySkin(name); },
+      setAccessory(name) { applyAccessory(name); },
+      resetView() { modelYaw = 0; pointer.x = 0; pointer.y = 0; },
+      dispose() { disposeRenderer(); }
     };
     const speech = document.getElementById('petSpeech');
-    if (speech && window.MutationObserver) new MutationObserver(()=>window.HikariVRM && window.HikariVRM.speak(2100)).observe(speech,{childList:true,subtree:true,characterData:true});
-    document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>window.HikariVRM&&window.HikariVRM.setOutfit(button.dataset.skin)));
-    const actionButtons = ['petFeed','petPlay','petDance','petTrick','petFly'];
-    actionButtons.forEach(id=>{const b=document.getElementById(id);if(b)b.addEventListener('click',()=>window.HikariVRM&&window.HikariVRM.setMood('happy'));});
-    status('ХИКАРИ ГОТОВА', '3D-модель загружена · мимика и idle-анимации активны');
+    if (speech && window.MutationObserver) new MutationObserver(() => {
+      if (window.HikariVRM && !window.HikariVoice) window.HikariVRM.speak(3600);
+    }).observe(speech, { childList:true, subtree:true, characterData:true });
+    const actionButtons = ['petFeed','petPlay','petDance','petTrick','petFly','petSing','petDailyGift','petPatrol'];
+    actionButtons.forEach(id => {
+      const button = document.getElementById(id);
+      if (button) button.addEventListener('click', () => window.HikariVRM && window.HikariVRM.setMood('happy'));
+    });
+    status('ХИКАРИ ГОТОВА', '3D-модель загружена · поворот, мимика и гардероб активны');
     if (statusNode) { statusNode.classList.add('is-ready'); window.setTimeout(hideStatus, 1700); }
+    loaded = true;
   } catch (error) {
     console.error('[Hikari VRM]', error);
-    status('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D-МОДЕЛЬ', 'Проверь интернет-соединение. VRM-файл загружается отдельно от APK.', true);
+    disposeRenderer();
+    status('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D-МОДЕЛЬ', 'Проверь интернет. Модель и VRM-библиотека загружаются отдельно от APK.', true);
+  } finally {
+    booting = false;
   }
 }
+if (retryButton) retryButton.addEventListener('click', () => { disposeRenderer(); boot(); });
 boot();
