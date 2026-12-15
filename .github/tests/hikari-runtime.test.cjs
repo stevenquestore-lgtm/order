@@ -471,6 +471,7 @@ test('Hikari actions have bounded cloud requests, durable offline progress and g
   assert.match(app, /withPetTimeout\(window\.BloodChaosPetAPI\.importLegacy\(legacy\),12000\)/, 'legacy import must not hold the pet controls indefinitely');
   assert.match(app, /saveOfflinePetSnapshot\(userId\)/);
   assert.match(app, /offlinePetAction\(action,payload,uid,requestId\)/);
+  assert.match(app, /businessRejected=!!e\.code/, 'real gameplay limits must still be enforced by the server');
   const dance = app.slice(app.indexOf('async function dance()'), app.indexOf('function fly()', app.indexOf('async function dance()')));
   assert.ok(dance.indexOf('BloodChaosPlayDanceTrack') < dance.indexOf('await petAction'), 'dance music must start inside the original tap gesture');
   const sing = app.slice(app.indexOf('async function sing()'), app.indexOf('async function gift()', app.indexOf('async function sing()')));
