@@ -3,9 +3,7 @@
  * Initial rigged base: Sky by VTubeMe, CC BY 4.0. See VTubeMe-ATTRIBUTION.txt.
  * This is a licensed base avatar, not yet a bespoke Hikari sculpt.
  */
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+let THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils;
 
 const HIKARI_VRM_URL = 'https://vtubeme.com/media/free/sky/model.vrm';
 const statusNode = document.getElementById('hikariVrmStatus');
@@ -238,6 +236,21 @@ async function boot() {
   if (retryButton) retryButton.hidden = true;
   status('ЗАГРУЗКА 3D ХИКАРИ', 'Подключаем 3D-движок и загружаем VRM-модель…');
   try {
+    // Resolve remote ES modules inside boot() so CDN/import-map failures are caught
+    // and shown in the Hikari panel instead of leaving an endless spinner.
+    status('ПОДКЛЮЧАЕМ 3D-ДВИЖОК', 'Загружаем Three.js и VRM-модули…');
+    const modules = await Promise.all([
+      import('three'),
+      import('three/addons/loaders/GLTFLoader.js'),
+      import('@pixiv/three-vrm')
+    ]);
+    THREE = modules[0];
+    GLTFLoader = modules[1].GLTFLoader;
+    VRMLoaderPlugin = modules[2].VRMLoaderPlugin;
+    VRMUtils = modules[2].VRMUtils;
+    if (!THREE || !GLTFLoader || !VRMLoaderPlugin || !VRMUtils) {
+      throw new Error('Не удалось получить все компоненты 3D-движка.');
+    }
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x10131b);
     camera = new THREE.PerspectiveCamera(29, 1, .1, 40);
@@ -346,7 +359,8 @@ async function boot() {
   } catch (error) {
     console.error('[Hikari VRM]', error);
     disposeRenderer();
-    status('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D-МОДЕЛЬ', 'Проверь интернет. Модель и VRM-библиотека загружаются отдельно от APK.', true);
+    const reason = error && error.message ? String(error.message).slice(0, 150) : 'Неизвестная ошибка';
+    status('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D-МОДЕЛЬ', 'Ошибка: ' + reason + '. Проверь подключение и повтори загрузку.', true);
   } finally {
     booting = false;
   }
