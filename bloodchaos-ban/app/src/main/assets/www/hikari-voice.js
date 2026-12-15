@@ -19,10 +19,10 @@
   [/новое|находк|открыл|ура/, [26,7,23]],
   [/энерг|сильн|маневр|трюк/, [13,18,40]]
  ];
- const stop=new Set(['я','и','а','но','ты','мы','мне','меня','тебя','тебе','это','в','на','не','что','как','уже','вот','для','по','с','за','из','к','же','ли','бы','он','она','они','мой','моя','мои','наш','наша','наши']);
+ const stopWords=new Set(['я','и','а','но','ты','мы','мне','меня','тебя','тебе','это','в','на','не','что','как','уже','вот','для','по','с','за','из','к','же','ли','бы','он','она','они','мой','моя','мои','наш','наша','наши']);
  let audio=null,current=null,last=[];let ready=false;
  const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
- const words=s=>norm(s).split(' ').filter(w=>w.length>2&&!stop.has(w));
+ const words=s=>norm(s).split(' ').filter(w=>w.length>2&&!stopWords.has(w));
  const pick=(ids)=>{const options=ids.map(id=>CUES[id-1]).filter(x=>x&&!last.includes(x.id));const pool=options.length?options:ids.map(id=>CUES[id-1]).filter(Boolean);return pool[Math.floor(Math.random()*pool.length)]};
  function choose(line){
   const n=norm(line);
