@@ -43,6 +43,8 @@ jobs:
 
       - name: Test native cluster-ban integration
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
+      - name: Test ROB RUN game integration
+        run: node --test .github/tests/rob-run-runtime.test.cjs
 
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080d12">
+<title>ROB RUN · BLOODCHAOS</title>
+<link rel="stylesheet" href="rob-run.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="world"></div>
+<div class="rr-vignette"></div>
+<header class="rr-top">
+ <button id="rrExit" class="rr-exit">← В BLOODCHAOS</button>
+ <div class="rr-brand"><small>BLOODCHAOS PRESENTS</small><b>ROB <i>RUN</i></b><span>OPEN CITY · BUILD 0.1</span></div>
+ <div class="rr-wanted"><small>РОЗЫСК</small><b id="wantedStars">☆☆☆☆☆</b></div>
+</header>
+<section class="rr-left">
+ <div class="rr-stat"><small>ЗДОРОВЬЕ</small><b id="healthText">100</b><i><em id="healthBar"></em></i></div>
+ <div class="rr-stat"><small>ДЕНЬГИ</small><b id="cashText">$ 250</b></div>
+ <div class="rr-stat"><small>РАЙОН</small><b id="districtText">OLD TOWN</b></div>
+</section>
+<section class="rr-mission">
+ <small>ТЕКУЩЕЕ ЗАДАНИЕ · 01</small>
+ <b id="missionTitle">НЕОЖИДАННАЯ ВСТРЕЧА</b>
+ <span id="missionText">Найди жёлтый маркер у переулка.</span>
+ <div class="rr-mission-progress"><i id="missionBar"></i></div>
+</section>
+<div class="rr-bottom">
+ <div class="rr-speed"><small id="vehicleLabel">ПЕШКОМ</small><b id="speedText">0 <i>KM/H</i></b></div>
+ <div class="rr-controls-hint" id="controlsHint">WASD — ДВИЖЕНИЕ · SHIFT — БЕГ · E — МАШИНА · F — ДЕЙСТВИЕ</div>
+ <div class="rr-mini-map"><canvas id="miniMap" width="180" height="180"></canvas></div>
+</div>
+<div class="rr-center-notice" id="centerNotice"></div>
+<div class="rr-interact" id="interactPrompt">E · СЕСТЬ В МАШИНУ</div>
+<div class="rr-mobile">
+ <div class="rr-stick" id="moveStick"><i></i></div>
+ <div class="rr-mobile-actions">
+  <button id="mobileRun">БЕГ</button><button id="mobileAction">ДЕЙСТВИЕ</button>
+  <button id="mobileJump">ПРЫЖОК</button><button id="mobileFire">ОГОНЬ</button>
+ </div>
+</div>
+<div class="rr-loading" id="loading"><div class="rr-loader-logo">ROB <i>RUN</i></div><b>ГОРОД ПРОСЫПАЕТСЯ</b><span>ЗАГРУЗКА 3D-МИРА…</span><i class="rr-load-line"><em></em></i></div>
+<script type="module" src="rob-run.js"></script>
+</body>
+</html>
