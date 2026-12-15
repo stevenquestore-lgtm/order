@@ -168,6 +168,9 @@ RESET ROLE;
 SELECT 'BLOODCHAOS season and cloud-backup runtime tests passed' AS result;
 
 -- 30-level LAST BLOOD pass unlocks every reward exactly once at the final threshold.
+INSERT INTO public.bc_casino_accounts(user_id,balance)
+VALUES ('00000000-0000-0000-0000-000000000004',0)
+ON CONFLICT(user_id) DO UPDATE SET balance=0;
 INSERT INTO public.bc_season_accounts(user_id,xp)
 VALUES ('00000000-0000-0000-0000-000000000004',2250)
 ON CONFLICT(user_id) DO UPDATE SET xp=excluded.xp,unlocked='{}'::text[];
