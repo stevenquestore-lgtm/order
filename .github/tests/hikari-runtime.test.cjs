@@ -215,6 +215,9 @@ test('Hikari command deck removes filler panels, preserves customization and ded
   assert.match(css, /\.pet-drawer-secondary,\.pet-expansion-card,\.pet-os-card\{display:none!important\}/);
   assert.match(css, /\.pet-skins\{grid-template-columns:repeat\(auto-fit,minmax\(94px,1fr\)\)/);
   assert.match(personality, /s\.memories\.some\(m=>m&&m\.text===text&&now-Number\(m\.at\)<2\*60\*60\*1000\)/);
+  assert.match(pet, /data-hikari-talk="plans"[\s\S]*?data-hikari-talk="memories"/);
+  assert.match(personality, /querySelectorAll\('\[data-hikari-talk\]'\)/);
+  assert.match(personality, /lastThoughtAt/);
 });
 
 
