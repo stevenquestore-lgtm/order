@@ -183,7 +183,7 @@ document.addEventListener('click',function(event){
 <section id="pet" class="store pet-page hidden">
  <div class="store-head hikari-page-head"><small>HIKARI · YOUR AI COMPANION</small><h2>ЗНАКОМЬСЯ, <em>ХИКАРИ</em></h2><p>Живая напарница с характером, голосом, памятью и собственными историями.</p></div>
  <div class="pet-stage-card" id="petStageCard">
-  <div class="pet-stage-top"><span class="pet-live"><i></i> ХИКАРИ НА СВЯЗИ</span><span id="petMood">НАСТРОЕНИЕ: БОДРОЕ</span><div class="hikari-voice-quick"><button type="button" id="petVoiceToggle" aria-pressed="true">ГОЛОС: ВКЛ</button><button type="button" id="petVoiceQuickTest">▶ ПРОВЕРИТЬ</button></div></div>
+  <div class="pet-stage-top"><span class="pet-live"><i></i> ХИКАРИ НА СВЯЗИ</span><span id="petMood">НАСТРОЕНИЕ: БОДРОЕ</span></div>
   <div class="pet-showcase" id="petShowcase">
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
@@ -199,11 +199,12 @@ document.addEventListener('click',function(event){
     </div>
     <div class="pet-accessory-overlay" id="petAccessoryOverlay" aria-hidden="true"></div>
    </div>
-   <div class="pet-speech" id="petSpeech">Командир! Я уже прогрел двигатель. Куда выдвигаемся?</div>
+   <div class="pet-speech hikari-ai-reply" id="petSpeech" aria-live="polite">Привет, командир! Я Хикари. Нажми кнопку микрофона и поговори со мной — я отвечу прямо здесь.</div>
    <div class="hikari-dialogue-actions" aria-label="Разговор с Хикари"><button type="button" data-hikari-talk="plans">ПЛАНЫ</button><button type="button" data-hikari-talk="secret">СЕКРЕТ</button><button type="button" data-hikari-talk="support">ПОДДЕРЖКА</button><button type="button" data-hikari-talk="dream">МЕЧТА</button><button type="button" data-hikari-talk="joke">ШУТКА</button><button type="button" data-hikari-talk="memories">ВОСПОМИНАНИЯ</button></div>
   </div>
+  <div class="hikari-voice-bar"><button type="button" id="hikariListenButton" aria-pressed="false">🎙 ГОВОРИТЬ С ХИКАРИ</button><span id="hikariVoiceStatus" aria-live="polite">Голосовой ввод · BLOOD AI</span></div>
   <div id="petCompanionOS" class="hikari-panel-anchor" aria-hidden="true"></div>
-  <div class="pet-stage-caption"><span id="petStageName">МАЛЫШ · СТАДИЯ I</span><b>УРОВЕНЬ <i id="petLevel">1</i> / 50</b></div>
+  <div class="pet-stage-caption"><span id="petStageName">МАЛЫШ · СТАДИЯ I</span><span class="pet-evolution-inline" id="petEvolutionLabel">ТЕКУЩАЯ ЭВОЛЮЦИЯ</span><b>УРОВЕНЬ <i id="petLevel">1</i> / 50</b></div>
   <div class="pet-xp-line"><span>ОПЫТ ПИТОМЦА</span><b id="petXpLabel">0 / 100 XP</b></div><div class="pet-xp-track"><i id="petXpBar"></i></div>
  </div>
  
@@ -235,28 +236,12 @@ document.addEventListener('click',function(event){
   <small id="petConnectionHint">Проверяю аккаунт и облачное сохранение Хикари.</small>
   <button type="button" id="petSyncRetry">ПОВТОРИТЬ СИНХРОНИЗАЦИЮ</button>
  </div>
- <div class="pet-wallet"><div><small>ПАЙКИ ДЛЯ ПИТОМЦА</small><b>▣ <span id="petRations">25</span></b></div><div><small>ВСЕГО СЫГРАНО ВМЕСТЕ</small><b id="petPlayCount">0</b></div><div><small>ПОСЛЕДНИЙ ПОДАРОК</small><b id="petGiftStatus">ДОСТУПЕН</b></div></div>
- <div class="hikari-quick-actions" id="petActionsDrawer" aria-label="Быстрые действия с Хикари">
-  <button type="button" class="hikari-quick-action feed" id="petFeed"><span>🍖</span><b>ПОКОРМИТЬ</b><small>10 пайков</small></button>
-  <button type="button" class="hikari-quick-action play" id="petPlay"><span>♡</span><b>ПОИГРАТЬ</b><small>Провести время</small></button>
-  <button type="button" class="hikari-quick-action dance" id="petDance"><span>♫</span><b>ТАНЕЦ</b><small>Шоу Хикари</small></button>
-  <button type="button" class="hikari-quick-action fly" id="petFly"><span>✧</span><b>ПОЛЁТ</b><small>Свободное движение</small></button>
- </div>
- <details class="pet-drawer hikari-more-actions"><summary><span class="pet-drawer-icon">✦</span><span class="pet-drawer-copy"><b>ЕЩЁ ДЕЙСТВИЯ</b><small>Песня, подарок, трюк и патруль</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-actions-grid">
-  <button type="button" class="pet-action pet-sing" id="petSing"><span>♪</span><b>СПЕТЬ</b><small>Фирменная мелодия</small></button>
-  <button type="button" class="pet-action pet-gift" id="petDailyGift"><span>🎁</span><b>ПОДАРОК ДНЯ</b><small>12 пайков</small></button>
-  <button type="button" class="pet-action pet-wave" id="petTrick"><span>★</span><b>ПОКАЗАТЬ ТРЮК</b><small>Фирменный финт</small></button>
-  <button type="button" class="pet-action pet-patrol" id="petPatrol"><span>🛰️</span><b>БОЕВОЙ ПАТРУЛЬ</b><small>2 часа · добыча в ангаре</small></button>
- </div></details>
+ <div class="pet-wallet hikari-stats"><div><small>ПАЙКИ В АНГАРЕ</small><b>▣ <span id="petRations">25</span></b></div><div><small>СОВМЕСТНЫЙ ПРОГРЕСС</small><b id="petPlayCount">0</b></div></div>
  
  
- <details class="pet-drawer"><summary><span class="pet-drawer-icon">🎙️</span><span class="pet-drawer-copy"><b>ГОЛОС И СОБЫТИЯ ХИКАРИ</b><small>Проверка озвучки и секретное событие</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-reborn-panel">
-  <div class="pet-reborn-head"><small>VOICE SYSTEM · 54 RUSSIAN LINES</small><b>ХАРАКТЕР И ГОЛОС ПИТОМЦА</b></div>
-  <div class="pet-voice-controls pet-voice-always-on"><span class="pet-voice-live"><i></i> ГОЛОС ХИКАРИ · УПРАВЛЯЕТСЯ КНОПКОЙ ВЫШЕ</span><button type="button" id="petVoiceTest">▶ ПРОВЕРИТЬ НОВЫЙ ГОЛОС</button></div>
-  <small class="pet-reborn-note">Голос можно включать и выключать на карточке Хикари. Основной голос — Alisa; если аудиофайл недоступен, приложение использует резервную озвучку Android.</small>
-  <div class="pet-evolution-row"><span>ТЕКУЩАЯ ЭВОЛЮЦИЯ</span><b id="petEvolutionLabel">МАЛЫШ · СТАДИЯ I</b></div>
-  <button type="button" class="pet-secret-button" id="petSecretEvent">✦ СЕКРЕТНОЕ СОБЫТИЕ</button>
- </div></details>
+ 
+ 
+ 
  <details class="pet-drawer"><summary><span class="pet-drawer-icon">✧</span><span class="pet-drawer-copy"><b>АКСЕССУАРЫ ХИКАРИ</b><small>Украшения и детали образа</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-garage pet-accessory-garage"><div class="pet-garage-head"><div><small>PERSONAL CUSTOMIZATION</small><b>АКСЕССУАРЫ ДЛЯ ХИКАРИ</b></div><span>УКРАШЕНИЯ НА ПЕРСОНАЖЕ</span></div>
   <div class="pet-accessories" id="petAccessories">
    <button type="button" class="pet-accessory active" data-accessory="none"><b>✧</b><span>БЕЗ АКСЕССУАРА</span><small>ОТКРЫТО</small></button>
@@ -522,4 +507,4 @@ document.addEventListener('click',function(event){
 
 <a class="telegram-bar" href="https://t.me/spsno">✈ TELEGRAM <b>@spsno</b> · BLOODCHAOS</a>
 <footer>BLOODCHAOS · INDEPENDENT PROJECT</footer>
-<div id="robRunOverlay" class="rob-run-overlay hidden" aria-label="ROB RUN"><iframe id="robRunFrame" title="ROB RUN 3D" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="robRunClose" aria-label="Закрыть ROB RUN">×</button></div><div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="hikari-voice.js"></script><script src="app.js"></script><script src="hikari-snowball.js"></script><script src="pet-brain.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="supabase-config.js"></script><script src="online.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script><script type="module" src="hikari-vrm.js"></script></body></html>
+<div id="robRunOverlay" class="rob-run-overlay hidden" aria-label="ROB RUN"><iframe id="robRunFrame" title="ROB RUN 3D" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="robRunClose" aria-label="Закрыть ROB RUN">×</button></div><div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="hikari-voice.js"></script><script src="app.js"></script><script src="hikari-snowball.js"></script><script src="pet-brain.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="supabase-config.js"></script><script src="online.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script></body></html>
