@@ -2921,3 +2921,5 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .pet-skin b{font-size:10px;line-height:1.25}
 @media(max-width:390px){.pet-showcase{height:430px}.hikari-avatar-art{height:425px}.pet-accessories{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){#petTankWrap.pet-dancing .hikari-avatar-art,#petTankWrap.pet-dancing #hkHairFront,#petTankWrap.pet-dancing #hkArms,#petTankWrap.pet-dancing #hkLegs,#petTankWrap.pet-flying .hikari-avatar-art{animation:none!important}}
+
+.hk-outfit{display:none}#petStageCard:not([data-skin]) #outfit-tactical,#petStageCard[data-skin="standard"] #outfit-tactical{display:inline}#hkAccCrown,#hkAccGlasses,#hkAccArmor,#hkAccSanta{display:none}
