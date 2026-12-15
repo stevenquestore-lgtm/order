@@ -23,6 +23,7 @@ import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.view.View;
 import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
@@ -41,6 +42,9 @@ public class MainActivity extends Activity {
     private String pendingMode = "C2";
     private String pendingBlocked = "0,1,3,4,5";
     private WebView web;
+    private boolean gameImmersiveMode = false;
+    private int previousSystemUiVisibility = -1;
+    private int previousRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
     private DownloadManager downloadManager;
     private long pendingDownloadId = -1L;
     private Uri pendingInstallUri;
@@ -282,6 +286,41 @@ public class MainActivity extends Activity {
             pendingPetSpeechText = line;
         }
     }
+    private void setGameImmersiveMode(boolean enabled) {
+        View decor = getWindow().getDecorView();
+        if (enabled) {
+            if (!gameImmersiveMode) {
+                previousSystemUiVisibility = decor.getSystemUiVisibility();
+                previousRequestedOrientation = getRequestedOrientation();
+            }
+            gameImmersiveMode = true;
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            int flags = View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            decor.setSystemUiVisibility(flags);
+        } else {
+            gameImmersiveMode = false;
+            decor.setSystemUiVisibility(previousSystemUiVisibility >= 0
+                    ? previousSystemUiVisibility : View.SYSTEM_UI_FLAG_VISIBLE);
+            setRequestedOrientation(previousRequestedOrientation >= 0
+                    ? previousRequestedOrientation : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (gameImmersiveMode) {
+            setGameImmersiveMode(false);
+            if (web != null) web.evaluateJavascript(
+                    "window.BloodChaosExitFullscreen && window.BloodChaosExitFullscreen()", null);
+            return;
+        }
+        super.onBackPressed();
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         initPetSpeech();
@@ -349,6 +388,9 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> stopService(new Intent(MainActivity.this, FilterVpnService.class)));
         }
         @JavascriptInterface public String appName() { return "BLOODCHAOS"; }
+        @JavascriptInterface public void setGameFullscreen(boolean enabled) {
+            runOnUiThread(() -> setGameImmersiveMode(enabled));
+        }
         @JavascriptInterface public int appVersionCode() { return BuildConfig.VERSION_CODE; }
         @JavascriptInterface public String appVersionName() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public void openUrl(String url) {
