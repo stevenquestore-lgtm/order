@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -731,9 +732,14 @@ public class MainActivity extends Activity {
             return;
         }
         try {
-            Intent install = new Intent(Intent.ACTION_VIEW);
+            // Use the dedicated package-install action and explicitly grant the
+            // installer access to the DownloadManager content URI. ClipData is
+            // required by some Android builds to propagate URI permissions.
+            Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE);
             install.setDataAndType(pendingInstallUri, "application/vnd.android.package-archive");
+            install.setClipData(ClipData.newRawUri("BLOODCHAOS update", pendingInstallUri));
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            install.putExtra(Intent.EXTRA_RETURN_RESULT, true);
             startActivity(install);
             pendingDownloadId = -1L;
             savePendingDownloadId();
