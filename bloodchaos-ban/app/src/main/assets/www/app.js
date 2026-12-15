@@ -55,7 +55,6 @@ if(clusterToggle&&clusterDetails){
  });
 }
 render();
-setFilterStatus('stopped','Все 6 кластеров доступны. VPN-фильтр выключен.');
 
 document.getElementById('start').addEventListener('click',()=>{if(active)return;applyCurrentFilter('Запрашиваем запуск VPN-фильтра…')});
 document.getElementById('stop').addEventListener('click',()=>{if(window.BloodChaos){setFilterStatus('starting','Останавливаем VPN-фильтр и возвращаем обычное подключение…');BloodChaos.stop()}else setFilterStatus('stopped','VPN-фильтр выключен. Все серверы доступны.')});
