@@ -209,6 +209,7 @@ function disposeRenderer() {
   loaded = false;
 }
 const MODEL_DB = 'bloodchaos-hikari-models';
+const MODEL_ENABLED_KEY = 'bc_hikari_vrm_enabled_v1';
 const MODEL_STORE = 'models';
 let modelObjectUrl = null;
 let loadedCustomModel = false;
@@ -236,7 +237,7 @@ async function writeCustomModel(blob) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(MODEL_STORE, 'readwrite');
     tx.objectStore(MODEL_STORE).put(blob, 'active');
-    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.oncomplete = () => { db.close(); try { localStorage.setItem(MODEL_ENABLED_KEY, '1'); } catch (_) {} resolve(); };
     tx.onerror = () => { db.close(); reject(tx.error || new Error('Не удалось сохранить VRM.')); };
     tx.onabort = () => { db.close(); reject(tx.error || new Error('Сохранение VRM отменено.')); };
   });
@@ -246,7 +247,7 @@ async function clearCustomModel() {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(MODEL_STORE, 'readwrite');
     tx.objectStore(MODEL_STORE).delete('active');
-    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.oncomplete = () => { db.close(); try { localStorage.removeItem(MODEL_ENABLED_KEY); } catch (_) {} resolve(); };
     tx.onerror = () => { db.close(); reject(tx.error); };
   });
 }
@@ -294,7 +295,7 @@ async function boot() {
   booting = true;
   if (retryButton) retryButton.hidden = true;
   let customBlob = null;
-  try { customBlob = await readCustomModel(); } catch (storageError) { console.warn('[Hikari VRM] Local model storage unavailable', storageError); }
+  try { if (localStorage.getItem(MODEL_ENABLED_KEY) === '1') customBlob = await readCustomModel(); } catch (storageError) { console.warn('[Hikari VRM] Local model storage unavailable', storageError); }
   if (!customBlob) { showClassicHikari(); booting = false; return; }
   if (canvas) { canvas.style.display = 'block'; canvas.removeAttribute('aria-hidden'); }
   if (stage) stage.classList.remove('is-classic');
