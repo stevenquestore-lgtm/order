@@ -149,7 +149,7 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          OLD_APK="$RUNNER_TEMP/bloodchaos-previous/app-release.apk"
+          OLD_APK=$(find "$RUNNER_TEMP/bloodchaos-previous" -maxdepth 2 -type f -name "*.apk" -print -quit)
           NEW_APK="bloodchaos-ban/app/build/outputs/apk/release/app-release.apk"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
