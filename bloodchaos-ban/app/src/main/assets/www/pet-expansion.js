@@ -20,16 +20,7 @@
   {min:300,name:'ЛЕГЕНДА ЭКИПАЖА',desc:'Связь, достойная истории BLOODCHAOS.'}
  ];
  const actions={
-  petFeed:'Командир покормил питомца',
-  petPlay:'Совместная игра',
-  petDance:'Танцевальное шоу',
-  petSing:'Питомец исполнил мелодию',
-  petDailyGift:'Получен подарок дня',
-  petTrick:'Питомец показал трюк',
-  petPatrol:'Боевой патруль',
-  petSecretEvent:'Найдено секретное событие',
-  petTrainingStart:'Начата тренировка на полигоне',
-  petExpeditionStart:'Началась операция «Красный рубеж»'
+  feed:'Командир покормил питомца',play:'Провели совместную игру',dance:'Питомец устроил танцевальное шоу',sing:'Питомец исполнил мелодию',gift:'Получен подарок дня',trick:'Питомец показал трюк',patrol:'Питомец вернулся с боевого патруля',secret_event:'Найдено секретное событие',training_start:'Начата тренировка на полигоне',training_shoot:'Сделан выстрел на полигоне',expedition_start:'Началась операция «Красный рубеж»',expedition_choose:'Принято тактическое решение',cosmetic_update:'Обновлён внешний вид питомца'
  };
  let userId='guest',state={theme:'emerald',callSign:'',journal:[]},lastRank='';
  const storageKey=()=> 'bc_pet_expansion_v1:'+userId;
@@ -96,11 +87,7 @@
  callSave.addEventListener('click',()=>{state.callSign=callInput.value.trim();persist();paintCallSign();const name=state.callSign||'БЕЗ ПОЗЫВНОГО';const speech=$('#petSpeech');if(speech)speech.textContent='Принято, командир. Мой позывной теперь: '+name+'.';});
  function paintCallSign(){callSignDisplay.textContent='ПОЗЫВНОЙ: '+(state.callSign||'НЕ НАЗНАЧЕН')}
  clear.addEventListener('click',()=>{if(!window.confirm('Очистить только локальный журнал питомца? Игровой прогресс и облачное сохранение не изменятся.'))return;state.journal=[];persist();paintJournal()});
- document.addEventListener('click',e=>{
-  const b=e.target.closest('button[id]');
-  if(!b||!actions[b.id])return;
-  window.setTimeout(()=>addJournal(actions[b.id]),700);
- },true);
+ window.addEventListener('bc:pet-action-complete',e=>{const action=e.detail&&e.detail.action,text=actions[action];if(text)addJournal(text)});
  function refresh(){paintBond();applyTheme()}
  function setUser(){
   const next=window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated&&window.BloodChaosAuth.userId?String(window.BloodChaosAuth.userId):'guest';
