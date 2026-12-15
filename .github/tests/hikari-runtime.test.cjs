@@ -281,7 +281,7 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assertAppVersion(gradle);
  assert.match(game,/setGameFullscreen\(true\)/);assert.match(game,/BloodChaosExitFullscreen/);assert.match(game,/typeof ctx\.roundRect==='function'/);
  assert.match(native,/setGameFullscreen\(boolean enabled\)/);assert.match(native,/SCREEN_ORIENTATION_LANDSCAPE/);assert.match(native,/SYSTEM_UI_FLAG_IMMERSIVE_STICKY/);
- assert.match(vrm,/importRuntimeModule/);assert.match(vrm,/esm\.sh\/@pixiv\/three-vrm/);assert.match(vrm,/35000, 'Загрузка VRM-модели'/);
+ assert.match(vrm,/import\('three\/addons\/loaders\/GLTFLoader\.js'\)/);assert.match(vrm,/const HIKARI_VRM_URL = '\.\/hikari\/sky\.vrm'/);assert.match(vrm,/35000, 'Загрузка VRM-модели'/);
 });
 
 test('Hikari is rendered as a full-body VRM character, not an SVG illustration',()=>{
@@ -382,7 +382,7 @@ test('cluster VPN shutdown is explicit and DNS forwarding has multiple failover 
 });
 
 
-test('BLOODCHAOS 1.4.0 accepts ordinary VRM filenames and shows Hikari fallback art on failure',()=>{
+test('BLOODCHAOS 1.4.1 accepts ordinary VRM filenames and shows Hikari fallback art on failure',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
  assert.match(html,/id="hikariVrmFallback"[^>]+hikari-snow-goddess\.webp/);
@@ -391,7 +391,7 @@ test('BLOODCHAOS 1.4.0 accepts ordinary VRM filenames and shows Hikari fallback 
  assert.match(vrm,/fallbackNode\.classList\.add\('is-hidden'\)/);
 });
 
-test('BLOODCHAOS 1.4.0 visualizes offline music without replacing the audio output path',()=>{
+test('BLOODCHAOS 1.4.1 visualizes offline music without replacing the audio output path',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
