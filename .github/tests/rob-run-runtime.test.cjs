@@ -16,6 +16,7 @@ test('ROB RUN is isolated and wired into the BLOODCHAOS arcade', () => {
   assert.match(gameHtml, /id="saveState"/);
   assert.match(gameHtml, /GLOBAL EVOLUTION 1\.0/);
   assert.match(app, /new URL\('rob-run\.html',document\.baseURI\)/);
+  assert.match(html, /document\.addEventListener\("click"[\s\S]*?#launchRobRun[\s\S]*?new URL\("rob-run\.html",document\.baseURI\)/);
   assert.match(js, /window\.location\.replace\(new URL\('index\.html',document\.baseURI\)\.href\)/);
   assert.match(js, /const SAVE_KEY='bloodchaos\.rob-run\.save\.v1'/);
   assert.match(js, /function saveRun\(\)/);
