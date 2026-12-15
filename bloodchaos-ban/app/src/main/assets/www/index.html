@@ -26,7 +26,7 @@ document.addEventListener('click',function(event){
 <header><div class="brand"><span class="sigil" aria-hidden="true">BC</span><div><small>COMMAND DECK · 2027</small><b>BLOODCHAOS</b></div></div><button type="button" class="bc-notification-bell" id="bcNotificationBell" aria-label="Открыть уведомления">♢<span id="bcNotificationBadge" class="bc-notification-badge hidden">0</span></button><div class="clock" id="clock">07:56</div></header>
 
 <div id="updateBanner" class="update-banner update-alert hidden" role="alert" aria-live="assertive">
- <div><b><span class="update-alert-brand">BLOODCHAOS</span> · ОБНОВИТЕ, ЧТОБЫ НЕ ПРОПУСТИТЬ ОБНОВЛЕНИЕ!</b><small id="updateBannerText">Доступна новая версия. Заберите обновление сейчас.</small></div>
+ <div class="update-banner-copy"><b><span class="update-alert-brand">BLOODCHAOS</span> · ОБНОВИТЕ, ЧТОБЫ НЕ ПРОПУСТИТЬ ОБНОВЛЕНИЕ!</b><small id="updateBannerText">Доступна новая версия. Заберите обновление сейчас.</small><div class="bc-update-progress hidden" id="updateBannerProgress"><div><span>ЗАГРУЗКА APK</span><b id="updateBannerPercent">0%</b></div><i><span id="updateBannerFill"></span></i><small id="updateBannerBytes">Ожидаем данные от Android…</small></div></div>
  <button type="button" id="downloadUpdateButton">СКАЧАТЬ ОБНОВЛЕНИЕ</button>
 </div>
 <nav class="tabs" aria-label="Основная навигация">
@@ -496,7 +496,7 @@ document.addEventListener('click',function(event){
 <div class="system-settings"><div><b>СНЕЖНЫЕ ЭФФЕКТЫ</b><small>Управление анимацией фона</small></div><label class="switch-control"><input type="checkbox" id="snowToggle" checked><span></span></label></div>
 <div class="system-settings"><div><b>УМЕНЬШИТЬ АНИМАЦИИ</b><small>Более спокойный интерфейс</small></div><label class="switch-control"><input type="checkbox" id="motionToggle"><span></span></label></div>
 
-<div class="system-update-card"><div class="system-update-heading"><div><b>АВТООБНОВЛЕНИЕ</b><small id="currentAppVersion">Версия приложения проверяется…</small></div><span class="update-live-dot"></span></div><p id="updateStatus">Проверяем наличие новой версии.</p><button type="button" class="game-btn" id="checkUpdatesButton">ПРОВЕРИТЬ ОБНОВЛЕНИЯ</button></div>
+<div class="system-update-card"><div class="system-update-heading"><div><b>АВТООБНОВЛЕНИЕ</b><small id="currentAppVersion">Версия приложения проверяется…</small></div><span class="update-live-dot"></span></div><p id="updateStatus">Проверяем наличие новой версии.</p><div class="bc-update-progress hidden" id="updateCardProgress"><div><span>ЗАГРУЗКА APK</span><b id="updateCardPercent">0%</b></div><i><span id="updateCardFill"></span></i><small id="updateCardBytes">Ожидаем данные от Android…</small></div><button type="button" class="game-btn" id="checkUpdatesButton">ПРОВЕРИТЬ ОБНОВЛЕНИЯ</button></div>
 <div class="system-note">Обновления проверяются при запуске и по кнопке. Android попросит подтвердить установку новой версии. Для установки может понадобиться разрешить BLOODCHAOS устанавливать APK.</div></section>
 
 <section id="ai" class="store hidden blood-ai">
