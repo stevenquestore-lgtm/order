@@ -348,3 +348,33 @@ test('BLOODCHAOS updater recovers an interrupted Android download after app rest
   assert.match(native, /getUriForDownloadedFile\(pendingDownloadId\)/,
     'a completed APK must remain installable after the app is reopened');
 });
+
+
+test('cluster filter opens all servers by default and exposes a one-tap unlock-all action', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
+  assert.match(app, /let mode='CUSTOM',active=false;\s*let blocked=new Set\(\)/,
+    'all clusters must start open with no blocked entries');
+  assert.match(html, /id="unlockAllClusters">✓ РАЗБЛОКИРОВАТЬ ВСЁ/);
+  assert.match(app, /function unlockAllClusters\(\)[\s\S]*?blocked\.clear\(\)/);
+  assert.match(app, /Все 6 кластеров открыты · фильтр выключен/);
+  assert.match(native, /private String pendingMode = "CUSTOM";\s*private String pendingBlocked = "";/);
+  assert.match(native, /stopService\(new Intent\(this, FilterVpnService\.class\)\)/,
+    'opening the app must clean up an orphaned filter service');
+  assert.match(service, /ACTION_STOP/);
+  assert.match(service, /return START_NOT_STICKY/);
+});
+
+test('cluster VPN shutdown is explicit and DNS forwarding has multiple failover resolvers', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
+  assert.match(app, /Останавливаем VPN-фильтр и возвращаем обычное подключение/);
+  assert.match(native, /stop\.setAction\(FilterVpnService\.ACTION_STOP\)/);
+  assert.match(service, /ACTION_STOP\.equals\(intent\.getAction\(\)\)/);
+  assert.match(service, /String\[\] resolvers = \{"1\.1\.1\.1", "8\.8\.8\.8", "9\.9\.9\.9"\}/);
+  assert.match(service, /Return SERVFAIL instead of silently dropping the DNS packet/);
+  assert.match(service, /failed\[3\] = \(byte\) \(\(failed\[3\] & 0xF0\) \| 0x02\)/);
+});
