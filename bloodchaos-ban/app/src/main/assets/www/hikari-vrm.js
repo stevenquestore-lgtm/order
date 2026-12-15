@@ -8,6 +8,7 @@ let THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils;
 const HIKARI_VRM_URL = 'https://vtubeme.com/media/free/sky/model.vrm';
 const statusNode = document.getElementById('hikariVrmStatus');
 const retryButton = document.getElementById('hikariVrmRetry');
+const fallbackNode = document.getElementById('hikariVrmFallback');
 const canvas = document.getElementById('hikariVrmCanvas');
 const stage = canvas && canvas.closest('.hikari-vrm-stage');
 const stageCard = document.getElementById('petStageCard');
@@ -34,9 +35,11 @@ function status(title, detail, failed=false) {
   statusNode.classList.toggle('is-error', !!failed);
   statusNode.classList.remove('is-hidden');
   if (retryButton) retryButton.hidden = !failed;
+  if (failed && fallbackNode) fallbackNode.classList.remove('is-hidden');
 }
 function hideStatus() {
   if (statusNode) statusNode.classList.add('is-hidden');
+  if (fallbackNode) fallbackNode.classList.add('is-hidden');
 }
 function setExpression(name, value) {
   try { if (vrm && vrm.expressionManager) vrm.expressionManager.setValue(name, value); } catch (_) {}
@@ -425,7 +428,7 @@ if (modelPicker) modelPicker.addEventListener('change', async () => {
   const file = modelPicker.files && modelPicker.files[0];
   modelPicker.value = '';
   if (!file) return;
-  if (!/\\.vrm$/i.test(file.name) || file.size < 1024 || file.size > 100 * 1024 * 1024) {
+  if (!/\.vrm$/i.test(file.name) || file.size < 1024 || file.size > 100 * 1024 * 1024) {
     status('НЕ ПОДХОДИТ ФАЙЛ', 'Выбери VRM-файл размером до 100 МБ.', true);
     return;
   }

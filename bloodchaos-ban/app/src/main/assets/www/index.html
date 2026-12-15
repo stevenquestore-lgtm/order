@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.js"}}</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#09090c"><title>BLOODCHAOS</title><link rel="stylesheet" href="style.css"></head>
-<body class="app-booting"><div class="boot-screen" id="bootScreen" role="status" aria-live="polite"><div class="boot-art"><img src="bloodchaos-mask.webp" alt=""></div><div class="boot-vignette"></div><div class="boot-content"><div class="boot-mark">BC</div><div class="boot-title">BLOODCHAOS</div><div class="boot-subtitle">СИСТЕМА ЗАПУСКАЕТСЯ</div><div class="boot-tanks" aria-hidden="true"><div class="boot-tank tank-one"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-two"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-three"><i></i><b></b><span></span><em></em></div></div><div class="boot-meme-card"><span>ЭКИПАЖНЫЙ ЮМОР · BLOODCHAOS</span><b id="bootMemeText">КОМАНДИР, МЫ УЖЕ ВЫЕХАЛИ. КУДА — ПОКА НЕ ЗНАЕМ.</b></div><div class="boot-early-access"><span>РАННИЙ ДОСТУП · BLOODCHAOS</span><b>ПРОЕКТ В РАЗРАБОТКЕ</b><small>ВПЕРЕДИ НОВЫЕ ФУНКЦИИ И ОБНОВЛЕНИЯ</small></div><div class="boot-track"><i></i></div><b class="boot-countdown" id="bootCountdown">11</b><small>ПРИГОТОВЬСЯ К БОЮ</small></div></div><canvas id="snow"></canvas><div class="aurora"></div><main>
+<body class="app-booting bc-v14-shell"><div class="boot-screen" id="bootScreen" role="status" aria-live="polite"><div class="boot-art"><img src="bloodchaos-mask.webp" alt=""></div><div class="boot-vignette"></div><div class="boot-content"><div class="boot-mark">BC</div><div class="boot-title">BLOODCHAOS</div><div class="boot-subtitle">СИСТЕМА ЗАПУСКАЕТСЯ</div><div class="boot-tanks" aria-hidden="true"><div class="boot-tank tank-one"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-two"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-three"><i></i><b></b><span></span><em></em></div></div><div class="boot-meme-card"><span>ЭКИПАЖНЫЙ ЮМОР · BLOODCHAOS</span><b id="bootMemeText">КОМАНДИР, МЫ УЖЕ ВЫЕХАЛИ. КУДА — ПОКА НЕ ЗНАЕМ.</b></div><div class="boot-early-access"><span>РАННИЙ ДОСТУП · BLOODCHAOS</span><b>ПРОЕКТ В РАЗРАБОТКЕ</b><small>ВПЕРЕДИ НОВЫЕ ФУНКЦИИ И ОБНОВЛЕНИЯ</small></div><div class="boot-track"><i></i></div><b class="boot-countdown" id="bootCountdown">11</b><small>ПРИГОТОВЬСЯ К БОЮ</small></div></div><canvas id="snow"></canvas><div class="aurora"></div><main>
 <header><div class="brand"><span class="sigil" aria-hidden="true">BC</span><div><small>COMMAND DECK · 2027</small><b>BLOODCHAOS</b></div></div><button type="button" class="bc-notification-bell" id="bcNotificationBell" aria-label="Открыть уведомления">♢<span id="bcNotificationBadge" class="bc-notification-badge hidden">0</span></button><div class="clock" id="clock">07:56</div></header>
 
 <div id="updateBanner" class="update-banner update-alert hidden" role="alert" aria-live="assertive">
@@ -146,17 +146,17 @@
  <small class="tree-view-hint">Перетаскивай ёлку пальцем или мышью, чтобы повернуть.</small>
 </div>
 <div class="tree-unlock-toast" id="treeUnlockToast" role="status" aria-live="polite">✦ ОТКРЫТА РЕДКАЯ НАГРАДА</div><div class="tree-toolbar"><div class="tree-look" id="treeLook">НАРЯД: ИЗУМРУДНЫЙ</div><button type="button" class="tree-workshop-toggle" id="treeWorkshopToggle">✦ КОЛЛЕКЦИЯ</button></div><div class="tree-theme-picker" id="treeThemePicker" aria-label="Темы оформления ёлки"></div><div class="tree-workshop hidden" id="treeWorkshop"><div class="workshop-head"><div><small>WINTER GARAGE · COLLECTION</small><b>ГАРАЖ УКРАШЕНИЙ</b></div><span id="treeSlots">0 / 5</span></div><p>Открывай декор за игровой прогресс и собирай свою ёлку.</p><div class="tree-wardrobe" id="treeWardrobe"></div><div class="tree-preview-panel" id="treePreviewPanel" hidden><div><small>ПРЕДПРОСМОТР</small><b id="treePreviewName">Выбери украшение</b><small id="treePreviewState">НЕ УСТАНОВЛЕНО</small></div><div class="tree-preview-actions"><button type="button" id="treePreviewCancel">ЗАКРЫТЬ</button><button type="button" id="treePreviewApply">УСТАНОВИТЬ</button></div></div><div class="workshop-foot"><span id="treeUnlockHint">Украшения сохраняются на устройстве</span><button type="button" id="treeClearDecor">СБРОСИТЬ</button></div></div><div class="countdown"><span>ДО НОВОГО ГОДА</span><b id="days">19 ДНЕЙ</b><span class="countdown-spark">✦</span></div></section>
-<section class="status"><span class="pulse"></span><div><b id="statusTitle">VPN-ФИЛЬТР ОСТАНОВЛЕН</b><small id="statusText">Все 6 кластеров доступны. VPN-фильтр выключен.</small></div></section>
+<section class="status"><span class="pulse"></span><div><b id="statusTitle">HAPP ROUTING · ГОТОВ</b><small id="statusText">Все 6 кластеров доступны. Импортируй профиль в Happ для управления блокировками.</small></div></section>
 <section class="cluster-manager" aria-label="Управление кластерами">
  <button type="button" class="cluster-manager-toggle" id="clusterManagerToggle" aria-expanded="false" aria-controls="clusterManagerDetails">
-  <span class="cluster-manager-icon">⌘</span><span class="cluster-manager-copy"><b>КЛАСТЕРЫ И ФИЛЬТР</b><small id="clusterManagerSummary">Все 6 кластеров открыты · фильтр выключен</small></span><span class="cluster-manager-action" id="clusterManagerAction">РАСКРЫТЬ <i>⌄</i></span>
+  <span class="cluster-manager-icon">⌘</span><span class="cluster-manager-copy"><b>КЛАСТЕРЫ HAPP</b><small id="clusterManagerSummary">Все 6 кластеров открыты · правила ещё не отправлены</small></span><span class="cluster-manager-action" id="clusterManagerAction">РАСКРЫТЬ <i>⌄</i></span>
  </button>
  <div class="cluster-manager-details hidden" id="clusterManagerDetails">
   <section class="actions" aria-label="Выбор режима фильтра"><button type="button" data-mode="C2" class="mode"><small>ТОЛЬКО</small><b>RU C2</b><span>Красноярск</span></button><button type="button" data-mode="C3" class="mode"><small>ТОЛЬКО</small><b>RU C3</b><span>Екатеринбург</span></button><button type="button" data-mode="ALL" class="mode danger"><small>РЕЖИМ</small><b>БАН ВСЕХ</b><span>Все кластеры</span></button></section>
   <section class="clusters" id="clusters"></section>
   <button type="button" class="cluster-unlock-all" id="unlockAllClusters">✓ РАЗБЛОКИРОВАТЬ ВСЁ · 6 СЕРВЕРОВ</button>
-  <button type="button" class="game-btn" id="start">▶ ВКЛЮЧИТЬ ФИЛЬТР</button>
-  <button type="button" class="stop" id="stop" disabled>■ &nbsp; ОСТАНОВИТЬ VPN-ФИЛЬТР</button>
+  <button type="button" class="game-btn" id="start">▶ ПЕРЕДАТЬ ПРОФИЛЬ В HAPP</button>
+  <button type="button" class="stop" id="stop" disabled>■ &nbsp; СНЯТЬ БЛОКИРОВКИ</button>
  </div>
 </section>
 
@@ -172,7 +172,7 @@
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
     <div class="hikari-vrm-stage" role="img" aria-label="Хикари — взрослая аниме-девушка в полноценной 3D VRM-модели">
-     <canvas id="hikariVrmCanvas" class="hikari-vrm-canvas hikari-avatar-art" aria-label="3D-модель Хикари"></canvas>
+     <img id="hikariVrmFallback" class="hikari-vrm-fallback" src="./hikari-snow-goddess.webp" alt="Хикари — снежная богиня" loading="eager"><canvas id="hikariVrmCanvas" class="hikari-vrm-canvas hikari-avatar-art" aria-label="3D-модель Хикари"></canvas>
      <div class="hikari-vrm-loading" id="hikariVrmStatus"><span class="hikari-vrm-spinner"></span><b>ЗАГРУЗКА 3D ХИКАРИ</b><small>Подготавливаем модель и анимации…</small><button type="button" id="hikariVrmRetry" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button></div>
     </div>
     <div class="hikari-model-tools" aria-label="Управление 3D-моделью Хикари">
@@ -264,7 +264,7 @@
 <section id="music" class="store bc-music-page hidden">
  <div class="store-head"><small>OFFLINE AUDIO PLAYER · YOUR LIBRARY</small><h2>BLOODCHAOS <em>MUSIC</em></h2><p>Твоя музыка. Без интернета. Переключай разделы приложения — воспроизведение продолжится.</p></div>
  <div class="bc-player-card">
-  <div class="bc-player-art"><span>BC</span><i>♫</i></div>
+  <div class="bc-player-art"><span>BC</span><i>♫</i><canvas id="bcMusicVisualizer" aria-hidden="true"></canvas></div>
   <div class="bc-player-now"><small>СЕЙЧАС ИГРАЕТ</small><b id="bcTrackTitle">СЛУЧАЙНЫЙ МИКС</b><span id="bcTrackArtist">BLOODCHAOS · OFFLINE MIX</span></div>
   <div class="bc-player-progress"><span id="bcTimeCurrent">0:00</span><input id="bcSeek" type="range" min="0" max="1000" value="0" aria-label="Перемотка"><span id="bcTimeDuration">0:00</span></div>
   <div class="bc-player-controls"><button type="button" id="bcPrevTrack" aria-label="Предыдущий трек">|◀</button><button type="button" id="bcPlayTrack" class="bc-play-main" aria-label="Воспроизвести">▶</button><button type="button" id="bcNextTrack" aria-label="Следующий трек">▶|</button></div>

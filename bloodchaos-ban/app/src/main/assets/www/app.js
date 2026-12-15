@@ -34,7 +34,7 @@ function applyCurrentFilter(message='Передаём правила класт�
  setFilterStatus('starting',blocked.size
   ?'Открываем Happ и передаём блокировку '+blocked.size+' кластеров. После импорта переподключи Happ.'
   :'Открываем Happ и снимаем блокировку всех кластеров.');
- try{BloodChaos.openUrl(buildHappRoutingLink());active=true}
+ try{BloodChaos.openUrl(buildHappRoutingLink());setFilterStatus('sent','Профиль передан в Happ. Вернись в Happ и переподключи соединение — правила применятся после переподключения. BLOODCHAOS не запускает второй VPN-туннель.')}
  catch(error){setFilterStatus('error','Не удалось передать профиль в Happ: '+(error&&error.message?error.message:'ошибка'))}
 }
 function preset(m){mode=m;blocked=new Set(clusters.map((_,i)=>i).filter(i=>m==='ALL'||i!==(m==='C2'?2:3)));document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));render()}
@@ -43,7 +43,7 @@ function toggleCluster(i){
  if(blocked.has(i))blocked.delete(i);else blocked.add(i);
  mode='CUSTOM';document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));render();
  const detail='Индивидуальный режим · заблокировано '+blocked.size+' из '+clusters.length+' серверов.';
- if(active)applyCurrentFilter(detail+' Перезапускаем DNS-фильтр с новым списком…');
+ if(active)applyCurrentFilter(detail+' Обновляем профиль Happ…');
  else document.getElementById('statusText').textContent=detail+' Изменения вступят в силу после запуска фильтра.';
 }
 function render(){
@@ -59,12 +59,12 @@ function unlockAllClusters(){
  mode='CUSTOM';blocked.clear();
  document.querySelectorAll('.mode').forEach(b=>b.classList.remove('active'));
  render();
- const detail='Все 6 кластеров разблокированы. VPN-фильтр выключен — подключайся к любому серверу.';
+ const detail='Все 6 кластеров открыты. Отправляем в Happ профиль без блокировок; сам VPN Happ останется включённым.';
  if(window.BloodChaos&&typeof BloodChaos.openUrl==='function'){
   setFilterStatus('starting','Передаём в Happ профиль со всеми открытыми кластерами…');
-  try{BloodChaos.openUrl(buildHappRoutingLink());active=false}
+  try{BloodChaos.openUrl(buildHappRoutingLink());setFilterStatus('sent','Профиль без блокировок передан в Happ. Переподключи Happ, чтобы применить изменения; VPN-соединение останется включённым.')}
   catch(error){setFilterStatus('error','Не удалось обновить Happ: '+(error&&error.message?error.message:'ошибка'))}
- }else setFilterStatus('denied','Happ не найден. Установи Happ и повтори.');
+ }else setFilterStatus('denied','Не найден Android-мост для открытия Happ. Проверь установку Happ и повтори.');
 }
 document.getElementById('unlockAllClusters')?.addEventListener('click',unlockAllClusters);
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>select(b.dataset.mode)));
@@ -116,7 +116,7 @@ window.BloodChaosLaunchFireworks=()=>{
 };
 window.BloodChaosCycleTreeLook=()=>{const next=treeLooks[(treeLookIndex+1)%treeLooks.length];applyTreeLook(next.id);};document.getElementById('tree').addEventListener('click',()=>{if(Date.now()<ignoreTreeClickUntil)return;window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks();});
 applyTreeLook(treeLookSaved,false);
-window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'VPN-ФИЛЬТР ЗАПУСКАЕТСЯ':s==='active'?'VPN-ФИЛЬТР АКТИВЕН':s==='denied'?'НУЖНО РАЗРЕШЕНИЕ VPN':s==='error'?'ОШИБКА VPN-ФИЛЬТРА':'VPN-ФИЛЬТР ОСТАНОВЛЕН';document.getElementById('statusText').textContent=detail||(s==='active'?'Туннель создан. Заблокированные IP-адреса направляются в фильтр.':s==='starting'?'Android создаёт локальный VPN-туннель…':s==='denied'?'Разреши создание VPN-подключения в системном окне':s==='error'?'Не удалось запустить фильтр. Проверь интернет или DNS.':'Все 6 кластеров доступны. VPN-фильтр выключен.');document.getElementById('start').disabled=s==='starting'||s==='active';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
+window.setFilterStatus=(s,detail='')=>{active=s==='starting'||s==='active'||s==='sent';const box=document.querySelector('.status');box.classList.toggle('on',active);document.getElementById('statusTitle').textContent=s==='starting'?'ОТКРЫВАЕМ ПРОФИЛЬ HAPP':s==='sent'?'ПРОФИЛЬ ПЕРЕДАН В HAPP':s==='active'?'HAPP-ФИЛЬТР АКТИВЕН':s==='denied'?'HAPP НЕ ДОСТУПЕН':s==='error'?'ОШИБКА ПРОФИЛЯ HAPP':'HAPP ROUTING · ГОТОВ';document.getElementById('statusText').textContent=detail||(s==='active'?'Профиль маршрутизации активен.':s==='starting'?'Открываем Happ и передаём правила…':s==='denied'?'Проверь, что Happ установлен и доступен.':s==='error'?'Не удалось передать профиль в Happ. Проверь приложение и повтори попытку.':'Все 6 кластеров открыты. Happ может работать без правил блокировки.');document.getElementById('start').disabled=s==='starting'||s==='active'||s==='sent';document.getElementById('stop').disabled=s==='stopped'||s==='error'||s==='denied';render()};
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
 const treeTankerTips=[
  'ТЯЖЁЛЫЙ ТАНК: ИГРАЙ ОТ БАШНИ И УКРЫТИЙ. НЕ ПОДСТАВЛЯЙ НИЖНЮЮ ЛОБОВУЮ ДЕТАЛЬ.',
@@ -660,20 +660,39 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const diagRow=(name,value,ok)=>'<div class="diagnostic-row"><span>'+name+'</span><b class="'+(ok===true?'ok':ok===false?'bad':'')+'">'+value+'</b></div>';
  async function runDiagnostics(){
   const btn=$('runDiagnostics');btn.disabled=true;btn.textContent='ПРОВЕРЯЕМ…';
-  $('diagnosticSummary').innerHTML='<span class="diagnostic-dot checking"></span><b>ВЫПОЛНЯЕТСЯ ПРОВЕРКА</b><small>Не закрывай раздел до завершения.</small>';
-  const rows=[];const online=navigator.onLine;rows.push(diagRow('Состояние сети',online?'Система сообщает: онлайн':'Система сообщает: офлайн',online));
-  const bridge=!!(window.BloodChaos&&typeof window.BloodChaos.start==='function');rows.push(diagRow('Android-мост',bridge?'Доступен':'Не обнаружен',bridge));
-  let storage=false;try{const k='bc_diag_test';localStorage.setItem(k,'1');storage=localStorage.getItem(k)==='1';localStorage.removeItem(k)}catch(e){}rows.push(diagRow('Локальное хранилище',storage?'Работает':'Недоступно',storage));
-  const graphics=!!(document.createElement('canvas').getContext('2d'));const audio=!!(window.AudioContext||window.webkitAudioContext);rows.push(diagRow('Графика',graphics?'Canvas доступен':'Canvas недоступен',graphics));rows.push(diagRow('Аудио',audio?'Web Audio доступен':'Web Audio недоступен',audio));
-  let net='Не проверено',netOk=null;
-  if(online){try{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),6500);await fetch('https://www.google.com/generate_204',{mode:'no-cors',cache:'no-store',signal:controller.signal});clearTimeout(timeout);net='Внешний узел ответил';netOk=true}catch(e){net='Нет ответа от тестового узла';netOk=false}}
-  else{net='Устройство офлайн';netOk=false}
-  rows.unshift(diagRow('Тест интернет-доступа',net,netOk));
-  const vpn=$('statusTitle').textContent;rows.push(diagRow('VPN-фильтр','Текущий статус: '+vpn,null));
-  $('diagnosticList').innerHTML=rows.join('');
-  const failed=rows.filter(x=>x.includes('class="bad"')).length;
-  $('diagnosticSummary').innerHTML='<span class="diagnostic-dot '+(failed?'warning':'')+'"></span><b>'+(failed?'ЕСТЬ ПУНКТЫ ДЛЯ ПРОВЕРКИ':'ПРОВЕРКА ЗАВЕРШЕНА')+'</b><small>'+rows.length+' тестов · '+failed+' предупреждений</small>';
-  btn.disabled=false;btn.textContent='ПОВТОРИТЬ ДИАГНОСТИКУ';
+  $('diagnosticSummary').innerHTML='<span class="diagnostic-dot checking"></span><b>ВЫПОЛНЯЕТСЯ ПРОВЕРКА</b><small>Проверяем приложение, медиа и интеграции.</small>';
+  const rows=[];
+  try{
+   const online=navigator.onLine;
+   rows.push(diagRow('Состояние сети',online?'Устройство сообщает: онлайн':'Устройство сообщает: офлайн',online));
+   const bridge=!!(window.BloodChaos&&typeof window.BloodChaos.openUrl==='function'&&typeof window.BloodChaos.appVersionName==='function');
+   rows.push(diagRow('Android-мост',bridge?'Доступен':'Не обнаружен',bridge));
+   let storage=false;try{const k='bc_diag_test';localStorage.setItem(k,'1');storage=localStorage.getItem(k)==='1';localStorage.removeItem(k)}catch(e){}
+   rows.push(diagRow('Локальное хранилище',storage?'Запись и чтение работают':'Недоступно',storage));
+   const graphics=!!document.createElement('canvas').getContext('2d');
+   const glCanvas=document.createElement('canvas');let webgl=false;try{webgl=!!(glCanvas.getContext('webgl2')||glCanvas.getContext('webgl'))}catch(e){}
+   rows.push(diagRow('2D-графика',graphics?'Canvas доступен':'Canvas недоступен',graphics));
+   rows.push(diagRow('3D-графика',webgl?'WebGL доступен':'WebGL недоступен',webgl));
+   const audio=!!(window.AudioContext||window.webkitAudioContext);
+   rows.push(diagRow('Аудиосистема',audio?'Web Audio доступен':'Web Audio недоступен',audio));
+   rows.push(diagRow('Хранилище VRM',!!window.indexedDB?'IndexedDB доступен':'IndexedDB недоступен',!!window.indexedDB));
+   const happ=!!(window.BloodChaos&&typeof window.BloodChaos.openUrl==='function');
+   rows.push(diagRow('Интеграция Happ',happ?'Можно передать routing-профиль':'Android-мост не готов',happ));
+   let musicLabel='Не проверено',musicOk=null;
+   try{
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+    try{const response=await fetch('music/tracks/manifest.json',{cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);const names=await response.json();if(!Array.isArray(names))throw new Error('Некорректный manifest');const count=names.filter(x=>typeof x==='string'&&x.toLowerCase().endsWith('.mp3')).length;musicLabel=count+' офлайн-треков';musicOk=count>0}
+    finally{clearTimeout(timer)}
+   }catch(e){musicLabel='Manifest недоступен';musicOk=false}
+   rows.push(diagRow('Музыкальная библиотека',musicLabel,musicOk));
+   const vpn=$('statusTitle')?.textContent||'Неизвестно';
+   rows.push(diagRow('Состояние кластеров',vpn,null));
+   $('diagnosticList').innerHTML=rows.join('');
+   const failed=rows.filter(x=>x.includes('class="bad"')).length;
+   $('diagnosticSummary').innerHTML='<span class="diagnostic-dot '+(failed?'warning':'')+'"></span><b>'+(failed?'ЕСТЬ ПУНКТЫ ДЛЯ ПРОВЕРКИ':'ПРОВЕРКА ЗАВЕРШЕНА')+'</b><small>'+rows.length+' тестов · '+failed+' предупреждений</small>';
+  }catch(error){
+   $('diagnosticSummary').innerHTML='<span class="diagnostic-dot warning"></span><b>ПРОВЕРКА ПРЕРВАНА</b><small>'+(error&&error.message?String(error.message).slice(0,120):'Неизвестная ошибка')+'</small>';
+  }finally{btn.disabled=false;btn.textContent='ПОВТОРИТЬ ДИАГНОСТИКУ'}
  }
  $('runDiagnostics').addEventListener('click',runDiagnostics);
  const snow=$('snowToggle'),motion=$('motionToggle'),canvas=$('snow');
@@ -1313,6 +1332,23 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const audio=$('bcAudio'); if(!audio)return;
  let tracks=[];
  let current=-1,shuffle=true,repeat=false,restorePosition=0,bag=[],history=[];
+ const visualizer=$('bcMusicVisualizer');let visualizerContext=null,visualizerAnalyser=null,visualizerSource=null,visualizerFrame=0,visualizerData=null;
+ const visualizerCanvas=visualizer&&visualizer.getContext?visualizer.getContext('2d'):null;
+ function stopVisualizer(){if(visualizerFrame){cancelAnimationFrame(visualizerFrame);visualizerFrame=0}}
+ function drawVisualizer(){
+  if(!visualizerCanvas||!visualizer)return;
+  const rect=visualizer.getBoundingClientRect(),width=Math.max(1,Math.floor(rect.width)),height=Math.max(1,Math.floor(rect.height)),dpr=Math.min(window.devicePixelRatio||1,2);
+  if(visualizer.width!==Math.floor(width*dpr)||visualizer.height!==Math.floor(height*dpr)){visualizer.width=Math.floor(width*dpr);visualizer.height=Math.floor(height*dpr)}
+  visualizerCanvas.setTransform(dpr,0,0,dpr,0,0);visualizerCanvas.clearRect(0,0,width,height);
+  if(visualizerAnalyser&&visualizerData){visualizerAnalyser.getByteFrequencyData(visualizerData);const bars=48,gap=3,barWidth=Math.max(2,(width-gap*(bars-1))/bars),gradient=visualizerCanvas.createLinearGradient(0,height,0,0);gradient.addColorStop(0,'rgba(214,49,82,.35)');gradient.addColorStop(.55,'rgba(236,91,117,.85)');gradient.addColorStop(1,'rgba(255,215,174,.95)');visualizerCanvas.fillStyle=gradient;for(let i=0;i<bars;i++){const value=visualizerData[Math.floor(i*visualizerData.length/bars)]/255,barHeight=Math.max(2,value*height*.82);visualizerCanvas.fillRect(i*(barWidth+gap),height-barHeight,barWidth,barHeight)}}
+  if(!audio.paused&&!document.hidden)visualizerFrame=requestAnimationFrame(drawVisualizer);else visualizerFrame=0;
+ }
+ function ensureVisualizer(){
+  if(!visualizerCanvas)return;
+  try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;if(!visualizerContext){visualizerContext=new AudioContextClass();visualizerAnalyser=visualizerContext.createAnalyser();visualizerAnalyser.fftSize=128;visualizerData=new Uint8Array(visualizerAnalyser.frequencyBinCount);visualizerSource=visualizerContext.createMediaElementSource(audio);visualizerSource.connect(visualizerAnalyser);visualizerAnalyser.connect(visualizerContext.destination)}if(visualizerContext.state==='suspended')visualizerContext.resume().catch(()=>{});if(!visualizerFrame)drawVisualizer()}catch(error){console.warn('[BLOODCHAOS Music] Visualizer unavailable',error)}
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVisualizer();else if(!audio.paused)ensureVisualizer()});
+ window.addEventListener('resize',()=>{if(!audio.paused)ensureVisualizer()},{passive:true});
  const saved=key=>{try{return localStorage.getItem('bc_music_'+key)}catch(e){return null}};
  const persist=(key,value)=>{try{localStorage.setItem('bc_music_'+key,String(value))}catch(e){}};
  const fmt=n=>{if(!Number.isFinite(n)||n<0)n=0;return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')};
@@ -1336,6 +1372,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  }
  function loadCurrent(autoplay){
   if(!tracks.length||current<0||current>=tracks.length)return;
+  if(autoplay)ensureVisualizer();
   const t=tracks[current],oldName=saved('trackName');
   restorePosition=oldName===t.name?Number(saved('position'))||0:0;
   if(oldName!==t.name)persist('position','0');
@@ -1346,6 +1383,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(autoplay)audio.play().catch(()=>{$('bcTrackArtist').textContent='Нажми PLAY, чтобы включить случайный микс'});
  }
  function play(){
+  ensureVisualizer();
   if(current<0){current=Math.floor(Math.random()*tracks.length);refillBag(current);loadCurrent(false)}
   if(!audio.src)loadCurrent(false);
   audio.play().then(()=>{$('bcPlayTrack').textContent='Ⅱ';render()}).catch(()=>{$('bcTrackArtist').textContent='Не удалось открыть аудио. Проверь файлы треков.'});
@@ -1378,8 +1416,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(restorePosition>0&&restorePosition<audio.duration)audio.currentTime=restorePosition;
   restorePosition=0;
  });
- audio.addEventListener('play',()=>{$('bcPlayTrack').textContent='Ⅱ';render()});
- audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime)});
+ audio.addEventListener('play',()=>{$('bcPlayTrack').textContent='Ⅱ';ensureVisualizer();render()});
+ audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime);stopVisualizer()});
  audio.addEventListener('ended',()=>{if(!repeat)next()});
  fetch('music/tracks/manifest.json',{cache:'no-store'})
   .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json()})

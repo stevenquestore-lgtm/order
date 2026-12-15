@@ -380,3 +380,44 @@ test('cluster VPN shutdown is explicit and DNS forwarding has multiple failover 
   assert.match(service, /Return SERVFAIL instead of silently dropping the DNS packet/);
   assert.match(service, /failed\[3\] = \(byte\) \(\(failed\[3\] & 0xF0\) \| 0x02\)/);
 });
+
+
+test('BLOODCHAOS 1.4.0 accepts ordinary VRM filenames and shows Hikari fallback art on failure',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
+ assert.match(html,/id="hikariVrmFallback"[^>]+hikari-snow-goddess\.webp/);
+ assert.match(vrm,/!\/\\.vrm\$\/i\.test\(file\.name\)/);
+ assert.match(vrm,/fallbackNode\.classList\.remove\('is-hidden'\)/);
+ assert.match(vrm,/fallbackNode\.classList\.add\('is-hidden'\)/);
+});
+
+test('BLOODCHAOS 1.4.0 visualizes offline music without replacing the audio output path',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
+ assert.match(html,/id="bcMusicVisualizer"/);
+ assert.match(app,/createMediaElementSource\(audio\)/);
+ assert.match(app,/visualizerAnalyser\.connect\(visualizerContext\.destination\)/);
+ assert.match(app,/audio\.addEventListener\('pause',[\s\S]*?stopVisualizer\(\)/);
+ assert.match(css,/\.bc-player-art canvas/);
+});
+
+test('Happ cluster controls report profile handoff and never claim the VPN tunnel was stopped',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ assert.match(html,/ПЕРЕДАТЬ ПРОФИЛЬ В HAPP/);
+ assert.match(html,/СНЯТЬ БЛОКИРОВКИ/);
+ assert.match(app,/setFilterStatus\('sent'/);
+ assert.match(app,/сам VPN Happ останется включённым/);
+ assert.match(app,/ПРОФИЛЬ ПЕРЕДАН В HAPP/);
+ assert.match(app,/typeof window\.BloodChaos\.openUrl==='function'/);
+});
+
+test('diagnostics checks WebGL, IndexedDB, Happ bridge and packaged offline music',()=>{
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ assert.match(app,/getContext\('webgl2'\)/);
+ assert.match(app,/window\.indexedDB/);
+ assert.match(app,/Интеграция Happ/);
+ assert.match(app,/music\/tracks\/manifest\.json/);
+ assert.match(app,/finally\{btn\.disabled=false/);
+});

@@ -3011,3 +3011,32 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .cluster-unlock-all{display:block;width:100%;min-height:42px;margin:10px 0 3px;padding:10px 12px;border:1px solid #4b9b78;border-radius:10px;background:linear-gradient(110deg,#173f30,#10271f);color:#d9ffeb;font:800 10px Oswald,sans-serif;letter-spacing:.8px;box-shadow:inset 0 1px #ffffff12,0 5px 14px #0003;cursor:pointer;touch-action:manipulation}
 .cluster-unlock-all:active{transform:scale(.99);filter:brightness(1.15)}
 .cluster-unlock-all:focus-visible{outline:2px solid #8ce6b6;outline-offset:2px}
+
+
+/* BLOODCHAOS 1.4.0 · unified command-deck visual system */
+body.bc-v14-shell main>header{position:relative;isolation:isolate;padding:15px 16px;border:1px solid #71869a2b;border-radius:18px;background:linear-gradient(115deg,#121a27e8,#0b111be8 68%,#21121bdb);box-shadow:0 16px 42px #0005, inset 0 1px #ffffff12;backdrop-filter:blur(16px)}
+body.bc-v14-shell main>header:after{content:'';position:absolute;inset:auto 12% -1px 12%;height:1px;background:linear-gradient(90deg,transparent,#d8b16c99,transparent);pointer-events:none}
+body.bc-v14-shell .brand b{letter-spacing:2.4px;text-shadow:0 0 22px #d8b16c22}
+body.bc-v14-shell .tabs{gap:7px;padding:7px;border:1px solid #6f87952b;border-radius:16px;background:linear-gradient(120deg,#0d1722e8,#12121be8);box-shadow:0 12px 30px #0004}
+body.bc-v14-shell .tabs>.tab,body.bc-v14-shell .tabs>.more-toggle{border-radius:11px;min-height:42px;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+body.bc-v14-shell .tabs>.tab:active,body.bc-v14-shell .tabs>.more-toggle:active{transform:scale(.97)}
+body.bc-v14-shell .tabs>.tab.active{border-color:#d8b16caa;background:linear-gradient(145deg,#45351f,#192330);box-shadow:inset 0 1px #ffffff16,0 5px 18px #0005}
+body.bc-v14-shell .store,body.bc-v14-shell .home-commander,body.bc-v14-shell .hero,body.bc-v14-shell .pet-home-card,body.bc-v14-shell .status,body.bc-v14-shell .cluster-manager{border-radius:18px;box-shadow:0 14px 36px #0004}
+body.bc-v14-shell .store{border-color:#73889a44;background:linear-gradient(150deg,#111c29f2,#0b111af7 72%);padding:clamp(14px,3vw,22px)}
+body.bc-v14-shell .store-head h2{letter-spacing:.8px;text-shadow:0 5px 24px #0008}
+body.bc-v14-shell button{transition:filter .16s ease,border-color .16s ease,transform .16s ease}
+body.bc-v14-shell button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #e6c77e;outline-offset:3px}
+body.bc-v14-shell .status{border-color:#d8b16c55;background:linear-gradient(110deg,#172536f2,#10151ff2);padding:14px 16px}
+body.bc-v14-shell .status.on{border-color:#d8b16c99;box-shadow:0 0 24px #d8b16c14,0 14px 36px #0004}
+body.bc-v14-shell .cluster-manager{border-color:#617b8d55;background:linear-gradient(145deg,#142130f2,#0c131df7)}
+body.bc-v14-shell .cluster-manager-toggle{min-height:66px}
+body.bc-v14-shell .bc-player-card{border-radius:22px;border-color:#a53a506e;background:radial-gradient(ellipse at 50% 0%,#d63a5b20,transparent 58%),linear-gradient(145deg,#241019,#0d0d13 72%)}
+body.bc-v14-shell .bc-player-art{isolation:isolate}
+body.bc-v14-shell .bc-player-art canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.82;z-index:1}
+body.bc-v14-shell .bc-player-art span,body.bc-v14-shell .bc-player-art i{z-index:2;pointer-events:none}
+.hikari-vrm-stage{position:relative;isolation:isolate;overflow:hidden}
+.hikari-vrm-fallback{position:absolute;z-index:0;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:.92;filter:drop-shadow(0 10px 24px #7bb9e655);pointer-events:none;transition:opacity .25s ease}
+.hikari-vrm-fallback.is-hidden{opacity:0;visibility:hidden}
+.hikari-vrm-canvas{position:relative;z-index:1}
+.hikari-vrm-loading{z-index:3}
+@media(prefers-reduced-motion:reduce){body.bc-v14-shell button,body.bc-v14-shell .tabs>.tab{transition:none!important}}
