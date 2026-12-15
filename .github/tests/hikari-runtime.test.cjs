@@ -110,7 +110,7 @@ test('the legacy app does not force voice on or run a second welcome speech', ()
 test('Hikari memory remains account scoped and the companion OS owns no progress writes', () => {
   const personality = read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
   const companion = read('bloodchaos-ban/app/src/main/assets/www/pet-companion-os.js');
-  assert.match(personality, /bc_hikari_personality_v1:\s*\+uid/);
+  assert.match(personality, /bc_hikari_personality_v1:'\+uid/);
   assert.doesNotMatch(personality, /supabase\.from\s*\(/);
   assert.match(companion, /bc_pet_companion_os_v1:/);
   assert.doesNotMatch(companion, /BloodChaosPetState\.(level|xp|bond|energy|happiness)\s*=/);
