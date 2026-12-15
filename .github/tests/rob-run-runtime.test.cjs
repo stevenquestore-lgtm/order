@@ -12,8 +12,14 @@ test('ROB RUN is isolated and wired into the BLOODCHAOS arcade', () => {
   assert.match(html, /id="launchRobRun"/);
   assert.match(html, /id="robRunOverlay"/);
   assert.match(html, /id="robRunFrame"/);
+  assert.match(html, /id="saveState"/);
+  assert.match(html, /GLOBAL EVOLUTION 1\\.0/);
   assert.match(app, /new URL\('rob-run\.html',document\.baseURI\)/);
   assert.match(js, /window\.location\.replace\(new URL\('index\.html',document\.baseURI\)\.href\)/);
+  assert.match(js, /const SAVE_KEY='bloodchaos\.rob-run\.save\.v1'/);
+  assert.match(js, /function saveRun\(\)/);
+  assert.match(js, /visibilitychange/);
+  assert.match(js, /storedRun\.x/);
 });
 
 test('ROB RUN loads the local Three.js module and exposes its core gameplay loop', () => {
