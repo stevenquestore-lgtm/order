@@ -113,7 +113,7 @@ async function boot() {
         else setExpression('relaxed',.25);
       },
       speak(ms=1800) { speakingUntil = performance.now() + clamp(Number(ms)||1800, 250, 12000); },
-      setOutfit(name) { if(vrm && vrm.scene) vrm.scene.traverse(o=>{ if(o.isMesh) o.userData.hikariOutfit=name; }); },
+      setOutfit(name) { const filters={standard:'none',carbon:'contrast(1.12) saturate(.72)',frost:'hue-rotate(185deg) saturate(.82)',inferno:'hue-rotate(320deg) saturate(1.22)',royal:'hue-rotate(35deg) saturate(1.14)'}; if(canvas) canvas.style.filter=filters[name]||'none'; if(vrm&&vrm.scene) vrm.scene.traverse(o=>{if(o.isMesh)o.userData.hikariOutfit=name;}); },
       dispose() { cancelAnimationFrame(frameId); renderer && renderer.dispose(); }
     };
     const speech = document.getElementById('petSpeech');
