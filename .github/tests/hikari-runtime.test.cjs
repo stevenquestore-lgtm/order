@@ -166,7 +166,7 @@ test('Android fallback prefers a feminine Russian voice for Hikari', () => {
 });
 
 
-test('Hikari 2.0 uses scalable full-body vector art with opaque tights and multi-style choreography', () => {
+test('Hikari uses scalable integrated anime art with five real outfits and choreographed movement', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
@@ -174,16 +174,15 @@ test('Hikari 2.0 uses scalable full-body vector art with opaque tights and multi
   const end = html.indexOf('</svg>', start);
   const art = html.slice(start, end);
   assert.match(art, /viewBox="0 0 520 760"/, 'character art must be scalable vector artwork');
-  assert.match(art, /id="hLegs"/);
-  assert.match(art, /id="hHead"/, 'head and body must be one integrated character, not a floating head');
-  assert.match(art, /id="hHairBack"/);
-  assert.match(art, /id="hHairFront"/);
-  assert.match(art, /id="hBody"/);
-  assert.match(art, /id="hStocking"/, 'both legs must use opaque thigh-high stockings');
-  assert.match(art, /id="hBeret"/, 'keep the black and crimson military-inspired beret');
+  assert.match(art, /id="hkLegs"/);
+  assert.match(art, /id="hkFace"/, 'face is integrated into the same full-body character');
+  assert.match(art, /id="hkHairBack"/);
+  assert.match(art, /id="hkHairFront"/);
+  for (const outfit of ['tactical','elegant','winter','casual','martial']) assert.match(art,new RegExp('id="outfit-'+outfit+'"'));
+  for (const accessory of ['Crown','Glasses','Armor','Santa']) assert.match(art,new RegExp('id="hkAcc'+accessory+'"'));
   for (const move of ['pet-dance-spin','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop']) {
     assert.ok(app.includes(move), 'dance selector must be available: ' + move);
-    assert.ok(css.includes('.pet-tank-wrap.' + move), 'dance animation must be styled: ' + move);
+    assert.ok(css.includes('#petTankWrap.' + move), 'dance animation must be styled: ' + move);
   }
 });
 
@@ -222,15 +221,17 @@ test('Removing optional Hikari mission panels cannot break the main pet render o
 });
 
 
-test('Hikari camouflage palettes target the actual anime character artwork and migrate duplicate memories', () => {
+test('Hikari wardrobe swaps real outfits on one character and removes the old memory history', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
-  const personality = read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(app, /#hkHairBack,#petTankWrap #hkHairFront,#petTankWrap #hkSkirtGroup/);
-  assert.match(personality, /a\.findIndex\(v=>v&&v\.text===m\.text\)===i/);
-  for (const skin of ['standard','carbon','frost','inferno','royal']) {
-    assert.match(css, new RegExp('\\.skin-' + skin + '\\{background:repeating-linear-gradient'));
-  }
+  assert.match(html, /ГАРДЕРОБ ХИКАРИ/);
+  assert.doesNotMatch(html, /НАШИ ВОСПОМИНАНИЯ|КАМУФЛЯЖИ И ОБРАЗЫ|pet-memory-card|hikari-personality\\.js/);
+  assert.match(app, /dataset\\.skin=pet\\.skin/);
+  assert.match(app, /dataset\\.accessory=pet\\.accessory/);
+  for (const outfit of ['tactical','elegant','winter','casual','martial']) assert.match(css,new RegExp('#outfit-'+outfit+'\\{display:inline\\}|#outfit-'+outfit+'\\{display:none\\}|#outfit-'+outfit));
+  assert.match(css, /#petStageCard\\[data-skin="frost"\\] #outfit-winter/);
+  assert.match(css, /#petStageCard\\[data-accessory="santa"\\] #hkAccSanta/);
 });
 
 
@@ -263,7 +264,7 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  const gradle=read('bloodchaos-ban/app/build.gradle');
  assert.match(html,/id="hikariSnowballCanvas"/);assert.match(html,/id="hsStart"/);assert.match(html,/id="hsClaim"/);assert.match(html,/hikari-snowball\.js/);
  assert.match(game,/ROUND_SECONDS\s*=\s*60/);assert.match(game,/function dodgeSanta\(/);assert.match(game,/function spawnSanta\(/);assert.match(game,/requestAnimationFrame\(/);assert.match(game,/visibilitychange/);assert.match(game,/rewardClaimed/);assert.match(game,/BloodChaosSnowballReward/);
- assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 82[\s\S]*versionName '1\.3\.60'/);
+ assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 83[\\s\\S]*versionName '1\\.3\\.61'/);
 });
 
 test('Hikari is one anime girl with real outfit layers and no old memory/camouflage panels',()=>{
