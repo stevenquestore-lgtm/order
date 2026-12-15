@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - security/season-pass-server-authority-v5
+      - 'feature/**'
     paths:
       - 'bloodchaos-ban/**'
       - 'supabase/**'
