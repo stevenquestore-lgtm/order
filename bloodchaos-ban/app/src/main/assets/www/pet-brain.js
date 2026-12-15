@@ -69,6 +69,7 @@
   const speech=$('petSpeech');
   if(speech)speech.textContent=line;
   if(!voice||!pet.voiceEnabled)return;
+  try{if(window.HikariVoice&&window.HikariVoice.speak(String(line),speech))return}catch(e){}
   let nativeSpoken=false;
   try{if(window.BloodChaos&&typeof window.BloodChaos.speak==='function'){window.BloodChaos.speak(String(line));nativeSpoken=true}}catch(e){}
   if(!nativeSpoken)speakFallback(line);
