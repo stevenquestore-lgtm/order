@@ -146,14 +146,18 @@ jobs:
           NEW_CODE=$(printf '%s\n' "$NEW_BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
           OLD_CERT=$("$APKSIGNER" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')
           NEW_CERT=$("$APKSIGNER" verify --print-certs "$NEW_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')
-          test -n "$OLD_PACKAGE"
-          test "$OLD_PACKAGE" = "$NEW_PACKAGE"
-          test "$NEW_CODE" -gt "$OLD_CODE"
-          test -n "$OLD_CERT"
-          test "$OLD_CERT" = "$NEW_CERT"
-          echo "Package: $NEW_PACKAGE"
+          echo "Previous package: $OLD_PACKAGE"
+          echo "Candidate package: $NEW_PACKAGE"
           echo "Version code: $OLD_CODE -> $NEW_CODE"
-          echo "Signing certificate: unchanged"
+          echo "Previous signing certificate: ${OLD_CERT:-MISSING}"
+          echo "Candidate signing certificate: ${NEW_CERT:-MISSING}"
+          test -n "$OLD_PACKAGE" || { echo "Previous APK package metadata is missing"; exit 1; }
+          test "$OLD_PACKAGE" = "$NEW_PACKAGE" || { echo "Package ID changed; update cannot be installed over previous app"; exit 1; }
+          test -n "$OLD_CODE" && test -n "$NEW_CODE" || { echo "Version metadata is missing"; exit 1; }
+          test "$NEW_CODE" -gt "$OLD_CODE" || { echo "Candidate versionCode must be greater"; exit 1; }
+          test -n "$OLD_CERT" && test -n "$NEW_CERT" || { echo "Signing certificate could not be read"; exit 1; }
+          test "$OLD_CERT" = "$NEW_CERT" || { echo "Signing certificate changed; Android will reject an in-place update"; exit 1; }
+          echo "Upgrade compatibility: PASS"
       - name: Upload signed release candidate
         if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
