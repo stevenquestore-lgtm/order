@@ -123,8 +123,8 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         uses: actions/download-artifact@v4
         with:
-          name: BLOODCHAOS-1.3.45-signed-candidate
-          run-id: 49512307335
+          name: BLOODCHAOS-1.3.47-signed
+          run-id: 49516720755
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/bloodchaos-previous
 
@@ -158,7 +158,7 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: BLOODCHAOS-1.3.46-signed-candidate
+          name: BLOODCHAOS-1.3.48-signed-candidate
           path: bloodchaos-ban/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
