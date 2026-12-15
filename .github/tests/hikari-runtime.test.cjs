@@ -226,7 +226,7 @@ test('Hikari wardrobe swaps real outfits on one character and removes the old me
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.match(html, /ГАРДЕРОБ ХИКАРИ/);
-  assert.doesNotMatch(html, /НАШИ ВОСПОМИНАНИЯ|КАМУФЛЯЖИ И ОБРАЗЫ|pet-memory-card|hikari-personality\\.js/);
+  assert.doesNotMatch(html, /НАШИ ВОСПОМИНАНИЯ|КАМУФЛЯЖИ И ОБРАЗЫ|pet-memory-card/);assert.match(html,/hikari-personality\\.js/);
   assert.match(app, /dataset\.skin=pet\.skin/);
   assert.match(app, /dataset\.accessory=pet\.accessory/);
   for (const outfit of ['tactical','elegant','winter','casual','martial']) assert.match(css,new RegExp('#outfit-'+outfit+'\\{display:inline\\}|#outfit-'+outfit+'\\{display:none\\}|#outfit-'+outfit));
