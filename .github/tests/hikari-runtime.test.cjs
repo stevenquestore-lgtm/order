@@ -143,3 +143,14 @@ test('Hikari voice has a no-silence fallback and a playback progress watchdog', 
   assert.match(java, /petSpeechLastStartedAt\(\)/);
   assert.match(java, /petSpeechLastStartedAt = System\.currentTimeMillis\(\)/);
 });
+
+test('voice preference has a visible toggle and a direct test button', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.ok(html.includes('id="petVoiceToggle"') && html.includes('id="petVoiceQuickTest"'));
+  assert.match(app, /pet\.voiceEnabled\?['"]ГОЛОС: ВКЛ/);
+  assert.match(app, /petVoiceToggle.*addEventListener/);
+  assert.match(app, /petVoiceQuickTest.*addEventListener/);
+  assert.match(css, /\.hikari-voice-quick/);
+});
