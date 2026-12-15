@@ -228,3 +228,12 @@ The audited repository's `main` and `security/season-pass-server-authority-v5` b
 Before making client-side import fixes or producing another APK from this repository, identify the actual mobile app source/repository or build artifact source. Do not assume the current web prototype is the production Android app. The Supabase migration SQL can still be audited independently, but client invocation and device persistence cannot be verified from this source tree.
 
 All checks in this section were read-only. No backup payload values were printed, and no Production data, schema, grants, migrations, or APK artifacts were changed.
+
+
+### Follow-up: import-before-merge ordering and source repository discovery
+
+The legacy keys are still present in the sole Production backup row. However, the live `bc_merge_user_backup` implementation deliberately removes legacy server-owned keys (`bc_tank_pet_v1`, `bc_casino_v1`, `bc_steel_garage_v1`, `bc_arcade`, and related keys) while processing a merge. Therefore, the client must successfully extract and submit the legacy pet/casino/garage state to the one-time import RPCs before its first post-migration backup merge can strip those keys. The current client invocation order is not verifiable from the `order` repository's checked entry point. Treat this as a preservation-critical sequencing risk; do not call merge or import manually against Production until the client payload mapping and account identity are verified.
+
+The connected GitHub account's accessible repositories were also inspected. `bloodchaos` is a separate Unity third-person city prototype (README describes “Чепрасов: Последний район”); `blood` is a Tanks Blitz companion; `-` is a New Year 2027 Android game; and `2281337` is a separate cluster-ban utility. None of their inspected project manifests/entry points identifies the BLOODCHAOS pet/casino/garage Android app whose Production data is in this Supabase project. The app source repository remains unidentified from the currently accessible repository list.
+
+No Production changes were made. Keep the one existing legacy backup row intact until the correct Android app source and import-before-merge call path are established.
