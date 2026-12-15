@@ -45,7 +45,7 @@ const player=makeCharacter(false);scene.add(player);player.position.set(0,0,12);
 let playerMixer=null,playerActions={},activePlayerAction='';
 const playerLoader=new GLTFLoader();
 playerLoader.load('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/models/gltf/Soldier.glb',gltf=>{
- const model=gltf.scene;model.scale.setScalar(1.05);model.rotation.y=Math.PI;
+ const model=gltf.scene;model.scale.setScalar(1.05);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  player.clear();player.add(model);player.userData.gltfModel=model;
  playerMixer=new THREE.AnimationMixer(model);
