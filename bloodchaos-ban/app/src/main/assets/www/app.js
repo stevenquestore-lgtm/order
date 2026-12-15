@@ -1358,7 +1358,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const defaults=()=>({level:1,xp:0,rations:25,bond:0,happiness:82,energy:100,energyAt:now(),plays:0,feeds:0,dances:0,tricks:0,skin:'standard',dailyGift:'',missionDate:day(),missionPlays:0,achievements:[],createdAt:now(),voiceEnabled:true,accessory:'none',secretEvents:0,secretAt:0,patrolAt:0,patrols:0,routineDate:day(),routineActions:[],routineClaimed:false,trainingDate:day(),trainingActive:false,trainingRound:0,trainingHits:0,trainingTarget:-1,trainingClaimed:false,expeditionDate:day(),expeditionActive:false,expeditionStep:0,expeditionScore:0,expeditionLog:[],expeditionClaimed:false,personality:'brave',memories:[],autonomousCount:0,lastAutonomousAt:0,lastAutonomousVoiceAt:0,lastSeenAt:now()});
  const read=()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){return defaults()}};
  let pet=read(),playCooldown=0,animationTimer=null;
- pet.voiceEnabled=true;pet.voiceAutofixV1=true;
+ pet.voiceEnabled=pet.voiceEnabled!==false;pet.voiceAutofixV1=pet.voiceAutofixV1!==false;
  const clamp=n=>Math.max(0,Math.min(100,Math.round(Number(n)||0))),level=()=>Math.min(50,Math.max(1,Number(pet.level)||1));
  const stageIndex=()=>level()>=36?4:level()>=21?3:level()>=11?2:level()>=6?1:0;
  const stageNames=['МАЛЫШ · СТАДИЯ I','РЕКРУТ · СТАДИЯ II','БОЕЦ · СТАДИЯ III','ВЕТЕРАН · СТАДИЯ IV','ЛЕГЕНДА · СТАДИЯ V'];
@@ -1515,10 +1515,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  document.querySelector('.pet-personality-options')?.addEventListener('click',e=>{const b=e.target.closest('[data-pet-personality]');if(b)choosePersonality(b.dataset.petPersonality)});
  $('petTrainingStart').addEventListener('click',startTraining);$('petTrainingTargets').addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(b)shootTrainingTarget(Number(b.dataset.target))});$('petExpeditionStart').addEventListener('click',startExpedition);$('petExpeditionChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)chooseExpedition(b.dataset.expedition)});
  $('petHomeOpen').addEventListener('click',()=>$('petNavButton')?.click());
- const petNav=document.querySelector('[data-tab="pet"]');if(petNav){petNav.id='petNavButton';let petWelcomedThisSession=false;petNav.addEventListener('click',()=>{if(petWelcomedThisSession||!pet.voiceEnabled)return;petWelcomedThisSession=true;window.setTimeout(()=>{if(!$('pet').classList.contains('hidden'))say('Командир, рад видеть тебя! Двигатель прогрет, башня на связи. Готов к новым заданиям!',true)},650)})}
+  const petNav=document.querySelector('[data-tab="pet"]');if(petNav)petNav.id='petNavButton';
  render();if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer();
  const previousVisit=Number(pet.lastSeenAt)||now(),awayFor=now()-previousVisit;
- if(awayFor>600000){const comeback=awayFor>86400000?'Командир, ты вернулся! Я уже соскучился. Хорошо, что экипаж снова вместе.':'С возвращением, командир! Я присматривал за ангаром.';addMemory('Ты вернулся в ангар после перерыва.');say(comeback,pet.voiceEnabled);pet.lastSeenAt=now();save();paintPersonality()}
+  if(awayFor>600000){addMemory('Ты вернулся в ангар после перерыва.');pet.lastSeenAt=now();save();paintPersonality()}
  const idleMoves=['pet-idle-look','pet-idle-breathe','pet-idle-curious','pet-idle-drive'];let idleMotionTimer=null;setInterval(()=>{const page=$('pet'),wrap=$('petTankWrap');if(!page||page.classList.contains('hidden')||!wrap)return;const busy=['pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-tricking','pet-levelup','pet-speaking'].some(c=>wrap.classList.contains(c));if(busy)return;const move=pick(idleMoves);wrap.classList.remove(...idleMoves);void wrap.offsetWidth;wrap.classList.add(move);if(idleMotionTimer)clearTimeout(idleMotionTimer);idleMotionTimer=setTimeout(()=>wrap.classList.remove(move),2600+Math.random()*1800)},8200);setInterval(()=>{
   if(window.BloodPetBrainActive)return;
   const page=$('pet'),wrap=$('petTankWrap');
