@@ -331,3 +331,20 @@ test('Hikari supports importing and persisting a user-provided VRM model with a 
  assert.match(vrm,/loadedCustomModel \? 'ТВОЯ VRM-МОДЕЛЬ/);
  assertAppVersion(gradle);
 });
+
+test('BLOODCHAOS updater recovers an interrupted Android download after app restart', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  assert.match(app, /downloadButton\.disabled=false;\s*downloadButton\.textContent='ПЕРЕЗАПУСТИТЬ ЗАГРУЗКУ'/,
+    'a pending download must not permanently disable the retry control');
+  assert.doesNotMatch(app, /if\(downloadState==='downloading'\)return/,
+    'a stale downloading state must be recoverable by a user retry');
+  assert.match(app, /const raw=await fetchNativeManifest\(\)/,
+    'retry must fetch a fresh manifest without depending on the blocked checkUpdates path');
+  assert.match(app, /forceRetryUpdateDownload\(updateUrl\)/,
+    'retry must clear an orphaned DownloadManager job before enqueueing');
+  assert.match(native, /if \(forceRetry\)[\s\S]*?downloadManager\.remove\(pendingDownloadId\)/,
+    'native retry must remove the previous DownloadManager request');
+  assert.match(native, /getUriForDownloadedFile\(pendingDownloadId\)/,
+    'a completed APK must remain installable after the app is reopened');
+});
