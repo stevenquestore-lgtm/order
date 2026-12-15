@@ -1500,7 +1500,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  async function patrol(){const data=await petAction('patrol');if(!data)return;const r=data.result||{},line=r.rationsGain?'Патруль нашёл склад снабжения! Возвращаюсь с '+r.rationsGain+' пайками.':r.xpGain?'Провёл разведку и изучил новые маршруты. +'+r.xpGain+' XP!':r.bondGain?'Нашёл старый знак нашего экипажа. Связь укрепилась на +'+r.bondGain+'!':'Удачный выезд! Ангар снова под контролем.';addMemory(line);animate('pet-tricking',line,3400);if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
   function voiceTest(){
    animate('pet-speaking',null,1800);
-   say(pick(['Командир, приём! Это твой экипаж. Голосовой канал работает отлично!','Раз-два-три. Башня на связи, двигатель прогрет, броня в норме!','BLOODCHAOS активирован. Я рядом, командир. Куда выдвигаемся?']));
+   say(pick(['Командир, приём! Это Хикари. Я рада тебя слышать!','Раз-два-три. Хикари на связи, настроение отличное!','BLOODCHAOS активирован. Я рядом, командир. Куда выдвигаемся?']));
    if(window.BloodChaos&&typeof window.BloodChaos.petSpeechStatus==='function'){
     window.setTimeout(()=>{
      try{
