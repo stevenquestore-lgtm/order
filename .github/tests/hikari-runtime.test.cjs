@@ -208,3 +208,13 @@ test('Hikari command deck removes filler panels, preserves customization and ded
   assert.match(css, /\.pet-skins\{grid-template-columns:repeat\(auto-fit,minmax\(94px,1fr\)\)/);
   assert.match(personality, /s\.memories\.some\(m=>m&&m\.text===text&&now-Number\(m\.at\)<2\*60\*60\*1000\)/);
 });
+
+
+test('Removing optional Hikari mission panels cannot break the main pet render or event wiring', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  assert.match(app, /if\(missionState\)missionState\.textContent/);
+  assert.match(app, /if\(missionBar\)missionBar\.style\.width/);
+  assert.match(app, /if\(missionText\)missionText\.textContent/);
+  assert.match(app, /\$\('petTrainingStart'\)\?\.addEventListener/);
+  assert.match(app, /\$\('petExpeditionStart'\)\?\.addEventListener/);
+});
