@@ -1551,7 +1551,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(petLegacyImportSkippedUserId!==uid&&window.BloodChaosPetAPI&&typeof window.BloodChaosPetAPI.importLegacy==='function'){
    const legacy=legacyPetStateForUser(uid);
    if(legacy){try{
-    const imported=await window.BloodChaosPetAPI.importLegacy(legacy);
+    const imported=await withPetTimeout(window.BloodChaosPetAPI.importLegacy(legacy),12000);
     if(imported&&imported.error)throw imported.error;
     if(imported&&imported.data&&imported.data.imported===true){petLegacyImportSkippedUserId=uid;loaded=await petRpc('load',{},petUuid(),uid);say('Старое сохранение питомца перенесено на сервер.',false)}
     else if(imported&&imported.data&&imported.data.reason==='server_progress_exists'){petLegacyImportSkippedUserId=uid;say('Старое сохранение питомца оставлено в резерве: на сервере уже есть прогресс.',false)}
