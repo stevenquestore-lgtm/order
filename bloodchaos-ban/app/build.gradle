@@ -43,6 +43,7 @@ android {
 }
 
 
+// Release candidate 1.3.70 — validated offline music bundle.
 // Package the four original tracks, fourteen standalone additions, and the three
 // tracks from the latest archive. Two archive tracks intentionally replace
 // same-named standalone copies, so the final offline library contains 19 unique MP3s.
