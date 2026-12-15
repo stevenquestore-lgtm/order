@@ -371,8 +371,10 @@ test('cluster VPN shutdown is explicit and DNS forwarding has multiple failover 
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
-  assert.match(app, /addEventListener\('stop',unlockAllClusters\)/,\n    'the stop button must use the same unlock-all path');
-  assert.match(native, /stopService\(new Intent\(MainActivity\.this, FilterVpnService\.class\)\)/,\n    'disabling the filter must stop the service without restarting it');
+  assert.match(app, /addEventListener\('stop',unlockAllClusters\)/,
+    'the stop button must use the same unlock-all path');
+  assert.match(native, /stopService\(new Intent\(MainActivity\.this, FilterVpnService\.class\)\)/,
+    'disabling the filter must stop the service without restarting it');
   assert.match(service, /ACTION_STOP\.equals\(intent\.getAction\(\)\)/);
   assert.match(service, /String\[\] resolvers = \{"1\.1\.1\.1", "8\.8\.8\.8", "9\.9\.9\.9"\}/);
   assert.match(service, /Return SERVFAIL instead of silently dropping the DNS packet/);
