@@ -389,13 +389,10 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void stop() {
             runOnUiThread(() -> {
-                Intent stop = new Intent(MainActivity.this, FilterVpnService.class);
-                stop.setAction(FilterVpnService.ACTION_STOP);
-                try { startService(stop); }
-                catch (Exception error) {
-                    stopService(stop);
-                    notifyWeb("stopped", "VPN-фильтр выключен. Обычное подключение восстановлено.");
-                }
+                // Stop the service directly: do not start a fresh VPN service just
+                // to deliver ACTION_STOP. onDestroy closes the tunnel immediately.
+                stopService(new Intent(MainActivity.this, FilterVpnService.class));
+                notifyWeb("stopped", "VPN-фильтр выключен. Все 6 кластеров доступны; обычное подключение восстановлено.");
             });
         }
         @JavascriptInterface public String appName() { return "BLOODCHAOS"; }
