@@ -27,7 +27,9 @@
   if(state==='listening'){setListening(true);setStatus('Слушаю тебя, командир…');return}
   if(state==='processing'){setListening(false);setStatus('Распознаю речь…');return}
   if(state==='result'){setListening(false);if(text)askHikari(text);else setStatus('Не расслышала. Попробуй ещё раз.');return}
-  if(state==='error'){setListening(false);setStatus(text||'Не удалось распознать речь. Проверь разрешение микрофона.');}
+  if(state==='error'){setListening(false);setStatus(text||'Не удалось распознать речь. Проверь разрешение микрофона.');return}
+  if(state==='permission'){setStatus(text||'Разреши доступ к микрофону.');return}
+  if(state==='stopped'){setListening(false);setStatus(text||'Прослушивание остановлено.');}
  }
  window.HikariVoiceInput={onNativeResult:handleNative};
  function startBrowserRecognition(){
