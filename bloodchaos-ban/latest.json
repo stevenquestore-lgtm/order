@@ -1,7 +1,7 @@
 {
-  "versionName": "1.4.9",
-  "versionCode": 104,
-  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.4.9/BLOODCHAOS-1.4.9.apk",
-  "sha256": "d9b2fbdd320a3a8bba2152f88a206f271ca2e85ec74cf2d7aecce1f96ddc92c3",
-  "releaseNotes": "Обновление BLOODCHAOS 1.4.9"
+  "versionName": "1.5.0",
+  "versionCode": 105,
+  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.5.0/BLOODCHAOS-1.5.0.apk",
+  "sha256": "f55fa6f4f211324ac4f66cc0701971046e291cb63d5119de1eb7d789d2fed985",
+  "releaseNotes": "Обновление BLOODCHAOS 1.5.0"
 }
