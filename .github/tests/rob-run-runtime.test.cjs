@@ -34,7 +34,7 @@ test('ROB RUN loads the local Three.js module and exposes its core gameplay loop
   assert.match(js, /Soldier\.glb/);
   assert.match(js, /AnimationMixer/);
   assert.match(js, /from '\.\/vendor\/three\.module\.min\.js'/);
-  for (const feature of ['makeCharacter', 'enterCar', 'leaveCar', 'setWanted', 'mission===1', 'mission===2', 'mission===3', 'storyStage', 'evidencePickup', 'safehouseDrop', 'policeBackup', 'contractStage', 'contractTimer', 'upgradeEngine', 'upgradeArmor', 'engineLevel', 'armorLevel', 'requestAnimationFrame(frame)']) {
+  for (const feature of ['makeCharacter', 'enterCar', 'leaveCar', 'setWanted', 'mission===1', 'mission===2', 'mission>=3', 'storyStage', 'evidencePickup', 'safehouseDrop', 'policeBackup', 'contractStage', 'contractTimer', 'upgradeEngine', 'upgradeArmor', 'engineLevel', 'armorLevel', 'requestAnimationFrame(frame)']) {
     assert.ok(js.includes(feature), 'Missing ROB RUN feature: ' + feature);
   }
   assert.match(html, /id="mobileTune"/);
