@@ -20,7 +20,7 @@
   [/энерг|сильн|маневр|трюк/, [13,18,40]]
  ];
  const stopWords=new Set(['я','и','а','но','ты','мы','мне','меня','тебя','тебе','это','в','на','не','что','как','уже','вот','для','по','с','за','из','к','же','ли','бы','он','она','они','мой','моя','мои','наш','наша','наши']);
- let audio=null,current=null,last=[];let seekTimer=null,playbackTimer=null,playToken=0,metadataHandler=null,seekHandler=null;
+ let audio=null,current=null,last=[];let seekTimer=null,playbackTimer=null,playToken=0,metadataHandler=null,seekHandler=null,dynamicAudio=null,dynamicObjectUrl=null,dynamicToken=0;
  const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
  const words=s=>norm(s).split(' ').filter(w=>w.length>2&&!stopWords.has(w));
  const pick=ids=>{const options=ids.map(id=>CUES[id-1]).filter(x=>x&&!last.includes(x.id));const pool=options.length?options:ids.map(id=>CUES[id-1]).filter(Boolean);return pool[Math.floor(Math.random()*pool.length)]};
@@ -29,7 +29,7 @@
  function browserFallback(line){try{if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined')return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(line));u.lang='ru-RU';u.rate=.92;u.pitch=1.06;u.volume=1;u.onstart=()=>{try{window.HikariVRM&&window.HikariVRM.speak(Math.max(1200,Math.min(9000,String(line).length*58)))}catch(e){}};u.onend=u.onerror=()=>{try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}};let queued=false;const speak=()=>{if(queued)return;queued=true;const voice=selectRussianVoice(window.speechSynthesis.getVoices());if(voice)u.voice=voice;window.speechSynthesis.speak(u)};if(window.speechSynthesis.getVoices().length)speak();else if(window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener('voiceschanged',speak,{once:true});else speak()}catch(e){}}
  function fallback(line){let native=false,baseline=0;try{const duration=Math.max(1200,Math.min(9000,String(line||'').length*58));window.HikariVRM&&window.HikariVRM.speak(duration);setTimeout(()=>{try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}},duration)}catch(e){}try{if(window.BloodChaos&&typeof window.BloodChaos.speak==='function'){baseline=Number(window.BloodChaos.petSpeechLastStartedAt&&window.BloodChaos.petSpeechLastStartedAt())||0;window.BloodChaos.speak(line);native=true}}catch(e){}if(!native){try{if(typeof window.BloodPetSpeak==='function'){window.BloodPetSpeak(line);native=true}}catch(e){}}const expected=playToken;if(!native){browserFallback(line);return}setTimeout(()=>{if(expected!==playToken)return;try{const started=Number(window.BloodChaos&&window.BloodChaos.petSpeechLastStartedAt&&window.BloodChaos.petSpeechLastStartedAt())||0;const status=window.BloodChaos&&window.BloodChaos.petSpeechStatus?window.BloodChaos.petSpeechStatus():'';if(started<=baseline||['engine_init_failed','russian_voice_missing','engine_start_error','init_error','speak_error'].includes(status))browserFallback(line)}catch(e){browserFallback(line)}},1800)}
  function clearPending(){if(seekTimer){clearTimeout(seekTimer);seekTimer=null}if(playbackTimer){clearTimeout(playbackTimer);playbackTimer=null}if(audio&&metadataHandler){audio.removeEventListener('loadedmetadata',metadataHandler);metadataHandler=null}if(audio&&seekHandler){audio.removeEventListener('seeked',seekHandler);seekHandler=null}}
- function stop(){playToken++;clearPending();try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}if(audio){try{audio.pause();audio.removeEventListener('timeupdate',onTime);audio.onerror=null}catch(e){}}current=null}
+ function stop(){playToken++;dynamicToken++;clearPending();try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}if(audio){try{audio.pause();audio.removeEventListener('timeupdate',onTime);audio.onerror=null}catch(e){}}if(dynamicAudio){try{dynamicAudio.pause();dynamicAudio.onended=null;dynamicAudio.onerror=null}catch(e){}dynamicAudio=null}if(dynamicObjectUrl){try{URL.revokeObjectURL(dynamicObjectUrl)}catch(e){}dynamicObjectUrl=null}current=null}
  function onTime(){if(!current||!audio)return;if(Number(audio.currentTime)>=Number(current.start)+.08){if(playbackTimer){clearTimeout(playbackTimer);playbackTimer=null}}if(audio.currentTime>=current.end)stop()}
  function fail(token,line){if(token!==playToken)return;stop();fallback(line)}
  function play(cue,original){stop();if(!audio){audio=new Audio(new URL('hikari/hikari_voice_pack.mp3',document.baseURI).toString());audio.preload='auto'}const token=playToken,line=original||cue.text,target=Math.max(0,Number(cue.start)||0);current={...cue,text:line};audio.addEventListener('timeupdate',onTime);audio.onerror=()=>fail(token,line);
@@ -40,6 +40,32 @@
   if(audio.readyState>=1)startPlayback();else{metadataHandler=()=>{metadataHandler=null;startPlayback()};audio.addEventListener('loadedmetadata',metadataHandler,{once:true});seekTimer=setTimeout(()=>fail(token,line),5000);try{audio.load()}catch(e){fail(token,line)}}
  }
  function speak(line,element){if(!line)return false;const cue=choose(line);if(!cue)return false;last.unshift(cue.id);last=last.slice(0,7);if(element)element.textContent=cue.text;play(cue,line);return true}
+ function voiceEnabled(){try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}}
+ async function speakDynamic(line,element){
+  const text=String(line||'').trim().slice(0,3000);if(!text||!voiceEnabled())return false;
+  const cfg=window.BC_SUPABASE_CONFIG;if(!cfg||!cfg.url||!cfg.key){const cue=choose(text);if(cue)play(cue,text);else fallback(text);return false}
+  stop();const token=++dynamicToken;
+  try{
+   const response=await fetch(cfg.url.replace(/\\/$/,'')+'/functions/v1/hikari-tts',{method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},body:JSON.stringify({text})});
+   if(!response.ok){let detail='';try{const payload=await response.json();detail=payload.error||''}catch(e){}throw new Error(detail||('TTS HTTP '+response.status))}
+   const blob=await response.blob();if(!blob||blob.size<1000||!String(blob.type||'').toLowerCase().startsWith('audio/'))throw new Error('TTS returned an invalid audio file');
+   if(token!==dynamicToken)return false;
+   dynamicObjectUrl=URL.createObjectURL(blob);dynamicAudio=new Audio(dynamicObjectUrl);dynamicAudio.preload='auto';
+   dynamicAudio.onplay=()=>{try{window.HikariVRM&&window.HikariVRM.speak(Math.max(1200,Math.min(30000,text.length*58)))}catch(e){}};
+   const cleanup=()=>{try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}if(dynamicObjectUrl){try{URL.revokeObjectURL(dynamicObjectUrl)}catch(e){}dynamicObjectUrl=null}dynamicAudio=null};
+   dynamicAudio.onended=cleanup;dynamicAudio.onerror=cleanup;
+   const started=dynamicAudio.play();if(started&&typeof started.then==='function')await started;
+   if(element)element.textContent=text;
+   return true;
+  }catch(error){
+   if(token!==dynamicToken)return false;
+   if(dynamicAudio){try{dynamicAudio.pause()}catch(e){}dynamicAudio=null}
+   if(dynamicObjectUrl){try{URL.revokeObjectURL(dynamicObjectUrl)}catch(e){}dynamicObjectUrl=null}
+   console.warn('[Hikari] HeyGen TTS unavailable; using existing voice fallback:',error);
+   const cue=choose(text);if(cue)play(cue,text);else fallback(text);
+   return false;
+  }
+ }
  function preview(id){const cue=CUES.find(x=>x.id===Number(id));if(!cue)return false;play(cue,cue.text);return true}
- window.HikariVoice={speak,preview,stop,get count(){return CUES.length},get voice(){return 'Alisa — Vibrant & Punchy'},get cues(){return CUES.map(x=>({id:x.id,text:x.text}))}};
+ window.HikariVoice={speak,speakDynamic,preview,stop,get count(){return CUES.length},get voice(){return 'Alisa — Vibrant & Punchy'},get cues(){return CUES.map(x=>({id:x.id,text:x.text}))}};
 })();
