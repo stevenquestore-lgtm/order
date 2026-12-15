@@ -123,3 +123,83 @@ The function body qualifies the application table as `public.duel_rooms` and the
 ### Review scope qualification
 
 The inventory establishes exposure and configuration for all 49 SECURITY DEFINER functions. The full body review remains focused on the 35 client-callable functions and trigger/helper call chains; do not describe the entire function surface as fully audited until each callable function and its dependencies have a recorded authorization and ownership check.
+
+
+### Proposed correction for `bc_cancel_duel(uuid)` (not applied)
+
+The function should follow the duel RPC's per-user advisory-lock and room-before-profile row-lock ordering. The following is a review-ready replacement body; it is intentionally recorded here rather than inserted into an already-applied migration or executed against Production.
+
+```sql
+create or replace function public.bc_cancel_duel(p_room_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_host uuid;
+  v_status text;
+  v_guest uuid;
+  v_changed integer;
+begin
+  if v_user is null then
+    raise exception 'Нужно войти в аккаунт.' using errcode='42501';
+  end if;
+
+  -- Match the per-player serialization key used by create/join/match RPCs.
+  perform pg_advisory_xact_lock(
+    hashtextextended('bloodchaos_duel_user:' || v_user::text, 0)
+  );
+
+  -- Lock the room before the profile, matching join's room -> profile order.
+  select r.host_id, r.status, r.guest_id
+    into v_host, v_status, v_guest
+  from public.duel_rooms r
+  where r.id = p_room_id
+  for update;
+
+  if not found
+     or v_host is distinct from v_user
+     or v_status <> 'waiting'
+     or v_guest is not null then
+    return false;
+  end if;
+
+  perform 1 from public.profiles p where p.id = v_user for update;
+  if not found then
+    raise exception 'Профиль командира не найден.';
+  end if;
+
+  if public.bc_user_is_restricted('account_lock') then
+    raise exception 'Аккаунт ограничен.' using errcode='42501';
+  end if;
+
+  update public.duel_rooms r
+     set status = 'cancelled'
+   where r.id = p_room_id
+     and r.host_id = v_user
+     and r.status = 'waiting'
+     and r.guest_id is null;
+
+  get diagnostics v_changed = row_count;
+  return v_changed = 1;
+end;
+$function$;
+
+revoke all on function public.bc_cancel_duel(uuid) from public, anon, authenticated;
+grant execute on function public.bc_cancel_duel(uuid) to authenticated;
+```
+
+Before using this patch, create its migration filename with `supabase migration new <descriptive_name>` in the repository's configured CLI environment; do not edit the already-applied `20261214210158` migration. Apply it first to a disposable/test Supabase branch, not Production.
+
+Required regression cases:
+1. Authenticated, unlocked host cancels their own waiting room with no guest -> returns true and status becomes cancelled.
+2. Same host calls again -> returns false.
+3. Authenticated but account-locked host -> raises 42501 and leaves room waiting.
+4. Non-host attempts cancellation -> returns false and leaves room unchanged.
+5. Room already playing, finished, or cancelled -> returns false and leaves status unchanged.
+6. Missing room ID -> returns false.
+7. Concurrent cancel versus join -> no double transition; outcome is one valid serialized state, with no deadlock.
+
+The exact SQL above has not been executed or tested yet. It is a proposed patch pending a disposable database test and migration generation through the Supabase CLI.
