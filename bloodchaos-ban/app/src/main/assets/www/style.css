@@ -3093,3 +3093,19 @@ html,body{margin:0}
 .boot-content.boot-finale-active .boot-countdown{margin-top:7px}
 @keyframes bcSnoopReveal{0%{opacity:0;transform:translateY(16px) scale(.96);filter:blur(5px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @media(max-height:720px){.boot-content.boot-finale-active{padding-top:8px;padding-bottom:8px}.boot-content.boot-finale-active .boot-snoop-finale{width:min(78vw,340px);margin-top:5px}.boot-content.boot-finale-active .boot-countdown{font-size:23px;margin-top:3px}}
+
+/* TIK BLOOD · Dailymotion vertical feed */
+.bc-tikblood-page{padding-bottom:28px}
+.tb-add-row{display:flex;gap:8px;max-width:760px;margin:0 auto 10px}
+.tb-add-row input{flex:1;min-width:0;height:46px;padding:0 13px;border:1px solid #75404c;border-radius:10px;background:#0c1118;color:#f5f3ee;font:500 13px Arial}
+.tb-add-row button,.tb-controls button,.tb-foot button{border:1px solid #a94b60;border-radius:9px;background:linear-gradient(135deg,#541c2c,#24111a);color:#ffe9ec;padding:0 15px;font:700 11px Oswald,Arial;letter-spacing:.7px}
+.tb-status{max-width:760px;margin:0 auto 10px;color:#aeb9c2;font:500 11px Arial;text-align:center}
+.tb-viewer{width:min(100%,430px);margin:0 auto;padding:9px;border:1px solid #58313d;border-radius:16px;background:linear-gradient(145deg,#111923,#090d13);box-shadow:0 16px 45px #0008}
+.tb-player-wrap{position:relative;width:100%;aspect-ratio:9/16;max-height:68vh;overflow:hidden;border-radius:10px;background:#000}
+.tb-player-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tb-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:9px}
+.tb-controls button{min-height:38px}
+.tb-controls span{color:#d5b2bb;font:700 9px Oswald,Arial;letter-spacing:1px;text-align:center}
+.tb-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:760px;margin:12px auto 0;color:#73818c;font:600 8px Oswald,Arial;letter-spacing:.7px}
+.tb-foot button{min-height:32px;padding:0 10px;font-size:9px}
+@media(max-width:520px){.tb-add-row{gap:6px}.tb-add-row input{font-size:11px}.tb-add-row button{padding:0 10px;font-size:9px}.tb-viewer{width:min(100%,390px);padding:6px}.tb-player-wrap{max-height:64vh}.tb-controls button{font-size:9px;padding:0 10px}.tb-foot{align-items:flex-start;flex-direction:column}}
