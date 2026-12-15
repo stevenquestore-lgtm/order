@@ -182,7 +182,7 @@ test('Hikari uses a rigged 3D VRM model with expression controls and choreograph
   const art = html.slice(start, end);
   assert.match(art, /id="hikariVrmCanvas"/, 'the character must render to a real WebGL canvas');
   assert.match(vrm, /VRMLoaderPlugin/);
-  assert.match(vrm, /getNormalizedBoneNode\('head'\)/);
+  assert.match(vrm, /getNormalizedBoneNode\\(name\\)/);
   assert.match(vrm, /setExpression\('blink'/);
   assert.match(vrm, /setExpression\('aa'/);
   assert.match(vrm, /VRMUtils\.combineSkeletons/);
