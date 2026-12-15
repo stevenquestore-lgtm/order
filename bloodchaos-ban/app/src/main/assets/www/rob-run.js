@@ -106,6 +106,7 @@ window.addEventListener('resize',resize);
 if(storedRun&&Number.isFinite(storedRun.x)&&Number.isFinite(storedRun.z))player.position.set(THREE.MathUtils.clamp(storedRun.x,-122,122),0,THREE.MathUtils.clamp(storedRun.z,-122,122));
 if(mission>=1)caseObj.visible=false;
 if(mission===1){setWanted(1);policeActive=true;setMission('ПАКЕТ У ТЕБЯ','Садись в машину и доберись до синего гаража.',50)}
+if(contractStage===1){setWanted(1);policeActive=true;}
 else if(mission>=2){setWanted(0);setMission('ЗАДАНИЕ ВЫПОЛНЕНО','Свободный город открыт. Следующие контракты скоро появятся.',100)}
 else setMission('НЕОЖИДАННАЯ ВСТРЕЧА','Найди жёлтый маркер у переулка.',0);
 camera.position.set(0,7,22);camera.lookAt(0,1,12);saveRun();window.addEventListener('pagehide',saveRun);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveRun()});setTimeout(()=>$('loading').classList.add('done'),850);$('rrExit').addEventListener('click',()=>{saveRun();if(window.parent!==window){parent.postMessage({type:'bc-rob-run-exit'},'*');return}window.location.replace(new URL('index.html',document.baseURI).href)});$('loading').addEventListener('transitionend',()=>{$('loading').style.display='none'});paintHUD();drawMap();frame();
