@@ -10,6 +10,7 @@ on:
       - 'bloodchaos-ban/**'
       - 'supabase/**'
       - '.github/tests/hikari-runtime.test.cjs'
+      - '.github/tests/rob-run-runtime.test.cjs'
       - '.github/workflows/bloodchaos-validation.yml'
   workflow_dispatch:
   pull_request:
