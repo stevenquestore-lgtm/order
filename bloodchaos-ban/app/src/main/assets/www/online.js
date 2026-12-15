@@ -39,6 +39,7 @@ async function prepareLegacyBackupForImport(){
      if(typeof localValue==='string')archive.local[key]=localValue;
     }
     localStorage.setItem('bc_legacy_preserve_v1',JSON.stringify(archive));
+    window.dispatchEvent(new CustomEvent('bc:legacy-archive-ready',{detail:{archive}}));
    }
   }finally{backupApplying=false}
   return true;
