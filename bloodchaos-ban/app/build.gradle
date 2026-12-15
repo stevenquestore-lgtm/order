@@ -213,7 +213,7 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
         def downloads = [
             [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js', file: loaderFile, min: 30000L, marker: 'GLTFLoader'],
             [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js', file: geometryUtilsFile, min: 5000L, marker: 'toTrianglesDrawMode'],
-            [url: 'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js', file: vrmRuntimeFile, min: 100000L, marker: 'VRMLoaderPlugin'],
+            [url: 'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js', file: vrmRuntimeFile, min: 100000L, marker: 'VRMLoaderPlugin']
         ]
         downloads.each { item ->
             def target = item.file as File
