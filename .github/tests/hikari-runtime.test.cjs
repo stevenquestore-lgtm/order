@@ -201,6 +201,9 @@ test('Pet actions recover from a stuck cloud request and remain usable offline',
   assert.match(app, /withPetTimeout\(window\.BloodChaosPetAPI\.action\(action,payload\|\|\{\},requestId\),12000\)/, 'a stuck RPC must release the busy state');
   assert.match(app, /if\(!petServerReady\)return offlinePetAction\(action,payload,uid,petUuid\(\)\)/, 'actions must still work when the cloud is unavailable');
   assert.match(app, /OFFLINE_PET_QUEUE/, 'offline actions must be queued for later cloud synchronization');
+  assert.match(app, /async function flushOfflinePetQueue\(uid\)/, 'queued actions must sync outside the initial blocking load');
+  assert.match(app, /async function loadPetServer\(\)\{if\(petServerBusy\)return/, 'focus events must not queue endless repeated syncs');
+  assert.match(app, /setTimeout\(\(\)=>flushOfflinePetQueue\(uid\),0\)/, 'the initial pet snapshot must unlock controls before queue replay');
   assert.doesNotMatch(app, /el\.disabled=!petServerReady\|\|petServerBusy/, 'ordinary actions must not be disabled solely because initial sync has not finished');
   assert.doesNotMatch(app, /petDailyGift'\)\.disabled=!petServerReady/, 'gift must remain tappable so it can explain a sync/login issue');
   assert.match(app, /petAccessories'\)\.querySelectorAll\('\[data-accessory\]'\)\.forEach\(b=>b\.disabled=petServerBusy\)/, 'cosmetic controls must remain tappable during initial sync');
