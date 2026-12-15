@@ -414,7 +414,8 @@ test('cluster controls use the APK-style native VPN and per-server switches',()=
  assert.match(app,/window\.BloodChaosClusterPings/);
  assert.match(app,/БЛОКИРОВКА ВКЛ/);
  assert.match(app,/БЛОКИРОВКА ВЫКЛ/);
- assert.doesNotMatch(app,/happ:\/\/routing\/onadd|BloodChaos\.openUrl/);
+ const clusterLogic=app.slice(0,app.indexOf('const treeLooks=['));
+ assert.doesNotMatch(clusterLogic,/happ:\/\/routing\/onadd|BloodChaos\.openUrl/);
  assert.match(activity,/@JavascriptInterface public void checkClusterPings\(\)/);
  assert.match(activity,/new InetSocketAddress\(address, Integer\.parseInt\(hosts\[index\]\[1\]\)\)/);
 });

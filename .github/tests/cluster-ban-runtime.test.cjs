@@ -33,8 +33,9 @@ test('cluster controls match the standalone APK workflow', () => {
 
 test('each cluster switch immediately applies its selected DNS block list', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
-  assert.match(app, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
-  assert.match(app, /Array\.from\(blocked\)\.sort\(\(a,b\)=>a-b\)\.join\(','\)/);
-  assert.match(app, /if\(blocked\.size===0\)\{stopCurrentFilter\(\);return\}/);
-  assert.match(app, /s==='active'/);
+  const clusterLogic = app.slice(0, app.indexOf('const treeLooks=['));
+  assert.match(clusterLogic, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
+  assert.match(clusterLogic, /Array\.from\(blocked\)\.sort\(\(a,b\)=>a-b\)\.join\(','\)/);
+  assert.match(clusterLogic, /if\(blocked\.size===0\)\{stopCurrentFilter\(\);return\}/);
+  assert.match(clusterLogic, /s==='active'/);
 });
