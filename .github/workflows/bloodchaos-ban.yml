@@ -28,12 +28,16 @@ jobs:
       - name: Auto-increment Android release version
         id: version
         run: |
+          git fetch origin main
           node <<'NODE'
           const fs = require('fs');
+          const { execFileSync } = require('child_process');
           const gradlePath = 'bloodchaos-ban/app/build.gradle';
-          const latestPath = 'bloodchaos-ban/latest.json';
           let gradle = fs.readFileSync(gradlePath, 'utf8');
-          const latest = fs.existsSync(latestPath) ? JSON.parse(fs.readFileSync(latestPath, 'utf8')) : {};
+          let latest = {};
+          try {
+            latest = JSON.parse(execFileSync('git', ['show', 'origin/main:bloodchaos-ban/latest.json'], { encoding: 'utf8' }));
+          } catch (_) {}
           const currentCodeMatch = gradle.match(/versionCode (\d+)/);
           const currentNameMatch = gradle.match(/versionName '([^']+)'/);
           if (!currentCodeMatch || !currentNameMatch) throw new Error('Cannot read Android version from build.gradle');
@@ -43,15 +47,22 @@ jobs:
           let nextName = currentNameMatch[1];
           if (nextCode <= publishedCode) {
             nextCode = publishedCode + 1;
-            const match = nextName.match(/^(\d+)\.(\d+)\.(\d+)$/);
+            const baseName = String(latest.versionName || nextName);
+            const match = baseName.match(/^(\d+)\.(\d+)\.(\d+)$/);
             if (!match) throw new Error('versionName must use MAJOR.MINOR.PATCH before automatic increment');
             nextName = `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
           }
           gradle = gradle.replace(/versionCode \d+/, `versionCode ${nextCode}`);
           gradle = gradle.replace(/versionName '[^']+'/, `versionName '${nextName}'`);
           fs.writeFileSync(gradlePath, gradle);
-          console.log(`Android release version selected: ${nextName} (versionCode ${nextCode}); last published code: ${publishedCode}`);
+          console.log(`Android release version selected: ${nextName} (versionCode ${nextCode}); latest published code: ${publishedCode}`);
           NODE
+
+      - name: Validate web JavaScript syntax
+        run: |
+          node --check bloodchaos-ban/app/src/main/assets/www/app.js
+          node --check bloodchaos-ban/app/src/main/assets/www/new-year-events.js
+          node --input-type=module --check < bloodchaos-ban/app/src/main/assets/www/rob-run.js
 
       - name: Set up Java
         uses: actions/setup-java@v4
