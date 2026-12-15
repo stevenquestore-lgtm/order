@@ -153,7 +153,7 @@ test('voice preference has a visible toggle and a direct test button', () => {
   assert.ok(html.includes('id="petVoiceToggle"') && html.includes('id="petVoiceQuickTest"'));
   assert.match(app, /pet\.voiceEnabled\?['"]ГОЛОС: ВКЛ/);
   assert.match(app, /petVoiceToggle.*addEventListener/);
-  assert.match(app, /petVoiceQuickTest.*addEventListener/);
+  assert.match(app, /bindPetAction\('petVoiceQuickTest',runVoiceTest\)/);
   assert.match(app, /function runVoiceTest\(\)\{if\(!pet\.voiceEnabled\)\{pet\.voiceEnabled=true;save\(\);render\(\)\}voiceTest\(\)\}/);
   assert.match(css, /\.hikari-voice-quick/);
 });
@@ -173,12 +173,14 @@ test('Hikari 2.0 uses scalable full-body vector art with opaque tights and multi
   const start = html.indexOf('<svg class="pet-tank-art hikari-avatar-art"');
   const end = html.indexOf('</svg>', start);
   const art = html.slice(start, end);
-  assert.match(art, /viewBox="0 0 720 960"/, 'character art must be scalable vector artwork');
-  assert.match(art, /id="hkLegs"/);
-  assert.match(art, /id="hkHeadScale" transform="translate\(144 35\) scale\(\.6\)"/, "head-to-body proportions must read as an adult anime character");
-  assert.match(art, /id="hkSkirtGroup" transform="translate\(0 -38\)"/, "longer leg line must remain visible above the boots");
-  assert.match(art, /id="hkTights"/);
-  assert.match(art, /url\(#hkTights\)/, 'both legs must use opaque tights, not bare skin');
+  assert.match(art, /viewBox="0 0 520 760"/, 'character art must be scalable vector artwork');
+  assert.match(art, /id="hLegs"/);
+  assert.match(art, /id="hHead"/, 'head and body must be one integrated character, not a floating head');
+  assert.match(art, /id="hHairBack"/);
+  assert.match(art, /id="hHairFront"/);
+  assert.match(art, /id="hBody"/);
+  assert.match(art, /id="hStocking"/, 'both legs must use opaque thigh-high stockings');
+  assert.match(art, /id="hBeret"/, 'keep the black and crimson military-inspired beret');
   for (const move of ['pet-dance-spin','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop']) {
     assert.ok(app.includes(move), 'dance selector must be available: ' + move);
     assert.ok(css.includes('.pet-tank-wrap.' + move), 'dance animation must be styled: ' + move);
