@@ -77,3 +77,35 @@ Supabase Auth password leak protection is reported disabled. This is an Auth das
 ## Status
 
 Audit evidence committed to a separate audit branch. No production changes made. PR #19 remains a Draft; APK 1.3.45 remains an uninstalled candidate and is not claimed device-tested.
+
+
+## Follow-up verification (2026-12-15)
+
+A second read-only pass checked backup manifests, table ACLs, focused integrity metadata, and Supabase advisors.
+
+### Backup evidence and migration-source drift
+
+- Production contains both `bc_pre_migration_backup_20261215` and `bc_pre_legacy_import_backup_20261215` snapshot schemas.
+- Their manifests record table names, capture timestamps, row counts, and (for the later snapshot) original RLS-enabled flags.
+- This confirms that backup snapshots exist in Production and gives a concrete catalog-level clue for the missing backup migration, but it does not recover the original SQL text or prove that the snapshot SQL in Git is byte-for-byte identical.
+- The original SQL for the five missing applied migration versions remains unrecovered. Keep the earlier warning: do not run `supabase db push` until the source history is reconciled.
+
+### RLS-enabled tables with no policies
+
+The security advisor reports 19 public tables with RLS enabled and no policies. A direct ACL check found no table-level SELECT/INSERT/UPDATE/DELETE grants to `anon` or `authenticated` on those tables. This is consistent with a deliberately closed server-owned data model, not evidence that those tables should receive permissive policies. Do not add policies merely to silence the linter.
+
+### SECURITY DEFINER advisor review
+
+The security advisor reports 35 SECURITY DEFINER functions executable by `authenticated`. This warning is a prompt for per-function authorization review, not proof of an exploit. The inspected admin functions have owner/admin guard logic; the inspected pet, casino, and arcade RPCs require an authenticated UID, lock the caller's profile row, reject account-locked users, and operate on the caller's own server-owned state. The inspected definitions use an empty `search_path`. This sample review is not a complete line-by-line audit of all 35 functions, so retain the warning and finish reviewing the remaining functions before treating the surface as fully cleared. Do not mass-revoke EXECUTE: those RPCs are part of the app's intended API.
+
+### Advisor summary
+
+- Security: 35 authenticated-callable SECURITY DEFINER function notices (WARN), 1 leaked-password-protection setting notice (WARN), and 19 RLS-enabled/no-policy notices (INFO).
+- Performance: 14 RLS auth-function per-row evaluation notices (WARN), 1 multiple-permissive-policy notice on `user_blocks` SELECT (WARN), 13 unindexed foreign-key notices (INFO), 4 unused-index notices (INFO), and 41 no-primary-key notices on snapshot tables (INFO).
+- The no-primary-key findings concern the two snapshot schemas, not the corresponding live application tables; do not add indexes or primary keys to historical snapshots simply to silence advisories.
+- The `user_blocks` SELECT overlap is confirmed: the ALL policy and dedicated SELECT policy both apply to authenticated SELECT. Preserve semantics and test all role cases before changing it.
+- Password leak protection is an Auth configuration item; review signup and password-reset impact before enabling it.
+
+### Current safety status
+
+All checks in this follow-up were read-only. No Production DDL, data writes, grants, migration application, APK rebuild, or PR merge were performed. The app's in-place update was user-tested only for successful launch, account continuity, and an apparently intact pet screen; casino, arcade, garage, and broader regression checks remain pending.
