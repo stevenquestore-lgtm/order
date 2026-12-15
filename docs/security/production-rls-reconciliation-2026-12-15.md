@@ -109,3 +109,17 @@ The security advisor reports 35 SECURITY DEFINER functions executable by `authen
 ### Current safety status
 
 All checks in this follow-up were read-only. No Production DDL, data writes, grants, migration application, APK rebuild, or PR merge were performed. The app's in-place update was user-tested only for successful launch, account continuity, and an apparently intact pet screen; casino, arcade, garage, and broader regression checks remain pending.
+
+
+### Expanded SECURITY DEFINER inventory and duel cancellation follow-up
+
+A complete catalog inventory found 49 SECURITY DEFINER functions in `public`; 35 are executable by `authenticated`, matching the advisor's warning count. None of the 49 has a missing function-level configuration. Two use `search_path=public` rather than an empty path:
+
+- `bc_add_xp(integer)`: not executable by `anon` or `authenticated` in the current ACL snapshot. Its current exposure is therefore not equivalent to a callable client RPC; keep it on the hardening list, but do not change grants speculatively.
+- `bc_cancel_duel(uuid)`: executable by `authenticated`, uses `search_path=public`, and currently checks that the caller is authenticated and is the host of a waiting room, but does not check `account_lock` or serialize against the caller's profile row. Other room-entry and active-duel RPCs do perform account-lock checks and profile locking. This is a consistency gap: a locked account may still cancel its own waiting room. It does not allow cancelling another player's room because the update is constrained by `host_id=auth.uid()`.
+
+The function body qualifies the application table as `public.duel_rooms` and the identity call as `auth.uid()`; the non-empty search path is still unnecessary for a SECURITY DEFINER function and should be changed to `SET search_path TO ''` in a properly versioned migration. A safe follow-up should also apply the same profile-lock/account-lock sequence used by the other duel RPCs, with a regression test proving: an unlocked host can cancel their own waiting room; a locked host cannot; a non-host cannot; a playing or finished room cannot be cancelled by this RPC. No Production change was made.
+
+### Review scope qualification
+
+The inventory establishes exposure and configuration for all 49 SECURITY DEFINER functions. The full body review remains focused on the 35 client-callable functions and trigger/helper call chains; do not describe the entire function surface as fully audited until each callable function and its dependencies have a recorded authorization and ownership check.
