@@ -203,3 +203,8 @@ Required regression cases:
 7. Concurrent cancel versus join -> no double transition; outcome is one valid serialized state, with no deadlock.
 
 The exact SQL above has not been executed or tested yet. It is a proposed patch pending a disposable database test and migration generation through the Supabase CLI.
+
+
+### Callable-function scan result
+
+A fresh live ACL/catalog count confirms: 49 total SECURITY DEFINER functions; 35 executable by `authenticated`; 0 executable by `anon`; 0 with missing per-function configuration; 2 with `search_path=public`. A lexical screen of the 35 authenticated-callable definitions found no function lacking all of the following marker families: caller identity (`auth.uid()`), the shared admin owner guard, or the explicit admin-role guard. This is only a triage filter, not a proof of authorization correctness; nested helper behavior and exact object-level authorization still require manual review. The two non-empty search paths remain `bc_cancel_duel(uuid)` and `bc_add_xp(integer)`; the latter is not executable by `anon` or `authenticated` under the current ACL snapshot.
