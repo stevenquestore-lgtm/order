@@ -163,6 +163,7 @@ function setupGestures() {
 }
 function disposeRenderer() {
   if (frameId) cancelAnimationFrame(frameId);
+  if (modelObjectUrl) { try { URL.revokeObjectURL(modelObjectUrl); } catch (_) {} modelObjectUrl = null; }
   if (resizeObserver) resizeObserver.disconnect();
   if (stageObserver) stageObserver.disconnect();
   resizeObserver = stageObserver = null;
@@ -178,6 +179,58 @@ function disposeRenderer() {
   }
   vrm = null;
   loaded = false;
+}
+const MODEL_DB = 'bloodchaos-hikari-models';
+const MODEL_STORE = 'models';
+let modelObjectUrl = null;
+let loadedCustomModel = false;
+function openModelDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('Локальное хранилище моделей недоступно.'));
+    const request = indexedDB.open(MODEL_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(MODEL_STORE)) request.result.createObjectStore(MODEL_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Не удалось открыть хранилище модели.'));
+  });
+}
+async function readCustomModel() {
+  const db = await openModelDb();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(MODEL_STORE, 'readonly').objectStore(MODEL_STORE).get('active');
+    request.onsuccess = () => { db.close(); resolve(request.result || null); };
+    request.onerror = () => { db.close(); reject(request.error); };
+  });
+}
+async function writeCustomModel(blob) {
+  const db = await openModelDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(MODEL_STORE, 'readwrite');
+    tx.objectStore(MODEL_STORE).put(blob, 'active');
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error || new Error('Не удалось сохранить VRM.')); };
+    tx.onabort = () => { db.close(); reject(tx.error || new Error('Сохранение VRM отменено.')); };
+  });
+}
+async function clearCustomModel() {
+  const db = await openModelDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(MODEL_STORE, 'readwrite');
+    tx.objectStore(MODEL_STORE).delete('active');
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+function loadGltf(loader, url) {
+  return new Promise((resolve, reject) => loader.load(url, resolve, progress => {
+    if (progress && progress.total) {
+      const percent = Math.round(progress.loaded / progress.total * 100);
+      status('ЗАГРУЗКА 3D ХИКАРИ · ' + percent + '%', 'Загружаем модель и встроенные текстуры…');
+    } else {
+      status('ЗАГРУЗКА 3D ХИКАРИ', 'Получаем модель и встроенные текстуры…');
+    }
+  }, reject));
 }
 async function boot() {
   if (!canvas || !stage || booting || loaded) return;
@@ -203,16 +256,28 @@ async function boot() {
     const loader = new GLTFLoader();
     loader.crossOrigin = 'anonymous';
     loader.register(parser => new VRMLoaderPlugin(parser));
-    const gltf = await new Promise((resolve, reject) => {
-      loader.load(HIKARI_VRM_URL, resolve, progress => {
-        if (progress && progress.total) {
-          const percent = Math.round(progress.loaded / progress.total * 100);
-          status('ЗАГРУЗКА 3D ХИКАРИ · ' + percent + '%', 'Загружаем модель и встроенные текстуры…');
-        } else {
-          status('ЗАГРУЗКА 3D ХИКАРИ', 'Получаем модель и встроенные текстуры…');
-        }
-      }, reject);
-    });
+    let customBlob = null;
+    try { customBlob = await readCustomModel(); } catch (storageError) { console.warn('[Hikari VRM] Local model storage unavailable', storageError); }
+    let gltf;
+    if (customBlob) {
+      modelObjectUrl = URL.createObjectURL(customBlob);
+      try {
+        gltf = await loadGltf(loader, modelObjectUrl);
+        loadedCustomModel = true;
+      } catch (customError) {
+        URL.revokeObjectURL(modelObjectUrl);
+        modelObjectUrl = null;
+        loadedCustomModel = false;
+        console.warn('[Hikari VRM] Saved custom model failed; falling back to licensed base model', customError);
+        try { await clearCustomModel(); } catch (_) {}
+        status('ВОССТАНАВЛИВАЕМ 3D ХИКАРИ', 'Локальная модель не открылась. Загружаем резервную модель…');
+        gltf = await loadGltf(loader, HIKARI_VRM_URL);
+      }
+      if (modelObjectUrl) { URL.revokeObjectURL(modelObjectUrl); modelObjectUrl = null; }
+    } else {
+      loadedCustomModel = false;
+      gltf = await loadGltf(loader, HIKARI_VRM_URL);
+    }
     vrm = gltf.userData.vrm;
     if (!vrm) throw new Error('В файле не найдена VRM-модель.');
     VRMUtils.removeUnnecessaryVertices(vrm.scene);
@@ -275,7 +340,7 @@ async function boot() {
       const button = document.getElementById(id);
       if (button) button.addEventListener('click', () => window.HikariVRM && window.HikariVRM.setMood('happy'));
     });
-    status('ХИКАРИ ГОТОВА', '3D-модель загружена · поворот, мимика и гардероб активны');
+    status('ХИКАРИ ГОТОВА', (loadedCustomModel ? 'ТВОЯ VRM-МОДЕЛЬ · ' : 'ЛИЦЕНЗИОННАЯ VRM-БАЗА · ') + 'поворот, мимика и гардероб активны');
     if (statusNode) { statusNode.classList.add('is-ready'); window.setTimeout(hideStatus, 1700); }
     loaded = true;
   } catch (error) {
@@ -286,5 +351,39 @@ async function boot() {
     booting = false;
   }
 }
+const modelPicker = document.getElementById('hikariVrmPicker');
+const modelImportButton = document.getElementById('hikariVrmImport');
+const modelResetButton = document.getElementById('hikariVrmReset');
+if (modelImportButton && modelPicker) modelImportButton.addEventListener('click', () => modelPicker.click());
+if (modelPicker) modelPicker.addEventListener('change', async () => {
+  const file = modelPicker.files && modelPicker.files[0];
+  modelPicker.value = '';
+  if (!file) return;
+  if (!/\\.vrm$/i.test(file.name) || file.size < 1024 || file.size > 100 * 1024 * 1024) {
+    status('НЕ ПОДХОДИТ ФАЙЛ', 'Выбери VRM-файл размером до 100 МБ.', true);
+    return;
+  }
+  try {
+    status('СОХРАНЯЕМ ТВОЮ ХИКАРИ', 'Проверяем и сохраняем VRM-модель на этом устройстве…');
+    await writeCustomModel(file);
+    disposeRenderer();
+    status('ЗАПУСКАЕМ НОВУЮ МОДЕЛЬ', 'Твоя VRM-модель сохранена. Подготавливаем 3D-сцену…');
+    await boot();
+  } catch (error) {
+    console.error('[Hikari VRM import]', error);
+    status('НЕ УДАЛОСЬ ИМПОРТИРОВАТЬ VRM', error && error.message ? error.message : 'Проверь свободное место и повтори попытку.', true);
+  }
+});
+if (modelResetButton) modelResetButton.addEventListener('click', async () => {
+  try {
+    await clearCustomModel();
+    disposeRenderer();
+    loadedCustomModel = false;
+    status('ВОЗВРАЩАЕМ БАЗОВУЮ ХИКАРИ', 'Локальная модель удалена с этого устройства…');
+    await boot();
+  } catch (error) {
+    status('НЕ УДАЛОСЬ СБРОСИТЬ МОДЕЛЬ', 'Хранилище недоступно. Попробуй перезапустить приложение.', true);
+  }
+});
 if (retryButton) retryButton.addEventListener('click', () => { disposeRenderer(); boot(); });
 boot();
