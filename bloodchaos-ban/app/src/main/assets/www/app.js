@@ -1,6 +1,7 @@
 const clusters=[['RU C0','Москва','login0.tanksblitz.ru'],['RU C1','Москва','login1.tanksblitz.ru'],['RU C2','Красноярск','login2.tanksblitz.ru'],['RU C3','Екатеринбург','login3.tanksblitz.ru'],['RU C4','временный','login4.tanksblitz.ru'],['RU C5','временный','login5.tanksblitz.ru']];
 let mode='CUSTOM',active=false,pingBusy=false;
-let blocked=new Set();
+const savedBlocked=(()=>{try{const value=JSON.parse(localStorage.getItem('bc_cluster_blocked_v1')||'[]');return Array.isArray(value)?value.filter(i=>Number.isInteger(i)&&i>=0&&i<6):[]}catch(e){return[]}})();
+let blocked=new Set(savedBlocked);
 const clusterPings=new Map();
 const list=document.getElementById('clusters');
 function saveBlockedClusters(){
@@ -76,6 +77,7 @@ document.getElementById('clusterRefresh')?.addEventListener('click',()=>{
  requestClusterPings();
 });
 render();
+if(blocked.size>0)window.setTimeout(()=>applyCurrentFilter(),0);
 const treeLooks=[
  {id:'emerald',cls:'look-emerald',name:'ИЗУМРУД',unlock:0,desc:'Классическая ель'},
  {id:'gold',cls:'look-gold',name:'ЗОЛОТО',unlock:200,desc:'Тёплое золото'},

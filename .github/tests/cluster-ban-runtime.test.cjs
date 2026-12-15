@@ -36,6 +36,8 @@ test('each cluster switch immediately applies its selected DNS block list', () =
   const clusterLogic = app.slice(0, app.indexOf('const treeLooks=['));
   assert.match(clusterLogic, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
   assert.match(clusterLogic, /Array\.from\(blocked\)\.sort\(\(a,b\)=>a-b\)\.join\(','\)/);
+  assert.match(clusterLogic, /localStorage\.getItem\('bc_cluster_blocked_v1'\)/);
+  assert.match(clusterLogic, /if\(blocked\.size>0\)window\.setTimeout\(\(\)=>applyCurrentFilter\(\),0\)/);
   assert.match(clusterLogic, /if\(blocked\.size===0\)\{stopCurrentFilter\(\);return\}/);
   assert.match(app, /active=s==='starting'\|\|s==='active'/);
 });

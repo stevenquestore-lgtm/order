@@ -90,7 +90,7 @@ public class FilterVpnService extends VpnService {
             final ParcelFileDescriptor active = tunnel;
             worker = new Thread(() -> runPacketLoop(active), "BloodChaosBan-DNS-filter");
             worker.start();
-            android.widget.Toast.makeText(this, "DNS-фильтр включён · " + mode + " · кластеров: " + blockedHosts.size(), android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this, "VPN-фильтр активен · " + mode + " · кластеров: " + blockedHosts.size(), android.widget.Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Log.e(TAG, "Cannot start DNS filter", e);
             sendStatus("error", e.getMessage());
