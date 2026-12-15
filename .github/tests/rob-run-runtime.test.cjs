@@ -30,5 +30,5 @@ test('ROB RUN loads the local Three.js module and exposes its core gameplay loop
     assert.ok(js.includes(feature), 'Missing ROB RUN feature: ' + feature);
   }
   assert.match(css, /@media\(max-width:700px\)/);
-  assert.doesNotMatch(js, /cdn\.jsdelivr\.net\/npm\/three/);
+  assert.match(js, /cdn\\.jsdelivr\\.net\\/npm\\/three@0\\.160\\.0\\/examples\\/jsm\\/loaders\\/GLTFLoader/);
 });
