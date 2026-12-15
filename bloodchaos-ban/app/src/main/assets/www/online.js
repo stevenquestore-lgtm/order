@@ -19,6 +19,19 @@ async function prepareLegacyBackupForImport(){
   const payload=data?.payload&&typeof data.payload==='object'&&!Array.isArray(data.payload)?data.payload:{};
   const keys=['bc_tank_pet_v1','bc_casino_v1','bc_arcade','bc_daily','bc_challenges_v1'];
   const preserved={};
+  let archive={};
+  try{const parsed=JSON.parse(localStorage.getItem('bc_legacy_preserve_v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))archive=parsed}catch(e){}
+  try{
+   const remoteArchive=typeof payload.bc_legacy_preserve_v1==='string'?JSON.parse(payload.bc_legacy_preserve_v1):null;
+   if(remoteArchive&&typeof remoteArchive==='object'&&!Array.isArray(remoteArchive)){
+    for(const [key,value] of Object.entries(remoteArchive)){
+     if((key==='remote'||key==='local')&&value&&typeof value==='object'&&!Array.isArray(value)){
+      if(!archive[key]||typeof archive[key]!=='object'||Array.isArray(archive[key]))archive[key]={};
+      for(const [nestedKey,nestedValue] of Object.entries(value))if(typeof archive[key][nestedKey]!=='string')archive[key][nestedKey]=nestedValue;
+     }else if(archive[key]===undefined)archive[key]=value;
+    }
+   }
+  }catch(e){}
   backupApplying=true;
   try{
    for(const key of keys){
@@ -27,17 +40,16 @@ async function prepareLegacyBackupForImport(){
     preserved[key]=remoteValue;
     if((key==='bc_tank_pet_v1'||key==='bc_casino_v1')&&!localStorage.getItem(key))localStorage.setItem(key,remoteValue);
    }
-   if(Object.keys(preserved).length){
-    let archive={};
-    try{const parsed=JSON.parse(localStorage.getItem('bc_legacy_preserve_v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))archive=parsed}catch(e){}
-    if(!archive.remote||typeof archive.remote!=='object'||Array.isArray(archive.remote))archive.remote={};
-    if(!archive.local||typeof archive.local!=='object'||Array.isArray(archive.local))archive.local={};
-    for(const [key,value] of Object.entries(preserved)){
-     archive.remote[key]=value;
-     if(typeof archive[key]!=='string')archive[key]=value;
-     const localValue=localStorage.getItem(key);
-     if(typeof localValue==='string')archive.local[key]=localValue;
-    }
+   if(!archive.remote||typeof archive.remote!=='object'||Array.isArray(archive.remote))archive.remote={};
+   if(!archive.local||typeof archive.local!=='object'||Array.isArray(archive.local))archive.local={};
+   for(const [key,value] of Object.entries(preserved)){
+    archive.remote[key]=value;
+    if(typeof archive[key]!=='string')archive[key]=value;
+    const localValue=localStorage.getItem(key);
+    if(typeof localValue==='string')archive.local[key]=localValue;
+   }
+   const hasArchive=Object.keys(preserved).length>0||Object.keys(archive.remote).length>0||Object.keys(archive.local).length>0;
+   if(hasArchive){
     localStorage.setItem('bc_legacy_preserve_v1',JSON.stringify(archive));
     window.dispatchEvent(new CustomEvent('bc:legacy-archive-ready',{detail:{archive}}));
    }
