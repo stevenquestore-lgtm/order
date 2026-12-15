@@ -240,7 +240,7 @@ test('Hikari is a single full-body heroine with always-visible primary actions a
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   const pet = html.slice(html.indexOf('<section id="pet"'), html.indexOf('<section id="music"'));
-  assert.match(pet, /aria-label="Хикари — взрослая аниме-девушка/);
+  assert.match(pet, /aria-label="Хикари — взрослая аниме-девушка/);\n  assert.match(pet, /id="hikariVrmCanvas"/);\n  assert.match(html, /hikari-vrm\.js/);
   assert.doesNotMatch(pet, /<g id="hkTank"|<path[^>]+tank/i);
   assert.match(pet, /id="petFeed"/);
   assert.match(pet, /id="petPlay"/);
@@ -267,7 +267,7 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assert.match(gradle,/versionCode 83[\s\S]*versionName '1\.3\.61'/);
 });
 
-test('Hikari is one anime girl with real outfit layers and no old memory/camouflage panels',()=>{
+test('Hikari uses a VRM 3D render surface and keeps the existing companion systems',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
