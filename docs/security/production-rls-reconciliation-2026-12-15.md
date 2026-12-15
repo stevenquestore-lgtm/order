@@ -208,3 +208,23 @@ The exact SQL above has not been executed or tested yet. It is a proposed patch 
 ### Callable-function scan result
 
 A fresh live ACL/catalog count confirms: 49 total SECURITY DEFINER functions; 35 executable by `authenticated`; 0 executable by `anon`; 0 with missing per-function configuration; 2 with `search_path=public`. A lexical screen of the 35 authenticated-callable definitions found no function lacking all of the following marker families: caller identity (`auth.uid()`), the shared admin owner guard, or the explicit admin-role guard. This is only a triage filter, not a proof of authorization correctness; nested helper behavior and exact object-level authorization still require manual review. The two non-empty search paths remain `bc_cancel_duel(uuid)` and `bc_add_xp(integer)`; the latter is not executable by `anon` or `authenticated` under the current ACL snapshot.
+
+
+### Legacy save storage verification (2026-12-15, read-only)
+
+A live aggregate-only query (no save values or user identifiers selected) returned:
+- `public.profiles`: 1 row.
+- `public.user_backups`: 1 row, revision 1.
+- The single backup payload still contains the legacy keys `bc_tank_pet_v1`, `bc_casino_v1`, `bc_arcade`, and `bc_daily`.
+- The new server-owned account tables currently contain 0 rows: `bc_pet_accounts`, `bc_casino_accounts`, `bc_steel_accounts`, `bc_arcade_accounts`, `bc_arcade_sessions`, and `bc_arcade_requests`.
+- The three one-time import functions and `bc_arcade_action` exist in Production; import markers are 0 for pet, casino, and steel.
+
+Interpretation: the legacy save material is still present in the cloud backup payload, while no new server-authoritative account rows have been created yet. This is not proof of lost progress. It means the one-time import path has not been confirmed as executed for the account. Do not invoke imports blindly: first inspect only sanitized key shapes and the client call path, then validate exact field mapping and pristine-state guards. Preserve the original backup payload until a verified, idempotent import and post-import comparison succeed.
+
+### Repository/application source mismatch requiring resolution
+
+The audited repository's `main` and `security/season-pass-server-authority-v5` branches currently expose the same small `src/main.js` / `index.html` entry point. The fetched `src/main.js` is a standalone Three.js third-person city prototype; it contains no Supabase client, pet, casino, garage, arcade, authentication, or cloud-save integration. The HTML entry point loads only `/src/main.js`. This does not match the Android BLOODCHAOS application workflow described in the release/audit history.
+
+Before making client-side import fixes or producing another APK from this repository, identify the actual mobile app source/repository or build artifact source. Do not assume the current web prototype is the production Android app. The Supabase migration SQL can still be audited independently, but client invocation and device persistence cannot be verified from this source tree.
+
+All checks in this section were read-only. No backup payload values were printed, and no Production data, schema, grants, migrations, or APK artifacts were changed.
