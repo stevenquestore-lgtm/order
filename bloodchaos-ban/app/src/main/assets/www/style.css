@@ -2616,3 +2616,16 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 #pet[data-pet-mood="sad"] .pet-aura{background:radial-gradient(ellipse,#79a8c533,transparent 70%)}
 #pet[data-pet-mood="sad"] .pet-sparks{opacity:.48}
 #pet[data-pet-mood="steady"] .pet-aura{opacity:.82}
+
+#pet[data-pet-evolution="baby"] .pet-aura{opacity:.62}
+#pet[data-pet-evolution="recruit"] .pet-aura{background:radial-gradient(ellipse,#80d49a44,transparent 70%)}
+#pet[data-pet-evolution="fighter"] .pet-aura{background:radial-gradient(ellipse,#8ad9d455,transparent 70%);filter:blur(8px)}
+#pet[data-pet-evolution="fighter"] .pet-tank-wrap{filter:drop-shadow(0 0 17px #76d2c955)}
+#pet[data-pet-evolution="veteran"] .pet-aura{background:radial-gradient(ellipse,#d9bd7a55,transparent 70%);filter:blur(7px)}
+#pet[data-pet-evolution="veteran"] .pet-sparks{color:#f3d58f}
+#pet[data-pet-evolution="legend"] .pet-aura{background:radial-gradient(ellipse,#a6fff077,transparent 70%);filter:blur(6px);animation:petLegendAura 2.8s ease-in-out infinite alternate}
+#pet[data-pet-evolution="legend"] .pet-tank-wrap{filter:drop-shadow(0 0 28px #a4ffe077)}
+#pet[data-pet-evolution="legend"] .pet-sparks{color:#e9fff0;animation:petLegendSparks 4s ease-in-out infinite}
+@keyframes petLegendAura{from{transform:scale(.9);opacity:.62}to{transform:scale(1.13);opacity:1}}
+@keyframes petLegendSparks{0%,100%{opacity:.55}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#pet[data-pet-evolution="legend"] .pet-aura,#pet[data-pet-evolution="legend"] .pet-sparks{animation:none!important}}
