@@ -1056,7 +1056,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
  };
  const finale=document.getElementById('bootSnoopFinale'),bootContent=document.querySelector('.boot-content');
- fetch('bloodchaos-snoop-finale.webp.b64').then(r=>{if(!r.ok)throw new Error('finale asset missing');return r.text()}).then(encoded=>{const image=document.getElementById('bootSnoopImage');if(image)image.src='data:image/webp;base64,'+encoded.trim()}).catch(error=>console.warn('[BLOODCHAOS] Snoop finale image unavailable',error));
+ const finaleImage=document.getElementById('bootSnoopImage');if(finaleImage&&window.BC_SNOOP_FINAL_BASE64)finaleImage.src='data:image/webp;base64,'+window.BC_SNOOP_FINAL_BASE64;else console.warn('[BLOODCHAOS] Snoop finale image asset missing');
  const tick=()=>{const left=Math.max(0,duration-(Date.now()-started));if(counter)counter.textContent=String(Math.ceil(left/1000));if(left<=5000&&finale){finale.classList.add('show');if(bootContent)bootContent.classList.add('boot-finale-active')}if(left<=0)finish()};
  tick();timer=window.setInterval(tick,80);
 })();
