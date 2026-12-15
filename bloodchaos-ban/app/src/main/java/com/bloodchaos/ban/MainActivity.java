@@ -197,12 +197,18 @@ public class MainActivity extends Activity {
                                 } else {
                                     String candidateName = candidate.getName() == null ? "" : candidate.getName().toLowerCase(Locale.ROOT);
                                     String bestName = best.getName() == null ? "" : best.getName().toLowerCase(Locale.ROOT);
+                                    boolean candidateFemale = candidateName.contains("female") || candidateName.contains("feminine")
+                                            || candidateName.contains("жен") || candidateName.contains("woman");
+                                    boolean bestFemale = bestName.contains("female") || bestName.contains("feminine")
+                                            || bestName.contains("жен") || bestName.contains("woman");
+                                    boolean candidateMale = !candidateFemale && (candidateName.contains("male")
+                                            || candidateName.contains("masculine") || candidateName.contains("муж"));
+                                    boolean bestMale = !bestFemale && (bestName.contains("male")
+                                            || bestName.contains("masculine") || bestName.contains("муж"));
                                     int candidateScore = (candidate.isNetworkConnectionRequired() ? 0 : 10)
-                                            + (candidateName.contains("male") || candidateName.contains("masculine")
-                                            || candidateName.contains("муж") || candidateName.contains("rud") ? 4 : 0);
+                                            + (candidateFemale ? 8 : 0) - (candidateMale ? 4 : 0);
                                     int bestScore = (best.isNetworkConnectionRequired() ? 0 : 10)
-                                            + (bestName.contains("male") || bestName.contains("masculine")
-                                            || bestName.contains("муж") || bestName.contains("rud") ? 4 : 0);
+                                            + (bestFemale ? 8 : 0) - (bestMale ? 4 : 0);
                                     if (candidateScore > bestScore) best = candidate;
                                 }
                             }
@@ -223,8 +229,8 @@ public class MainActivity extends Activity {
                                 fallbackLanguage != TextToSpeech.LANG_NOT_SUPPORTED;
                     }
                     if (petSpeechReady) {
-                        petSpeech.setSpeechRate(0.92f);
-                        petSpeech.setPitch(0.9f);
+                        petSpeech.setSpeechRate(0.96f);
+                        petSpeech.setPitch(1.08f);
                         petSpeechStatus = "ready";
                         String queued = pendingPetSpeechText;
                         pendingPetSpeechText = null;

@@ -103,7 +103,9 @@ test('pet action events update Hikari memory without starting a second voice lin
 
 test('the legacy app does not force voice on or run a second welcome speech', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
-  assert.doesNotMatch(app, /pet\.voiceEnabled\s*=\s*true\s*;/, 'saved mute preference must be respected');
+  assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false/, 'saved mute preference must be preserved at startup');
+  assert.match(app, /if\(!speak\|\|!pet\.voiceEnabled\)return/, 'ordinary speech must respect the saved mute preference');
+  assert.match(app, /function runVoiceTest\(\)\{if\(!pet\.voiceEnabled\)\{pet\.voiceEnabled=true;save\(\);render\(\)\}voiceTest\(\)\}/, 'an explicit user voice test may re-enable speech');
   assert.doesNotMatch(app, /petWelcomedThisSession|say\(comeback,pet\.voiceEnabled\)/, 'legacy duplicate greetings must be removed');
 });
 
@@ -142,4 +144,23 @@ test('Hikari voice has a no-silence fallback and a playback progress watchdog', 
   assert.match(voice, /playbackTimer=setTimeout/);
   assert.match(java, /petSpeechLastStartedAt\(\)/);
   assert.match(java, /petSpeechLastStartedAt = System\.currentTimeMillis\(\)/);
+});
+
+test('voice preference has a visible toggle and a direct test button', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.ok(html.includes('id="petVoiceToggle"') && html.includes('id="petVoiceQuickTest"'));
+  assert.match(app, /pet\.voiceEnabled\?['"]ГОЛОС: ВКЛ/);
+  assert.match(app, /petVoiceToggle.*addEventListener/);
+  assert.match(app, /petVoiceQuickTest.*addEventListener/);
+  assert.match(app, /function runVoiceTest\(\)\{if\(!pet\.voiceEnabled\)\{pet\.voiceEnabled=true;save\(\);render\(\)\}voiceTest\(\)\}/);
+  assert.match(css, /\.hikari-voice-quick/);
+});
+
+test('Android fallback prefers a feminine Russian voice for Hikari', () => {
+  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  assert.match(java, /candidateFemale/);
+  assert.match(java, /bestFemale/);
+  assert.match(java, /petSpeech\.setPitch\(1\.08f\)/);
 });
