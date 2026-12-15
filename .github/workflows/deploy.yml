@@ -21,7 +21,7 @@ jobs:
         run: |
           mkdir -p public/models
           curl -fL --retry 3 --retry-delay 2 https://raw.githubusercontent.com/mrdoob/three.js/r182/examples/models/gltf/Soldier.glb -o public/models/Soldier.glb
-          test \"$(stat -c%s public/models/Soldier.glb)\" -gt 1000000
+          test "$(stat -c%s public/models/Soldier.glb)" -gt 1000000
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
