@@ -43,11 +43,13 @@ android {
 }
 
 
-// Package the four original tracks from the base archive and ten additional tracks
-// that are committed as standalone MP3 files in the music folder.
+// Package the four original tracks, ten standalone additions, and the three
+// tracks from the latest archive. Two archive tracks intentionally replace
+// same-named standalone copies, so the final offline library contains 15 unique MP3s.
 def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
     def musicDir = file('src/main/assets/www/music')
     def baseArchive = file('src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip')
+    def extraArchive = file('src/main/assets/www/music/BLOODCHAOS_MUSIC_EXTRA_3_TRACKS.zip')
     def targetDir = file('src/main/assets/www/music/tracks')
     def requiredNewTracks = [
         'Marlboro - MiyaGi.mp3',
@@ -61,45 +63,75 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         'Just A Lil Bit - 50 Cent.mp3',
         'Candy Shop - 50 Cent Feat. Olivia.mp3'
     ]
+    def requiredArchiveTracks = [
+        'Малиновый рассвет - MiyaGi & Эндшпиль.mp3',
+        'Половина моя - Miyagi & Эндшпиль.mp3',
+        'Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3'
+    ]
     def newTrackFiles = requiredNewTracks.collect { new File(musicDir, it) }
     inputs.file(baseArchive)
+    inputs.file(extraArchive)
     inputs.files(newTrackFiles)
     outputs.dir(targetDir)
     doLast {
         if (!baseArchive.exists()) {
             throw new GradleException("BLOODCHAOS base music archive is missing: ${baseArchive}")
         }
+        if (!extraArchive.exists()) {
+            throw new GradleException("BLOODCHAOS three-track archive is missing: ${extraArchive}")
+        }
         def missingFiles = newTrackFiles.findAll { !it.isFile() }
         if (!missingFiles.isEmpty()) {
             throw new GradleException("BLOODCHAOS new music files are missing: " + missingFiles.collect { it.name }.join(', '))
         }
         delete(targetDir)
+        targetDir.mkdirs()
         def baseMp3Entries = zipTree(baseArchive).files.findAll { entry ->
             entry.isFile() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
         }
         if (baseMp3Entries.size() != 4) {
             throw new GradleException("Expected 4 original MP3 tracks in base archive; found ${baseMp3Entries.size()}.")
         }
-        def mp3Entries = baseMp3Entries + newTrackFiles
-        if (mp3Entries.size() != 14) {
-            throw new GradleException("Expected 14 BLOODCHAOS MP3 tracks, found ${mp3Entries.size()}.")
-        }
         copy {
-            from(mp3Entries)
+            from(baseMp3Entries + newTrackFiles)
             into(targetDir)
         }
+
+        // The uploaded archive stores its legacy Russian filenames in CP866.
+        def extraZip = new java.util.zip.ZipFile(extraArchive, java.nio.charset.Charset.forName('IBM866'))
+        try {
+            def extraMp3Entries = Collections.list(extraZip.entries()).findAll { entry ->
+                !entry.isDirectory() && entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3')
+            }
+            def archiveNames = extraMp3Entries.collect { it.name } as Set
+            if (extraMp3Entries.size() != 3 || !(requiredArchiveTracks as Set).every { archiveNames.contains(it) }) {
+                throw new GradleException("The three-track archive must contain exactly: " + requiredArchiveTracks.join(', ') + ". Found: " + archiveNames.join(', '))
+            }
+            extraMp3Entries.each { entry ->
+                if (entry.name.contains('/') || entry.name.contains('\\\\') || entry.name in ['.', '..']) {
+                    throw new GradleException("Unsafe path in BLOODCHAOS music archive: ${entry.name}")
+                }
+                def outputFile = new File(targetDir, entry.name)
+                extraZip.getInputStream(entry).withCloseable { input ->
+                    outputFile.withOutputStream { output -> input.transferTo(output) }
+                }
+            }
+        } finally {
+            extraZip.close()
+        }
+
         def packaged = targetDir.listFiles()?.findAll { it.isFile() && it.name.toLowerCase(Locale.ROOT).endsWith('.mp3') } ?: []
         def packagedNames = packaged.collect { it.name } as Set
-        if (packaged.size() != 14 || !(requiredNewTracks as Set).every { packagedNames.contains(it) }) {
-            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected all 14 tracks including the 10 additional songs, found ${packaged.size()}.")
+        if (packaged.size() != 15 || !(requiredNewTracks as Set).every { packagedNames.contains(it) } || !(requiredArchiveTracks as Set).every { packagedNames.contains(it) }) {
+            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected 15 unique tracks (4 original, 10 standalone, 3 archive entries with 2 duplicate names), found ${packaged.size()}.")
         }
         def manifestFile = new File(targetDir, 'manifest.json')
         manifestFile.setText(groovy.json.JsonOutput.toJson(packaged.collect { it.name }.sort()), 'UTF-8')
         def manifestNames = new groovy.json.JsonSlurper().parse(manifestFile)
-        if (manifestNames.size() != 14 || manifestNames.any { name -> !new File(targetDir, name).isFile() } || !(requiredNewTracks as Set).every { manifestNames.contains(it) }) {
-            throw new GradleException("BLOODCHAOS MUSIC manifest verification failed: all 14 tracks, including the 10 additional songs, must be indexed.")
+        if (manifestNames.size() != 15 || manifestNames.toSet() != packagedNames || manifestNames.any { name -> !new File(targetDir, name).isFile() }) {
+            throw new GradleException("BLOODCHAOS MUSIC manifest verification failed: all 15 offline tracks must be indexed.")
         }
-        println("BLOODCHAOS MUSIC: packaged and indexed 14 offline tracks: " + packaged.collect { it.name }.join(' | '))
+        println("BLOODCHAOS MUSIC: packaged and indexed 15 offline tracks: " + packaged.collect { it.name }.sort().join(' | '))
     }
 }
 def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
