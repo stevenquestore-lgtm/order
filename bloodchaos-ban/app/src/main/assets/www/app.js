@@ -1730,3 +1730,5 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
 
 /* ROB RUN Â· launch as a top-level WebView page for reliable Android WebGL/module loading */
 (()=>{const launch=document.getElementById('launchRobRun');if(!launch)return;launch.addEventListener('click',()=>{const target=new URL('rob-run.html',document.baseURI);window.location.assign(target.href)})})();
+
+/* ROB RUN 1.5.0: direct top-level launch regression guard. */
