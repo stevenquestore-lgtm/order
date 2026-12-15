@@ -282,7 +282,7 @@ test('Hikari snowball arcade is a 60-second dodge game with server-confirmed pet
  assert.match(app,/BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);assert.match(css,/\.hs-hud/);assert.match(css,/#hikariSnowballCanvas/);assertAppVersion(gradle);
  assert.match(game,/setGameFullscreen\(true\)/);assert.match(game,/BloodChaosExitFullscreen/);assert.match(game,/typeof ctx\.roundRect==='function'/);
  assert.match(native,/setGameFullscreen\(boolean enabled\)/);assert.match(native,/SCREEN_ORIENTATION_LANDSCAPE/);assert.match(native,/SYSTEM_UI_FLAG_IMMERSIVE_STICKY/);
- assert.match(vrm,/import\('three\/addons\/loaders\/GLTFLoader\.js'\)/);assert.match(vrm,/const HIKARI_VRM_URL = '\.\/hikari\/sky\.vrm'/);assert.match(vrm,/35000, 'Загрузка VRM-модели'/);
+ assert.match(vrm,/import\('three\/addons\/loaders\/GLTFLoader\.js'\)/);assert.match(vrm,/showClassicHikari\(\)/);assert.match(vrm,/35000, 'Загрузка VRM-модели'/);
 });
 
 test('Hikari is rendered as a full-body VRM character, not an SVG illustration',()=>{
@@ -306,7 +306,7 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  assert.match(html,/src="hikari-vrm\.js"/);
  assert.match(vrm,/VRMLoaderPlugin/);
  assert.match(vrm,/GLTFLoader/);
- assert.match(vrm,/HIKARI_VRM_URL/);
+ assert.match(vrm,/showClassicHikari\(\)/);
  assert.match(vrm,/setExpression\('blink'/);
  assert.match(vrm,/setExpression\('aa'/);
  assert.match(vrm,/getNormalizedBoneNode\(name\)/);
@@ -328,7 +328,7 @@ test('Hikari supports importing and persisting a user-provided VRM model with a 
  assert.match(vrm,/indexedDB\.open\(MODEL_DB, 1\)/);
  assert.match(vrm,/writeCustomModel\(file\)/);
  assert.match(vrm,/file\.size > 100 \* 1024 \* 1024/);
- assert.match(vrm,/falling back to licensed base model/);
+ assert.match(vrm,/restoring classic Hikari portrait/);
  assert.match(vrm,/loadedCustomModel \? 'ТВОЯ VRM-МОДЕЛЬ/);
  assertAppVersion(gradle);
 });
@@ -433,17 +433,19 @@ test('diagnostics checks WebGL, IndexedDB, native cluster VPN bridge and package
 });
 
  
-test('Hikari 3D runtime and licensed VRM model are bundled locally with no runtime CDN dependency', () => {
+test('classic snow-goddess Hikari is the default and optional VRM imports stay local', () => {
   const gradle = read('bloodchaos-ban/app/build.gradle');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const vrm = read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
   assert.match(gradle, /downloadHikari3dRuntime/);
-  assert.match(gradle, /https:\/\/vtubeme\.com\/media\/free\/sky\/model\.vrm/);
-  assert.match(html, /"three":"\.\/vendor\/three\.module\.min\.js"/);
-  assert.match(html, /"three\/addons\/":"\.\/vendor\/three-addons\/"/);
-  assert.match(html, /"@pixiv\/three-vrm":"\.\/vendor\/three-vrm\.bundle\.js"/);
-  assert.match(vrm, /const HIKARI_VRM_URL = '\.\/hikari\/sky\.vrm'/);
-  assert.doesNotMatch(vrm, /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|vtubeme\.com)/);
+  assert.doesNotMatch(gradle, /vtubeme\\.com\\/media\\/free\\/sky/);
+  assert.match(html, /src="\\.\\/hikari-snow-goddess\\.webp"/);
+  assert.match(html, /"three":"\\.\\/vendor\\/three\\.module\\.min\\.js"/);
+  assert.match(html, /"three\\/addons\\/":"\\.\\/vendor\\/three-addons\\/"/);
+  assert.match(html, /"@pixiv\\/three-vrm":"\\.\\/vendor\\/three-vrm\\.bundle\\.js"/);
+  assert.match(vrm, /showClassicHikari\\(\\)/);
+  assert.match(vrm, /readCustomModel\\(\\)/);
+  assert.doesNotMatch(vrm, /https:\\/\\/(?:cdn\\.jsdelivr\\.net|esm\\.sh|vtubeme\\.com)/);
 });
 
 test('boot overlay cannot permanently disable app controls if another script fails', () => {
@@ -454,4 +456,17 @@ test('boot overlay cannot permanently disable app controls if another script fai
   assert.doesNotMatch(app, /main\.inert\s*=\s*true/);
   assert.doesNotMatch(app, /stopImmediatePropagation\(\)/);
   assert.doesNotMatch(css, /body\.app-booting main\{pointer-events:none/);
+});
+
+
+test('Hikari actions have bounded cloud requests, durable offline progress and gesture-safe audio', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  assert.match(app, /withPetTimeout\\(window\\.BloodChaosPetAPI\\.action\\(action,payload\\|\\|\\{\\},requestId\\),12000\\)/);
+  assert.match(app, /OFFLINE_PET_QUEUE/);
+  assert.match(app, /saveOfflinePetSnapshot\\(userId\\)/);
+  assert.match(app, /offlinePetAction\\(action,payload,uid,requestId\\)/);
+  const dance = app.slice(app.indexOf('async function dance()'), app.indexOf('function fly()', app.indexOf('async function dance()')));
+  assert.ok(dance.indexOf('BloodChaosPlayDanceTrack') < dance.indexOf('await petAction'), 'dance music must start inside the original tap gesture');
+  const sing = app.slice(app.indexOf('async function sing()'), app.indexOf('async function gift()', app.indexOf('async function sing()')));
+  assert.ok(sing.indexOf('new AC()') < sing.indexOf('await petAction'), 'sing melody must start before the network request');
 });
