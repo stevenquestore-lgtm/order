@@ -43,7 +43,7 @@
   playToken++;
   if(seekTimer){clearTimeout(seekTimer);seekTimer=null}
   if(!audio){current=null;return}
-  try{audio.pause();audio.removeEventListener('timeupdate',onTime);audio.removeEventListener('seeked',onSeeked);audio.removeEventListener('loadedmetadata',onMetadata)}catch(e){}
+  try{audio.pause();audio.removeEventListener('timeupdate',onTime);audio.removeEventListener('seeked',onSeeked)}catch(e){}
   current=null;
  }
  function onTime(){if(current&&audio&&audio.currentTime>=current.end)stop()}
@@ -52,23 +52,13 @@
   stop();fallback(line);
  }
  function onSeeked(){
-  if(!current||!audio)return;
-  if(Math.abs(audio.currentTime-current.start)>.8)return;
+  if(!current||!audio||Math.abs(audio.currentTime-current.start)>.8)return;
   const token=playToken,line=current.text;
   if(seekTimer){clearTimeout(seekTimer);seekTimer=null}
   try{
    const p=audio.play();
    if(p&&typeof p.catch==='function')p.catch(()=>fallbackCurrent(token,line));
   }catch(e){fallbackCurrent(token,line)}
- }
- function onMetadata(){
-  if(!current||!audio)return;
-  try{
-   const start=Math.max(0,current.start);
-   if(!audio.seekable||!audio.seekable.length||start>audio.duration){fallbackCurrent(playToken,current.text);return}
-   audio.currentTime=start;
-   if(Math.abs(audio.currentTime-start)<=.25)onSeeked();
-  }catch(e){fallbackCurrent(playToken,current.text)}
  }
  function play(cue,original){
   stop();
@@ -77,16 +67,21 @@
   current={...cue,text:original||cue.text};
   audio.addEventListener('timeupdate',onTime);
   audio.addEventListener('seeked',onSeeked);
-  audio.addEventListener('loadedmetadata',onMetadata);
   audio.onerror=()=>fallbackCurrent(token,original||cue.text);
   const begin=()=>{
    if(token!==playToken||!current||current.id!==cue.id)return;
-   onMetadata();
-   if(token!==playToken)return;
-   if(seekTimer)clearTimeout(seekTimer);
-   seekTimer=setTimeout(()=>fallbackCurrent(token,original||cue.text),1800);
+   try{
+    const start=Math.max(0,cue.start);
+    if(!audio.seekable||!audio.seekable.length||start>audio.duration){fallbackCurrent(token,original||cue.text);return}
+    audio.currentTime=start;
+    if(Math.abs(audio.currentTime-start)<=.25)onSeeked();
+    if(token===playToken&&current&&audio.paused){
+     seekTimer=setTimeout(()=>fallbackCurrent(token,original||cue.text),1800);
+    }
+   }catch(e){fallbackCurrent(token,original||cue.text)}
   };
-  if(audio.readyState>=1)begin();else audio.load(),audio.addEventListener('loadedmetadata',begin,{once:true});
+  if(audio.readyState>=1)begin();
+  else{audio.addEventListener('loadedmetadata',begin,{once:true});audio.load()}
  }
  function speak(line,element){
   if(!line)return false;
