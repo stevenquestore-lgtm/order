@@ -274,6 +274,7 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
+ const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
  const gradle=read('bloodchaos-ban/app/build.gradle');
  const pet=html.slice(html.indexOf('<section id="pet"'),html.indexOf('<section id="music"'));
  assert.match(pet,/id="hikariVrmCanvas"/);
