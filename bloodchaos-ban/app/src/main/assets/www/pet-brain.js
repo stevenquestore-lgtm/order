@@ -41,13 +41,13 @@
   'Тактическая пауза окончена. Можно снова делать вид, что всё под контролем.'
  ];
  $('petMemeButton')?.addEventListener('click',()=>{const line=pick(tankMemes);say(line,true);remember(line);animate('pet-speaking');setThought('Выдал экипажный мем и жду реакцию командира.','ЮМОР ЭКИПАЖА','ВЕСЁЛЫЙ');});
- const memeStyle=document.createElement('style');memeStyle.textContent='.pet-meme{border-color:#b99752!important;background:linear-gradient(135deg,#38291b,#15151b)!important}.pet-meme span{filter:drop-shadow(0 0 8px #f4c66d)}.pet-meme:active{transform:scale(.97)}';document.head.appendChild(memeStyle);
+ const memeStyle=document.createElement('style');memeStyle.textContent='.pet-meme{border-color:#b99752!important;background:linear-gradient(135deg,#38291b,#15151b)!important}.pet-meme span{filter:drop-shadow(0 0 8px #f4c66d)}.pet-meme:active{transform:scale(.97)}.pet-brain-memory{margin-top:12px;padding:11px;border:1px solid rgba(201,164,91,.22);border-radius:12px;background:rgba(8,13,19,.42)}.pet-brain-memory-head{display:flex;justify-content:space-between;gap:8px;color:#d8bd82;font-size:10px;letter-spacing:.09em}.pet-brain-memory-head span{color:#91a2b7}.pet-brain-memory-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:11px;line-height:1.4;color:#d8e0e9}.pet-brain-memory-item:last-child{border-bottom:0}.pet-brain-memory-item time{flex:none;color:#8292a5;font-size:10px}.pet-brain-memory #petBrainMemoryList>span{display:block;padding-top:8px;color:#8292a5;font-size:11px}';document.head.appendChild(memeStyle);
  const panel=document.querySelector('.pet-personality-panel');
  if(panel&&!$('petBrainCard')){
   const card=document.createElement('div');
   card.className='pet-brain-card';
   card.id='petBrainCard';
-  card.innerHTML='<div class="pet-brain-top"><span>🧠 BLOOD PET INTELLIGENCE</span><b id="petBrainMode">ОНЛАЙН · ЛОКАЛЬНЫЙ ИИ</b></div><p id="petBrainThought" aria-live="polite"></p><small id="petBrainGoal"></small>';
+  card.innerHTML='<div class="pet-brain-top"><span>🧠 BLOOD PET INTELLIGENCE</span><b id="petBrainMode">АКТИВЕН · ЛОКАЛЬНЫЙ ИИ</b></div><p id="petBrainThought" aria-live="polite"></p><small id="petBrainGoal"></small><div class="pet-brain-memory"><div class="pet-brain-memory-head"><b>ПАМЯТЬ ЭКИПАЖА</b><span id="petBrainMemoryCount">0 / 8</span></div><div id="petBrainMemoryList" aria-live="polite"><span>Пока нет воспоминаний. Проведите время с питомцем.</span></div></div>';
   panel.appendChild(card);
  }
  const speakFallback=line=>{
@@ -73,9 +73,21 @@
   try{if(window.BloodChaos&&typeof window.BloodChaos.speak==='function'){window.BloodChaos.speak(String(line));nativeSpoken=true}}catch(e){}
   if(!nativeSpoken)speakFallback(line);
  };
+ const renderMemories=()=>{
+  const list=$('petBrainMemoryList'),count=$('petBrainMemoryCount');
+  if(count)count.textContent=pet.memories.length+' / 8';
+  if(!list)return;
+  if(!pet.memories.length){list.innerHTML='<span>Пока нет воспоминаний. Проведите время с питомцем.</span>';return;}
+  list.innerHTML=pet.memories.slice(0,4).map(item=>{
+   const stamp=Number(item.at),time=Number.isFinite(stamp)&&stamp>0?new Date(stamp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+   const line=String(item.text||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+   return '<div class="pet-brain-memory-item"><span>'+line+'</span><time>'+time+'</time></div>';
+  }).join('');
+ };
  const remember=line=>{
   pet.memories.unshift({text:String(line).slice(0,150),at:now()});
   pet.memories=pet.memories.slice(0,8);
+  renderMemories();
  };
  const setThought=(thought,goal,mood)=>{
   pet.brainThought=thought;
@@ -166,6 +178,7 @@
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){ensure();persist()}});
  const update=()=>{if(!isOpen())return;ensure();setThought(pet.brainThought,pet.brainGoal,pet.brainMood);decide();};
  setThought(pet.brainThought,pet.brainGoal,pet.brainMood);
+ renderMemories();
  if(!pet.brainLastInteractionAt)pet.brainLastInteractionAt=Number(pet.lastSeenAt)||now();
  persist();
  window.setInterval(update,18000);
