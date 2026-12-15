@@ -194,13 +194,14 @@ test('Hikari uses a rigged 3D VRM model with expression controls and choreograph
   }
 });
 
-test('Pet actions remain tappable while cloud state is loading and recover with a throttled retry', () => {
+test('Pet actions recover from a stuck cloud request and remain usable offline', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   assert.match(app, /let petLastLoadStartedAt=0/);
-  assert.match(app, /elapsed<350[\s\S]*?setTimeout\(resolve,350-elapsed\)/, 'server load calls must be spaced beyond the 250ms RPC throttle');
-  assert.match(app, /if\(!petServerReady\)\{const authenticated=/, 'an action tap should try to recover the cloud session before failing');
-  assert.match(app, /Хикари пока не может подтвердить действие/);
-  assert.doesNotMatch(app, /el\.disabled=!petServerReady\|\|petServerBusy/, 'ordinary actions must not be disabled solely because the initial sync has not finished');
+  assert.match(app, /elapsed<350[\s\S]*?setTimeout\(resolve,350-elapsed\)/, 'server load calls must be spaced beyond the RPC throttle');
+  assert.match(app, /withPetTimeout\(window\.BloodChaosPetAPI\.action\(action,payload\|\|\{\},requestId\),12000\)/, 'a stuck RPC must release the busy state');
+  assert.match(app, /if\(!petServerReady\)return offlinePetAction\(action,payload,uid,petUuid\(\)\)/, 'actions must still work when the cloud is unavailable');
+  assert.match(app, /OFFLINE_PET_QUEUE/, 'offline actions must be queued for later cloud synchronization');
+  assert.doesNotMatch(app, /el\.disabled=!petServerReady\|\|petServerBusy/, 'ordinary actions must not be disabled solely because initial sync has not finished');
   assert.doesNotMatch(app, /petDailyGift'\)\.disabled=!petServerReady/, 'gift must remain tappable so it can explain a sync/login issue');
   assert.match(app, /petAccessories'\)\.querySelectorAll\('\[data-accessory\]'\)\.forEach\(b=>b\.disabled=petServerBusy\)/, 'cosmetic controls must remain tappable during initial sync');
 });
