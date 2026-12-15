@@ -39,8 +39,8 @@ public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 41;
     private static final int INSTALL_PERMISSION_REQUEST = 42;
     private static final String RELEASE_DOWNLOAD_PREFIX = "https://github.com/stevenquestore-lgtm/order/releases/download/";
-    private String pendingMode = "C2";
-    private String pendingBlocked = "0,1,3,4,5";
+    private String pendingMode = "CUSTOM";
+    private String pendingBlocked = "";
     private WebView web;
     private boolean gameImmersiveMode = false;
     private int previousSystemUiVisibility = -1;
@@ -341,6 +341,9 @@ public class MainActivity extends Activity {
             }
         }
 
+        // Never leave an old cluster DNS tunnel running when the user reopens the app.
+        stopService(new Intent(this, FilterVpnService.class));
+
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
@@ -385,7 +388,15 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void stop() {
-            runOnUiThread(() -> stopService(new Intent(MainActivity.this, FilterVpnService.class)));
+            runOnUiThread(() -> {
+                Intent stop = new Intent(MainActivity.this, FilterVpnService.class);
+                stop.setAction(FilterVpnService.ACTION_STOP);
+                try { startService(stop); }
+                catch (Exception error) {
+                    stopService(stop);
+                    notifyWeb("stopped", "VPN-фильтр выключен. Обычное подключение восстановлено.");
+                }
+            });
         }
         @JavascriptInterface public String appName() { return "BLOODCHAOS"; }
         @JavascriptInterface public void setGameFullscreen(boolean enabled) {
