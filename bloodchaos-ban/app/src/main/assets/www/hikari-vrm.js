@@ -96,7 +96,8 @@ function applySkin(name) {
 function applyAccessory(name) {
   const icons = { none:'', crown:'👑', glasses:'🕶️', armor:'🛡️', santa:'🎅' };
   const overlay = document.getElementById('petAccessoryOverlay');
-  if (stageCard) stageCard.dataset.accessory = icons[name] === undefined ? 'none' : name;
+  const accessory = icons[name] === undefined ? 'none' : name;
+  if (stageCard && stageCard.dataset.accessory !== accessory) stageCard.dataset.accessory = accessory;
   if (overlay) overlay.textContent = icons[name] || '';
 }
 function frame(now) {
