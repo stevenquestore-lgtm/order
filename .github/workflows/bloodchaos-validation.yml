@@ -40,6 +40,23 @@ jobs:
         run: |
           find app/src/main/assets/www -maxdepth 1 -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
+      - name: Validate pet expansion boundaries
+        working-directory: bloodchaos-ban
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('app/src/main/assets/www/pet-expansion.js', 'utf8');
+          const ranks = [...source.matchAll(/\{min:(\d+),name:/g)].map((match) => Number(match[1]));
+          const expected = [0, 10, 25, 45, 70, 90];
+          if (JSON.stringify(ranks) !== JSON.stringify(expected)) {
+            throw new Error('Pet bond ranks must match the supported 0-100 bond scale.');
+          }
+          for (const required of ['bc_pet_expansion_v1:', 'bc:pet-action-complete', 'textContent']) {
+            if (!source.includes(required)) throw new Error('Missing safe pet expansion behavior: ' + required);
+          }
+          console.log('Pet expansion boundaries and account-scoped local state OK');
+          NODE
+
       - name: Validate SQL syntax
         run: |
           python -m pip install --quiet pglast
@@ -123,8 +140,8 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         uses: actions/download-artifact@v4
         with:
-          name: BLOODCHAOS-1.3.45-signed-candidate
-          run-id: 49512307335
+          name: BLOODCHAOS-1.3.47-signed
+          run-id: 49516720755
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/bloodchaos-previous
 
@@ -132,7 +149,7 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          OLD_APK="$RUNNER_TEMP/bloodchaos-previous/app-release.apk"
+          OLD_APK=$(find "$RUNNER_TEMP/bloodchaos-previous" -maxdepth 2 -type f -name "*.apk" -print -quit)
           NEW_APK="bloodchaos-ban/app/build/outputs/apk/release/app-release.apk"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
@@ -140,25 +157,29 @@ jobs:
           test -s "$NEW_APK"
           OLD_BADGING=$("$AAPT" dump badging "$OLD_APK" | sed -n '1p')
           NEW_BADGING=$("$AAPT" dump badging "$NEW_APK" | sed -n '1p')
-          OLD_PACKAGE=$(printf '%s\n' "$OLD_BADGING" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
-          NEW_PACKAGE=$(printf '%s\n' "$NEW_BADGING" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
-          OLD_CODE=$(printf '%s\n' "$OLD_BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
-          NEW_CODE=$(printf '%s\n' "$NEW_BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
+          OLD_PACKAGE=$(printf '%s\n' "$OLD_BADGING" | sed -E "s/^package: name='([^']+)'.*/\1/")
+          NEW_PACKAGE=$(printf '%s\n' "$NEW_BADGING" | sed -E "s/^package: name='([^']+)'.*/\1/")
+          OLD_CODE=$(printf '%s\n' "$OLD_BADGING" | sed -E "s/.*versionCode='([^']+)'.*/\1/")
+          NEW_CODE=$(printf '%s\n' "$NEW_BADGING" | sed -E "s/.*versionCode='([^']+)'.*/\1/")
           OLD_CERT=$("$APKSIGNER" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')
           NEW_CERT=$("$APKSIGNER" verify --print-certs "$NEW_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')
-          test -n "$OLD_PACKAGE"
-          test "$OLD_PACKAGE" = "$NEW_PACKAGE"
-          test "$NEW_CODE" -gt "$OLD_CODE"
-          test -n "$OLD_CERT"
-          test "$OLD_CERT" = "$NEW_CERT"
-          echo "Package: $NEW_PACKAGE"
+          echo "Previous package: $OLD_PACKAGE"
+          echo "Candidate package: $NEW_PACKAGE"
           echo "Version code: $OLD_CODE -> $NEW_CODE"
-          echo "Signing certificate: unchanged"
+          echo "Previous signing certificate: ${OLD_CERT:-MISSING}"
+          echo "Candidate signing certificate: ${NEW_CERT:-MISSING}"
+          test -n "$OLD_PACKAGE" || { echo "Previous APK package metadata is missing"; exit 1; }
+          test "$OLD_PACKAGE" = "$NEW_PACKAGE" || { echo "Package ID changed; update cannot be installed over previous app"; exit 1; }
+          test -n "$OLD_CODE" && test -n "$NEW_CODE" || { echo "Version metadata is missing"; exit 1; }
+          test "$NEW_CODE" -gt "$OLD_CODE" || { echo "Candidate versionCode must be greater"; exit 1; }
+          test -n "$OLD_CERT" && test -n "$NEW_CERT" || { echo "Signing certificate could not be read"; exit 1; }
+          test "$OLD_CERT" = "$NEW_CERT" || { echo "Signing certificate changed; Android will reject an in-place update"; exit 1; }
+          echo "Upgrade compatibility: PASS"
       - name: Upload signed release candidate
         if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: BLOODCHAOS-1.3.46-signed-candidate
+          name: BLOODCHAOS-1.3.48-signed-candidate
           path: bloodchaos-ban/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
