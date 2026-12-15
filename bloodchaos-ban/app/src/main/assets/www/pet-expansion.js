@@ -72,11 +72,10 @@
   rankName.textContent=current.name;bondValue.textContent=next?(value+' / '+next.min):('МАКС · '+value);
   bondFill.style.width=progress+'%';rankDesc.textContent=current.desc+(next?' Следующий ранг: '+next.name+'.':' Максимальный ранг достигнут.');
   const level=Math.max(1,Number(p.level)||1),h=Math.max(0,Math.min(100,Number(p.happiness)||0)),energy=Math.max(0,Math.min(100,Number(p.energy)||0));
-  const rows=[['УРОВЕНЬ',level],['НАСТРОЕНИЕ',h+'%'],['ЭНЕРГИЯ',energy+'%']];
+  const stage=level>=36?'ЛЕГЕНДА':level>=21?'ВЕТЕРАН':level>=11?'БОЕЦ':level>=6?'РЕКРУТ':'МАЛЫШ';
+  const rows=[['УРОВЕНЬ',level],['НАСТРОЕНИЕ',h+'%'],['ЭНЕРГИЯ',energy+'%'],['ЭВОЛЮЦИЯ',stage]];
   stats.replaceChildren(...rows.map(([k,v])=>{const d=el('div','pet-companion-stat');d.append(el('small','',k),el('b','',String(v)));return d}));
-  const activity=[['ИГРЫ',p.plays],['КОРМЛЕНИЯ',p.feeds],['ТАНЦЫ',p.dances],['ТРЮКИ',p.tricks]].sort((a,b)=>(Number(b[1])||0)-(Number(a[1])||0))[0];
-  const fav=activity&&Number(activity[1])>0?activity[0]:'ПОКА НЕ ОПРЕДЕЛЕНО';
-  const favorite=el('div','pet-companion-stat pet-companion-favorite');favorite.append(el('small','', 'ЛЮБИМОЕ ЗАНЯТИЕ'),el('b','',fav));stats.append(favorite);
+
   if(lastRank&&lastRank!==current.name){const speech=$('#petSpeech');if(speech)speech.textContent='Командир, наша связь стала крепче! Новый ранг: '+current.name+'.'}
   lastRank=current.name;
  }
@@ -109,6 +108,6 @@
   userId=next;state=safeRead();callInput.value=state.callSign;lastRank='';refresh();paintCallSign();paintJournal();
  }
  window.addEventListener('bc:auth-state',setUser);
- setUser();refresh();paintJournal();
+ setUser();refresh();paintCallSign();paintJournal();
  window.setInterval(()=>{if(!document.hidden)paintBond()},1800);
 })();
