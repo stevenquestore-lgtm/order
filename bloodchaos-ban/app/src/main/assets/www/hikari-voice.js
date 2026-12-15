@@ -38,50 +38,65 @@
   try{if(typeof window.BloodPetSpeak==='function'){window.BloodPetSpeak(line);return}}
   catch(e){}
  }
- let seekTimer=null,playToken=0;
+ let seekTimer=null,playToken=0,metadataHandler=null,seekHandler=null;
+ function clearPending(){
+  if(seekTimer){clearTimeout(seekTimer);seekTimer=null}
+  if(audio&&metadataHandler){audio.removeEventListener('loadedmetadata',metadataHandler);metadataHandler=null}
+  if(audio&&seekHandler){audio.removeEventListener('seeked',seekHandler);seekHandler=null}
+ }
  function stop(){
   playToken++;
-  if(seekTimer){clearTimeout(seekTimer);seekTimer=null}
-  if(!audio){current=null;return}
-  try{audio.pause();audio.removeEventListener('timeupdate',onTime);audio.removeEventListener('seeked',onSeeked)}catch(e){}
+  clearPending();
+  if(audio){
+   try{audio.pause();audio.removeEventListener('timeupdate',onTime);audio.onerror=null}catch(e){}
+  }
   current=null;
  }
  function onTime(){if(current&&audio&&audio.currentTime>=current.end)stop()}
- function fallbackCurrent(token,line){
+ function fail(token,line){
   if(token!==playToken)return;
-  stop();fallback(line);
- }
- function onSeeked(){
-  if(!current||!audio||Math.abs(audio.currentTime-current.start)>.8)return;
-  const token=playToken,line=current.text;
-  if(seekTimer){clearTimeout(seekTimer);seekTimer=null}
-  try{
-   const p=audio.play();
-   if(p&&typeof p.catch==='function')p.catch(()=>fallbackCurrent(token,line));
-  }catch(e){fallbackCurrent(token,line)}
+  stop();
+  fallback(line);
  }
  function play(cue,original){
   stop();
   if(!audio){audio=new Audio(new URL('hikari/hikari_voice_pack.mp3',document.baseURI).toString());audio.preload='auto'}
-  const token=playToken;
-  current={...cue,text:original||cue.text};
+  const token=playToken,line=original||cue.text,target=Math.max(0,Number(cue.start)||0);
+  current={...cue,text:line};
   audio.addEventListener('timeupdate',onTime);
-  audio.addEventListener('seeked',onSeeked);
-  audio.onerror=()=>fallbackCurrent(token,original||cue.text);
-  const begin=()=>{
+  audio.onerror=()=>fail(token,line);
+  const startPlayback=()=>{
    if(token!==playToken||!current||current.id!==cue.id)return;
+   if(seekTimer){clearTimeout(seekTimer);seekTimer=null}
+   const duration=Number(audio.duration);
+   if(Number.isFinite(duration)&&duration>0&&target>=duration){fail(token,line);return}
+   const begin=()=>{
+    if(token!==playToken||!current||current.id!==cue.id)return;
+    clearPending();
+    try{
+     const p=audio.play();
+     if(p&&typeof p.catch==='function')p.catch(()=>fail(token,line));
+    }catch(e){fail(token,line)}
+   };
+   if(target===0||Math.abs(Number(audio.currentTime)||0-target)<.12){begin();return}
+   seekHandler=()=>{
+    if(token!==playToken||!current||current.id!==cue.id)return;
+    if(Math.abs(audio.currentTime-target)<=.75)begin();
+   };
+   audio.addEventListener('seeked',seekHandler);
+   seekTimer=setTimeout(()=>fail(token,line),2200);
    try{
-    const start=Math.max(0,cue.start);
-    if(!audio.seekable||!audio.seekable.length||start>audio.duration){fallbackCurrent(token,original||cue.text);return}
-    audio.currentTime=start;
-    if(Math.abs(audio.currentTime-start)<=.25)onSeeked();
-    if(token===playToken&&current&&audio.paused){
-     seekTimer=setTimeout(()=>fallbackCurrent(token,original||cue.text),1800);
-    }
-   }catch(e){fallbackCurrent(token,original||cue.text)}
+    audio.currentTime=target;
+    if(Math.abs(audio.currentTime-target)<.12)begin();
+   }catch(e){fail(token,line)}
   };
-  if(audio.readyState>=1)begin();
-  else{audio.addEventListener('loadedmetadata',begin,{once:true});audio.load()}
+  if(audio.readyState>=1)startPlayback();
+  else{
+   metadataHandler=()=>{metadataHandler=null;startPlayback()};
+   audio.addEventListener('loadedmetadata',metadataHandler,{once:true});
+   seekTimer=setTimeout(()=>fail(token,line),5000);
+   try{audio.load()}catch(e){fail(token,line)}
+  }
  }
  function speak(line,element){
   if(!line)return false;
