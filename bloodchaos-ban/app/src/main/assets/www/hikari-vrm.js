@@ -121,6 +121,7 @@ async function boot() {
     };
     const speech = document.getElementById('petSpeech');
     if (speech && window.MutationObserver) new MutationObserver(()=>window.HikariVRM && window.HikariVRM.speak(2100)).observe(speech,{childList:true,subtree:true,characterData:true});
+    document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>window.HikariVRM&&window.HikariVRM.setOutfit(button.dataset.skin)));
     const actionButtons = ['petFeed','petPlay','petDance','petTrick','petFly'];
     actionButtons.forEach(id=>{const b=document.getElementById(id);if(b)b.addEventListener('click',()=>window.HikariVRM&&window.HikariVRM.setMood('happy'));});
     status('ХИКАРИ ГОТОВА', '3D-модель загружена · мимика и idle-анимации активны');
