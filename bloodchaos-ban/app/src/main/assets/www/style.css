@@ -2987,3 +2987,11 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .hikari-vrm-canvas:active{cursor:grabbing}
 .hikari-vrm-stage:after{content:"ПЕРЕТАСКИВАЙ, ЧТОБЫ ПОВЕРНУТЬ";position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:5px 9px;border:1px solid #ffffff20;border-radius:20px;background:#10172288;color:#d5d8e4;font:600 8px Oswald;letter-spacing:1px;pointer-events:none;white-space:nowrap}
 .hikari-vrm-stage.is-loaded:after{opacity:.55}
+
+
+/* HIKARI · local VRM model import */
+.hikari-model-tools{position:relative;z-index:5;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px auto 4px;padding:0 12px}
+.hikari-model-tools button,.hikari-model-import{min-height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border:1px solid rgba(176,198,224,.24);border-radius:999px;background:rgba(17,25,38,.82);color:#dce8f6;font:700 9px/1.2 inherit;letter-spacing:.08em;cursor:pointer}
+.hikari-model-import{border-color:rgba(215,170,111,.48);background:linear-gradient(135deg,rgba(115,70,54,.72),rgba(40,48,68,.9));color:#ffe3bd}
+.hikari-model-tools button:active,.hikari-model-import:active{transform:scale(.97)}
+.hikari-model-tools small{flex-basis:100%;text-align:center;color:rgba(206,218,235,.58);font-size:9px;letter-spacing:.05em}
