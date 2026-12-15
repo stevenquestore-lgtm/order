@@ -218,3 +218,15 @@ test('Removing optional Hikari mission panels cannot break the main pet render o
   assert.match(app, /\$\('petTrainingStart'\)\?\.addEventListener/);
   assert.match(app, /\$\('petExpeditionStart'\)\?\.addEventListener/);
 });
+
+
+test('Hikari camouflage palettes target the actual anime character artwork and migrate duplicate memories', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const personality = read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(app, /#hkHairBack,#petTankWrap #hkHairFront,#petTankWrap #hkSkirtGroup/);
+  assert.match(personality, /a\.findIndex\(v=>v&&v\.text===m\.text\)===i/);
+  for (const skin of ['standard','carbon','frost','inferno','royal']) {
+    assert.match(css, new RegExp('\\.skin-' + skin + '\\{background:repeating-linear-gradient'));
+  }
+});

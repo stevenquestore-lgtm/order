@@ -2802,3 +2802,10 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .hikari-memory-row time{flex:0 0 auto;color:#929ab8;font-size:9px}
 .hikari-foot{display:block;margin-top:10px;color:#929db7;font-size:9px;line-height:1.45}
 @media(max-width:390px){.pet-drawer>summary{padding:11px 12px}.pet-garage-head{align-items:flex-start;flex-direction:column}.pet-garage-head>span{text-align:left;max-width:none}.hikari-topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pet-accessories,.pet-skins{grid-template-columns:repeat(3,minmax(0,1fr))}.pet-accessory,.pet-skin{min-height:88px}}
+
+/* Distinct Hikari wardrobe palettes */
+.skin-standard{background:repeating-linear-gradient(135deg,#668f65 0 7px,#345f45 7px 12px,#8ca77a 12px 15px)}
+.skin-carbon{background:repeating-linear-gradient(45deg,#68717c 0 3px,#222a36 3px 8px,#3c4653 8px 13px)}
+.skin-frost{background:repeating-linear-gradient(135deg,#d9f3f5 0 6px,#8fc7d9 6px 12px,#eefaff 12px 16px)}
+.skin-inferno{background:repeating-linear-gradient(135deg,#f08b56 0 5px,#a93232 5px 11px,#5d202d 11px 15px)}
+.skin-royal{background:repeating-linear-gradient(135deg,#c8a9ff 0 5px,#6650a1 5px 11px,#e6cf91 11px 15px)}
