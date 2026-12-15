@@ -1441,7 +1441,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const defaults=()=>({level:1,xp:0,rations:25,bond:0,happiness:82,energy:100,energyAt:now(),plays:0,feeds:0,dances:0,tricks:0,skin:'standard',dailyGift:'',missionDate:day(),missionPlays:0,achievements:[],createdAt:now(),voiceEnabled:true,accessory:'none',secretEvents:0,secretAt:0,patrolAt:0,patrols:0,routineDate:day(),routineActions:[],routineClaimed:false,trainingDate:day(),trainingActive:false,trainingRound:0,trainingHits:0,trainingTarget:-1,trainingClaimed:false,expeditionDate:day(),expeditionActive:false,expeditionStep:0,expeditionScore:0,expeditionLog:[],expeditionClaimed:false,personality:'brave',memories:[],autonomousCount:0,lastAutonomousAt:0,lastAutonomousVoiceAt:0,lastSeenAt:now()});
  const read=()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){return defaults()}};
  let pet=read(),playCooldown=0,animationTimer=null;
- pet.voiceEnabled=pet.voiceEnabled!==false;pet.voiceAutofixV1=pet.voiceAutofixV1!==false;
+ pet.voiceEnabled=false;pet.voiceAutofixV1=pet.voiceAutofixV1!==false;
  const clamp=n=>Math.max(0,Math.min(100,Math.round(Number(n)||0))),level=()=>Math.min(50,Math.max(1,Number(pet.level)||1));
  const stageIndex=()=>level()>=36?4:level()>=21?3:level()>=11?2:level()>=6?1:0;
  const stageNames=['ЗНАКОМСТВО · СТАДИЯ I','НАПАРНИЦА · СТАДИЯ II','РАЗВЕДЧИЦА · СТАДИЯ III','ХРАНИТЕЛЬНИЦА · СТАДИЯ IV','ЛЕГЕНДА · СТАДИЯ V'];
@@ -1652,7 +1652,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   $('petRations').textContent=pet.rations;$('petPlayCount').textContent=pet.plays;$('petHomeLevel').textContent=lv;
   $('petHomeStatus').textContent=h<35?'Хикари немного скучает — удели ей минутку':lv>=36?'Хикари стала легендой BLOODCHAOS':'Хикари ждёт тебя в своей комнате';
   $('petMood').textContent='НАСТРОЕНИЕ: '+(h>=75?'БОЕВОЕ':h>=45?'ДОВОЛЬНОЕ':'ХОЧЕТ ВНИМАНИЯ');paintPersonality();
-  const giftClaimed=!!pet.dailyGift;$('petGiftStatus').textContent=giftClaimed?'ПОЛУЧЕН':'ДОСТУПЕН';$('petDailyGift').disabled=petServerBusy||giftClaimed;
+  const giftClaimed=!!pet.dailyGift;const giftStatus=$('petGiftStatus'),giftButton=$('petDailyGift');if(giftStatus)giftStatus.textContent=giftClaimed?'ПОЛУЧЕН':'ДОСТУПЕН';if(giftButton)giftButton.disabled=petServerBusy||giftClaimed;
   const routineCount=Array.isArray(pet.routineActions)?pet.routineActions.length:0;const missionState=$('petMissionState'),missionBar=$('petMissionBar'),missionText=$('petMissionText');if(missionState)missionState.textContent=Math.min(3,routineCount)+' / 3 действия';if(missionBar)missionBar.style.width=Math.min(100,routineCount/3*100)+'%';
   if(missionText)missionText.textContent=pet.routineClaimed?'✓ Контракт выполнен! Награда получена.':petServerReady?'Выполни 3 разных действия: покорми, поиграй, станцуй, покажи трюк или отправь танк в патруль. Награда: 25 XP + 10 пайков + 3 связи.':'Войди в аккаунт, чтобы сохранять прогресс питомца.';
   $('petSkins').querySelectorAll('[data-skin]').forEach(b=>{const req=skinUnlocks[b.dataset.skin];b.classList.toggle('active',pet.skin===b.dataset.skin);b.classList.toggle('locked',lv<req);b.querySelector('small').textContent=lv>=req?(b.dataset.skin==='standard'?'СТАРТОВЫЙ':'ОТКРЫТ'):('УРОВЕНЬ '+req)});
@@ -1701,9 +1701,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const bindPetAction=(id,handler)=>{const el=$(id);if(el)el.addEventListener('click',handler)};bindPetAction('petFeed',feed);bindPetAction('petPlay',play);bindPetAction('petPatrol',patrol);bindPetAction('petDance',dance);bindPetAction('petFly',fly);bindPetAction('petSing',sing);bindPetAction('petDailyGift',gift);bindPetAction('petTrick',trick);
  $('petSkins').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)chooseSkin(b.dataset.skin)});
  $('petAccessories').addEventListener('click',e=>{const b=e.target.closest('[data-accessory]');if(b)chooseAccessory(b.dataset.accessory)});
- bindPetAction('petVoiceTest',runVoiceTest);bindPetAction('petVoiceQuickTest',runVoiceTest);
- $('petVoiceToggle').addEventListener('click',()=>{pet.voiceEnabled=!pet.voiceEnabled;save();render();if(pet.voiceEnabled)voiceTest();else{try{window.HikariVoice&&window.HikariVoice.stop()}catch(e){}try{window.BloodChaos&&window.BloodChaos.stopSpeech&&window.BloodChaos.stopSpeech()}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}const speech=$('petSpeech');if(speech)speech.textContent='Голос выключен. Нажми «ГОЛОС: ВКЛ», чтобы снова услышать Хикари.'}});
- bindPetAction('petSecretEvent',secretEvent);bindPetAction('petSyncRetry',loadPetServer);
+ bindPetAction('petSyncRetry',loadPetServer);
  document.querySelector('.pet-personality-options')?.addEventListener('click',e=>{const b=e.target.closest('[data-pet-personality]');if(b)choosePersonality(b.dataset.petPersonality)});
  $('petTrainingStart')?.addEventListener('click',startTraining);$('petTrainingTargets')?.addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(b)shootTrainingTarget(Number(b.dataset.target))});$('petExpeditionStart')?.addEventListener('click',startExpedition);$('petExpeditionChoices')?.addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)chooseExpedition(b.dataset.expedition)});
  $('petHomeOpen').addEventListener('click',()=>$('petNavButton')?.click());
