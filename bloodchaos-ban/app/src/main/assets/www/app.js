@@ -1361,26 +1361,26 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  pet.voiceEnabled=pet.voiceEnabled!==false;pet.voiceAutofixV1=pet.voiceAutofixV1!==false;
  const clamp=n=>Math.max(0,Math.min(100,Math.round(Number(n)||0))),level=()=>Math.min(50,Math.max(1,Number(pet.level)||1));
  const stageIndex=()=>level()>=36?4:level()>=21?3:level()>=11?2:level()>=6?1:0;
- const stageNames=['МАЛЫШ · СТАДИЯ I','РЕКРУТ · СТАДИЯ II','БОЕЦ · СТАДИЯ III','ВЕТЕРАН · СТАДИЯ IV','ЛЕГЕНДА · СТАДИЯ V'];
+ const stageNames=['ЗНАКОМСТВО · СТАДИЯ I','НАПАРНИЦА · СТАДИЯ II','РАЗВЕДЧИЦА · СТАДИЯ III','ХРАНИТЕЛЬНИЦА · СТАДИЯ IV','ЛЕГЕНДА · СТАДИЯ V'];
  const voiceLines={
- feed:['О, паёк! Это лучше любого топлива. Спасибо, командир!','М-м-м, вкусно! Теперь я готов к бою.','За такой паёк я готов охранять весь ангар!'],
- play:['Попался! Теперь моя очередь догонять тебя!','Ура! Давай ещё один круг по ангару!','Командир, это был лучший тренировочный бой!'],
- dance:['Диджей, прибавь громкость! Мой гусеничный выход!','Смотри на этот разворот! Такого в рандоме не видел никто!','Я не танк, я танцпол на гусеницах!'],
+ feed:['Ой, вкусняшка! Спасибо, командир. Ты знаешь, как поднять мне настроение!','М-м-м, вкусно! Теперь у меня море сил и идей!','За такую заботу я готова придумать тебе целое приключение!'],
+ play:['Ха! Почти догнала! Давай ещё раунд!','Ура! Мне нравится проводить с тобой время!','Командир, это было лучшее развлечение за сегодня!'],
+ dance:['Диджей, прибавь громкость! Хикари выходит на сцену!','Смотри на мои движения! Я репетировала, пока тебя не было!','Я не просто напарница — я целое шоу!'],
  win:['Победа! Запиши это в историю нашего экипажа!','Вот это результат! Мы с тобой отличная команда!','Ещё одна победа в копилку BLOODCHAOS!'],
  gift:['Сюрприз для командира! Ой, это мне подарок? Спасибо!','Подарок получен! Я даже башней от радости кручу!','Ух ты! Обещаю беречь этот подарок. Почти обещаю.'],
  secret:['Пс-с, командир! Я нашёл кое-что в ангаре. Забирай!','Тс-с! Только никому: у меня тут маленький секрет.','Кажется, сегодня удача на нашей стороне!'],
- idle:['Командир, ты где? Я уже три раза проверил боекомплект.','Я тут охраняю ангар. Воробьи пока не прорвались.','Если долго стоять, я начну рассказывать анекдоты.'],
- trick:['Та-дам! Башня крутится, командир доволен!','Фокус-покус! Гусеницы целы, гордость на месте!','Видел? Это был мой фирменный трюк!'],
- evolve:['Новая форма! Чувствую себя настоящей легендой!','Ого, броня стала серьёзнее. Теперь я выгляжу грозно!','Эволюция завершена! Командир, оцени мой апгрейд!']
+ idle:['Командир, ты где? Я уже придумала три новых занятия для нас.','Я тут навожу уют и слежу, чтобы в комнате всё было хорошо.','Если долго молчать, я начну рассказывать анекдоты. Предупреждаю!'],
+ trick:['Та-дам! Это мой фирменный финт. Ну как, впечатляет?','Фокус-покус! Всё получилось с первой попытки. Почти!','Видел? Это мой фирменный трюк. Могу повторить!'],
+ evolve:['Новый образ! Чувствую себя ещё увереннее и красивее!','Ого, я стала сильнее! Теперь нам по плечу новые истории!','Новый этап открыт! Командир, ну как тебе мой прогресс?']
  };
  const personalityProfiles={
   brave:{name:'БОЕВОЙ',events:[
    {move:'pet-idle-look',line:'Командир, проверяю сектор. В нашем ангаре всё должно быть под контролем.'},
-   {move:'pet-idle-drive',line:'Сделал короткий патруль по ангару. Угроза не обнаружена!'},
-   {move:'pet-idle-curious',line:'Кажется, я услышал моторы. Уже готов выдвигаться!'}
+   {move:'pet-idle-drive',line:'Проверила нашу комнату. Всё спокойно, можно отдыхать!'},
+   {move:'pet-idle-curious',line:'Кажется, я услышала интересную новость. Уже хочу узнать подробности!'}
   ]},
   playful:{name:'ВЕСЁЛЫЙ',events:[
-   {move:'pet-idle-curious',line:'Командир, а если я покручу башней вот так? Красиво же!'},
+   {move:'pet-idle-curious',line:'Командир, а если я покажу тебе новый танцевальный жест? Красиво же!'},
    {move:'pet-dance-bounce',line:'Тихо стоять? Не сегодня! Устроим маленькое шоу!'},
    {move:'pet-idle-drive',line:'Я объехал ангар кругом. Почти рекорд скорости!'}
   ]},
@@ -1459,11 +1459,19 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 
  async function shootTrainingTarget(index){if(!pet.trainingActive||index<0||index>2)return;const data=await petAction('training_shoot',{target:index});if(!data)return;const hit=!!(data.result&&data.result.trainingHit);if(hit)say('Точное попадание! Отличный выстрел.',false);else say('Мимо! Соберись, следующий выстрел.',false);if(data.result&&data.result.trainingFinished){const hits=pet.trainingHits,xp=data.result.xpGain||0,rations=data.result.rationsGain||0;if(hits===3)say('ИДЕАЛЬНАЯ СЕРИЯ! 3 из 3. Награда: +'+xp+' XP, +'+rations+' пайков и +6 связи!');else say('Полигон завершён: '+hits+'/3. Награда: +'+xp+' XP и +'+rations+' пайков. Завтра попробуем лучше!')}paintTraining();render()}
  function render(){
+  const connection=$('petConnectionStatus'),hint=$('petConnectionHint'),dot=$('petConnectionDot'),retry=$('petSyncRetry');
+  const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated);
+  if(connection){
+   connection.textContent=petServerBusy?'СИНХРОНИЗАЦИЯ ПРОГРЕССА':petServerReady?'ХИКАРИ СОХРАНЯЕТСЯ В ОБЛАКЕ':authenticated?'НЕТ СВЯЗИ С СЕРВЕРОМ':'ВОЙДИ В АККАУНТ';
+   if(hint)hint.textContent=petServerBusy?'Подожди завершения запроса. Награды не будут отправлены повторно.':petServerReady?'Все действия доступны. Прогресс привязан к твоему аккаунту.':petServerError||(!authenticated?'Войди в аккаунт BLOODCHAOS, чтобы включить действия и облачное сохранение.':'Проверь соединение и нажми повторную синхронизацию.');
+   if(dot)dot.className='pet-connection-dot '+(petServerReady?'online':petServerError?'error':'');
+   if(retry)retry.disabled=petServerBusy||!authenticated;
+  }
   const lv=level(),xp=pet.xp,h=clamp(pet.happiness),e=clamp(pet.energy),bond=clamp(pet.bond%101);
   $('petLevel').textContent=lv;$('petStageName').textContent=stage();$('petXpLabel').textContent=xp+' / 100 XP';$('petXpBar').style.width=clamp(xp)+'%';
   $('petHappiness').textContent=h+'%';$('petHappinessBar').style.width=h+'%';$('petEnergy').textContent=e+'%';$('petEnergyBar').style.width=e+'%';$('petBond').textContent=pet.bond;$('petBondBar').style.width=bond+'%';
   $('petRations').textContent=pet.rations;$('petPlayCount').textContent=pet.plays;$('petHomeLevel').textContent=lv;
-  $('petHomeStatus').textContent=h<35?'Кажется, он просит немного внимания':lv>=36?'Легендарный компаньон ждёт тебя':'Он ждёт командира в ангаре';
+  $('petHomeStatus').textContent=h<35?'Хикари немного скучает — удели ей минутку':lv>=36?'Хикари стала легендой BLOODCHAOS':'Хикари ждёт тебя в своей комнате';
   $('petMood').textContent='НАСТРОЕНИЕ: '+(h>=75?'БОЕВОЕ':h>=45?'ДОВОЛЬНОЕ':'ХОЧЕТ ВНИМАНИЯ');paintPersonality();
   const giftClaimed=!!pet.dailyGift;$('petGiftStatus').textContent=giftClaimed?'ПОЛУЧЕН':'ДОСТУПЕН';$('petDailyGift').disabled=!petServerReady||petServerBusy||giftClaimed;
   const routineCount=Array.isArray(pet.routineActions)?pet.routineActions.length:0;$('petMissionState').textContent=Math.min(3,routineCount)+' / 3 действия';$('petMissionBar').style.width=Math.min(100,routineCount/3*100)+'%';
