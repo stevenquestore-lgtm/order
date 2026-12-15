@@ -2948,3 +2948,15 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 #petTankWrap.pet-fly-loop .hikari-avatar-art{animation:hikariFloat 1.7s ease-in-out 3}
 @keyframes hikariTwirl{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(-9deg) translateY(-7px)}50%{transform:rotate(0) translateY(-14px)}75%{transform:rotate(9deg) translateY(-7px)}100%{transform:rotate(0) translateY(0)}}
 @keyframes hikariSway{0%,100%{transform:rotate(0) translateX(0)}25%{transform:rotate(-6deg) translateX(-5px)}75%{transform:rotate(6deg) translateX(5px)}}
+
+/* HIKARI SNOWBALL · accurate touch aiming and fullscreen */
+#hikariSnowballCanvas{touch-action:none}
+.hs-control-buttons{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.hs-controls .hs-control-buttons button{white-space:nowrap}
+.hikari-snowball-game:fullscreen{width:100vw;height:100vh;max-width:none;max-height:none;overflow:auto;padding:clamp(10px,2vh,24px);background:radial-gradient(ellipse at 50% 0%,#284b68,#07111e 70%);border:0;border-radius:0}
+.hikari-snowball-game:fullscreen .hs-canvas-wrap{max-height:calc(100vh - 270px)}
+.hikari-snowball-game:fullscreen #hikariSnowballCanvas{width:100%;height:auto;max-height:calc(100vh - 300px);object-fit:contain}
+.hikari-snowball-game.hs-fullscreen-fallback{position:fixed;inset:0;z-index:10000;width:100vw;height:100dvh;max-height:100dvh;overflow:auto;padding:12px;background:radial-gradient(ellipse at 50% 0%,#284b68,#07111e 70%);border:0;border-radius:0}
+.hikari-snowball-game.hs-fullscreen-fallback .hs-canvas-wrap{max-height:calc(100dvh - 260px)}
+.hikari-snowball-game.hs-fullscreen-fallback #hikariSnowballCanvas{width:100%;height:auto;max-height:calc(100dvh - 290px);object-fit:contain}
+@media(max-width:520px){.hs-controls{align-items:stretch;flex-direction:column}.hs-control-buttons{width:100%}.hs-control-buttons button{flex:1}.hikari-snowball-game.hs-fullscreen-fallback .hs-intro p{font-size:10px}}
