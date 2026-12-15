@@ -1,13 +1,13 @@
 /* BLOODCHAOS · HIKARI VRM RUNTIME
  * VRM 0.x loader, face expressions, idle motion and mobile-safe rendering.
- * Initial rigged base: Sendagaya Shibu, Pixiv VRoid sample, CC0 1.0.
+ * Initial rigged base: Sky by VTubeMe, CC BY 4.0. Attribution is bundled in VTubeMe-ATTRIBUTION.txt.
  * Replace HIKARI_VRM_URL with the final custom Hikari export when ready.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 
-const HIKARI_VRM_URL = 'https://shapeweld.com/media/vrm/vroid-sendagaya-shibu/vroid-sendagaya-shibu.vrm?dl=1';
+const HIKARI_VRM_URL = 'https://vtubeme.com/media/free/sky/model.vrm';
 const statusNode = document.getElementById('hikariVrmStatus');
 const canvas = document.getElementById('hikariVrmCanvas');
 const stage = canvas && canvas.closest('.hikari-vrm-stage');
@@ -82,13 +82,16 @@ async function boot() {
     const floor = new THREE.Mesh(new THREE.CircleGeometry(1.05, 48), new THREE.MeshBasicMaterial({color:0x1c2631, transparent:true, opacity:.6}));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.015; scene.add(floor);
     const loader = new GLTFLoader();
+    loader.crossOrigin = 'anonymous';
     loader.register(parser => new VRMLoaderPlugin(parser));
     const gltf = await loader.loadAsync(HIKARI_VRM_URL);
     vrm = gltf.userData.vrm;
     if (!vrm) throw new Error('В файле не найдена VRM-модель.');
     VRMUtils.removeUnnecessaryVertices(vrm.scene);
     VRMUtils.combineSkeletons(vrm.scene);
-    vrm.scene.rotation.y = Math.PI;
+    if (VRMUtils.combineMorphs) VRMUtils.combineMorphs(vrm);
+    VRMUtils.rotateVRM0(vrm);
+    vrm.scene.traverse(object => { object.frustumCulled = false; });
     vrm.scene.position.y = -0.03;
     scene.add(vrm.scene);
     if (vrm.lookAt) vrm.lookAt.autoUpdate = true;
@@ -106,11 +109,11 @@ async function boot() {
     frameId = requestAnimationFrame(frame);
     window.HikariVRM = {
       setMood(mood) {
-        ['happy','angry','sad','relaxed'].forEach(k=>setExpression(k,0));
-        if (mood==='happy') setExpression('happy',.8);
-        else if (mood==='sad') setExpression('sad',.7);
+        ['joy','angry','sorrow','fun'].forEach(k=>setExpression(k,0));
+        if (mood==='happy') setExpression('joy',.8);
+        else if (mood==='sad') setExpression('sorrow',.7);
         else if (mood==='angry') setExpression('angry',.55);
-        else setExpression('relaxed',.25);
+        else setExpression('fun',.25);
       },
       speak(ms=1800) { speakingUntil = performance.now() + clamp(Number(ms)||1800, 250, 12000); },
       setOutfit(name) { const filters={standard:'none',carbon:'contrast(1.12) saturate(.72)',frost:'hue-rotate(185deg) saturate(.82)',inferno:'hue-rotate(320deg) saturate(1.22)',royal:'hue-rotate(35deg) saturate(1.14)'}; if(canvas) canvas.style.filter=filters[name]||'none'; if(vrm&&vrm.scene) vrm.scene.traverse(o=>{if(o.isMesh)o.userData.hikariOutfit=name;}); },
