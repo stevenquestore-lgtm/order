@@ -67,7 +67,7 @@ function fitCamera() {
 }
 function applySkin(name) {
   const skin = SKINS[name] ? name : 'standard';
-  if (stageCard) stageCard.dataset.skin = skin;
+  if (stageCard && stageCard.dataset.skin !== skin) stageCard.dataset.skin = skin;
   if (!vrm) return;
   const target = new THREE.Color(SKINS[skin]);
   const excluded = /skin|face|eye|hair|lash|brow|mouth|teeth|tongue|nail|eyelash/i;
