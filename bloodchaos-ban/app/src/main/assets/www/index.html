@@ -174,6 +174,12 @@
      <canvas id="hikariVrmCanvas" class="hikari-vrm-canvas hikari-avatar-art" aria-label="3D-модель Хикари"></canvas>
      <div class="hikari-vrm-loading" id="hikariVrmStatus"><span class="hikari-vrm-spinner"></span><b>ЗАГРУЗКА 3D ХИКАРИ</b><small>Подготавливаем модель и анимации…</small><button type="button" id="hikariVrmRetry" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button></div>
     </div>
+    <div class="hikari-model-tools" aria-label="Управление 3D-моделью Хикари">
+     <label class="hikari-model-import" for="hikariVrmPicker">＋ СВОЯ VRM-МОДЕЛЬ</label>
+     <input id="hikariVrmPicker" type="file" accept=".vrm,model/gltf-binary" hidden>
+     <button type="button" id="hikariVrmReset">ВЕРНУТЬ БАЗОВУЮ</button>
+     <small>VRM до 100 МБ · сохраняется на устройстве</small>
+    </div>
     <div class="pet-accessory-overlay" id="petAccessoryOverlay" aria-hidden="true"></div>
    </div>
    <div class="pet-speech" id="petSpeech">Командир! Я уже прогрел двигатель. Куда выдвигаемся?</div>
