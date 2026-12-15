@@ -12,7 +12,7 @@
  const getId=value=>{
   const raw=String(value||'').trim();
   if(/^[a-zA-Z0-9]{5,20}$/.test(raw))return raw;
-  try{const u=new URL(raw);if(!/(^|\\.)dailymotion\\.com$/i.test(u.hostname)&&!/(^|\\.)dai\\.ly$/i.test(u.hostname))return null;
+  try{const u=new URL(raw);if(!/(^|\.)dailymotion\.com$/i.test(u.hostname)&&!/(^|\.)dai\.ly$/i.test(u.hostname))return null;
    const m=u.pathname.match(/\\/(?:video|embed\\/video)\\/([a-zA-Z0-9]+)/i);return m?m[1]:null;
   }catch(e){return null}
  };
@@ -39,5 +39,18 @@
  viewer?.addEventListener('touchstart',e=>{if(e.touches.length===1){startY=e.touches[0].clientY;startX=e.touches[0].clientX}},{passive:true});
  viewer?.addEventListener('touchend',e=>{if(!startY)return;const dy=e.changedTouches[0].clientY-startY,dx=e.changedTouches[0].clientX-startX;startY=0;if(Math.abs(dy)>65&&Math.abs(dy)>Math.abs(dx)*1.2)show(dy<0?index+1:index-1)},{passive:true});
  viewer?.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>35){show(e.deltaY>0?index+1:index-1)}},{passive:true});
+ const wrap=$('tbPlayerWrap');
+ if(wrap){
+  ['left','right'].forEach(side=>{
+   const edge=document.createElement('div');
+   edge.className='tb-swipe-edge tb-swipe-'+side;
+   edge.setAttribute('aria-label','Листать видео');
+   wrap.appendChild(edge);
+   let y=0;
+   edge.addEventListener('pointerdown',e=>{y=e.clientY;edge.setPointerCapture(e.pointerId)});
+   edge.addEventListener('pointerup',e=>{const dy=e.clientY-y;if(Math.abs(dy)>38)show(dy<0?index+1:index-1);y=0});
+   edge.addEventListener('pointercancel',()=>{y=0});
+  });
+ }
  show(0);
 })();
