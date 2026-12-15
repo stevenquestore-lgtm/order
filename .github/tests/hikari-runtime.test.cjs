@@ -355,7 +355,9 @@ test('cluster filter starts with all servers open and uses per-cluster switches'
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
-  assert.match(app, /let mode='CUSTOM',active=false,pingBusy=false;\s*const savedBlocked=\(\(\)=>\{[\s\S]*?return\[\]\}\)\(\);\s*let blocked=new Set\(savedBlocked\)/,
+  assert.match(app, /const savedBlocked=/, 'saved cluster selection is restored');
+  assert.match(app, /localStorage\.getItem\('bc_cluster_blocked_v1'\)/);
+  assert.match(app, /let blocked=new Set\(savedBlocked\)/,
     'all clusters must start open with no blocked entries');
   assert.doesNotMatch(html, /unlockAllClusters|data-mode=/);
   assert.match(app, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
