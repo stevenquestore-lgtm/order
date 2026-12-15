@@ -169,12 +169,12 @@
   if(thoughts[action])remember(thoughts[action]);
   persist();
  };
- document.addEventListener('click',e=>{
-  const b=e.target.closest('#petFeed,#petPlay,#petDance,#petPatrol,#petTrick,#petDailyGift,#petSecretEvent,#petSing,#petMemeButton');
-  if(!b)return;
-  const map={petFeed:'feed',petPlay:'play',petDance:'dance',petPatrol:'patrol',petTrick:'trick',petDailyGift:'gift',petSecretEvent:'secret',petSing:'sing',petMemeButton:'meme'};
-  window.setTimeout(()=>{noteInteraction(map[b.id]||'other');setThought('Запоминаю действия командира и подстраиваю поведение под наш экипаж.',pet.brainGoal,pet.brainMood)},80);
- },true);
+ window.addEventListener('bc:pet-action-complete',e=>{
+  const action=e.detail&&e.detail.action;
+  if(!action)return;
+  noteInteraction(action);
+  setThought('Запоминаю подтверждённые действия командира и подстраиваю поведение под наш экипаж.',pet.brainGoal,pet.brainMood);
+ });
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){ensure();persist()}});
  const update=()=>{if(!isOpen())return;ensure();setThought(pet.brainThought,pet.brainGoal,pet.brainMood);decide();};
  setThought(pet.brainThought,pet.brainGoal,pet.brainMood);

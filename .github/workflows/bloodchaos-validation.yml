@@ -57,6 +57,25 @@ jobs:
           console.log('Pet expansion boundaries and account-scoped local state OK');
           NODE
 
+      - name: Validate companion OS safety boundaries
+        working-directory: bloodchaos-ban
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const os = fs.readFileSync('app/src/main/assets/www/pet-companion-os.js', 'utf8');
+          const brain = fs.readFileSync('app/src/main/assets/www/pet-brain.js', 'utf8');
+          for (const required of ['bc_pet_companion_os_v1:', 'bc:pet-action-complete', 'BloodChaosPetState', 'dataset.petEvolution']) {
+            if (!os.includes(required)) throw new Error('Companion OS missing required behavior: ' + required);
+          }
+          if (os.includes('BloodChaosPetAPI') || ['level','xp','bond','energy','happiness','rations'].some(field => os.includes('BloodChaosPetState.' + field + ' ='))) {
+            throw new Error('Companion OS must never write to authoritative pet progress.');
+          }
+          if (!brain.includes("addEventListener('bc:pet-action-complete'") || brain.includes("document.addEventListener('click'")) {
+            throw new Error('Pet brain must record interactions only after server confirmation.');
+          }
+          console.log('Companion OS account isolation and server-authority boundaries OK');
+          NODE
+
       - name: Validate SQL syntax
         run: |
           python -m pip install --quiet pglast
@@ -140,8 +159,8 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         uses: actions/download-artifact@v4
         with:
-          name: BLOODCHAOS-1.3.47-signed
-          run-id: 49516720755
+          name: BLOODCHAOS-1.3.48-signed
+          run-id: 49526039968
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/bloodchaos-previous
 
@@ -179,7 +198,7 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: BLOODCHAOS-1.3.48-signed-candidate
+          name: BLOODCHAOS-1.3.49-signed-candidate
           path: bloodchaos-ban/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
