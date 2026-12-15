@@ -1575,7 +1575,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    window.dispatchEvent(new CustomEvent('bc:pet-action-complete',{detail:{action}}));
    return data;
   }catch(e){
-   if(e.code){localStorage.removeItem(PENDING);reloadAfter=true;petServerError=e.message||'Действие отклонено сервером.';say('Не удалось выполнить действие: '+petServerError,false);return null}
+   const failureText=(String(e.code||'')+' '+String(e.message||'')).toLowerCase();
+   const businessRejected=!!e.code&&/(insufficient|not[_ -]?enough|already|daily|cooldown|energy|rations|пайк|энерг|уже|сегодня|перезаряд|уровень|недостат)/i.test(failureText);
+   if(businessRejected){localStorage.removeItem(PENDING);reloadAfter=true;petServerError=e.message||'Действие отклонено сервером.';say('Не удалось выполнить действие: '+petServerError,false);return null}
    petServerReady=false;localStorage.removeItem(PENDING);petServerError=e.message||'Ошибка синхронизации.';
    say('Связь с сервером временно потеряна. Сохраняю действие локально.',false);
    return offlinePetAction(action,payload,uid,requestId);
