@@ -3148,3 +3148,15 @@ html,body{margin:0}
 .tree-meme-banner{border-color:#8298a8;background:linear-gradient(100deg,#0a111bef,#1c2a36ee,#0a111bef);box-shadow:0 8px 24px #0009,0 0 20px #a5c8df22}
 .tree-meme-banner>span{color:#c5d6e4}
 .tree-meme-banner>b{color:#f4f0e7;text-shadow:0 0 14px #91b7d166}
+
+/* Real Android DownloadManager progress: visible percentage, byte counter and live bar. */
+.bc-update-progress{display:flex;flex-direction:column;gap:6px;margin-top:9px;padding:9px 10px;border:1px solid #7894a955;border-radius:8px;background:#07111bd9;min-width:0}
+.bc-update-progress>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bc-update-progress>div>span{color:#9fb8c9;font:800 9px Oswald;letter-spacing:1px}
+.bc-update-progress>div>b{color:#f5d99e;font:900 15px Oswald;font-variant-numeric:tabular-nums}
+.bc-update-progress>i{display:block;height:7px;overflow:hidden;border-radius:20px;background:#283846}
+.bc-update-progress>i>span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#69b5d7,#a8e3e9);box-shadow:0 0 12px #83d9ef88;transition:width .35s ease}
+.bc-update-progress>i>span.indeterminate{width:34%!important;animation:bcUpdateIndeterminate 1.25s ease-in-out infinite}
+.bc-update-progress>small{color:#b3c4d0;font-size:9px;font-variant-numeric:tabular-nums}
+@keyframes bcUpdateIndeterminate{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+.update-banner-copy{flex:1;min-width:0}
