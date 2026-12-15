@@ -46,7 +46,7 @@
   const cfg=window.BC_SUPABASE_CONFIG;if(!cfg||!cfg.url||!cfg.key){const cue=choose(text);if(cue)play(cue,text);else fallback(text);return false}
   stop();const token=++dynamicToken;
   try{
-   const response=await fetch(cfg.url.replace(/\\/$/,'')+'/functions/v1/hikari-tts',{method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},body:JSON.stringify({text})});
+   const response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},body:JSON.stringify({text})});
    if(!response.ok){let detail='';try{const payload=await response.json();detail=payload.error||''}catch(e){}throw new Error(detail||('TTS HTTP '+response.status))}
    const blob=await response.blob();if(!blob||blob.size<1000||!String(blob.type||'').toLowerCase().startsWith('audio/'))throw new Error('TTS returned an invalid audio file');
    if(token!==dynamicToken)return false;
