@@ -122,6 +122,7 @@ test('Hikari memory remains account scoped and the companion OS owns no progress
   assert.doesNotMatch(personality, /supabase\.from\s*\(/);
   assert.match(companion, /bc_pet_companion_os_v1:/);
   assert.doesNotMatch(companion, /BloodChaosPetState\.(level|xp|bond|energy|happiness)\s*=/);
+  assert.doesNotMatch(companion, /Покормить|Поиграть вместе|Танцевальное шоу|Подарок дня|Боевой патруль|Секрет ангара|спеть или показать трюк/i, 'retired Hikari actions must not reappear in the companion OS');
 });
 
 test('Hikari UI is organized into collapsed drawers and displays the actual Hikari companion', () => {
