@@ -191,3 +191,5 @@ BEGIN
     RAISE EXCEPTION '30-level season token bonuses mismatch: %',v_balance;
   END IF;
 END $$;
+
+-- CI: exercise the expanded 30-level season reward ladder and idempotent token grants.
