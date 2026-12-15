@@ -921,7 +921,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 
 /* BOOT · 11-second cinematic entry + Just A Lil Bit intro */
 (()=>{
- const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown'),main=document.querySelector('main');
+ const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown');
  const duration=11000,started=Date.now();let timer=0,finished=false,memeTimer=0;
  const bootMemes=[
   'ЭКИПАЖ НА МЕСТЕ. КОФЕ В БАКЕ. ПОЕХАЛИ.',
@@ -1024,7 +1024,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  if(musicSelect){try{musicSelect.value=localStorage.getItem('bc_intro_music')||'turkish'}catch(e){}musicSelect.addEventListener('change',()=>{try{localStorage.setItem('bc_intro_music',musicSelect.value)}catch(e){}})}
  if(previewButton)previewButton.addEventListener('click',()=>playBootJingle(true));
 
- if(main)main.inert=true;
  function playJustALilBitAtBoot(){
   if(!soundEnabled())return;
   const audio=new Audio();
@@ -1057,13 +1056,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   }catch(e){}
  }
  window.setTimeout(speakBootGreeting,1050);
- const block=e=>{if(document.body.classList.contains('app-booting')){e.preventDefault();e.stopImmediatePropagation()}};
- const events=['click','pointerdown','pointerup','touchstart','keydown','keyup','submit'];
- events.forEach(type=>document.addEventListener(type,block,true));
+ // The launch overlay alone blocks taps while visible. Never inert the main app.
  const finish=()=>{
   if(finished)return;finished=true;clearInterval(timer);clearInterval(memeTimer);
-  events.forEach(type=>document.removeEventListener(type,block,true));
-  if(main)main.inert=false;
   document.body.classList.remove('app-booting');
   if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
  };

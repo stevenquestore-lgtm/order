@@ -421,3 +421,27 @@ test('diagnostics checks WebGL, IndexedDB, Happ bridge and packaged offline musi
  assert.match(app,/music\/tracks\/manifest\.json/);
  assert.match(app,/finally\{btn\.disabled=false/);
 });
+
+ 
+test('Hikari 3D runtime and licensed VRM model are bundled locally with no runtime CDN dependency', () => {
+  const gradle = read('bloodchaos-ban/app/build.gradle');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const vrm = read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
+  assert.match(gradle, /downloadHikari3dRuntime/);
+  assert.match(gradle, /https:\/\/vtubeme\.com\/media\/free\/sky\/model\.vrm/);
+  assert.match(html, /"three":"\.\/vendor\/three\.module\.min\.js"/);
+  assert.match(html, /"three\/addons\/":"\.\/vendor\/three-addons\/"/);
+  assert.match(html, /"@pixiv\/three-vrm":"\.\/vendor\/three-vrm\.bundle\.js"/);
+  assert.match(vrm, /const HIKARI_VRM_URL = '\.\/hikari\/sky\.vrm'/);
+  assert.doesNotMatch(vrm, /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|vtubeme\.com)/);
+});
+
+test('boot overlay cannot permanently disable app controls if another script fails', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(html, /14500\)\}\)\(\)/, 'independent startup failsafe must remove the boot overlay');
+  assert.doesNotMatch(app, /main\.inert\s*=\s*true/);
+  assert.doesNotMatch(app, /stopImmediatePropagation\(\)/);
+  assert.doesNotMatch(css, /body\.app-booting main\{pointer-events:none/);
+});

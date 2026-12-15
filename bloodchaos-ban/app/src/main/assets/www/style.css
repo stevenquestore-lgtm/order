@@ -1827,7 +1827,6 @@ header{border-color:#702638;background:linear-gradient(112deg,#260b14f2,#09080cf
 .brand .sigil{border-color:#c42a43;background:linear-gradient(145deg,#641629,#170910);color:#fff;box-shadow:0 0 24px #e11d3b55}
 .brand i{color:#ff4058}
 body.app-booting{overflow:hidden!important;background:#050306!important}
-body.app-booting main{pointer-events:none!important;user-select:none!important}
 .boot-screen{position:fixed!important;inset:0!important;z-index:999999!important;display:grid!important;place-items:center!important;overflow:hidden!important;background:#050306!important;color:#fff!important;opacity:1;visibility:visible}
 .boot-screen-out{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .5s ease,visibility .5s ease}
 .boot-art,.boot-vignette{position:absolute;inset:0}

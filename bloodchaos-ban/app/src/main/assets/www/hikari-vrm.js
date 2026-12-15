@@ -5,7 +5,7 @@
  */
 let THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils;
 
-const HIKARI_VRM_URL = 'https://vtubeme.com/media/free/sky/model.vrm';
+const HIKARI_VRM_URL = './hikari/sky.vrm';
 const statusNode = document.getElementById('hikariVrmStatus');
 const retryButton = document.getElementById('hikariVrmRetry');
 const fallbackNode = document.getElementById('hikariVrmFallback');
@@ -249,13 +249,6 @@ function withTimeout(promise, ms, label) {
     new Promise((_, reject) => { timer = window.setTimeout(() => reject(new Error(label + ': превышено время ожидания')), ms); })
   ]).finally(() => window.clearTimeout(timer));
 }
-async function importRuntimeModule(primary, fallback, label) {
-  try { return await withTimeout(primary(), 18000, label); }
-  catch (firstError) {
-    console.warn('[Hikari VRM] Primary module CDN failed; trying fallback', label, firstError);
-    return await withTimeout(fallback(), 18000, label + ' · резервный CDN');
-  }
-}
 function loadGltf(loader, url) {
   return withTimeout(new Promise((resolve, reject) => loader.load(url, resolve, progress => {
     if (progress && progress.total) {
@@ -272,21 +265,12 @@ async function boot() {
   if (retryButton) retryButton.hidden = true;
   status('ЗАГРУЗКА 3D ХИКАРИ', 'Подключаем 3D-движок и загружаем VRM-модель…');
   try {
-    // Resolve remote ES modules inside boot() so CDN/import-map failures are caught
-    // and shown in the Hikari panel instead of leaving an endless spinner.
-    status('ПОДКЛЮЧАЕМ 3D-ДВИЖОК', 'Загружаем Three.js и VRM-модули…');
+    // All 3D dependencies are packaged inside the APK; no CDN access is required.
+    status('ПОДКЛЮЧАЕМ ЛОКАЛЬНЫЙ 3D-ДВИЖОК', 'Открываем встроенные Three.js и VRM-модули…');
     const modules = await Promise.all([
       import('three'),
-      importRuntimeModule(
-        () => import('three/addons/loaders/GLTFLoader.js'),
-        () => import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js?external=three'),
-        'GLTFLoader'
-      ),
-      importRuntimeModule(
-        () => import('@pixiv/three-vrm'),
-        () => import('https://esm.sh/@pixiv/three-vrm@2.1.2?external=three'),
-        'VRM runtime'
-      )
+      import('three/addons/loaders/GLTFLoader.js'),
+      import('@pixiv/three-vrm')
     ]);
     THREE = modules[0];
     GLTFLoader = modules[1].GLTFLoader;
@@ -414,7 +398,7 @@ async function boot() {
     console.error('[Hikari VRM]', error);
     disposeRenderer();
     const reason = error && error.message ? String(error.message).slice(0, 150) : 'Неизвестная ошибка';
-    const networkHint = /fetch|network|cors|load|timeout|ожидания|cdn|http/i.test(reason) ? 'Проверь доступ к CDN и vtubeme.com; можно повторить загрузку.' : 'Проверь файл модели и повтори загрузку.';
+    const networkHint = /fetch|network|cors|load|timeout|ожидания|cdn|http/i.test(reason) ? 'Проверь целостность встроенных 3D-файлов приложения и повтори загрузку.' : 'Проверь файл модели и повтори загрузку.';
     status('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D-МОДЕЛЬ', 'Ошибка: ' + reason + '. ' + networkHint, true);
   } finally {
     booting = false;
