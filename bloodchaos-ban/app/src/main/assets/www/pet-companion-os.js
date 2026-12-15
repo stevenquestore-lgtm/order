@@ -21,7 +21,7 @@
  const routineGrid=node('div','pet-os-routine-grid');routine.append(routineGrid);card.append(routine);
  const milestones=node('div','pet-os-milestones');const milestoneHead=node('div','pet-os-section-head');milestoneHead.append(node('b','','ПУТЬ ПИТОМЦА'),node('span','','РЕАЛЬНЫЕ ПОКАЗАТЕЛИ'));milestones.append(milestoneHead);const milestoneGrid=node('div','pet-os-milestone-grid');milestones.append(milestoneGrid);card.append(milestones);
  const memory=node('div','pet-os-memory');const memoryHead=node('div','pet-os-section-head');memoryHead.append(node('b','','ХРОНИКА ЭКИПАЖА'),node('span','','ЛОКАЛЬНАЯ ПАМЯТЬ'));memory.append(memoryHead);const memoryList=node('div','pet-os-memory-list');memory.append(memoryList);card.append(memory);
- const note=node('p','pet-os-footnote','Личные заметки и ритуалы хранятся на этом устройстве отдельно для каждого аккаунта. Уровень, опыт, энергия, пайки и награды не изменяются этой системой.');card.append(note);
+ const note=node('p','pet-os-footnote','Личные заметки и ритуалы привязаны к аккаунту и входят в существующую резервную копию. Уровень, опыт, энергия, пайки и награды эта система не изменяет.');card.append(note);
  anchor.insertAdjacentElement('afterend',card);
  const getPet=()=>window.BloodChaosPetState&&typeof window.BloodChaosPetState==='object'?window.BloodChaosPetState:{};
  const getProfile=()=>{const personality=getPet().personality||'brave';return personality==='playful'?'ВЕСЁЛЫЙ':personality==='calm'?'СПОКОЙНЫЙ':'БОЕВОЙ'};const getCallSign=()=>{try{const x=JSON.parse(localStorage.getItem('bc_pet_expansion_v1:'+uid)||'{}');return typeof x.callSign==='string'?x.callSign.trim().slice(0,20):''}catch(e){return ''}};
