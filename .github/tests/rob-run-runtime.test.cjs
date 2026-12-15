@@ -21,6 +21,10 @@ test('ROB RUN loads the local Three.js module and exposes its core gameplay loop
   const css = read('rob-run.css');
   assert.match(html, /rob-run\.css/);
   assert.match(html, /type="module" src="rob-run\.js"/);
+  assert.match(html, /type="importmap"/);
+  assert.match(js, /GLTFLoader/);
+  assert.match(js, /Soldier\.glb/);
+  assert.match(js, /AnimationMixer/);
   assert.match(js, /from '\.\/vendor\/three\.module\.min\.js'/);
   for (const feature of ['makeCharacter', 'enterCar', 'leaveCar', 'setWanted', 'mission===1', 'requestAnimationFrame(frame)']) {
     assert.ok(js.includes(feature), 'Missing ROB RUN feature: ' + feature);
