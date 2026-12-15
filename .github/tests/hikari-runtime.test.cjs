@@ -280,6 +280,12 @@ test('Hikari is rendered as a full-body VRM character, not an SVG illustration',
  assert.match(pet,/aria-label="Хикари — взрослая аниме-девушка/);
  assert.doesNotMatch(pet,/<svg|<g id="hkFace"|<g id="hkTank"/);
  assert.match(html,/type="importmap"/);
+ assert.match(html,/\.\/vendor\/three\.module\.min\.js/);
+ assert.match(vrm,/setPointerCapture/);
+ assert.match(vrm,/function fitCamera/);
+ assert.match(vrm,/function applySkin/);
+ assert.match(vrm,/function applyAccessory/);
+ assert.match(voice,/window\.HikariVRM&&window\.HikariVRM\.speak/);
  assert.match(html,/src="hikari-vrm\.js"/);
  assert.match(vrm,/VRMLoaderPlugin/);
  assert.match(vrm,/GLTFLoader/);
