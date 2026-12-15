@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-(()=>{'use strict';
+(async()=>{'use strict';
 const $=id=>document.getElementById(id),world=$('world');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a8b3);scene.fog=new THREE.FogExp2(0x91a8b3,.0085);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,700);
