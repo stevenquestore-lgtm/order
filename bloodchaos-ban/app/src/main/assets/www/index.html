@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/three-addons/","@pixiv/three-vrm":"./vendor/three-vrm.bundle.js"}}</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><script>document.addEventListener("click",function(event){var button=event.target.closest&&event.target.closest("#launchRobRun");if(!button)return;event.preventDefault();event.stopImmediatePropagation();window.location.assign(new URL("rob-run.html",document.baseURI).href)},true);</script><meta name="theme-color" content="#09090c"><title>BLOODCHAOS</title><link rel="stylesheet" href="style.css"></head>
-<body class="app-booting bc-v14-shell"><script>(function(){window.setTimeout(function(){document.body.classList.remove("app-booting");var main=document.querySelector("main");if(main)main.inert=false;var boot=document.getElementById("bootScreen");if(boot){boot.classList.add("boot-screen-out");window.setTimeout(function(){if(boot.isConnected)boot.remove()},550)}},14500)})();</script><div class="boot-screen" id="bootScreen" role="status" aria-live="polite"><div class="boot-art"><img src="bloodchaos-mask.webp" alt=""></div><div class="boot-vignette"></div><div class="boot-content"><div class="boot-mark">BC</div><div class="boot-title">BLOODCHAOS</div><div class="boot-subtitle">СИСТЕМА ЗАПУСКАЕТСЯ</div><div class="boot-tanks" aria-hidden="true"><div class="boot-tank tank-one"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-two"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-three"><i></i><b></b><span></span><em></em></div></div><div class="boot-meme-card"><span>ЭКИПАЖНЫЙ ЮМОР · BLOODCHAOS</span><b id="bootMemeText">КОМАНДИР, МЫ УЖЕ ВЫЕХАЛИ. КУДА — ПОКА НЕ ЗНАЕМ.</b></div><div class="boot-early-access"><span>РАННИЙ ДОСТУП · BLOODCHAOS</span><b>ПРОЕКТ В РАЗРАБОТКЕ</b><small>ВПЕРЕДИ НОВЫЕ ФУНКЦИИ И ОБНОВЛЕНИЯ</small></div><div class="boot-track"><i></i></div><b class="boot-countdown" id="bootCountdown">11</b><small>ПРИГОТОВЬСЯ К БОЮ</small></div></div><canvas id="snow"></canvas><div class="aurora"></div><main>
+<body class="app-booting bc-v14-shell">
+<script>
+/* ROB RUN fail-safe launcher: register before the large app bundle. */
+document.addEventListener('click',function(event){
+  var button=event.target&&event.target.closest?event.target.closest('#launchRobRun'):null;
+  if(!button)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(button.dataset.launching==='1')return;
+  button.dataset.launching='1';
+  button.disabled=true;
+  button.textContent='ЗАПУСК ROB RUN…';
+  try{
+    var target=new URL('./rob-run.html',window.location.href);
+    window.location.href=target.href;
+  }catch(error){
+    button.disabled=false;
+    button.dataset.launching='0';
+    button.textContent='▶ ЗАПУСТИТЬ ROB RUN';
+    console.error('ROB RUN launch failed',error);
+  }
+},true);
+</script><script>(function(){window.setTimeout(function(){document.body.classList.remove("app-booting");var main=document.querySelector("main");if(main)main.inert=false;var boot=document.getElementById("bootScreen");if(boot){boot.classList.add("boot-screen-out");window.setTimeout(function(){if(boot.isConnected)boot.remove()},550)}},14500)})();</script><div class="boot-screen" id="bootScreen" role="status" aria-live="polite"><div class="boot-art"><img src="bloodchaos-mask.webp" alt=""></div><div class="boot-vignette"></div><div class="boot-content"><div class="boot-mark">BC</div><div class="boot-title">BLOODCHAOS</div><div class="boot-subtitle">СИСТЕМА ЗАПУСКАЕТСЯ</div><div class="boot-tanks" aria-hidden="true"><div class="boot-tank tank-one"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-two"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-three"><i></i><b></b><span></span><em></em></div></div><div class="boot-meme-card"><span>ЭКИПАЖНЫЙ ЮМОР · BLOODCHAOS</span><b id="bootMemeText">КОМАНДИР, МЫ УЖЕ ВЫЕХАЛИ. КУДА — ПОКА НЕ ЗНАЕМ.</b></div><div class="boot-early-access"><span>РАННИЙ ДОСТУП · BLOODCHAOS</span><b>ПРОЕКТ В РАЗРАБОТКЕ</b><small>ВПЕРЕДИ НОВЫЕ ФУНКЦИИ И ОБНОВЛЕНИЯ</small></div><div class="boot-track"><i></i></div><b class="boot-countdown" id="bootCountdown">11</b><small>ПРИГОТОВЬСЯ К БОЮ</small></div></div><canvas id="snow"></canvas><div class="aurora"></div><main>
 <header><div class="brand"><span class="sigil" aria-hidden="true">BC</span><div><small>COMMAND DECK · 2027</small><b>BLOODCHAOS</b></div></div><button type="button" class="bc-notification-bell" id="bcNotificationBell" aria-label="Открыть уведомления">♢<span id="bcNotificationBadge" class="bc-notification-badge hidden">0</span></button><div class="clock" id="clock">07:56</div></header>
 
 <div id="updateBanner" class="update-banner update-alert hidden" role="alert" aria-live="assertive">
