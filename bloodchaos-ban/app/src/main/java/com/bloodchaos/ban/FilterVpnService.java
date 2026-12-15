@@ -238,6 +238,6 @@ public class FilterVpnService extends VpnService {
         tunnel = null;
         if (worker != null) { worker.interrupt(); worker = null; }
     }
-    @Override public void onDestroy() { stopTunnel(); sendStatus("stopped"); super.onDestroy(); }
+    @Override public void onDestroy() { stopTunnel(); sendStatus("stopped", "VPN-фильтр выключен. Обычное подключение восстановлено."); super.onDestroy(); }
     @Override public IBinder onBind(Intent intent) { return super.onBind(intent); }
 }
