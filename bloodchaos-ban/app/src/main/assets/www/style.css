@@ -2923,3 +2923,21 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#petTankWrap.pet-dancing .hikari-avatar-art,#petTankWrap.pet-dancing #hkHairFront,#petTankWrap.pet-dancing #hkArms,#petTankWrap.pet-dancing #hkLegs,#petTankWrap.pet-flying .hikari-avatar-art{animation:none!important}}
 
 .hk-outfit{display:none}#petStageCard:not([data-skin]) #outfit-tactical,#petStageCard[data-skin="standard"] #outfit-tactical{display:inline}#hkAccCrown,#hkAccGlasses,#hkAccArmor,#hkAccSanta{display:none}
+
+/* Distinct choreography modes driven by the existing Hikari action system */
+#petTankWrap.pet-dancing .hikari-avatar-art,
+#petTankWrap.pet-dance-spin .hikari-avatar-art,
+#petTankWrap.pet-dance-bounce .hikari-avatar-art,
+#petTankWrap.pet-dance-sway .hikari-avatar-art,
+#petTankWrap.pet-dance-turret .hikari-avatar-art,
+#petTankWrap.pet-dance-wave .hikari-avatar-art,
+#petTankWrap.pet-dance-step .hikari-avatar-art,
+#petTankWrap.pet-dance-twirl .hikari-avatar-art{animation:hikariDance 1.05s ease-in-out 5}
+#petTankWrap.pet-dance-spin .hikari-avatar-art,#petTankWrap.pet-dance-twirl .hikari-avatar-art{animation-name:hikariTwirl}
+#petTankWrap.pet-dance-bounce .hikari-avatar-art{animation-name:hikariBounce}
+#petTankWrap.pet-dance-sway .hikari-avatar-art{animation-name:hikariSway}
+#petTankWrap.pet-dance-wave #hkArms,#petTankWrap.pet-dance-turret #hkArms{transform-origin:260px 300px;animation:hikariArmsDance .55s ease-in-out 10}
+#petTankWrap.pet-dance-step #hkLegs{transform-origin:260px 470px;animation:hikariSteps .48s ease-in-out 12}
+#petTankWrap.pet-fly-loop .hikari-avatar-art{animation:hikariFloat 1.7s ease-in-out 3}
+@keyframes hikariTwirl{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(-9deg) translateY(-7px)}50%{transform:rotate(0) translateY(-14px)}75%{transform:rotate(9deg) translateY(-7px)}100%{transform:rotate(0) translateY(0)}}
+@keyframes hikariSway{0%,100%{transform:rotate(0) translateX(0)}25%{transform:rotate(-6deg) translateX(-5px)}75%{transform:rotate(6deg) translateX(5px)}}
