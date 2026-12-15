@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private volatile boolean petSpeechReady = false;
     private volatile boolean petSpeechInitializing = false;
     private volatile String petSpeechStatus = "not_initialized";
+    private volatile long petSpeechLastStartedAt = 0L;
     private volatile String pendingPetSpeechText;
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
@@ -178,7 +179,7 @@ public class MainActivity extends Activity {
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build());
                     petSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                        @Override public void onStart(String utteranceId) { petSpeechStatus = "speaking"; }
+                        @Override public void onStart(String utteranceId) { petSpeechLastStartedAt = System.currentTimeMillis(); petSpeechStatus = "speaking"; }
                         @Override public void onDone(String utteranceId) { petSpeechStatus = "ready"; }
                         @Override public void onError(String utteranceId) { petSpeechStatus = "speak_error"; }
                         @Override public void onError(String utteranceId, int errorCode) { petSpeechStatus = "speak_error"; }
@@ -450,10 +451,11 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> speakPetLine(line));
         }
         @JavascriptInterface public String petSpeechStatus() {
-            if (petSpeechReady) return "ready";
+            if (petSpeechReady) return petSpeechStatus;
             if (petSpeechInitializing) return "initializing";
             return petSpeechStatus;
         }
+        @JavascriptInterface public long petSpeechLastStartedAt() { return petSpeechLastStartedAt; }
         @JavascriptInterface public void stopSpeech() {
             runOnUiThread(() -> { if (petSpeech != null) petSpeech.stop(); });
         }
