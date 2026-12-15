@@ -47,7 +47,7 @@
  const bondTop=el('div','pet-bond-top');const rankName=el('b','pet-bond-rank','НОВОБРАНЕЦ'),bondValue=el('span','pet-bond-value','0 / 20');bondTop.append(rankName,bondValue);bond.append(bondTop);
  const bondTrack=el('div','pet-expansion-track');const bondFill=el('i');bondTrack.append(bondFill);bond.append(bondTrack);
  const rankDesc=el('p','pet-expansion-copy','Вы только начинаете службу вместе.');bond.append(rankDesc);
- const stats=el('div','pet-companion-stats');bond.append(stats);card.append(bond);
+ const stats=el('div','pet-companion-stats');bond.append(stats);const callSignDisplay=el('div','pet-callsign-display');callSignDisplay.textContent='ПОЗЫВНОЙ: НЕ НАЗНАЧЕН';bond.append(callSignDisplay);card.append(bond);
  const habitat=el('div','pet-habitat-panel');habitat.append(el('div','pet-expansion-label','ОФОРМЛЕНИЕ АНГАРА'));
  const themeGrid=el('div','pet-habitat-grid');
  Object.entries(themes).forEach(([id,t])=>{const b=el('button','pet-habitat-choice');b.type='button';b.dataset.habitat=id;b.append(el('span','',t.icon),el('b','',t.name),el('small','',t.desc));themeGrid.append(b)});
@@ -76,8 +76,7 @@
   stats.replaceChildren(...rows.map(([k,v])=>{const d=el('div','pet-companion-stat');d.append(el('small','',k),el('b','',String(v)));return d}));
   const activity=[['ИГРЫ',p.plays],['КОРМЛЕНИЯ',p.feeds],['ТАНЦЫ',p.dances],['ТРЮКИ',p.tricks]].sort((a,b)=>(Number(b[1])||0)-(Number(a[1])||0))[0];
   const fav=activity&&Number(activity[1])>0?activity[0]:'ПОКА НЕ ОПРЕДЕЛЕНО';
-  stats.append(el('div','pet-companion-stat pet-companion-favorite').appendChild(el('small','', 'ЛЮБИМОЕ ЗАНЯТИЕ')));
-  const favorite=stats.lastElementChild;favorite.append(el('b','',fav));
+  const favorite=el('div','pet-companion-stat pet-companion-favorite');favorite.append(el('small','', 'ЛЮБИМОЕ ЗАНЯТИЕ'),el('b','',fav));stats.append(favorite);
   if(lastRank&&lastRank!==current.name){const speech=$('#petSpeech');if(speech)speech.textContent='Командир, наша связь стала крепче! Новый ранг: '+current.name+'.'}
   lastRank=current.name;
  }
@@ -95,7 +94,8 @@
  }
  themeGrid.addEventListener('click',e=>{const b=e.target.closest('[data-habitat]');if(!b||!themes[b.dataset.habitat])return;state.theme=b.dataset.habitat;persist();applyTheme()});
  callInput.addEventListener('input',()=>{callInput.value=callInput.value.replace(/[<>]/g,'').slice(0,20)});
- callSave.addEventListener('click',()=>{state.callSign=callInput.value.trim();persist();const name=state.callSign||'БЕЗ ПОЗЫВНОГО';const speech=$('#petSpeech');if(speech)speech.textContent='Принято, командир. Мой позывной теперь: '+name+'.';});
+ callSave.addEventListener('click',()=>{state.callSign=callInput.value.trim();persist();paintCallSign();const name=state.callSign||'БЕЗ ПОЗЫВНОГО';const speech=$('#petSpeech');if(speech)speech.textContent='Принято, командир. Мой позывной теперь: '+name+'.';});
+ function paintCallSign(){callSignDisplay.textContent='ПОЗЫВНОЙ: '+(state.callSign||'НЕ НАЗНАЧЕН')}
  clear.addEventListener('click',()=>{if(!window.confirm('Очистить только локальный журнал питомца? Игровой прогресс и облачное сохранение не изменятся.'))return;state.journal=[];persist();paintJournal()});
  document.addEventListener('click',e=>{
   const b=e.target.closest('button[id]');
@@ -106,7 +106,7 @@
  function setUser(){
   const next=window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated&&window.BloodChaosAuth.userId?String(window.BloodChaosAuth.userId):'guest';
   if(next===userId)return;
-  userId=next;state=safeRead();callInput.value=state.callSign;lastRank='';refresh();paintJournal();
+  userId=next;state=safeRead();callInput.value=state.callSign;lastRank='';refresh();paintCallSign();paintJournal();
  }
  window.addEventListener('bc:auth-state',setUser);
  setUser();refresh();paintJournal();
