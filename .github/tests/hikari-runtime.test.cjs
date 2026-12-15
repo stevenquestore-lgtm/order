@@ -350,7 +350,7 @@ test('BLOODCHAOS updater recovers an interrupted Android download after app rest
 });
 
 
-test('cluster filter opens all servers by default and exposes a one-tap unlock-all action', () => {
+test('cluster filter starts with all servers open and uses per-cluster switches', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
@@ -359,7 +359,7 @@ test('cluster filter opens all servers by default and exposes a one-tap unlock-a
     'all clusters must start open with no blocked entries');
   assert.doesNotMatch(html, /unlockAllClusters|data-mode=/);
   assert.match(app, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
-  assert.match(app, /Все 6 кластеров открыты · фильтр выключен/);
+  assert.match(app, /Все 6 кластеров доступны · фильтр выключен/);
   assert.match(native, /private String pendingMode = "CUSTOM";\s*private String pendingBlocked = "";/);
   assert.match(native, /stopService\(new Intent\(this, FilterVpnService\.class\)\)/,
     'opening the app must clean up an orphaned filter service');
