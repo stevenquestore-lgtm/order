@@ -109,7 +109,7 @@ test('pet action events update Hikari memory without starting a second voice lin
 
 test('the legacy app does not force voice on or run a second welcome speech', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
-  assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false/, 'saved mute preference must be preserved at startup');
+  assert.match(app, /pet\.voiceEnabled=false;/, 'legacy Hikari speech output must remain muted; AI replies are text-only');
   assert.match(app, /if\(!speak\|\|!pet\.voiceEnabled\)return/, 'ordinary speech must respect the saved mute preference');
   assert.match(app, /function runVoiceTest\(\)\{if\(!pet\.voiceEnabled\)\{pet\.voiceEnabled=true;save\(\);render\(\)\}voiceTest\(\)\}/, 'an explicit user voice test may re-enable speech');
   assert.doesNotMatch(app, /petWelcomedThisSession|say\(comeback,pet\.voiceEnabled\)/, 'legacy duplicate greetings must be removed');
@@ -130,12 +130,15 @@ test('Hikari UI is organized into collapsed drawers and displays the actual Hika
   assert.ok(pet.includes('hikari-avatar-art'), 'the tank illustration must be replaced with Hikari character art');
   assert.ok(html.includes('ХИКАРИ · BLOODCHAOS') && html.includes('aria-label="Хикари — портрет напарницы"'), 'the home shortcut must also show Hikari');
   assert.ok(pet.includes('id="petCompanionOS"'), 'the persistent Hikari panel anchor must exist outside drawers');
-  assert.ok(pet.includes('id="petActionsDrawer"'), 'actions must have a dedicated drawer');
+  assert.ok(pet.includes('id="hikariListenButton"') && pet.includes('id="hikariVoiceStatus"'), 'Hikari must expose a native microphone control and status');
+  assert.ok(pet.includes('id="petFly"') && pet.includes('id="petTrick"'), 'non-removed Hikari actions must remain available');
   assert.ok(pet.includes('id="petConnectionStatus"') && pet.includes('id="petSyncRetry"'), 'cloud sync state and retry must be visible when actions are unavailable');
   assert.ok((pet.match(/<details class="pet-drawer/g) || []).length >= 4, 'useful pet panels must remain collapsible');
-  for (const id of ['petFeed','petPlay','petDance','petSing','petDailyGift','petTrick','petPatrol','petVoiceTest','petSecretEvent']) {
-    assert.ok(pet.includes('id="' + id + '"'), 'existing action control must be preserved: ' + id);
+  for (const id of ['petFeed','petPlay','petDance','petSing','petDailyGift','petPatrol','petVoiceTest','petVoiceToggle','petVoiceQuickTest','petSecretEvent']) {
+    assert.ok(!pet.includes('id="' + id + '"'), 'removed Hikari control must not return: ' + id);
   }
+  assert.ok(pet.includes('class="pet-speech hikari-ai-reply"'), 'large AI text must be displayed beside Hikari');
+  assert.ok(html.includes('<script src="hikari-ai.js"></script>'), 'Hikari AI voice module must load');
   assert.equal((pet.match(/<details class="pet-drawer/g) || []).length, (pet.match(/<\/details>/g) || []).length, 'all drawers must be balanced');
 });
 
@@ -479,4 +482,37 @@ test('Hikari actions have bounded cloud requests, durable offline progress and g
   assert.ok(dance.indexOf('BloodChaosPlayDanceTrack') < dance.indexOf('await petAction'), 'dance music must start inside the original tap gesture');
   const sing = app.slice(app.indexOf('async function sing()'), app.indexOf('async function gift()', app.indexOf('async function sing()')));
   assert.ok(sing.indexOf('new AC()') < sing.indexOf('await petAction'), 'sing melody must start before the network request');
+});
+
+test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD AI', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
+  const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
+  const edge = read('supabase/functions/blood-ai/index.ts');
+  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const manifest = read('bloodchaos-ban/app/src/main/AndroidManifest.xml');
+  assert.match(html, /id="hikariListenButton"/);
+  assert.match(ai, /startVoiceRecognition/);
+  assert.match(ai, /askBloodAI\(history\.slice\(-12\),context,'hikari'\)/);
+  assert.match(ai, /onNativeResult/);
+  assert.match(online, /askBloodAI\(messages,context,persona='blood-ai'\)/);
+  assert.match(online, /body:\{messages,context,persona\}/);
+  assert.match(edge, /body\.persona === "hikari"/);
+  assert.match(edge, /Ты — Хикари/);
+  assert.match(java, /SpeechRecognizer\.createSpeechRecognizer/);
+  assert.match(java, /RecognizerIntent\.EXTRA_LANGUAGE, "ru-RU"/);
+  assert.match(java, /AUDIO_PERMISSION_REQUEST/);
+  assert.match(java, /startVoiceRecognition\(\)/);
+  assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
+  assert.match(manifest, /android\.speech\.RecognitionService/);
+});
+
+test('Hikari AI response is text-only and large beside the character', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(app, /pet\.voiceEnabled=false;/);
+  assert.match(ai, /bubble\.textContent=answer/);
+  assert.match(ai, /не запускай озвучку ответа/);
+  assert.match(css, /\.pet-speech\.hikari-ai-reply[^{]*\{[^}]*font-size:clamp\(15px,3\.8vw,19px\)/);
 });
