@@ -3001,7 +3001,7 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 
 /* HIKARI 2.0 · direct conversation controls */
 .hikari-dialogue-actions{position:relative;z-index:6;display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:9px auto 4px;padding:0 10px;max-width:560px}
-.hikari-dialogue-actions button{min-height:31px;padding:0 11px;border:1px solid rgba(174,205,232,.22);border-radius:999px;background:linear-gradient(135deg,rgba(25,39,57,.94),rgba(15,22,34,.96));color:#dceafa;font:700 9px/1 inherit;letter-spacing:.08em;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.hikari-dialogue-actions button{min-height:31px;padding:0 11px;border:1px solid rgba(174,205,232,.22);border-radius:999px;background:linear-gradient(135deg,rgba(25,39,57,.94),rgba(15,22,34,.96));color:#dceafa;font:700 9px/1 Arial,sans-serif;letter-spacing:.08em;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
 .hikari-dialogue-actions button:active{transform:scale(.96);border-color:rgba(150,216,245,.7);background:rgba(47,77,103,.96)}
 .hikari-dialogue-actions button:focus-visible{outline:2px solid #9bd9f0;outline-offset:2px}
 @media(max-width:420px){.hikari-dialogue-actions{gap:5px}.hikari-dialogue-actions button{min-height:29px;padding:0 9px;font-size:8px}}
