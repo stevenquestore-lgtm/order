@@ -3047,3 +3047,17 @@ body.bc-v14-shell .bc-player-art span,body.bc-v14-shell .bc-player-art i{z-index
 .cluster-ping{color:#d7c28d!important;font-variant-numeric:tabular-nums}
 .cluster-toggle{flex:0 0 100%;margin:2px 0 0 28px;padding:9px 10px;border:1px solid #8e3948;border-radius:7px;background:#29141c;color:#ffb5c0;font:600 10px Oswald;letter-spacing:.7px;cursor:pointer;touch-action:manipulation}
 .cluster-toggle.unblocked{border-color:#347b62;background:#112a23;color:#91e7c0}
+
+
+/* BlueStacks 5 fullscreen: occupy the complete viewport and recalculate canvas geometry. */
+html,body{margin:0}
+.hikari-snowball-game:fullscreen,
+.hikari-snowball-game.hs-fullscreen-fallback{box-sizing:border-box;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;overflow:hidden!important}
+.hikari-snowball-game:fullscreen .hs-canvas-wrap,
+.hikari-snowball-game.hs-fullscreen-fallback .hs-canvas-wrap{position:relative!important;inset:auto!important;width:100%!important;height:calc(100% - 250px)!important;max-height:none!important;min-height:220px!important;flex:1 1 auto!important;overflow:hidden!important}
+.hikari-snowball-game:fullscreen #hikariSnowballCanvas,
+.hikari-snowball-game.hs-fullscreen-fallback #hikariSnowballCanvas{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:fill!important}
+.hikari-snowball-game:fullscreen{display:flex!important;flex-direction:column!important}
+.hikari-snowball-game.hs-fullscreen-fallback{display:flex!important;flex-direction:column!important}
+.hikari-vrm-stage{position:relative!important;width:100%!important;height:100%!important;min-width:0;box-sizing:border-box}
+.hikari-vrm-canvas{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important}
