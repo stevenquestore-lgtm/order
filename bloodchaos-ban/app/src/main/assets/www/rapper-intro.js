@@ -25,10 +25,10 @@
       photo.classList.add('bc-photo-in');
       progress.style.width=((index+1)/slides.length*100)+'%';
       index++;
-      if(index<slides.length)window.setTimeout(show,2450);
+      if(index<slides.length)window.setTimeout(show,2100);
     }
     show();
-    var countdown=document.getElementById('bootCountdown'),seconds=10;
+    var countdown=document.getElementById('bootCountdown'),seconds=8;
     if(countdown)countdown.textContent=String(seconds);
     var tick=window.setInterval(function(){seconds=Math.max(0,seconds-1);if(countdown)countdown.textContent=String(seconds);if(seconds<=0)window.clearInterval(tick)},1000);
   }
