@@ -333,6 +333,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <section id="bcoins" class="store hidden bc-coin-store">
  <div class="store-head"><small>BLOODCHAOS REWARDS · PLAY & EARN</small><h2>BCOIN <em>ВИТРИНА</em></h2><p>Играй, выполняй задания, собирай BCoin и забирай эксклюзивные награды.</p></div>
  <div id="bcCoinLogin" class="bc-coin-login hidden"><span>♙</span><b>ВОЙДИ В АККАУНТ КОМАНДИРА</b><p>Баланс BCoin и все покупки привязываются к аккаунту. После входа они будут доступны на любом устройстве.</p><button type="button" class="bc-coin-action" id="bcCoinGoOnline">ОТКРЫТЬ ONLINE ↗</button></div>
+ <div id="bcCoinError" class="bc-coin-login hidden"><span>⚠</span><b>НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ BCOIN</b><p id="bcCoinErrorText">Проверь интернет и повтори попытку.</p><button type="button" class="bc-coin-action" id="bcCoinRetry">ПОВТОРИТЬ ↻</button></div>
  <div id="bcCoinDashboard">
   <div class="bc-coin-hero"><div class="bc-coin-hero-top"><span>ЛИЧНЫЙ БАЛАНС КОМАНДИРА</span><span>● BC ECONOMY</span></div><div class="bc-coin-balance-row"><div class="bc-coin-emblem">BC</div><div class="bc-coin-balance-copy"><small>ТВОИ BCoin</small><strong id="bcCoinBalance">0</strong><span>Копи валюту и открывай награды BLOODCHAOS</span></div></div></div>
   <div class="bc-coin-daily"><div class="bc-coin-daily-copy"><b>ЕЖЕДНЕВНЫЙ БОНУС · +5 BC</b><small id="bcCoinDailyStatus">Загружаем состояние бонуса…</small></div><button type="button" class="bc-coin-action" id="bcCoinDaily">ЗАБРАТЬ +5</button></div>
