@@ -344,21 +344,24 @@ test('Hikari supports importing and persisting a user-provided VRM model with a 
  assertAppVersion(gradle);
 });
 
-test('BLOODCHAOS updater recovers an interrupted Android download after app restart', () => {
+test('BLOODCHAOS updater is manual-only, reports the installed version and jumps directly to latest', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
-  assert.match(app, /downloadButton\.disabled=false;\s*downloadButton\.textContent='ПЕРЕЗАПУСТИТЬ ЗАГРУЗКУ'/,
-    'a pending download must not permanently disable the retry control');
-  assert.doesNotMatch(app, /if\(downloadState==='downloading'\)return/,
-    'a stale downloading state must be recoverable by a user retry');
-  assert.match(app, /const raw=await fetchNativeManifest\(\)/,
-    'retry must fetch a fresh manifest without depending on the blocked checkUpdates path');
-  assert.match(app, /forceRetryUpdateDownload\(updateUrl\)/,
-    'retry must clear an orphaned DownloadManager job before enqueueing');
-  assert.match(native, /if \(forceRetry\)[\s\S]*?downloadManager\.remove\(pendingDownloadId\)/,
-    'native retry must remove the previous DownloadManager request');
+  assert.match(app, /УСТАНОВЛЕНА ПРЕДЫДУЩАЯ ВЕРСИЯ/);
+  assert.match(app, /Доступна последняя версия/);
+  assert.match(app, /Пропущенные версии устанавливать по очереди не нужно/);
+  assert.doesNotMatch(app, /autoDownloadStarted|runStartupUpdateCheck|window\.setTimeout\(runStartupUpdateCheck/);
+  assert.match(app, /if\(!updateUrl\)[\s\S]*?Сначала нажми «ПРОВЕРИТЬ ОБНОВЛЕНИЯ»/);
+  assert.match(app, /downloadButton\.addEventListener\('click',\(\)=>startDownload\(true\)\)/);
+  assert.match(app, /checkButton\.addEventListener\('click',checkUpdates\)/);
+  assert.match(html, /APK не скачивается без твоего нажатия/);
+  assert.match(native, /savedStatus != DownloadManager\.STATUS_SUCCESSFUL[\s\S]*?downloadManager\.remove\(pendingDownloadId\)/,
+    'unfinished automatic downloads from older builds must be cancelled on startup');
+  assert.match(native, /appVersionName\(\)/);
+  assert.match(native, /appVersionCode\(\)/);
   assert.match(native, /getUriForDownloadedFile\(pendingDownloadId\)/,
-    'a completed APK must remain installable after the app is reopened');
+    'a completed APK remains available to open the Android installer');
 });
 
 
