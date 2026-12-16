@@ -133,6 +133,7 @@ test('Hikari UI is organized into collapsed drawers and displays the actual Hika
   assert.ok(pet.includes('id="petCompanionOS"'), 'the persistent Hikari panel anchor must exist outside drawers');
   assert.ok(pet.includes('id="hikariListenButton"') && pet.includes('id="hikariVoiceStatus"'), 'Hikari must expose a native microphone control and status');
   assert.ok(pet.includes('id="petFly"') && pet.includes('id="petTrick"'), 'non-removed Hikari actions must remain available');
+  for (const id of ['hikariRandom','hikariKnowledge','hikariFun']) assert.ok(pet.includes('id="'+id+'"'), 'Hikari quick conversation mode must remain available: '+id);
   assert.ok(pet.includes('id="petConnectionStatus"') && pet.includes('id="petSyncRetry"'), 'cloud sync state and retry must be visible when actions are unavailable');
   assert.ok((pet.match(/<details class="pet-drawer/g) || []).length >= 4, 'useful pet panels must remain collapsible');
   for (const id of ['petFeed','petPlay','petDance','petSing','petDailyGift','petPatrol','petVoiceTest','petVoiceToggle','petVoiceQuickTest','petSecretEvent']) {
@@ -224,8 +225,12 @@ test('Hikari command deck removes filler panels, preserves customization and ded
   assert.match(css, /\.pet-drawer-secondary,\.pet-expansion-card,\.pet-os-card\{display:none!important\}/);
   assert.match(css, /\.pet-skins\{grid-template-columns:repeat\(auto-fit,minmax\(94px,1fr\)\)/);
   assert.match(personality, /s\.memories\.some\(m=>m&&m\.text===text&&now-Number\(m\.at\)<2\*60\*60\*1000\)/);
-  assert.match(pet, /data-hikari-talk="plans"[\s\S]*?data-hikari-talk="memories"/);
+  assert.match(pet, /id="hikariRandom"[\s\S]*?id="hikariKnowledge"[\s\S]*?id="hikariFun"[\s\S]*?data-hikari-talk="memories"/);
   assert.match(personality, /querySelectorAll\('\[data-hikari-talk\]'\)/);
+  const hikariAI=read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
+  assert.match(hikariAI, /hikariRandom:'Хикари, сейчас твоя очередь проявить инициативу/);
+  assert.match(hikariAI, /hikariKnowledge:'Хикари, включи режим познания/);
+  assert.match(hikariAI, /hikariFun:'Хикари, устрой мне мини-шоу/);
   assert.match(personality, /lastThoughtAt/);
 });
 
@@ -466,7 +471,7 @@ test('boot overlay cannot permanently disable app controls if another script fai
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(html, /14500\)\}\)\(\)/, 'independent startup failsafe must remove the boot overlay');
+  assert.match(html, /15000\)\}\)\(\)/, 'independent startup failsafe must remove the boot overlay after the 15-second intro');
   assert.doesNotMatch(app, /main\.inert\s*=\s*true/);
   assert.doesNotMatch(app, /stopImmediatePropagation\(\)/);
   assert.doesNotMatch(css, /body\.app-booting main\{pointer-events:none/);
