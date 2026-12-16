@@ -1,4 +1,4 @@
-/* TIK BLOOD · smooth dual-buffer feed · build 1.7.66 */
+/* TIK BLOOD · smooth dual-buffer feed · build 1.7.67 */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -8,7 +8,7 @@
 
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v2";
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v3";
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
   const CACHE_TTL = 6 * 60 * 60 * 1000;
   const REFRESH_GAP = 20000;
@@ -104,6 +104,15 @@
   if (playerWrap) playerWrap.appendChild(standby);
 
   function mediaUrl(element) { return element.dataset.tbUrl || ""; }
+  function playbackUrl(source) {
+    try {
+      const parsed = new URL(source);
+      if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.pixabay.com") return source;
+      const proxy = new URL(FEED_URL.replace("/tik-blood-feed", "/tik-blood-video"));
+      proxy.searchParams.set("src", parsed.href);
+      return proxy.href;
+    } catch (_) { return source; }
+  }
   function clearMedia(element) {
     try { element.pause(); } catch (_) {}
     element.removeAttribute("src");
@@ -125,7 +134,7 @@
     clearMedia(standby);
     standby.dataset.tbUrl = nextItem.url;
     standby.poster = nextItem.thumbnail || "";
-    standby.src = nextItem.url;
+    standby.src = playbackUrl(nextItem.url);
     standby.load();
   }
   function skipStalledVideo(element, reason) {
@@ -160,7 +169,7 @@
     video.defaultPlaybackRate = 1;
     video.muted = true;
     const result = video.play();
-    if (result && result.catch) result.catch(() => skipStalledVideo(video, "НЕ УДАЛОСЬ ЗАПУСТИТЬ РОЛИК · ПЕРЕКЛЮЧАЮСЬ…"));
+    if (result && result.catch) result.catch(error => { if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) { setStatus("НАЖМИ НА ВИДЕО, ЧТОБЫ НАЧАТЬ ВОСПРОИЗВЕДЕНИЕ"); return; } setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ВИДЕО · ПРОВЕРЯЮ ПОТОК…"); });
   }
   function showCurrent() {
     if (!videos.length || !isPageActive()) return;
@@ -170,7 +179,7 @@
       clearMedia(video);
       video.dataset.tbUrl = item.url;
       video.poster = item.thumbnail || "";
-      video.src = item.url;
+      video.src = playbackUrl(item.url);
       video.load();
     }
     video.loop = false;
@@ -216,7 +225,7 @@
     feedController = new AbortController();
     const controller = feedController;
     const timeout = window.setTimeout(() => controller.abort(), 25000);
-    const excluded = (force && forcedExclusions.length ? forcedExclusions : videos.slice(-45).map(item => String(item.id || "")).filter(Boolean));
+    const excluded = Array.from(new Set(forcedExclusions.concat(videos.slice(-45).map(item => String(item.id || "")).filter(Boolean)))).slice(0, 100);
     forcedExclusions = [];
     const task = (async () => {
       if (!videos.length) setStatus("ПОЛУЧАЮ НОВЫЕ ВИДЕО…");
@@ -344,7 +353,7 @@
         if (!isPageActive() || element !== video || element.readyState >= 2) return;
         // Never leave the viewer stuck on a spinner: retire the stalled clip and move on.
         skipStalledVideo(element, "ДОЛГАЯ БУФЕРИЗАЦИЯ · ПРОПУСКАЮ РОЛИК…");
-      }, 7500);
+      }, 12000);
     });
     element.addEventListener("stalled", () => {
       if (element === video && isPageActive()) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · ПРОВЕРЯЮ РЕЗЕРВНЫЙ РОЛИК…");
