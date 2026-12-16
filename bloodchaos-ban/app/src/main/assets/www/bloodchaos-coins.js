@@ -51,6 +51,18 @@ function render(){
    '<div class="bc-coin-item-copy"><div class="bc-coin-item-meta"><span>'+art.rarity+'</span><b>'+art.number+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="bc-coin-progress"><i style="width:'+progress+'%"></i></div><small class="bc-coin-progress-label">'+(has?'НАГРАДА УЖЕ ТВОЯ':missing?'ЕЩЁ '+money(missing)+' BC ДО НАГРАДЫ':'БАЛАНС ДОСТАТОЧЕН')+'</small><div class="bc-coin-item-buy"><strong>◈ '+money(price)+' BC</strong><button type="button" data-buy="'+esc(item.id)+'" '+(has||busy||missing>0?'disabled':'')+'>'+(has?'✓ В КОЛЛЕКЦИИ':missing?'НЕ ХВАТАЕТ BC':'ПОЛУЧИТЬ')+'</button></div></div></article>';
  }).join(''):'<div class="bc-coin-empty">Новые награды скоро появятся на витрине.</div>';
  document.querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>{const item=catalog.find(x=>x.id===button.dataset.buy);if(item&&!item.owned&&!owned.has(item.id))confirmPurchase(item)}));
+ const collection=$('bcCoinCollection');
+ const ownedItems=catalog.filter(item=>owned.has(item.id)||item.owned);
+ if(collection)collection.innerHTML=ownedItems.length?ownedItems.map(item=>{
+  const art=({
+   anime_gold:{emoji:'👸🏻',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ',style:'gold-art'},
+   winter_frost_emblem:{emoji:'❄️',ribbon:'FROST SERIES',rarity:'РЕДКАЯ',style:'frost-art'},
+   commander_gold_frame:{emoji:'🏅',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ',style:'frame-art'},
+   winter_snow_globe:{emoji:'🎄',ribbon:'WINTER 2027',rarity:'РЕДКАЯ',style:'winter-art'}
+  })[item.id]||{emoji:'🎁',ribbon:'COLLECTIBLE',rarity:'КОЛЛЕКЦИОННАЯ',style:''};
+  return '<article class="bc-coin-owned"><div class="bc-coin-owned-art '+art.style+'"><span>'+art.emoji+'</span><small>'+art.ribbon+'</small></div><div class="bc-coin-owned-copy"><small>'+art.rarity+' · ПОЛУЧЕНО</small><b>'+esc(item.title)+'</b><p>'+esc(item.description)+'</p><span>✓ ЕСТЬ В ТВОЕЙ КОЛЛЕКЦИИ</span></div></article>';
+ }).join(''):'<div class="bc-coin-empty">Пока пусто. Купи первую награду на витрине — она появится здесь автоматически.</div>';
+
  const ledger=Array.isArray(state.ledger)?state.ledger:[];
  $('bcCoinLedger').innerHTML=ledger.length?ledger.map(row=>{
   const positive=Number(row.amount)>0;
