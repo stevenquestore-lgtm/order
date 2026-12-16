@@ -12,6 +12,9 @@
   const CACHE_TTL = 24 * 60 * 60 * 1000;
   let videos = [], index = 0, busy = false, pointerStart = null;
   let soundEnabled = false;
+  const soundtrackFiles = ["In Da Club - 50 Cent.mp3","Candy Shop - 50 Cent Feat. Olivia.mp3","Just A Lil Bit - 50 Cent.mp3","Window Shopper - 50 Cent.mp3","Marlboro - MiyaGi.mp3","Baby mama - Скриптонит, Райда.mp3","Малиновый рассвет - MiyaGi & Эндшпиль.mp3","Не виновен - ICEGERGERT, A-THIS 52.mp3","Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3","Положение - Скриптонит.mp3","Привычка - Скриптонит feat. Andy Panda, 104.mp3","Темно - Скриптонит.mp3","Цепи - Скриптонит feat. 104.mp3","не расслабляйся - Скриптонит.mp3"];
+  const soundtrack = new Audio(); soundtrack.preload = "auto"; soundtrack.loop = true; soundtrack.volume = 0.85;
+  let currentSoundtrack = "";
   try { soundEnabled = localStorage.getItem(SOUND_KEY) === "1"; } catch (_) {}
 
   const shuffle = list => {
@@ -28,13 +31,26 @@
 
   function syncSoundUI() {
     if (soundButton) soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК";
-    video.muted = !soundEnabled;
-    video.defaultMuted = !soundEnabled;
-    video.volume = 1;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.volume = 0;
   }
 
   function saveSoundPreference() {
     try { localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0"); } catch (_) {}
+  }
+  function chooseSoundtrack() {
+    const pool = soundtrackFiles.filter(name => name !== currentSoundtrack);
+    return pool[Math.floor(Math.random() * pool.length)] || soundtrackFiles[0];
+  }
+  async function startSoundtrack(forceNext = false) {
+    if (!soundEnabled) return;
+    if (!currentSoundtrack || forceNext) {
+      currentSoundtrack = chooseSoundtrack();
+      soundtrack.src = new URL("music/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
+    }
+    await soundtrack.play();
+    setStatus("ЗВУК ВКЛЮЧЁН · " + currentSoundtrack.replace(/\.mp3$/i, ""));
   }
 
   function readCache() {
@@ -129,7 +145,7 @@
       } else setStatus("Нажми ▶ на видео, чтобы начать воспроизведение.");
     });
     counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
-    setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") + " · " + (item.tags || "PIXABAY"));
+    setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") + " · " + (item.tags || "PIXABAY") + (soundEnabled ? " · МУЗЫКА ИГРАЕТ ОТДЕЛЬНО" : " · НАЖМИ «ВКЛЮЧИТЬ ЗВУК»"));
     const attribution = $("tbAttribution");
     if (attribution) attribution.textContent = "PIXABAY · " + (item.author || "CREATOR");
     preloadNext();
@@ -157,38 +173,15 @@
     saveSoundPreference();
     syncSoundUI();
     if (soundEnabled) {
-      try {
-        await video.play();
-        setStatus("ЗВУК ВКЛЮЧЁН · ГРОМКОСТЬ 100%");
-        reportAudioAvailability();
-      } catch (_) {
-        soundEnabled = false;
-        saveSoundPreference();
-        syncSoundUI();
-        setStatus("БРАУЗЕР НЕ РАЗРЕШИЛ ЗВУК. НАЖМИ ЕЩЁ РАЗ ИЛИ ▶ НА ВИДЕО.");
-      }
+      try { await startSoundtrack(true); }
+      catch (_) { soundEnabled = false; saveSoundPreference(); syncSoundUI(); setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ЛОКАЛЬНУЮ МУЗЫКУ"); }
     } else {
+      soundtrack.pause();
       setStatus("ЗВУК ВЫКЛЮЧЕН");
     }
   });
 
-  video.addEventListener("click", async () => {
-    if (!soundEnabled) {
-      soundEnabled = true;
-      saveSoundPreference();
-      syncSoundUI();
-      try {
-        await video.play();
-        setStatus("ЗВУК ВКЛЮЧЁН · ГРОМКОСТЬ 100%");
-        reportAudioAvailability();
-      } catch (_) {
-        soundEnabled = false;
-        saveSoundPreference();
-        syncSoundUI();
-        setStatus("НЕ УДАЛОСЬ ВКЛЮЧИТЬ ЗВУК · НАЖМИ КНОПКУ ЕЩЁ РАЗ");
-      }
-      return;
-    }
+  video.addEventListener("click", () => {
     if (video.paused) video.play().catch(() => {});
     else video.pause();
   });
@@ -224,5 +217,7 @@
   });
 
   syncSoundUI();
+  video.muted = true;
+  video.defaultMuted = true;
   fetchFeed(false);
 })();
