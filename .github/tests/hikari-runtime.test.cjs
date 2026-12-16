@@ -151,6 +151,17 @@ test('Hikari voice retries Speechify and has a playback progress watchdog withou
   assert.match(java, /petSpeechLastStartedAt = System\.currentTimeMillis\(\)/);
 });
 
+test('Hikari voice input shows live transcript and relies on automatic Android silence endpointer', () => {
+  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
+  assert.match(java, /onPartialResults\(Bundle partialResults\)[\s\S]*?notifyHikariVoice\("partial", liveText\)/);
+  assert.doesNotMatch(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS|EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS/);
+  assert.match(ai, /state==='partial'[\s\S]*?bubble\.textContent='Ты: '\+text/);
+  assert.match(ai, /recognition\.interimResults=true/);
+  assert.match(ai, /listening\?'🎙 СЛУШАЮ ТЕБЯ…'/);
+  assert.doesNotMatch(ai, /listening\?'■ ОСТАНОВИТЬ'/, 'normal hands-free conversation must not require a stop button');
+});
+
 test('Hikari voice input has a visible microphone button and text reply area', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
