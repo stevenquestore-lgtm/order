@@ -87,3 +87,20 @@
 .bc-coin-item-art.frame-art .bc-coin-art-main{border-color:#f6d88e;background:radial-gradient(circle at 35% 25%,#fff5cf,#d5a84f 44%,#65421c);box-shadow:0 0 0 7px #d5a84f18,0 0 42px #d5a84f55}
 .bc-coin-item-art.winter-art{background:radial-gradient(ellipse at 50% 55%,#a8e9dc44,transparent 42%),linear-gradient(135deg,#142c2b,#151925 58%,#1d3d3a)}
 .bc-coin-item-art.winter-art .bc-coin-art-main{border-color:#b4eee0;background:radial-gradient(circle at 35% 25%,#f2fff9,#75cbb4 44%,#245b50);box-shadow:0 0 0 7px #8ce8c418,0 0 42px #62d7b855}
+
+
+/* Owned BCoin collection */
+.bc-coin-collection{display:grid;gap:10px}
+.bc-coin-owned{display:flex;align-items:center;gap:13px;overflow:hidden;padding:10px;border:1px solid #d5b66b44;border-radius:14px;background:linear-gradient(120deg,#1d202b,#12151d);box-shadow:0 10px 24px #0004}
+.bc-coin-owned-art{position:relative;display:grid;place-items:center;width:78px;height:78px;flex:0 0 78px;overflow:hidden;border:1px solid #d9b96d66;border-radius:12px;background:radial-gradient(circle,#d5a84e44,transparent 65%),#191b25}
+.bc-coin-owned-art span{font-size:38px;filter:drop-shadow(0 5px 12px #0009)}
+.bc-coin-owned-art small{position:absolute;right:3px;bottom:4px;left:3px;color:#f1d99b;font:700 7px Oswald,sans-serif;letter-spacing:1px;text-align:center;text-shadow:0 1px 3px #000}
+.bc-coin-owned-art.frost-art{background:radial-gradient(circle,#62c8ee55,transparent 65%),#142433;border-color:#82d8f177}
+.bc-coin-owned-art.frame-art{background:radial-gradient(circle,#d5a84e55,transparent 65%),#292116}
+.bc-coin-owned-art.winter-art{background:radial-gradient(circle,#6dd5b455,transparent 65%),#142b29;border-color:#8ce8cf77}
+.bc-coin-owned-copy{display:grid;gap:4px;min-width:0}
+.bc-coin-owned-copy>small{color:#d5b66b;font-size:8px;font-weight:800;letter-spacing:1px}
+.bc-coin-owned-copy>b{color:#fff0d0;font:700 16px Oswald,sans-serif;line-height:1.2}
+.bc-coin-owned-copy>p{margin:0;color:#9da6b6;font-size:10px;line-height:1.35}
+.bc-coin-owned-copy>span{margin-top:3px;color:#91d7ad;font-size:8px;font-weight:800;letter-spacing:.7px}
+.bc-coin-collection-heading{margin-top:24px}
