@@ -71,7 +71,7 @@ test('ROB RUN global evolution fixes WASD, weapon orientation, and traffic hijac
 test('ROB RUN expands the city and uses animated detailed NPCs with adaptive rendering', () => {
   const js = read('rob-run.js');
   assert.match(js, /box\(scene,720,\.4,720/);
-  assert.match(js, /const cityGrid=innerWidth<700\?6:8/);
+  assert.match(js, /const cityGrid=innerWidth<700\?4:6/);
   assert.match(js, /SkeletonUtilsClone\(model\)/);
   assert.match(js, /new THREE\.AnimationMixer\(clone\)/);
   assert.match(js, /perfFrames>=120/);
@@ -117,7 +117,7 @@ test('ROB RUN global loot update has correct strafe, five-shot NPCs, persistent 
   assert.match(js, /makeLootCache\('market'/);
   assert.match(js, /makeLootCache\('mall'/);
   assert.match(js, /ornamentColors=\[/);
-  assert.match(js, /mapClock>=\.12/);
+  assert.match(js, /mapClock>=\.35/);
   assert.match(js, /renderer\.shadowMap\.enabled=innerWidth>900/);
   assert.match(html, /id="inventoryPanel"/);
   assert.match(html, /id="mobileInventory"/);
