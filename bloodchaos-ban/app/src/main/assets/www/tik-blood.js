@@ -15,7 +15,7 @@
   let videos = [], index = 0, active = false, feedStarted = false;
   let feedController = null, feedPromise = null, lastFeedAt = 0;
   let pointerStart = null, lastErrorUrl = "", soundEnabled = false, forcedExclusions = [];
-  let bufferRecoveryTimer = 0, bufferRecoveryAttempts = 0;
+  let bufferRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0;
   let standby = document.createElement("video");
   let currentSoundtrack = "";
   const soundtrackFiles = [
@@ -128,13 +128,39 @@
     standby.src = nextItem.url;
     standby.load();
   }
+  function skipStalledVideo(element, reason) {
+    if (element !== video || !isPageActive()) return;
+    if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
+    bufferRecoveryTimer = 0;
+    const failed = videos[index];
+    const failedUrl = mediaUrl(element);
+    if (failed) {
+      forcedExclusions = [String(failed.id || "")].filter(Boolean);
+      videos = videos.filter(item => item && item.url !== failedUrl);
+      saveCache();
+    }
+    clearMedia(element);
+    bufferRecoveryAttempts = 0;
+    if (videos.length) {
+      index = index % videos.length;
+      setStatus(reason || "РОЛИК ЗАВИС · ПЕРЕКЛЮЧАЮСЬ НА СЛЕДУЮЩИЙ…");
+      showCurrent();
+      fetchFeed(false);
+    } else {
+      index = 0;
+      counter.textContent = "ПОЛУЧАЮ НОВЫЕ РОЛИКИ…";
+      setStatus("РОЛИК НЕ ЗАГРУЗИЛСЯ · ИЩУ ЗАМЕНУ…");
+      fetchFeed(true);
+    }
+  }
+
   function playActive() {
     if (!isPageActive() || !videos.length) return;
     video.playbackRate = 1;
     video.defaultPlaybackRate = 1;
     video.muted = true;
     const result = video.play();
-    if (result && result.catch) result.catch(() => setStatus("Нажми на видео, чтобы запустить воспроизведение."));
+    if (result && result.catch) result.catch(() => skipStalledVideo(video, "НЕ УДАЛОСЬ ЗАПУСТИТЬ РОЛИК · ПЕРЕКЛЮЧАЮСЬ…"));
   }
   function showCurrent() {
     if (!videos.length || !isPageActive()) return;
@@ -230,7 +256,14 @@
         return incoming;
       } catch (error) {
         if (error && error.name === "AbortError") return null;
-        if (isPageActive()) setStatus(error.message || "ОШИБКА ЗАГРУЗКИ ЛЕНТЫ · ПОПРОБУЙ ОБНОВИТЬ");
+        if (isPageActive()) {
+          setStatus((error.message || "ОШИБКА ЗАГРУЗКИ ЛЕНТЫ") + " · ПОВТОРЯЮ ПОПЫТКУ…");
+          if (feedRetryTimer) window.clearTimeout(feedRetryTimer);
+          feedRetryTimer = window.setTimeout(() => {
+            feedRetryTimer = 0;
+            if (isPageActive() && !feedPromise) fetchFeed(false);
+          }, 8000);
+        }
         return null;
       } finally {
         window.clearTimeout(timeout);
@@ -309,26 +342,9 @@
       bufferRecoveryTimer = window.setTimeout(() => {
         bufferRecoveryTimer = 0;
         if (!isPageActive() || element !== video || element.readyState >= 2) return;
-        const nextIndex = (index + 1) % Math.max(1, videos.length);
-        if (videos.length > 1 && swapToStandby(nextIndex)) {
-          setStatus("СЛЕДУЮЩИЙ РОЛИК УЖЕ ГОТОВ · ПРОДОЛЖАЮ ЛЕНТУ");
-          return;
-        }
-        if (bufferRecoveryAttempts < 1 && mediaUrl(element)) {
-          bufferRecoveryAttempts++;
-          const resumeAt = Number(element.currentTime) || 0;
-          const source = mediaUrl(element);
-          element.load();
-          element.addEventListener("loadedmetadata", () => {
-            if (!isPageActive() || element !== video || mediaUrl(element) !== source) return;
-            if (resumeAt > 0 && Number.isFinite(element.duration) && resumeAt < element.duration) {
-              try { element.currentTime = resumeAt; } catch (_) {}
-            }
-            playActive();
-          }, { once: true });
-        } else if (videos.length > 1) next(1);
-        else fetchFeed(true);
-      }, 9000);
+        // Never leave the viewer stuck on a spinner: retire the stalled clip and move on.
+        skipStalledVideo(element, "ДОЛГАЯ БУФЕРИЗАЦИЯ · ПРОПУСКАЮ РОЛИК…");
+      }, 7500);
     });
     element.addEventListener("stalled", () => {
       if (element === video && isPageActive()) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · ПРОВЕРЯЮ РЕЗЕРВНЫЙ РОЛИК…");
@@ -347,20 +363,8 @@
       if (element !== video || !isPageActive()) return;
       if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
       bufferRecoveryTimer = 0;
-      const failed = mediaUrl(element);
-      if (failed) {
-        lastErrorUrl = failed;
-        videos = videos.filter(item => item && item.url !== failed);
-        saveCache();
-      }
-      if (videos.length) {
-        index = Math.min(index, videos.length - 1);
-        setStatus("РОЛИК НЕ ОТВЕТИЛ · УБРАЛ ЕГО И ПЕРЕКЛЮЧАЮСЬ");
-        showCurrent();
-      } else {
-        setStatus("ВИДЕО НЕ ОТВЕТИЛО · ПОЛУЧАЮ НОВУЮ ЛЕНТУ");
-        fetchFeed(true);
-      }
+      lastErrorUrl = mediaUrl(element);
+      skipStalledVideo(element, "РОЛИК НЕ ОТВЕТИЛ · УБРАЛ ЕГО И ПЕРЕКЛЮЧАЮСЬ");
     });
   }
   attachMediaEvents(video);
