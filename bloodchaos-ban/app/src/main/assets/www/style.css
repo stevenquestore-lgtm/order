@@ -3190,3 +3190,12 @@ html,body{margin:0}
 .hikari-dialogue-panel #hikariKnowledge{border-color:#64a9ba;background:linear-gradient(135deg,#203e4b,#182737)}
 .hikari-dialogue-panel #hikariFun{border-color:#c18a67;background:linear-gradient(135deg,#493126,#25202a)}
 @media(max-width:420px){.hikari-dialogue-heading{align-items:flex-start;flex-direction:column;gap:3px}.hikari-dialogue-panel .hikari-dialogue-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.hikari-dialogue-panel .hikari-dialogue-actions button{min-height:40px;padding:0 6px;font-size:8px}}
+
+
+/* BLOODCHAOS commander monster identity */
+.home-commander-avatar.bc-monster-avatar{position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;flex-direction:column;gap:0;flex:0 0 82px;width:82px;height:76px;padding:0 5px 5px;border:1px solid #d13b48;border-radius:12px;background:#090609;box-shadow:0 0 18px #d51b3338,inset 0 0 18px #000}
+.home-commander-avatar.bc-monster-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78}
+.home-commander-avatar.bc-monster-avatar:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent,#080508 90%)}
+.home-commander-avatar.bc-monster-avatar span,.home-commander-avatar.bc-monster-avatar b{position:relative;z-index:1;width:100%;text-align:center;text-shadow:0 2px 5px #000;font-family:Oswald,sans-serif;font-weight:900;line-height:1.05}
+.home-commander-avatar.bc-monster-avatar span{color:#fff1ed;font-size:11px;letter-spacing:.6px}
+.home-commander-avatar.bc-monster-avatar b{color:#ff4859;font-size:12px;letter-spacing:2px}
