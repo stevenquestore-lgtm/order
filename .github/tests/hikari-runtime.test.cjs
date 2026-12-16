@@ -157,7 +157,7 @@ test('Hikari voice input shows live transcript and relies on automatic Android s
   assert.match(java, /onPartialResults\(Bundle partialResults\)[\s\S]*?notifyHikariVoice\("partial", liveText\)/);
   assert.doesNotMatch(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS|EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS/);
   assert.match(ai, /state==='partial'[\s\S]*?bubble\.textContent='Ты: '\+text/);
-  assert.match(ai, /recognition\.interimResults=true/);
+  assert.match(ai, /recognition\.interimResults=false/, 'the 1.6.7 browser fallback submits the completed phrase automatically');
   assert.match(ai, /listening\?'🎙 СЛУШАЮ ТЕБЯ…'/);
   assert.doesNotMatch(ai, /ОСТАНОВИТЬ/, 'normal hands-free conversation must not require a stop button');
   assert.match(java, /EXTRA_PREFER_OFFLINE, false/, 'online speech recognition must be preferred');
