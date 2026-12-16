@@ -1051,12 +1051,14 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  }
  window.setTimeout(()=>playJustALilBitAtBoot(),350);
  // The launch overlay alone blocks taps while visible. Never inert the main app.
+ const finale=document.getElementById('bootSnoopFinale'),bootContent=document.querySelector('.boot-content');
  const finish=()=>{
   if(finished)return;finished=true;clearInterval(timer);clearInterval(memeTimer);clearInterval(snoopTimer);
+  if(finale){finale.classList.remove('show','snoop-cinematic-in');finale.classList.add('snoop-instant-hide');finale.setAttribute('aria-hidden','true')}
+  if(bootContent)bootContent.classList.remove('boot-finale-active','boot-snoop-quote-mode');
   document.body.classList.remove('app-booting');
   if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
  };
- const finale=document.getElementById('bootSnoopFinale'),bootContent=document.querySelector('.boot-content');
  const finaleImage=document.getElementById('bootSnoopImage'),snoopQuote=document.getElementById('bootSnoopQuote'),snoopCredit=document.getElementById('bootSnoopCredit');
  const snoopFallback=window.BC_SNOOP_FINAL_BASE64?'data:image/webp;base64,'+window.BC_SNOOP_FINAL_BASE64:'';
  if(finaleImage&&snoopFallback)finaleImage.src=snoopFallback;else console.warn('[BLOODCHAOS] Snoop fallback image asset missing');
@@ -1073,7 +1075,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   if(finaleImage){finaleImage.classList.add('snoop-photo-switch');window.setTimeout(()=>{finaleImage.alt=frame.alt;finaleImage.onerror=()=>{finaleImage.onerror=null;if(snoopFallback)finaleImage.src=snoopFallback};finaleImage.src=frame.src;finaleImage.classList.remove('snoop-photo-switch')},160)}
   if(snoopCredit){snoopCredit.textContent=frame.credit;snoopCredit.href=frame.url}
  };
- const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.add('show');finale.setAttribute('aria-hidden','false');if(bootContent)bootContent.classList.add('boot-finale-active','boot-snoop-quote-mode');showSnoopFrame(0);snoopTimer=window.setInterval(()=>showSnoopFrame(snoopIndex+1),3000)}if(left<=0)finish()};
+ const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.remove('snoop-instant-hide');finale.classList.add('show','snoop-cinematic-in');finale.setAttribute('aria-hidden','false');if(bootContent)bootContent.classList.add('boot-finale-active','boot-snoop-quote-mode');showSnoopFrame(0);snoopTimer=window.setInterval(()=>{if(!finished)showSnoopFrame(snoopIndex+1)},3000)}if(left<=0)finish()};
  tick();timer=window.setInterval(tick,80);
 })();
  
