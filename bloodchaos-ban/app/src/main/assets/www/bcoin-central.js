@@ -29,14 +29,15 @@
   try{
    const api=window.BloodChaosCoinSeasonAPI;
    if(!api?.action)throw new Error('Сезонный сервис пока недоступен.');
-   const [result,contracts,commander,underground,bosses,rooms,codex]=await Promise.all([
+   const [result,contracts,commander,underground,bosses,rooms,codex,story]=await Promise.all([
     api.action('load'),
     window.BloodChaosCoinContractsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Контракты пока недоступны.'}}),
     window.BloodChaosCommanderAPI?.action('load')||Promise.resolve({data:null,error:{message:'Ранг командира пока недоступен.'}}),
     window.BloodChaosUndergroundAPI?.action('load')||Promise.resolve({data:null,error:{message:'UNDERGROUND пока недоступен.'}}),
     window.BloodChaosUndergroundBossAPI?.action('load')||Promise.resolve({data:null,error:{message:'Битвы с боссами пока недоступны.'}}),
     window.BloodChaosUndergroundRoomsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Секретные комнаты пока недоступны.'}}),
-    window.BloodChaosUndergroundCodexAPI?.action()||Promise.resolve({data:null,error:{message:'Секретное досье пока недоступно.'}})
+    window.BloodChaosUndergroundCodexAPI?.action()||Promise.resolve({data:null,error:{message:'Секретное досье пока недоступно.'}}),
+    window.BloodChaosUndergroundStoryAPI?.action('load')||Promise.resolve({data:null,error:{message:'Сюжетная кампания пока недоступна.'}})
    ]);
    if(request!==seq)return;
    if(result?.error)throw result.error;
@@ -60,6 +61,9 @@
    if(codex?.error)throw codex.error;
    if(!codex?.data)throw new Error('Сервер не вернул секретное досье.');
    paintSecretCodex(codex.data);
+   if(story?.error)throw story.error;
+   if(!story?.data)throw new Error('Сервер не вернул сюжетную кампанию.');
+   paintUndergroundStory(story.data);
   }catch(error){
    if(request===seq){$('bcCentralDashboard').classList.remove('hidden');$('bcCentralLogin').classList.toggle('hidden',authenticated);$('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';$('bcCentralError').classList.remove('hidden')}
   }finally{busy=false}
@@ -172,6 +176,37 @@
    if(event.target===overlay||event.target.closest('[data-cine-close]')){overlay.classList.remove('is-visible');return}
    if(event.target.closest('[data-cine-next]')){if(index<data.lines.length-1){index++;paintFrame()}else overlay.classList.remove('is-visible')}
   };
+ }
+
+
+ function paintUndergroundStory(data){
+  const host=$('bcUndergroundStory');if(!host||!data)return;
+  const stage=Math.max(1,Math.min(4,Number(data.stage)||1));
+  const names={1:'ЭХО · ИСКУССТВЕННЫЙ ИНТЕЛЛЕКТ',2:'АРХИВАРИУС-7 · ХРАНИТЕЛЬ ЗАПИСЕЙ',3:'ЯДРО · ГОЛОС ОСНОВАТЕЛЯ',4:'ОСНОВАТЕЛЬ · ПОСЛЕДНИЙ ПРИКАЗ'};
+  const icons={1:'◉',2:'▤',3:'⬡',4:'✦'};
+  const decisions=data.decisions&&typeof data.decisions==='object'?data.decisions:{};
+  const decisionLabels={trust_ai:'ДОВЕРИЛСЯ ИИ',distrust_ai:'ОТКАЗАЛ ИИ',save_archive:'СОХРАНИЛ АРХИВ',erase_archive:'УДАЛИЛ ЛИЧНЫЕ ДАННЫЕ',free_core:'ОСВОБОДИЛ ЯДРО',contain_core:'СОХРАНИЛ ОГРАНИЧИТЕЛИ',publish_truth:'ОТКРЫЛ ПРАВДУ',seal_truth:'ЗАПЕЧАТАЛ ПРАВДУ'};
+  const decisionRows=[['first_contact','ПЕРВЫЙ КОНТАКТ'],['archive','АРХИВ'],['core','ЯДРО'],['final_order','ПОСЛЕДНИЙ ПРИКАЗ']];
+  if(data.completed){
+   host.innerHTML='<article class="bc-story-finale"><small>ИТОГИ ТВОЕЙ КАМПАНИИ · '+escapeText(String(data.difficulty||'normal').toUpperCase())+'</small><div class="bc-story-finale-icon">✦</div><h3>'+escapeText(data.endingTitle||'СЮЖЕТ ЗАВЕРШЁН')+'</h3><p>'+escapeText(data.endingText||'Твои решения изменили судьбу комплекса.')+'</p><div class="bc-story-decisions">'+decisionRows.filter(([key])=>decisions[key]).map(([key,label])=>'<div><small>'+label+'</small><b>'+escapeText(decisionLabels[decisions[key]]||decisions[key])+'</b></div>').join('')+'</div><span class="bc-story-complete">КАМПАНИЯ ЗАВЕРШЕНА ✓</span></article>';
+   return;
+  }
+  const choices=Array.isArray(data.choices)?data.choices:[];
+  const locked=!data.canChoose;
+  host.innerHTML='<article class="bc-story-card '+(locked?'is-locked':'')+'"><div class="bc-story-top"><span>ГЛАВА '+String(stage).padStart(2,'0')+' / 04</span><b>'+escapeText(String(data.difficulty||'normal').toUpperCase())+'</b></div><div class="bc-story-progress">'+[1,2,3,4].map(n=>'<i class="'+(n<stage?'is-done':n===stage?'is-current':'')+'"></i>').join('')+'</div><div class="bc-story-speaker"><span>'+icons[stage]+'</span><div><small>ПЕРЕДАЧА СООБЩЕНИЯ</small><b>'+names[stage]+'</b></div></div><h3>'+escapeText(data.title||'НОВАЯ ГЛАВА')+'</h3><p class="bc-story-dialogue">'+escapeText(data.intro||'Сюжетная запись повреждена.')+'</p>'+(locked?'<div class="bc-story-lock">ГЛАВА ЗАПЕЧАТАНА. ЗАВЕРШИ СЕКРЕТНУЮ КОМНАТУ '+String(stage-1).padStart(2,'0')+' И ЗАБЕРИ НАГРАДУ, ЧТОБЫ ПРОДОЛЖИТЬ.</div>':'<div class="bc-story-choice-title">ТВОЁ РЕШЕНИЕ ИЗМЕНИТ ХОД ИСТОРИИ</div><div class="bc-story-choices">'+choices.map(choice=>'<button type="button" class="bc-story-choice" data-story-choice="'+escapeText(choice.id)+'"><b>'+escapeText(choice.title)+'</b><small>'+escapeText(choice.description)+'</small><em>ВЫБРАТЬ ↗</em></button>').join('')+'</div>')+'<div class="bc-story-history"><small>УЖЕ ПРИНЯТЫЕ РЕШЕНИЯ</small>'+decisionRows.filter(([key])=>decisions[key]).map(([key,label])=>'<span>'+label+': <b>'+escapeText(decisionLabels[decisions[key]]||decisions[key])+'</b></span>').join('')+'<span>ОТКРЫТО СЕКРЕТНЫХ КОМНАТ: '+Number(data.roomClaims||0)+' / 3</span></div></article>';
+ }
+ async function chooseUndergroundStory(choiceId,button){
+  if(!choiceId||!button||button.disabled)return;
+  button.disabled=true;button.classList.add('is-loading');
+  try{
+   const result=await window.BloodChaosUndergroundStoryAPI.action('choose',choiceId);
+   if(result?.error)throw result.error;
+   if(!result?.data)throw new Error('Сервер не подтвердил решение.');
+   await load();
+  }catch(error){
+   button.disabled=false;button.classList.remove('is-loading');
+   const host=$('bcCentralError');host.textContent=error?.message||'Не удалось сохранить решение.';host.classList.remove('hidden');
+  }
  }
 
  function paintSecretCodex(data){
@@ -352,6 +387,7 @@
   if(claim)claimBoss(claim.getAttribute('data-boss-claim'),claim);
  });
  $('bcUnderground')?.addEventListener('click',event=>{
+  const storyChoice=event.target.closest('[data-story-choice]');if(storyChoice){chooseUndergroundStory(storyChoice.getAttribute('data-story-choice'),storyChoice);return}
   const finale=event.target.closest('[data-cinematic-finale]');if(finale){showUndergroundCinematic('finale');return}
   const roomOpen=event.target.closest('[data-room-open]');
   if(roomOpen){activeRoomId=roomOpen.getAttribute('data-room-open');roomNotice='';paintSecretRooms(roomState);showUndergroundCinematic(activeRoomId);return}
