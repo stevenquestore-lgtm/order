@@ -173,3 +173,26 @@
 .bc-underground-battle-actions button:disabled{opacity:.4}
 .bc-underground-battle-result{margin-top:10px;color:#f0d18a;font:800 10px Oswald,sans-serif;text-align:center}
 .bc-underground-battle-result button{width:100%;margin-top:8px}
+
+.bc-underground-room{width:100%;text-align:left;cursor:pointer;font:inherit}
+.bc-underground-room:disabled{opacity:.52;cursor:not-allowed}
+.bc-underground-room.is-selected{outline:1px solid #d5ad68;box-shadow:0 0 0 2px #c59a4a22}
+.bc-underground-room-explorer-wrap{margin-top:9px}
+.bc-room-explorer,.bc-room-locked,.bc-room-empty{padding:12px;border:1px solid #9c7c4c66;border-radius:12px;background:radial-gradient(ellipse at 100% 0%,#9b6b2920,transparent 55%),linear-gradient(145deg,#191a20,#10131b)}
+.bc-room-explorer-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bc-room-explorer-head small{color:#c7a46d;font:800 8px Oswald,sans-serif;letter-spacing:1px}
+.bc-room-explorer-head h3{margin:5px 0 0;color:#f0dfc1;font:900 16px Oswald,sans-serif;letter-spacing:.7px}
+.bc-room-explorer-head>b{padding:7px 9px;border:1px solid #c29b5b66;border-radius:8px;color:#edcf91;font:800 11px Oswald,sans-serif}
+.bc-room-explorer>p,.bc-room-locked p{color:#aab1bd;font-size:9px;line-height:1.55}
+.bc-room-objects{display:grid;gap:7px;margin-top:10px}
+.bc-room-object{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;border:1px solid #ffffff16;border-radius:9px;background:#090d14}
+.bc-room-object.is-found{border-color:#6b9b8066;background:#101b19}
+.bc-room-object b{display:block;color:#e5e0d7;font:800 9px Oswald,sans-serif}
+.bc-room-object small{display:block;margin-top:4px;color:#8995a4;font-size:8px;line-height:1.4}
+.bc-room-object button,.bc-room-claim{padding:8px 10px;border:1px solid #987a4d;border-radius:7px;background:#302719;color:#f2d9a4;font:800 8px Oswald,sans-serif;white-space:nowrap}
+.bc-room-object button:disabled{border-color:#527f6a;color:#a6d8bc;background:#12211b}
+.bc-room-notice{margin-top:9px;padding:9px;border-left:2px solid #d1aa68;background:#d1aa6810;color:#e9d8b8;font-size:9px;line-height:1.5}
+.bc-room-reward{margin-top:10px;padding:10px;border:1px dashed #7b6a4e;border-radius:8px;color:#b8a88d;text-align:center;font:800 8px Oswald,sans-serif;letter-spacing:.5px}
+.bc-room-reward.is-claimed{border-style:solid;border-color:#5c8e72;color:#a5d9ba}
+.bc-room-claim{width:100%;margin-top:10px;min-height:40px;background:linear-gradient(120deg,#5b4422,#2a2116);color:#ffe2a6}
+.bc-room-locked b{color:#d8b77c;font:900 12px Oswald,sans-serif}
