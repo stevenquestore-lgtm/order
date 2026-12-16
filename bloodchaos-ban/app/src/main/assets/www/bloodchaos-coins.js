@@ -130,7 +130,7 @@ async function setEquipment(action){
   render();
   window.dispatchEvent(new CustomEvent('bc:profile-equipment-updated',{detail:{frame:state.equippedFrame}}));
  }catch(error){toast(error?.message||'Не удалось изменить экипировку.',true)}
- finally{busy=false;if(state)render()}
+ finally{busy=false;if(state)render();if(casesState)paintCases(casesState)}
 }
 async function load(force=false){
  const api=window.BloodChaosCoinAPI;
@@ -140,8 +140,7 @@ async function load(force=false){
   const [result,caseResult]=await Promise.all([api.action('load',{},null),window.BloodChaosCoinCasesAPI?.action('load')||Promise.resolve({data:null,error:{message:'Кейсы пока недоступны.'}})]);
   if(result?.error)throw result.error;
   state=result?.data?.state||null;
-  if(caseResult?.error)throw caseResult.error;
-  casesState=caseResult?.data||null;
+  casesState=caseResult?.error?null:(caseResult?.data||null);
   if(!state)throw new Error('Сервер не вернул баланс BCoin.');
   try{const equipment=await window.BloodChaosEquipmentAPI?.action('load');if(!equipment?.error)state.equippedFrame=equipment?.data?.equipped_frame||null;}catch(e){console.warn('BCoin equipment load failed',e)}
   render();if(casesState)paintCases(casesState);
