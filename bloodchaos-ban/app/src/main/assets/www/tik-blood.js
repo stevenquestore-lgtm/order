@@ -257,9 +257,14 @@
       if (!mediaUrl(video)) showCurrent();
       else playActive();
       preloadNext();
+      if (soundEnabled) startSoundtrack(false).catch(() => {});
     }
     if (!videos.length || Date.now() - lastFeedAt > REFRESH_GAP) fetchFeed(false);
   }
+  window.BCTikBloodResume = () => {
+    if (!document.hidden && !page.classList.contains("hidden")) activateFeed();
+  };
+
   function deactivateFeed() {
     active = false;
     if (feedController) {
