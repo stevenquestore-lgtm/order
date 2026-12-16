@@ -60,7 +60,9 @@ test('ROB RUN global evolution fixes WASD, weapon orientation, and traffic hijac
   const js = read('rob-run.js');
   assert.match(js, /keyLeft=!!\(keys\.KeyA\|\|keys\.ArrowLeft\),keyRight=!!\(keys\.KeyD\|\|keys\.ArrowRight\)/);
   assert.match(js, /strafe=\(keyRight\?1:0\)-\(keyLeft\?1:0\)/);
-  assert.match(js, /deagle\.rotation\.set\(-\.04,0,0\)/);\n  assert.match(js, /model\.rotation\.y=0/);\n  assert.match(js, /npc\.add\(label\.sprite\)/);
+  assert.match(js, /deagle\.rotation\.set\(-\.04,0,0\)/);
+  assert.match(js, /model\.rotation\.y=0/);
+  assert.match(js, /npc\.add\(label\.sprite\)/);
   assert.match(js, /function enterCar\(\)[\s\S]*\.\.\.aiCars/);
   assert.match(js, /МАШИНА УГНАНА/);
   assert.match(js, /function setTrafficHeading/);
