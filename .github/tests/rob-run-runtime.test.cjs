@@ -55,3 +55,25 @@ test('ROB RUN loads the local Three.js module and exposes its core gameplay loop
   assert.match(css, /@media\(max-width:700px\)/);
   assert.ok(js.includes("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js"));
 });
+
+test('ROB RUN global evolution fixes WASD, weapon orientation, and traffic hijacking', () => {
+  const js = read('rob-run.js');
+  assert.match(js, /keyLeft=!!\(keys\.KeyA\|\|keys\.ArrowLeft\),keyRight=!!\(keys\.KeyD\|\|keys\.ArrowRight\)/);
+  assert.match(js, /strafe=\(keyRight\?1:0\)-\(keyLeft\?1:0\)/);
+  assert.match(js, /deagle\.rotation\.set\(-\.04,0,0\)/);
+  assert.match(js, /model\.rotation\.y=0/);
+  assert.match(js, /npc\.add\(label\.sprite\)/);
+  assert.match(js, /function enterCar\(\)[\s\S]*\.\.\.aiCars/);
+  assert.match(js, /МАШИНА УГНАНА/);
+  assert.match(js, /function setTrafficHeading/);
+  assert.match(js, /showroom\[\(i\*5\+3\)%showroom\.length\]/);
+});
+test('ROB RUN expands the city and uses animated detailed NPCs with adaptive rendering', () => {
+  const js = read('rob-run.js');
+  assert.match(js, /box\(scene,420,\.4,420/);
+  assert.match(js, /for\(let gx=-4;gx<=4;gx\+\+\)/);
+  assert.match(js, /SkeletonUtilsClone\(model\)/);
+  assert.match(js, /new THREE\.AnimationMixer\(clone\)/);
+  assert.match(js, /perfFrames>=120/);
+  assert.match(js, /THREE\.MathUtils\.clamp\(player\.position\.x,-198,198\)/);
+});
