@@ -926,35 +926,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 (()=>{
  const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown');
  const duration=15000,started=Date.now();let timer=0,finished=false,memeTimer=0,snoopTimer=0,snoopShown=false;
- const bootMemes=[
-  'ЁЛКА СЕГОДНЯ ТАКАЯ ПЫШНАЯ, ЧТО СОСЕДИ СПРОСИЛИ: «ЭТО ЛЕС ИЛИ УЖЕ НОВЫЙ ГОД?»',
-  'ДЕД МОРОЗ ЗАШЁЛ В ДЫМУ — СКАЗАЛ, ЧТО ЭТО НЕ МЕТЕЛЬ, А ПРАЗДНИЧНЫЙ ЭФФЕКТ.',
-  'ЁЛОЧНАЯ ГИРЛЯНДА МИГАЕТ В РИТМ: «ЕЩЁ ОДНУ ШИШКУ — И Я САМА СТАНУ СНЕГОМ» 😂',
-  'СНЕГУРОЧКА: «КТО УКРАСИЛ ЁЛКУ?» ЭКИПАЖ: «МЫ. ТЕПЕРЬ ОНА ВООБЩЕ НЕ ПОМНИТ, ГДЕ ВЕРХ»',
-  'ПЛАН НА НОВЫЙ ГОД: НЕ ПЕРЕПУТАТЬ ЁЛОЧНЫЕ ШИШКИ С ПОДАРКАМИ.',
-  'ДЕД МОРОЗ: «ЧТО ХОЧЕШЬ В ПОДАРОК?» — «ЧТОБЫ ЁЛКА НЕ ПАЛИЛА НАШИ ПРАЗДНИЧНЫЕ СЕКРЕТЫ».',
-  'ЁЛКА ПОСЛЕ НОВОГОДНЕЙ ВЕЧЕРИНКИ: ИГОЛКИ ВЕЗДЕ, А ВИЗУАЛЬНО — ВСЁ ЕЩЁ КРАСОТА.',
-  'СНЕГУРОЧКА СКАЗАЛА «БУДЕТ ЗЕЛЁНЫЙ НОВЫЙ ГОД». МЫ НЕ СТАЛИ УТОЧНЯТЬ, ЧТО ОНА ИМЕЛА В ВИДУ.',
-  'КОГДА ДЕД МОРОЗ ГОВОРИТ «ПОРА ДОМОЙ», А ТЫ ЕЩЁ НЕ ДОСМОТРЕЛ, КАК МИГАЕТ ГИРЛЯНДА.',
-  'ШИШКИ НА ЁЛКЕ: «МЫ ТУТ ПРОСТО ДЕКОР». ВСЯ КОМНАТА: «ДА-ДА, КОНЕЧНО» 😏',
-  'НОВОГОДНИЙ ДЫМ-МАШИНА ВКЛЮЧЕНА. ДЕД МОРОЗ ПРОСИТ НЕ ПУТАТЬ ЕЁ С САНЯМИ.',
-  'СНЕГУРОЧКА: «КТО СЪЕЛ ВСЕ ПРЯНИКИ?» ЁЛКА: «Я МОЛЧУ. НО МНЕ НУЖЕН ГОРШОК ПОБОЛЬШЕ».',
-  'ЁЛОЧКА, НЕ ГРУСТИ: ДАЖЕ ЕСЛИ ТЫ НЕ НАСТОЯЩАЯ, НАСТРОЕНИЕ У ТЕБЯ ОЧЕНЬ ЗЕЛЁНОЕ.',
-  'ДЕД МОРОЗ ПРИШЁЛ С МЕШКОМ. ЭКИПАЖ СПРОСИЛ: «ТАМ ПОДАРКИ ИЛИ ЕЩЁ ОДНА ПРАЗДНИЧНАЯ ШИШКА?»',
-  'НОВЫЙ ГОД — ЭТО КОГДА ДАЖЕ ЁЛКА СТОИТ И ДЕЛАЕТ ВИД, ЧТО ВСЁ ПОД КОНТРОЛЕМ.',
-  'СНУП СКАЗАЛ «РАССЛАБЬСЯ», А ДЕД МОРОЗ УЖЕ ПОТЕРЯЛ САНИ В СОБСТВЕННОМ ТУМАНЕ.',
-  'ЭКИПАЖ, ПРОВЕРКА: КТО ВКЛЮЧИЛ РЕЖИМ «ЗЕЛЁНЫЙ ДЫМ»? ЁЛКА УЖЕ ПРОСИТ АВТОГРАФ.',
-  'ДЕД МОРОЗ: «Я ПРИНЁС ПОДАРКИ». СНУП: «БРО, А ГДЕ ПЛЕЙЛИСТ ДЛЯ САНЕЙ?»',
-  'КОГДА СКАЗАЛ «ЕЩЁ ПЯТЬ МИНУТ ЧИЛЛА», А ТАЙМЕР ЗАПУСКА УЖЕ ДОСЧИТАЛ ДО НУЛЯ.',
-  'СНЕГУРОЧКА ПРОВЕРИЛА АНГАР: «ТУТ НЕ СНЕГОПАД, ТУТ КТО-ТО СЛИШКОМ СИЛЬНО РАССЛАБИЛСЯ».',
-  'СНУП: «Я НЕ ОПОЗДАЛ. Я ПРОСТО ПРИБЫЛ В СВОЁМ ТЕМПЕ». ДЕД МОРОЗ: «УЖЕ ПОНЯЛ».',
-  'ЁЛКА СТОИТ ТАКАЯ СПОКОЙНАЯ, БУДТО У НЕЁ В НАСТРОЙКАХ ВЫКЛЮЧЕНЫ ВСЕ ТРЕВОГИ.',
-  'КОМАНДИР, ЕСЛИ ТЫ ВИДИШЬ ДВА ДЕДА МОРОЗА — НЕ ПАНИКУЙ. ОДИН ИЗ НИХ ПРОСТО СНЕГУРОЧКА В ШАПКЕ.',
-  'ПРАЗДНИЧНЫЙ ПРОГНОЗ: 100% ВЕРОЯТНОСТЬ ЧИЛЛА, 0% ВЕРОЯТНОСТЬ НАЙТИ ПУЛЬТ ОТ ГИРЛЯНДЫ.'
- ];
- const meme=document.getElementById('bootMemeText');let memeIndex=Math.floor(Math.random()*bootMemes.length);
- const paintBootMeme=()=>{if(!meme)return;const phrase=bootMemes[memeIndex++%bootMemes.length];meme.classList.remove('meme-pop');void meme.offsetWidth;meme.textContent=phrase;meme.classList.add('meme-pop')};
- paintBootMeme();memeTimer=window.setInterval(paintBootMeme,1800);
+ const meme=document.getElementById('bootMemeText');
+ if(!window.BC_BOOT_MEME_ACTIVE){const fallback='BLOODCHAOS ЗАГРУЖАЕТСЯ. ПРИГОТОВЬСЯ К ХАОСУ.';if(meme)meme.textContent=fallback;}
  function selectedTrack(){
   const requested=(()=>{try{return localStorage.getItem('bc_intro_music')||'turkish'}catch(e){return'random'}})();
   const tracks=["winter","bells","aurora","clair","moonlight","fur_elise","canon","gymnopedie","swan","sugar","ave","nocturne","prelude","greensleeves","turkish"];
@@ -1065,7 +1038,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  // The launch overlay alone blocks taps while visible. Never inert the main app.
  const finale=document.getElementById('bootSnoopFinale'),bootContent=document.querySelector('.boot-content');
  const finish=()=>{
-  if(finished)return;finished=true;clearInterval(timer);clearInterval(memeTimer);clearInterval(snoopTimer);
+  if(finished)return;finished=true;clearInterval(timer);clearInterval(memeTimer);clearInterval(snoopTimer);if(window.BCStopBootMemes)window.BCStopBootMemes();
   if(finale){finale.classList.remove('show','snoop-cinematic-in');finale.classList.add('snoop-instant-hide');finale.setAttribute('aria-hidden','true')}
   if(bootContent)bootContent.classList.remove('boot-finale-active','boot-snoop-quote-mode');
   document.body.classList.remove('app-booting');
