@@ -13,13 +13,13 @@
  const setStatus=(text)=>{status.textContent=text};
  const setListening=value=>{listening=!!value;button.setAttribute('aria-pressed',String(listening));button.textContent=listening?'■ ОСТАНОВИТЬ':'🎙 ГОВОРИТЬ С ХИКАРИ'};
  const setBusy=value=>{busy=!!value;button.disabled=busy;button.textContent=busy?'ХИКАРИ ДУМАЕТ…':(listening?'■ ОСТАНОВИТЬ':'🎙 ГОВОРИТЬ С ХИКАРИ')};
- async function askHikari(transcript,extraContext=''){
+ async function askHikari(transcript){
   const question=String(transcript||'').trim();if(!question||busy)return;
   setListening(false);setBusy(true);bubble.textContent='Я услышала тебя, командир. Сейчас подумаю над ответом…';setStatus('Ты: '+question);
   history.push({role:'user',content:question});history=history.slice(-12);save();
   try{
    if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
-   const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context+(extraContext?'\n\nРЕЖИМ ОТВЕТА: '+extraContext:''),'hikari');
+   const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context,'hikari');
    const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\[(laughs|whispers|sad)\]\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\[(laughs|whispers|sad)\]\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
    history.push({role:'assistant',content:answer});history=history.slice(-12);save();
    bubble.textContent=answer;bubble.scrollTop=0;
@@ -72,7 +72,7 @@
    hikariKnowledge:'Хикари, включи режим познания. Расскажи мне один действительно удивительный, проверяемый научный, исторический или технологический факт. Объясни простыми словами, почему это так, добавь неожиданный вывод и задай в конце короткую загадку по теме. Не выдумывай факты.',
    hikariFun:'Хикари, устрой мне мини-шоу без дополнительных указаний: выбери сама один формат — смешной стендап, дружеский подкол, абсурдную сценку из ангара, мини-квиз или неожиданную историю. Сделай это остроумно и доброжелательно, не проси меня придумывать тему. В конце добавь эффектную реплику.'
   };
-  Object.entries(quickPrompts).forEach(([id,prompt])=>$(id)?.addEventListener('click',()=>askHikari(prompt,'Выполни заданный режим как самостоятельную инициативу Хикари. Не пересказывай промпт и не говори, что получил инструкцию.')));
+  Object.entries(quickPrompts).forEach(([id,prompt])=>$(id)?.addEventListener('click',()=>askHikari(prompt+' Выполни это как самостоятельную инициативу Хикари: не пересказывай инструкцию и не говори, что получил промпт.')));
  window.addEventListener('bc:auth-state',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}});
  if(history.length){const last=history.filter(x=>x.role==='assistant').slice(-1)[0];if(last)bubble.textContent=last.content}
  setStatus('Голосовой ввод готов · BLOOD AI');
