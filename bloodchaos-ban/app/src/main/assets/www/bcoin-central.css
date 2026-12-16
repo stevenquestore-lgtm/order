@@ -141,3 +141,35 @@
 .bc-underground-file.is-unlocked>span,.bc-underground-file.is-unlocked b{color:#e5c27d}
 .bc-underground-file.is-unlocked small{color:#a99877}
 .bc-underground-foot{margin-top:12px;padding:10px;border-left:2px solid #a34a58;background:#100f16;color:#8f98a6;font-size:8px;line-height:1.45}
+
+.bc-underground-story{margin-top:7px;padding:8px 9px;border-left:2px solid #9b4a57;border-radius:0 6px 6px 0;background:#0d1018;color:#c0a9ad;font-size:9px;line-height:1.5}
+.bc-underground-boss-section{display:grid;gap:9px}
+.bc-underground-boss-list{display:grid;gap:7px}
+.bc-underground-boss-card{display:grid;grid-template-columns:37px minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px;border:1px solid #ffffff17;border-radius:11px;background:linear-gradient(145deg,#1d202b,#11141c)}
+.bc-underground-boss-card.is-unlocked{border-color:#9b515d88;background:radial-gradient(ellipse at 5% 50%,#922d3b30,transparent 55%),linear-gradient(145deg,#21191f,#11141c)}
+.bc-underground-boss-card.is-defeated{border-color:#b7945988}
+.bc-underground-boss-icon{display:grid;place-items:center;width:36px;height:36px;border:1px solid #a34a58;border-radius:9px;background:#351922;color:#f0a3a6;font-size:20px}
+.bc-underground-boss-copy{min-width:0}
+.bc-underground-boss-copy>b{display:block;color:#f0e2e0;font:800 10px Oswald,sans-serif;letter-spacing:.6px}
+.bc-underground-boss-copy p{margin:4px 0;color:#9da6b5;font-size:8px;line-height:1.4}
+.bc-underground-boss-copy small{color:#d5b87c;font:700 7px Oswald,sans-serif}
+.bc-underground-boss-card>button{min-width:68px;min-height:33px;padding:0 7px;border:1px solid #b98d55;border-radius:7px;background:#302319;color:#f2d69a;font:800 8px Oswald,sans-serif}
+.bc-underground-boss-card>button:disabled{border-color:#ffffff16;background:#ffffff08;color:#747f8e}
+.bc-underground-battle{padding:13px;border:1px solid #bd8c57aa;border-radius:13px;background:radial-gradient(ellipse at 80% 0%,#a82e3d35,transparent 50%),linear-gradient(145deg,#211820,#11141d);box-shadow:0 12px 25px #0006}
+.bc-underground-battle-head{display:flex;justify-content:space-between;color:#c59c6c;font:800 8px Oswald,sans-serif;letter-spacing:.8px}
+.bc-underground-battle h3{margin:10px 0 15px;color:#ffe1d8;font:900 20px Oswald,sans-serif;letter-spacing:1px}
+.bc-underground-health{margin:10px 0}
+.bc-underground-health>div{display:flex;justify-content:space-between;gap:8px;color:#a8b0bd;font:700 8px Oswald,sans-serif}
+.bc-underground-health>div b{color:#f2e5df}
+.bc-underground-health>i{display:block;height:9px;margin-top:5px;border-radius:8px;overflow:hidden;background:#ffffff19}
+.bc-underground-health>i em{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#397d64,#75d4a0);transition:width .25s}
+.bc-underground-health.boss>i em{background:linear-gradient(90deg,#7f2535,#e15b69,#f5a18e)}
+.bc-underground-energy{display:flex;justify-content:space-between;margin:12px 0;color:#a5aebe;font:700 8px Oswald,sans-serif}
+.bc-underground-energy b{color:#e7c77e;letter-spacing:3px}
+.bc-underground-battle-log{min-height:45px;padding:10px;border:1px solid #ffffff15;border-radius:8px;background:#080b12;color:#d0c0c2;font-size:9px;line-height:1.5}
+.bc-underground-battle-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.bc-underground-battle-actions button,.bc-underground-battle-result button{min-height:38px;padding:0 8px;border:1px solid #9e6670;border-radius:8px;background:linear-gradient(120deg,#49212b,#211720);color:#f6dce0;font:800 9px Oswald,sans-serif}
+.bc-underground-battle-actions button:last-child{grid-column:1/-1;border-color:#ad8c52;background:linear-gradient(120deg,#4a361e,#231d16);color:#f4dca3}
+.bc-underground-battle-actions button:disabled{opacity:.4}
+.bc-underground-battle-result{margin-top:10px;color:#f0d18a;font:800 10px Oswald,sans-serif;text-align:center}
+.bc-underground-battle-result button{width:100%;margin-top:8px}
