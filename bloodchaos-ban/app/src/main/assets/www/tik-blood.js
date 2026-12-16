@@ -1,51 +1,63 @@
-/* TIK BLOOD · automatic Pixabay video feed */
+/* TIK BLOOD · smooth dual-buffer feed · build 1.7.66 */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const video = $("tbPlayer"), status = $("tbStatus"), counter = $("tbCounter");
-  if (!video || !status || !counter) return;
+  let video = $("tbPlayer"), status = $("tbStatus"), counter = $("tbCounter");
+  const viewer = $("tbViewer"), page = $("tikblood");
+  if (!video || !status || !counter || !viewer || !page) return;
 
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v1";
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v2";
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
   const CACHE_TTL = 24 * 60 * 60 * 1000;
-  let videos = [], index = 0, busy = false, pointerStart = null, feedStarted = false, nextMetadataVideo = null;
-  let soundEnabled = false;
-  const soundtrackFiles = ["In Da Club - 50 Cent.mp3","Candy Shop - 50 Cent Feat. Olivia.mp3","Just A Lil Bit - 50 Cent.mp3","Window Shopper - 50 Cent.mp3","Marlboro - MiyaGi.mp3","Baby mama - Скриптонит, Райда.mp3","Малиновый рассвет - MiyaGi & Эндшпиль.mp3","Не виновен - ICEGERGERT, A-THIS 52.mp3","Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3","Положение - Скриптонит.mp3","Привычка - Скриптонит feat. Andy Panda, 104.mp3","Темно - Скриптонит.mp3","Цепи - Скриптонит feat. 104.mp3","не расслабляйся - Скриптонит.mp3"];
-  const soundtrack = new Audio(); soundtrack.preload = "auto"; soundtrack.loop = true; soundtrack.volume = 0.85;
+  const REFRESH_GAP = 45000;
+  let videos = [], index = 0, active = false, feedStarted = false;
+  let feedController = null, feedPromise = null, lastFeedAt = 0;
+  let pointerStart = null, lastErrorUrl = "", soundEnabled = false;
+  let standby = document.createElement("video");
   let currentSoundtrack = "";
-  try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
+  const soundtrackFiles = [
+    "In Da Club - 50 Cent.mp3","Candy Shop - 50 Cent Feat. Olivia.mp3",
+    "Just A Lil Bit - 50 Cent.mp3","Window Shopper - 50 Cent.mp3",
+    "Marlboro - MiyaGi.mp3","Baby mama - Скриптонит, Райда.mp3",
+    "Малиновый рассвет - MiyaGi & Эндшпиль.mp3","Не виновен - ICEGERGERT, A-THIS 52.mp3",
+    "Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3","Положение - Скриптонит.mp3",
+    "Привычка - Скриптонит feat. Andy Panda, 104.mp3","Темно - Скриптонит.mp3",
+    "Цепи - Скриптонит feat. 104.mp3","не расслабляйся - Скриптонит.mp3"
+  ];
+  const soundtrack = new Audio();
+  soundtrack.preload = "none";
+  soundtrack.loop = true;
+  soundtrack.volume = 0.85;
 
-  const shuffle = list => {
+  function setStatus(message) { if (status) status.textContent = message; }
+  function isPageActive() { return active && !document.hidden && !page.classList.contains("hidden"); }
+  function shuffle(list) {
     const copy = list.slice();
     for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
-  };
-
-  function setStatus(message) { status.textContent = message; }
-  const soundButton = $("tbSound");
-  video.preload = "none";
-
-  function syncSoundUI() {
-    if (soundButton) soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК";
-    video.muted = true;
-    video.defaultMuted = true;
-    video.volume = 0;
   }
-
-  function saveSoundPreference() {
-    try { localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0"); } catch (_) {}
+  function saveCache() {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), videos })); } catch (_) {}
+  }
+  function readCache() {
+    try {
+      const data = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (data && data.savedAt && Date.now() - data.savedAt < CACHE_TTL &&
+          Array.isArray(data.videos) && data.videos.length) return data.videos;
+    } catch (_) {}
+    return null;
   }
   function chooseSoundtrack() {
     const pool = soundtrackFiles.filter(name => name !== currentSoundtrack);
     return pool[Math.floor(Math.random() * pool.length)] || soundtrackFiles[0];
   }
   async function startSoundtrack(forceNext = false) {
-    if (!soundEnabled) return;
+    if (!soundEnabled || !isPageActive()) return;
     if (!currentSoundtrack || forceNext) {
       currentSoundtrack = chooseSoundtrack();
       soundtrack.src = new URL("music/tracks/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
@@ -53,220 +65,312 @@
     await soundtrack.play();
     setStatus("ЗВУК ВКЛЮЧЁН · " + currentSoundtrack.replace(/\.mp3$/i, ""));
   }
+  const soundButton = $("tbSound");
+  function syncSoundUI() {
+    if (soundButton) soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК";
+    video.muted = true;
+    video.defaultMuted = true;
+    video.volume = 0;
+    standby.muted = true;
+    standby.defaultMuted = true;
+    standby.volume = 0;
+  }
+  try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
+  soundEnabled = false;
 
-  function readCache() {
-    try {
-      const data = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-      if (data && data.savedAt && Date.now() - data.savedAt < CACHE_TTL && Array.isArray(data.videos) && data.videos.length) return data.videos;
-    } catch (_) {}
-    return null;
+  function prepareVideoElement(element, isStandby) {
+    element.preload = "auto";
+    element.autoplay = false;
+    element.loop = false;
+    element.playsInline = true;
+    element.setAttribute("playsinline", "");
+    element.setAttribute("webkit-playsinline", "");
+    element.setAttribute("disablepictureinpicture", "");
+    element.muted = true;
+    element.defaultMuted = true;
+    element.volume = 0;
+    element.playbackRate = 1;
+    element.defaultPlaybackRate = 1;
+    element.classList.toggle("tb-video-active", !isStandby);
+    element.classList.toggle("tb-video-preload", !!isStandby);
+    element.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;transition:opacity .16s ease;opacity:" + (isStandby ? "0" : "1") + ";pointer-events:" + (isStandby ? "none" : "auto") + ";";
+    if (isStandby) element.setAttribute("aria-hidden", "true");
+    else element.removeAttribute("aria-hidden");
+  }
+  prepareVideoElement(video, false);
+  prepareVideoElement(standby, true);
+  const playerWrap = $("tbPlayerWrap");
+  if (playerWrap) playerWrap.appendChild(standby);
+
+  function mediaUrl(element) { return element.dataset.tbUrl || ""; }
+  function clearMedia(element) {
+    try { element.pause(); } catch (_) {}
+    element.removeAttribute("src");
+    element.removeAttribute("poster");
+    element.dataset.tbUrl = "";
+    try { element.load(); } catch (_) {}
+  }
+  function setActiveElement(element) {
+    video = element;
+    prepareVideoElement(video, false);
+    prepareVideoElement(standby, true);
+    syncSoundUI();
+  }
+  function preloadNext() {
+    if (!isPageActive() || videos.length < 2) return;
+    const nextItem = videos[(index + 1) % videos.length];
+    if (!nextItem || !nextItem.url || mediaUrl(standby) === nextItem.url) return;
+    if (mediaUrl(video) === nextItem.url) return;
+    clearMedia(standby);
+    standby.dataset.tbUrl = nextItem.url;
+    standby.poster = nextItem.thumbnail || "";
+    standby.src = nextItem.url;
+    standby.load();
+  }
+  function playActive() {
+    if (!isPageActive() || !videos.length) return;
+    video.playbackRate = 1;
+    video.defaultPlaybackRate = 1;
+    video.muted = true;
+    const result = video.play();
+    if (result && result.catch) result.catch(() => setStatus("Нажми на видео, чтобы запустить воспроизведение."));
+  }
+  function showCurrent() {
+    if (!videos.length || !isPageActive()) return;
+    const item = videos[index];
+    if (!item || !item.url) return;
+    if (mediaUrl(video) !== item.url) {
+      clearMedia(video);
+      video.dataset.tbUrl = item.url;
+      video.poster = item.thumbnail || "";
+      video.src = item.url;
+      video.load();
+    }
+    video.loop = false;
+    video.playbackRate = 1;
+    video.defaultPlaybackRate = 1;
+    syncSoundUI();
+    playActive();
+    counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
+    setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") +
+      " · " + (item.tags || "PIXABAY") + (soundEnabled ? " · МУЗЫКА ИГРАЕТ ОТДЕЛЬНО" : " · ЗВУК ВЫКЛЮЧЕН"));
+    const attribution = $("tbAttribution");
+    if (attribution) attribution.textContent = "PIXABAY · " + (item.author || "CREATOR");
+    preloadNext();
+    if (index >= Math.max(0, videos.length - 4)) fetchFeed(false);
+  }
+  function swapToStandby(nextIndex) {
+    const nextItem = videos[nextIndex];
+    if (!nextItem || mediaUrl(standby) !== nextItem.url || standby.readyState < 2) return false;
+    const previous = video;
+    const prepared = standby;
+    standby = previous;
+    setActiveElement(prepared);
+    index = nextIndex;
+    clearMedia(standby);
+    showCurrent();
+    return true;
+  }
+  function next(direction = 1) {
+    if (!videos.length) { fetchFeed(false); return; }
+    const target = (index + direction + videos.length) % videos.length;
+    if (direction === 1 && swapToStandby(target)) return;
+    index = target;
+    showCurrent();
+    if (direction > 0 && index >= Math.max(0, videos.length - 4)) fetchFeed(false);
   }
 
   async function fetchFeed(force = false) {
-    if (busy) return;
-    busy = true;
-    setStatus("Загружаю случайные видео…");
-    try {
-      if (!force) {
-        const cached = readCache();
-        if (cached) {
-          videos = shuffle(cached);
-          index = 0;
-          showCurrent();
-          busy = false;
-          return;
-        }
-      }
-      if (!CONFIG.url || !CONFIG.key) throw new Error("Не настроено подключение к серверу.");
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 20000);
-      let response;
+    if (!isPageActive() || feedPromise) return feedPromise;
+    if (!CONFIG.url || !CONFIG.key) {
+      setStatus("НЕТ ПОДКЛЮЧЕНИЯ К СЕРВЕРУ ЛЕНТЫ.");
+      return null;
+    }
+    feedController = new AbortController();
+    const controller = feedController;
+    const timeout = window.setTimeout(() => controller.abort(), 25000);
+    const excluded = videos.slice(-45).map(item => String(item.id || "")).filter(Boolean);
+    const task = (async () => {
+      if (!videos.length) setStatus("ПОЛУЧАЮ НОВЫЕ ВИДЕО…");
       try {
-        response = await fetch(FEED_URL, {
+        const response = await fetch(FEED_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: CONFIG.key },
-          body: JSON.stringify({}),
+          body: JSON.stringify({ excludeIds: excluded, refresh: !!force }),
           signal: controller.signal,
-          cache: "no-store"
+          cache: "no-store",
+          credentials: "omit"
         });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Не удалось получить видео.");
+        const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
+        if (!incoming.length) throw new Error("Сервер пока не вернул новые ролики.");
+        if (!isPageActive()) return null;
+        const seen = new Set(videos.map(item => String(item.id || item.url)));
+        const fresh = incoming.filter(item => !seen.has(String(item.id || item.url)));
+        if (force || !videos.length) {
+          videos = shuffle(incoming);
+          index = Math.min(index, Math.max(0, videos.length - 1));
+        } else if (fresh.length) {
+          videos = videos.concat(shuffle(fresh));
+        } else {
+          // A repeated batch is still useful: reshuffle it instead of leaving the feed empty.
+          videos = videos.concat(shuffle(incoming));
+        }
+        lastFeedAt = Date.now();
+        saveCache();
+        if (videos.length && mediaUrl(video) === "") showCurrent();
+        else {
+          counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
+          preloadNext();
+        }
+        if (isPageActive()) setStatus("ЛЕНТА ОБНОВЛЕНА · " + videos.length + " ВИДЕО · АВТОПОДГРУЗКА ВКЛЮЧЕНА");
+        return incoming;
+      } catch (error) {
+        if (error && error.name === "AbortError") return null;
+        if (isPageActive()) setStatus(error.message || "ОШИБКА ЗАГРУЗКИ ЛЕНТЫ · ПОПРОБУЙ ОБНОВИТЬ");
+        return null;
       } finally {
         window.clearTimeout(timeout);
+        if (feedController === controller) feedController = null;
+        feedPromise = null;
       }
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Не удалось получить видео.");
-      const incoming = Array.isArray(data.videos) ? data.videos : [];
-      if (!incoming.length) throw new Error("Пока нет доступных роликов. Попробуй обновить ленту.");
-      videos = shuffle(incoming);
-      index = 0;
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), videos: incoming })); } catch (_) {}
-      showCurrent();
-    } catch (error) {
-      setStatus(error.message || "Ошибка загрузки видео.");
-      counter.textContent = "TIK BLOOD · ОШИБКА";
-    } finally {
-      busy = false;
-    }
+    })();
+    feedPromise = task;
+    return task;
   }
 
-  function preloadNextMetadata() {
-    if (videos.length < 2 || (navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || "")))) return;
-    const next = videos[(index + 1) % videos.length];
-    if (!next || !next.url || (nextMetadataVideo && nextMetadataVideo.src === next.url)) return;
-    if (!nextMetadataVideo) {
-      nextMetadataVideo = document.createElement("video");
-      nextMetadataVideo.preload = "metadata";
-      nextMetadataVideo.muted = true;
-      nextMetadataVideo.playsInline = true;
-      nextMetadataVideo.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none";
-      document.body.appendChild(nextMetadataVideo);
+  function activateFeed() {
+    if (page.classList.contains("hidden") || document.hidden) return;
+    active = true;
+    if (!feedStarted) {
+      feedStarted = true;
+      const cached = readCache();
+      if (cached) {
+        videos = shuffle(cached);
+        index = 0;
+        showCurrent();
+        setStatus("ЗАПУСК ИЗ КЭША · ОБНОВЛЯЮ ЛЕНТУ В ФОНЕ…");
+      }
     }
-    nextMetadataVideo.src = next.url;
-    nextMetadataVideo.load();
+    if (videos.length) {
+      if (!mediaUrl(video)) showCurrent();
+      else playActive();
+      preloadNext();
+    }
+    if (!videos.length || Date.now() - lastFeedAt > REFRESH_GAP) fetchFeed(false);
   }
-
-  function reportAudioAvailability() {
-    if (!soundEnabled) return;
-    const tracks = video.audioTracks;
-    if (tracks && tracks.length === 0) {
-      setStatus("У ЭТОГО РОЛИКА НЕТ АУДИОДОРОЖКИ · ПЕРЕКЛЮЧИ ВИДЕО");
-      return;
+  function deactivateFeed() {
+    active = false;
+    if (feedController) {
+      try { feedController.abort(); } catch (_) {}
+      feedController = null;
     }
-    if (typeof video.webkitAudioDecodedByteCount === "number" && video.readyState >= 2 && video.webkitAudioDecodedByteCount === 0) {
-      setStatus("ПОКА НЕ ОБНАРУЖЕН ЗВУК · ЕСЛИ ТИШИНА НЕ ПРОЙДЁТ, ПЕРЕКЛЮЧИ РОЛИК");
-    }
+    feedPromise = null;
+    clearMedia(video);
+    clearMedia(standby);
+    soundtrack.pause();
+    try { soundtrack.currentTime = 0; } catch (_) {}
+    pointerStart = null;
+    setStatus("ЛЕНТА ОСТАНОВЛЕНА · ЗАГРУЗКИ ЗАКРЫТЫ");
   }
+  window.BCTikBloodCleanup = deactivateFeed;
 
-  function showCurrent() {
-    if (!videos.length) return;
-    const item = videos[index];
-    const page = $("tikblood");
-    const shouldPlay = !!(page && !page.classList.contains("hidden") && !document.hidden);
-    video.pause();
-    video.preload = shouldPlay ? "auto" : "none";
-    video.src = item.url;
-    video.poster = item.thumbnail || "";
-    video.loop = true;
-    video.playsInline = true;
-    video.setAttribute("playsinline", "");
-    syncSoundUI();
-    video.load();
-    const play = shouldPlay ? video.play() : Promise.resolve();
-    if (play && play.catch) play.catch(() => {
-      if (soundEnabled) {
-        soundEnabled = false;
-        saveSoundPreference();
-        syncSoundUI();
-        setStatus("Автозапуск со звуком заблокирован. Нажми «ВКЛЮЧИТЬ ЗВУК».");
-      } else setStatus("Нажми ▶ на видео, чтобы начать воспроизведение.");
+  function attachMediaEvents(element) {
+    element.addEventListener("ratechange", () => {
+      if (element.playbackRate !== 1) element.playbackRate = 1;
     });
-    counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
-    setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") + " · " + (item.tags || "PIXABAY") + (soundEnabled ? " · МУЗЫКА ИГРАЕТ ОТДЕЛЬНО" : " · НАЖМИ «ВКЛЮЧИТЬ ЗВУК»"));
-    const attribution = $("tbAttribution");
-    if (attribution) attribution.textContent = "PIXABAY · " + (item.author || "CREATOR");
+    element.addEventListener("loadedmetadata", () => {
+      if (element !== video) return;
+      element.playbackRate = 1;
+      element.defaultPlaybackRate = 1;
+    });
+    element.addEventListener("canplay", () => {
+      if (element !== video) return;
+      if (isPageActive() && element.paused) playActive();
+      preloadNext();
+    });
+    element.addEventListener("waiting", () => {
+      if (element === video && isPageActive()) setStatus("БУФЕРИЗАЦИЯ · ПОДТЯГИВАЮ ДАННЫЕ…");
+    });
+    element.addEventListener("stalled", () => {
+      if (element === video && isPageActive()) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · СОЕДИНЕНИЕ ОСТАЁТСЯ АКТИВНЫМ…");
+    });
+    element.addEventListener("playing", () => {
+      if (element === video && isPageActive()) setStatus("ВОСПРОИЗВЕДЕНИЕ · 1× · СЛЕДУЮЩИЙ РОЛИК ГОТОВИТСЯ");
+    });
+    element.addEventListener("ended", () => {
+      if (element === video && isPageActive()) next(1);
+    });
+    element.addEventListener("error", () => {
+      if (element !== video || !isPageActive()) return;
+      const failed = mediaUrl(element);
+      if (failed && failed !== lastErrorUrl) {
+        lastErrorUrl = failed;
+        setStatus("РОЛИК НЕ ОТВЕТИЛ · ПЕРЕКЛЮЧАЮ НА СЛЕДУЮЩИЙ");
+        if (videos.length > 1) next(1);
+      } else setStatus("НЕ УДАЛОСЬ ВОСПРОИЗВЕСТИ ВИДЕО · ОБНОВИ ЛЕНТУ");
+    });
   }
-
-  function next(direction = 1) {
-    if (!videos.length) return fetchFeed();
-    if (index + direction >= videos.length && direction > 0) {
-      index = 0;
-      videos = shuffle(videos);
-    } else index = (index + direction + videos.length) % videos.length;
-    showCurrent();
-  }
+  attachMediaEvents(video);
+  attachMediaEvents(standby);
 
   $("tbPrev")?.addEventListener("click", () => next(-1));
   $("tbNext")?.addEventListener("click", () => next(1));
   $("tbRefresh")?.addEventListener("click", () => {
-    try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
     videos = [];
+    index = 0;
+    clearMedia(video);
+    clearMedia(standby);
     fetchFeed(true);
   });
-
   soundButton?.addEventListener("click", async () => {
     soundEnabled = !soundEnabled;
-    saveSoundPreference();
-    syncSoundUI();
+    if (soundButton) soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК";
     if (soundEnabled) {
       try { await startSoundtrack(true); }
-      catch (_) { soundEnabled = false; saveSoundPreference(); syncSoundUI(); setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ЛОКАЛЬНУЮ МУЗЫКУ"); }
+      catch (_) { soundEnabled = false; if (soundButton) soundButton.textContent = "ВКЛЮЧИТЬ ЗВУК"; setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ЛОКАЛЬНУЮ МУЗЫКУ"); }
     } else {
       soundtrack.pause();
+      try { soundtrack.currentTime = 0; } catch (_) {}
       setStatus("ЗВУК ВЫКЛЮЧЕН");
     }
   });
-
   video.addEventListener("click", () => {
-    if (video.paused) video.play().catch(() => {});
+    if (video.paused) playActive();
     else video.pause();
   });
+  standby.addEventListener("click", event => event.preventDefault());
 
-  video.addEventListener("loadedmetadata", reportAudioAvailability);
-  video.addEventListener("canplay", () => {
-    reportAudioAvailability();
-    if (!video.paused) preloadNextMetadata();
-  });
-  video.addEventListener("playing", reportAudioAvailability);
-  video.addEventListener("waiting", () => setStatus("БУФЕРИЗАЦИЯ ВИДЕО…"));
-  video.addEventListener("stalled", () => setStatus("СЕТЬ ПРИОСТАНОВИЛА ЗАГРУЗКУ · ЖДУ ДАННЫЕ"));
-  video.addEventListener("ended", () => next(1));
-  video.addEventListener("error", () => {
-    if (videos.length > 1) next(1);
-    else setStatus("Не удалось воспроизвести ролик. Обнови ленту.");
-  });
-
-  const viewer = $("tbViewer");
-  viewer?.addEventListener("pointerdown", event => {
+  viewer.addEventListener("pointerdown", event => {
     if (event.target.closest("button")) return;
     pointerStart = { x: event.clientX, y: event.clientY };
   });
-  viewer?.addEventListener("pointerup", event => {
+  viewer.addEventListener("pointerup", event => {
     if (!pointerStart) return;
     const dx = event.clientX - pointerStart.x, dy = event.clientY - pointerStart.y;
     pointerStart = null;
-    if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx) * 1.2) next(dy < 0 ? 1 : -1);
+    if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx) * 1.15) next(dy < 0 ? 1 : -1);
   });
-  viewer?.addEventListener("pointercancel", () => { pointerStart = null; });
-  viewer?.addEventListener("wheel", event => {
+  viewer.addEventListener("pointercancel", () => { pointerStart = null; });
+  viewer.addEventListener("wheel", event => {
     if (Math.abs(event.deltaY) > 35) next(event.deltaY > 0 ? 1 : -1);
   }, { passive: true });
 
-  function activateFeed() {
-    if (!feedStarted) {
-      feedStarted = true;
-      fetchFeed(false);
-      return;
-    }
-    if (videos.length) {
-      const currentUrl = new URL(videos[index].url, document.baseURI).href;
-      if (video.src !== currentUrl) showCurrent();
-      else video.play().catch(() => {});
-    }
-  }
-
   window.addEventListener("bc-view-changed", () => {
-    const page = $("tikblood");
-    if (!page || page.classList.contains("hidden")) {
-      video.pause();
-      soundtrack.pause();
-      return;
-    }
-    activateFeed();
+    if (page.classList.contains("hidden")) deactivateFeed();
+    else activateFeed();
   });
-
   document.addEventListener("visibilitychange", () => {
-    const page = $("tikblood");
-    if (document.hidden || !page || page.classList.contains("hidden")) {
-      video.pause();
-      soundtrack.pause();
-    } else if (videos.length) {
-      video.play().catch(() => {});
-      if (soundEnabled) soundtrack.play().catch(() => {});
-    }
+    if (document.hidden) deactivateFeed();
+    else if (!page.classList.contains("hidden")) activateFeed();
   });
-
+  window.addEventListener("online", () => {
+    if (isPageActive()) fetchFeed(true);
+  });
+  window.addEventListener("pagehide", deactivateFeed);
+  window.addEventListener("beforeunload", deactivateFeed);
   syncSoundUI();
-  video.muted = true;
-  video.defaultMuted = true;
   const tikTab = document.querySelector('.tab[data-tab="tikblood"]');
-  if (tikTab) tikTab.addEventListener("click", () => window.setTimeout(activateFeed, 320));
+  if (tikTab) tikTab.addEventListener("click", () => window.setTimeout(activateFeed, 420));
 })();
