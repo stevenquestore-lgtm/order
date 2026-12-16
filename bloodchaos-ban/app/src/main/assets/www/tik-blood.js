@@ -9,7 +9,7 @@
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
   const CACHE_KEY = "bc_tikblood_pixabay_cache_v1";
   const CACHE_TTL = 24 * 60 * 60 * 1000;
-  let videos = [], index = 0, busy = false, muted = true, pointerStart = null;
+  let videos = [], index = 0, busy = false, muted = false, pointerStart = null;
 
   const shuffle = list => {
     const copy = list.slice();
@@ -90,9 +90,11 @@
     video.muted = muted;
     video.loop = true;
     video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.volume = 1;
     video.load();
     const play = video.play();
-    if (play && play.catch) play.catch(() => setStatus("Нажми ▶ на видео, если автозапуск заблокирован."));
+    if (play && play.catch) play.catch(() => setStatus("Нажми «ЗВУК ВКЛ» или ▶ на видео, чтобы разрешить воспроизведение со звуком."));
     counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
     setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") + " · " + (item.tags || "PIXABAY"));
     const attribution = $("tbAttribution");
@@ -121,8 +123,9 @@
   $("tbSound")?.addEventListener("click", () => {
     muted = !muted;
     video.muted = muted;
+    video.volume = 1;
     $("tbSound").textContent = muted ? "ЗВУК ВЫКЛ" : "ЗВУК ВКЛ";
-    if (!muted) video.play().catch(() => {});
+    if (!muted) video.play().then(() => setStatus("ЗВУК ВКЛ · ВИДЕО ВОСПРОИЗВОДИТСЯ")).catch(() => setStatus("Нажми ▶ прямо на видео, чтобы включить звук."));
   });
   video.addEventListener("click", () => {
     if (video.paused) video.play().catch(() => {});
