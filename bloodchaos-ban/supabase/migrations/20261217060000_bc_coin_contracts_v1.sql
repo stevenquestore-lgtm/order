@@ -47,6 +47,7 @@ begin
     elsif v_contract='weekly_duel_wins' then
       v_period:=v_week; v_start:=v_week::timestamptz; v_end:=v_start+interval '7 days'; v_target:=3; v_reward:=25;
       select count(*)::integer into v_progress from public.duel_rewards d
+      join public.duel_rooms room on room.id=d.room_id and room.winner_id=d.user_id and room.status='finished'
       where d.user_id=v_user and d.xp_awarded>0 and d.created_at>=v_start and d.created_at<v_end;
     else
       v_period:=v_week; v_start:=v_week::timestamptz; v_end:=v_start+interval '7 days'; v_target:=5; v_reward:=30;
@@ -83,6 +84,7 @@ begin
 
   v_contract:='weekly_duel_wins'; v_period:=v_week; v_start:=v_week::timestamptz; v_end:=v_start+interval '7 days'; v_target:=3; v_reward:=25;
   select count(*)::integer into v_progress from public.duel_rewards d
+  join public.duel_rooms room on room.id=d.room_id and room.winner_id=d.user_id and room.status='finished'
   where d.user_id=v_user and d.xp_awarded>0 and d.created_at>=v_start and d.created_at<v_end;
   select exists(select 1 from public.bc_coin_contract_claims c where c.user_id=v_user and c.contract_id=v_contract and c.period_key=v_period) into v_claimed;
   v_items:=v_items||jsonb_build_array(jsonb_build_object('id',v_contract,'title','ДУЭЛЬНЫЙ ОХОТНИК','description','Получи 3 серверно подтверждённые награды за дуэли.','period','Эта неделя','progress',least(v_progress,v_target),'target',v_target,'reward',v_reward,'claimed',v_claimed,'available',v_progress>=v_target and not v_claimed));
