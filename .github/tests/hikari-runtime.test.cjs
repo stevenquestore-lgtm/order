@@ -566,3 +566,16 @@ test('BLOODCHAOS New Year event creates only one falling gift at a time', () => 
   assert.doesNotMatch(events, /while\(root\.querySelectorAll\('\.bc-ny-gift'\)\.length>4\)/);
   assert.match(css, /\.bc-ny-gift\.bc-ny-gift-falling/);
 });
+
+
+test('Hikari hides pet stage and XP labels and unlocks all wardrobe cosmetics immediately', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(app, /skinUnlocks=\\{standard:1,carbon:1,frost:1,inferno:1,royal:1\\}/);
+  assert.match(app, /accessoryUnlocks=\\{none:1,crown:1,glasses:1,armor:1,santa:1\\}/);
+  assert.doesNotMatch(app, /if\\(level\\(\\)<req\\)/);
+  assert.match(css, /\\.pet-stage-caption,\\.pet-xp-line,\\.pet-xp-track,\\.pet-home-level,#profilePetLevel,#profilePetStage\\{display:none!important\\}/);
+  assert.doesNotMatch(html, /<span id="petStageName">МАЛЫШ/);
+  assert.doesNotMatch(html, /ОПЫТ ПИТОМЦА/);
+});
