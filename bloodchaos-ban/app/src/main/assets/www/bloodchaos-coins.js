@@ -17,11 +17,12 @@ function renderLocked(){
  state=null;setHeaderBalance(0);
  const balance=$('bcCoinBalance');if(balance)balance.textContent='—';
  $('bcCoinDashboard')?.classList.add('hidden');
+ $('bcCoinError')?.classList.add('hidden');
  $('bcCoinLogin')?.classList.remove('hidden');
 }
 function render(){
  if(!state){renderLocked();return}
- $('bcCoinLogin')?.classList.add('hidden');$('bcCoinDashboard')?.classList.remove('hidden');
+ $('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.add('hidden');$('bcCoinDashboard')?.classList.remove('hidden');
  const balance=Number(state.balance)||0;
  $('bcCoinBalance').textContent=money(balance);setHeaderBalance(balance);
  const daily=$('bcCoinDaily');if(daily){daily.disabled=!!state.dailyClaimed||busy;daily.textContent=state.dailyClaimed?'✓ СЕГОДНЯ УЖЕ ПОЛУЧЕНО':'+5 BC · ЗАБРАТЬ';}
@@ -56,7 +57,7 @@ async function load(force=false){
   state=result?.data?.state||null;
   if(!state)throw new Error('Сервер не вернул баланс BCoin.');
   render();
- }catch(error){state=null;renderLocked();toast(error?.message||'Не удалось загрузить BCoin.',true)}
+ }catch(error){toast(error?.message||'Не удалось загрузить BCoin.',true);if(state){render()}else{$('bcCoinDashboard')?.classList.add('hidden');$('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.remove('hidden');const message=$('bcCoinErrorText');if(message)message.textContent=error?.message||'Проверь интернет и повтори попытку.'}}
  finally{busy=false;if(state)render()}
 }
 async function claimDaily(){
@@ -89,6 +90,7 @@ function confirmPurchase(item){
  });
 }
 $('bcCoinGoOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
+$('bcCoinRetry')?.addEventListener('click',()=>load(true));
 $('bcCoinDaily')?.addEventListener('click',claimDaily);
 $('bcCoinHeader')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
 window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)load();else renderLocked()});
