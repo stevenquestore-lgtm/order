@@ -522,3 +522,25 @@ test('Hikari AI response is spoken with Alisa TTS and remains large beside the c
   assert.match(ai, /speakDynamic\(answer,bubble,emotion\)/);
   assert.match(css, /\.pet-speech\.hikari-ai-reply[^{]*\{[^}]*font-size:clamp\(15px,3\.8vw,19px\)/);
 });
+
+
+test('BLOODCHAOS tree removes legacy character ornaments and upgrades tank detailing', () => {
+  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+  const holiday = tree.slice(tree.indexOf('function buildHolidayCharacters()'), tree.indexOf('function applySet(', tree.indexOf('function buildHolidayCharacters()')));
+  assert.doesNotMatch(holiday, /buildHolidayPerson\('santa'\)|buildHeroCharacter\('spider'\)|buildHeroCharacter\('bat'\)|buildHeroCharacter\('hulk'\)/);
+  assert.match(holiday, /buildHolidayPerson\('maiden'\)/);
+  assert.match(tree, /for\(let i=0;i<28;i\+\+\)/);
+  assert.match(tree, /new THREE\.TorusGeometry\(\.39,\.105,16,64\)/);
+  assert.match(tree, /Восемь катков|восемь катков/);
+});
+
+test('BLOODCHAOS New Year event creates only one falling gift at a time', () => {
+  const events = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(events, /let giftDropActive=false/);
+  assert.match(events, /if\(giftDropActive\|\|root\.querySelector\('\.bc-ny-gift'\)\)return/);
+  assert.match(events, /bc-ny-gift-falling/);
+  assert.match(events, /bc-ny-gift-landed/);
+  assert.doesNotMatch(events, /while\(root\.querySelectorAll\('\.bc-ny-gift'\)\.length>4\)/);
+  assert.match(css, /\.bc-ny-gift\.bc-ny-gift-falling/);
+});
