@@ -27,6 +27,11 @@ function render(){
  $('bcCoinBalance').textContent=money(balance);setHeaderBalance(balance);
  const daily=$('bcCoinDaily');if(daily){daily.disabled=!!state.dailyClaimed||busy;daily.textContent=state.dailyClaimed?'✓ СЕГОДНЯ УЖЕ ПОЛУЧЕНО':'+5 BC · ЗАБРАТЬ';}
  $('bcCoinDailyStatus').textContent=state.dailyClaimed?'Ежедневный бонус уже забран. Возвращайся завтра.':'Забери ежедневные +5 BCoin. Бонус доступен один раз в день.';
+ const sessions=Math.min(3,Number(state.dailySessions)||0),missionDone=!!state.dailyMissionClaimed;
+ const missionCount=$('bcCoinMissionCount'),missionBar=$('bcCoinMissionBar'),missionStatus=$('bcCoinMissionStatus');
+ if(missionCount)missionCount.textContent=(missionDone?3:sessions)+' / 3';
+ if(missionBar)missionBar.style.width=(missionDone?100:Math.round(sessions/3*100))+'%';
+ if(missionStatus)missionStatus.textContent=missionDone?'✓ ЗАДАНИЕ ВЫПОЛНЕНО · +15 BC ПОЛУЧЕНО':'Заверши 3 подтверждённые мини-игры и получи +15 BC.';
  $('bcCoinLifetimeEarned').textContent=money(state.earned);
  $('bcCoinLifetimeSpent').textContent=money(state.spent);
  $('bcCoinDailyEarned').textContent=money(state.dailyEarned);
@@ -37,7 +42,7 @@ function render(){
   const isGold=item.id==='anime_gold',progress=Math.min(100,Math.round(balance/Math.max(1,price)*100)),missing=Math.max(0,price-balance);
   return '<article class="bc-coin-item '+(isGold?'is-gold':'')+'">'+
    '<div class="bc-coin-item-art '+(isGold?'gold-art':'')+'"><span class="bc-coin-art-spark">✦</span><span class="bc-coin-art-main">'+(isGold?'👸🏻':'🎁')+'</span><span class="bc-coin-art-ribbon">'+(isGold?'GOLD EDITION':'LIMITED DROP')+'</span></div>'+
-   '<div class="bc-coin-item-copy"><div class="bc-coin-item-meta"><span>'+(isGold?'ЛЕГЕНДАРНАЯ НАГРАДА':'КОЛЛЕКЦИЯ')+'</span><b>'+(isGold?'01':'—')+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="bc-coin-item-buy"><strong>◈ '+money(price)+' BC</strong><button type="button" data-buy="'+esc(item.id)+'" '+(has||busy?'disabled':'')+'>'+(has?'✓ В КОЛЛЕКЦИИ':'ПОЛУЧИТЬ')+'</button></div></div></article>';
+   '<div class="bc-coin-item-copy"><div class="bc-coin-item-meta"><span>'+(isGold?'ЛЕГЕНДАРНАЯ НАГРАДА':'КОЛЛЕКЦИЯ')+'</span><b>'+(isGold?'01':'—')+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="bc-coin-progress"><i style="width:'+progress+'%"></i></div><small class="bc-coin-progress-label">'+(has?'НАГРАДА УЖЕ ТВОЯ':missing?'ЕЩЁ '+money(missing)+' BC ДО НАГРАДЫ':'БАЛАНС ДОСТАТОЧЕН')+'</small><div class="bc-coin-item-buy"><strong>◈ '+money(price)+' BC</strong><button type="button" data-buy="'+esc(item.id)+'" '+(has||busy||missing>0?'disabled':'')+'>'+(has?'✓ В КОЛЛЕКЦИИ':missing?'НЕ ХВАТАЕТ BC':'ПОЛУЧИТЬ')+'</button></div></div></article>';
  }).join(''):'<div class="bc-coin-empty">Новые награды скоро появятся на витрине.</div>';
  document.querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>{const item=catalog.find(x=>x.id===button.dataset.buy);if(item&&!item.owned&&!owned.has(item.id))confirmPurchase(item)}));
  const ledger=Array.isArray(state.ledger)?state.ledger:[];
