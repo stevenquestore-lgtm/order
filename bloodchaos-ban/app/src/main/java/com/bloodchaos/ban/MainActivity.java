@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     private int previousRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
     private DownloadManager downloadManager;
     private long pendingDownloadId = -1L;
+    private volatile boolean updateStartRequested = false;
     private Uri pendingInstallUri;
     private static final String UPDATE_DOWNLOAD_PREF = "pending_update_download_id";
     private void savePendingDownloadId() {
@@ -467,6 +468,36 @@ public class MainActivity extends Activity {
             registerReceiver(statusReceiver, statusFilter);
             registerReceiver(downloadReceiver, downloadFilter);
         }
+        // Native cold-start check: update discovery does not depend on opening the System tab.
+        checkForUpdatesOnLaunch();
+    }
+
+    private void checkForUpdatesOnLaunch() {
+        new Thread(() -> {
+            String[] sources = new String[] {
+                "https://raw.githubusercontent.com/stevenquestore-lgtm/order/main/bloodchaos-ban/latest.json",
+                "https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json"
+            };
+            for (String source : sources) {
+                try {
+                    org.json.JSONObject manifest = new org.json.JSONObject(fetchUpdateManifestSource(source));
+                    int latestCode = manifest.optInt("versionCode", 0);
+                    String apkUrl = manifest.optString("apkUrl", "");
+                    if (latestCode > BuildConfig.VERSION_CODE && apkUrl.startsWith(RELEASE_DOWNLOAD_PREFIX) && apkUrl.endsWith(".apk")) {
+                        runOnUiThread(() -> {
+                            if (pendingDownloadId != -1L) beginUpdateDownload(apkUrl, false);
+                            else {
+                                updateStartRequested = true;
+                                try { beginUpdateDownload(apkUrl, false); }
+                                finally { updateStartRequested = false; }
+                            }
+                        });
+                        return;
+                    }
+                    return;
+                } catch (Exception ignored) { }
+            }
+        }, "BLOODCHAOS-startup-update-check").start();
     }
 
     private class Bridge {
@@ -566,10 +597,12 @@ public class MainActivity extends Activity {
             }, "bloodchaos-update-check").start();
         }
         @JavascriptInterface public void downloadUpdate(String url) {
-            runOnUiThread(() -> beginUpdateDownload(url, false));
+            updateStartRequested = true;
+            runOnUiThread(() -> { try { beginUpdateDownload(url, false); } finally { updateStartRequested = false; } });
         }
         @JavascriptInterface public void forceRetryUpdateDownload(String url) {
-            runOnUiThread(() -> beginUpdateDownload(url, true));
+            updateStartRequested = true;
+            runOnUiThread(() -> { try { beginUpdateDownload(url, true); } finally { updateStartRequested = false; } });
         }
         @JavascriptInterface public void openDownloadedUpdate() {
             runOnUiThread(() -> {
@@ -582,36 +615,45 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String updateDownloadState() {
             org.json.JSONObject state = new org.json.JSONObject();
             try {
-                if (pendingDownloadId == -1L || downloadManager == null) {
-                    state.put("state", "idle");
+                if (downloadManager == null) {
+                    state.put("state", "error");
+                    state.put("message", "Системный загрузчик Android недоступен");
+                    return state.toString();
+                }
+                if (pendingDownloadId == -1L) {
+                    state.put("state", updateStartRequested ? "starting" : "idle");
                     return state.toString();
                 }
                 try (Cursor cursor = downloadManager.query(new DownloadManager.Query().setFilterById(pendingDownloadId))) {
                     if (cursor == null || !cursor.moveToFirst()) {
-                        pendingDownloadId = -1L;
-                        savePendingDownloadId();
-                        state.put("state", "idle");
+                        if (!updateStartRequested) {
+                            pendingDownloadId = -1L;
+                            savePendingDownloadId();
+                        }
+                        state.put("state", updateStartRequested ? "starting" : "idle");
                         return state.toString();
                     }
                     int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                     long downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
                     long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
                     if (status == DownloadManager.STATUS_SUCCESSFUL) state.put("state", "downloaded");
-                    else if (status == DownloadManager.STATUS_FAILED || status == DownloadManager.STATUS_PAUSED) {
+                    else if (status == DownloadManager.STATUS_PAUSED) {
                         int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
-                        state.put("state", "idle");
+                        state.put("state", "paused");
                         state.put("reason", reason);
-                        state.put("message", status == DownloadManager.STATUS_PAUSED
-                                ? "Предыдущая загрузка была приостановлена. Нажми «ОБНОВИТЬ», чтобы начать заново."
-                                : "Предыдущая загрузка не завершилась. Нажми «ОБНОВИТЬ», чтобы попробовать снова.");
-                        // Clear the stale DownloadManager job so it cannot keep forcing a retry state on every app launch.
-                        long staleId = pendingDownloadId;
+                        state.put("message", downloadPauseReason(reason));
+                        // Paused can be temporary. Preserve the DownloadManager job and its ID.
+                    } else if (status == DownloadManager.STATUS_FAILED) {
+                        int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                        state.put("state", "error");
+                        state.put("reason", reason);
+                        state.put("message", "Android остановил загрузку (код " + reason + "). Проверь интернет и свободное место, затем нажми «ОБНОВИТЬ».");
+                        long failedId = pendingDownloadId;
                         pendingDownloadId = -1L;
                         pendingInstallUri = null;
                         savePendingDownloadId();
-                        try { downloadManager.remove(staleId); } catch (Exception ignored) {}
-                    }
-                    else state.put("state", "downloading");
+                        try { downloadManager.remove(failedId); } catch (Exception ignored) {}
+                    } else state.put("state", "downloading");
                     state.put("downloaded", downloaded);
                     state.put("total", total);
                     state.put("percent", total > 0 ? Math.max(0, Math.min(100, (int) (downloaded * 100L / total))) : -1);
@@ -861,7 +903,8 @@ public class MainActivity extends Activity {
             request.setMimeType("application/vnd.android.package-archive");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setAllowedOverMetered(true);
-            request.setAllowedOverRoaming(false);
+            request.setAllowedOverRoaming(true);
+            request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI | DownloadManager.Request.NETWORK_MOBILE);
             request.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS,
                     "BLOODCHAOS-update-" + System.currentTimeMillis() + ".apk");
             pendingDownloadId = downloadManager.enqueue(request);
