@@ -925,7 +925,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 /* BOOT · 11-second cinematic entry + Just A Lil Bit intro */
 (()=>{
  const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown');
- const duration=15000,started=Date.now();let timer=0,finished=false,memeTimer=0,snoopShown=false;
+ const duration=15000,started=Date.now();let timer=0,finished=false,memeTimer=0,snoopTimer=0,snoopShown=false;
  const bootMemes=[
   'МЕХАНИК СКАЗАЛ: «БУДЕТ ГОРЯЧО». ОПЯТЬ ЗАБЫЛИ МАСЛО.',
   'КОМАНДИР, НЕ СМОТРИ НА БАШНЮ ТАК — ОНА СЕГОДНЯ НЕ В НАСТРОЕНИИ.',
@@ -1051,17 +1051,28 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  window.setTimeout(()=>playJustALilBitAtBoot(),350);
  // The launch overlay alone blocks taps while visible. Never inert the main app.
  const finish=()=>{
-  if(finished)return;finished=true;clearInterval(timer);clearInterval(memeTimer);
+  if(finished)return;finished=true;clearInterval(timer);clearInterval(memeTimer);clearInterval(snoopTimer);
   document.body.classList.remove('app-booting');
   if(bootScreen){bootScreen.classList.add('boot-screen-out');window.setTimeout(()=>bootScreen.remove(),520)}
  };
  const finale=document.getElementById('bootSnoopFinale'),bootContent=document.querySelector('.boot-content');
- const finaleImage=document.getElementById('bootSnoopImage');if(finaleImage&&window.BC_SNOOP_FINAL_BASE64)finaleImage.src='data:image/webp;base64,'+window.BC_SNOOP_FINAL_BASE64;else console.warn('[BLOODCHAOS] Snoop finale image asset missing');
- const snoopQuote=document.getElementById('bootSnoopQuote');
- const snoopLines=['НАДО КУРНУТЬ? СНАЧАЛА ПОЙМАЙ ВАЙБ, БРАТИК.','ТЫ ХОЧЕШЬ ДЫМ? Я ЗНАЮ, ТЫ ХОЧЕШЬ ХОРОШИЙ ТРЕК.','БРАТИК, НЕ СУЕТИСЬ. СТИЛЬ САМ СЕБЯ НЕ СОЗДАСТ.','СНАЧАЛА МУЗЫКА, ПОТОМ ВСЕ ОСТАЛЬНЫЕ ДЕЛА.','Я ВИЖУ ТВОЙ ВАЙБ. ТЫ СЕГОДНЯ ЛЕГЕНДА.','МЕНЬШЕ СУЕТЫ — БОЛЬШЕ GROOVE.'];
+ const finaleImage=document.getElementById('bootSnoopImage'),snoopQuote=document.getElementById('bootSnoopQuote'),snoopCredit=document.getElementById('bootSnoopCredit');
+ const snoopFallback=window.BC_SNOOP_FINAL_BASE64?'data:image/webp;base64,'+window.BC_SNOOP_FINAL_BASE64:'';
+ if(finaleImage&&snoopFallback)finaleImage.src=snoopFallback;else console.warn('[BLOODCHAOS] Snoop fallback image asset missing');
+ const snoopFrames=[
+  {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg в расслабленном образе',quote:'БРО, ВЫДОХНИ. ДАЖЕ МОЙ ДЫМ СЕГОДНЯ НЕ СПЕШИТ.',credit:'Фото: Bob Bekian · CC BY 2.0',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
+  {src:'https://upload.wikimedia.org/wikipedia/commons/d/d4/SnoopDogg.jpg',alt:'Snoop Dogg выступает на сцене',quote:'Я ЗАКИНУЛ В ПЛЕЙЛИСТ GROOVE — ТЕПЕРЬ ДАЖЕ ТАНКИ КАЧАЮТ ГОЛОВОЙ.',credit:'Фото: Bennett · CC BY-SA 2.0',url:'https://commons.wikimedia.org/wiki/File:SnoopDogg.jpg'},
+  {src:'https://upload.wikimedia.org/wikipedia/commons/6/62/Snoop_Dogg_2016.jpg',alt:'Snoop Dogg с микрофоном на концерте',quote:'ЕСЛИ ВОКРУГ ТУМАН — НЕ ПАНИКУЙ. ЭТО ПРОСТО МОЙ ВЫХОД НА СЦЕНУ.',credit:'Фото: The Come Up Show · CC BY 2.0',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_2016.jpg'},
+  {src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Snoop_Dogg_on_Stage.jpg/960px-Snoop_Dogg_on_Stage.jpg',alt:'Snoop Dogg на концерте под синим светом',quote:'ПЛАН НА ЭТИ 15 СЕКУНД: МЕНЬШЕ СУЕТЫ, БОЛЬШЕ ДЫМА И БИТА.',credit:'Фото: gcardinal · CC BY 2.0',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_on_Stage.jpg'}
+ ];
  let snoopIndex=0;
- if(snoopQuote){snoopQuote.textContent=snoopLines[0];window.setInterval(()=>{snoopIndex=(snoopIndex+1)%snoopLines.length;snoopQuote.classList.add('quote-switch');window.setTimeout(()=>{snoopQuote.textContent=snoopLines[snoopIndex];snoopQuote.classList.remove('quote-switch')},180)},2300)}
- const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.add('show');if(bootContent)bootContent.classList.add('boot-finale-active');window.setTimeout(()=>{if(finale){finale.classList.remove('show');if(bootContent){bootContent.classList.remove('boot-finale-active');bootContent.classList.add('boot-snoop-quote-mode')}}},1000)}if(left<=0)finish()};
+ const showSnoopFrame=index=>{
+  const frame=snoopFrames[index%snoopFrames.length];snoopIndex=index;
+  if(snoopQuote){snoopQuote.classList.add('quote-switch');window.setTimeout(()=>{snoopQuote.textContent=frame.quote;snoopQuote.classList.remove('quote-switch')},160)}
+  if(finaleImage){finaleImage.classList.add('snoop-photo-switch');window.setTimeout(()=>{finaleImage.alt=frame.alt;finaleImage.onerror=()=>{finaleImage.onerror=null;if(snoopFallback)finaleImage.src=snoopFallback};finaleImage.src=frame.src;finaleImage.classList.remove('snoop-photo-switch')},160)}
+  if(snoopCredit){snoopCredit.textContent=frame.credit;snoopCredit.href=frame.url}
+ };
+ const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.add('show');finale.setAttribute('aria-hidden','false');if(bootContent)bootContent.classList.add('boot-finale-active','boot-snoop-quote-mode');showSnoopFrame(0);snoopTimer=window.setInterval(()=>showSnoopFrame(snoopIndex+1),2000)}if(left<=0)finish()};
  tick();timer=window.setInterval(tick,80);
 })();
  
