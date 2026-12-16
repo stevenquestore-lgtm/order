@@ -25,6 +25,7 @@ on:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 
 jobs:
   validate:
@@ -32,6 +33,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Detect ROB RUN changes
+        id: rob_run_changes
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            rob_run:
+              - 'bloodchaos-ban/app/src/main/assets/www/rob-run.js'
+              - 'bloodchaos-ban/app/src/main/assets/www/rob-run.html'
+              - 'bloodchaos-ban/app/src/main/assets/www/rob-run.css'
+              - 'bloodchaos-ban/app/src/main/assets/www/vendor/three.module.min.js'
+              - '.github/tests/rob-run-runtime.test.cjs'
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -44,6 +57,7 @@ jobs:
       - name: Test native cluster-ban integration
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
       - name: Test ROB RUN game integration
+        if: steps.rob_run_changes.outputs.rob_run == 'true' || github.event_name == 'workflow_dispatch'
         run: node --test .github/tests/rob-run-runtime.test.cjs
 
       - name: Test Tik Blood video playback and feed lifecycle
