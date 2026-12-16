@@ -97,3 +97,29 @@ test('ROB RUN uses speed-dependent car steering and visible front wheel pivots',
  assert.match(js,/wheel\.rotation\.y=vehicle\.userData\.steerAngle/);
 });
 
+
+test('ROB RUN global loot update has correct strafe, five-shot NPCs, persistent inventory and new districts', () => {
+  const js = read('rob-run.js');
+  const html = read('rob-run.html');
+  const css = read('rob-run.css');
+  assert.match(js, /const rightDir=new THREE\.Vector3\(-Math\.cos\(yaw\),0,Math\.sin\(yaw\)\)/);
+  assert.match(js, /hit\.userData\.hp=Math\.max\(0,\(hit\.userData\.hp\?\?100\)-20\)/);
+  assert.match(js, /officer\.userData\.hp=100/);
+  assert.match(js, /SAVE_KEY='bloodchaos\.rob-run\.save\.v1'/);
+  assert.match(js, /lootInventory,collectedLoot:\[\.\.\.collectedLoot\]/);
+  assert.match(js, /function renderInventory/);
+  assert.match(js, /function sellLoot/);
+  for (const district of ['INDUSTRIAL DOCKS', 'HILLSIDE BUNKER', 'NEON MARKET', 'ABANDONED MALL']) {
+    assert.ok(js.includes(district), 'Missing district: ' + district);
+  }
+  assert.match(js, /makeLootCache\('docks'/);
+  assert.match(js, /makeLootCache\('bunker'/);
+  assert.match(js, /makeLootCache\('market'/);
+  assert.match(js, /makeLootCache\('mall'/);
+  assert.match(js, /ornamentColors=\[/);
+  assert.match(js, /mapClock>=\.12/);
+  assert.match(js, /renderer\.shadowMap\.enabled=innerWidth>900/);
+  assert.match(html, /id="inventoryPanel"/);
+  assert.match(html, /id="mobileInventory"/);
+  assert.match(css, /\.rr-inventory\.show/);
+});
