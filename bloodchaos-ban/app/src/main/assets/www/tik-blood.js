@@ -15,7 +15,7 @@
   const soundtrackFiles = ["In Da Club - 50 Cent.mp3","Candy Shop - 50 Cent Feat. Olivia.mp3","Just A Lil Bit - 50 Cent.mp3","Window Shopper - 50 Cent.mp3","Marlboro - MiyaGi.mp3","Baby mama - Скриптонит, Райда.mp3","Малиновый рассвет - MiyaGi & Эндшпиль.mp3","Не виновен - ICEGERGERT, A-THIS 52.mp3","Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3","Положение - Скриптонит.mp3","Привычка - Скриптонит feat. Andy Panda, 104.mp3","Темно - Скриптонит.mp3","Цепи - Скриптонит feat. 104.mp3","не расслабляйся - Скриптонит.mp3"];
   const soundtrack = new Audio(); soundtrack.preload = "auto"; soundtrack.loop = true; soundtrack.volume = 0.85;
   let currentSoundtrack = "";
-  try { soundEnabled = localStorage.getItem(SOUND_KEY) === "1"; } catch (_) {}
+  try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
 
   const shuffle = list => {
     const copy = list.slice();
@@ -212,8 +212,8 @@
   }, { passive: true });
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) video.pause();
-    else if (videos.length) video.play().catch(() => {});
+    if (document.hidden) { video.pause(); soundtrack.pause(); }
+    else { if (videos.length) video.play().catch(() => {}); if (soundEnabled) soundtrack.play().catch(() => {}); }
   });
 
   syncSoundUI();
