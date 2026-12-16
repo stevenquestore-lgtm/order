@@ -3226,3 +3226,10 @@ html,body{margin:0}
  .boot-countdown-row .boot-meme-card b{font-size:11px}
  .boot-countdown-row .boot-countdown{flex-basis:50px;width:50px;height:50px;font-size:23px}
 }
+
+/* BLOODCHAOS 1.7.70 · boot alignment and Hikari wardrobe cleanup */
+.boot-countdown-row{justify-content:center;gap:0;width:min(88vw,480px);margin:7px auto 0}
+.boot-countdown-row .boot-meme-card{flex:1 1 100%;width:100%;max-width:100%;min-height:66px;margin:0;padding:11px 15px;text-align:center}
+.boot-countdown-row .boot-meme-card b{font-size:clamp(13px,3.4vw,18px);line-height:1.24}
+.boot-countdown{display:none!important}
+.pet-stage-caption,.pet-xp-line,.pet-xp-track,.pet-home-level,#profilePetLevel,#profilePetStage{display:none!important}
