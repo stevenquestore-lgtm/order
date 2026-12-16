@@ -75,7 +75,22 @@ public class MainActivity extends Activity {
     private static final int AUDIO_PERMISSION_REQUEST = 43;
     private SpeechRecognizer hikariRecognizer;
     private boolean pendingHikariRecognition = false;
+    private boolean hikariWaitingForInternet = false;
     private boolean hikariUsingOnDeviceRecognition = false;
+    private final ConnectivityManager.NetworkCallback hikariNetworkCallback = new ConnectivityManager.NetworkCallback() {
+        @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+            if (capabilities != null
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                runOnUiThread(() -> {
+                    if (hikariWaitingForInternet && hasValidatedInternetConnection()) {
+                        hikariWaitingForInternet = false;
+                        startHikariRecognitionNow();
+                    }
+                });
+            }
+        }
+    };
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -339,15 +354,19 @@ public class MainActivity extends Activity {
         runOnUiThread(this::startHikariRecognitionNow);
     }
 
-    private void startHikariRecognitionNow() { startHikariRecognitionNow(false); }
-
-    private void startHikariRecognitionNow(boolean onDeviceOnly) {
+    private void startHikariRecognitionNow() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingHikariRecognition = true;
             notifyHikariVoice("permission", "Нужно разрешить доступ к микрофону.");
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, AUDIO_PERMISSION_REQUEST);
             return;
         }
+        if (!hasValidatedInternetConnection()) {
+            hikariWaitingForInternet = true;
+            notifyHikariVoice("error", "Нет подключения к интернету. Хикари работает только онлайн. Восстанови интернет — я автоматически попробую подключиться снова.");
+            return;
+        }
+        hikariWaitingForInternet = false;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             notifyHikariVoice("error", "На устройстве не найден сервис распознавания речи. Установи или включи системный сервис голосового ввода Android.");
             return;
@@ -357,17 +376,8 @@ public class MainActivity extends Activity {
                 try { hikariRecognizer.destroy(); } catch (Exception ignored) {}
                 hikariRecognizer = null;
             }
-            if (onDeviceOnly) {
-                if (android.os.Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-                    notifyHikariVoice("error", "Офлайн-распознавание недоступно. Проверь системный сервис речи Android и русский языковой пакет.");
-                    return;
-                }
-                hikariRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
-                hikariUsingOnDeviceRecognition = true;
-            } else {
-                hikariRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
-                hikariUsingOnDeviceRecognition = false;
-            }
+            hikariRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            hikariUsingOnDeviceRecognition = false;
             hikariRecognizer.setRecognitionListener(new RecognitionListener() {
                 @Override public void onReadyForSpeech(Bundle params) { notifyHikariVoice("listening", ""); }
                 @Override public void onBeginningOfSpeech() { notifyHikariVoice("listening", ""); }
@@ -375,10 +385,10 @@ public class MainActivity extends Activity {
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() { notifyHikariVoice("processing", ""); }
                 @Override public void onError(int error) {
-                    if (!hikariUsingOnDeviceRecognition && (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT)
-                            && android.os.Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(MainActivity.this)) {
-                        notifyHikariVoice("processing", "Сеть распознавания недоступна — пробую офлайн-режим…");
-                        startHikariRecognitionNow(true);
+                    if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
+                        hikariWaitingForInternet = true;
+                        resetHikariRecognizer();
+                        notifyHikariVoice("error", "Интернет пропал. Хикари не переключается в офлайн — жду сеть и автоматически перезапущу онлайн-распознавание.");
                         return;
                     }
                     String message;
@@ -408,7 +418,7 @@ public class MainActivity extends Activity {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU");
-            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, !hasValidatedInternetConnection());
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false);
             intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
@@ -469,6 +479,10 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
         downloadManager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        try {
+            ConnectivityManager connectivity = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (connectivity != null) connectivity.registerDefaultNetworkCallback(hikariNetworkCallback);
+        } catch (Exception ignored) {}
         pendingDownloadId = getPreferences(MODE_PRIVATE).getLong(UPDATE_DOWNLOAD_PREF, -1L);
         if (pendingDownloadId != -1L && downloadManager != null) {
             try (Cursor cursor = downloadManager.query(new DownloadManager.Query().setFilterById(pendingDownloadId))) {
@@ -1050,12 +1064,21 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        // Recreate the Android speech service after returning from a network outage
-        // or after reopening the app, so a stale recognizer session is not reused.
+        // Always discard stale speech sessions when returning to the app.
         resetHikariRecognizer();
+        // If a previous online request was interrupted, retry only after Android
+        // confirms that internet connectivity is validated again.
+        if (hikariWaitingForInternet && hasValidatedInternetConnection()) {
+            hikariWaitingForInternet = false;
+            startHikariRecognitionNow();
+        }
     }
 
     @Override protected void onDestroy() {
+        try {
+            ConnectivityManager connectivity = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (connectivity != null) connectivity.unregisterNetworkCallback(hikariNetworkCallback);
+        } catch (Exception ignored) {}
         try { unregisterReceiver(statusReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
         stopTrack(introAudioTrack); stopTrack(effectAudioTrack);
