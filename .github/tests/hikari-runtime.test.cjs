@@ -467,6 +467,19 @@ test('classic snow-goddess Hikari is the default and optional VRM imports stay l
   assert.doesNotMatch(vrm, /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|vtubeme\.com)/);
 });
 
+test('Snoop chill show cycles photos and captions from second five until the 15-second boot ends', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(html, /id="bootSnoopCredit"/);
+  assert.match(app, /elapsed>=5000&&finale&&!snoopShown/);
+  assert.match(app, /snoopTimer=window\.setInterval\(\(\)=>showSnoopFrame\(snoopIndex\+1\),2000\)/);
+  assert.equal((app.match(/src:'https:\/\/upload\.wikimedia\.org|src:'https:\/\/thumb\.wikimedia\.org/g)||[]).length, 4);
+  assert.match(app, /clearInterval\(snoopTimer\)/);
+  assert.doesNotMatch(app, /finale\.classList\.remove\('show'\)/);
+  assert.match(css, /boot-content\.boot-snoop-quote-mode \.boot-snoop-finale img\{display:block/);
+});
+
 test('boot overlay cannot permanently disable app controls if another script fails', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
