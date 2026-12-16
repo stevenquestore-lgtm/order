@@ -13,6 +13,9 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.Cursor;
 import android.net.Uri;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.VpnService;
 import android.media.AudioFormat;
 import android.media.AudioManager;
@@ -299,6 +302,31 @@ public class MainActivity extends Activity {
             pendingPetSpeechText = line;
         }
     }
+    private boolean hasValidatedInternetConnection() {
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager == null) return false;
+            Network active = manager.getActiveNetwork();
+            if (active == null) return false;
+            NetworkCapabilities capabilities = manager.getNetworkCapabilities(active);
+            return capabilities != null
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private void resetHikariRecognizer() {
+        SpeechRecognizer old = hikariRecognizer;
+        hikariRecognizer = null;
+        hikariUsingOnDeviceRecognition = false;
+        if (old != null) {
+            try { old.cancel(); } catch (Exception ignored) {}
+            try { old.destroy(); } catch (Exception ignored) {}
+        }
+    }
+
     private void notifyHikariVoice(String state, String text) {
         if (web == null) return;
         String script = "window.HikariVoiceInput&&window.HikariVoiceInput.onNativeResult("
@@ -380,7 +408,7 @@ public class MainActivity extends Activity {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU");
-            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, !hasValidatedInternetConnection());
             intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
@@ -1018,6 +1046,13 @@ public class MainActivity extends Activity {
                 notifyHikariVoice("error", "Доступ к микрофону не разрешён. Разреши его в настройках приложения.");
             }
         }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        // Recreate the Android speech service after returning from a network outage
+        // or after reopening the app, so a stale recognizer session is not reused.
+        resetHikariRecognizer();
     }
 
     @Override protected void onDestroy() {
