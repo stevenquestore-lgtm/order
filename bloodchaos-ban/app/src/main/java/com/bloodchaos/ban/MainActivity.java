@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
     private static final int AUDIO_PERMISSION_REQUEST = 43;
     private SpeechRecognizer hikariRecognizer;
     private boolean pendingHikariRecognition = false;
+    private boolean hikariUsingOnDeviceRecognition = false;
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -310,7 +311,9 @@ public class MainActivity extends Activity {
         runOnUiThread(this::startHikariRecognitionNow);
     }
 
-    private void startHikariRecognitionNow() {
+    private void startHikariRecognitionNow() { startHikariRecognitionNow(false); }
+
+    private void startHikariRecognitionNow(boolean onDeviceOnly) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingHikariRecognition = true;
             notifyHikariVoice("permission", "Нужно разрешить доступ к микрофону.");
@@ -326,7 +329,17 @@ public class MainActivity extends Activity {
                 try { hikariRecognizer.destroy(); } catch (Exception ignored) {}
                 hikariRecognizer = null;
             }
-            hikariRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            if (onDeviceOnly) {
+                if (android.os.Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+                    notifyHikariVoice("error", "Офлайн-распознавание недоступно. Проверь системный сервис речи Android и русский языковой пакет.");
+                    return;
+                }
+                hikariRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+                hikariUsingOnDeviceRecognition = true;
+            } else {
+                hikariRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+                hikariUsingOnDeviceRecognition = false;
+            }
             hikariRecognizer.setRecognitionListener(new RecognitionListener() {
                 @Override public void onReadyForSpeech(Bundle params) { notifyHikariVoice("listening", ""); }
                 @Override public void onBeginningOfSpeech() { notifyHikariVoice("listening", ""); }
@@ -334,6 +347,12 @@ public class MainActivity extends Activity {
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() { notifyHikariVoice("processing", ""); }
                 @Override public void onError(int error) {
+                    if (!hikariUsingOnDeviceRecognition && (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT)
+                            && android.os.Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(MainActivity.this)) {
+                        notifyHikariVoice("processing", "Сеть распознавания недоступна — пробую офлайн-режим…");
+                        startHikariRecognitionNow(true);
+                        return;
+                    }
                     String message;
                     switch (error) {
                         case SpeechRecognizer.ERROR_AUDIO: message = "Ошибка аудиовхода. Проверь микрофон."; break;
@@ -361,6 +380,7 @@ public class MainActivity extends Activity {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU");
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
             intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
