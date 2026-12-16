@@ -1232,7 +1232,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     if(banner)banner.classList.add('hidden');
     setStatus(native?'Установлена последняя версия BLOODCHAOS.':'Проверка доступна в Android-приложении.');
    }
-  }catch(error){setStatus('Не удалось проверить обновления: '+(error&&error.message?error.message:'неизвестная ошибка')+'. Проверь интернет и повтори попытку.')}
+  }catch(error){const message='Не удалось проверить обновления: '+(error&&error.message?error.message:'неизвестная ошибка')+'. Проверь интернет и повтори попытку.';if(native&&banner)banner.classList.remove('hidden');setStatus(message);if(downloadButton){downloadButton.disabled=false;downloadButton.textContent='ПОВТОРИТЬ ПРОВЕРКУ'}}
   finally{if(checkButton){checkButton.disabled=false;checkButton.textContent='ПРОВЕРИТЬ ОБНОВЛЕНИЯ'}}
  }
  async function startDownload(forceRetry=false){
@@ -1273,10 +1273,21 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  }
  if(downloadButton)downloadButton.addEventListener('click',()=>startDownload(true));
  if(checkButton)checkButton.addEventListener('click',checkUpdates);
- checkUpdates();
+ // Run after the first screen has rendered, then recheck whenever the app returns to foreground.
+ let lastManifestCheckAt=0,manifestCheckInFlight=false;
+ const runStartupUpdateCheck=()=>{
+  if(manifestCheckInFlight||Date.now()-lastManifestCheckAt<15000)return;
+  if(downloadState==='starting'||downloadState==='downloading'||downloadState==='paused'||downloadState==='downloaded')return;
+  manifestCheckInFlight=true;lastManifestCheckAt=Date.now();
+  Promise.resolve(checkUpdates()).finally(()=>{manifestCheckInFlight=false});
+ };
+ window.setTimeout(runStartupUpdateCheck,900);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)runStartupUpdateCheck()});
+ window.addEventListener('pageshow',runStartupUpdateCheck);
+ window.addEventListener('focus',runStartupUpdateCheck);
  beginDownloadPolling();
- window.setInterval(checkUpdates,6*60*60*1000);
- window.BloodChaosCheckUpdates=checkUpdates;
+ window.setInterval(runStartupUpdateCheck,10*60*1000);
+ window.BloodChaosCheckUpdates=()=>{lastManifestCheckAt=0;runStartupUpdateCheck()};
 })();
  
 /* NEXT GENERATION · collapsible upgrade center */
