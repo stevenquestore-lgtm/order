@@ -25,6 +25,8 @@ function render(){
  $('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.add('hidden');$('bcCoinDashboard')?.classList.remove('hidden');
  const balance=Number(state.balance)||0;
  $('bcCoinBalance').textContent=money(balance);setHeaderBalance(balance);
+ const commanderAvatar=$('commanderAvatar');if(commanderAvatar)commanderAvatar.classList.toggle('bc-frame-gold',state.equippedFrame==='commander_gold_frame');
+ const frameStatus=$('commanderFrameStatus');if(frameStatus)frameStatus.textContent=state.equippedFrame==='commander_gold_frame'?'GOLD FRAME · НАДЕТА':'РАМКА НЕ УСТАНОВЛЕНА';
  const daily=$('bcCoinDaily');if(daily){daily.disabled=!!state.dailyClaimed||busy;daily.textContent=state.dailyClaimed?'✓ СЕГОДНЯ УЖЕ ПОЛУЧЕНО':'+5 BC · ЗАБРАТЬ';}
  $('bcCoinDailyStatus').textContent=state.dailyClaimed?'Ежедневный бонус уже забран. Возвращайся завтра.':'Забери ежедневные +5 BCoin. Бонус доступен один раз в день.';
  const sessions=Math.min(3,Number(state.dailySessions)||0),missionDone=!!state.dailyMissionClaimed;
@@ -60,8 +62,11 @@ function render(){
    commander_gold_frame:{emoji:'🏅',image:'assets/bcoin/commander-frame.svg',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ',style:'frame-art'},
    winter_snow_globe:{emoji:'🎄',image:'assets/bcoin/snow-globe.svg',ribbon:'WINTER 2027',rarity:'РЕДКАЯ',style:'winter-art'}
   })[item.id]||{emoji:'🎁',image:'',ribbon:'COLLECTIBLE',rarity:'КОЛЛЕКЦИОННАЯ',style:''};
-  return '<article class="bc-coin-owned"><div class="bc-coin-owned-art '+art.style+'">'+(art.image?'<img src="'+art.image+'" alt="'+esc(item.title)+'">':'<span>'+art.emoji+'</span>')+'<small>'+art.ribbon+'</small></div><div class="bc-coin-owned-copy"><small>'+art.rarity+' · ПОЛУЧЕНО</small><b>'+esc(item.title)+'</b><p>'+esc(item.description)+'</p><span>✓ ЕСТЬ В ТВОЕЙ КОЛЛЕКЦИИ</span></div></article>';
+  const frameAction=item.id==='commander_gold_frame'?'<button type="button" class="bc-coin-equip-button" '+(state.equippedFrame==='commander_gold_frame'?'data-unequip-frame':'data-equip-frame')+' '+(busy?'disabled':'')+'>'+(state.equippedFrame==='commander_gold_frame'?'СНЯТЬ РАМКУ':'НАДЕТЬ РАМКУ')+'</button>':'';
+  return '<article class="bc-coin-owned"><div class="bc-coin-owned-art '+art.style+'">'+(art.image?'<img src="'+art.image+'" alt="'+esc(item.title)+'">':'<span>'+art.emoji+'</span>')+'<small>'+art.ribbon+'</small></div><div class="bc-coin-owned-copy"><small>'+art.rarity+' · ПОЛУЧЕНО</small><b>'+esc(item.title)+'</b><p>'+esc(item.description)+'</p><span>✓ ЕСТЬ В ТВОЕЙ КОЛЛЕКЦИИ</span>'+frameAction+'</div></article>';
  }).join(''):'<div class="bc-coin-empty">Пока пусто. Купи первую награду на витрине — она появится здесь автоматически.</div>';
+ document.querySelectorAll('[data-equip-frame]').forEach(button=>button.addEventListener('click',()=>setEquipment('equip')));
+ document.querySelectorAll('[data-unequip-frame]').forEach(button=>button.addEventListener('click',()=>setEquipment('unequip')));
 
  const ledger=Array.isArray(state.ledger)?state.ledger:[];
  $('bcCoinLedger').innerHTML=ledger.length?ledger.map(row=>{
@@ -69,6 +74,18 @@ function render(){
   const date=row.createdAt?new Date(row.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   return '<div class="bc-coin-ledger-row"><span class="bc-coin-ledger-icon '+(positive?'plus':'minus')+'">'+(positive?'+':'−')+'</span><div><b>'+esc(row.description||row.source||'Операция BCoin')+'</b><small>'+esc(date)+'</small></div><strong class="'+(positive?'plus':'minus')+'">'+(positive?'+':'')+money(row.amount)+' BC</strong></div>';
  }).join(''):'<div class="bc-coin-empty">История операций появится после первого начисления.</div>';
+}
+async function setEquipment(action){
+ if(busy||!state)return;busy=true;render();
+ try{
+  const result=await window.BloodChaosEquipmentAPI.action(action,action==='equip'?'commander_gold_frame':null);
+  if(result?.error)throw result.error;
+  state.equippedFrame=result?.data?.equipped_frame||null;
+  toast(action==='equip'?'Рамка GOLD надета на профиль!':'Рамка снята с профиля.');
+  render();
+  window.dispatchEvent(new CustomEvent('bc:profile-equipment-updated',{detail:{frame:state.equippedFrame}}));
+ }catch(error){toast(error?.message||'Не удалось изменить экипировку.',true)}
+ finally{busy=false;if(state)render()}
 }
 async function load(force=false){
  const api=window.BloodChaosCoinAPI;
@@ -79,6 +96,7 @@ async function load(force=false){
   if(result?.error)throw result.error;
   state=result?.data?.state||null;
   if(!state)throw new Error('Сервер не вернул баланс BCoin.');
+  try{const equipment=await window.BloodChaosEquipmentAPI?.action('load');if(!equipment?.error)state.equippedFrame=equipment?.data?.equipped_frame||null;}catch(e){console.warn('BCoin equipment load failed',e)}
   render();
  }catch(error){toast(error?.message||'Не удалось загрузить BCoin.',true);if(state){render()}else{$('bcCoinDashboard')?.classList.add('hidden');$('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.remove('hidden');const message=$('bcCoinErrorText');if(message)message.textContent=error?.message||'Проверь интернет и повтори попытку.'}}
  finally{busy=false;if(state)render()}
