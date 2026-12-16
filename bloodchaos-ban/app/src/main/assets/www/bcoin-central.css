@@ -58,3 +58,32 @@
 .bc-contract-claim{width:100%;min-height:37px;margin-top:10px;border:1px solid #b99559;border-radius:8px;background:linear-gradient(120deg,#4a361d,#292016);color:#f4dfa9;font:800 10px Oswald,sans-serif;letter-spacing:.7px}
 .bc-contract-claim:disabled{border-color:#ffffff18;background:#ffffff08;color:#7f8998}
 .bc-contract-claim.is-claimed{color:#9ed6bb}
+
+.bc-commander-card{position:relative;overflow:hidden;margin:10px 0 16px;padding:17px;border:1px solid #b99559aa;border-radius:16px;background:radial-gradient(ellipse at 85% 5%,#d4a84b35,transparent 42%),linear-gradient(145deg,#292117,#11151f 70%,#1d1118);box-shadow:0 14px 32px #0007,inset 0 1px #fff2}
+.bc-commander-rank-top{display:flex;justify-content:space-between;gap:8px;color:#cbb27f;font:700 8px Oswald,sans-serif;letter-spacing:1px}
+.bc-commander-rank-top b{color:#f3d996}
+.bc-commander-rank-name{margin:13px 0 5px;color:#fff0ce;font:900 clamp(25px,8vw,36px)/1 Oswald,sans-serif;letter-spacing:1.5px;text-shadow:0 0 20px #e6bd6655}
+.bc-commander-xp{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#e8c77e;font:700 10px Oswald,sans-serif}
+.bc-commander-xp span{color:#a7adba;font:9px system-ui,sans-serif;text-align:right}
+.bc-commander-progress{height:8px;margin:10px 0 13px;border-radius:8px;overflow:hidden;background:#ffffff19}
+.bc-commander-progress i{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#9c293b,#d9a64e,#fff0b0);box-shadow:0 0 14px #e9c46a77;transition:width .35s}
+.bc-commander-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.bc-commander-stats>div{padding:9px 6px;border:1px solid #ffffff14;border-radius:9px;background:#080b12a6}
+.bc-commander-stats small{display:block;color:#9e9584;font:700 7px Oswald,sans-serif;letter-spacing:.5px}
+.bc-commander-stats b{display:block;margin-top:4px;color:#f5dfb0;font:700 16px Oswald,sans-serif}
+.bc-commander-achievements{display:grid;grid-template-columns:1fr;gap:7px}
+.bc-achievement{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px;border:1px solid #ffffff16;border-radius:11px;background:linear-gradient(135deg,#1c202b,#11141c)}
+.bc-achievement.is-unlocked{border-color:#b9955988;background:linear-gradient(135deg,#2c2419,#151720)}
+.bc-achievement-icon{display:grid;place-items:center;width:32px;height:32px;border:1px solid #7d879455;border-radius:9px;color:#8e9aaa;font-size:18px}
+.bc-achievement.is-unlocked .bc-achievement-icon{border-color:#d6b36b;color:#f2d38c;box-shadow:0 0 12px #d5aa4a22}
+.bc-achievement b{display:block;color:#e8e0d1;font:700 10px Oswald,sans-serif;letter-spacing:.4px}
+.bc-achievement small{display:block;margin-top:3px;color:#929bab;font-size:9px;line-height:1.35}
+.bc-achievement em{color:#7e8999;font:700 7px Oswald,sans-serif;font-style:normal;letter-spacing:.4px}
+.bc-achievement.is-unlocked em{color:#e8c77e}
+.bc-achievement.rarity-mythic.is-unlocked{border-color:#c06b9e;background:linear-gradient(135deg,#2a182b,#15131d)}
+.bc-commander-leaderboard{display:grid;gap:6px}
+.bc-leader-row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 11px;border:1px solid #ffffff15;border-radius:9px;background:#151923}
+.bc-leader-place{color:#d8b66f;font:800 13px Oswald,sans-serif;text-align:center}
+.bc-leader-row b{display:block;color:#e6e8ed;font:700 10px Oswald,sans-serif}
+.bc-leader-row small{display:block;margin-top:2px;color:#929bab;font-size:8px}
+.bc-leader-row strong{color:#f0d18a;font:700 10px Oswald,sans-serif}
