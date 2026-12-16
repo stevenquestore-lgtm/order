@@ -38,3 +38,6 @@
 .bc-central-error{color:#ffc0c7;font-size:11px;line-height:1.5}
 .bc-central-loading{grid-column:1/-1;padding:22px;color:#aab1bf;text-align:center;font:700 10px Oswald,sans-serif;letter-spacing:1px}
 @media(max-width:360px){.bc-central-rewards{gap:5px}.bc-central-reward{min-height:122px}.bc-central-stats small{font-size:7px}}
+
+.bc-central-reward .bc-central-item{max-width:100%;color:#9fe0c8;font-size:7px;line-height:1.25;overflow-wrap:anywhere}
+.bc-central-reward.is-unlocked .bc-central-item{color:#c8e8d7}
