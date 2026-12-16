@@ -83,7 +83,7 @@ test('Hikari uses generated speech instead of replaying fixed MP3 intro cues', (
   assert.equal(voice.speak('Пора на патруль!'), false, 'legacy fixed-cue playback stays disabled');
   assert.equal(MockAudio.instances.length, 0, 'ordinary lines must not replay an unrelated audio intro');
   assert.equal(typeof voice.speakDynamic, 'function', 'AI replies use generated per-line audio');
-  assert.equal(typeof voice.browserFallback, 'function', 'generated voice has a browser speech fallback');
+  assert.equal(typeof voice.browserFallback, 'undefined', 'Hikari must use Speechify only; no reserve voice');
 });
 
 test('unknown Hikari text does not accidentally play the first intro cue', () => {
@@ -137,16 +137,16 @@ test('Hikari UI is organized into collapsed drawers and displays the actual Hika
   assert.equal((pet.match(/<details class="pet-drawer/g) || []).length, (pet.match(/<\/details>/g) || []).length, 'all drawers must be balanced');
 });
 
-test('Hikari voice has a no-silence fallback and a playback progress watchdog', () => {
+test('Hikari voice retries Speechify and has a playback progress watchdog without a reserve voice', () => {
   const voice = read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
   const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   assert.match(app, /petConnectionStatus/);
   assert.match(app, /petServerError/);
-  assert.match(voice, /function browserFallback\(/);
-  assert.match(voice, /petSpeechLastStartedAt/);
+  assert.doesNotMatch(voice, /browserFallback|speechSynthesis|SpeechSynthesisUtterance/, 'no browser or system reserve voice is allowed');
+  assert.match(voice, /for\(let attempt=1;attempt<=3;attempt\+\+\)/, 'Speechify gets three attempts');
   assert.match(voice, /playbackTimer=setTimeout/);
-  assert.match(voice, /await browserFallback\(text\)/, 'Speechify failure must fall back to audible browser speech');
+  assert.match(voice, /audio\.onplay=/, 'the VRM mouth animation follows actual Speechify playback');
   assert.match(java, /petSpeechLastStartedAt\(\)/);
   assert.match(java, /petSpeechLastStartedAt = System\.currentTimeMillis\(\)/);
 });
