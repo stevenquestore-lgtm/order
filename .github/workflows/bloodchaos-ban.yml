@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - feature/gta-blood-opensa-import
     paths:
       - 'bloodchaos-ban/**'
       - '.gitmodules'
