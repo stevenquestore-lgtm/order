@@ -1458,6 +1458,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   $('bcTrackArtist').textContent='Музыка не загрузилась: '+(error&&error.message||'ошибка файлов');
   $('bcPlaylist').innerHTML='<div class="bc-empty-library">♫<b>МУЗЫКА НЕ ЗАГРУЗИЛАСЬ</b><span>Проверь музыкальные файлы в APK и повтори запуск.</span></div>';
  }); 
+})();
 
 /* BLOOD PET REBORN */
 (()=>{
