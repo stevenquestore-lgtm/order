@@ -3,8 +3,8 @@ if(window.__BC_NEW_YEAR_EVENTS__)return;window.__BC_NEW_YEAR_EVENTS__=true;
 const root=document.createElement('div');root.id='bcNewYearEvents';root.setAttribute('aria-live','polite');document.body.appendChild(root);
 const results=[
  {weight:45,text:'ДЕД МОРОЗ ПОСМОТРЕЛ НА ТВОЙ СПИСОК И СКАЗАЛ: «НУ ТЫ И НАХАЛ!» 🎅',kind:'work'},
- {weight:25,text:'СНЕГУРОЧКА ПОДАРИЛА ТЕБЕ СЛУЧАЙНЫЙ ТРЕК! ВКЛЮЧАЙ И НАСЛАЖДАЙСЯ! ❄️🎵',kind:'track'},
- {weight:15,text:'ТЕБЕ ВЫПАЛА УЛЫБКА! ДРУГИХ ПОДАРКОВ ДЕД НЕ ВЗЯЛ — САМ ВСЁ СЪЕЛ 😂',kind:'clown'},
+ 
+ {weight:40,text:'ТЕБЕ ВЫПАЛА УЛЫБКА! ДРУГИХ ПОДАРКОВ ДЕД НЕ ВЗЯЛ — САМ ВСЁ СЪЕЛ 😂',kind:'clown'},
  {weight:8,text:'ДЕД МОРОЗ УШЁЛ НА ПЕРЕКУР. ПОПРОБУЙ ЕЩЁ РАЗ ПОЗЖЕ ☃️',kind:'services'},
  {weight:7,text:'ВОТ ЭТО ДА! ТЫ ВЫБИЛ РЕДКИЙ ПОДАРОК! ПИШИ ВЛАДЕЛЬЦУ ЗА ПРИЗОМ! 🏆',kind:'win'}
 ];
@@ -19,5 +19,5 @@ async function randomTrack(){if(!musicManifest){const response=await fetch('musi
 function speakSnowMaiden(){if(!('speechSynthesis'in window))return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Послушай, может понравится!');u.lang='ru-RU';u.rate=.96;const voices=window.speechSynthesis.getVoices();u.voice=voices.find(v=>/^ru/i.test(v.lang)&&/female|жен/i.test(v.name))||voices.find(v=>/^ru/i.test(v.lang))||null;window.speechSynthesis.speak(u)}catch(e){}}
 async function catchSnowMaiden(node){if(!node.isConnected)return;node.remove();maidenActive=false;const modal=document.createElement('div');modal.className='bc-ny-modal';modal.innerHTML='<div class="bc-ny-card"><div class="bc-ny-card-icon">❄️👸🏻</div><small>ПОДАРОК СНЕГУРОЧКИ</small><b class="bc-ny-result">ВЫБИРАЮ СЛУЧАЙНЫЙ ТРЕК…</b><span class="bc-ny-weight">2 сек.</span></div>';root.appendChild(modal);for(let n=2;n>0;n--){modal.querySelector('.bc-ny-weight').textContent=n+' сек.';await wait(1000)}try{const track=await randomTrack();modal.remove();speakSnowMaiden();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');toast('❄️ СНЕГУРОЧКА ПОДАРИЛА ТРЕК · '+track.replace(/\.mp3$/i,''))}catch(e){modal.remove();toast('❄️ НЕ УДАЛОСЬ ВКЛЮЧИТЬ ПОДАРОЧНЫЙ ТРЕК. ОТКРОЙ BLOOD MUSIC И ПОВТОРИ.')}} 
 function snowMaidenDrop(){if(maidenActive)return;maidenActive=true;const x=8+Math.random()*82,node=document.createElement('button');node.type='button';node.className='bc-ny-faller bc-ny-maiden';node.style.left=x+'vw';node.innerHTML='<span>❄️👸🏻</span><small>СНЕГУРОЧКА ЛЕТИТ…</small>';node.addEventListener('animationend',()=>{node.classList.add('bc-ny-landed');node.querySelector('small').textContent='НАЖМИ · ВЫБОР ТРЕКА 2 СЕК.'},{once:true});node.addEventListener('click',()=>catchSnowMaiden(node),{once:true});root.appendChild(node);setTimeout(()=>{if(node.isConnected){node.remove();maidenActive=false}},25000)}
-setTimeout(santaDrop,60000);setInterval(santaDrop,60000);setTimeout(snowMaidenDrop,120000);setInterval(snowMaidenDrop,120000);
+setTimeout(santaDrop,30000);setInterval(santaDrop,30000);setTimeout(snowMaidenDrop,45000);setInterval(snowMaidenDrop,45000);
 })();
