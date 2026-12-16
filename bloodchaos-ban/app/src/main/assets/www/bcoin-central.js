@@ -1,7 +1,7 @@
 (()=> {
  const root=document.getElementById('bcoin-central');if(!root)return;
  const $=id=>document.getElementById(id);
- let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,activeRoomId='room01',roomNotice='';
+ let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='';
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  function locked(){ $('bcCentralLogin').classList.remove('hidden');$('bcCentralDashboard').classList.add('hidden');$('bcCentralError').classList.add('hidden'); }
  function paint(){
@@ -29,7 +29,7 @@
   try{
    const api=window.BloodChaosCoinSeasonAPI;
    if(!api?.action)throw new Error('Сезонный сервис пока недоступен.');
-   const [result,contracts,commander,underground,bosses,rooms,codex,story,training]=await Promise.all([
+   const [result,contracts,commander,underground,bosses,rooms,codex,story,training,exam]=await Promise.all([
     api.action('load'),
     window.BloodChaosCoinContractsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Контракты пока недоступны.'}}),
     window.BloodChaosCommanderAPI?.action('load')||Promise.resolve({data:null,error:{message:'Ранг командира пока недоступен.'}}),
@@ -38,7 +38,8 @@
     window.BloodChaosUndergroundRoomsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Секретные комнаты пока недоступны.'}}),
     window.BloodChaosUndergroundCodexAPI?.action()||Promise.resolve({data:null,error:{message:'Секретное досье пока недоступно.'}}),
     window.BloodChaosUndergroundStoryAPI?.action('load')||Promise.resolve({data:null,error:{message:'Сюжетная кампания пока недоступна.'}}),
-    window.BloodChaosCommanderTrainingAPI?.action('load')||Promise.resolve({data:null,error:{message:'COMMANDER TRAINING пока недоступен.'}})
+    window.BloodChaosCommanderTrainingAPI?.action('load')||Promise.resolve({data:null,error:{message:'COMMANDER TRAINING пока недоступен.'}}),
+    window.BloodChaosCommanderWeeklyExamAPI?.action('load')||Promise.resolve({data:null,error:{message:'Недельный экзамен пока недоступен.'}})
    ]);
    if(request!==seq)return;
    if(result?.error)throw result.error;
@@ -68,6 +69,9 @@
    if(training?.error)throw training.error;
    if(!training?.data)throw new Error('Сервер не вернул ежедневные испытания.');
    trainingState=training.data;paintCommanderTraining(trainingState);
+   if(exam?.error)throw exam.error;
+   if(!exam?.data)throw new Error('Сервер не вернул недельный экзамен.');
+   examState=exam.data;paintCommanderWeeklyExam(examState);
   }catch(error){
    if(request===seq){$('bcCentralDashboard').classList.remove('hidden');$('bcCentralLogin').classList.toggle('hidden',authenticated);$('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';$('bcCentralError').classList.remove('hidden')}
   }finally{busy=false}
@@ -388,6 +392,50 @@
   }
  }
 
+
+ function paintCommanderWeeklyExam(data){
+  const host=$('bcCommanderWeeklyExam');if(!host||!data)return;
+  const question=data.question,medals=Array.isArray(data.medals)?data.medals:[];
+  let body='';
+  if(data.passed){
+   body='<div class="bc-exam-result is-pass"><b>ЭКЗАМЕН СДАН ✓</b><strong>'+money(data.bestScore)+' / 5</strong><span>Недельная награда BLOOD PASS начислена. Возвращайся за новым экзаменом на следующей неделе.</span></div>';
+  }else if(data.completed){
+   body='<div class="bc-exam-result is-fail"><b>ПОПЫТКА ЗАВЕРШЕНА</b><strong>'+money(data.bestScore)+' / 5</strong><span>'+(data.canRetry?'Нужно минимум 4 правильных ответа. Осталась одна попытка на этой неделе.':'Попытки на этой неделе закончились. Новый экзамен откроется в понедельник.')+'</span>'+(data.canRetry?'<button type="button" data-exam-retry>НАЧАТЬ ВТОРУЮ ПОПЫТКУ</button>':'')+'</div>';
+  }else if(question){
+   body='<div class="bc-exam-question-top"><span>ПОПЫТКА '+money(data.attempt)+' / 2</span><b>ВОПРОС '+money(question.number)+' / '+money(question.total)+'</b></div><h4>'+escapeText(question.text)+'</h4><div class="bc-exam-options">'+(Array.isArray(question.options)?question.options:[]).map(o=>'<button type="button" data-exam-answer="'+escapeText(o.id)+'">'+escapeText(o.label)+'</button>').join('')+'</div><div class="bc-exam-progress"><i style="width:'+Math.max(0,Math.min(100,(Number(question.number)-1)/5*100))+'%"></i></div>';
+  }else{
+   body='<div class="bc-exam-result"><b>ЭКЗАМЕН ГОТОВИТСЯ</b><span>Обнови данные штаба, чтобы продолжить.</span></div>';
+  }
+  host.innerHTML='<div class="bc-exam-hero"><div><small>WEEK OF '+escapeText(String(data.weekStart||'').replace(/-/g,'.'))+'</small><b>ПРОВЕРКА КОМАНДИРСКОЙ ПОДГОТОВКИ</b><span>Пять вопросов на логику, криптографию и тактику. Для сдачи нужно 4 правильных ответа.</span></div><div class="bc-exam-reward"><b>+50</b><small>PASS XP</small></div></div>'+body;
+  const medalHost=$('bcCommanderMedals');
+  if(medalHost)medalHost.innerHTML=medals.length?medals.map(m=>'<article class="bc-medal-card rarity-'+escapeText(m.rarity||'rare')+'"><span>✦</span><div><b>'+escapeText(m.title)+'</b><small>'+escapeText(m.description)+'</small><em>'+escapeText(String(m.unlockedAt||'').slice(0,10))+'</em></div></article>').join(''):'<div class="bc-central-loading">МЕДАЛИ ПОЯВЯТСЯ ПОСЛЕ ПЕРВЫХ ДОСТИЖЕНИЙ</div>';
+ }
+ async function answerCommanderExam(answerId,button){
+  if(!answerId||!button||button.disabled)return;
+  const host=$('bcCommanderWeeklyExam');host.querySelectorAll('button[data-exam-answer]').forEach(b=>b.disabled=true);
+  try{
+   const result=await window.BloodChaosCommanderWeeklyExamAPI.action('answer',answerId);
+   if(result?.error)throw result.error;
+   if(!result?.data)throw new Error('Сервер не подтвердил ответ.');
+   examState=result.data;paintCommanderWeeklyExam(examState);
+   await load();
+  }catch(error){
+   host.querySelectorAll('button[data-exam-answer]').forEach(b=>b.disabled=false);
+   const node=$('bcCentralError');node.textContent=error?.message||'Не удалось отправить ответ экзамена.';node.classList.remove('hidden');
+  }
+ }
+ async function retryCommanderExam(button){
+  if(!button||button.disabled)return;button.disabled=true;button.textContent='ПОДГОТОВКА…';
+  try{
+   const result=await window.BloodChaosCommanderWeeklyExamAPI.action('retry');
+   if(result?.error)throw result.error;
+   if(!result?.data)throw new Error('Не удалось начать повторную попытку.');
+   examState=result.data;paintCommanderWeeklyExam(examState);
+  }catch(error){
+   button.disabled=false;button.textContent='ПОВТОРИТЬ ЭКЗАМЕН';
+   const node=$('bcCentralError');node.textContent=error?.message||'Повторная попытка недоступна.';node.classList.remove('hidden');
+  }
+ }
  function paintContracts(data){
   const host=$('bcCentralContracts');if(!host)return;
   const items=Array.isArray(data.contracts)?data.contracts:[];
@@ -438,6 +486,12 @@
  $('bcCommanderTraining')?.addEventListener('click',event=>{
   const button=event.target.closest('[data-training-challenge]');
   if(button)answerCommanderTraining(button.getAttribute('data-training-challenge'),button.getAttribute('data-training-answer'),button);
+ });
+ $('bcCommanderWeeklyExam')?.addEventListener('click',event=>{
+  const answer=event.target.closest('[data-exam-answer]');
+  if(answer){answerCommanderExam(answer.getAttribute('data-exam-answer'),answer);return}
+  const retry=event.target.closest('[data-exam-retry]');
+  if(retry)retryCommanderExam(retry);
  });
  $('bcCentralContracts')?.addEventListener('click',event=>{
   const button=event.target.closest('[data-contract-claim]');if(button)claimContract(button.getAttribute('data-contract-claim'),button);
