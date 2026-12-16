@@ -46,10 +46,9 @@
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!Speech){setStatus('Голосовой ввод недоступен в этом браузере. Открой Хикари в приложении BLOODCHAOS.');return}
   try{
-   recognition=new Speech();recognition.lang='ru-RU';recognition.interimResults=true;recognition.maxAlternatives=1;
-   let finalTranscript='';
+   recognition=new Speech();recognition.lang='ru-RU';recognition.interimResults=false;recognition.maxAlternatives=1;
    recognition.onstart=()=>{setListening(true);setStatus('Слушаю тебя, командир…')};
-   recognition.onresult=event=>{let interim='';for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i]?.[0]?.transcript||'';if(event.results[i].isFinal)finalTranscript+=part+' ';else interim+=part;}const shown=(finalTranscript+interim).trim();if(shown){bubble.textContent='Ты: '+shown;setStatus('Слышу: '+shown)}if(finalTranscript.trim()){const finalText=finalTranscript.trim();finalTranscript='';setListening(false);askHikari(finalText)}};
+   recognition.onresult=event=>{const transcript=event.results?.[0]?.[0]?.transcript||'';setListening(false);if(transcript)askHikari(transcript);else setStatus('Не расслышала. Попробуй ещё раз.')};
    recognition.onerror=event=>{setListening(false);setStatus(event.error==='not-allowed'?'Разреши доступ к микрофону в настройках браузера.':'Не удалось распознать речь: '+event.error)};
    recognition.onend=()=>{if(listening)setListening(false)};
    recognition.start();
