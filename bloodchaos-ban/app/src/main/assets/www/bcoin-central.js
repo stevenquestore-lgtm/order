@@ -29,7 +29,7 @@
   try{
    const api=window.BloodChaosCoinSeasonAPI;
    if(!api?.action)throw new Error('Сезонный сервис пока недоступен.');
-   const [result,contracts,commander]=await Promise.all([
+   const [result,contracts,commander,underground]=await Promise.all([
     api.action('load'),
     window.BloodChaosCoinContractsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Контракты пока недоступны.'}}),
     window.BloodChaosCommanderAPI?.action('load')||Promise.resolve({data:null,error:{message:'Ранг командира пока недоступен.'}}),
@@ -85,6 +85,7 @@
    button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',active?'true':'false');
   });
   const missions=Array.isArray(data.missions)?data.missions:[];
+  const factor=difficulty==='hard'?2:difficulty==='nightmare'?3:1;
   const completed=missions.filter(m=>m.claimed).length;
   $('bcUndergroundCompleted').textContent=completed+' / 10';
   $('bcUndergroundBosses').textContent=money(data.stats?.bosses||0);
@@ -92,7 +93,7 @@
   host.innerHTML=missions.map((m,i)=>{
    const progress=Math.max(0,Number(m.progress)||0),target=Math.max(1,Number(m.target)||1);
    const pct=Math.min(100,Math.round(progress/target*100));
-   const claimed=!!m.claimed,ready=!!m.available,boss=!!m.boss;
+   const claimed=!!m.claimed,boss=!!m.boss,ready=!!m.available&&(m.id!=='op10'||((Number(data.stats?.wins)||0)>=5*factor&&(Number(data.stats?.arcade)||0)>=20*factor));
    const state=claimed?'НАГРАДА ПОЛУЧЕНА':ready?'ОПЕРАЦИЯ ВЫПОЛНЕНА':'ВЫПОЛНЯЕТСЯ';
    const action=claimed?'<button type="button" class="bc-underground-claim is-claimed" disabled>ЗАБРАНО ✓</button>':ready?'<button type="button" class="bc-underground-claim" data-underground-claim="'+escapeText(m.id)+'">ЗАБРАТЬ +'+money(m.reward)+' BC</button>':'<button type="button" class="bc-underground-claim is-locked" disabled>ЕЩЁ '+Math.max(0,target-progress)+' / '+target+'</button>';
    return '<article class="bc-underground-mission '+(claimed?'is-claimed ':'')+(ready?'is-ready ':'')+(boss?'is-boss':'')+'"><div class="bc-underground-mission-top"><span>ОПЕРАЦИЯ '+String(i+1).padStart(2,'0')+(boss?' · BOSS':'')+'</span><b>'+state+'</b></div><h4>'+escapeText(m.title)+'</h4><p>'+escapeText(m.description)+'</p><div class="bc-underground-dossier-tag">'+escapeText(m.dossier)+'</div><div class="bc-underground-track"><i style="width:'+pct+'%"></i></div><div class="bc-underground-mission-foot"><span>'+money(progress)+' / '+money(target)+'</span><strong>◈ +'+money(m.reward)+' BC</strong></div>'+action+'</article>';
