@@ -3166,3 +3166,15 @@ html,body{margin:0}
 .bc-update-progress>small{color:#b3c4d0;font-size:9px;font-variant-numeric:tabular-nums}
 @keyframes bcUpdateIndeterminate{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
 .update-banner-copy{flex:1;min-width:0}
+
+/* HIKARI dialogue controls live outside the clipped character showcase. */
+.hikari-dialogue-panel{position:relative;z-index:8;margin:10px 0 12px;padding:13px;border:1px solid #665d91;border-radius:15px;background:linear-gradient(145deg,#171b31,#101626);box-shadow:0 10px 24px #0005}
+.hikari-dialogue-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 3px 8px;color:#e9e4ff}
+.hikari-dialogue-heading b{font:700 12px Oswald,Arial,sans-serif;letter-spacing:1.2px}
+.hikari-dialogue-heading small{font-size:9px;color:#aeb2d0;text-align:right}
+.hikari-dialogue-panel .hikari-dialogue-actions{margin:0;padding:0;max-width:none;justify-content:flex-start}
+.hikari-dialogue-panel .hikari-dialogue-actions button{min-height:38px;padding:0 13px;font-size:9px}
+.hikari-dialogue-panel #hikariRandom{border-color:#9a83c8;background:linear-gradient(135deg,#35294e,#1d2035)}
+.hikari-dialogue-panel #hikariKnowledge{border-color:#64a9ba;background:linear-gradient(135deg,#203e4b,#182737)}
+.hikari-dialogue-panel #hikariFun{border-color:#c18a67;background:linear-gradient(135deg,#493126,#25202a)}
+@media(max-width:420px){.hikari-dialogue-heading{align-items:flex-start;flex-direction:column;gap:3px}.hikari-dialogue-panel .hikari-dialogue-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.hikari-dialogue-panel .hikari-dialogue-actions button{min-height:40px;padding:0 6px;font-size:8px}}
