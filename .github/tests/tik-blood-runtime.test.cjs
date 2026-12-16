@@ -73,3 +73,8 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
   assert.match(js, /const CACHE_TTL = 6 \* 60 \* 60 \* 1000/);
   assert.match(js, /videos\.length - 6/);
 });
+
+
+test('Tik Blood routes Pixabay MP4 streams through the Range-capable proxy and ignores autoplay denial', () => { const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts'); assert.match(js, /function playbackUrl/); assert.match(js, /tik-blood-video/); assert.match(js, /НАЖМИ НА ВИДЕО/); assert.match(js, /bc_tikblood_pixabay_cache_v3/); assert.match(proxy, /headers\.get\("range"\)/i); assert.match(proxy, /Content-Range/); assert.match(proxy, /cdn\.pixabay\.com/); });
+test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.match(edge, /page = 1/); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /12000/); });
+test('BLOODCHAOS boot crew message is centered inside the tank loading screen', () => { const css = read('bloodchaos-ban/app/src/main/assets/www/style.css'); assert.match(css, /\.boot-countdown-row \.boot-meme-card\{[^}]*text-align:center/); });
