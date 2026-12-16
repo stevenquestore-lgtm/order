@@ -29,15 +29,50 @@
   try{
    const api=window.BloodChaosCoinSeasonAPI;
    if(!api?.action)throw new Error('Сезонный сервис пока недоступен.');
-   const result=await api.action('load');
+   const [result,contracts]=await Promise.all([
+    api.action('load'),
+    window.BloodChaosCoinContractsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Контракты пока недоступны.'}})
+   ]);
    if(request!==seq)return;
    if(result?.error)throw result.error;
    if(!result?.data)throw new Error('Сервер не вернул данные сезона.');
    state=result.data;paint();
+   if(contracts?.error)throw contracts.error;
+   if(!contracts?.data)throw new Error('Сервер не вернул список контрактов.');
+   paintContracts(contracts.data);
   }catch(error){
-   if(request===seq){$('bcCentralDashboard').classList.add('hidden');$('bcCentralLogin').classList.toggle('hidden',authenticated);$('bcCentralError').textContent=error?.message||'Не удалось загрузить сезон.';$('bcCentralError').classList.remove('hidden')}
+   if(request===seq){$('bcCentralDashboard').classList.remove('hidden');$('bcCentralLogin').classList.toggle('hidden',authenticated);$('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';$('bcCentralError').classList.remove('hidden')}
   }finally{busy=false}
  }
+ function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function paintContracts(data){
+  const host=$('bcCentralContracts');if(!host)return;
+  const items=Array.isArray(data.contracts)?data.contracts:[];
+  host.innerHTML=items.map(c=>{
+   const progress=Math.max(0,Number(c.progress)||0),target=Math.max(1,Number(c.target)||1),pct=Math.min(100,Math.round(progress/target*100));
+   const claimed=!!c.claimed,available=!!c.available;
+   const status=claimed?'НАГРАДА ПОЛУЧЕНА':available?'КОНТРАКТ ВЫПОЛНЕН':'В ПРОЦЕССЕ';
+   const button=claimed?'<button type="button" disabled class="bc-contract-claim is-claimed">ПОЛУЧЕНО ✓</button>':available?'<button type="button" class="bc-contract-claim" data-contract-claim="'+escapeText(c.id)+'">ЗАБРАТЬ +'+money(c.reward)+' BC</button>':'<button type="button" disabled class="bc-contract-claim is-locked">ЕЩЁ '+Math.max(0,target-progress)+' ДО ВЫПОЛНЕНИЯ</button>';
+   return '<article class="bc-contract-card '+(claimed?'is-claimed':'')+(available?'is-ready':'')+'"><div class="bc-contract-top"><span>'+escapeText(c.period||'ОПЕРАЦИЯ')+'</span><b>'+escapeText(status)+'</b></div><h4>'+escapeText(c.title)+'</h4><p>'+escapeText(c.description)+'</p><div class="bc-contract-progress"><i style="width:'+pct+'%"></i></div><div class="bc-contract-bottom"><span>'+progress+' / '+target+'</span><strong>◈ +'+money(c.reward)+' BC</strong></div>'+button+'</article>';
+  }).join('')||'<div class="bc-central-loading">НОВЫХ КОНТРАКТОВ ПОКА НЕТ</div>';
+ }
+ async function claimContract(id,button){
+  if(!authenticated||!id||button.disabled)return;
+  button.disabled=true;button.textContent='ПРОВЕРЯЕМ…';
+  try{
+   const result=await window.BloodChaosCoinContractsAPI.action('claim',id);
+   if(result?.error)throw result.error;
+   if(!result?.data?.claimed&&result?.data?.reason!=='already_claimed')throw new Error('Контракт пока нельзя забрать.');
+   window.dispatchEvent(new Event('bc:coins-updated'));
+   await load();
+  }catch(error){
+   button.disabled=false;button.textContent='ПОВТОРИТЬ';
+   const host=$('bcCentralError');host.textContent=error?.message||'Не удалось получить награду.';host.classList.remove('hidden');
+  }
+ }
+ $('bcCentralContracts')?.addEventListener('click',event=>{
+  const button=event.target.closest('[data-contract-claim]');if(button)claimContract(button.getAttribute('data-contract-claim'),button);
+ });
  $('bcCentralOpenOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
  $('bcCentralOpenStore')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
  window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;state=null;if(authenticated)load();else locked()});
