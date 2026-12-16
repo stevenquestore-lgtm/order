@@ -1037,16 +1037,17 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  function playJustALilBitAtBoot(){
   if(!soundEnabled())return;
   const audio=new Audio();
-  audio.preload='auto';
-  audio.volume=1.0;
-  audio.loop=false;
-  audio.playbackRate=1.0;
-  audio.src='music/tracks/'+encodeURIComponent('Just A Lil Bit - 50 Cent.mp3');
-  window.__bcBootAudio=audio;
-  const stop=()=>{audio.pause();audio.currentTime=0;audio.removeAttribute('src');audio.load();if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
+  audio.preload='auto';audio.volume=1;audio.loop=false;audio.playbackRate=1;
+  audio.src=new URL('music/tracks/'+encodeURIComponent('Just A Lil Bit - 50 Cent.mp3'),document.baseURI).href;
+  window.__bcBootAudio=audio;let stopped=false,cutoff=0;
+  const stop=()=>{if(stopped)return;stopped=true;window.clearTimeout(cutoff);audio.pause();try{audio.currentTime=0}catch(e){}audio.removeAttribute('src');audio.load();document.removeEventListener('pointerdown',retry,true);document.removeEventListener('keydown',retry,true);if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
+  const retry=()=>{if(stopped||!audio.paused)return;audio.play().then(()=>{window.__bcBootAudioError='';if(!cutoff)cutoff=window.setTimeout(stop,10500)}).catch(error=>{window.__bcBootAudioError=String(error&&error.name||'playback_blocked')})};
   audio.addEventListener('ended',stop,{once:true});
-  const cutoff=window.setTimeout(stop,11000);
-  audio.play().catch(()=>{window.clearTimeout(cutoff);stop();window.__bcBootAudioError='Не удалось запустить Just A Lil Bit';});
+  audio.addEventListener('error',()=>{window.__bcBootAudioError='Не удалось прочитать музыкальный файл: '+(audio.error&&audio.error.code||'unknown')},{once:true});
+  audio.load();retry();
+  document.addEventListener('pointerdown',retry,{once:true,capture:true});
+  document.addEventListener('keydown',retry,{once:true,capture:true});
+  window.setTimeout(()=>{if(!stopped)stop()},11500);
  }
  window.setTimeout(()=>playJustALilBitAtBoot(),350);
  // The launch overlay alone blocks taps while visible. Never inert the main app.
@@ -1072,7 +1073,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(finaleImage){finaleImage.classList.add('snoop-photo-switch');window.setTimeout(()=>{finaleImage.alt=frame.alt;finaleImage.onerror=()=>{finaleImage.onerror=null;if(snoopFallback)finaleImage.src=snoopFallback};finaleImage.src=frame.src;finaleImage.classList.remove('snoop-photo-switch')},160)}
   if(snoopCredit){snoopCredit.textContent=frame.credit;snoopCredit.href=frame.url}
  };
- const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.add('show');finale.setAttribute('aria-hidden','false');if(bootContent)bootContent.classList.add('boot-finale-active','boot-snoop-quote-mode');showSnoopFrame(0);snoopTimer=window.setInterval(()=>showSnoopFrame(snoopIndex+1),2000)}if(left<=0)finish()};
+ const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.add('show');finale.setAttribute('aria-hidden','false');if(bootContent)bootContent.classList.add('boot-finale-active','boot-snoop-quote-mode');showSnoopFrame(0);snoopTimer=window.setInterval(()=>showSnoopFrame(snoopIndex+1),3000)}if(left<=0)finish()};
  tick();timer=window.setInterval(tick,80);
 })();
  
@@ -1394,7 +1395,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const t=tracks[current],oldName=saved('trackName');
   restorePosition=oldName===t.name?Number(saved('position'))||0:0;
   if(oldName!==t.name)persist('position','0');
-  audio.src=t.url;
+  audio.pause();
+  audio.src=new URL(t.url,document.baseURI).href;
+  audio.load();
   $('bcTrackTitle').textContent='СЛУЧАЙНЫЙ МИКС';
   $('bcTrackArtist').textContent='BLOODCHAOS · OFFLINE MIX';
   persist('trackName','hidden-random-mix');persist('trackIndex',current);render();
@@ -1437,22 +1440,24 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  audio.addEventListener('play',()=>{$('bcPlayTrack').textContent='Ⅱ';ensureVisualizer();render()});
  audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime);stopVisualizer()});
  audio.addEventListener('ended',()=>{if(!repeat)next()});
- fetch('music/tracks/manifest.json',{cache:'no-store'})
-  .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json()})
-  .then(files=>{
-   if(!Array.isArray(files))throw new Error('Некорректный список музыки');
-   const mp3=files.filter(name=>typeof name==='string'&&name.toLowerCase().endsWith('.mp3'));
-   tracks=mp3.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
-   if(!tracks.length)throw new Error('В сборке нет MP3');
-   current=Math.floor(Math.random()*tracks.length);refillBag(current);render();loadCurrent(false);
-   $('bcTrackArtist').textContent='BLOODCHAOS · '+tracks.length+' ТРЕКОВ ОФЛАЙН';
-  })
-  .catch(error=>{
-   tracks=[];$('bcTrackCount').textContent='0';
-   $('bcTrackArtist').textContent='Не удалось загрузить список музыки. Пересобери приложение.';
-   $('bcPlaylist').innerHTML='<div class="bc-empty-library">♫<b>МУЗЫКА НЕ ЗАГРУЗИЛАСЬ</b><span>Проверь целостность музыкальных файлов в APK.</span></div>';
-  });
-})(); 
+ const manifestCandidates=['music/tracks/manifest.json','./music/tracks/manifest.json'];
+ (async()=>{
+  let files=null,lastError=null;
+  for(const path of manifestCandidates){
+   try{const response=await fetch(new URL(path,document.baseURI).href,{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status+' · '+path);const data=await response.json();if(!Array.isArray(data))throw new Error('Некорректный manifest · '+path);files=data;break}catch(error){lastError=error}
+  }
+  if(!files)throw lastError||new Error('Manifest недоступен');
+  const mp3=files.filter(name=>typeof name==='string'&&name.toLowerCase().endsWith('.mp3'));
+  if(!mp3.length)throw new Error('В сборке нет MP3');
+  tracks=mp3.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
+  current=Math.floor(Math.random()*tracks.length);refillBag(current);render();loadCurrent(false);
+  $('bcTrackArtist').textContent='BLOODCHAOS · '+tracks.length+' ТРЕКОВ ОФЛАЙН';
+ })().catch(error=>{
+  console.error('[BLOODCHAOS Music] library load failed',error);
+  tracks=[];$('bcTrackCount').textContent='0';
+  $('bcTrackArtist').textContent='Музыка не загрузилась: '+(error&&error.message||'ошибка файлов');
+  $('bcPlaylist').innerHTML='<div class="bc-empty-library">♫<b>МУЗЫКА НЕ ЗАГРУЗИЛАСЬ</b><span>Проверь музыкальные файлы в APK и повтори запуск.</span></div>';
+ }); 
 
 /* BLOOD PET REBORN */
 (()=>{
