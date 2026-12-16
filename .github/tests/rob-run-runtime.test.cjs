@@ -70,12 +70,12 @@ test('ROB RUN global evolution fixes WASD, weapon orientation, and traffic hijac
 });
 test('ROB RUN expands the city and uses animated detailed NPCs with adaptive rendering', () => {
   const js = read('rob-run.js');
-  assert.match(js, /box\(scene,520,\.4,520/);
-  assert.match(js, /for\(let gx=-5;gx<=5;gx\+\+\)/);
+  assert.match(js, /box\(scene,720,\.4,720/);
+  assert.match(js, /const cityGrid=innerWidth<700\?6:8/);
   assert.match(js, /SkeletonUtilsClone\(model\)/);
   assert.match(js, /new THREE\.AnimationMixer\(clone\)/);
   assert.match(js, /perfFrames>=120/);
-  assert.match(js, /THREE\.MathUtils\.clamp\(player\.position\.x,-246,246\)/);
+  assert.match(js, /THREE\.MathUtils\.clamp\(player\.position\.x,-336,336\)/);
 });
 
 test('ROB RUN adds multi-store robberies, collectible valuables, resale and police reinforcements', () => {
