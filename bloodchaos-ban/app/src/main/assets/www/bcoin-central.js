@@ -29,13 +29,14 @@
   try{
    const api=window.BloodChaosCoinSeasonAPI;
    if(!api?.action)throw new Error('Сезонный сервис пока недоступен.');
-   const [result,contracts,commander,underground,bosses,rooms]=await Promise.all([
+   const [result,contracts,commander,underground,bosses,rooms,codex]=await Promise.all([
     api.action('load'),
     window.BloodChaosCoinContractsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Контракты пока недоступны.'}}),
     window.BloodChaosCommanderAPI?.action('load')||Promise.resolve({data:null,error:{message:'Ранг командира пока недоступен.'}}),
     window.BloodChaosUndergroundAPI?.action('load')||Promise.resolve({data:null,error:{message:'UNDERGROUND пока недоступен.'}}),
     window.BloodChaosUndergroundBossAPI?.action('load')||Promise.resolve({data:null,error:{message:'Битвы с боссами пока недоступны.'}}),
-    window.BloodChaosUndergroundRoomsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Секретные комнаты пока недоступны.'}})
+    window.BloodChaosUndergroundRoomsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Секретные комнаты пока недоступны.'}}),
+    window.BloodChaosUndergroundCodexAPI?.action()||Promise.resolve({data:null,error:{message:'Секретное досье пока недоступно.'}})
    ]);
    if(request!==seq)return;
    if(result?.error)throw result.error;
@@ -56,6 +57,9 @@
    if(rooms?.error)throw rooms.error;
    if(!rooms?.data)throw new Error('Сервер не вернул данные секретных комнат.');
    roomState=rooms.data;paintSecretRooms(roomState);
+   if(codex?.error)throw codex.error;
+   if(!codex?.data)throw new Error('Сервер не вернул секретное досье.');
+   paintSecretCodex(codex.data);
   }catch(error){
    if(request===seq){$('bcCentralDashboard').classList.remove('hidden');$('bcCentralLogin').classList.toggle('hidden',authenticated);$('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';$('bcCentralError').classList.remove('hidden')}
   }finally{busy=false}
@@ -147,6 +151,27 @@
   const items=Array.isArray(room.items)?room.items:[];
   panel.innerHTML='<article class="bc-room-explorer"><div class="bc-room-explorer-head"><div><small>АКТИВНЫЙ СЕКТОР · '+escapeText(room.id.toUpperCase())+'</small><h3>'+escapeText(room.title)+'</h3></div><b>'+found.length+' / '+items.length+'</b></div><p>'+escapeText(room.description)+'</p><div class="bc-room-objects">'+items.map(item=>{const done=found.includes(item.id);return '<div class="bc-room-object '+(done?'is-found':'')+'"><div><b>'+escapeText(item.title)+'</b><small>'+(done?escapeText(item.description):'Объект не изучен. Проверь его.')+'</small></div><button type="button" data-room-search="'+escapeText(item.id)+'" '+(done?'disabled':'')+'>'+(done?'НАЙДЕНО ✓':'ОБЫСКАТЬ')+'</button></div>'}).join('')+'</div>'+(roomNotice?'<div class="bc-room-notice">'+escapeText(roomNotice)+'</div>':'')+(room.rewardClaimed?'<div class="bc-room-reward is-claimed">НАГРАДА ПОЛУЧЕНА ✓</div>':room.allFound?'<button type="button" class="bc-room-claim" data-room-claim="'+escapeText(room.id)+'">ЗАБРАТЬ НАГРАДУ · +'+money(room.reward)+' BC</button>':'<div class="bc-room-reward">ИССЛЕДУЙ ВСЕ ОБЪЕКТЫ, ЧТОБЫ ОТКРЫТЬ ТАЙНИК</div>')+'</article>';
  }
+
+ function paintSecretCodex(data){
+  const host=$('bcUndergroundSecretCodex');if(!host||!data)return;
+  const collection=Array.isArray(data.collection)?data.collection:[];
+  const achievements=Array.isArray(data.achievements)?data.achievements:[];
+  const endings=Array.isArray(data.endings)?data.endings:[];
+  const items=[
+   {id:'engineer_token',title:'ЖЕТОН ПЕРВОГО ИНЖЕНЕРА',desc:'Металлический жетон с выцветшей маркировкой сектора 9.',icon:'◉'},
+   {id:'zero_protocol_file',title:'ДОСЬЕ «НУЛЕВОЙ ПРОТОКОЛ»',desc:'Засекреченная запись о настоящем назначении комплекса.',icon:'▤'},
+   {id:'founder_capsule',title:'КАПСУЛА ОСНОВАТЕЛЯ',desc:'Последний приказ создателя BLOODCHAOS.',icon:'⬡'}
+  ];
+  const badges=[
+   {id:'cipher_hunter',title:'ОХОТНИК ЗА ШИФРАМИ',desc:'Полностью исследована Шифровая комната.'},
+   {id:'archive_rat',title:'АРХИВНЫЙ КРЫС',desc:'Найден каждый секрет Запечатанного архива.'},
+   {id:'core_diver',title:'ПОГРУЖЕНИЕ В ЯДРО',desc:'Раскрыты все тайники Ядра бункера.'},
+   {id:'underground_master',title:'ХОЗЯИН ПОДЗЕМЕЛЬЯ',desc:'Все три секретные комнаты завершены.'}
+  ];
+  const has=(arr,id)=>arr.some(x=>x.id===id);
+  host.innerHTML='<div class="bc-secret-codex-head"><div><small>ЛИЧНОЕ ХРАНИЛИЩЕ · '+escapeText(String(data.difficulty||'normal').toUpperCase())+'</small><b>КОЛЛЕКЦИЯ '+collection.length+' / 3</b></div><span>'+endings.length+' / 1 КОНЦОВКА</span></div><div class="bc-secret-collectibles">'+items.map(x=>{const found=has(collection,x.id);return '<article class="bc-secret-collectible '+(found?'is-found':'')+'"><i>'+x.icon+'</i><div><b>'+x.title+'</b><small>'+(found?x.desc:'??? · Предмет ещё не обнаружен')+'</small></div><em>'+(found?'НАЙДЕНО':'СКРЫТО')+'</em></article>'}).join('')+'</div><div class="bc-secret-achievements-head">СЕКРЕТНЫЕ ДОСТИЖЕНИЯ · '+achievements.length+' / 4</div><div class="bc-secret-achievements">'+badges.map(x=>{const unlocked=has(achievements,x.id);return '<article class="'+(unlocked?'is-unlocked':'')+'"><span>'+(unlocked?'✦':'◇')+'</span><div><b>'+x.title+'</b><small>'+x.desc+'</small></div><em>'+(unlocked?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>'}).join('')+'</div><div class="bc-secret-ending '+(endings.length?'is-unlocked':'')+'"><small>СЕКРЕТНАЯ КОНЦОВКА</small><b>'+(endings.length?'ПРАВДА РАСКРЫТА':'ПРОТОКОЛ «ИСТИНА»')+'</b><p>'+(endings.length?'Ты собрал все три реликвии и раскрыл истинное назначение комплекса. История UNDERGROUND завершена.':'Собери три реликвии из всех секретных комнат на выбранной сложности, чтобы открыть истинную концовку.')+'</p><span>'+(endings.length?'КОНЦОВКА ОТКРЫТА ✓':'ТРЕБУЕТСЯ 3 / 3 РЕЛИКВИИ')+'</span></div>';
+ }
+
  async function refreshSecretRooms(){
   const r=await window.BloodChaosUndergroundRoomsAPI.action('load');
   if(r?.error)throw r.error;
