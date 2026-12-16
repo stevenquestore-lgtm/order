@@ -115,7 +115,7 @@ begin
  end if;
 
  if v_action='turn' then
-  if p_battle_id is null or p_player_action not in ('attack','guard','pulse') then raise exception 'Выбери действие для боя.'; end if;
+  if p_battle_id is null or p_player_action is null or p_player_action not in ('attack','guard','pulse') then raise exception 'Выбери действие для боя.'; end if;
   select * into v_battle from public.bc_underground_boss_battles
    where id=p_battle_id and user_id=v_user for update;
   if not found or v_battle.state<>'active' then raise exception 'Этот бой уже завершён или не найден.'; end if;
