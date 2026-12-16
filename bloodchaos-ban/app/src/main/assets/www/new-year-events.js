@@ -12,7 +12,19 @@ const results=[
 const pick=()=>{let n=Math.floor(Math.random()*103);for(const r of results){if(n<r.weight)return r;n-=r.weight}return results[0]};
 function toast(message){const node=document.createElement('div');node.className='bc-ny-toast';node.textContent=message;root.appendChild(node);setTimeout(()=>node.remove(),3600)}
 function showGiftResult(){const r=pick(),modal=document.createElement('div');modal.className='bc-ny-modal';modal.innerHTML='<div class="bc-ny-card"><div class="bc-ny-card-icon">🎁</div><small>НОВОГОДНИЙ ПОДАРОК BLOODCHAOS</small><b class="bc-ny-result"></b><span class="bc-ny-weight"></span><button type="button">ЗАКРЫТЬ</button></div>';modal.querySelector('.bc-ny-result').textContent=r.text;modal.querySelector('.bc-ny-weight').textContent='Вес выпадения: '+r.weight+' из 103';modal.querySelector('button').addEventListener('click',()=>modal.remove());modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()});root.appendChild(modal)}
-function santaDrop(){const x=8+Math.random()*82,santa=document.createElement('div');santa.className='bc-ny-faller bc-ny-santa';santa.style.left=x+'vw';santa.innerHTML='<span>🎅</span><small>ДЕД МОРОЗ ЛЕТИТ!</small>';root.appendChild(santa);santa.addEventListener('animationend',()=>{santa.remove();const gift=document.createElement('button');gift.type='button';gift.className='bc-ny-gift';gift.style.left=Math.max(5,Math.min(88,x-2))+'vw';gift.innerHTML='<span>🎁</span><small>НАЖМИ НА МЕНЯ</small>';gift.addEventListener('click',()=>{gift.remove();showGiftResult()},{once:true});root.appendChild(gift);while(root.querySelectorAll('.bc-ny-gift').length>4)root.querySelector('.bc-ny-gift')?.remove()},{once:true})}
+let giftDropActive=false;
+function santaDrop(){
+ if(giftDropActive||root.querySelector('.bc-ny-gift'))return;
+ giftDropActive=true;
+ const x=8+Math.random()*82,gift=document.createElement('button');
+ gift.type='button';gift.className='bc-ny-faller bc-ny-gift bc-ny-gift-falling';
+ gift.style.left=x+'vw';gift.innerHTML='<span>🎁</span><small>ОДИН ПОДАРОК · НАЖМИ</small>';
+ const clear=()=>{gift.remove();giftDropActive=false};
+ gift.addEventListener('click',()=>{clear();showGiftResult()},{once:true});
+ root.appendChild(gift);
+ gift.addEventListener('animationend',()=>{gift.classList.remove('bc-ny-gift-falling');gift.classList.add('bc-ny-gift-landed')},{once:true});
+ setTimeout(()=>{if(gift.isConnected)clear()},25000);
+}
 let musicManifest=null,lastTrack='';
 async function randomTrack(){if(!musicManifest){const response=await fetch('music/tracks/manifest.json',{cache:'force-cache'});if(!response.ok)throw new Error('Музыкальная библиотека недоступна');const data=await response.json();musicManifest=Array.isArray(data)?data.filter(x=>typeof x==='string'&&x.toLowerCase().endsWith('.mp3')):[]}if(!musicManifest.length)throw new Error('В библиотеке нет треков');const pool=musicManifest.filter(x=>x!==lastTrack),track=pool[Math.floor(Math.random()*pool.length)]||musicManifest[0];lastTrack=track;return track}
 function speakSnowMaiden(){if(!('speechSynthesis'in window))return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Послушай, может понравится!');u.lang='ru-RU';u.rate=.96;const voices=window.speechSynthesis.getVoices();u.voice=voices.find(v=>/^ru/i.test(v.lang)&&/female|жен/i.test(v.name))||voices.find(v=>/^ru/i.test(v.lang))||null;window.speechSynthesis.speak(u)}catch(e){}}
