@@ -1118,8 +1118,12 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    downloadState=state;
    if(state==='downloading'||state==='paused'||state==='stalled'||state==='downloaded')paintUpdateProgress(state,percent,downloaded,total);else paintUpdateProgress('idle',-1,0,0);
    if(!downloadButton)return;
-   if(state==='downloading'){
-    // Keep retry available: Android may retain a stale DownloadManager job after the app is closed.
+   if(state==='starting'){
+    downloadButton.disabled=false;
+    downloadButton.textContent='ЗАПУСКАЕМ ЗАГРУЗКУ…';
+    setStatus(detail||'Передаём задачу системному загрузчику Android…');
+   }else if(state==='downloading'){
+    // Keep retry available without falsely treating a queued Android request as a failed download.
     downloadButton.disabled=false;
     downloadButton.textContent='ПЕРЕЗАПУСТИТЬ ЗАГРУЗКУ';
     if(detail)setStatus(detail+' Можно нажать кнопку, чтобы перезапустить загрузку.');
@@ -1148,28 +1152,28 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(!native||!window.BloodChaos||typeof window.BloodChaos.updateDownloadState!=='function')return;
    try{
     const info=JSON.parse(window.BloodChaos.updateDownloadState()||'{}');
-    if(info.state==='downloading'||info.state==='paused'){
+    if(info.state==='starting'){
+     paintDownloadState('starting',-1,'Android принимает запрос на загрузку APK…');
+    }else if(info.state==='paused'){
+     const pct=Number.isFinite(Number(info.percent))?Number(info.percent):-1;
+     paintDownloadState('paused',pct,info.message||'Android временно приостановил загрузку. Ожидаем сеть.',Number(info.downloaded)||0,Number(info.total)||0);
+    }else if(info.state==='downloading'){
      const pct=Number.isFinite(Number(info.percent))?Number(info.percent):-1;
      const bytes=Number(info.downloaded)||0;
      const total=Number(info.total)||0;
-     paintUpdateProgress(info.state,pct,bytes,total);
-     if(info.state==='paused'){
-      paintDownloadState('idle',-1,'');setStatus(info.message||'Предыдущая загрузка остановилась. Нажми «ОБНОВИТЬ», чтобы начать заново.');
+     if(bytes>lastProgressBytes){lastProgressBytes=bytes;lastProgressAt=Date.now()}
+     if(Date.now()-lastProgressAt>45000){
+      paintDownloadState('stalled',pct,'Загрузка не продвигается 45 секунд. Можно перезапустить её кнопкой.');
      }else{
-      if(bytes>lastProgressBytes){lastProgressBytes=bytes;lastProgressAt=Date.now()}
-      if(Date.now()-lastProgressAt>45000){
-       paintDownloadState('stalled',pct,'Загрузка не продвигается 45 секунд. Нажми «ОБНОВИТЬ», чтобы запустить её заново.');
-      }else{
-       paintDownloadState('downloading',pct,'Загрузка обновления'+(pct>=0?' · '+pct+'%':'')+'. Не закрывай приложение.',bytes,total);
-      }
+      paintDownloadState('downloading',pct,'Загрузка обновления'+(pct>=0?' · '+pct+'%':'')+'. Не закрывай приложение.',bytes,total);
      }
     }else if(info.state==='downloaded'){
      paintUpdateProgress('downloaded',100,Number(info.downloaded)||0,Number(info.total)||0);
      paintDownloadState('downloaded',100,'APK загружен. Подготовка установки…');
     }else if(info.state==='error'){
-     paintDownloadState('idle',-1,'');setStatus(info.message||'Предыдущая загрузка не завершилась. Проверь интернет и нажми «ОБНОВИТЬ».');
-    }else if((downloadState==='downloading'||downloadState==='paused')&&Date.now()-downloadRequestAt>12000){
-     paintDownloadState('error',-1,'Android не подтвердил запуск загрузки за 12 секунд. Проверь системный загрузчик и свободное место, затем нажми «ОБНОВИТЬ».');
+     paintDownloadState('error',-1,info.message||'Android сообщил об ошибке загрузки. Проверь интернет и свободное место.');
+    }else if((downloadState==='starting'||downloadState==='downloading')&&Date.now()-downloadRequestAt>45000){
+     paintDownloadState('error',-1,'Android не подтвердил приём APK за 45 секунд. Проверь системный загрузчик и свободное место, затем нажми «ОБНОВИТЬ».');
     }
    }catch(e){}
   }
@@ -1180,7 +1184,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(window.BloodChaos&&typeof window.BloodChaos.playFireworkSound==='function')window.BloodChaos.playFireworkSound();
  }
  async function checkUpdates(){
-  if(downloadState==='downloading'||downloadState==='downloaded')return;
+  if(downloadState==='starting'||downloadState==='downloading'||downloadState==='paused'||downloadState==='downloaded')return;
   updateUrl='';
   if(checkButton){checkButton.disabled=true;checkButton.textContent='ПРОВЕРЯЕМ…'}
   setStatus('Проверяем сервер обновлений…');
@@ -1256,7 +1260,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     return;
    }
   }
-  paintDownloadState('downloading',0,'Перезапускаем или восстанавливаем загрузку APK…');
+  paintDownloadState('starting',-1,'Передаём запрос системному загрузчику Android…');
   lastProgressBytes=-1;lastProgressAt=Date.now();downloadRequestAt=Date.now();
   try{
    // Always clear a possibly orphaned DownloadManager entry before enqueueing a fresh APK.
