@@ -1,7 +1,7 @@
 {
-  "versionName": "1.7.73",
-  "versionCode": 189,
-  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.73/BLOODCHAOS-1.7.73.apk",
-  "sha256": "d0fc528ae70ad88770933beb4cf159fd540b03c6a2d680ca65419ff9bfbc450e",
-  "releaseNotes": "BLOODCHAOS 1.7.73: добавлена GTA BLOOD и исправлено центрирование текста загрузочного экрана."
+  "versionName": "1.7.74",
+  "versionCode": 190,
+  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.74/BLOODCHAOS-1.7.74.apk",
+  "sha256": "4d67c3ea1b8c5a06843ffa462a878c1edc4a8cf39a53a4c224ddba5ac75ec6dc",
+  "releaseNotes": "Обновление BLOODCHAOS 1.7.74"
 }
