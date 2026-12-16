@@ -1,0 +1,111 @@
+(()=>{'use strict';
+if(window.__BC_COIN_STORE__)return;window.__BC_COIN_STORE__=true;
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+let state=null,busy=false,toastTimer=null;
+const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
+function toast(message,error=false){
+ const node=$('bcCoinToast');if(!node)return;node.textContent=message;node.classList.toggle('is-error',!!error);node.classList.add('visible');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('visible'),3200);
+}
+function setHeaderBalance(value){
+ const node=$('bcCoinHeaderValue');if(node)node.textContent=state?money(value):'—';
+ const header=$('bcCoinHeader');if(header)header.classList.toggle('is-ready',!!state);
+}
+function renderLocked(){
+ state=null;setHeaderBalance(0);
+ const balance=$('bcCoinBalance');if(balance)balance.textContent='—';
+ $('bcCoinDashboard')?.classList.add('hidden');
+ $('bcCoinError')?.classList.add('hidden');
+ $('bcCoinLogin')?.classList.remove('hidden');
+}
+function render(){
+ if(!state){renderLocked();return}
+ $('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.add('hidden');$('bcCoinDashboard')?.classList.remove('hidden');
+ const balance=Number(state.balance)||0;
+ $('bcCoinBalance').textContent=money(balance);setHeaderBalance(balance);
+ const daily=$('bcCoinDaily');if(daily){daily.disabled=!!state.dailyClaimed||busy;daily.textContent=state.dailyClaimed?'✓ СЕГОДНЯ УЖЕ ПОЛУЧЕНО':'+5 BC · ЗАБРАТЬ';}
+ $('bcCoinDailyStatus').textContent=state.dailyClaimed?'Ежедневный бонус уже забран. Возвращайся завтра.':'Забери ежедневные +5 BCoin. Бонус доступен один раз в день.';
+ const sessions=Math.min(3,Number(state.dailySessions)||0),missionDone=!!state.dailyMissionClaimed;
+ const missionCount=$('bcCoinMissionCount'),missionBar=$('bcCoinMissionBar'),missionStatus=$('bcCoinMissionStatus');
+ if(missionCount)missionCount.textContent=(missionDone?3:sessions)+' / 3';
+ if(missionBar)missionBar.style.width=(missionDone?100:Math.round(sessions/3*100))+'%';
+ if(missionStatus)missionStatus.textContent=missionDone?'✓ ЗАДАНИЕ ВЫПОЛНЕНО · +15 BC ПОЛУЧЕНО':'Заверши 3 подтверждённые мини-игры и получи +15 BC.';
+ $('bcCoinLifetimeEarned').textContent=money(state.earned);
+ $('bcCoinLifetimeSpent').textContent=money(state.spent);
+ $('bcCoinDailyEarned').textContent=money(state.dailyEarned);
+ const owned=new Set(Array.isArray(state.inventory)?state.inventory:[]);
+ const catalog=Array.isArray(state.catalog)?state.catalog:[];
+ $('bcCoinCatalog').innerHTML=catalog.length?catalog.map(item=>{
+  const has=owned.has(item.id)||item.owned,price=Number(item.price)||0;
+  const isGold=item.id==='anime_gold',art=({
+   anime_gold:{emoji:'👸🏻',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ НАГРАДА',number:'01',style:'gold-art'},
+   winter_frost_emblem:{emoji:'❄️',ribbon:'FROST SERIES',rarity:'РЕДКАЯ НАГРАДА',number:'02',style:'frost-art'},
+   commander_gold_frame:{emoji:'🏅',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ НАГРАДА',number:'03',style:'frame-art'},
+   winter_snow_globe:{emoji:'🎄',ribbon:'WINTER 2027',rarity:'РЕДКАЯ НАГРАДА',number:'04',style:'winter-art'}
+  })[item.id]||{emoji:'🎁',ribbon:'LIMITED DROP',rarity:'КОЛЛЕКЦИЯ',number:'—',style:''};
+  const progress=Math.min(100,Math.round(balance/Math.max(1,price)*100)),missing=Math.max(0,price-balance);
+  return '<article class="bc-coin-item '+(isGold?'is-gold':'')+'">'+
+   '<div class="bc-coin-item-art '+art.style+'"><span class="bc-coin-art-spark">✦</span><span class="bc-coin-art-main">'+art.emoji+'</span><span class="bc-coin-art-ribbon">'+art.ribbon+'</span></div>'+
+   '<div class="bc-coin-item-copy"><div class="bc-coin-item-meta"><span>'+art.rarity+'</span><b>'+art.number+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="bc-coin-progress"><i style="width:'+progress+'%"></i></div><small class="bc-coin-progress-label">'+(has?'НАГРАДА УЖЕ ТВОЯ':missing?'ЕЩЁ '+money(missing)+' BC ДО НАГРАДЫ':'БАЛАНС ДОСТАТОЧЕН')+'</small><div class="bc-coin-item-buy"><strong>◈ '+money(price)+' BC</strong><button type="button" data-buy="'+esc(item.id)+'" '+(has||busy||missing>0?'disabled':'')+'>'+(has?'✓ В КОЛЛЕКЦИИ':missing?'НЕ ХВАТАЕТ BC':'ПОЛУЧИТЬ')+'</button></div></div></article>';
+ }).join(''):'<div class="bc-coin-empty">Новые награды скоро появятся на витрине.</div>';
+ document.querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>{const item=catalog.find(x=>x.id===button.dataset.buy);if(item&&!item.owned&&!owned.has(item.id))confirmPurchase(item)}));
+ const ledger=Array.isArray(state.ledger)?state.ledger:[];
+ $('bcCoinLedger').innerHTML=ledger.length?ledger.map(row=>{
+  const positive=Number(row.amount)>0;
+  const date=row.createdAt?new Date(row.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  return '<div class="bc-coin-ledger-row"><span class="bc-coin-ledger-icon '+(positive?'plus':'minus')+'">'+(positive?'+':'−')+'</span><div><b>'+esc(row.description||row.source||'Операция BCoin')+'</b><small>'+esc(date)+'</small></div><strong class="'+(positive?'plus':'minus')+'">'+(positive?'+':'')+money(row.amount)+' BC</strong></div>';
+ }).join(''):'<div class="bc-coin-empty">История операций появится после первого начисления.</div>';
+}
+async function load(force=false){
+ const api=window.BloodChaosCoinAPI;
+ if(!window.BloodChaosAuth?.isAuthenticated||!api){renderLocked();return}
+ if(busy&&!force)return;busy=true;
+ try{
+  const result=await api.action('load',{},null);
+  if(result?.error)throw result.error;
+  state=result?.data?.state||null;
+  if(!state)throw new Error('Сервер не вернул баланс BCoin.');
+  render();
+ }catch(error){toast(error?.message||'Не удалось загрузить BCoin.',true);if(state){render()}else{$('bcCoinDashboard')?.classList.add('hidden');$('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.remove('hidden');const message=$('bcCoinErrorText');if(message)message.textContent=error?.message||'Проверь интернет и повтори попытку.'}}
+ finally{busy=false;if(state)render()}
+}
+async function claimDaily(){
+ if(busy||!state||state.dailyClaimed)return;
+ busy=true;render();
+ try{
+  const result=await window.BloodChaosCoinAPI.action('daily_claim',{},uuid());
+  if(result?.error)throw result.error;
+  toast(result?.data?.claimed?'Начислено +5 BCoin!':'Ежедневный бонус уже получен.');
+  await load(true);
+ }catch(error){toast(error?.message||'Не удалось получить бонус.',true)}
+ finally{busy=false;if(state)render()}
+}
+function confirmPurchase(item){
+ const overlay=document.createElement('div');overlay.className='bc-coin-modal';
+ overlay.innerHTML='<div class="bc-coin-modal-card"><span class="bc-coin-modal-icon">✦</span><small>ПОДТВЕРЖДЕНИЕ ПОКУПКИ</small><h3>'+esc(item.title)+'</h3><p>Потратить <b>◈ '+money(item.price)+' BC</b> на эту награду?</p><div><button type="button" class="bc-coin-cancel">ОТМЕНА</button><button type="button" class="bc-coin-confirm">ПОДТВЕРДИТЬ</button></div></div>';
+ document.body.appendChild(overlay);
+ const close=()=>overlay.remove();
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+ overlay.querySelector('.bc-coin-cancel').addEventListener('click',close);
+ overlay.querySelector('.bc-coin-confirm').addEventListener('click',async()=>{
+  if(busy)return;busy=true;overlay.querySelector('.bc-coin-confirm').disabled=true;overlay.querySelector('.bc-coin-confirm').textContent='ПОКУПАЕМ…';
+  try{
+   const result=await window.BloodChaosCoinAPI.action('purchase',{item_id:item.id},uuid());
+   if(result?.error)throw result.error;
+   close();toast('Награда добавлена в твою коллекцию!');
+   await load(true);
+  }catch(error){overlay.querySelector('.bc-coin-confirm').disabled=false;overlay.querySelector('.bc-coin-confirm').textContent='ПОВТОРИТЬ';toast(error?.message||'Покупка не выполнена.',true)}
+  finally{busy=false;if(state)render()}
+ });
+}
+$('bcCoinGoOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
+$('bcCoinRetry')?.addEventListener('click',()=>load(true));
+$('bcCoinDaily')?.addEventListener('click',claimDaily);
+$('bcCoinHeader')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)load();else renderLocked()});
+window.addEventListener('bc:coins-updated',()=>load());
+window.addEventListener('bc-view-changed',()=>{if(document.getElementById('bcoins')&&!document.getElementById('bcoins').classList.contains('hidden'))load()});
+if(window.BloodChaosAuth?.isAuthenticated)load();else renderLocked();
+})();
