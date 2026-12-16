@@ -9,7 +9,7 @@
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
   const CACHE_KEY = "bc_tikblood_pixabay_cache_v1";
   const CACHE_TTL = 24 * 60 * 60 * 1000;
-  let videos = [], index = 0, busy = false, muted = false, pointerStart = null;
+  let videos = [], index = 0, busy = false, muted = true, pointerStart = null;
 
   const shuffle = list => {
     const copy = list.slice();
@@ -21,6 +21,8 @@
   };
 
   function setStatus(message) { status.textContent = message; }
+  const soundButton = $("tbSound");
+  if (soundButton) soundButton.textContent = "ВКЛЮЧИТЬ ЗВУК";
 
   function readCache() {
     try {
@@ -120,15 +122,17 @@
     videos = [];
     fetchFeed(true);
   });
-  $("tbSound")?.addEventListener("click", () => {
+  soundButton?.addEventListener("click", () => {
     muted = !muted;
     video.muted = muted;
     video.volume = 1;
-    $("tbSound").textContent = muted ? "ЗВУК ВЫКЛ" : "ЗВУК ВКЛ";
+    soundButton.textContent = muted ? "ВКЛЮЧИТЬ ЗВУК" : "ВЫКЛЮЧИТЬ ЗВУК";
     if (!muted) video.play().then(() => setStatus("ЗВУК ВКЛ · ВИДЕО ВОСПРОИЗВОДИТСЯ")).catch(() => setStatus("Нажми ▶ прямо на видео, чтобы включить звук."));
   });
   video.addEventListener("click", () => {
-    if (video.paused) video.play().catch(() => {});
+    if (muted) { muted = false; video.muted = false; video.volume = 1; if (soundButton) soundButton.textContent = "ВЫКЛЮЧИТЬ ЗВУК"; }
+    if (video.paused) video.play().catch(() => setStatus("Нажми ещё раз, чтобы запустить видео со звуком."));
+    else if (!muted) video.pause();
     else video.pause();
   });
   video.addEventListener("ended", () => next(1));
