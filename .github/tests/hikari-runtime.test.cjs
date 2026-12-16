@@ -159,7 +159,10 @@ test('Hikari voice input shows live transcript and relies on automatic Android s
   assert.match(ai, /state==='partial'[\s\S]*?bubble\.textContent='Ты: '\+text/);
   assert.match(ai, /recognition\.interimResults=true/);
   assert.match(ai, /listening\?'🎙 СЛУШАЮ ТЕБЯ…'/);
-  assert.doesNotMatch(ai, /listening\?'■ ОСТАНОВИТЬ'/, 'normal hands-free conversation must not require a stop button');
+  assert.doesNotMatch(ai, /ОСТАНОВИТЬ/, 'normal hands-free conversation must not require a stop button');
+  assert.match(java, /EXTRA_PREFER_OFFLINE, false/, 'online speech recognition must be preferred');
+  assert.match(java, /lastPartialText\[0\]/, 'partial words must be sent to BLOOD AI if Android omits a final result');
+  assert.match(java, /notifyHikariVoice\("level"/, 'the UI must report when microphone audio reaches Android');
 });
 
 test('Hikari voice input has a visible microphone button and text reply area', () => {
