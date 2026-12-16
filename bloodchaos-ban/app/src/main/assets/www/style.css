@@ -3237,3 +3237,11 @@ html,body{margin:0}
 
 /* GTA BLOOD launcher card */
 .gta-blood-launch-card{border-color:#9c344c;background:linear-gradient(145deg,#24131b,#10151d);box-shadow:0 12px 30px #0007,0 0 20px #9c24401a}.gta-blood-launch-card .game-tag{color:#e8a4b3}.gta-blood-launch-card .steel-launch-button{border-color:#c14a63;background:linear-gradient(110deg,#632236,#2a1720);color:#ffe7ec}
+
+
+/* BOOT TEXT: centered single card, obsolete countdown column removed */
+.boot-countdown-row{display:block!important;width:min(88vw,480px)!important;margin:17px auto 0!important;padding:0!important}
+.boot-countdown-row .boot-meme-card{display:grid!important;box-sizing:border-box!important;width:100%!important;min-height:76px!important;margin:0!important;padding:13px 18px!important;flex:none!important;text-align:center!important;justify-items:center!important;align-content:center!important}
+.boot-countdown-row .boot-meme-card b{display:block;width:100%;overflow-wrap:anywhere;text-align:center!important;font-size:clamp(13px,3.4vw,18px)!important;line-height:1.28!important}
+.boot-countdown-row .boot-countdown{display:none!important}
+@media(max-width:420px){.boot-countdown-row{width:92vw!important;margin-top:12px!important}.boot-countdown-row .boot-meme-card{padding:11px 12px!important}.boot-countdown-row .boot-meme-card b{font-size:12px!important}}

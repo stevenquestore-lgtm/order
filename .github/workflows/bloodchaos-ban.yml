@@ -27,18 +27,6 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
-      - name: Set up Node.js for GTA BLOOD engine
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Build GTA BLOOD engine (OpenSA)
-        working-directory: bloodchaos-ban/app/src/main/assets/www/gta-blood-engine
-        run: |
-          npm ci
-          npm run build:prod -- --base=./
-          test -s dist/index.html
-
       - name: Auto-increment Android release version
         id: version
         run: |
