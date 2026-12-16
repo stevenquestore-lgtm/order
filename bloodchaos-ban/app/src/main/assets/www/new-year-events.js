@@ -1,28 +1,47 @@
 (()=>{'use strict';
 if(window.__BC_NEW_YEAR_EVENTS__)return;window.__BC_NEW_YEAR_EVENTS__=true;
 const root=document.createElement('div');root.id='bcNewYearEvents';root.setAttribute('aria-live','polite');document.body.appendChild(root);
-const results=[
- {weight:35,text:'ДЕД МОРОЗ ПОСМОТРЕЛ НА ТВОЙ СПИСОК И СКАЗАЛ: «НУ ТЫ И НАХАЛ!» 🎅',kind:'work'},
- {weight:25,text:'УЛЫБКА! ДЕД СКАЗАЛ, ЧТО ТЫ И ТАК СЕГОДНЯ ДОСТАТОЧНО СЧАСТЛИВ 😂',kind:'clown'},
- {weight:15,text:'СЛАДКИЙ ПОДАРОК! ДЕД МОРОЗ ОСТАВИЛ ТЕБЕ ШОКОЛАДКУ 🍫',kind:'sweet'},
- {weight:10,text:'ДЕД МОРОЗ ПЕРЕПУТАЛ МЕШКИ И ПОДАРИЛ ТЕБЕ СНЕЖОК. ДЕРЖИ! ☃️',kind:'snow'},
- {weight:7,text:'РЕДКИЙ ДРОП! СНЕГУРОЧКА ПЕРЕДАЛА ТЕБЕ СЕКРЕТНЫЙ ПРИВЕТ 💎',kind:'rare'},
- {weight:5,text:'ДЕД МОРОЗ ВЕРНУЛСЯ С ДВОЙНЫМ ПОДАРКОМ. ВОТ ЭТО УДАЧА! 🎁',kind:'epic'},
- {weight:2,text:'ЛЕГЕНДАРНЫЙ ШАНС! ДЕД МОРОЗ ЛИЧНО ПОЖАЛ ТЕБЕ РУКУ 👑',kind:'legendary'},
- {weight:1,text:'МИФИЧЕСКИЙ ДРОП 1%! ДАЖЕ САНТА НЕ ВЕРИТ СВОИМ ГЛАЗАМ 🔥',kind:'mythic'}
-];
-const pick=()=>{let n=Math.random()*100;for(const r of results){if(n<r.weight)return r;n-=r.weight}return results[0]};
-function toast(message){const node=document.createElement('div');node.className='bc-ny-toast';node.textContent=message;root.appendChild(node);setTimeout(()=>node.remove(),4200)}
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function showGiftResult(){const modal=document.createElement('div');modal.className='bc-ny-modal';modal.innerHTML='<div class="bc-ny-card"><div class="bc-ny-card-icon">🎁</div><small>НОВОГОДНИЙ ПОДАРОК BLOODCHAOS</small><b class="bc-ny-result">ПОДАРОК ОТКРЫВАЕТСЯ…</b><span class="bc-ny-weight">2</span><button type="button" disabled>ОЖИДАЙ…</button></div>';root.appendChild(modal);const weight=modal.querySelector('.bc-ny-weight'),button=modal.querySelector('button');for(let n=2;n>0;n--){weight.textContent=n+' сек.';await wait(1000)}const r=pick();modal.querySelector('.bc-ny-result').textContent=r.text;weight.textContent='ШАНС: '+r.weight+'%';weight.dataset.rarity=r.kind;button.disabled=false;button.textContent='ЗАКРЫТЬ';button.addEventListener('click',()=>modal.remove(),{once:true});modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()})}
-let santaActive=false,maidenActive=false;
-const santaLooks=[{face:'🎅🏻',line:'ДЕД МОРОЗ УЖЕ ЛЕТИТ…',weight:50},{face:'🎅🏿',line:'ТЁМНЫЙ ДЕД МОРОЗ В ПУТИ…',weight:20},{face:'🧑🏻‍🎄',line:'САНТА С СЮРПРИЗОМ…',weight:15},{face:'🎅🏻✨',line:'ЗОЛОТОЙ ДЕД МОРОЗ! РЕДКИЙ ВИЗИТ…',weight:10},{face:'🎅🏻👑',line:'ЛЕГЕНДАРНЫЙ ДЕД МОРОЗ!!!',weight:5}];
-function chooseSantaLook(){let n=Math.random()*100;for(const v of santaLooks){if(n<v.weight)return v;n-=v.weight}return santaLooks[0]}
-function santaDrop(){if(santaActive)return;santaActive=true;const x=8+Math.random()*82,look=chooseSantaLook(),node=document.createElement('div');node.className='bc-ny-faller bc-ny-santa bc-ny-santa-falling';node.style.left=x+'vw';node.innerHTML='<span>'+look.face+'</span><small>'+look.line+'</small>';node.dataset.visitChance=look.weight;root.appendChild(node);const land=()=>{if(!node.isConnected)return;node.className='bc-ny-faller bc-ny-gift bc-ny-gift-landed';node.innerHTML='<span>🎁</span><small>ПОДАРОК ГОТОВ · НАЖМИ</small>';node.setAttribute('role','button');node.tabIndex=0;const open=()=>{if(!node.isConnected)return;node.remove();santaActive=false;showGiftResult()};node.addEventListener('click',open,{once:true});node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}},{once:true});setTimeout(()=>{if(node.isConnected){node.remove();santaActive=false}},2000)};node.addEventListener('animationend',land,{once:true})}
+const jokes=[
+'ДЕД МОРОЗ ПРОВЕРИЛ ТВОЁ ПОВЕДЕНИЕ И РЕШИЛ НЕ ПОРТИТЬ СЕБЕ ПРАЗДНИК 😂',
+'СНЕГУРОЧКА СКАЗАЛА: В ЭТОМ ГОДУ ТЫ БЫЛ ХОРОШИМ… НО ЭТО НЕ ТОЧНО 😏',
+'ДЕД МОРОЗ ЗАШЁЛ В BLOODCHAOS И СРАЗУ ПОПРОСИЛ БРОНЕЖИЛЕТ 🎅',
+'С НОВЫМ ГОДОМ! ЖЕЛАЮ, ЧТОБЫ ЛАГАЛО ТОЛЬКО ПРОШЛОЕ 😂',
+'ДЕД МОРОЗ: «Я ТЕБЕ ПОДАРОК ПРИНЁС». ТЫ: «А ЧЕК ЕСТЬ?» 🎁',
+'СНЕГУРОЧКА УВИДЕЛА ТВОЙ СПИСОК ЖЕЛАНИЙ И ВЫЗВАЛА ПОДКРЕПЛЕНИЕ ☃️',
+'ПОД ЁЛКОЙ ЛЕЖАЛ ПОДАРОК. ОКАЗАЛОСЬ, ЭТО ДЕД МОРОЗ УСНУЛ 🎄',
+'ДЕД МОРОЗ СКАЗАЛ: НЕ БУХТИ, Я И ТАК НА ОЛЕНЯХ ЕЛЕ ДОЕХАЛ 🦌',
+'НОВОГОДНИЙ БОНУС: +100 К НАСТРОЕНИЮ И -200 К СЕРЬЁЗНОСТИ 🤡',
+'СНЕГУРОЧКА ПЕРЕДАЛА: ПУСТЬ В НОВОМ ГОДУ ДРОПАЕТ, А НЕ ЛАГАЕТ ✨',
+'ДЕД МОРОЗ ПЕРЕПУТАЛ МЕШКИ. ТЕБЕ ДОСТАЛСЯ ЕГО СПИСОК ДОЛГОВ 📜',
+'ЖЕЛАЮ В НОВОМ ГОДУ ЛУТА БОЛЬШЕ, ЧЕМ У ДЕДА МОРОЗА В МЕШКЕ 💎',
+'САНТА УВИДЕЛ ТВОЙ ОНЛАЙН И СПРОСИЛ: «ТЫ ВООБЩЕ СПИШЬ?» 🌙',
+'СНЕГУРОЧКА ГОВОРИТ: НЕ ТРОГАЙ ЁЛКУ, ОНА УЖЕ ВИДЕЛА ВСЁ 🎄',
+'ДЕД МОРОЗ ПРИНЁС ПОДАРОК, НО ОЛЕНЬ СЪЕЛ ИНСТРУКЦИЮ 🦌',
+'ПУСТЬ В НОВОМ ГОДУ БУДЕТ МЕНЬШЕ БАНОВ И БОЛЬШЕ ЛЕГЕНДАРОК 🔥',
+'ДЕД МОРОЗ: «ЧТО ТЕБЕ ПОДАРИТЬ?» — «НОРМАЛЬНЫЙ ПИНГ!» 📡',
+'СНЕГУРОЧКА ПОЖЕЛАЛА ТЕБЕ КРИТИЧЕСКИЙ УРОН ПО ВСЕМ ПРОБЛЕМАМ 💥',
+'ЭТО НЕ СНЕЖИНКА. ЭТО ДЕД МОРОЗ УРОНИЛ СВОЙ ПОСЛЕДНИЙ НЕРВ 🤣',
+'С НОВЫМ ГОДОМ! ПУСТЬ ВСЕ ТВОИ «ЩАС ПОСЛЕДНИЙ МАТЧ» БУДУТ ПОСЛЕДНИМИ!'
+];
+const santaLooks=[
+{face:'🎅🏻',line:'ДЕД МОРОЗ С ПОДАРКОМ!',weight:50},
+{face:'🎅🏿',line:'ТЁМНЫЙ ДЕД МОРОЗ ВЫШЕЛ НА ОХОТУ!',weight:20},
+{face:'🧑🏻‍🎄',line:'САНТА ВЕЗЁТ СЮРПРИЗ!',weight:15},
+{face:'🎅🏻✨',line:'ЗОЛОТОЙ ДЕД МОРОЗ!',weight:10},
+{face:'🎅🏻👑',line:'ЛЕГЕНДАРНЫЙ ДЕД МОРОЗ!',weight:5}
+];
+function weighted(list){let n=Math.random()*list.reduce((s,x)=>s+x.weight,0);for(const x of list){if(n<x.weight)return x;n-=x.weight}return list[0]}
+function toast(message){const node=document.createElement('div');node.className='bc-ny-toast';node.textContent=message;root.appendChild(node);setTimeout(()=>node.remove(),4500)}
+let audioContext=null;
+function prepareOpenSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audioContext)audioContext=new AC();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});return audioContext}catch(e){return null}}
+function playOpenSound(ctx){if(!ctx)return;try{const now=ctx.currentTime,master=ctx.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.35,now+.025);master.gain.exponentialRampToValueAtTime(.0001,now+.65);master.connect(ctx.destination);[660,880,1174].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(hz,now+i*.075);g.gain.setValueAtTime(.0001,now+i*.075);g.gain.exponentialRampToValueAtTime(.22,now+i*.075+.018);g.gain.exponentialRampToValueAtTime(.0001,now+i*.075+.22);o.connect(g);g.connect(master);o.start(now+i*.075);o.stop(now+i*.075+.24)});const length=Math.floor(ctx.sampleRate*.18),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),ng=ctx.createGain();noise.buffer=buffer;filter.type='highpass';filter.frequency.value=1800;ng.gain.setValueAtTime(.0001,now);ng.gain.exponentialRampToValueAtTime(.12,now+.012);ng.gain.exponentialRampToValueAtTime(.0001,now+.16);noise.connect(filter);filter.connect(ng);ng.connect(master);noise.start(now);noise.stop(now+.18)}catch(e){}}
 let musicManifest=null,lastTrack='';
-async function randomTrack(){if(!musicManifest){const response=await fetch('music/tracks/manifest.json',{cache:'force-cache'});if(!response.ok)throw new Error('Музыкальная библиотека недоступна');const data=await response.json();musicManifest=Array.isArray(data)?data.filter(x=>typeof x==='string'&&x.toLowerCase().endsWith('.mp3')):[]}if(!musicManifest.length)throw new Error('В библиотеке нет треков');const pool=musicManifest.filter(x=>x!==lastTrack),track=pool[Math.floor(Math.random()*pool.length)]||musicManifest[0];lastTrack=track;return track}
-function speakSnowMaiden(){if(!('speechSynthesis'in window))return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Послушай, может понравится!');u.lang='ru-RU';u.rate=.96;const voices=window.speechSynthesis.getVoices();u.voice=voices.find(v=>/^ru/i.test(v.lang)&&/female|жен/i.test(v.name))||voices.find(v=>/^ru/i.test(v.lang))||null;window.speechSynthesis.speak(u)}catch(e){}}
-async function catchSnowMaiden(node){if(!node.isConnected)return;node.remove();maidenActive=false;const modal=document.createElement('div');modal.className='bc-ny-modal';modal.innerHTML='<div class="bc-ny-card"><div class="bc-ny-card-icon">❄️👸🏻</div><small>ПОДАРОК СНЕГУРОЧКИ</small><b class="bc-ny-result">ВЫБИРАЮ СЛУЧАЙНЫЙ ТРЕК…</b><span class="bc-ny-weight">2 сек.</span></div>';root.appendChild(modal);for(let n=2;n>0;n--){modal.querySelector('.bc-ny-weight').textContent=n+' сек.';await wait(1000)}try{const track=await randomTrack();modal.remove();speakSnowMaiden();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');toast('❄️ СНЕГУРОЧКА ПОДАРИЛА ТРЕК · '+track.replace(/\\.mp3$/i,''))}catch(e){modal.remove();toast('❄️ НЕ УДАЛОСЬ ВКЛЮЧИТЬ ПОДАРОЧНЫЙ ТРЕК. ОТКРОЙ BLOOD MUSIC И ПОВТОРИ.')}}
-function snowMaidenDrop(){if(maidenActive)return;maidenActive=true;const x=8+Math.random()*82,node=document.createElement('button');node.type='button';node.className='bc-ny-faller bc-ny-maiden';node.style.left=x+'vw';node.innerHTML='<span>❄️👸🏻</span><small>СНЕГУРОЧКА ЛЕТИТ…</small>';node.addEventListener('animationend',()=>{node.classList.add('bc-ny-landed');node.querySelector('small').textContent='НАЖМИ · ВЫБОР ТРЕКА 2 СЕК.'},{once:true});node.addEventListener('click',()=>catchSnowMaiden(node),{once:true});root.appendChild(node);setTimeout(()=>{if(node.isConnected){node.remove();maidenActive=false}},25000)}
-setTimeout(santaDrop,30000);setInterval(santaDrop,30000);setTimeout(snowMaidenDrop,45000);setInterval(snowMaidenDrop,45000);
+async function randomTrack(){if(!musicManifest){const response=await fetch(new URL('music/tracks/manifest.json',document.baseURI).href,{cache:'force-cache'});if(!response.ok)throw new Error('Музыкальная библиотека недоступна');const data=await response.json();musicManifest=Array.isArray(data)?data.filter(x=>typeof x==='string'&&x.toLowerCase().endsWith('.mp3')):[]}if(!musicManifest.length)throw new Error('В библиотеке нет треков');const pool=musicManifest.filter(x=>x!==lastTrack),track=pool[Math.floor(Math.random()*pool.length)]||musicManifest[0];lastTrack=track;return track}
+function pickReward(){if(Math.random()<.05)return{type:'track',text:'СНЕГУРОЧКА ПОДАРИЛА ТЕБЕ СЛУЧАЙНЫЙ ТРЕК!',icon:'🎵'};return{type:'meme',text:jokes[Math.floor(Math.random()*jokes.length)],icon:'🎁'}}
+async function openGift(){const ctx=prepareOpenSound(),modal=document.createElement('div');modal.className='bc-ny-modal';modal.innerHTML='<div class="bc-ny-card"><div class="bc-ny-card-icon bc-ny-box-opening">🎁</div><small>НОВОГОДНИЙ ПОДАРОК BLOODCHAOS</small><b class="bc-ny-result">КОРОБКА ОТКРЫВАЕТСЯ…</b><span class="bc-ny-weight">2 сек.</span><button type="button" disabled>ОТКРЫВАЕМ…</button></div>';root.appendChild(modal);const timer=modal.querySelector('.bc-ny-weight'),button=modal.querySelector('button');for(let n=2;n>0;n--){timer.textContent=n+' сек.';await wait(1000)}playOpenSound(ctx);modal.querySelector('.bc-ny-card-icon').textContent='🎉';modal.querySelector('.bc-ny-card-icon').classList.remove('bc-ny-box-opening');const reward=pickReward();modal.querySelector('.bc-ny-result').textContent=reward.text;timer.textContent=reward.type==='track'?'РЕДКИЙ ДРОП · 5%':'НОВОГОДНИЙ МЕМ';button.disabled=false;button.textContent=reward.type==='track'?'ЗАБРАТЬ ТРЕК':'КЛАСС!';button.addEventListener('click',async()=>{if(reward.type==='track'){button.disabled=true;button.textContent='ЗАГРУЖАЮ…';try{const track=await randomTrack();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');modal.remove();toast('🎵 РЕДКИЙ ПОДАРОК: '+track.replace(/\.mp3$/i,''));return}catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';toast('Не удалось запустить трек. Проверь BLOOD MUSIC.');return}}modal.remove()});modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()})}
+let visitorActive=false;
+function makeGift(visitor){if(visitorActive)return;visitorActive=true;const x=7+Math.random()*82,node=document.createElement('div');node.className='bc-ny-faller bc-ny-santa bc-ny-santa-falling';node.style.left=x+'vw';const look=visitor==='santa'?weighted(santaLooks):{face:'❄️👸🏻',line:'СНЕГУРОЧКА С ПОДАРКОМ!'};node.innerHTML='<span>'+look.face+' 🎁</span><small>'+look.line+'</small>';root.appendChild(node);node.addEventListener('animationend',()=>{if(!node.isConnected)return;node.className='bc-ny-faller bc-ny-gift bc-ny-gift-landed'+(visitor==='maiden'?' bc-ny-gift-snow':'');node.innerHTML='<span>🎁</span><small>ПОДАРОК · НАЖМИ БЫСТРЕЕ!</small>';node.setAttribute('role','button');node.tabIndex=0;let opened=false;const open=()=>{if(opened||!node.isConnected)return;opened=true;node.remove();visitorActive=false;openGift()};node.addEventListener('click',open);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});setTimeout(()=>{if(node.isConnected){node.remove();visitorActive=false}},2000)},{once:true})}
+function cycle(){makeGift('santa');setTimeout(()=>{makeGift('maiden');setTimeout(cycle,3100+2000+10000+Math.random()*5000)},3100+10000+Math.random()*5000)}
+setTimeout(cycle,5000);
 })();
