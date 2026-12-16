@@ -3,7 +3,7 @@ if(window.__BC_COIN_STORE__)return;window.__BC_COIN_STORE__=true;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
-let state=null,busy=false,toastTimer=null;
+let state=null,busy=false,toastTimer=null,casesState=null,caseBusy=false;
 const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
 function toast(message,error=false){
  const node=$('bcCoinToast');if(!node)return;node.textContent=message;node.classList.toggle('is-error',!!error);node.classList.add('visible');
@@ -13,6 +13,51 @@ function setHeaderBalance(value){
  const node=$('bcCoinHeaderValue');if(node)node.textContent=state?money(value):'—';
  const header=$('bcCoinHeader');if(header)header.classList.toggle('is-ready',!!state);
 }
+
+function rarityLabel(r){return r==='legendary'?'ЛЕГЕНДАРНАЯ':r==='epic'?'ЭПИЧЕСКАЯ':'РЕДКАЯ'}
+function caseEmoji(id){return id==='mythic'?'💠':id==='elite'?'🧊':'🎁'}
+function paintCases(data){
+ casesState=data||null;
+ const host=$('bcCoinCases');if(!host||!data)return;
+ const items=Array.isArray(data.cases)?data.cases:[];
+ host.innerHTML=items.map(c=>{
+  const odds=Array.isArray(c.odds)?c.odds:[];
+  const oddsHtml=odds.map(o=>'<div><span>'+esc(o.title)+'</span><b>'+Number(o.chance||0)+'%</b></div>').join('');
+  return '<article class="bc-case-card" data-case="'+esc(c.id)+'"><div class="bc-case-art">'+caseEmoji(c.id)+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.subtitle)+'</p><strong class="bc-case-price">◈ '+money(c.cost)+' BC</strong><div class="bc-case-odds">'+oddsHtml+'</div><button type="button" class="bc-case-open" data-case-open="'+esc(c.id)+'" '+(caseBusy||busy||Number(data.balance)<Number(c.cost)?'disabled':'')+'>'+(Number(data.balance)<Number(c.cost)?'НЕ ХВАТАЕТ BC':'ОТКРЫТЬ КЕЙС')+'</button></article>';
+ }).join('')||'<div class="bc-coin-empty">Кейсы скоро появятся.</div>';
+ const history=$('bcCoinCaseHistory'),rows=Array.isArray(data.history)?data.history:[];
+ if(history)history.innerHTML=rows.length?rows.map(row=>{
+  const duplicate=!!row.duplicate;
+  const title=(items.find(c=>c.id===row.caseId)?.title)||'КЕЙС';
+  return '<div class="bc-case-history-row"><span>'+caseEmoji(row.caseId)+'</span><div><b>'+escapeCaseRarity(row.rarity)+' · '+esc(row.itemId)+'</b><small>'+esc(title)+' · '+(duplicate?'ДУБЛИКАТ → +'+money(row.compensation)+' BC':'ПРЕДМЕТ ДОБАВЛЕН В КОЛЛЕКЦИЮ')+'</small></div><strong>'+ (duplicate?'+'+money(row.compensation)+' BC':'ПОЛУЧЕНО')+'</strong></div>';
+ }).join(''):'<div class="bc-coin-empty">Пока нет открытых кейсов.</div>';
+}
+function escapeCaseRarity(r){return rarityLabel(r)}
+function showCaseResult(result){
+ const rarity=String(result.rarity||'rare'),duplicate=!!result.duplicate;
+ const overlay=document.createElement('div');overlay.className='bc-case-result';
+ overlay.innerHTML='<div class="bc-case-result-card '+esc(rarity)+'"><small>'+(duplicate?'ПОВТОРНАЯ НАГРАДА':'НОВАЯ НАГРАДА')+' · '+esc(rarityLabel(rarity))+'</small><strong>'+ (rarity==='legendary'?'👑':rarity==='epic'?'🏅':'❄️') +'</strong><h3>'+esc(result.title||result.itemId||'НАГРАДА')+'</h3><p>'+(duplicate?'Предмет уже был в коллекции. Сервер автоматически вернул <b>+'+money(result.compensation)+' BC</b>.':'Награда добавлена в твою коллекцию.')+'</p><button type="button">ОТЛИЧНО</button></div>';
+ document.body.appendChild(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('button'))overlay.remove()});
+}
+async function openCase(id,button){
+ if(caseBusy||busy||!state||!id||!button)return;
+ const item=(casesState?.cases||[]).find(c=>c.id===id);if(!item)return;
+ if(Number(state.balance)<Number(item.cost)){toast('Недостаточно BCoin для этого кейса.',true);return}
+ caseBusy=true;button.disabled=true;
+ const card=button.closest('.bc-case-card');card?.classList.add('is-opening');button.textContent='ОТКРЫВАЕМ…';
+ try{
+  const requestId=uuid();
+  const result=await window.BloodChaosCoinCasesAPI.action('open',id,requestId);
+  if(result?.error)throw result.error;
+  if(!result?.data?.opened)throw new Error('Сервер не подтвердил открытие кейса.');
+  await new Promise(resolve=>setTimeout(resolve,950));
+  showCaseResult(result.data);
+  toast(result.data.duplicate?'Дубликат обменян на BCoin.':'Новая награда добавлена в коллекцию!');
+  await load(true);
+ }catch(error){toast(error?.message||'Не удалось открыть кейс.',true)}
+ finally{caseBusy=false;card?.classList.remove('is-opening');if(casesState)paintCases(casesState)}
+}
+
 function renderLocked(){
  state=null;setHeaderBalance(0);
  const balance=$('bcCoinBalance');if(balance)balance.textContent='—';
@@ -92,12 +137,14 @@ async function load(force=false){
  if(!window.BloodChaosAuth?.isAuthenticated||!api){renderLocked();return}
  if(busy&&!force)return;busy=true;
  try{
-  const result=await api.action('load',{},null);
+  const [result,caseResult]=await Promise.all([api.action('load',{},null),window.BloodChaosCoinCasesAPI?.action('load')||Promise.resolve({data:null,error:{message:'Кейсы пока недоступны.'}})]);
   if(result?.error)throw result.error;
   state=result?.data?.state||null;
+  if(caseResult?.error)throw caseResult.error;
+  casesState=caseResult?.data||null;
   if(!state)throw new Error('Сервер не вернул баланс BCoin.');
   try{const equipment=await window.BloodChaosEquipmentAPI?.action('load');if(!equipment?.error)state.equippedFrame=equipment?.data?.equipped_frame||null;}catch(e){console.warn('BCoin equipment load failed',e)}
-  render();
+  render();if(casesState)paintCases(casesState);
  }catch(error){toast(error?.message||'Не удалось загрузить BCoin.',true);if(state){render()}else{$('bcCoinDashboard')?.classList.add('hidden');$('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.remove('hidden');const message=$('bcCoinErrorText');if(message)message.textContent=error?.message||'Проверь интернет и повтори попытку.'}}
  finally{busy=false;if(state)render()}
 }
@@ -133,6 +180,7 @@ function confirmPurchase(item){
 $('bcCoinGoOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
 $('bcCoinRetry')?.addEventListener('click',()=>load(true));
 $('bcCoinDaily')?.addEventListener('click',claimDaily);
+$('bcCoinCases')?.addEventListener('click',event=>{const button=event.target.closest('[data-case-open]');if(button)openCase(button.getAttribute('data-case-open'),button)});
 $('bcCoinHeader')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
 window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)load();else renderLocked()});
 window.addEventListener('bc:coins-updated',()=>load());
