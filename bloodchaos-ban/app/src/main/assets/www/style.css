@@ -3085,14 +3085,14 @@ html,body{margin:0}
 
 /* BLOODCHAOS · Snoop Dogg five-second boot finale */
 .boot-snoop-finale{display:none;width:min(88vw,430px);margin:14px auto 0;overflow:hidden;border:2px solid #f2d18b;border-radius:15px;background:#09080b;box-shadow:0 0 30px #e4b85c55,0 14px 38px #000b;opacity:0;transform:translateY(16px) scale(.96)}
-.boot-snoop-finale img{display:block;width:100%;aspect-ratio:1.74;object-fit:cover}
+.boot-snoop-finale img{display:block;width:100%;aspect-ratio:1.5;max-height:28vh;object-fit:cover;object-position:center 24%;transition:opacity .16s,transform .16s}.boot-snoop-finale img.snoop-photo-switch{opacity:0;transform:scale(1.025)}
 .boot-snoop-finale>span{display:block;padding:7px 10px;color:#ffe8b5;background:linear-gradient(90deg,#21130d,#4a2016,#21130d);font:900 11px Oswald,sans-serif;letter-spacing:1.5px}
 .boot-snoop-finale.show{display:block;position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));width:min(72vw,330px);margin:0 auto;z-index:10002;animation:bcSnoopReveal .55s cubic-bezier(.16,1,.3,1) forwards}
 .boot-content.boot-finale-active .boot-tanks,.boot-content.boot-finale-active .boot-meme-card,.boot-content.boot-finale-active .boot-early-access{display:none}
 .boot-content.boot-finale-active .boot-snoop-finale{display:block}
 .boot-content.boot-finale-active .boot-countdown{margin-top:7px}
-.boot-content.boot-snoop-quote-mode .boot-snoop-finale{display:block;position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));width:min(72vw,330px);margin:0 auto;z-index:10002;opacity:1;transform:none;filter:none}
-.boot-content.boot-snoop-quote-mode .boot-snoop-finale img,.boot-content.boot-snoop-quote-mode .boot-snoop-caption{display:none}
+.boot-content.boot-snoop-quote-mode .boot-snoop-finale{display:block;position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));width:min(82vw,390px);margin:0 auto;z-index:10002;opacity:1;transform:none;filter:none}
+.boot-content.boot-snoop-quote-mode .boot-snoop-finale img{display:block;max-height:24vh;aspect-ratio:1.5}.boot-content.boot-snoop-quote-mode .boot-snoop-caption{display:block}
 .boot-content.boot-snoop-quote-mode .boot-snoop-quote{min-height:0;border:1px solid #f2d18b;border-radius:12px;box-shadow:0 0 22px #e4b85c55}
 @keyframes bcSnoopReveal{0%{opacity:0;transform:translateY(16px) scale(.96);filter:blur(5px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @media(max-height:720px){.boot-content.boot-finale-active{padding-top:8px;padding-bottom:8px}.boot-content.boot-finale-active .boot-snoop-finale{width:min(78vw,340px);margin-top:5px}.boot-content.boot-finale-active .boot-countdown{font-size:23px;margin-top:3px}}
@@ -3145,6 +3145,7 @@ html,body{margin:0}
 .boot-snoop-finale .boot-snoop-caption{display:block;padding:7px 10px 2px;color:#f0c779;background:linear-gradient(90deg,#21130d,#4a2016,#21130d);font:900 9px Oswald,sans-serif;letter-spacing:2px}
 .boot-snoop-quote{display:block;min-height:42px;padding:7px 12px 10px;color:#fff0d0;background:linear-gradient(90deg,#160d0b,#352014,#160d0b);font:900 clamp(12px,3.2vw,17px) Oswald,sans-serif;letter-spacing:.7px;line-height:1.25;text-shadow:0 0 12px #e8a84b66;transition:opacity .18s,transform .18s}
 .boot-snoop-quote.quote-switch{opacity:0;transform:translateY(5px)}
+.boot-snoop-credit{display:block;padding:2px 9px 6px;color:#d8c49b;background:#160d0b;text-align:right;font:700 9px Arial,sans-serif;text-decoration:underline;opacity:.82}
 /* Hide all collectible toy overlays and their old workshop badges on the tree. */
 .tree-addon-layer{display:none!important}
 
