@@ -91,12 +91,12 @@ Deno.serve(async (req: Request) => {
     let selected: any[] = [];
     let wasCached = true;
     const tried = new Set<string>();
-    for (let attempt = 0; attempt < 5; attempt++) {
-      let term = pick(TERMS), page = 1 + Math.floor(Math.random() * 10);
+    for (let attempt = 0; attempt < 7; attempt++) {
+      let term = pick(TERMS), page = 1;
       let order = Math.random() > 0.5 ? "popular" : "latest";
       let key = term + "|" + page + "|" + order;
       while (tried.has(key)) {
-        term = pick(TERMS); page = 1 + Math.floor(Math.random() * 10);
+        term = pick(TERMS); page = 1;
         order = Math.random() > 0.5 ? "popular" : "latest"; key = term + "|" + page + "|" + order;
       }
       tried.add(key);
@@ -113,7 +113,7 @@ Deno.serve(async (req: Request) => {
       if (selected.length >= 24) break;
     }
     const unique = Array.from(new Map(selected.map(item => [String(item.id), item])).values());
-    if (!unique.length) return json({ error: "No new videos found. Refresh the feed again." }, 404);
+    if (!unique.length) return json({ error: "Pixabay is temporarily unavailable. The feed will retry automatically." }, 503, { "Retry-After": "8" });
     return json({ videos: shuffle(unique).slice(0, 80), cached: wasCached, count: Math.min(unique.length, 80), generatedAt: new Date().toISOString() });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Feed temporarily unavailable";
