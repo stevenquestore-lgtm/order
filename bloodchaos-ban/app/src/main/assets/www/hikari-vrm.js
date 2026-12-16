@@ -267,7 +267,7 @@ function showClassicHikari() {
     speak() {},
     stopSpeaking() {},
     setOutfit(name) { if (stageCard && name) stageCard.dataset.skin = name; },
-    setAccessory(name) { if (stageCard && name) stageCard.dataset.accessory = name; },
+    setAccessory(name) { if (stageCard && typeof name === 'string') stageCard.dataset.accessory = name; },
     resetView() {},
     dispose() {}
   };

@@ -1530,7 +1530,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   else if(action==='trick'){happinessGain=7;energyCost=4;bondGain=1;xpGain=3;pet.tricks=(Number(pet.tricks)||0)+1}
   else if(action==='gift'){if(pet.dailyGift===day()){say('Сегодня подарок уже получен. Загляни завтра!',false);return null}pet.dailyGift=day();rationsGain=12;happinessGain=3;xpGain=2}
   else if(action==='patrol'){if(time-(Number(pet.patrolAt)||0)<7200000){say('Патруль пока на перезарядке.',false);return null}if(Number(pet.energy)<12){say('Для патруля нужно хотя бы 12 энергии.',false);return null}pet.patrolAt=time;pet.patrols=(Number(pet.patrols)||0)+1;energyCost=12;bondGain=2;xpGain=8}
-  else if(action==='cosmetic_update'){if(payload.skin)pet.skin=payload.skin;if(payload.accessory)pet.accessory=payload.accessory}
+  else if(action==='cosmetic_update'){if(Object.prototype.hasOwnProperty.call(payload,'skin'))pet.skin=payload.skin;if(Object.prototype.hasOwnProperty.call(payload,'accessory'))pet.accessory=payload.accessory}
   else if(action==='secret_event'){happinessGain=4;bondGain=1;xpGain=2;pet.secretEvents=(Number(pet.secretEvents)||0)+1;pet.secretAt=time}
   else return null;
   pet.happiness=clamp(Number(pet.happiness)+happinessGain);pet.energy=clamp(Number(pet.energy)+energyGain-energyCost);pet.bond=clamp(Number(pet.bond)+bondGain);pet.rations=Math.max(0,(Number(pet.rations)||0)+rationsGain);pet.energyAt=time;
@@ -1705,7 +1705,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const data=petServerBusy?offlinePetAction('cosmetic_update',payload,uid,petUuid()):await petAction('cosmetic_update',payload);
   if(data&&data.state)applyPetServerState(data.state);
   render();say('Новогодний образ применён! Как тебе мой стиль?');
-  if(!petServerBusy&&uid!=='guest'&&petServerReady)setTimeout(()=>flushOfflinePetQueue(uid),900);
+  if(uid!=='guest')setTimeout(()=>{if(petServerReady&&!petServerBusy)flushOfflinePetQueue(uid)},1200);
  }
  async function chooseAccessory(id){
   if(!Object.prototype.hasOwnProperty.call(accessoryUnlocks,id))return;

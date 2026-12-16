@@ -222,6 +222,8 @@ test('Pet actions recover from a stuck cloud request and remain usable offline',
   assert.doesNotMatch(app, /petAccessories'\)\.querySelectorAll\('\[data-accessory\]'\)\.forEach\(b=>b\.disabled=petServerBusy\)/, 'accessories must remain tappable during initial sync');
   assert.doesNotMatch(app, /petSkins'\)\.querySelectorAll\('\[data-skin\]'\)\.forEach\(b=>b\.disabled=petServerBusy\)/, 'outfits must remain tappable during initial sync');
   assert.match(app, /petServerBusy\?offlinePetAction\('cosmetic_update'/, 'wardrobe changes must apply locally and queue during an active cloud request');
+  assert.match(app, /hasOwnProperty\.call\(payload,'accessory'\)\)pet\.accessory=payload\.accessory/, 'selecting no accessory must clear the equipped accessory');
+  assert.match(app, /setTimeout\(\(\)=>\{if\(petServerReady&&!petServerBusy\)flushOfflinePetQueue\(uid\)\},1200\)/, 'cosmetic taps during a busy sync must be replayed after the lock releases');
 });
 
 
