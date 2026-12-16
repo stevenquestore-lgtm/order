@@ -13,11 +13,11 @@ const stageCard = document.getElementById('petStageCard');
 const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const SKINS = {
-  standard: 0x35485f,
-  carbon: 0x252a35,
-  frost: 0x85c8d8,
-  inferno: 0x9a3548,
-  royal: 0x7351a2
+  standard: 0x8c263d, // cranberry velvet
+  carbon: 0x30313d, // midnight and champagne
+  frost: 0x9bd9ec, // ice crystal
+  inferno: 0xb52f49, // ruby evening
+  royal: 0x7955a8 // starry violet
 };
 let renderer, scene, camera, vrm, frameId = 0, blinkAt = 0, blinkUntil = 0, speakingUntil = 0, lastFrame = 0;
 let booting = false, loaded = false, modelYaw = 0, baseYaw = 0, dragPointer = null, lastPointerX = 0;
@@ -105,7 +105,7 @@ function applySkin(name) {
   });
 }
 function applyAccessory(name) {
-  const icons = { none:'', crown:'👑', glasses:'🕶️', armor:'🛡️', santa:'🎅' };
+  const icons = { none:'', crown:'👑', glasses:'🥂', armor:'🎀', santa:'❄️' };
   const overlay = document.getElementById('petAccessoryOverlay');
   const accessory = icons[name] === undefined ? 'none' : name;
   if (stageCard && stageCard.dataset.accessory !== accessory) stageCard.dataset.accessory = accessory;

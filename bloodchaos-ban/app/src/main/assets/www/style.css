@@ -3244,3 +3244,18 @@ html,body{margin:0}
 .boot-countdown-row .boot-meme-card b{display:block;width:100%;overflow-wrap:anywhere;text-align:center!important;font-size:clamp(13px,3.4vw,18px)!important;line-height:1.28!important}
 .boot-countdown-row .boot-countdown{display:none!important}
 @media(max-width:420px){.boot-countdown-row{width:92vw!important;margin-top:12px!important}.boot-countdown-row .boot-meme-card{padding:11px 12px!important}.boot-countdown-row .boot-meme-card b{font-size:12px!important}}
+
+
+/* HIKARI · NEW YEAR WARDROBE — style the portrait fallback as well as the optional VRM canvas. */
+.pet-skin,.pet-accessory{position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto}
+.pet-skin:active,.pet-accessory:active{transform:scale(.97);filter:brightness(1.2)}
+.pet-skin:focus-visible,.pet-accessory:focus-visible{outline:2px solid #f3d28a;outline-offset:2px}
+.pet-skins{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pet-skin b{font-size:clamp(6px,1.8vw,8px);line-height:1.2}
+.pet-skin small{font-size:7px}
+.pet-stage-card[data-skin="standard"] .hikari-vrm-fallback{filter:sepia(.24) saturate(1.22) hue-rotate(300deg) contrast(1.04) drop-shadow(0 0 18px #e75a7040)}
+.pet-stage-card[data-skin="carbon"] .hikari-vrm-fallback{filter:grayscale(.22) sepia(.18) saturate(.8) brightness(.82) contrast(1.12) drop-shadow(0 0 20px #d4b77a44)}
+.pet-stage-card[data-skin="frost"] .hikari-vrm-fallback{filter:saturate(.78) hue-rotate(145deg) brightness(1.12) contrast(1.03) drop-shadow(0 0 20px #a9edff66)}
+.pet-stage-card[data-skin="inferno"] .hikari-vrm-fallback{filter:sepia(.2) saturate(1.55) hue-rotate(305deg) contrast(1.08) drop-shadow(0 0 20px #ff657566)}
+.pet-stage-card[data-skin="royal"] .hikari-vrm-fallback{filter:saturate(1.2) hue-rotate(245deg) brightness(1.02) drop-shadow(0 0 22px #d5a9ff66)}
+@media(max-width:430px){.pet-skins{grid-template-columns:repeat(3,minmax(0,1fr))}.pet-skin{min-height:84px;padding:8px 4px}.pet-accessory{min-height:76px}}
