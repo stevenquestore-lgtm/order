@@ -878,11 +878,17 @@ public class MainActivity extends Activity {
                         installDownloadedUpdate();
                         return;
                     }
-                    if (existingStatus == DownloadManager.STATUS_FAILED || existingStatus == DownloadManager.STATUS_PAUSED) {
+                    if (existingStatus == DownloadManager.STATUS_FAILED) {
                         canStartNewDownload = true;
+                    } else if (existingStatus == DownloadManager.STATUS_PAUSED && forceRetry) {
+                        canStartNewDownload = true;
+                    } else if (existingStatus == DownloadManager.STATUS_PAUSED) {
+                        int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                        notifyUpdateStatus(downloadPauseReason(reason));
+                        return;
                     } else {
-                        Toast.makeText(this, "Загрузка уже идёт. Если она зависла, нажми «Повторить загрузку» ещё раз.", Toast.LENGTH_LONG).show();
-                        notifyUpdateStatus("Загрузка уже выполняется. Если процент не меняется, нажми «Повторить загрузку» ещё раз.");
+                        Toast.makeText(this, "Загрузка уже идёт. Она будет продолжена без создания второй копии.", Toast.LENGTH_LONG).show();
+                        notifyUpdateStatus("Загрузка уже выполняется. Продолжаем существующую задачу Android.");
                         return;
                     }
                 }
