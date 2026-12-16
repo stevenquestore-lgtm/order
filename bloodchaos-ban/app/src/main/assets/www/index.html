@@ -201,7 +201,10 @@ document.addEventListener('click',function(event){
     <div class="pet-accessory-overlay" id="petAccessoryOverlay" aria-hidden="true"></div>
    </div>
    <div class="pet-speech hikari-ai-reply" id="petSpeech" aria-live="polite"></div>
-   <div class="hikari-dialogue-actions" aria-label="Разговор с Хикари"><button type="button" id="hikariRandom">✧ РАНДОМ</button><button type="button" id="hikariKnowledge">◈ ПОЗНАНИЕ</button><button type="button" id="hikariFun">★ РАЗВЕСЕЛИ МЕНЯ</button><button type="button" data-hikari-talk="dream">МЕЧТА</button><button type="button" data-hikari-talk="joke">ШУТКА</button><button type="button" data-hikari-talk="memories">ВОСПОМИНАНИЯ</button></div>
+  </div>
+  <div class="hikari-dialogue-panel" aria-label="Общение с Хикари">
+   <div class="hikari-dialogue-heading"><b>ПОГОВОРИМ?</b><small>Выбери, чем Хикари займётся сейчас</small></div>
+   <div class="hikari-dialogue-actions" aria-label="Разговор с Хикари"><button type="button" id="hikariRandom" title="Хикари сама придумает неожиданную тему">✧ РАНДОМ</button><button type="button" id="hikariKnowledge" title="Удивительный проверяемый факт и загадка">◈ ПОЗНАНИЕ</button><button type="button" id="hikariFun" title="Мини-шоу, стендап или смешная история">★ РАЗВЕСЕЛИ МЕНЯ</button><button type="button" data-hikari-talk="dream">МЕЧТА</button><button type="button" data-hikari-talk="joke">ШУТКА</button><button type="button" data-hikari-talk="memories">ВОСПОМИНАНИЯ</button></div>
   </div>
   <div class="hikari-voice-bar"><button type="button" id="hikariListenButton" aria-pressed="false">🎙 ГОВОРИТЬ С ХИКАРИ</button><span id="hikariVoiceStatus" aria-live="polite">Голосовой ввод · BLOOD AI</span></div>
   <div class="hikari-quick-actions hikari-surviving-actions" aria-label="Дополнительные действия Хикари"><button type="button" class="hikari-quick-action fly" id="petFly"><span>✧</span><b>ПОЛЁТ</b><small>Свободное движение</small></button><button type="button" class="hikari-quick-action trick" id="petTrick"><span>★</span><b>ПОКАЗАТЬ ТРЮК</b><small>Фирменный финт</small></button></div>
