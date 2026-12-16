@@ -922,7 +922,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 /* STEEL ARENA · isolated full-screen game page */
 (()=>{const launch=document.getElementById('launchSteelArena'),overlay=document.getElementById('steelArenaOverlay'),frame=document.getElementById('steelArenaFrame'),close=document.getElementById('steelArenaClose');if(!launch||!overlay||!frame||!close)return;function setGameOrientation(active){if(window.BloodChaos&&typeof BloodChaos.setGameOrientation==='function'){BloodChaos.setGameOrientation(!!active);return}if(screen.orientation&&screen.orientation.lock){if(active)screen.orientation.lock('landscape').catch(()=>{});else if(screen.orientation.unlock)screen.orientation.unlock()}}function hide(){setGameOrientation(false);overlay.classList.add('hidden');frame.src='about:blank';document.body.classList.remove('steel-game-open')}function show(){setGameOrientation(true);overlay.classList.remove('hidden');document.body.classList.add('steel-game-open');if(!frame.src||frame.src==='about:blank')frame.src='steel-arena.html'}launch.addEventListener('click',show);close.addEventListener('click',hide);window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='bc-steel-exit')hide();if(event.data.type==='bc-steel-reward-confirmed')window.BloodChaosOnline?.syncXp?.()})})();
 
-/* BOOT · 11-second cinematic entry + Just A Lil Bit intro */
+/* BOOT · 15-second cinematic entry + Snoop chill-show finale */
 (()=>{
  const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown');
  const duration=15000,started=Date.now();let timer=0,finished=false,memeTimer=0,snoopTimer=0,snoopShown=false;
