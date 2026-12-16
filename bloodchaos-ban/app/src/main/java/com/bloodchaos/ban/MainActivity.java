@@ -1091,6 +1091,7 @@ public class MainActivity extends Activity {
         if (web != null) {
             web.resumeTimers();
             web.onResume();
+            web.evaluateJavascript("if(window.BCTikBloodResume){window.BCTikBloodResume();}", null);
         }
         // Recreate the Android speech service after returning from a network outage
         // or after reopening the app, so a stale recognizer session is not reused.
