@@ -924,7 +924,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 
 /* BOOT · 15-second cinematic entry + Snoop chill-show finale */
 (()=>{
- const bootScreen=document.getElementById('bootScreen'),counter=document.getElementById('bootCountdown');
+ const bootScreen=document.getElementById('bootScreen');
  const duration=15000,started=Date.now();let timer=0,finished=false,memeTimer=0,snoopTimer=0,snoopShown=false;
  const meme=document.getElementById('bootMemeText');
  if(!window.BC_BOOT_MEME_ACTIVE){const fallback='BLOODCHAOS ЗАГРУЖАЕТСЯ. ПРИГОТОВЬСЯ К ХАОСУ.';if(meme)meme.textContent=fallback;}
@@ -1019,11 +1019,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  if(musicSelect){try{musicSelect.value=localStorage.getItem('bc_intro_music')||'turkish'}catch(e){}musicSelect.addEventListener('change',()=>{try{localStorage.setItem('bc_intro_music',musicSelect.value)}catch(e){}})}
  if(previewButton)previewButton.addEventListener('click',()=>playBootJingle(true));
 
- function playJustALilBitAtBoot(){
+ function playCandyShopAtBoot(){
   if(!soundEnabled())return;
   const audio=new Audio();
   audio.preload='auto';audio.volume=1;audio.loop=false;audio.playbackRate=1;
-  audio.src=new URL('music/tracks/'+encodeURIComponent('Just A Lil Bit - 50 Cent.mp3'),document.baseURI).href;
+  audio.src=new URL('music/tracks/'+encodeURIComponent('Candy Shop - 50 Cent Feat. Olivia.mp3'),document.baseURI).href;
   window.__bcBootAudio=audio;let stopped=false,cutoff=0;
   const stop=()=>{if(stopped)return;stopped=true;window.clearTimeout(cutoff);audio.pause();try{audio.currentTime=0}catch(e){}audio.removeAttribute('src');audio.load();document.removeEventListener('pointerdown',retry,true);document.removeEventListener('keydown',retry,true);if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
   const retry=()=>{if(stopped||!audio.paused)return;audio.play().then(()=>{window.__bcBootAudioError='';if(!cutoff)cutoff=window.setTimeout(stop,10500)}).catch(error=>{window.__bcBootAudioError=String(error&&error.name||'playback_blocked')})};
@@ -1034,7 +1034,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   document.addEventListener('keydown',retry,{once:true,capture:true});
   window.setTimeout(()=>{if(!stopped)stop()},11500);
  }
- window.setTimeout(()=>playJustALilBitAtBoot(),350);
+ window.setTimeout(()=>playCandyShopAtBoot(),350);
  // The launch overlay alone blocks taps while visible. Never inert the main app.
  const finale=document.getElementById('bootSnoopFinale'),bootContent=document.querySelector('.boot-content');
  const finish=()=>{
@@ -1064,7 +1064,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(finaleImage){finaleImage.classList.add('snoop-photo-switch');window.setTimeout(()=>{finaleImage.alt=frame.alt;finaleImage.onerror=()=>{finaleImage.onerror=null;finaleImage.style.opacity='0';};finaleImage.onload=()=>{finaleImage.style.opacity='1'};finaleImage.style.opacity='1';finaleImage.src=frame.src;finaleImage.classList.remove('snoop-photo-switch')},160)}
   if(snoopCredit){snoopCredit.textContent=frame.credit;snoopCredit.href=frame.url}
  };
- const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.remove('snoop-instant-hide');finale.classList.add('show','snoop-cinematic-in');finale.setAttribute('aria-hidden','false');if(bootContent)bootContent.classList.add('boot-finale-active','boot-snoop-quote-mode');showSnoopFrame(0);snoopTimer=window.setInterval(()=>{if(!finished)showSnoopFrame(snoopIndex+1)},2000)}if(left<=0)finish()};
+ const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.remove('snoop-instant-hide');finale.classList.add('show','snoop-cinematic-in');finale.setAttribute('aria-hidden','false');if(bootContent)bootContent.classList.add('boot-finale-active','boot-snoop-quote-mode');showSnoopFrame(0);snoopTimer=window.setInterval(()=>{if(!finished)showSnoopFrame(snoopIndex+1)},2000)}if(left<=0)finish()};
  tick();timer=window.setInterval(tick,80);
 })();
  
@@ -1645,7 +1645,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer()});
  const stage=()=>stageNames[stageIndex()];
  function animate(kind,message,duration=2600){const w=$('petTankWrap');if(!w)return;w.classList.remove('pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop','pet-tricking','pet-levelup','pet-speaking','pet-idle-look','pet-idle-breathe','pet-idle-curious','pet-idle-drive');void w.offsetWidth;w.classList.add(kind);if(animationTimer)clearTimeout(animationTimer);animationTimer=setTimeout(()=>w.classList.remove(kind),duration);if(message)say(message)}
- const skinUnlocks={standard:1,carbon:5,frost:12,inferno:20,royal:30},accessoryUnlocks={none:1,crown:6,glasses:11,armor:21,santa:1},accessoryIcons={none:'',crown:'👑',glasses:'🕶️',armor:'🛡️',santa:'🎅'};
+ const skinUnlocks={standard:1,carbon:1,frost:1,inferno:1,royal:1},accessoryUnlocks={none:1,crown:1,glasses:1,armor:1,santa:1},accessoryIcons={none:'',crown:'👑',glasses:'🕶️',armor:'🛡️',santa:'🎅'};
  function paintTraining(){const prompt=$('petTrainingPrompt'),status=$('petTrainingStatus'),start=$('petTrainingStart');if(!prompt||!status||!start)return;const targets=document.querySelectorAll('#petTrainingTargets [data-target]');targets.forEach(b=>b.disabled=petServerBusy||!pet.trainingActive);if(pet.trainingActive){prompt.textContent='ВЫСТРЕЛ '+(pet.trainingRound+1)+' ИЗ 3 · ВЫБЕРИ МИШЕНЬ';status.textContent='ПОПАДАНИЙ: '+pet.trainingHits+' / 3';start.disabled=true;start.textContent='ТРЕНИРОВКА ИДЁТ'}else if(pet.trainingClaimed){prompt.textContent='ДНЕВНАЯ ТРЕНИРОВКА ЗАВЕРШЕНА. Возвращайся завтра за новым испытанием.';status.textContent='РЕЗУЛЬТАТ: '+pet.trainingHits+' / 3';start.disabled=true;start.textContent='УЖЕ ВЫПОЛНЕНО'}else{prompt.textContent='Три выстрела. Попади по правильной мишени и получи награды.';status.textContent='ЕЩЁ НЕ ПРОХОДИЛИ СЕГОДНЯ';start.disabled=petServerBusy;start.textContent='НАЧАТЬ ТРЕНИРОВКУ'}}
  async function startTraining(){if(pet.trainingClaimed||pet.trainingActive)return;const data=await petAction('training_start');if(!data)return;say('Полигон активирован! Три выстрела. Не промахнись, командир!');paintTraining()}
 
@@ -1696,8 +1696,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  async function dance(){const started=window.BloodChaosPlayDanceTrack?window.BloodChaosPlayDanceTrack():false;const data=await petAction('dance');if(!data){if(!petServerBusy)animate('pet-dancing','Я станцую для тебя!');if(!started)say('Музыка не загрузилась, но шоу продолжается!');return}addMemory('Я устроил танцевальное шоу для командира.');const moves=['pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop'];animate(pick(moves),pick(voiceLines.dance),6500);if(!started)say('Музыка не загрузилась, но шоу продолжается!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
  async function sing(){const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{const ac=new AC(),notes=[392,494,587,494,440,523,659,587];const start=()=>{let t=ac.currentTime;notes.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.2);t+=.2})};if(ac.state==='suspended')await ac.resume();start();setTimeout(()=>ac.close().catch(()=>{}),2200)}catch(e){}}const data=await petAction('sing');animate('pet-dancing','Это мой фирменный сигнал экипажу! Понравилось?',2500);if(data&&data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
  async function gift(){if(pet.dailyGift){say('Сегодня подарок уже получен. Загляни завтра — будет новый!');return}const data=await petAction('gift');if(!data)return;say(pick(voiceLines.gift)+' +'+(data.result&&data.result.rationsGain||12)+' пайков!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
- async function chooseSkin(id){const req=skinUnlocks[id];if(req===undefined)return;if(level()<req){say('Этот наряд откроется на уровне '+req+'. Растём дальше!');return}const data=await petAction('cosmetic_update',{skin:id,accessory:pet.accessory});if(data)say('Новый наряд готов! Как тебе мой образ?')}
- async function chooseAccessory(id){const req=accessoryUnlocks[id];if(req===undefined)return;if(level()<req){say('Эта вещь откроется на уровне '+req+'. Продолжаем прокачку!');return}const data=await petAction('cosmetic_update',{skin:pet.skin,accessory:id});if(data)say('Аксессуар на месте! Теперь образ завершён.')}
+ async function chooseSkin(id){if(!Object.prototype.hasOwnProperty.call(skinUnlocks,id))return;const data=await petAction('cosmetic_update',{skin:id,accessory:pet.accessory});if(data)say('Новый наряд готов! Как тебе мой образ?')}
+ async function chooseAccessory(id){if(!Object.prototype.hasOwnProperty.call(accessoryUnlocks,id))return;const data=await petAction('cosmetic_update',{skin:pet.skin,accessory:id});if(data)say('Аксессуар на месте! Теперь образ завершён.')}
  async function secretEvent(){const data=await petAction('secret_event');if(!data)return;const r=data.result||{};if(r.rationsGain)say(pick(voiceLines.secret)+' Нашёл '+r.rationsGain+' пайков!');else if(r.xpGain)say('Пока тебя не было, я тренировался. Держи +'+r.xpGain+' XP!');else if(r.bondGain)say('Я нашёл старую фотографию нашего экипажа. Связь стала крепче: +'+r.bondGain+'!');else if(r.happinessGain){say('Я устроил маленькое шоу в ангаре! +'+r.happinessGain+' к настроению.');animate('pet-dance-bounce',null,2200)}else{say('Секретный сигнал принят! Включаю танец победителя.');animate('pet-dance-spin',null,2400);if(window.BloodChaosPlayDanceTrack)window.BloodChaosPlayDanceTrack()}if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
  async function patrol(){const data=await petAction('patrol');if(!data)return;const r=data.result||{},line=r.rationsGain?'Патруль нашёл склад снабжения! Возвращаюсь с '+r.rationsGain+' пайками.':r.xpGain?'Провёл разведку и изучил новые маршруты. +'+r.xpGain+' XP!':r.bondGain?'Нашёл старый знак нашего экипажа. Связь укрепилась на +'+r.bondGain+'!':'Удачный выезд! Ангар снова под контролем.';addMemory(line);animate('pet-tricking',line,3400);if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
   function voiceTest(){

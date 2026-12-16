@@ -10,11 +10,12 @@
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
   const CACHE_KEY = "bc_tikblood_pixabay_cache_v2";
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
-  const CACHE_TTL = 24 * 60 * 60 * 1000;
-  const REFRESH_GAP = 45000;
+  const CACHE_TTL = 6 * 60 * 60 * 1000;
+  const REFRESH_GAP = 20000;
   let videos = [], index = 0, active = false, feedStarted = false;
   let feedController = null, feedPromise = null, lastFeedAt = 0;
   let pointerStart = null, lastErrorUrl = "", soundEnabled = false, forcedExclusions = [];
+  let bufferRecoveryTimer = 0, bufferRecoveryAttempts = 0;
   let standby = document.createElement("video");
   let currentSoundtrack = "";
   const soundtrackFiles = [
@@ -157,7 +158,7 @@
     const attribution = $("tbAttribution");
     if (attribution) attribution.textContent = "PIXABAY · " + (item.author || "CREATOR");
     preloadNext();
-    if (index >= Math.max(0, videos.length - 4)) fetchFeed(false);
+    if (index >= Math.max(0, videos.length - 6)) fetchFeed(false);
   }
   function swapToStandby(nextIndex) {
     const nextItem = videos[nextIndex];
@@ -177,7 +178,7 @@
     if (direction === 1 && swapToStandby(target)) return;
     index = target;
     showCurrent();
-    if (direction > 0 && index >= Math.max(0, videos.length - 4)) fetchFeed(false);
+    if (direction > 0 && index >= Math.max(0, videos.length - 6)) fetchFeed(false);
   }
 
   async function fetchFeed(force = false) {
@@ -273,6 +274,9 @@
       feedController = null;
     }
     feedPromise = null;
+    if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
+    bufferRecoveryTimer = 0;
+    bufferRecoveryAttempts = 0;
     clearMedia(video);
     clearMedia(standby);
     soundtrack.pause();
@@ -293,29 +297,70 @@
     });
     element.addEventListener("canplay", () => {
       if (element !== video) return;
+      if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
+      bufferRecoveryTimer = 0;
       if (isPageActive() && element.paused) playActive();
       preloadNext();
     });
     element.addEventListener("waiting", () => {
-      if (element === video && isPageActive()) setStatus("БУФЕРИЗАЦИЯ · ПОДТЯГИВАЮ ДАННЫЕ…");
+      if (element !== video || !isPageActive()) return;
+      setStatus("БУФЕРИЗАЦИЯ · ПОДТЯГИВАЮ ДАННЫЕ…");
+      if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
+      bufferRecoveryTimer = window.setTimeout(() => {
+        bufferRecoveryTimer = 0;
+        if (!isPageActive() || element !== video || element.readyState >= 2) return;
+        const nextIndex = (index + 1) % Math.max(1, videos.length);
+        if (videos.length > 1 && swapToStandby(nextIndex)) {
+          setStatus("СЛЕДУЮЩИЙ РОЛИК УЖЕ ГОТОВ · ПРОДОЛЖАЮ ЛЕНТУ");
+          return;
+        }
+        if (bufferRecoveryAttempts < 1 && mediaUrl(element)) {
+          bufferRecoveryAttempts++;
+          const resumeAt = Number(element.currentTime) || 0;
+          const source = mediaUrl(element);
+          element.load();
+          element.addEventListener("loadedmetadata", () => {
+            if (!isPageActive() || element !== video || mediaUrl(element) !== source) return;
+            if (resumeAt > 0 && Number.isFinite(element.duration) && resumeAt < element.duration) {
+              try { element.currentTime = resumeAt; } catch (_) {}
+            }
+            playActive();
+          }, { once: true });
+        } else if (videos.length > 1) next(1);
+        else fetchFeed(true);
+      }, 9000);
     });
     element.addEventListener("stalled", () => {
-      if (element === video && isPageActive()) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · СОЕДИНЕНИЕ ОСТАЁТСЯ АКТИВНЫМ…");
+      if (element === video && isPageActive()) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · ПРОВЕРЯЮ РЕЗЕРВНЫЙ РОЛИК…");
     });
     element.addEventListener("playing", () => {
-      if (element === video && isPageActive()) setStatus("ВОСПРОИЗВЕДЕНИЕ · 1× · СЛЕДУЮЩИЙ РОЛИК ГОТОВИТСЯ");
+      if (element !== video || !isPageActive()) return;
+      if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
+      bufferRecoveryTimer = 0;
+      bufferRecoveryAttempts = 0;
+      setStatus("ВОСПРОИЗВЕДЕНИЕ · 1× · СЛЕДУЮЩИЙ РОЛИК ГОТОВИТСЯ");
     });
     element.addEventListener("ended", () => {
       if (element === video && isPageActive()) next(1);
     });
     element.addEventListener("error", () => {
       if (element !== video || !isPageActive()) return;
+      if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
+      bufferRecoveryTimer = 0;
       const failed = mediaUrl(element);
-      if (failed && failed !== lastErrorUrl) {
+      if (failed) {
         lastErrorUrl = failed;
-        setStatus("РОЛИК НЕ ОТВЕТИЛ · ПЕРЕКЛЮЧАЮ НА СЛЕДУЮЩИЙ");
-        if (videos.length > 1) next(1);
-      } else setStatus("НЕ УДАЛОСЬ ВОСПРОИЗВЕСТИ ВИДЕО · ОБНОВИ ЛЕНТУ");
+        videos = videos.filter(item => item && item.url !== failed);
+        saveCache();
+      }
+      if (videos.length) {
+        index = Math.min(index, videos.length - 1);
+        setStatus("РОЛИК НЕ ОТВЕТИЛ · УБРАЛ ЕГО И ПЕРЕКЛЮЧАЮСЬ");
+        showCurrent();
+      } else {
+        setStatus("ВИДЕО НЕ ОТВЕТИЛО · ПОЛУЧАЮ НОВУЮ ЛЕНТУ");
+        fetchFeed(true);
+      }
     });
   }
   attachMediaEvents(video);

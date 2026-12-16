@@ -49,10 +49,23 @@ test('Android WebView keeps network enabled and stops Tik Blood on app backgroun
   assert.match(java, /web\.resumeTimers\(\)/);
 });
 
-test('boot meme and countdown share one horizontal row', () => {
+test('boot meme sits in a centered full-width block beside the tank intro without a countdown numeral', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(html, /boot-countdown-row[\s\S]*bootMemeText[\s\S]*bootCountdown/);
-  assert.equal((html.match(/id="bootCountdown"/g) || []).length, 1);
+  assert.match(html, /boot-countdown-row[\s\S]*bootMemeText/);
+  assert.doesNotMatch(html, /id="bootCountdown"/);
   assert.match(css, /\.boot-countdown-row\s*\{[^}]*display:flex/);
+  assert.match(css, /\.boot-countdown-row\{[^}]*justify-content:center/);
+  assert.match(css, /\.boot-countdown-row .boot-meme-card\{[^}]*text-align:center/);
+});
+
+
+test('Tik Blood recovers from prolonged buffering and removes broken clips from its cache', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  assert.match(js, /bufferRecoveryTimer/);
+  assert.match(js, /bufferRecoveryAttempts/);
+  assert.match(js, /9000/);
+  assert.match(js, /videos = videos\.filter\(item => item && item\.url !== failed\)/);
+  assert.match(js, /const CACHE_TTL = 6 \* 60 \* 60 \* 1000/);
+  assert.match(js, /videos\.length - 6/);
 });
