@@ -12,7 +12,7 @@
  const save=()=>{try{localStorage.setItem(historyKey(),JSON.stringify(history.slice(-12)))}catch(e){}};
  const setStatus=(text)=>{status.textContent=text};
  const setListening=value=>{listening=!!value;button.setAttribute('aria-pressed',String(listening));button.textContent=listening?'🎙 СЛУШАЮ ТЕБЯ…':'🎙 ГОВОРИТЬ С ХИКАРИ'};
- const setBusy=value=>{busy=!!value;button.disabled=busy;button.textContent=busy?'ХИКАРИ ДУМАЕТ…':(listening?'■ ОСТАНОВИТЬ':'🎙 ГОВОРИТЬ С ХИКАРИ')};
+ const setBusy=value=>{busy=!!value;button.disabled=busy;button.textContent=busy?'ХИКАРИ ДУМАЕТ…':(listening?'🎙 СЛУШАЮ ТЕБЯ…':'🎙 ГОВОРИТЬ С ХИКАРИ')};
  async function askHikari(transcript){
   const question=String(transcript||'').trim();if(!question||busy)return;
   setListening(false);setBusy(true);bubble.textContent='Я услышала тебя, командир. Сейчас подумаю над ответом…';setStatus('Ты: '+question);
@@ -33,6 +33,7 @@
  }
  function handleNative(state,text){
   if(state==='listening'){setListening(true);setStatus('Слушаю тебя, командир…');return}
+  if(state==='level'){if(text)setStatus(text);return}
   if(state==='partial'){if(text){bubble.textContent='Ты: '+text;setStatus('Слышу: '+text)}return}
   if(state==='processing'){setListening(false);setStatus('Распознаю твою фразу…');return}
   if(state==='result'){setListening(false);if(text)askHikari(text);else setStatus('Не расслышала. Попробуй ещё раз.');return}
@@ -61,12 +62,6 @@
    setStatus('Запрашиваю микрофон…');
    try{window.BloodChaos.startVoiceRecognition()}catch(e){setStatus('Не удалось запустить микрофон Android.')}
   }else startBrowserRecognition();
- }
- function stopListening(){
-  setListening(false);
-  try{if(window.BloodChaos&&typeof window.BloodChaos.stopVoiceRecognition==='function')window.BloodChaos.stopVoiceRecognition()}catch(e){}
-  try{if(recognition)recognition.stop()}catch(e){}
-  setStatus('Прослушивание остановлено.');
  }
  button.addEventListener('click',startListening);
   const quickPrompts={
