@@ -14,7 +14,7 @@
   const REFRESH_GAP = 45000;
   let videos = [], index = 0, active = false, feedStarted = false;
   let feedController = null, feedPromise = null, lastFeedAt = 0;
-  let pointerStart = null, lastErrorUrl = "", soundEnabled = false;
+  let pointerStart = null, lastErrorUrl = "", soundEnabled = false, forcedExclusions = [];
   let standby = document.createElement("video");
   let currentSoundtrack = "";
   const soundtrackFiles = [
@@ -189,7 +189,8 @@
     feedController = new AbortController();
     const controller = feedController;
     const timeout = window.setTimeout(() => controller.abort(), 25000);
-    const excluded = videos.slice(-45).map(item => String(item.id || "")).filter(Boolean);
+    const excluded = (force && forcedExclusions.length ? forcedExclusions : videos.slice(-45).map(item => String(item.id || "")).filter(Boolean));
+    forcedExclusions = [];
     const task = (async () => {
       if (!videos.length) setStatus("ПОЛУЧАЮ НОВЫЕ ВИДЕО…");
       try {
@@ -323,6 +324,7 @@
   $("tbPrev")?.addEventListener("click", () => next(-1));
   $("tbNext")?.addEventListener("click", () => next(1));
   $("tbRefresh")?.addEventListener("click", () => {
+    forcedExclusions = videos.slice(-80).map(item => String(item.id || "")).filter(Boolean);
     videos = [];
     index = 0;
     clearMedia(video);
