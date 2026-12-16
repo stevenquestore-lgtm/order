@@ -1062,11 +1062,13 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const finaleImage=document.getElementById('bootSnoopImage'),snoopQuote=document.getElementById('bootSnoopQuote'),snoopCredit=document.getElementById('bootSnoopCredit');
  const snoopFallback=window.BC_SNOOP_FINAL_BASE64?'data:image/webp;base64,'+window.BC_SNOOP_FINAL_BASE64:'';
  if(finaleImage&&snoopFallback)finaleImage.src=snoopFallback;else console.warn('[BLOODCHAOS] Snoop fallback image asset missing');
+ // Короткая рэп-сцена: один кадр на персонажа, смена каждые 2 секунды.
  const snoopFrames=[
-  {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg в расслабленном образе',quote:'БРО, ВЫДОХНИ. ДАЖЕ МОЙ ДЫМ СЕГОДНЯ НЕ СПЕШИТ.',credit:'Фото: Bob Bekian · CC BY 2.0',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
-  {src:'https://upload.wikimedia.org/wikipedia/commons/d/d4/SnoopDogg.jpg',alt:'Snoop Dogg выступает на сцене',quote:'Я ЗАКИНУЛ В ПЛЕЙЛИСТ GROOVE — ТЕПЕРЬ ДАЖЕ ТАНКИ КАЧАЮТ ГОЛОВОЙ.',credit:'Фото: Bennett · CC BY-SA 2.0',url:'https://commons.wikimedia.org/wiki/File:SnoopDogg.jpg'},
-  {src:'https://upload.wikimedia.org/wikipedia/commons/6/62/Snoop_Dogg_2016.jpg',alt:'Snoop Dogg с микрофоном на концерте',quote:'ЕСЛИ ВОКРУГ ТУМАН — НЕ ПАНИКУЙ. ЭТО ПРОСТО МОЙ ВЫХОД НА СЦЕНУ.',credit:'Фото: The Come Up Show · CC BY 2.0',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_2016.jpg'},
-  {src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Snoop_Dogg_on_Stage.jpg/960px-Snoop_Dogg_on_Stage.jpg',alt:'Snoop Dogg на концерте под синим светом',quote:'ПЛАН НА ЭТИ 15 СЕКУНД: МЕНЬШЕ СУЕТЫ, БОЛЬШЕ ДЫМА И БИТА.',credit:'Фото: gcardinal · CC BY 2.0',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_on_Stage.jpg'}
+  {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg',quote:'СНУП: «ЭЙ, ЭМИНЕМ, НЕ ПУТАЙ МОЙ ЧИЛЛ С ДЫМОВОЙ МАШИНОЙ 😂»',credit:'Snoop Dogg · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
+  {src:'https://upload.wikimedia.org/wikipedia/commons/8/8d/Eminem_2014.jpg',alt:'Eminem',quote:'EMINEM: «СНУП, У ТЕБЯ ТАМ ТАКОЙ ТУМАН, ЧТО Я ЧУТЬ НЕ ЗАПИСАЛ АЛЬБОМ ПРО ОБЛАКА»',credit:'Eminem · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Eminem'},
+  {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg отвечает Eminem',quote:'СНУП: «БРО, ЭТО НЕ ТУМАН — ЭТО МОЙ ФИРМЕННЫЙ ЭФФЕКТ. ВКЛЮЧАЙ БИТ!»',credit:'Snoop Dogg · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
+  {src:'https://upload.wikimedia.org/wikipedia/commons/4/4e/Tupac_Shakur_1993.jpg',alt:'Tupac Shakur',quote:'TUPAC: «ХВАТИТ БОЛТАТЬ, ПАРНИ. ДАЙТЕ СЛОВО, КОТОРОЕ ЗАПОМНЯТ»',credit:'Tupac Shakur · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Tupac_Shakur'},
+  {src:'https://upload.wikimedia.org/wikipedia/commons/5/5a/The_Notorious_B.I.G._1997.jpg',alt:'The Notorious B.I.G.',quote:'THE NOTORIOUS B.I.G.: «ВОТ ТЕПЕРЬ ЕСТЬ РИТМ. ЗАПУСКАЙТЕ BLOODCHAOS!»',credit:'The Notorious B.I.G. · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:The_Notorious_B.I.G.'}
  ];
  let snoopIndex=0;
  const showSnoopFrame=index=>{
