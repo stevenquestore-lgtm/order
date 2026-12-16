@@ -1,7 +1,7 @@
 -- BCOIN CENTRAL contracts: server-verified daily and weekly objectives.
 create table if not exists public.bc_coin_contract_claims (
   user_id uuid not null references auth.users(id) on delete cascade,
-  contract_id text not null check (contract_id in ('daily_three_games','weekly_duel_wins','weekly_steel_ops')),
+  contract_id text not null check (contract_id in ('daily_two_modes','weekly_duel_wins','weekly_steel_ops')),
   period_key date not null,
   reward_amount integer not null check (reward_amount > 0),
   claimed_at timestamptz not null default clock_timestamp(),
@@ -39,11 +39,11 @@ begin
 
   if v_action='claim' then
     v_contract:=coalesce(p_contract_id,'');
-    if v_contract not in ('daily_three_games','weekly_duel_wins','weekly_steel_ops') then raise exception 'Неизвестный контракт.'; end if;
-    if v_contract='daily_three_games' then
-      v_period:=v_today; v_start:=v_today::timestamptz; v_end:=v_start+interval '1 day'; v_target:=3; v_reward:=10;
-      select count(*)::integer into v_progress from public.bc_arcade_sessions s
-      where s.user_id=v_user and s.status='completed' and s.finished_at>=v_start and s.finished_at<v_end;
+    if v_contract not in ('daily_two_modes','weekly_duel_wins','weekly_steel_ops') then raise exception 'Неизвестный контракт.'; end if;
+    if v_contract='daily_two_modes' then
+      v_period:=v_today; v_start:=v_today::timestamptz; v_end:=v_start+interval '1 day'; v_target:=2; v_reward:=10;
+      select count(distinct s.game)::integer into v_progress from public.bc_arcade_sessions s
+      where s.user_id=v_user and s.status='completed' and s.game in ('range','quiz') and s.finished_at>=v_start and s.finished_at<v_end;
     elsif v_contract='weekly_duel_wins' then
       v_period:=v_week; v_start:=v_week::timestamptz; v_end:=v_start+interval '7 days'; v_target:=3; v_reward:=25;
       select count(*)::integer into v_progress from public.duel_rewards d
@@ -66,7 +66,7 @@ begin
     where user_id=v_user returning * into v_account;
     insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
     values(v_user,v_reward,v_account.balance,'earn','contract_reward','contract:'||v_contract||':'||v_period::text,
-      case v_contract when 'daily_three_games' then 'Контракт: 3 подтверждённые мини-игры'
+      case v_contract when 'daily_two_modes' then 'Контракт: боевая смена в тире и викторине'
       when 'weekly_duel_wins' then 'Контракт: 3 победы в танковой дуэли'
       else 'Контракт: 5 операций на Стальной арене' end)
     on conflict(user_id,source_key) do nothing;
@@ -75,11 +75,11 @@ begin
   end if;
 
   v_items:='[]'::jsonb;
-  v_contract:='daily_three_games'; v_period:=v_today; v_start:=v_today::timestamptz; v_end:=v_start+interval '1 day'; v_target:=3; v_reward:=10;
-  select count(*)::integer into v_progress from public.bc_arcade_sessions s
-  where s.user_id=v_user and s.status='completed' and s.finished_at>=v_start and s.finished_at<v_end;
+  v_contract:='daily_two_modes'; v_period:=v_today; v_start:=v_today::timestamptz; v_end:=v_start+interval '1 day'; v_target:=2; v_reward:=10;
+  select count(distinct s.game)::integer into v_progress from public.bc_arcade_sessions s
+  where s.user_id=v_user and s.status='completed' and s.game in ('range','quiz') and s.finished_at>=v_start and s.finished_at<v_end;
   select exists(select 1 from public.bc_coin_contract_claims c where c.user_id=v_user and c.contract_id=v_contract and c.period_key=v_period) into v_claimed;
-  v_items:=v_items||jsonb_build_array(jsonb_build_object('id',v_contract,'title','СЕРИЯ БОЁВ','description','Заверши 3 подтверждённые мини-игры.','period','Сегодня','progress',least(v_progress,v_target),'target',v_target,'reward',v_reward,'claimed',v_claimed,'available',v_progress>=v_target and not v_claimed));
+  v_items:=v_items||jsonb_build_array(jsonb_build_object('id',v_contract,'title','СМЕНА РЕЖИМОВ','description','Заверши по одной подтверждённой сессии в боевом тире и тактической викторине.','period','Сегодня','progress',least(v_progress,v_target),'target',v_target,'reward',v_reward,'claimed',v_claimed,'available',v_progress>=v_target and not v_claimed));
 
   v_contract:='weekly_duel_wins'; v_period:=v_week; v_start:=v_week::timestamptz; v_end:=v_start+interval '7 days'; v_target:=3; v_reward:=25;
   select count(*)::integer into v_progress from public.duel_rewards d
