@@ -16,11 +16,12 @@ function setHeaderBalance(value){
 function renderLocked(){
  state=null;setHeaderBalance(0);
  const balance=$('bcCoinBalance');if(balance)balance.textContent='—';
- const content=$('bcCoinContent');if(content)content.innerHTML='<div class="bc-coin-login"><span>♙</span><b>ВОЙДИ В АККАУНТ КОМАНДИРА</b><p>Баланс BCoin и все покупки привязываются к твоему аккаунту. После входа они будут доступны на любом устройстве.</p><button type="button" class="bc-coin-action" id="bcCoinGoOnline">ОТКРЫТЬ ONLINE ↗</button></div>';
- $('bcCoinGoOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
+ $('bcCoinDashboard')?.classList.add('hidden');
+ $('bcCoinLogin')?.classList.remove('hidden');
 }
 function render(){
  if(!state){renderLocked();return}
+ $('bcCoinLogin')?.classList.add('hidden');$('bcCoinDashboard')?.classList.remove('hidden');
  const balance=Number(state.balance)||0;
  $('bcCoinBalance').textContent=money(balance);setHeaderBalance(balance);
  const daily=$('bcCoinDaily');if(daily){daily.disabled=!!state.dailyClaimed||busy;daily.textContent=state.dailyClaimed?'✓ СЕГОДНЯ УЖЕ ПОЛУЧЕНО':'+5 BC · ЗАБРАТЬ';}
