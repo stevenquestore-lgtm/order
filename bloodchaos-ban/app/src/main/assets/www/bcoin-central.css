@@ -323,3 +323,38 @@
 .bc-training-feedback strong{color:#f0d18a;font:800 8px Oswald,sans-serif}
 .bc-training-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px;border:1px solid #d6b36f33;border-radius:9px;background:#17151a;color:#aab2bf;font:700 8px Oswald,sans-serif}
 .bc-training-footer b{color:#f0d18a}
+
+/* COMMANDER 2.0 · weekly exam and permanent medals */
+.bc-weekly-exam{margin:10px 0 16px;padding:14px;border:1px solid #b9955988;border-radius:15px;background:radial-gradient(ellipse at 90% 0%,#d4a84b26,transparent 45%),linear-gradient(145deg,#211d19,#10141d 72%,#17121b);box-shadow:0 12px 28px #0006}
+.bc-exam-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 1px 13px}
+.bc-exam-hero>div:first-child{min-width:0}
+.bc-exam-hero small{display:block;color:#d4b77b;font:700 8px Oswald,sans-serif;letter-spacing:1px}
+.bc-exam-hero b{display:block;margin:5px 0;color:#fff0ce;font:900 15px Oswald,sans-serif;letter-spacing:.6px}
+.bc-exam-hero span{display:block;color:#aab1bf;font-size:9px;line-height:1.45}
+.bc-exam-reward{flex:0 0 62px;text-align:center;padding:9px 5px;border:1px solid #d6b36b77;border-radius:10px;background:#d6b36b12}
+.bc-exam-reward b{margin:0;color:#f5d88e;font:900 22px Oswald,sans-serif}
+.bc-exam-reward small{color:#d7c18e;font-size:7px}
+.bc-exam-question-top{display:flex;justify-content:space-between;gap:8px;margin:6px 0 10px;color:#cbb27f;font:700 8px Oswald,sans-serif;letter-spacing:.7px}
+.bc-weekly-exam h4{margin:0 0 12px;color:#f0e9dc;font:700 14px/1.4 system-ui,sans-serif}
+.bc-exam-options{display:grid;gap:7px}
+.bc-exam-options button,.bc-exam-result button{min-height:40px;padding:9px 11px;border:1px solid #b9955966;border-radius:9px;background:linear-gradient(120deg,#30271b,#151923);color:#e9dfce;text-align:left;font:700 10px system-ui,sans-serif}
+.bc-exam-options button:disabled{opacity:.55}
+.bc-exam-progress{height:5px;margin-top:13px;border-radius:8px;background:#ffffff16;overflow:hidden}
+.bc-exam-progress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#9c293b,#e6c477);transition:width .25s}
+.bc-exam-result{padding:13px;border:1px solid #ffffff20;border-radius:10px;background:#090d15}
+.bc-exam-result b,.bc-exam-result strong,.bc-exam-result span{display:block}
+.bc-exam-result b{color:#f0d18a;font:800 12px Oswald,sans-serif}
+.bc-exam-result strong{margin:5px 0;color:#fff0ce;font:900 24px Oswald,sans-serif}
+.bc-exam-result span{color:#aab1bf;font-size:9px;line-height:1.5}
+.bc-exam-result.is-pass{border-color:#5a987d88;background:linear-gradient(135deg,#14251f,#10141c)}
+.bc-exam-result.is-fail{border-color:#a34b5b88;background:linear-gradient(135deg,#28171e,#10141c)}
+.bc-exam-result button{width:100%;margin-top:11px;text-align:center;color:#f5dfa9}
+.bc-commander-medals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0 16px}
+.bc-medal-card{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:10px;border:1px solid #ffffff18;border-radius:10px;background:linear-gradient(145deg,#1d202a,#10131b)}
+.bc-medal-card>span{display:grid;place-items:center;flex:0 0 28px;height:28px;border:1px solid #c8a55e88;border-radius:8px;color:#f0d18a;font-size:16px}
+.bc-medal-card b{display:block;color:#f0e6d3;font:800 9px Oswald,sans-serif}
+.bc-medal-card small{display:block;margin-top:3px;color:#9da6b5;font-size:8px;line-height:1.35}
+.bc-medal-card em{display:block;margin-top:5px;color:#c9aa69;font:700 7px Oswald,sans-serif;font-style:normal}
+.bc-medal-card.rarity-mythic{border-color:#bd6d9c88}
+.bc-medal-card.rarity-legendary{border-color:#c49b58aa}
+@media(max-width:380px){.bc-commander-medals{grid-template-columns:1fr}}
