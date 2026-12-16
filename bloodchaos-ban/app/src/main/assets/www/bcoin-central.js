@@ -386,6 +386,7 @@
    if(state&&Number.isFinite(Number(result.data.balance)))state.balance=result.data.balance;
    paint();paintCommanderTraining(trainingState);
    const coinHeader=$('bcCoinHeaderValue');if(coinHeader&&Number.isFinite(Number(result.data.balance)))coinHeader.textContent=money(result.data.balance);
+   await load();
   }catch(error){
    host.querySelectorAll('button[data-training-challenge]').forEach(b=>b.disabled=false);
    const node=$('bcCentralError');node.textContent=error?.message||'Не удалось отправить ответ.';node.classList.remove('hidden');
