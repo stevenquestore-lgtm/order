@@ -1,0 +1,2 @@
+revoke all on function public.bc_commander_training_pass_xp_trigger() from public,anon,authenticated;
+revoke all on function public.bc_underground_campaign_pass_xp_trigger() from public,anon,authenticated;
