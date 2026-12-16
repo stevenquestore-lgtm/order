@@ -52,7 +52,7 @@ document.addEventListener('click',function(event){
 <div id="homeDashboard">
 <div class="home-commander" aria-label="Карточка командира">
  <div class="home-commander-top">
-  <div class="home-commander-avatar" id="homeCommanderAvatar">BC</div>
+  <div class="home-commander-avatar bc-monster-avatar" id="homeCommanderAvatar"><img src="./bc-hell-monster.svg" alt="Монстр BLOODCHAOS"><span>228 LVL</span><b>PRO</b></div>
   <div class="home-commander-identity"><small>ВАШ ЛИЧНЫЙ ШТАБ</small><b id="homeCommanderName">КОМАНДИР</b><span id="homeCommanderRank">НОВОБРАНЕЦ</span></div>
   <div class="home-commander-level"><small>УРОВЕНЬ</small><b id="homeCommanderLevel">1</b></div>
  </div>
@@ -204,12 +204,12 @@ document.addEventListener('click',function(event){
   </div>
   <div class="hikari-dialogue-panel" aria-label="Общение с Хикари">
    <div class="hikari-dialogue-heading"><b>ПОГОВОРИМ?</b><small>Выбери, чем Хикари займётся сейчас</small></div>
-   <div class="hikari-dialogue-actions" aria-label="Разговор с Хикари"><button type="button" id="hikariRandom" title="Хикари сама придумает неожиданную тему">✧ РАНДОМ</button><button type="button" id="hikariKnowledge" title="Удивительный проверяемый факт и загадка">◈ ПОЗНАНИЕ</button><button type="button" id="hikariFun" title="Мини-шоу, стендап или смешная история">★ РАЗВЕСЕЛИ МЕНЯ</button><button type="button" data-hikari-talk="dream">МЕЧТА</button><button type="button" data-hikari-talk="joke">ШУТКА</button><button type="button" data-hikari-talk="memories">ВОСПОМИНАНИЯ</button></div>
+   <div class="hikari-dialogue-actions" aria-label="Разговор с Хикари"><button type="button" id="hikariRandom" title="Хикари сама придумает неожиданную тему">✧ РАНДОМ</button><button type="button" id="hikariKnowledge" title="Удивительный проверяемый факт и загадка">◈ ПОЗНАНИЕ</button><button type="button" id="hikariFun" title="Мини-шоу, стендап или смешная история">★ РАЗВЕСЕЛИ МЕНЯ</button><button type="button" data-hikari-talk="joke">ШУТКА</button></div>
   </div>
   <div class="hikari-voice-bar"><button type="button" id="hikariListenButton" aria-pressed="false">🎙 ГОВОРИТЬ С ХИКАРИ</button><span id="hikariVoiceStatus" aria-live="polite">Голосовой ввод · BLOOD AI</span></div>
-  <div class="hikari-quick-actions hikari-surviving-actions" aria-label="Дополнительные действия Хикари"><button type="button" class="hikari-quick-action fly" id="petFly"><span>✧</span><b>ПОЛЁТ</b><small>Свободное движение</small></button><button type="button" class="hikari-quick-action trick" id="petTrick"><span>★</span><b>ПОКАЗАТЬ ТРЮК</b><small>Фирменный финт</small></button></div>
+  
   <div id="petCompanionOS" class="hikari-panel-anchor" aria-hidden="true"></div>
-  <div class="pet-stage-caption"><span id="petStageName">МАЛЫШ · СТАДИЯ I</span><span class="pet-evolution-inline" id="petEvolutionLabel">ТЕКУЩАЯ ЭВОЛЮЦИЯ</span><b>УРОВЕНЬ <i id="petLevel">1</i> / 50</b></div>
+  <div class="pet-stage-caption"><span id="petStageName">МАЛЫШ · СТАДИЯ I</span><b>УРОВЕНЬ <i id="petLevel">1</i> / 50</b></div>
   <div class="pet-xp-line"><span>ОПЫТ ПИТОМЦА</span><b id="petXpLabel">0 / 100 XP</b></div><div class="pet-xp-track"><i id="petXpBar"></i></div>
  </div>
  
@@ -231,11 +231,7 @@ document.addEventListener('click',function(event){
    <div class="hs-reward-row"><div><small>НАГРАДА ЗА ЗАВЕРШЁННЫЙ РАУНД</small><b>+12 XP · +4 СВЯЗИ · +8 СЧАСТЬЯ</b><span>Награда начисляется сервером за совместную игру. Действует обычная пауза между играми.</span></div><button type="button" id="hsClaim" disabled>ЗАБРАТЬ НАГРАДУ</button></div>
   </div>
  </details>
- <div class="pet-vitals-grid">
-  <div class="pet-vital"><span>❤ СЧАСТЬЕ</span><b id="petHappiness">82%</b><i><em id="petHappinessBar"></em></i></div>
-  <div class="pet-vital"><span>⚡ ЭНЕРГИЯ</span><b id="petEnergy">100%</b><i><em id="petEnergyBar"></em></i></div>
-  <div class="pet-vital"><span>✦ СВЯЗЬ</span><b id="petBond">0</b><i><em id="petBondBar"></em></i></div>
- </div>
+
  <div class="pet-connection-card" role="status" aria-live="polite">
   <div class="pet-connection-main"><i id="petConnectionDot" class="pet-connection-dot"></i><b id="petConnectionStatus">ПРОВЕРЯЮ СОЕДИНЕНИЕ</b></div>
   <small id="petConnectionHint">Проверяю аккаунт и облачное сохранение Хикари.</small>
