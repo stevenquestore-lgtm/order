@@ -3318,3 +3318,5 @@ html,body{margin:0}
  #bootScreen.boot-screen>.boot-content{width:94vw!important;max-width:94vw!important;padding-left:8px!important;padding-right:8px!important}
  #bootScreen .boot-meme-card{width:100%!important}
 }
+
+.commander-frame-status{color:#d7b979!important;font:800 7px Oswald,sans-serif!important;letter-spacing:1.1px;text-shadow:0 0 9px #e6c47755}
