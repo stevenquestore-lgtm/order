@@ -1,0 +1,56 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('Tik Blood uses normal-speed playback and a preloaded second player', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  assert.match(js, /playbackRate\s*=\s*1/);
+  assert.match(js, /defaultPlaybackRate\s*=\s*1/);
+  assert.match(js, /function preloadNext\(/);
+  assert.match(js, /function swapToStandby\(/);
+  assert.match(js, /preload\s*=\s*"auto"/);
+  assert.match(js, /addEventListener\("ended"/);
+  assert.doesNotMatch(html, /id="tbPlayer"[^>]*\bloop\b/);
+});
+
+test('Tik Blood refreshes the feed, deduplicates items and cancels requests on exit', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  assert.match(js, /excludeIds/);
+  assert.match(js, /AbortController/);
+  assert.match(js, /cache:\s*"no-store"/);
+  assert.match(js, /window\.BCTikBloodCleanup\s*=\s*deactivateFeed/);
+  assert.match(js, /removeAttribute\("src"\)/);
+  assert.match(js, /bc-view-changed/);
+  assert.match(js, /lastFeedAt/);
+});
+
+test('Tik Blood server rotates cached query buckets instead of one 24-hour feed', () => {
+  const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  assert.match(edge, /const cache = new Map/);
+  assert.match(edge, /pick\(TERMS\)/);
+  assert.match(edge, /excludeIds/);
+  assert.match(edge, /Cache-Control.*no-store/);
+  assert.doesNotMatch(edge, /let cached:\s*\{/);
+  assert.match(edge, /PIXABAY_API_KEY/);
+});
+
+test('Android WebView keeps network enabled and stops Tik Blood on app background', () => {
+  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  assert.match(java, /setBlockNetworkLoads\(false\)/);
+  assert.match(java, /setLayerType\(View\.LAYER_TYPE_HARDWARE/);
+  assert.match(java, /window\.BCTikBloodCleanup/);
+  assert.match(java, /web\.pauseTimers\(\)/);
+  assert.match(java, /web\.resumeTimers\(\)/);
+});
+
+test('boot meme and countdown share one horizontal row', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(html, /boot-countdown-row[\s\S]*bootMemeText[\s\S]*bootCountdown/);
+  assert.equal((html.match(/id="bootCountdown"/g) || []).length, 1);
+  assert.match(css, /\.boot-countdown-row\s*\{[^}]*display:flex/);
+});
