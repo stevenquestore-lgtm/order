@@ -359,6 +359,26 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
    </div>
    <div class="bc-underground-section-head"><b>СЕКРЕТНЫЕ ОПЕРАЦИИ</b><small>НАГРАДЫ ЗА ПОДТВЕРЖДЁННЫЙ ПРОГРЕСС</small></div>
    <div id="bcUndergroundMissions" class="bc-underground-missions"><div class="bc-central-loading">ПОДКЛЮЧАЕМСЯ К БУНКЕРУ…</div></div>
+
+   <div class="bc-underground-section-head"><b>БОССЫ БУНКЕРА</b><small>ПОШАГОВЫЕ БИТВЫ · СЕРВЕРНЫЙ БОЙ</small></div>
+   <section id="bcUndergroundBossSection" class="bc-underground-boss-section" aria-label="Битвы с боссами">
+    <div id="bcUndergroundBossList" class="bc-underground-boss-list"><div class="bc-central-loading">ЗАГРУЖАЕМ ПРОТИВНИКОВ…</div></div>
+    <div id="bcUndergroundBattle" class="bc-underground-battle hidden">
+     <div class="bc-underground-battle-head"><span>БОЕВОЙ ПРОТОКОЛ</span><b id="bcUndergroundBattleTurn">ХОД 0</b></div>
+     <h3 id="bcUndergroundBattleTitle">БОЙ</h3>
+     <div class="bc-underground-health"><div><span>ТВОЁ ЗДОРОВЬЕ</span><b id="bcUndergroundPlayerHpText">100 / 100</b></div><i><em id="bcUndergroundPlayerHp" style="width:100%"></em></i></div>
+     <div class="bc-underground-health boss"><div><span>ЗДОРОВЬЕ БОССА</span><b id="bcUndergroundBossHpText">100 / 100</b></div><i><em id="bcUndergroundBossHp" style="width:100%"></em></i></div>
+     <div class="bc-underground-energy"><span>ЭНЕРГИЯ</span><b id="bcUndergroundEnergy">◆ ◆ ◆ ◇ ◇</b></div>
+     <div id="bcUndergroundBattleLog" class="bc-underground-battle-log">Бой готов к началу.</div>
+     <div id="bcUndergroundBattleActions" class="bc-underground-battle-actions">
+      <button type="button" data-boss-action="attack">УДАР · +1 ЭНЕРГИЯ</button>
+      <button type="button" data-boss-action="guard">ЗАЩИТА · СНИЗИТЬ УРОН</button>
+      <button type="button" data-boss-action="pulse">ИМПУЛЬС · 2 ЭНЕРГИИ</button>
+     </div>
+     <div id="bcUndergroundBattleResult" class="bc-underground-battle-result"></div>
+    </div>
+   </section>
+
    <div class="bc-underground-section-head"><b>ЗАПЕЧАТАННЫЕ КОМНАТЫ</b><small>ОТКРОЙ ДОСТУП ЧЕРЕЗ ОПЕРАЦИИ</small></div>
    <div id="bcUndergroundRooms" class="bc-underground-rooms"></div>
    <div class="bc-underground-section-head"><b>СЕКРЕТНОЕ ДОСЬЕ</b><small>10 ДОКУМЕНТОВ КОМПЛЕКСА</small></div>
