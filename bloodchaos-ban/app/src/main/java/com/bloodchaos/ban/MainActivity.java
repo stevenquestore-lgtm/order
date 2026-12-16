@@ -526,8 +526,13 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // Keep HTTPS video streams and the Supabase feed network-enabled in the WebView.
+        s.setBlockNetworkLoads(false);
+        s.setLoadsImagesAutomatically(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setWebViewClient(new WebViewClientCompat() {
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
@@ -1071,14 +1076,34 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onPause() {
+        if (web != null) {
+            // Stop Tik Blood requests and media before Android backgrounds the WebView.
+            web.evaluateJavascript("if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}", null);
+            web.onPause();
+            web.pauseTimers();
+        }
+        super.onPause();
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        if (web != null) {
+            web.resumeTimers();
+            web.onResume();
+        }
         // Recreate the Android speech service after returning from a network outage
         // or after reopening the app, so a stale recognizer session is not reused.
         resetHikariRecognizer();
     }
 
     @Override protected void onDestroy() {
+        if (web != null) {
+            try { web.evaluateJavascript("if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}", null); } catch (Exception ignored) {}
+            try { web.stopLoading(); } catch (Exception ignored) {}
+            try { web.removeAllViews(); web.destroy(); } catch (Exception ignored) {}
+            web = null;
+        }
         try { unregisterReceiver(statusReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
         stopTrack(introAudioTrack); stopTrack(effectAudioTrack);
