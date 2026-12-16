@@ -123,3 +123,22 @@ test('ROB RUN global loot update has correct strafe, five-shot NPCs, persistent 
   assert.match(html, /id="mobileInventory"/);
   assert.match(css, /\.rr-inventory\.show/);
 });
+
+test('ROB RUN safely relocates saved player and NPC spawn points outside buildings', () => {
+  const js = read('rob-run.js');
+  assert.match(js, /function findSafeSpawn\(x=0,z=12\)/);
+  assert.match(js, /const spawn=findSafeSpawn\(THREE\.MathUtils\.clamp\(storedRun\.x/);
+  assert.match(js, /const npcSpawn=findSafeSpawn\(/);
+  assert.match(js, /blockedAt\(px,pz,\.95\)/);
+});
+test('ROB RUN performance profile disables expensive shadows and reduces scene workload', () => {
+  const js = read('rob-run.js');
+  assert.match(js, /antialias:false,powerPreference:'low-power'/);
+  assert.match(js, /renderer\.shadowMap\.enabled=false/);
+  assert.match(js, /sun\.castShadow=false/);
+  assert.match(js, /const cityGrid=innerWidth<700\?4:6/);
+  assert.match(js, /innerWidth<700\?10:16/);
+  assert.match(js, /innerWidth<700\?8:12/);
+  assert.match(js, /mapClock>=\.35/);
+  assert.match(js, /distanceToSquared\(player\.position\)>140\*140/);
+});
