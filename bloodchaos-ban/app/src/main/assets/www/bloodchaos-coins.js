@@ -46,10 +46,10 @@ function render(){
   return '<div class="bc-coin-ledger-row"><span class="bc-coin-ledger-icon '+(positive?'plus':'minus')+'">'+(positive?'+':'−')+'</span><div><b>'+esc(row.description||row.source||'Операция BCoin')+'</b><small>'+esc(date)+'</small></div><strong class="'+(positive?'plus':'minus')+'">'+(positive?'+':'')+money(row.amount)+' BC</strong></div>';
  }).join(''):'<div class="bc-coin-empty">История операций появится после первого начисления.</div>';
 }
-async function load(){
+async function load(force=false){
  const api=window.BloodChaosCoinAPI;
  if(!window.BloodChaosAuth?.isAuthenticated||!api){renderLocked();return}
- if(busy)return;busy=true;
+ if(busy&&!force)return;busy=true;
  try{
   const result=await api.action('load',{},null);
   if(result?.error)throw result.error;
@@ -66,7 +66,7 @@ async function claimDaily(){
   const result=await window.BloodChaosCoinAPI.action('daily_claim',{},uuid());
   if(result?.error)throw result.error;
   toast(result?.data?.claimed?'Начислено +5 BCoin!':'Ежедневный бонус уже получен.');
-  await load();
+  await load(true);
  }catch(error){toast(error?.message||'Не удалось получить бонус.',true)}
  finally{busy=false;if(state)render()}
 }
@@ -83,14 +83,16 @@ function confirmPurchase(item){
    const result=await window.BloodChaosCoinAPI.action('purchase',{item_id:item.id},uuid());
    if(result?.error)throw result.error;
    close();toast('Награда добавлена в твою коллекцию!');
-   await load();
+   await load(true);
   }catch(error){overlay.querySelector('.bc-coin-confirm').disabled=false;overlay.querySelector('.bc-coin-confirm').textContent='ПОВТОРИТЬ';toast(error?.message||'Покупка не выполнена.',true)}
   finally{busy=false;if(state)render()}
  });
 }
+$('bcCoinGoOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
 $('bcCoinDaily')?.addEventListener('click',claimDaily);
 $('bcCoinHeader')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
 window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)load();else renderLocked()});
+window.addEventListener('bc:coins-updated',()=>load());
 window.addEventListener('bc-view-changed',()=>{if(document.getElementById('bcoins')&&!document.getElementById('bcoins').classList.contains('hidden'))load()});
 if(window.BloodChaosAuth?.isAuthenticated)load();else renderLocked();
 })();
