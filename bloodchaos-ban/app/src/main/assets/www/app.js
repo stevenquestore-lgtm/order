@@ -1061,7 +1061,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const snoopLines=['НАДО КУРНУТЬ? СНАЧАЛА ПОЙМАЙ ВАЙБ, БРАТИК.','ТЫ ХОЧЕШЬ ДЫМ? Я ЗНАЮ, ТЫ ХОЧЕШЬ ХОРОШИЙ ТРЕК.','БРАТИК, НЕ СУЕТИСЬ. СТИЛЬ САМ СЕБЯ НЕ СОЗДАСТ.','СНАЧАЛА МУЗЫКА, ПОТОМ ВСЕ ОСТАЛЬНЫЕ ДЕЛА.','Я ВИЖУ ТВОЙ ВАЙБ. ТЫ СЕГОДНЯ ЛЕГЕНДА.','МЕНЬШЕ СУЕТЫ — БОЛЬШЕ GROOVE.'];
  let snoopIndex=0;
  if(snoopQuote){snoopQuote.textContent=snoopLines[0];window.setInterval(()=>{snoopIndex=(snoopIndex+1)%snoopLines.length;snoopQuote.classList.add('quote-switch');window.setTimeout(()=>{snoopQuote.textContent=snoopLines[snoopIndex];snoopQuote.classList.remove('quote-switch')},180)},2300)}
- const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.add('show');if(bootContent)bootContent.classList.add('boot-finale-active');window.setTimeout(()=>{if(finale){finale.classList.remove('show');if(bootContent)bootContent.classList.remove('boot-finale-active')}},1000)}if(left<=0)finish()};
+ const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.add('show');if(bootContent)bootContent.classList.add('boot-finale-active');window.setTimeout(()=>{if(finale){finale.classList.remove('show');if(bootContent){bootContent.classList.remove('boot-finale-active');bootContent.classList.add('boot-snoop-quote-mode')}}},1000)}if(left<=0)finish()};
  tick();timer=window.setInterval(tick,80);
 })();
  
