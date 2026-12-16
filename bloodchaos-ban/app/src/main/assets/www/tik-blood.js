@@ -8,8 +8,11 @@
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
   const CACHE_KEY = "bc_tikblood_pixabay_cache_v1";
+  const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
   const CACHE_TTL = 24 * 60 * 60 * 1000;
-  let videos = [], index = 0, busy = false, muted = true, pointerStart = null;
+  let videos = [], index = 0, busy = false, pointerStart = null;
+  let soundEnabled = false;
+  try { soundEnabled = localStorage.getItem(SOUND_KEY) === "1"; } catch (_) {}
 
   const shuffle = list => {
     const copy = list.slice();
@@ -22,7 +25,17 @@
 
   function setStatus(message) { status.textContent = message; }
   const soundButton = $("tbSound");
-  if (soundButton) soundButton.textContent = "ВКЛЮЧИТЬ ЗВУК";
+
+  function syncSoundUI() {
+    if (soundButton) soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК";
+    video.muted = !soundEnabled;
+    video.defaultMuted = !soundEnabled;
+    video.volume = 1;
+  }
+
+  function saveSoundPreference() {
+    try { localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0"); } catch (_) {}
+  }
 
   function readCache() {
     try {
@@ -83,20 +96,38 @@
     document.head.appendChild(link);
   }
 
+  function reportAudioAvailability() {
+    if (!soundEnabled) return;
+    const tracks = video.audioTracks;
+    if (tracks && tracks.length === 0) {
+      setStatus("У ЭТОГО РОЛИКА НЕТ АУДИОДОРОЖКИ · ПЕРЕКЛЮЧИ ВИДЕО");
+      return;
+    }
+    if (typeof video.webkitAudioDecodedByteCount === "number" && video.readyState >= 2 && video.webkitAudioDecodedByteCount === 0) {
+      setStatus("ПОКА НЕ ОБНАРУЖЕН ЗВУК · ЕСЛИ ТИШИНА НЕ ПРОЙДЁТ, ПЕРЕКЛЮЧИ РОЛИК");
+    }
+  }
+
   function showCurrent() {
     if (!videos.length) return;
     const item = videos[index];
     video.pause();
     video.src = item.url;
     video.poster = item.thumbnail || "";
-    video.muted = muted;
     video.loop = true;
     video.playsInline = true;
     video.setAttribute("playsinline", "");
-    video.volume = 1;
+    syncSoundUI();
     video.load();
     const play = video.play();
-    if (play && play.catch) play.catch(() => setStatus("Нажми «ЗВУК ВКЛ» или ▶ на видео, чтобы разрешить воспроизведение со звуком."));
+    if (play && play.catch) play.catch(() => {
+      if (soundEnabled) {
+        soundEnabled = false;
+        saveSoundPreference();
+        syncSoundUI();
+        setStatus("Автозапуск со звуком заблокирован. Нажми «ВКЛЮЧИТЬ ЗВУК».");
+      } else setStatus("Нажми ▶ на видео, чтобы начать воспроизведение.");
+    });
     counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
     setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") + " · " + (item.tags || "PIXABAY"));
     const attribution = $("tbAttribution");
@@ -109,9 +140,7 @@
     if (index + direction >= videos.length && direction > 0) {
       index = 0;
       videos = shuffle(videos);
-    } else {
-      index = (index + direction + videos.length) % videos.length;
-    }
+    } else index = (index + direction + videos.length) % videos.length;
     showCurrent();
   }
 
@@ -122,17 +151,51 @@
     videos = [];
     fetchFeed(true);
   });
-  soundButton?.addEventListener("click", () => {
-    muted = !muted;
-    video.muted = muted;
-    video.volume = 1;
-    soundButton.textContent = muted ? "ВКЛЮЧИТЬ ЗВУК" : "ВЫКЛЮЧИТЬ ЗВУК";
-    if (!muted) video.play().then(() => setStatus("ЗВУК ВКЛ · ВИДЕО ВОСПРОИЗВОДИТСЯ")).catch(() => setStatus("Нажми ▶ прямо на видео, чтобы включить звук."));
+
+  soundButton?.addEventListener("click", async () => {
+    soundEnabled = !soundEnabled;
+    saveSoundPreference();
+    syncSoundUI();
+    if (soundEnabled) {
+      try {
+        await video.play();
+        setStatus("ЗВУК ВКЛЮЧЁН · ГРОМКОСТЬ 100%");
+        reportAudioAvailability();
+      } catch (_) {
+        soundEnabled = false;
+        saveSoundPreference();
+        syncSoundUI();
+        setStatus("БРАУЗЕР НЕ РАЗРЕШИЛ ЗВУК. НАЖМИ ЕЩЁ РАЗ ИЛИ ▶ НА ВИДЕО.");
+      }
+    } else {
+      setStatus("ЗВУК ВЫКЛЮЧЕН");
+    }
   });
-  video.addEventListener("click", () => {
-    if (muted) { muted = false; video.muted = false; video.volume = 1; if (soundButton) soundButton.textContent = "ВЫКЛЮЧИТЬ ЗВУК"; video.play().catch(() => setStatus("Нажми ещё раз, чтобы запустить видео со звуком.")); return; }
-    if (video.paused) video.play().catch(() => {}); else video.pause();
+
+  video.addEventListener("click", async () => {
+    if (!soundEnabled) {
+      soundEnabled = true;
+      saveSoundPreference();
+      syncSoundUI();
+      try {
+        await video.play();
+        setStatus("ЗВУК ВКЛЮЧЁН · ГРОМКОСТЬ 100%");
+        reportAudioAvailability();
+      } catch (_) {
+        soundEnabled = false;
+        saveSoundPreference();
+        syncSoundUI();
+        setStatus("НЕ УДАЛОСЬ ВКЛЮЧИТЬ ЗВУК · НАЖМИ КНОПКУ ЕЩЁ РАЗ");
+      }
+      return;
+    }
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
   });
+
+  video.addEventListener("loadedmetadata", reportAudioAvailability);
+  video.addEventListener("canplay", reportAudioAvailability);
+  video.addEventListener("playing", reportAudioAvailability);
   video.addEventListener("ended", () => next(1));
   video.addEventListener("error", () => {
     if (videos.length > 1) next(1);
@@ -160,5 +223,6 @@
     else if (videos.length) video.play().catch(() => {});
   });
 
+  syncSoundUI();
   fetchFeed(false);
 })();
