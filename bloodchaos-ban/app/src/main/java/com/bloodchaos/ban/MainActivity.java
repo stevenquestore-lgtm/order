@@ -468,36 +468,7 @@ public class MainActivity extends Activity {
             registerReceiver(statusReceiver, statusFilter);
             registerReceiver(downloadReceiver, downloadFilter);
         }
-        // Native cold-start check: update discovery does not depend on opening the System tab.
-        checkForUpdatesOnLaunch();
-    }
-
-    private void checkForUpdatesOnLaunch() {
-        new Thread(() -> {
-            String[] sources = new String[] {
-                "https://raw.githubusercontent.com/stevenquestore-lgtm/order/main/bloodchaos-ban/latest.json",
-                "https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json"
-            };
-            for (String source : sources) {
-                try {
-                    org.json.JSONObject manifest = new org.json.JSONObject(fetchUpdateManifestSource(source));
-                    int latestCode = manifest.optInt("versionCode", 0);
-                    String apkUrl = manifest.optString("apkUrl", "");
-                    if (latestCode > BuildConfig.VERSION_CODE && apkUrl.startsWith(RELEASE_DOWNLOAD_PREFIX) && apkUrl.endsWith(".apk")) {
-                        runOnUiThread(() -> {
-                            if (pendingDownloadId != -1L) beginUpdateDownload(apkUrl, false);
-                            else {
-                                updateStartRequested = true;
-                                try { beginUpdateDownload(apkUrl, false); }
-                                finally { updateStartRequested = false; }
-                            }
-                        });
-                        return;
-                    }
-                    return;
-                } catch (Exception ignored) { }
-            }
-        }, "BLOODCHAOS-startup-update-check").start();
+        // The WebView updater owns discovery and presentation so errors and available versions are visible on the first screen.
     }
 
     private class Bridge {
