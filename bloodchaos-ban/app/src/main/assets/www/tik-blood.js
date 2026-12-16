@@ -139,8 +139,10 @@
   function showCurrent() {
     if (!videos.length) return;
     const item = videos[index];
+    const page = $("tikblood");
+    const shouldPlay = !!(page && !page.classList.contains("hidden") && !document.hidden);
     video.pause();
-    video.preload = "auto";
+    video.preload = shouldPlay ? "auto" : "none";
     video.src = item.url;
     video.poster = item.thumbnail || "";
     video.loop = true;
@@ -148,7 +150,7 @@
     video.setAttribute("playsinline", "");
     syncSoundUI();
     video.load();
-    const play = video.play();
+    const play = shouldPlay ? video.play() : Promise.resolve();
     if (play && play.catch) play.catch(() => {
       if (soundEnabled) {
         soundEnabled = false;
@@ -234,7 +236,11 @@
       fetchFeed(false);
       return;
     }
-    if (videos.length) video.play().catch(() => {});
+    if (videos.length) {
+      const currentUrl = new URL(videos[index].url, document.baseURI).href;
+      if (video.src !== currentUrl) showCurrent();
+      else video.play().catch(() => {});
+    }
   }
 
   window.addEventListener("bc-view-changed", () => {
