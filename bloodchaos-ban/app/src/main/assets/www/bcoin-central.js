@@ -86,6 +86,30 @@
   });
   const missions=Array.isArray(data.missions)?data.missions:[];
   const factor=difficulty==='hard'?2:difficulty==='nightmare'?3:1;
+  const stories={
+   op01:'В заброшенном комплексе самопроизвольно включился аварийный маяк. Штаб отправляет тебя проверить источник сигнала.',
+   op02:'На старом полигоне обнаружены следы неизвестного подразделения. Система безопасности требует повторной калибровки.',
+   op03:'Доступ к внутренним секторам закрыт шифром. В архиве остались фрагменты ключа, но восстановить его можно только через тактические испытания.',
+   op04:'Стальной коридор ведёт к нижним уровням. Защитные системы комплекса снова активны.',
+   op05:'В логах зафиксировано движение внутри бункера. Нужно зачистить сектор и восстановить контроль.',
+   op06:'Система обороны вышла на автономный режим. Переживи новые волны и доберись до запечатанного архива.',
+   op07:'Первый страж охраняет хранилище данных. Его поражение подтвердит, что комплекс можно открыть глубже.',
+   op08:'В чёрном архиве хранятся записи о проекте BLOODCHAOS. Доступ выдаётся только проверенным командирам.',
+   op09:'В центре комплекса обнаружено нестабильное ядро. Три стража блокируют путь к последнему сектору.',
+   op10:'Финальный протокол активирован. Комплекс признает только командира, доказавшего мастерство во всех испытаниях.'
+  };
+  const dossierNotes={
+   file01:'Первый сигнал пришёл из сектора, отключённого много лет назад.',
+   file02:'На карте отмечены тренировочные зоны и скрытый переход к нижним уровням.',
+   file03:'Фрагмент шифра указывает на три запечатанные комнаты.',
+   file04:'Стальной коридор соединяет полигон с центральным хранилищем.',
+   file05:'Список целей подтверждает присутствие охранных дронов в комплексе.',
+   file06:'Записи показывают, что система усиливает сопротивление с каждой волной.',
+   file07:'Страж был создан для защиты ядра и не реагирует на обычные команды доступа.',
+   file08:'Чёрный архив содержит историю первых испытаний проекта.',
+   file09:'Ядро управляет всеми защитными системами подземного комплекса.',
+   file10:'Финальный протокол завершён. Командир получил полный доступ к архиву BLOODCHAOS.'
+  };
   const completed=missions.filter(m=>m.claimed).length;
   $('bcUndergroundCompleted').textContent=completed+' / 10';
   $('bcUndergroundBosses').textContent=money(data.stats?.bosses||0);
@@ -96,12 +120,12 @@
    const claimed=!!m.claimed,boss=!!m.boss,ready=!!m.available&&(m.id!=='op10'||((Number(data.stats?.wins)||0)>=5*factor&&(Number(data.stats?.arcade)||0)>=20*factor));
    const state=claimed?'НАГРАДА ПОЛУЧЕНА':ready?'ОПЕРАЦИЯ ВЫПОЛНЕНА':'ВЫПОЛНЯЕТСЯ';
    const action=claimed?'<button type="button" class="bc-underground-claim is-claimed" disabled>ЗАБРАНО ✓</button>':ready?'<button type="button" class="bc-underground-claim" data-underground-claim="'+escapeText(m.id)+'">ЗАБРАТЬ +'+money(m.reward)+' BC</button>':'<button type="button" class="bc-underground-claim is-locked" disabled>ЕЩЁ '+Math.max(0,target-progress)+' / '+target+'</button>';
-   return '<article class="bc-underground-mission '+(claimed?'is-claimed ':'')+(ready?'is-ready ':'')+(boss?'is-boss':'')+'"><div class="bc-underground-mission-top"><span>ОПЕРАЦИЯ '+String(i+1).padStart(2,'0')+(boss?' · BOSS':'')+'</span><b>'+state+'</b></div><h4>'+escapeText(m.title)+'</h4><p>'+escapeText(m.description)+'</p><div class="bc-underground-dossier-tag">'+escapeText(m.dossier)+'</div><div class="bc-underground-track"><i style="width:'+pct+'%"></i></div><div class="bc-underground-mission-foot"><span>'+money(progress)+' / '+money(target)+'</span><strong>◈ +'+money(m.reward)+' BC</strong></div>'+action+'</article>';
+   return '<article class="bc-underground-mission '+(claimed?'is-claimed ':'')+(ready?'is-ready ':'')+(boss?'is-boss':'')+'"><div class="bc-underground-mission-top"><span>ОПЕРАЦИЯ '+String(i+1).padStart(2,'0')+(boss?' · BOSS':'')+'</span><b>'+state+'</b></div><h4>'+escapeText(m.title)+'</h4><p>'+escapeText(m.description)+'</p><div class="bc-underground-story">'+escapeText(stories[m.id]||'Данные операции загружены из штаба.')+'</div><div class="bc-underground-dossier-tag">'+escapeText(m.dossier)+'</div><div class="bc-underground-track"><i style="width:'+pct+'%"></i></div><div class="bc-underground-mission-foot"><span>'+money(progress)+' / '+money(target)+'</span><strong>◈ +'+money(m.reward)+' BC</strong></div>'+action+'</article>';
   }).join('');
   const rooms=Array.isArray(data.rooms)?data.rooms:[];
   $('bcUndergroundRooms').innerHTML=rooms.map(room=>'<div class="bc-underground-room '+(room.unlocked?'is-unlocked':'')+'"><span>'+(room.unlocked?'✦':'▣')+'</span><div><b>'+escapeText(room.title)+'</b><small>'+(room.unlocked?'ДОСТУП ОТКРЫТ':'ТРЕБУЕТСЯ '+escapeText(room.requires))+'</small></div><em>'+(room.unlocked?'ОТКРЫТО':'ЗАПЕЧАТАНО')+'</em></div>').join('');
   const dossier=Array.isArray(data.dossier)?data.dossier:[];
-  $('bcUndergroundDossier').innerHTML=dossier.map(file=>'<div class="bc-underground-file '+(file.unlocked?'is-unlocked':'')+'"><span>'+(file.unlocked?'▤':'?')+'</span><b>'+(file.unlocked?escapeText(file.title):'ЗАСЕКРЕЧЕНО')+'</b><small>'+(file.unlocked?'ФАЙЛ РАСШИФРОВАН':'НЕТ ДОСТУПА')+'</small></div>').join('');
+  $('bcUndergroundDossier').innerHTML=dossier.map(file=>'<div class="bc-underground-file '+(file.unlocked?'is-unlocked':'')+'"><span>'+(file.unlocked?'▤':'?')+'</span><b>'+(file.unlocked?escapeText(file.title):'ЗАСЕКРЕЧЕНО')+'</b><small>'+(file.unlocked?escapeText(dossierNotes[file.id]||'Архивная запись восстановлена.'):'НЕТ ДОСТУПА')+'</small></div>').join('');
  }
  async function setUndergroundDifficulty(difficulty,button){
   if(!authenticated||!['normal','hard','nightmare'].includes(difficulty)||button?.disabled)return;
