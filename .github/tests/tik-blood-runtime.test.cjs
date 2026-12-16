@@ -65,7 +65,7 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
   assert.match(js, /bufferRecoveryTimer/);
   assert.match(js, /bufferRecoveryAttempts/);
   assert.match(js, /9000/);
-  assert.match(js, /videos = videos\\.filter\\(item => item && item\\.url !== failed\\)/);
-  assert.match(js, /const CACHE_TTL = 6 \\* 60 \\* 60 \\* 1000/);
-  assert.match(js, /videos\\.length - 6/);
+  assert.match(js, /videos = videos\.filter\(item => item && item\.url !== failed\)/);
+  assert.match(js, /const CACHE_TTL = 6 \* 60 \* 60 \* 1000/);
+  assert.match(js, /videos\.length - 6/);
 });
