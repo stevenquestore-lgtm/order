@@ -152,6 +152,28 @@
   panel.innerHTML='<article class="bc-room-explorer"><div class="bc-room-explorer-head"><div><small>АКТИВНЫЙ СЕКТОР · '+escapeText(room.id.toUpperCase())+'</small><h3>'+escapeText(room.title)+'</h3></div><b>'+found.length+' / '+items.length+'</b></div><p>'+escapeText(room.description)+'</p><div class="bc-room-objects">'+items.map(item=>{const done=found.includes(item.id);return '<div class="bc-room-object '+(done?'is-found':'')+'"><div><b>'+escapeText(item.title)+'</b><small>'+(done?escapeText(item.description):'Объект не изучен. Проверь его.')+'</small></div><button type="button" data-room-search="'+escapeText(item.id)+'" '+(done?'disabled':'')+'>'+(done?'НАЙДЕНО ✓':'ОБЫСКАТЬ')+'</button></div>'}).join('')+'</div>'+(roomNotice?'<div class="bc-room-notice">'+escapeText(roomNotice)+'</div>':'')+(room.rewardClaimed?'<div class="bc-room-reward is-claimed">НАГРАДА ПОЛУЧЕНА ✓</div>':room.allFound?'<button type="button" class="bc-room-claim" data-room-claim="'+escapeText(room.id)+'">ЗАБРАТЬ НАГРАДУ · +'+money(room.reward)+' BC</button>':'<div class="bc-room-reward">ИССЛЕДУЙ ВСЕ ОБЪЕКТЫ, ЧТОБЫ ОТКРЫТЬ ТАЙНИК</div>')+'</article>';
  }
 
+
+ function showUndergroundCinematic(scene){
+  const scenes={
+   room01:{kicker:'UNDERGROUND · СЕКТОР 01',title:'ШИФРОВАЯ КОМНАТА',lines:['Тяжёлая дверь отходит с глухим металлическим скрежетом. Красный аварийный свет выхватывает из темноты пыльные терминалы.','На стене проступает старая маркировка: «ПЕРВЫЙ ПРОТОКОЛ». Кто-то был здесь до тебя — и очень не хотел, чтобы его нашли.','Система фиксирует присутствие командира. Исследуй сектор. Каждая найденная деталь приближает тебя к правде.']},
+   room02:{kicker:'UNDERGROUND · СЕКТОР 02',title:'ЗАПЕЧАТАННЫЙ АРХИВ',lines:['Замки архива отключаются один за другим. За дверью — ряды серверных стоек и контейнеры с грифом «СТРОГО СЕКРЕТНО».','В журнале доступа повторяется одно имя: «НУЛЕВОЙ ПРОТОКОЛ». Записи были удалены, но не уничтожены полностью.','Архив открыт. Ищи уцелевшие носители — они объяснят, почему комплекс продолжал работать без экипажа.']},
+   room03:{kicker:'UNDERGROUND · СЕКТОР 03',title:'ЯДРО БУНКЕРА',lines:['Последний шлюз раскрывается. В центре зала пульсирует энергетическое ядро, а по стенам бегут строки аварийного кода.','Голос основателя звучит из старого динамика: «Если ты слышишь это сообщение, значит, система выбрала нового командира».','Ядро допускает тебя к последнему тайнику. Забери капсулу основателя — и узнай, что на самом деле скрывает BLOODCHAOS.']},
+   finale:{kicker:'BLOODCHAOS · ФИНАЛЬНЫЙ ПРОТОКОЛ',title:'ПРАВДА РАСКРЫТА',lines:['Три реликвии собраны. Три части истории больше не противоречат друг другу. Комплекс не был заброшен — он ждал подходящего командира.','Основатель создал UNDERGROUND как испытание и одновременно как архив памяти. Каждая операция проверяла не силу оружия, а способность увидеть целую картину.','Система снимает блокировки. Архив BLOODCHAOS открыт. Ты завершил секретную кампанию и стал ХОЗЯИНОМ ПОДЗЕМЕЛЬЯ.']}
+  };
+  const data=scenes[scene];if(!data)return;
+  let index=0,overlay=document.getElementById('bcUndergroundCinematic');
+  if(!overlay){overlay=document.createElement('div');overlay.id='bcUndergroundCinematic';overlay.className='bc-cinematic-overlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Сюжетная сцена UNDERGROUND');document.body.appendChild(overlay)}
+  const paintFrame=()=>{
+   overlay.innerHTML='<div class="bc-cinematic-scan"></div><article class="bc-cinematic-card"><div class="bc-cinematic-top"><span>'+escapeText(data.kicker)+'</span><button type="button" data-cine-close aria-label="Закрыть сцену">×</button></div><div class="bc-cinematic-symbol">'+(scene==='finale'?'◈':'▣')+'</div><small class="bc-cinematic-chapter">ЗАПИСЬ '+String(index+1).padStart(2,'0')+' / '+String(data.lines.length).padStart(2,'0')+'</small><h2>'+escapeText(data.title)+'</h2><p>'+escapeText(data.lines[index])+'</p><div class="bc-cinematic-progress">'+data.lines.map((_,i)=>'<i class="'+(i<=index?'is-active':'')+'"></i>').join('')+'</div><button type="button" class="bc-cinematic-next" data-cine-next>'+(index===data.lines.length-1?'ЗАВЕРШИТЬ СЦЕНУ':'ПРОДОЛЖИТЬ')+'</button><span class="bc-cinematic-hint">BLOODCHAOS · SOLO STORY</span></article>';
+   overlay.classList.add('is-visible');
+  };
+  paintFrame();
+  overlay.onclick=event=>{
+   if(event.target===overlay||event.target.closest('[data-cine-close]')){overlay.classList.remove('is-visible');return}
+   if(event.target.closest('[data-cine-next]')){if(index<data.lines.length-1){index++;paintFrame()}else overlay.classList.remove('is-visible')}
+  };
+ }
+
  function paintSecretCodex(data){
   const host=$('bcUndergroundSecretCodex');if(!host||!data)return;
   const collection=Array.isArray(data.collection)?data.collection:[];
@@ -169,7 +191,7 @@
    {id:'underground_master',title:'ХОЗЯИН ПОДЗЕМЕЛЬЯ',desc:'Все три секретные комнаты завершены.'}
   ];
   const has=(arr,id)=>arr.some(x=>x.id===id);
-  host.innerHTML='<div class="bc-secret-codex-head"><div><small>ЛИЧНОЕ ХРАНИЛИЩЕ · '+escapeText(String(data.difficulty||'normal').toUpperCase())+'</small><b>КОЛЛЕКЦИЯ '+collection.length+' / 3</b></div><span>'+endings.length+' / 1 КОНЦОВКА</span></div><div class="bc-secret-collectibles">'+items.map(x=>{const found=has(collection,x.id);return '<article class="bc-secret-collectible '+(found?'is-found':'')+'"><i>'+x.icon+'</i><div><b>'+x.title+'</b><small>'+(found?x.desc:'??? · Предмет ещё не обнаружен')+'</small></div><em>'+(found?'НАЙДЕНО':'СКРЫТО')+'</em></article>'}).join('')+'</div><div class="bc-secret-achievements-head">СЕКРЕТНЫЕ ДОСТИЖЕНИЯ · '+achievements.length+' / 4</div><div class="bc-secret-achievements">'+badges.map(x=>{const unlocked=has(achievements,x.id);return '<article class="'+(unlocked?'is-unlocked':'')+'"><span>'+(unlocked?'✦':'◇')+'</span><div><b>'+x.title+'</b><small>'+x.desc+'</small></div><em>'+(unlocked?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>'}).join('')+'</div><div class="bc-secret-ending '+(endings.length?'is-unlocked':'')+'"><small>СЕКРЕТНАЯ КОНЦОВКА</small><b>'+(endings.length?'ПРАВДА РАСКРЫТА':'ПРОТОКОЛ «ИСТИНА»')+'</b><p>'+(endings.length?'Ты собрал все три реликвии и раскрыл истинное назначение комплекса. История UNDERGROUND завершена.':'Собери три реликвии из всех секретных комнат на выбранной сложности, чтобы открыть истинную концовку.')+'</p><span>'+(endings.length?'КОНЦОВКА ОТКРЫТА ✓':'ТРЕБУЕТСЯ 3 / 3 РЕЛИКВИИ')+'</span></div>';
+  host.innerHTML='<div class="bc-secret-codex-head"><div><small>ЛИЧНОЕ ХРАНИЛИЩЕ · '+escapeText(String(data.difficulty||'normal').toUpperCase())+'</small><b>КОЛЛЕКЦИЯ '+collection.length+' / 3</b></div><span>'+endings.length+' / 1 КОНЦОВКА</span></div><div class="bc-secret-collectibles">'+items.map(x=>{const found=has(collection,x.id);return '<article class="bc-secret-collectible '+(found?'is-found':'')+'"><i>'+x.icon+'</i><div><b>'+x.title+'</b><small>'+(found?x.desc:'??? · Предмет ещё не обнаружен')+'</small></div><em>'+(found?'НАЙДЕНО':'СКРЫТО')+'</em></article>'}).join('')+'</div><div class="bc-secret-achievements-head">СЕКРЕТНЫЕ ДОСТИЖЕНИЯ · '+achievements.length+' / 4</div><div class="bc-secret-achievements">'+badges.map(x=>{const unlocked=has(achievements,x.id);return '<article class="'+(unlocked?'is-unlocked':'')+'"><span>'+(unlocked?'✦':'◇')+'</span><div><b>'+x.title+'</b><small>'+x.desc+'</small></div><em>'+(unlocked?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>'}).join('')+'</div><div class="bc-secret-ending '+(endings.length?'is-unlocked':'')+'"><small>СЕКРЕТНАЯ КОНЦОВКА</small><b>'+(endings.length?'ПРАВДА РАСКРЫТА':'ПРОТОКОЛ «ИСТИНА»')+'</b><p>'+(endings.length?'Ты собрал все три реликвии и раскрыл истинное назначение комплекса. История UNDERGROUND завершена.':'Собери три реликвии из всех секретных комнат на выбранной сложности, чтобы открыть истинную концовку.')+'</p><span>'+(endings.length?'КОНЦОВКА ОТКРЫТА ✓':'ТРЕБУЕТСЯ 3 / 3 РЕЛИКВИИ')+'</span>'+(endings.length?'<button type="button" class="bc-cinematic-replay" data-cinematic-finale>ПЕРЕСМОТРЕТЬ ФИНАЛЬНУЮ СЦЕНУ</button>':'')+'</div>';
  }
 
  async function refreshSecretRooms(){
@@ -330,8 +352,9 @@
   if(claim)claimBoss(claim.getAttribute('data-boss-claim'),claim);
  });
  $('bcUnderground')?.addEventListener('click',event=>{
+  const finale=event.target.closest('[data-cinematic-finale]');if(finale){showUndergroundCinematic('finale');return}
   const roomOpen=event.target.closest('[data-room-open]');
-  if(roomOpen){activeRoomId=roomOpen.getAttribute('data-room-open');roomNotice='';paintSecretRooms(roomState);return}
+  if(roomOpen){activeRoomId=roomOpen.getAttribute('data-room-open');roomNotice='';paintSecretRooms(roomState);showUndergroundCinematic(activeRoomId);return}
   const roomSearch=event.target.closest('[data-room-search]');
   if(roomSearch){searchSecretRoom(roomSearch.getAttribute('data-room-search'),roomSearch);return}
   const roomClaim=event.target.closest('[data-room-claim]');
