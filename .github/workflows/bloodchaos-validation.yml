@@ -46,6 +46,9 @@ jobs:
       - name: Test ROB RUN game integration
         run: node --test .github/tests/rob-run-runtime.test.cjs
 
+      - name: Test Tik Blood video playback and feed lifecycle
+        run: node --test .github/tests/tik-blood-runtime.test.cjs
+
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban
         run: |
