@@ -34,7 +34,7 @@ function render(){
  const catalog=Array.isArray(state.catalog)?state.catalog:[];
  $('bcCoinCatalog').innerHTML=catalog.length?catalog.map(item=>{
   const has=owned.has(item.id)||item.owned,price=Number(item.price)||0;
-  const isGold=item.id==='anime_gold';
+  const isGold=item.id==='anime_gold',progress=Math.min(100,Math.round(balance/Math.max(1,price)*100)),missing=Math.max(0,price-balance);
   return '<article class="bc-coin-item '+(isGold?'is-gold':'')+'">'+
    '<div class="bc-coin-item-art '+(isGold?'gold-art':'')+'"><span class="bc-coin-art-spark">✦</span><span class="bc-coin-art-main">'+(isGold?'👸🏻':'🎁')+'</span><span class="bc-coin-art-ribbon">'+(isGold?'GOLD EDITION':'LIMITED DROP')+'</span></div>'+
    '<div class="bc-coin-item-copy"><div class="bc-coin-item-meta"><span>'+(isGold?'ЛЕГЕНДАРНАЯ НАГРАДА':'КОЛЛЕКЦИЯ')+'</span><b>'+(isGold?'01':'—')+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="bc-coin-item-buy"><strong>◈ '+money(price)+' BC</strong><button type="button" data-buy="'+esc(item.id)+'" '+(has||busy?'disabled':'')+'>'+(has?'✓ В КОЛЛЕКЦИИ':'ПОЛУЧИТЬ')+'</button></div></div></article>';
