@@ -60,8 +60,8 @@ test('ROB RUN global evolution fixes WASD, weapon orientation, and traffic hijac
   const js = read('rob-run.js');
   assert.match(js, /keyLeft=!!\(keys\.KeyA\|\|keys\.ArrowLeft\),keyRight=!!\(keys\.KeyD\|\|keys\.ArrowRight\)/);
   assert.match(js, /strafe=\(keyRight\?1:0\)-\(keyLeft\?1:0\)/);
-  assert.match(js, /deagle\.rotation\.set\(-\.04,0,0\)/);
-  assert.match(js, /model\.rotation\.y=0/);
+  assert.match(js, /deagle\.rotation\.set\(-\.04,Math\.PI,0\)/);
+  assert.match(js, /model\.rotation\.y=Math\.PI/);
   assert.match(js, /npc\.add\(label\.sprite\)/);
   assert.match(js, /function enterCar\(\)[\s\S]*\.\.\.aiCars/);
   assert.match(js, /МАШИНА УГНАНА/);
@@ -70,10 +70,29 @@ test('ROB RUN global evolution fixes WASD, weapon orientation, and traffic hijac
 });
 test('ROB RUN expands the city and uses animated detailed NPCs with adaptive rendering', () => {
   const js = read('rob-run.js');
-  assert.match(js, /box\(scene,420,\.4,420/);
+  assert.match(js, /box\(scene,520,\.4,520/);
   assert.match(js, /for\(let gx=-4;gx<=4;gx\+\+\)/);
   assert.match(js, /SkeletonUtilsClone\(model\)/);
   assert.match(js, /new THREE\.AnimationMixer\(clone\)/);
   assert.match(js, /perfFrames>=120/);
   assert.match(js, /THREE\.MathUtils\.clamp\(player\.position\.x,-198,198\)/);
+});
+
+test('ROB RUN adds multi-store robberies, collectible valuables, resale and police reinforcements', () => {
+ const js=read('rob-run.js');
+ assert.match(js,/makeRobStore\('ROYAL JEWELS'/);
+ assert.match(js,/makeRobStore\('TECH ZONE'/);
+ assert.match(js,/makeRobStore\('ART VAULT'/);
+ assert.match(js,/pawnMarker/);
+ assert.match(js,/heistLootValue\+=loot\.userData\.value/);
+ assert.match(js,/spawnPoliceWave\(8,1\)/);
+ assert.match(js,/activeHeist&&policeWave===1\)\{spawnPoliceWave\(8,2\)/);
+ assert.match(js,/activeHeist&&policeWave===2\)\{spawnPoliceWave\(10,3\)/);
+ assert.match(js,/F · ПРОДАТЬ ЦЕННОСТИ/);
+});
+test('ROB RUN uses speed-dependent car steering and visible front wheel pivots', () => {
+ const js=read('rob-run.js');
+ assert.match(js,/g\.userData\.frontWheels=\[\]/);
+ assert.match(js,/speedFactor=THREE\.MathUtils\.clamp\(Math\.abs\(vel\)\/7,0,1\)/);
+ assert.match(js,/wheel\.rotation\.y=vehicle\.userData\.steerAngle/);
 });
