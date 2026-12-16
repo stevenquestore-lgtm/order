@@ -41,3 +41,20 @@
 
 .bc-central-reward .bc-central-item{max-width:100%;color:#9fe0c8;font-size:7px;line-height:1.25;overflow-wrap:anywhere}
 .bc-central-reward.is-unlocked .bc-central-item{color:#c8e8d7}
+
+.bc-central-contracts{display:grid;grid-template-columns:1fr;gap:9px}
+.bc-contract-card{padding:13px;border:1px solid #ffffff19;border-radius:13px;background:linear-gradient(145deg,#1d202b,#11141c)}
+.bc-contract-card.is-ready{border-color:#b99559aa;background:linear-gradient(145deg,#302619,#171820);box-shadow:0 0 18px #d5aa4a12}
+.bc-contract-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bc-contract-top span{color:#d5b87c;font:700 9px Oswald,sans-serif;letter-spacing:.8px}
+.bc-contract-top b{color:#8f9aaa;font:700 8px Oswald,sans-serif;letter-spacing:.5px}
+.bc-contract-card.is-ready .bc-contract-top b{color:#f0d18a}
+.bc-contract-card h4{margin:8px 0 3px;color:#f4e4c2;font:700 14px Oswald,sans-serif;letter-spacing:.6px}
+.bc-contract-card p{margin:0;color:#9da6b5;font-size:10px;line-height:1.4}
+.bc-contract-progress{height:6px;margin:11px 0 6px;border-radius:8px;overflow:hidden;background:#ffffff16}
+.bc-contract-progress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#8c652f,#e8c77e);transition:width .25s}
+.bc-contract-bottom{display:flex;justify-content:space-between;gap:8px;color:#8792a3;font-size:9px}
+.bc-contract-bottom strong{color:#e8c77e;font:700 11px Oswald,sans-serif}
+.bc-contract-claim{width:100%;min-height:37px;margin-top:10px;border:1px solid #b99559;border-radius:8px;background:linear-gradient(120deg,#4a361d,#292016);color:#f4dfa9;font:800 10px Oswald,sans-serif;letter-spacing:.7px}
+.bc-contract-claim:disabled{border-color:#ffffff18;background:#ffffff08;color:#7f8998}
+.bc-contract-claim.is-claimed{color:#9ed6bb}
