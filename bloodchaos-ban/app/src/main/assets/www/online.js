@@ -11,6 +11,7 @@ window.BloodChaosSteelAPI={action:async(action,payload,requestId)=>{if(!client||
 window.BloodChaosSeasonAPI={action:(action,payload={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять сезонный прогресс.'}});return client.rpc('bc_season_action',{p_action:action,p_payload:payload||{}})}};
 window.BloodChaosArcadeAPI={action:(action,payload={},requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного подтверждения аркады.'}});return client.rpc('bc_arcade_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
 window.BloodChaosCoinAPI={action:(action,payload={},requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы использовать BCoin.'}});return client.rpc('bc_coin_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
+window.BloodChaosEquipmentAPI={action:(action,itemId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы управлять экипировкой.'}});return client.rpc('bc_coin_equipment_action',{p_action:action,p_item_id:itemId||null})}};
 let legacyMigrationReadyForBackup=false;
 async function prepareLegacyBackupForImport(){
  if(!client||!user)return false;
