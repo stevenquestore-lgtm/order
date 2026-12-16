@@ -47,11 +47,11 @@ const key='bc_boot_meme_bag_v2';
 const shuffle=a=>{const c=a.slice();for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c};
 let bag=[],seen=[];
 try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&Array.isArray(saved.bag)&&Array.isArray(saved.seen)&&saved.bag.every(i=>Number.isInteger(i)&&i>=0&&i<memes.length)&&saved.seen.every(i=>Number.isInteger(i)&&i>=0&&i<memes.length)&&saved.bag.length+saved.seen.length<=memes.length){bag=saved.bag.slice();seen=saved.seen.slice()}}catch(e){}
-let shown=0,stopped=false,timer=0;
-const paint=()=>{if(stopped||shown>=5)return;if(!bag.length){bag=shuffle(Array.from({length:memes.length},(_,i)=>i));seen=[]}const i=bag.shift();seen.push(i);node.classList.remove('meme-pop');void node.offsetWidth;node.textContent=memes[i];node.classList.add('meme-pop');shown++;try{localStorage.setItem(key,JSON.stringify({bag,seen}))}catch(e){}if(shown<5)timer=setTimeout(paint,3000)};
+let shown=0,stopped=false,advanceTimer=0,stopTimer=0;
+const paint=()=>{if(stopped||shown>=5)return;if(!bag.length){bag=shuffle(Array.from({length:memes.length},(_,i)=>i));seen=[]}const i=bag.shift();seen.push(i);node.classList.remove('meme-pop');void node.offsetWidth;node.textContent=memes[i];node.classList.add('meme-pop');shown++;try{localStorage.setItem(key,JSON.stringify({bag,seen}))}catch(e){}if(shown<5)advanceTimer=setTimeout(paint,3000)};
 window.BC_BOOT_MEME_ACTIVE=true;paint();
-window.BCStopBootMemes=()=>{if(stopped)return;stopped=true;if(timer)clearTimeout(timer);window.BC_BOOT_MEME_ACTIVE=false};
-timer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
+window.BCStopBootMemes=()=>{if(stopped)return;stopped=true;if(advanceTimer)clearTimeout(advanceTimer);if(stopTimer)clearTimeout(stopTimer);window.BC_BOOT_MEME_ACTIVE=false};
+stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 })();
 </script><canvas id="snow"></canvas><div class="aurora"></div><main>
 <header><div class="brand"><span class="sigil" aria-hidden="true">BC</span><div><small>COMMAND DECK · 2027</small><b>BLOODCHAOS</b></div></div><button type="button" class="bc-notification-bell" id="bcNotificationBell" aria-label="Открыть уведомления">♢<span id="bcNotificationBadge" class="bc-notification-badge hidden">0</span></button><div class="clock" id="clock">07:56</div></header>
