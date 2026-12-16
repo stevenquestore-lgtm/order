@@ -1,4 +1,4 @@
-/* BLOODCHAOS · HIKARI VOICE · Speechify only, automatic retry; no reserve voice */
+/* BLOODCHAOS · HIKARI VOICE · HeyGen Alisa TTS only; no reserve voice */
 (function(){
  'use strict';
  let dynamicAudio=null,dynamicObjectUrl=null,dynamicToken=0;
@@ -51,10 +51,10 @@
     console.warn('[Hikari] Voice attempt '+attempt+'/3 failed:',error);
    }
   }
-  console.warn('[Hikari] Speechify unavailable after 3 attempts:',lastError);
+  console.warn('[Hikari] HeyGen TTS unavailable after 3 attempts:',lastError);
   return false;
  }
  function speak(){return false}
  function preview(){return false}
- window.HikariVoice={speak,speakDynamic,preview,stop,get count(){return 0},get voice(){return 'Хикари · Speechify'},get cues(){return []}};
+ window.HikariVoice={speak,speakDynamic,preview,stop,get count(){return 0},get voice(){return 'Хикари · HeyGen Alisa'},get cues(){return []}};
 })();
