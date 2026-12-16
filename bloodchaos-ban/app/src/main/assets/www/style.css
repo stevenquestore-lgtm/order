@@ -3203,3 +3203,26 @@ html,body{margin:0}
 .home-commander-avatar.bc-monster-avatar span,.home-commander-avatar.bc-monster-avatar b{position:relative;z-index:1;width:100%;text-align:center;text-shadow:0 2px 5px #000;font-family:Oswald,sans-serif;font-weight:900;line-height:1.05}
 .home-commander-avatar.bc-monster-avatar span{color:#fff1ed;font-size:11px;letter-spacing:.6px}
 .home-commander-avatar.bc-monster-avatar b{color:#ff4859;font-size:12px;letter-spacing:2px}
+
+
+/* TIK BLOOD 1.7.66 · real next-video prebuffer and layered handoff */
+.tb-player-wrap{isolation:isolate;contain:layout paint}
+.tb-player-wrap video.tb-video-active{z-index:2;opacity:1;pointer-events:auto}
+.tb-player-wrap video.tb-video-preload{z-index:1;opacity:0;pointer-events:none}
+.tb-player-wrap video{backface-visibility:hidden;transform:translateZ(0);will-change:opacity}
+
+/* BOOT · keep the rotating crew line directly beside its countdown */
+.boot-countdown-row{display:flex;align-items:stretch;gap:12px;width:min(88vw,480px);margin:17px auto 0}
+.boot-countdown-row .boot-meme-card{flex:1 1 auto;min-width:0;width:auto;min-height:62px;margin:0;padding:10px 13px;text-align:left}
+.boot-countdown-row .boot-meme-card b{font-size:clamp(12px,3.2vw,18px);line-height:1.22}
+.boot-countdown-row .boot-countdown{flex:0 0 58px;width:58px;height:58px;display:grid;place-items:center;box-sizing:border-box;margin:0;border:1px solid #ff4058;border-radius:12px;background:linear-gradient(145deg,#270d18,#10080e);box-shadow:0 0 20px #f21b4355;font-size:26px}
+.boot-content.boot-finale-active .boot-countdown-row{width:min(88vw,480px);margin:0 auto}
+.boot-content.boot-finale-active .boot-countdown-row .boot-meme-card{width:min(calc(88vw - 76px),404px)}
+.boot-content.boot-finale-active .boot-countdown-row .boot-countdown{position:fixed;right:5vw;bottom:calc(24vh + 44px + env(safe-area-inset-bottom));z-index:10004}
+@media(max-width:420px){
+ .boot-countdown-row{gap:8px;width:92vw;margin-top:12px}
+ .boot-countdown-row .boot-meme-card{padding:9px 10px}
+ .boot-countdown-row .boot-meme-card span{font-size:8px;letter-spacing:1px}
+ .boot-countdown-row .boot-meme-card b{font-size:11px}
+ .boot-countdown-row .boot-countdown{flex-basis:50px;width:50px;height:50px;font-size:23px}
+}
