@@ -3142,6 +3142,9 @@ html,body{margin:0}
 .bc-ny-modal{position:fixed;inset:0;z-index:2410;display:grid;place-items:center;padding:20px;background:#030711c9;backdrop-filter:blur(9px);pointer-events:auto}
 .bc-ny-card{width:min(92vw,390px);padding:27px 22px 22px;border:1px solid #e9c77e;border-radius:22px;background:radial-gradient(circle at 50% 0,#4a2735,#101a29 65%);box-shadow:0 20px 70px #000b,0 0 35px #e9c77e33;text-align:center;color:#fff}
 .bc-ny-card-icon{font-size:58px;margin-bottom:8px;animation:bcNyFloat 1.8s ease-in-out infinite}
+.bc-ny-box-opening{animation:bcNyBoxShake .32s ease-in-out infinite!important}
+.bc-ny-gift-snow span{filter:drop-shadow(0 0 20px #9deaff)}
+@keyframes bcNyBoxShake{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-8deg) scale(1.04)}75%{transform:rotate(8deg) scale(1.04)}}
 .bc-ny-card small{display:block;color:#e9c77e;font-size:10px;font-weight:900;letter-spacing:2px}
 .bc-ny-result{display:block;margin:18px 0 12px;font-size:clamp(19px,5vw,25px);line-height:1.25}
 .bc-ny-weight{display:block;color:#aebdce;font-size:11px;margin-bottom:20px}
