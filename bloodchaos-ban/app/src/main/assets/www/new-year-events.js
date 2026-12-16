@@ -4,14 +4,14 @@ const styleId='bc-new-year-runtime-style';
 const root=document.createElement('div');root.id='bcNewYearEvents';root.setAttribute('aria-live','polite');document.body.appendChild(root);
 const results=[
  {weight:45,text:'ДЕД МОРОЗ ПОСМОТРЕЛ НА ТВОЙ СПИСОК И СКАЗАЛ: «НУ ТЫ И НАХАЛ!» 🎅',kind:'work'},
- {weight:25,text:'СНЕГУРОЧКА ПЕРЕДАЛА: ТЫ СЕГОДНЯ ЛЕГЕНДА. НЕ ЗАЗНАЙСЯ! ❄️',kind:'legend'},
+ {weight:25,text:'СНЕГУРОЧКА ПОДАРИЛА ТЕБЕ СЛУЧАЙНЫЙ ТРЕК! ВКЛЮЧАЙ И НАСЛАЖДАЙСЯ! ❄️🎵',kind:'track'},
  {weight:15,text:'ТЕБЕ ВЫПАЛА УЛЫБКА! ДРУГИХ ПОДАРКОВ ДЕД НЕ ВЗЯЛ — САМ ВСЁ СЪЕЛ 😂',kind:'clown'},
  {weight:8,text:'ДЕД МОРОЗ УШЁЛ НА ПЕРЕКУР. ПОПРОБУЙ ЕЩЁ РАЗ ПОЗЖЕ ☃️',kind:'services'},
  {weight:7,text:'ВОТ ЭТО ДА! ТЫ ВЫБИЛ РЕДКИЙ ПОДАРОК! ПИШИ ВЛАДЕЛЬЦУ ЗА ПРИЗОМ! 🏆',kind:'win'}
 ];
 const pick=()=>{let n=Math.floor(Math.random()*100);for(const r of results){if(n<r.weight)return r;n-=r.weight}return results[0]};
 function toast(message){const node=document.createElement('div');node.className='bc-ny-toast';node.textContent=message;root.appendChild(node);setTimeout(()=>node.remove(),3600)}
-function showGiftResult(){const r=pick(),modal=document.createElement('div');modal.className='bc-ny-modal';modal.innerHTML='<div class="bc-ny-card"><div class="bc-ny-card-icon">🎁</div><small>НОВОГОДНИЙ ПОДАРОК BLOODCHAOS</small><b class="bc-ny-result"></b><span class="bc-ny-weight"></span><button type="button">ЗАКРЫТЬ</button></div>';modal.querySelector('.bc-ny-result').textContent=r.text;modal.querySelector('.bc-ny-weight').textContent='Шанс выпадения: '+r.weight+'%';modal.querySelector('button').addEventListener('click',()=>modal.remove());modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()});root.appendChild(modal)}
+function showGiftResult(){const r=pick(),modal=document.createElement('div');modal.className='bc-ny-modal';modal.innerHTML='<div class="bc-ny-card"><div class="bc-ny-card-icon">🎁</div><small>НОВОГОДНИЙ ПОДАРОК BLOODCHAOS</small><b class="bc-ny-result"></b><span class="bc-ny-weight"></span><button type="button">ЗАКРЫТЬ</button></div>';modal.querySelector('.bc-ny-result').textContent=r.text;modal.querySelector('.bc-ny-weight').textContent='Шанс выпадения: '+r.weight+'%';modal.querySelector('button').addEventListener('click',()=>modal.remove());modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()});root.appendChild(modal);if(r.kind==='track')catchSnowMaiden(document.createElement('div'))}
 let giftDropActive=false;
 function santaDrop(){
  if(giftDropActive||root.querySelector('.bc-ny-gift'))return;
