@@ -1,4 +1,4 @@
-/* BLOODCHAOS · HIKARI VOICE · Speechify only, automatic retry; no reserve voice */
+/* BLOODCHAOS · HIKARI VOICE · HeyGen Alisa TTS only; no reserve voice */
 (function(){
  'use strict';
  let dynamicAudio=null,dynamicObjectUrl=null,dynamicToken=0;
@@ -29,11 +29,13 @@
     if(token!==dynamicToken)return false;
     dynamicObjectUrl=URL.createObjectURL(blob);
     const audio=new Audio(dynamicObjectUrl);dynamicAudio=audio;audio.preload='auto';
-    audio.onplay=()=>{try{window.HikariVRM&&window.HikariVRM.speak(Math.max(1200,Math.min(30000,text.length*58)))}catch(e){}};
     const playback=new Promise((resolve,reject)=>{
-     audio.onended=()=>resolve(true);
-     audio.onerror=()=>reject(new Error('Не удалось воспроизвести голос Хикари'));
-     const p=audio.play();if(p&&typeof p.then==='function')p.catch(reject);
+     let settled=false;const finish=(error)=>{if(settled)return;settled=true;clearTimeout(playbackTimer);error?reject(error):resolve(true)};
+     audio.onplay=()=>{try{window.HikariVRM&&window.HikariVRM.speak(Math.max(1200,Math.min(30000,text.length*58)))}catch(e){}};
+     audio.onended=()=>finish();
+     audio.onerror=()=>finish(new Error('Не удалось воспроизвести голос Хикари'));
+     const playbackTimer=setTimeout(()=>finish(new Error('Воспроизведение голоса зависло')),Math.max(15000,text.length*180));
+     const p=audio.play();if(p&&typeof p.then==='function')p.catch(finish);
     });
     await playback;
     if(token!==dynamicToken)return false;
@@ -49,10 +51,10 @@
     console.warn('[Hikari] Voice attempt '+attempt+'/3 failed:',error);
    }
   }
-  console.warn('[Hikari] Voice unavailable after 3 attempts:',lastError);
+  console.warn('[Hikari] HeyGen TTS unavailable after 3 attempts:',lastError);
   return false;
  }
  function speak(){return false}
  function preview(){return false}
- window.HikariVoice={speak,speakDynamic,preview,stop,get count(){return 0},get voice(){return 'Хикари · Speechify'},get cues(){return []}};
+ window.HikariVoice={speak,speakDynamic,preview,stop,get count(){return 0},get voice(){return 'Хикари · HeyGen Alisa'},get cues(){return []}};
 })();

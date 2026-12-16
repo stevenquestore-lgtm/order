@@ -78,19 +78,12 @@ function loadVoice() {
   return sandbox.window.HikariVoice;
 }
 
-test('Hikari voice seeks to the selected cue instead of replaying the MP3 intro', async () => {
+test('Hikari uses generated speech instead of replaying fixed MP3 intro cues', () => {
   const voice = loadVoice();
-  assert.equal(voice.speak('Пора на патруль!'), true);
-  await new Promise(resolve => setImmediate(resolve));
-  const audio = MockAudio.instances[0];
-  assert.ok(audio, 'voice player should create one audio element');
-  assert.ok(Math.abs(audio.playCalls[0] - 165.62) < 0.02, 'patrol cue must start at its timestamp');
-
-  assert.equal(voice.speak('Тренировка начинается!'), true);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(MockAudio.instances.length, 1, 'one reusable audio element should be used');
-  assert.ok(Math.abs(audio.playCalls[1] - 94.44) < 0.02, 'second cue must seek to its own timestamp');
-  assert.equal(audio.playCalls.length, 2, 'one playback per requested line');
+  assert.equal(voice.speak('Пора на патруль!'), false, 'legacy fixed-cue playback stays disabled');
+  assert.equal(MockAudio.instances.length, 0, 'ordinary lines must not replay an unrelated audio intro');
+  assert.equal(typeof voice.speakDynamic, 'function', 'AI replies use generated per-line audio');
+  assert.equal(typeof voice.browserFallback, 'undefined', 'Hikari must use Speechify only; no reserve voice');
 });
 
 test('unknown Hikari text does not accidentally play the first intro cue', () => {
@@ -132,7 +125,7 @@ test('Hikari UI is organized into collapsed drawers and displays the actual Hika
   assert.ok(html.includes('ХИКАРИ · BLOODCHAOS') && html.includes('aria-label="Хикари — портрет напарницы"'), 'the home shortcut must also show Hikari');
   assert.ok(pet.includes('id="petCompanionOS"'), 'the persistent Hikari panel anchor must exist outside drawers');
   assert.ok(pet.includes('id="hikariListenButton"') && pet.includes('id="hikariVoiceStatus"'), 'Hikari must expose a native microphone control and status');
-  assert.ok(pet.includes('id="petFly"') && pet.includes('id="petTrick"'), 'non-removed Hikari actions must remain available');
+  assert.ok(!pet.includes('id="petFly"') && !pet.includes('id="petTrick"'), 'retired flight and trick actions must stay removed');
   for (const id of ['hikariRandom','hikariKnowledge','hikariFun']) assert.ok(pet.includes('id="'+id+'"'), 'Hikari quick conversation mode must remain available: '+id);
   assert.ok(pet.includes('id="petConnectionStatus"') && pet.includes('id="petSyncRetry"'), 'cloud sync state and retry must be visible when actions are unavailable');
   assert.ok((pet.match(/<details class="pet-drawer/g) || []).length >= 4, 'useful pet panels must remain collapsible');
@@ -144,15 +137,16 @@ test('Hikari UI is organized into collapsed drawers and displays the actual Hika
   assert.equal((pet.match(/<details class="pet-drawer/g) || []).length, (pet.match(/<\/details>/g) || []).length, 'all drawers must be balanced');
 });
 
-test('Hikari voice has a no-silence fallback and a playback progress watchdog', () => {
+test('Hikari voice retries Speechify and has a playback progress watchdog without a reserve voice', () => {
   const voice = read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
   const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   assert.match(app, /petConnectionStatus/);
   assert.match(app, /petServerError/);
-  assert.match(voice, /function browserFallback\(/);
-  assert.match(voice, /petSpeechLastStartedAt/);
+  assert.doesNotMatch(voice, /browserFallback|speechSynthesis|SpeechSynthesisUtterance/, 'no browser or system reserve voice is allowed');
+  assert.match(voice, /for\(let attempt=1;attempt<=3;attempt\+\+\)/, 'Speechify gets three attempts');
   assert.match(voice, /playbackTimer=setTimeout/);
+  assert.match(voice, /audio\.onplay=/, 'the VRM mouth animation follows actual Speechify playback');
   assert.match(java, /petSpeechLastStartedAt\(\)/);
   assert.match(java, /petSpeechLastStartedAt = System\.currentTimeMillis\(\)/);
 });
@@ -225,7 +219,8 @@ test('Hikari command deck removes filler panels, preserves customization and ded
   assert.match(css, /\.pet-drawer-secondary,\.pet-expansion-card,\.pet-os-card\{display:none!important\}/);
   assert.match(css, /\.pet-skins\{grid-template-columns:repeat\(auto-fit,minmax\(94px,1fr\)\)/);
   assert.match(personality, /s\.memories\.some\(m=>m&&m\.text===text&&now-Number\(m\.at\)<2\*60\*60\*1000\)/);
-  assert.match(pet, /id="hikariRandom"[\s\S]*?id="hikariKnowledge"[\s\S]*?id="hikariFun"[\s\S]*?data-hikari-talk="memories"/);
+  assert.match(pet, /id="hikariRandom"[\s\S]*?id="hikariKnowledge"[\s\S]*?id="hikariFun"/);
+  assert.doesNotMatch(pet, /data-hikari-talk="memories"/, 'the retired memories shortcut must stay removed');
   assert.match(personality, /querySelectorAll\('\[data-hikari-talk\]'\)/);
   const hikariAI=read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   assert.match(hikariAI, /hikariRandom:'Хикари, сейчас твоя очередь проявить инициативу/);
@@ -271,14 +266,9 @@ test('Hikari remains a full-body heroine while removed daily actions stay out of
   for (const id of ['petFeed','petPlay','petDance','petSing','petDailyGift','petPatrol','petVoiceTest','petVoiceToggle','petSecretEvent']) {
     assert.doesNotMatch(pet, new RegExp('id="' + id + '"'));
   }
-  assert.match(pet, /id="petFly"/);
-  assert.match(pet, /id="petTrick"/);
-  assert.match(pet, /hikari-quick-actions/);
-  assert.match(app, /bindPetAction\('petFly',fly\)/);
-  assert.match(app, /bindPetAction\('petTrick',trick\)/);
-  assert.match(app, /function fly\(\)\{animate\('pet-fly-loop'/);
-  assert.match(css, /@keyframes hikariHeroFly/);
-  assert.match(css, /@keyframes hikariHeroSpin/);
+  assert.doesNotMatch(pet, /id="petFly"|id="petTrick"/, 'flight and trick controls were intentionally retired');
+  assert.match(pet, /hikari-dialogue-actions/);
+  assert.doesNotMatch(app, /bindPetAction\('petFly',fly\)|bindPetAction\('petTrick',trick\)/, 'retired controls must not be rebound');
   assert.match(css, /\.pet-showcase\{height:clamp\(490px,132vw,610px\)/);
 });
 
@@ -473,7 +463,7 @@ test('Snoop chill show cycles photos and captions from second five until the 15-
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.match(html, /id="bootSnoopCredit"/);
   assert.match(app, /elapsed>=5000&&finale&&!snoopShown/);
-  assert.match(app, /snoopTimer=window\.setInterval\(\(\)=>showSnoopFrame\(snoopIndex\+1\),2000\)/);
+  assert.match(app, /snoopTimer=window\.setInterval\(\(\)=>\{if\(!finished\)showSnoopFrame\(snoopIndex\+1\)\},2000\)/);
   assert.equal((app.match(/src:'https:\/\/upload\.wikimedia\.org|src:'https:\/\/thumb\.wikimedia\.org/g)||[]).length, 4);
   assert.match(app, /clearInterval\(snoopTimer\)/);
   assert.doesNotMatch(app, /finale\.classList\.remove\('show'\)/);
@@ -555,9 +545,9 @@ test('BLOODCHAOS tree removes legacy character ornaments and upgrades tank detai
 test('BLOODCHAOS New Year event creates only one falling gift at a time', () => {
   const events = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(events, /let giftDropActive=false/);
-  assert.match(events, /if\(giftDropActive\|\|root\.querySelector\('\.bc-ny-gift'\)\)return/);
-  assert.match(events, /bc-ny-gift-falling/);
+  assert.match(events, /let santaActive=false,maidenActive=false/);
+  assert.match(events, /function santaDrop\(\)\{if\(santaActive\)return/);
+  assert.match(events, /bc-ny-santa-falling/);
   assert.match(events, /bc-ny-gift-landed/);
   assert.doesNotMatch(events, /while\(root\.querySelectorAll\('\.bc-ny-gift'\)\.length>4\)/);
   assert.match(css, /\.bc-ny-gift\.bc-ny-gift-falling/);
