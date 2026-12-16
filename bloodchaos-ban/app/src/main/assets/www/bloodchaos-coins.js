@@ -40,14 +40,14 @@ function render(){
  $('bcCoinCatalog').innerHTML=catalog.length?catalog.map(item=>{
   const has=owned.has(item.id)||item.owned,price=Number(item.price)||0;
   const isGold=item.id==='anime_gold',art=({
-   anime_gold:{emoji:'👸🏻',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ НАГРАДА',number:'01',style:'gold-art'},
-   winter_frost_emblem:{emoji:'❄️',ribbon:'FROST SERIES',rarity:'РЕДКАЯ НАГРАДА',number:'02',style:'frost-art'},
-   commander_gold_frame:{emoji:'🏅',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ НАГРАДА',number:'03',style:'frame-art'},
-   winter_snow_globe:{emoji:'🎄',ribbon:'WINTER 2027',rarity:'РЕДКАЯ НАГРАДА',number:'04',style:'winter-art'}
-  })[item.id]||{emoji:'🎁',ribbon:'LIMITED DROP',rarity:'КОЛЛЕКЦИЯ',number:'—',style:''};
+   anime_gold:{emoji:'👸🏻',image:'assets/bcoin/anime-gold.svg',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ НАГРАДА',number:'01',style:'gold-art'},
+   winter_frost_emblem:{emoji:'❄️',image:'assets/bcoin/frost-emblem.svg',ribbon:'FROST SERIES',rarity:'РЕДКАЯ НАГРАДА',number:'02',style:'frost-art'},
+   commander_gold_frame:{emoji:'🏅',image:'assets/bcoin/commander-frame.svg',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ НАГРАДА',number:'03',style:'frame-art'},
+   winter_snow_globe:{emoji:'🎄',image:'assets/bcoin/snow-globe.svg',ribbon:'WINTER 2027',rarity:'РЕДКАЯ НАГРАДА',number:'04',style:'winter-art'}
+  })[item.id]||{emoji:'🎁',image:'',ribbon:'LIMITED DROP',rarity:'КОЛЛЕКЦИЯ',number:'—',style:''};
   const progress=Math.min(100,Math.round(balance/Math.max(1,price)*100)),missing=Math.max(0,price-balance);
   return '<article class="bc-coin-item '+(isGold?'is-gold':'')+'">'+
-   '<div class="bc-coin-item-art '+art.style+'"><span class="bc-coin-art-spark">✦</span><span class="bc-coin-art-main">'+art.emoji+'</span><span class="bc-coin-art-ribbon">'+art.ribbon+'</span></div>'+
+   '<div class="bc-coin-item-art '+art.style+'"><span class="bc-coin-art-spark">✦</span>'+(art.image?'<img class="bc-coin-art-image" src="'+art.image+'" alt="'+esc(item.title)+'">':'<span class="bc-coin-art-main">'+art.emoji+'</span>')+'<span class="bc-coin-art-ribbon">'+art.ribbon+'</span></div>'+
    '<div class="bc-coin-item-copy"><div class="bc-coin-item-meta"><span>'+art.rarity+'</span><b>'+art.number+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="bc-coin-progress"><i style="width:'+progress+'%"></i></div><small class="bc-coin-progress-label">'+(has?'НАГРАДА УЖЕ ТВОЯ':missing?'ЕЩЁ '+money(missing)+' BC ДО НАГРАДЫ':'БАЛАНС ДОСТАТОЧЕН')+'</small><div class="bc-coin-item-buy"><strong>◈ '+money(price)+' BC</strong><button type="button" data-buy="'+esc(item.id)+'" '+(has||busy||missing>0?'disabled':'')+'>'+(has?'✓ В КОЛЛЕКЦИИ':missing?'НЕ ХВАТАЕТ BC':'ПОЛУЧИТЬ')+'</button></div></div></article>';
  }).join(''):'<div class="bc-coin-empty">Новые награды скоро появятся на витрине.</div>';
  document.querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>{const item=catalog.find(x=>x.id===button.dataset.buy);if(item&&!item.owned&&!owned.has(item.id))confirmPurchase(item)}));
@@ -55,12 +55,12 @@ function render(){
  const ownedItems=catalog.filter(item=>owned.has(item.id)||item.owned);
  if(collection)collection.innerHTML=ownedItems.length?ownedItems.map(item=>{
   const art=({
-   anime_gold:{emoji:'👸🏻',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ',style:'gold-art'},
-   winter_frost_emblem:{emoji:'❄️',ribbon:'FROST SERIES',rarity:'РЕДКАЯ',style:'frost-art'},
-   commander_gold_frame:{emoji:'🏅',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ',style:'frame-art'},
-   winter_snow_globe:{emoji:'🎄',ribbon:'WINTER 2027',rarity:'РЕДКАЯ',style:'winter-art'}
-  })[item.id]||{emoji:'🎁',ribbon:'COLLECTIBLE',rarity:'КОЛЛЕКЦИОННАЯ',style:''};
-  return '<article class="bc-coin-owned"><div class="bc-coin-owned-art '+art.style+'"><span>'+art.emoji+'</span><small>'+art.ribbon+'</small></div><div class="bc-coin-owned-copy"><small>'+art.rarity+' · ПОЛУЧЕНО</small><b>'+esc(item.title)+'</b><p>'+esc(item.description)+'</p><span>✓ ЕСТЬ В ТВОЕЙ КОЛЛЕКЦИИ</span></div></article>';
+   anime_gold:{emoji:'👸🏻',image:'assets/bcoin/anime-gold.svg',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ',style:'gold-art'},
+   winter_frost_emblem:{emoji:'❄️',image:'assets/bcoin/frost-emblem.svg',ribbon:'FROST SERIES',rarity:'РЕДКАЯ',style:'frost-art'},
+   commander_gold_frame:{emoji:'🏅',image:'assets/bcoin/commander-frame.svg',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ',style:'frame-art'},
+   winter_snow_globe:{emoji:'🎄',image:'assets/bcoin/snow-globe.svg',ribbon:'WINTER 2027',rarity:'РЕДКАЯ',style:'winter-art'}
+  })[item.id]||{emoji:'🎁',image:'',ribbon:'COLLECTIBLE',rarity:'КОЛЛЕКЦИОННАЯ',style:''};
+  return '<article class="bc-coin-owned"><div class="bc-coin-owned-art '+art.style+'">'+(art.image?'<img src="'+art.image+'" alt="'+esc(item.title)+'">':'<span>'+art.emoji+'</span>')+'<small>'+art.ribbon+'</small></div><div class="bc-coin-owned-copy"><small>'+art.rarity+' · ПОЛУЧЕНО</small><b>'+esc(item.title)+'</b><p>'+esc(item.description)+'</p><span>✓ ЕСТЬ В ТВОЕЙ КОЛЛЕКЦИИ</span></div></article>';
  }).join(''):'<div class="bc-coin-empty">Пока пусто. Купи первую награду на витрине — она появится здесь автоматически.</div>';
 
  const ledger=Array.isArray(state.ledger)?state.ledger:[];
