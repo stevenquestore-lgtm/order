@@ -66,7 +66,7 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   assert.match(js, /bufferRecoveryTimer/);
   assert.match(js, /bufferRecoveryAttempts/);
-  assert.match(js, /7500/);
+  assert.match(js, /12000/);
   assert.match(js, /function skipStalledVideo\(/);
   assert.match(js, /ПОВТОРЯЮ ПОПЫТКУ/);
   assert.match(js, /videos = videos\.filter\(item => item && item\.url !== failedUrl\)/);
