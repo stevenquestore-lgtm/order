@@ -68,6 +68,13 @@ async function loadQuery(apiKey: string, term: string, page: number, order: stri
     cache.set(key, { videos: result, until: Date.now() + CACHE_TTL });
     if (cache.size > 120) { const oldest = cache.keys().next().value; if (oldest) cache.delete(oldest); }
     return { videos: result, cached: false };
+  } catch (error) {
+    // Keep the last successful bucket available during temporary Pixabay outages/rate limits.
+    if (saved && Array.isArray(saved.videos) && saved.videos.length) {
+      console.warn("Pixabay request failed; serving stale bucket", term, String(error));
+      return { videos: saved.videos, cached: true, stale: true };
+    }
+    throw error;
   } finally { clearTimeout(timeout); }
 }
 Deno.serve(async (req: Request) => {
@@ -93,7 +100,14 @@ Deno.serve(async (req: Request) => {
         order = Math.random() > 0.5 ? "popular" : "latest"; key = term + "|" + page + "|" + order;
       }
       tried.add(key);
-      const result = await loadQuery(apiKey, term, page, order);
+      let result: { videos: any[]; cached: boolean; stale?: boolean };
+      try {
+        result = await loadQuery(apiKey, term, page, order);
+      } catch (error) {
+        // A single failing Pixabay search must not discard clips gathered by earlier buckets.
+        console.warn("Tik Blood search bucket failed", term, page, String(error));
+        continue;
+      }
       wasCached = wasCached && result.cached;
       selected.push(...result.videos.filter((item: any) => !excludeIds.has(String(item.id))));
       if (selected.length >= 24) break;
