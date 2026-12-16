@@ -44,7 +44,6 @@ jobs:
               - 'bloodchaos-ban/app/src/main/assets/www/rob-run.html'
               - 'bloodchaos-ban/app/src/main/assets/www/rob-run.css'
               - 'bloodchaos-ban/app/src/main/assets/www/vendor/three.module.min.js'
-              - '.github/tests/rob-run-runtime.test.cjs'
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
