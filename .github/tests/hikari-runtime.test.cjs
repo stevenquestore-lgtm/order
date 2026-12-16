@@ -559,8 +559,8 @@ test('BLOODCHAOS tree removes legacy character ornaments and upgrades tank detai
 test('BLOODCHAOS New Year event creates only one falling gift at a time', () => {
   const events = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(events, /let santaActive=false,maidenActive=false/);
-  assert.match(events, /function santaDrop\(\)\{if\(santaActive\)return/);
+  assert.match(events, /let visitorActive=false/);
+  assert.match(events, /function makeGift\(visitor\)\{if\(visitorActive\)return/);
   assert.match(events, /bc-ny-santa-falling/);
   assert.match(events, /bc-ny-gift-landed/);
   assert.doesNotMatch(events, /while\(root\.querySelectorAll\('\.bc-ny-gift'\)\.length>4\)/);
