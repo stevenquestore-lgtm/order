@@ -14,6 +14,7 @@ window.BloodChaosCoinAPI={action:(action,payload={},requestId=null)=>{if(!client
 
 window.BloodChaosCoinSeasonAPI={action:(action='load')=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть BCOIN CENTRAL.'}});return client.rpc('bc_coin_season_action',{p_action:action})}};
 window.BloodChaosCoinContractsAPI={action:(action='load',contractId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть контракты.'}});return client.rpc('bc_coin_contracts_action',{p_action:action,p_contract_id:contractId})}};
+window.BloodChaosCoinCasesAPI={action:(action='load',caseId=null,requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открывать кейсы.'}});return client.rpc('bc_coin_cases_action',{p_action:action,p_case_id:caseId,p_request_id:requestId})}};
 window.BloodChaosEquipmentAPI={action:(action,itemId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы управлять экипировкой.'}});return client.rpc('bc_coin_equipment_action',{p_action:action,p_item_id:itemId||null})}};
 let legacyMigrationReadyForBackup=false;
 async function prepareLegacyBackupForImport(){
