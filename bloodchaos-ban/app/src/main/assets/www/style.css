@@ -1845,7 +1845,7 @@ body.app-booting{overflow:hidden!important;background:#050306!important}
 .boot-tank em{position:absolute;left:61%;bottom:43px;width:38%;height:5px;border-radius:5px;background:#aeb6bd;transform:rotate(-5deg);transform-origin:left center;box-shadow:0 0 8px #ff304a88}
 .boot-tank span{position:absolute;left:4%;right:4%;bottom:4px;height:16px;border:2px solid #70757c;border-radius:9px;background:repeating-linear-gradient(90deg,#1b1b20 0 9px,#7b2738 10px 13px);box-shadow:0 0 8px #e31c3d66}
 .boot-track{width:min(270px,78vw);height:5px;margin-top:8px;overflow:hidden;border-radius:9px;background:#4b1824;box-shadow:0 0 14px #c51c3a55}
-.boot-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#8f1029,#ff4058,#ff9aa7);box-shadow:0 0 12px #ff244b;animation:bootProgress 7s linear forwards}
+.boot-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#8f1029,#ff4058,#ff9aa7);box-shadow:0 0 12px #ff244b;animation:bootProgress 15s linear forwards}
 .boot-countdown{margin-top:13px;color:#ff4058;font:900 28px Oswald;text-shadow:0 0 18px #f21b4388;font-variant-numeric:tabular-nums}
 .boot-content>small{margin-top:3px;color:#bba5aa;font:700 8px Oswald;letter-spacing:2.2px}
 #bootMusic{position:absolute;width:1px;height:1px;left:-10px;bottom:-10px;opacity:0;pointer-events:none}
@@ -2828,7 +2828,7 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .pet-stage-card[data-skin="royal"] .hikari-avatar-art{filter:hue-rotate(48deg) saturate(1.1) drop-shadow(0 8px 18px #0008)}
 .pet-accessory-overlay{top:7%!important;left:50%;transform:translateX(-50%);font-size:clamp(18px,5vw,27px)!important;text-shadow:0 3px 10px #000b;pointer-events:none}
 .pet-speech{bottom:7px;z-index:5;max-width:92%;background:#101827ee;border-color:#8e83b9;color:#f0eafa}
-.hikari-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.hikari-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.hikari-talk-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.hikari-talk-actions .hikari-quick-action{min-height:92px}.hikari-random{border-color:#9a83c8}.hikari-knowledge{border-color:#64a9ba}.hikari-fun{border-color:#c18a67}
 .hikari-quick-action{min-width:0;min-height:96px;padding:10px 4px;display:grid;justify-items:center;align-content:center;gap:5px;border:1px solid #59627e;border-radius:14px;background:linear-gradient(155deg,#20283d,#0d1421);color:#f4f0ff;box-shadow:inset 0 1px #ffffff16,0 8px 18px #0004;touch-action:manipulation;cursor:pointer}
 .hikari-quick-action:active{transform:scale(.96);border-color:#d6b77a}
 .hikari-quick-action>span{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#a993e52b;color:#f2dca6;font-size:21px}
@@ -3087,7 +3087,7 @@ html,body{margin:0}
 .boot-snoop-finale{display:none;width:min(88vw,430px);margin:14px auto 0;overflow:hidden;border:2px solid #f2d18b;border-radius:15px;background:#09080b;box-shadow:0 0 30px #e4b85c55,0 14px 38px #000b;opacity:0;transform:translateY(16px) scale(.96)}
 .boot-snoop-finale img{display:block;width:100%;aspect-ratio:1.74;object-fit:cover}
 .boot-snoop-finale>span{display:block;padding:7px 10px;color:#ffe8b5;background:linear-gradient(90deg,#21130d,#4a2016,#21130d);font:900 11px Oswald,sans-serif;letter-spacing:1.5px}
-.boot-snoop-finale.show{display:block;animation:bcSnoopReveal .55s cubic-bezier(.16,1,.3,1) forwards}
+.boot-snoop-finale.show{display:block;position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));width:min(72vw,330px);margin:0 auto;z-index:10002;animation:bcSnoopReveal .55s cubic-bezier(.16,1,.3,1) forwards}
 .boot-content.boot-finale-active .boot-tanks,.boot-content.boot-finale-active .boot-meme-card,.boot-content.boot-finale-active .boot-early-access{display:none}
 .boot-content.boot-finale-active .boot-snoop-finale{display:block}
 .boot-content.boot-finale-active .boot-countdown{margin-top:7px}
