@@ -23,6 +23,7 @@ test('Tik Blood refreshes the feed, deduplicates items and cancels requests on e
   assert.match(js, /AbortController/);
   assert.match(js, /cache:\s*"no-store"/);
   assert.match(js, /window\.BCTikBloodCleanup\s*=\s*deactivateFeed/);
+  assert.match(js, /window\.BCTikBloodResume\s*=/);
   assert.match(js, /removeAttribute\("src"\)/);
   assert.match(js, /bc-view-changed/);
   assert.match(js, /lastFeedAt/);
