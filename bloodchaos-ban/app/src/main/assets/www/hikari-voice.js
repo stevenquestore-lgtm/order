@@ -29,7 +29,6 @@
     if(token!==dynamicToken)return false;
     dynamicObjectUrl=URL.createObjectURL(blob);
     const audio=new Audio(dynamicObjectUrl);dynamicAudio=audio;audio.preload='auto';
-    audio.onplay=()=>{try{window.HikariVRM&&window.HikariVRM.speak(Math.max(1200,Math.min(30000,text.length*58)))}catch(e){}};
     const playback=new Promise((resolve,reject)=>{
      let settled=false;const finish=(error)=>{if(settled)return;settled=true;clearTimeout(playbackTimer);error?reject(error):resolve(true)};
      audio.onplay=()=>{try{window.HikariVRM&&window.HikariVRM.speak(Math.max(1200,Math.min(30000,text.length*58)))}catch(e){}};
