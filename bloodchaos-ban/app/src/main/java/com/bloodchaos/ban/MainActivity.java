@@ -427,6 +427,15 @@ public class MainActivity extends Activity {
                 if (cursor == null || !cursor.moveToFirst()) {
                     pendingDownloadId = -1L;
                     savePendingDownloadId();
+                } else {
+                    int savedStatus = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    // Older builds could start APK downloads automatically. Cancel unfinished
+                    // legacy jobs on upgrade; only a completed APK is retained for user review.
+                    if (savedStatus != DownloadManager.STATUS_SUCCESSFUL) {
+                        try { downloadManager.remove(pendingDownloadId); } catch (Exception ignored) { }
+                        pendingDownloadId = -1L;
+                        savePendingDownloadId();
+                    }
                 }
             } catch (Exception ignored) {
                 pendingDownloadId = -1L;
