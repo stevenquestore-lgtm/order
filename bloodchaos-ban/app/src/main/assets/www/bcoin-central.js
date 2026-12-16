@@ -19,7 +19,7 @@
   const rewards=Array.isArray(state.rewards)?state.rewards:[];
   $('bcCentralRewards').innerHTML=rewards.map(r=>{
    const n=Number(r.level)||0,amount=Number(r.amount)||0,unlocked=!!r.unlocked,current=n===level+1;
-   return '<article class="bc-central-reward '+(unlocked?'is-unlocked':'')+(current?'is-current':'')+'"><span class="bc-central-level">УРОВЕНЬ '+String(n).padStart(2,'0')+'</span><div class="bc-central-coin">◈</div><b>+'+money(amount)+' BC</b><small>'+money(r.xpRequired)+' XP</small><em>'+(unlocked?'НАГРАДА ПОЛУЧЕНА':current?'СЛЕДУЮЩАЯ НАГРАДА':'ЗАКРЫТО')+'</em></article>';
+   const itemTitle=String(r.itemTitle||'').replace(/[&<>"]/g,'');return '<article class="bc-central-reward '+(unlocked?'is-unlocked':'')+(current?'is-current':'')+'"><span class="bc-central-level">УРОВЕНЬ '+String(n).padStart(2,'0')+'</span><div class="bc-central-coin">◈</div><b>+'+money(amount)+' BC</b>'+(itemTitle?'<small class="bc-central-item">🎁 '+itemTitle+'</small>':'')+'<small>'+money(r.xpRequired)+' XP</small><em>'+(unlocked?'НАГРАДА ПОЛУЧЕНА':current?'СЛЕДУЮЩАЯ НАГРАДА':'ЗАКРЫТО')+'</em></article>';
   }).join('');
  }
  async function load(){
