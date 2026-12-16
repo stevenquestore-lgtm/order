@@ -265,6 +265,7 @@ async function finishArcadeServerSession(game){
   const response=await api.action('finish',{session_id:pending.sessionId},pending.finishRequestId);
   if(!response||response.error){const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent='Результат ожидает подтверждения сервера. Повтор будет безопасным.';return}
   if(response.data?.state)applyArcadeServerState(response.data.state);
+  window.dispatchEvent(new Event('bc:coins-updated'));
   localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;
   const node=document.getElementById('arcadeVerifiedStatus');
   if(node)node.querySelector('span').textContent=response.data?.confirmed?'СЕССИЯ ПОДТВЕРЖДЕНА СЕРВЕРОМ · +'+(Number(response.data.reward_xp)||0)+' XP':'Сервер не подтвердил награду: '+(response.data?.reason||'проверка не пройдена')+'.';
