@@ -627,7 +627,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  function paintHomeCommander(){
   const s=readStats(),xp=Math.max(0,Number(s.xp)||0),level=Math.min(500,1+Math.floor(xp/100)),into=level===500?100:xp%100;
   const values={homeCommanderAvatar:profile.avatar||'BC',homeCommanderName:(profile.nick||'КОМАНДИР').toUpperCase(),homeCommanderRank:rankFor(level),homeCommanderLevel:level,homeCommanderXp:into+' / 100 XP',homeCommanderTotalXp:xp+' XP',homeCommanderPlayed:s.played||0,homeCommanderBest:s.best||0};
-  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=value});
+  Object.entries(values).filter(([id])=>id!=='homeCommanderAvatar').forEach(([id,value])=>{const el=$(id);if(el)el.textContent=value});
   const bar=$('homeCommanderBar');if(bar)bar.style.width=into+'%';
  }
  function paintProfile(){
