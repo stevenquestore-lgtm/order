@@ -1,7 +1,7 @@
 (()=> {
  const root=document.getElementById('bcoin-central');if(!root)return;
  const $=id=>document.getElementById(id);
- let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null;
+ let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,activeRoomId='room01',roomNotice='';
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  function locked(){ $('bcCentralLogin').classList.remove('hidden');$('bcCentralDashboard').classList.add('hidden');$('bcCentralError').classList.add('hidden'); }
  function paint(){
@@ -29,12 +29,13 @@
   try{
    const api=window.BloodChaosCoinSeasonAPI;
    if(!api?.action)throw new Error('Сезонный сервис пока недоступен.');
-   const [result,contracts,commander,underground,bosses]=await Promise.all([
+   const [result,contracts,commander,underground,bosses,rooms]=await Promise.all([
     api.action('load'),
     window.BloodChaosCoinContractsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Контракты пока недоступны.'}}),
     window.BloodChaosCommanderAPI?.action('load')||Promise.resolve({data:null,error:{message:'Ранг командира пока недоступен.'}}),
     window.BloodChaosUndergroundAPI?.action('load')||Promise.resolve({data:null,error:{message:'UNDERGROUND пока недоступен.'}}),
-    window.BloodChaosUndergroundBossAPI?.action('load')||Promise.resolve({data:null,error:{message:'Битвы с боссами пока недоступны.'}})
+    window.BloodChaosUndergroundBossAPI?.action('load')||Promise.resolve({data:null,error:{message:'Битвы с боссами пока недоступны.'}}),
+    window.BloodChaosUndergroundRoomsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Секретные комнаты пока недоступны.'}})
    ]);
    if(request!==seq)return;
    if(result?.error)throw result.error;
@@ -52,6 +53,9 @@
    if(bosses?.error)throw bosses.error;
    if(!bosses?.data)throw new Error('Сервер не вернул данные боссов.');
    paintBosses(bosses.data);
+   if(rooms?.error)throw rooms.error;
+   if(!rooms?.data)throw new Error('Сервер не вернул данные секретных комнат.');
+   roomState=rooms.data;paintSecretRooms(roomState);
   }catch(error){
    if(request===seq){$('bcCentralDashboard').classList.remove('hidden');$('bcCentralLogin').classList.toggle('hidden',authenticated);$('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';$('bcCentralError').classList.remove('hidden')}
   }finally{busy=false}
@@ -126,11 +130,57 @@
    const action=claimed?'<button type="button" class="bc-underground-claim is-claimed" disabled>ЗАБРАНО ✓</button>':ready?'<button type="button" class="bc-underground-claim" data-underground-claim="'+escapeText(m.id)+'">ЗАБРАТЬ +'+money(m.reward)+' BC</button>':'<button type="button" class="bc-underground-claim is-locked" disabled>ЕЩЁ '+Math.max(0,target-progress)+' / '+target+'</button>';
    return '<article class="bc-underground-mission '+(claimed?'is-claimed ':'')+(ready?'is-ready ':'')+(boss?'is-boss':'')+'"><div class="bc-underground-mission-top"><span>ОПЕРАЦИЯ '+String(i+1).padStart(2,'0')+(boss?' · BOSS':'')+'</span><b>'+state+'</b></div><h4>'+escapeText(m.title)+'</h4><p>'+escapeText(m.description)+'</p><div class="bc-underground-story">'+escapeText(stories[m.id]||'Данные операции загружены из штаба.')+'</div><div class="bc-underground-dossier-tag">'+escapeText(m.dossier)+'</div><div class="bc-underground-track"><i style="width:'+pct+'%"></i></div><div class="bc-underground-mission-foot"><span>'+money(progress)+' / '+money(target)+'</span><strong>◈ +'+money(m.reward)+' BC</strong></div>'+action+'</article>';
   }).join('');
-  const rooms=Array.isArray(data.rooms)?data.rooms:[];
-  $('bcUndergroundRooms').innerHTML=rooms.map(room=>'<div class="bc-underground-room '+(room.unlocked?'is-unlocked':'')+'"><span>'+(room.unlocked?'✦':'▣')+'</span><div><b>'+escapeText(room.title)+'</b><small>'+(room.unlocked?'ДОСТУП ОТКРЫТ':'ТРЕБУЕТСЯ '+escapeText(room.requires))+'</small></div><em>'+(room.unlocked?'ОТКРЫТО':'ЗАПЕЧАТАНО')+'</em></div>').join('');
+
   const dossier=Array.isArray(data.dossier)?data.dossier:[];
   $('bcUndergroundDossier').innerHTML=dossier.map(file=>'<div class="bc-underground-file '+(file.unlocked?'is-unlocked':'')+'"><span>'+(file.unlocked?'▤':'?')+'</span><b>'+(file.unlocked?escapeText(file.title):'ЗАСЕКРЕЧЕНО')+'</b><small>'+(file.unlocked?escapeText(dossierNotes[file.id]||'Архивная запись восстановлена.'):'НЕТ ДОСТУПА')+'</small></div>').join('');
  }
+
+ function paintSecretRooms(data){
+  const list=$('bcUndergroundRooms'),panel=$('bcUndergroundRoomExplorer');if(!list||!panel||!data)return;
+  const rooms=Array.isArray(data.rooms)?data.rooms:[];
+  if(!rooms.some(r=>r.id===activeRoomId&&r.unlocked))activeRoomId=(rooms.find(r=>r.unlocked)||rooms[0]||{}).id||'room01';
+  list.innerHTML=rooms.map(room=>'<button type="button" class="bc-underground-room '+(room.unlocked?'is-unlocked':'')+' '+(room.id===activeRoomId?'is-selected':'')+'" data-room-open="'+escapeText(room.id)+'" '+(!room.unlocked?'disabled':'')+'><span>'+(room.unlocked?'✦':'▣')+'</span><div><b>'+escapeText(room.title)+'</b><small>'+(room.unlocked?'НАЙДЕНО '+(room.foundItems||[]).length+' / '+(room.items||[]).length+' · НАГРАДА '+money(room.reward)+' BC':'ТРЕБУЕТСЯ '+escapeText(room.requires))+'</small></div><em>'+(room.rewardClaimed?'ЗАБРАНО':room.allFound?'ГОТОВО':room.unlocked?'ИССЛЕДОВАТЬ':'ЗАПЕЧАТАНО')+'</em></button>').join('');
+  const room=rooms.find(r=>r.id===activeRoomId);
+  if(!room){panel.innerHTML='<div class="bc-room-empty">СЕКТОРЫ ЗАГРУЖАЮТСЯ…</div>';return}
+  if(!room.unlocked){panel.innerHTML='<div class="bc-room-locked"><b>ДОСТУП ЗАКРЫТ</b><p>'+escapeText(room.requires)+'</p></div>';return}
+  const found=Array.isArray(room.foundItems)?room.foundItems:[];
+  const items=Array.isArray(room.items)?room.items:[];
+  panel.innerHTML='<article class="bc-room-explorer"><div class="bc-room-explorer-head"><div><small>АКТИВНЫЙ СЕКТОР · '+escapeText(room.id.toUpperCase())+'</small><h3>'+escapeText(room.title)+'</h3></div><b>'+found.length+' / '+items.length+'</b></div><p>'+escapeText(room.description)+'</p><div class="bc-room-objects">'+items.map(item=>{const done=found.includes(item.id);return '<div class="bc-room-object '+(done?'is-found':'')+'"><div><b>'+escapeText(item.title)+'</b><small>'+(done?escapeText(item.description):'Объект не изучен. Проверь его.')+'</small></div><button type="button" data-room-search="'+escapeText(item.id)+'" '+(done?'disabled':'')+'>'+(done?'НАЙДЕНО ✓':'ОБЫСКАТЬ')+'</button></div>'}).join('')+'</div>'+(roomNotice?'<div class="bc-room-notice">'+escapeText(roomNotice)+'</div>':'')+(room.rewardClaimed?'<div class="bc-room-reward is-claimed">НАГРАДА ПОЛУЧЕНА ✓</div>':room.allFound?'<button type="button" class="bc-room-claim" data-room-claim="'+escapeText(room.id)+'">ЗАБРАТЬ НАГРАДУ · +'+money(room.reward)+' BC</button>':'<div class="bc-room-reward">ИССЛЕДУЙ ВСЕ ОБЪЕКТЫ, ЧТОБЫ ОТКРЫТЬ ТАЙНИК</div>')+'</article>';
+ }
+ async function refreshSecretRooms(){
+  const r=await window.BloodChaosUndergroundRoomsAPI.action('load');
+  if(r?.error)throw r.error;
+  roomState=r.data;paintSecretRooms(roomState);
+ }
+ async function searchSecretRoom(itemId,button){
+  if(!activeRoomId||!itemId||button.disabled)return;
+  button.disabled=true;button.textContent='ИЗУЧЕНИЕ…';
+  try{
+   const r=await window.BloodChaosUndergroundRoomsAPI.action('search',activeRoomId,itemId);
+   if(r?.error)throw r.error;
+   roomNotice=r?.data?.message||'Объект исследован.';
+   await refreshSecretRooms();
+  }catch(e){
+   button.disabled=false;button.textContent='ПОВТОРИТЬ';
+   const host=$('bcCentralError');host.textContent=e?.message||'Не удалось исследовать объект.';host.classList.remove('hidden');
+  }
+ }
+ async function claimSecretRoom(roomId,button){
+  if(!roomId||button.disabled)return;
+  button.disabled=true;button.textContent='ПРОВЕРКА…';
+  try{
+   const r=await window.BloodChaosUndergroundRoomsAPI.action('claim',roomId);
+   if(r?.error)throw r.error;
+   if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Тайник ещё не готов к открытию.');
+   roomNotice='Тайник открыт. Награда зачислена на баланс.';
+   window.dispatchEvent(new Event('bc:coins-updated'));
+   await load();
+  }catch(e){
+   button.disabled=false;button.textContent='ПОВТОРИТЬ';
+   const host=$('bcCentralError');host.textContent=e?.message||'Не удалось получить награду комнаты.';host.classList.remove('hidden');
+  }
+ }
+
  async function setUndergroundDifficulty(difficulty,button){
   if(!authenticated||!['normal','hard','nightmare'].includes(difficulty)||button?.disabled)return;
   document.querySelectorAll('[data-underground-difficulty]').forEach(b=>b.disabled=true);
@@ -255,6 +305,12 @@
   if(claim)claimBoss(claim.getAttribute('data-boss-claim'),claim);
  });
  $('bcUnderground')?.addEventListener('click',event=>{
+  const roomOpen=event.target.closest('[data-room-open]');
+  if(roomOpen){activeRoomId=roomOpen.getAttribute('data-room-open');roomNotice='';paintSecretRooms(roomState);return}
+  const roomSearch=event.target.closest('[data-room-search]');
+  if(roomSearch){searchSecretRoom(roomSearch.getAttribute('data-room-search'),roomSearch);return}
+  const roomClaim=event.target.closest('[data-room-claim]');
+  if(roomClaim){claimSecretRoom(roomClaim.getAttribute('data-room-claim'),roomClaim);return}
   const difficultyButton=event.target.closest('[data-underground-difficulty]');
   if(difficultyButton){setUndergroundDifficulty(difficultyButton.getAttribute('data-underground-difficulty'),difficultyButton);return}
   const claimButton=event.target.closest('[data-underground-claim]');
