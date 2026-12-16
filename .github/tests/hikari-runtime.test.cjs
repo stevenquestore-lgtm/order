@@ -578,4 +578,7 @@ test('Hikari hides pet stage and XP labels and unlocks all wardrobe cosmetics im
   assert.match(css, /\.pet-stage-caption,\.pet-xp-line,\.pet-xp-track,\.pet-home-level,#profilePetLevel,#profilePetStage\{display:none!important\}/);
   assert.match(html, /id="petStageName"/);
   assert.match(css, /pet-stage-caption,.*display:none!important/);
+  const pet = html.slice(html.indexOf('<section id="pet"'), html.indexOf('<section id="music"'));
+  assert.doesNotMatch(pet, /УРОВЕНЬ (5|6|11|12|20|21|30)/);
+  assert.doesNotMatch(pet, /class="pet-skin locked"/);
 });
