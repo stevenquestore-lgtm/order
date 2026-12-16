@@ -1070,13 +1070,16 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   {src:'https://upload.wikimedia.org/wikipedia/commons/b/b8/Tupac_Shakur_in_1995.jpg',alt:'Tupac Shakur',caption:'2PAC · ВХОДИТ В ДИАЛОГ',quotes:['TUPAC: «ХВАТИТ БОЛТАТЬ, ПАРНИ. ДАЙТЕ СЛОВО, КОТОРОЕ ЗАПОМНЯТ»','TUPAC: «Я ВЕРНУЛСЯ, А ВЫ ВСЁ ЕЩЁ СПОРИТЕ ИЗ-ЗА ПЛЕЙЛИСТА?»','TUPAC: «МУЗЫКА ГРОМЧЕ СПОРОВ. ВРУБАЙТЕ УЖЕ ТРЕК»','TUPAC: «КТО ПОСТАВИЛ МЕНЯ НА АВАТАРКУ? ВЫГЛЯЖУ ЛЕГЕНДАРНО»'],credit:'Tupac Shakur · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Tupac_Shakur'},
   {src:'https://commons.wikimedia.org/wiki/Special:FilePath/Notorious_BIG_portrait_mural,_Malaga.jpg?width=960',alt:'The Notorious B.I.G.',caption:'THE NOTORIOUS B.I.G. · ФИНАЛЬНЫЙ ВЫХОД',quotes:['THE NOTORIOUS B.I.G.: «ВОТ ТЕПЕРЬ ЕСТЬ РИТМ. ЗАПУСКАЙТЕ BLOODCHAOS!»','THE NOTORIOUS B.I.G.: «Я ЖДАЛ ФИНАЛА, А ТУТ УЖЕ МОЙ ВЫХОД. ВСЕМ РЕСПЕКТ»','THE NOTORIOUS B.I.G.: «ЭТОТ БИТ ТЯЖЕЛЕЕ МОЕГО ЗАВТРАКА»','THE NOTORIOUS B.I.G.: «ЛАДНО, КТО ЗАБРАЛ МОЙ МИКРОФОН? ПОРА НАЧИНАТЬ»'],credit:'The Notorious B.I.G. · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:The_Notorious_B.I.G.'}
  ];
+ // Preload all portraits during the five-second intro lead-in so slow image requests do not miss their 2s scene.
+ const snoopImageCache=new Map();
+ snoopFrames.forEach(frame=>{const image=new Image();image.decoding='async';image.src=frame.src;snoopImageCache.set(frame.src,image)});
  let snoopIndex=0;
  const showSnoopFrame=index=>{
   const frame=snoopFrames[index%snoopFrames.length];snoopIndex=index;
   const line=frame.quotes[Math.floor(Math.random()*frame.quotes.length)];
   if(snoopQuote){snoopQuote.classList.add('quote-switch');window.setTimeout(()=>{snoopQuote.textContent=line;snoopQuote.classList.remove('quote-switch')},160)}
   if(snoopCaption)snoopCaption.textContent=frame.caption||frame.alt.toUpperCase();
-  if(finaleImage){finaleImage.classList.add('snoop-photo-switch');window.setTimeout(()=>{finaleImage.alt=frame.alt;finaleImage.onerror=()=>{finaleImage.onerror=null;finaleImage.style.opacity='0';};finaleImage.onload=()=>{finaleImage.style.opacity='1'};finaleImage.style.opacity='1';finaleImage.src=frame.src;finaleImage.classList.remove('snoop-photo-switch')},160)}
+  if(finaleImage){finaleImage.classList.add('snoop-photo-switch');window.setTimeout(()=>{const cached=snoopImageCache.get(frame.src);const apply=()=>{if(snoopIndex!==index)return;finaleImage.alt=frame.alt;finaleImage.onerror=()=>{finaleImage.onerror=null;finaleImage.style.opacity='0';};finaleImage.style.opacity='1';finaleImage.src=frame.src;finaleImage.classList.remove('snoop-photo-switch')};if(cached&&cached.complete&&cached.naturalWidth>0)apply();else if(cached){cached.onload=apply;cached.onerror=()=>{if(snoopIndex===index){finaleImage.style.opacity='0';finaleImage.classList.remove('snoop-photo-switch')}}}else apply()},160)}
   if(snoopCredit){snoopCredit.textContent=frame.credit;snoopCredit.href=frame.url}
  };
  const tick=()=>{const elapsed=Date.now()-started,left=Math.max(0,duration-elapsed);if(counter)counter.textContent=String(Math.ceil(left/1000));if(elapsed>=5000&&finale&&!snoopShown){snoopShown=true;finale.classList.remove('snoop-instant-hide');finale.classList.add('show','snoop-cinematic-in');finale.setAttribute('aria-hidden','false');if(bootContent)bootContent.classList.add('boot-finale-active','boot-snoop-quote-mode');showSnoopFrame(0);snoopTimer=window.setInterval(()=>{if(!finished)showSnoopFrame(snoopIndex+1)},2000)}if(left<=0)finish()};
