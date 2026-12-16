@@ -10,7 +10,7 @@
   const CACHE_KEY = "bc_tikblood_pixabay_cache_v1";
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
   const CACHE_TTL = 24 * 60 * 60 * 1000;
-  let videos = [], index = 0, busy = false, pointerStart = null;
+  let videos = [], index = 0, busy = false, pointerStart = null, feedStarted = false, nextMetadataVideo = null;
   let soundEnabled = false;
   const soundtrackFiles = ["In Da Club - 50 Cent.mp3","Candy Shop - 50 Cent Feat. Olivia.mp3","Just A Lil Bit - 50 Cent.mp3","Window Shopper - 50 Cent.mp3","Marlboro - MiyaGi.mp3","Baby mama - Скриптонит, Райда.mp3","Малиновый рассвет - MiyaGi & Эндшпиль.mp3","Не виновен - ICEGERGERT, A-THIS 52.mp3","Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3","Положение - Скриптонит.mp3","Привычка - Скриптонит feat. Andy Panda, 104.mp3","Темно - Скриптонит.mp3","Цепи - Скриптонит feat. 104.mp3","не расслабляйся - Скриптонит.mp3"];
   const soundtrack = new Audio(); soundtrack.preload = "auto"; soundtrack.loop = true; soundtrack.volume = 0.85;
@@ -28,6 +28,7 @@
 
   function setStatus(message) { status.textContent = message; }
   const soundButton = $("tbSound");
+  video.preload = "none";
 
   function syncSoundUI() {
     if (soundButton) soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК";
@@ -77,11 +78,20 @@
         }
       }
       if (!CONFIG.url || !CONFIG.key) throw new Error("Не настроено подключение к серверу.");
-      const response = await fetch(FEED_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: CONFIG.key },
-        body: JSON.stringify({})
-      });
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
+      let response;
+      try {
+        response = await fetch(FEED_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: CONFIG.key },
+          body: JSON.stringify({}),
+          signal: controller.signal,
+          cache: "no-store"
+        });
+      } finally {
+        window.clearTimeout(timeout);
+      }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Не удалось получить видео.");
       const incoming = Array.isArray(data.videos) ? data.videos : [];
@@ -98,18 +108,20 @@
     }
   }
 
-  function preloadNext() {
-    if (videos.length < 2) return;
+  function preloadNextMetadata() {
+    if (videos.length < 2 || (navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || "")))) return;
     const next = videos[(index + 1) % videos.length];
-    if (!next || !next.url) return;
-    const link = document.createElement("link");
-    link.rel = "preload";
-    link.as = "video";
-    link.href = next.url;
-    link.crossOrigin = "anonymous";
-    link.dataset.tbPreload = "1";
-    document.head.querySelectorAll('link[data-tb-preload="1"]').forEach(node => node.remove());
-    document.head.appendChild(link);
+    if (!next || !next.url || (nextMetadataVideo && nextMetadataVideo.src === next.url)) return;
+    if (!nextMetadataVideo) {
+      nextMetadataVideo = document.createElement("video");
+      nextMetadataVideo.preload = "metadata";
+      nextMetadataVideo.muted = true;
+      nextMetadataVideo.playsInline = true;
+      nextMetadataVideo.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none";
+      document.body.appendChild(nextMetadataVideo);
+    }
+    nextMetadataVideo.src = next.url;
+    nextMetadataVideo.load();
   }
 
   function reportAudioAvailability() {
@@ -128,6 +140,7 @@
     if (!videos.length) return;
     const item = videos[index];
     video.pause();
+    video.preload = "auto";
     video.src = item.url;
     video.poster = item.thumbnail || "";
     video.loop = true;
@@ -148,7 +161,6 @@
     setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") + " · " + (item.tags || "PIXABAY") + (soundEnabled ? " · МУЗЫКА ИГРАЕТ ОТДЕЛЬНО" : " · НАЖМИ «ВКЛЮЧИТЬ ЗВУК»"));
     const attribution = $("tbAttribution");
     if (attribution) attribution.textContent = "PIXABAY · " + (item.author || "CREATOR");
-    preloadNext();
   }
 
   function next(direction = 1) {
@@ -187,8 +199,13 @@
   });
 
   video.addEventListener("loadedmetadata", reportAudioAvailability);
-  video.addEventListener("canplay", reportAudioAvailability);
+  video.addEventListener("canplay", () => {
+    reportAudioAvailability();
+    if (!video.paused) preloadNextMetadata();
+  });
   video.addEventListener("playing", reportAudioAvailability);
+  video.addEventListener("waiting", () => setStatus("БУФЕРИЗАЦИЯ ВИДЕО…"));
+  video.addEventListener("stalled", () => setStatus("СЕТЬ ПРИОСТАНОВИЛА ЗАГРУЗКУ · ЖДУ ДАННЫЕ"));
   video.addEventListener("ended", () => next(1));
   video.addEventListener("error", () => {
     if (videos.length > 1) next(1);
@@ -211,13 +228,39 @@
     if (Math.abs(event.deltaY) > 35) next(event.deltaY > 0 ? 1 : -1);
   }, { passive: true });
 
+  function activateFeed() {
+    if (!feedStarted) {
+      feedStarted = true;
+      fetchFeed(false);
+      return;
+    }
+    if (videos.length) video.play().catch(() => {});
+  }
+
+  window.addEventListener("bc-view-changed", () => {
+    const page = $("tikblood");
+    if (!page || page.classList.contains("hidden")) {
+      video.pause();
+      soundtrack.pause();
+      return;
+    }
+    activateFeed();
+  });
+
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { video.pause(); soundtrack.pause(); }
-    else { if (videos.length) video.play().catch(() => {}); if (soundEnabled) soundtrack.play().catch(() => {}); }
+    const page = $("tikblood");
+    if (document.hidden || !page || page.classList.contains("hidden")) {
+      video.pause();
+      soundtrack.pause();
+    } else if (videos.length) {
+      video.play().catch(() => {});
+      if (soundEnabled) soundtrack.play().catch(() => {});
+    }
   });
 
   syncSoundUI();
   video.muted = true;
   video.defaultMuted = true;
-  fetchFeed(false);
+  const tikTab = document.querySelector('.tab[data-tab="tikblood"]');
+  if (tikTab) tikTab.addEventListener("click", () => window.setTimeout(activateFeed, 320));
 })();
