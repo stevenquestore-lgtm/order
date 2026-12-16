@@ -196,3 +196,28 @@
 .bc-room-reward.is-claimed{border-style:solid;border-color:#5c8e72;color:#a5d9ba}
 .bc-room-claim{width:100%;margin-top:10px;min-height:40px;background:linear-gradient(120deg,#5b4422,#2a2116);color:#ffe2a6}
 .bc-room-locked b{color:#d8b77c;font:900 12px Oswald,sans-serif}
+
+.bc-underground-secret-codex{display:grid;gap:9px;margin:9px 0 14px}
+.bc-secret-codex-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border:1px solid #9c7c4c66;border-radius:10px;background:linear-gradient(120deg,#292117,#121720)}
+.bc-secret-codex-head small,.bc-secret-ending>small{display:block;color:#c7a46d;font:800 8px Oswald,sans-serif;letter-spacing:1px}
+.bc-secret-codex-head b{display:block;margin-top:4px;color:#f1dfbd;font:900 13px Oswald,sans-serif}
+.bc-secret-codex-head>span{color:#d7bc8d;font:800 9px Oswald,sans-serif}
+.bc-secret-collectibles,.bc-secret-achievements{display:grid;gap:6px}
+.bc-secret-collectible,.bc-secret-achievements article{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;border:1px solid #ffffff16;border-radius:9px;background:#0d121a}
+.bc-secret-collectible.is-found{border-color:#a88b5d77;background:#19170f}
+.bc-secret-collectible>i{display:grid;place-items:center;width:30px;height:30px;border:1px solid #9b815766;border-radius:8px;color:#d9bd88;font-style:normal;font-size:17px}
+.bc-secret-collectible b,.bc-secret-achievements b{display:block;color:#e8dfd1;font:800 9px Oswald,sans-serif}
+.bc-secret-collectible small,.bc-secret-achievements small{display:block;margin-top:3px;color:#8995a4;font-size:8px;line-height:1.4}
+.bc-secret-collectible em,.bc-secret-achievements em{color:#8e97a4;font:800 7px Oswald,sans-serif;font-style:normal}
+.bc-secret-collectible.is-found em,.bc-secret-achievements article.is-unlocked em{color:#d8b979}
+.bc-secret-achievements-head{margin:5px 0 0;color:#c7a46d;font:800 9px Oswald,sans-serif;letter-spacing:.8px}
+.bc-secret-achievements article{grid-template-columns:24px minmax(0,1fr) auto}
+.bc-secret-achievements article>span{color:#68717f;font-size:16px}
+.bc-secret-achievements article.is-unlocked{border-color:#a88b5d66;background:#19170f}
+.bc-secret-achievements article.is-unlocked>span{color:#e2c17e}
+.bc-secret-ending{padding:13px;border:1px dashed #76684f;border-radius:11px;background:radial-gradient(ellipse at 50% 0%,#9b6b2925,transparent 65%),#0d1118;text-align:center}
+.bc-secret-ending>b{display:block;margin-top:5px;color:#b9b1a1;font:900 17px Oswald,sans-serif;letter-spacing:1px}
+.bc-secret-ending p{margin:7px 0;color:#8893a1;font-size:9px;line-height:1.55}
+.bc-secret-ending>span{display:inline-block;margin-top:3px;color:#a38b67;font:800 8px Oswald,sans-serif;letter-spacing:.8px}
+.bc-secret-ending.is-unlocked{border-style:solid;border-color:#c49c5c;background:radial-gradient(ellipse at 50% 0%,#d1a64a35,transparent 70%),#17140f}
+.bc-secret-ending.is-unlocked>b,.bc-secret-ending.is-unlocked>span{color:#f0d18e}
