@@ -368,13 +368,25 @@ public class MainActivity extends Activity {
                 hikariRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
                 hikariUsingOnDeviceRecognition = false;
             }
+            final String[] lastPartialText = {""};
+            final long[] lastLevelNotifyAt = {0L};
             hikariRecognizer.setRecognitionListener(new RecognitionListener() {
                 @Override public void onReadyForSpeech(Bundle params) { notifyHikariVoice("listening", ""); }
                 @Override public void onBeginningOfSpeech() { notifyHikariVoice("listening", ""); }
-                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onRmsChanged(float rmsdB) {
+                    long now = System.currentTimeMillis();
+                    if (rmsdB > -1.0f && now - lastLevelNotifyAt[0] >= 500L) {
+                        lastLevelNotifyAt[0] = now;
+                        notifyHikariVoice("level", "Микрофон активен — звук поступает.");
+                    }
+                }
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() { notifyHikariVoice("processing", ""); }
                 @Override public void onError(int error) {
+                    if (!lastPartialText[0].trim().isEmpty()) {
+                        notifyHikariVoice("result", lastPartialText[0].trim());
+                        return;
+                    }
                     if (!hikariUsingOnDeviceRecognition && (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT)
                             && android.os.Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(MainActivity.this)) {
                         notifyHikariVoice("processing", "Сеть распознавания недоступна — пробую офлайн-режим…");
@@ -399,13 +411,17 @@ public class MainActivity extends Activity {
                     java.util.ArrayList<String> matches = results == null ? null
                             : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     String recognized = matches != null && !matches.isEmpty() ? matches.get(0) : "";
-                    notifyHikariVoice("result", recognized);
+                    if (recognized.trim().isEmpty()) recognized = lastPartialText[0];
+                    notifyHikariVoice("result", recognized.trim());
                 }
                 @Override public void onPartialResults(Bundle partialResults) {
                     java.util.ArrayList<String> partial = partialResults == null ? null
                             : partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     String liveText = partial != null && !partial.isEmpty() ? partial.get(0) : "";
-                    if (!liveText.isEmpty()) notifyHikariVoice("partial", liveText);
+                    if (!liveText.isEmpty()) {
+                        lastPartialText[0] = liveText;
+                        notifyHikariVoice("partial", liveText);
+                    }
                 }
                 @Override public void onEvent(int eventType, Bundle params) {}
             });
@@ -413,7 +429,7 @@ public class MainActivity extends Activity {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU");
-            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, !hasValidatedInternetConnection());
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false);
             intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
             // Используем штатный Android endpointer: он сам завершает фразу после тишины.
             // Не задаём короткие кастомные silence-таймауты — часть сервисов их игнорирует или режет речь.
