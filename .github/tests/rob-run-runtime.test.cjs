@@ -97,21 +97,3 @@ test('ROB RUN uses speed-dependent car steering and visible front wheel pivots',
  assert.match(js,/wheel\.rotation\.y=vehicle\.userData\.steerAngle/);
 });
 
-test('ROB RUN adds multi-store robberies, collectible valuables, resale and police reinforcements', () => {
- const js=read('rob-run.js');
- assert.match(js,/makeRobStore\('ROYAL JEWELS'/);
- assert.match(js,/makeRobStore\('TECH ZONE'/);
- assert.match(js,/makeRobStore\('ART VAULT'/);
- assert.match(js,/pawnMarker/);
- assert.match(js,/heistLootValue\+=loot\.userData\.value/);
- assert.match(js,/spawnPoliceWave\(8,1\)/);
- assert.match(js,/activeHeist&&policeWave===1\)\{spawnPoliceWave\(8,2\)/);
- assert.match(js,/activeHeist&&policeWave===2\)\{spawnPoliceWave\(10,3\)/);
- assert.match(js,/F · ПРОДАТЬ ЦЕННОСТИ/);
-});
-test('ROB RUN uses speed-dependent car steering and visible front wheel pivots', () => {
- const js=read('rob-run.js');
- assert.match(js,/g\.userData\.frontWheels=\[\]/);
- assert.match(js,/speedFactor=THREE\.MathUtils\.clamp\(Math\.abs\(vel\)\/7,0,1\)/);
- assert.match(js,/wheel\.rotation\.y=vehicle\.userData\.steerAngle/);
-});
