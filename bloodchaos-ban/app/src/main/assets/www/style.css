@@ -3091,6 +3091,9 @@ html,body{margin:0}
 .boot-content.boot-finale-active .boot-tanks,.boot-content.boot-finale-active .boot-meme-card,.boot-content.boot-finale-active .boot-early-access{display:none}
 .boot-content.boot-finale-active .boot-snoop-finale{display:block}
 .boot-content.boot-finale-active .boot-countdown{margin-top:7px}
+.boot-content.boot-snoop-quote-mode .boot-snoop-finale{display:block;position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));width:min(72vw,330px);margin:0 auto;z-index:10002;opacity:1;transform:none;filter:none}
+.boot-content.boot-snoop-quote-mode .boot-snoop-finale img,.boot-content.boot-snoop-quote-mode .boot-snoop-caption{display:none}
+.boot-content.boot-snoop-quote-mode .boot-snoop-quote{min-height:0;border:1px solid #f2d18b;border-radius:12px;box-shadow:0 0 22px #e4b85c55}
 @keyframes bcSnoopReveal{0%{opacity:0;transform:translateY(16px) scale(.96);filter:blur(5px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @media(max-height:720px){.boot-content.boot-finale-active{padding-top:8px;padding-bottom:8px}.boot-content.boot-finale-active .boot-snoop-finale{width:min(78vw,340px);margin-top:5px}.boot-content.boot-finale-active .boot-countdown{font-size:23px;margin-top:3px}}
 
