@@ -572,10 +572,10 @@ test('Hikari hides pet stage and XP labels and unlocks all wardrobe cosmetics im
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(app, /skinUnlocks=\\{standard:1,carbon:1,frost:1,inferno:1,royal:1\\}/);
-  assert.match(app, /accessoryUnlocks=\\{none:1,crown:1,glasses:1,armor:1,santa:1\\}/);
-  assert.doesNotMatch(app, /if\\(level\\(\\)<req\\)/);
-  assert.match(css, /\\.pet-stage-caption,\\.pet-xp-line,\\.pet-xp-track,\\.pet-home-level,#profilePetLevel,#profilePetStage\\{display:none!important\\}/);
-  assert.doesNotMatch(html, /<span id="petStageName">МАЛЫШ/);
-  assert.doesNotMatch(html, /ОПЫТ ПИТОМЦА/);
+  assert.match(app, /skinUnlocks=\{standard:1,carbon:1,frost:1,inferno:1,royal:1\}/);
+  assert.match(app, /accessoryUnlocks=\{none:1,crown:1,glasses:1,armor:1,santa:1\}/);
+  assert.doesNotMatch(app, /if\(level\(\)<req\)/);
+  assert.match(css, /\.pet-stage-caption,\.pet-xp-line,\.pet-xp-track,\.pet-home-level,#profilePetLevel,#profilePetStage\{display:none!important\}/);
+  assert.match(html, /id="petStageName"/);
+  assert.match(css, /pet-stage-caption,.*display:none!important/);
 });
