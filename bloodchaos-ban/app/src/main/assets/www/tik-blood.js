@@ -213,9 +213,9 @@
           index = Math.min(index, Math.max(0, videos.length - 1));
         } else if (fresh.length) {
           videos = videos.concat(shuffle(fresh));
-        } else {
-          // A repeated batch is still useful: reshuffle it instead of leaving the feed empty.
-          videos = videos.concat(shuffle(incoming));
+        } else if (videos.length < 3) {
+          videos = shuffle(incoming);
+          index = 0;
         }
         lastFeedAt = Date.now();
         saveCache();
@@ -233,7 +233,7 @@
       } finally {
         window.clearTimeout(timeout);
         if (feedController === controller) feedController = null;
-        feedPromise = null;
+        if (feedPromise === task) feedPromise = null;
       }
     })();
     feedPromise = task;
@@ -336,11 +336,15 @@
       setStatus("ЗВУК ВЫКЛЮЧЕН");
     }
   });
-  video.addEventListener("click", () => {
-    if (video.paused) playActive();
-    else video.pause();
-  });
-  standby.addEventListener("click", event => event.preventDefault());
+  function bindPlayerTap(element) {
+    element.addEventListener("click", () => {
+      if (element !== video) return;
+      if (video.paused) playActive();
+      else video.pause();
+    });
+  }
+  bindPlayerTap(video);
+  bindPlayerTap(standby);
 
   viewer.addEventListener("pointerdown", event => {
     if (event.target.closest("button")) return;
