@@ -3113,7 +3113,9 @@ html,body{margin:0}
 /* BLOODCHAOS · interactive New Year visitors */
 #bcNewYearEvents{position:fixed;inset:0;z-index:2400;pointer-events:none;font-family:Arial,sans-serif}
 .bc-ny-faller{position:fixed;top:-130px;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2402;filter:drop-shadow(0 8px 12px #0009);animation:bcNyFall 3.1s cubic-bezier(.2,.65,.35,1) forwards;pointer-events:auto}
-.bc-ny-santa{font-size:clamp(42px,8vw,68px);white-space:nowrap}
+ .bc-ny-santa{display:none}
+.bc-ny-gift.bc-ny-gift-falling{top:-130px;bottom:auto;animation:bcNyFall 3.1s cubic-bezier(.2,.65,.35,1) forwards}
+.bc-ny-gift.bc-ny-gift-landed{top:auto;bottom:14vh;animation:bcNyGiftPulse 1.2s ease-in-out infinite}
 .bc-ny-faller small,.bc-ny-gift small{padding:5px 9px;border:1px solid #f4d99a99;border-radius:999px;background:#09131eeb;color:#ffe8b5;font-size:9px;font-weight:900;letter-spacing:1px;white-space:nowrap;box-shadow:0 3px 14px #0008}
 .bc-ny-maiden{border:0;background:transparent;color:white;cursor:pointer;font-size:clamp(40px,7vw,62px);text-align:center}
 .bc-ny-maiden span{display:block;filter:drop-shadow(0 0 16px #9deaff)}
