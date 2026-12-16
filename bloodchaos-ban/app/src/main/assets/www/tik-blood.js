@@ -130,10 +130,8 @@
     if (!muted) video.play().then(() => setStatus("ЗВУК ВКЛ · ВИДЕО ВОСПРОИЗВОДИТСЯ")).catch(() => setStatus("Нажми ▶ прямо на видео, чтобы включить звук."));
   });
   video.addEventListener("click", () => {
-    if (muted) { muted = false; video.muted = false; video.volume = 1; if (soundButton) soundButton.textContent = "ВЫКЛЮЧИТЬ ЗВУК"; }
-    if (video.paused) video.play().catch(() => setStatus("Нажми ещё раз, чтобы запустить видео со звуком."));
-    else if (!muted) video.pause();
-    else video.pause();
+    if (muted) { muted = false; video.muted = false; video.volume = 1; if (soundButton) soundButton.textContent = "ВЫКЛЮЧИТЬ ЗВУК"; video.play().catch(() => setStatus("Нажми ещё раз, чтобы запустить видео со звуком.")); return; }
+    if (video.paused) video.play().catch(() => {}); else video.pause();
   });
   video.addEventListener("ended", () => next(1));
   video.addEventListener("error", () => {
