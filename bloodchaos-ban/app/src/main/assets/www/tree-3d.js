@@ -37,16 +37,74 @@
   part(new THREE.BoxGeometry(1.02,.34,1.55),hull,0,.48,0);part(new THREE.BoxGeometry(.96,.22,.62),hull,0,.68,.53,-.18);part(new THREE.BoxGeometry(.96,.2,.62),hull,0,.67,-.5,.12);part(new THREE.BoxGeometry(.92,.22,.7),dark,0,.36,0);
   for(const side of [-1,1]){
    part(new THREE.BoxGeometry(.12,.28,1.22),hull,side*.55,.55,-.02,0,0,side*-.12);part(new THREE.BoxGeometry(.1,.12,1.36),metal,side*.615,.4,0,0,0,side*-.08);
-   const track=new THREE.Mesh(new THREE.TorusGeometry(.39,.105,12,48),dark);track.rotation.y=Math.PI/2;track.scale.set(1,1.72,1);track.position.set(side*.61,.39,0);track.userData.tankId=name;root.add(track);
-   for(let i=0;i<7;i++){const z=-.62+i*.205;part(new THREE.CylinderGeometry(.145,.145,.105,20),rubber,side*.62,.38,z,0,0,Math.PI/2);part(new THREE.CylinderGeometry(.073,.073,.112,16),metal,side*.68,.38,z,0,0,Math.PI/2)}
-   for(let i=0;i<18;i++){const a=i/18*Math.PI*2,y=.39+Math.sin(a)*.39,z=Math.cos(a)*.67;part(new THREE.BoxGeometry(.12,.045,.105),metal,side*.69,y,z,Math.cos(a)*.16,0,0)}
+   const track=new THREE.Mesh(new THREE.TorusGeometry(.39,.105,16,64),dark);track.rotation.y=Math.PI/2;track.scale.set(1,1.72,1);track.position.set(side*.61,.39,0);track.userData.tankId=name;root.add(track);
+   for(let i=0;i<7;i++){const z=-.66+i*.19;part(new THREE.CylinderGeometry(.145,.145,.105,24),rubber,side*.62,.38,z,0,0,Math.PI/2);part(new THREE.CylinderGeometry(.073,.073,.112,20),metal,side*.68,.38,z,0,0,Math.PI/2)}
+   for(let i=0;i<24;i++){const a=i/24*Math.PI*2,y=.39+Math.sin(a)*.39,z=Math.cos(a)*.67;part(new THREE.BoxGeometry(.12,.045,.105),metal,side*.69,y,z,Math.cos(a)*.16,0,0)}
    for(let i=0;i<3;i++)part(new THREE.BoxGeometry(.035,.06,.24),dark,side*.57,.68,-.42+i*.38,0,0,side*.08);
   }
   part(new THREE.CylinderGeometry(.37,.42,.13,32),dark,0,.79,-.02);part(new THREE.CylinderGeometry(.34,.4,.25,10),hull,0,.94,-.04);part(new THREE.BoxGeometry(.66,.23,.72),hull,0,1.05,-.05,-.12);part(new THREE.BoxGeometry(.43,.15,.34),hull,0,1.17,-.09,-.08);
   part(new THREE.CylinderGeometry(.12,.14,.13,18),dark,0,1.26,-.16);part(new THREE.CylinderGeometry(.09,.1,.08,18),hull,0,1.35,-.16);
   part(new THREE.CylinderGeometry(.052,.073,1.02,20),metal,0,1.14,.68,Math.PI/2);part(new THREE.CylinderGeometry(.072,.085,.19,20),dark,0,1.14,1.22,Math.PI/2);part(new THREE.CylinderGeometry(.055,.055,.08,20),metal,0,1.14,1.34,Math.PI/2);part(new THREE.BoxGeometry(.24,.11,.3),hull,0,1.17,.28);
   for(const side of [-1,1]){part(new THREE.BoxGeometry(.18,.035,.11),metal,side*.2,1.29,-.18,0,0,side*.12);part(new THREE.BoxGeometry(.1,.09,.13),dark,side*.24,1.14,-.38);part(new THREE.SphereGeometry(.055,14,10),lamp,side*.39,.68,.77);part(new THREE.CylinderGeometry(.045,.055,.18,12),dark,side*.34,.72,-.65,Math.PI/2);for(let i=0;i<4;i++)part(new THREE.SphereGeometry(.025,8,8),metal,side*.57,.74,-.48+i*.29)}
-  part(new THREE.BoxGeometry(.16,.06,.18),dark,0,1.3,-.34);root.scale.setScalar(scale);return root;
+  // Модернизированная ходовая: восемь катков, усиленные траки и выраженные грунтозацепы.
+  for(const side of [-1,1]){
+   for(let i=0;i<8;i++){
+    const z=-.66+i*.19;
+    part(new THREE.CylinderGeometry(.132,.132,.112,24),rubber,side*.625,.385,z,0,0,Math.PI/2);
+    part(new THREE.CylinderGeometry(.076,.076,.12,20),metal,side*.697,.385,z,0,0,Math.PI/2);
+    part(new THREE.CylinderGeometry(.026,.026,.124,12),dark,side*.762,.385,z,0,0,Math.PI/2);
+   }
+   for(let i=0;i<28;i++){
+    const a=i/28*Math.PI*2,y=.39+Math.sin(a)*.39,z=Math.cos(a)*.69;
+    const shoe=part(new THREE.BoxGeometry(.13,.052,.115),dark,side*.705,y,z,Math.cos(a)*.14,0,0);
+    shoe.material=dark;
+    part(new THREE.BoxGeometry(.035,.018,.045),metal,side*.737,y,z,Math.cos(a)*.14,0,0);
+   }
+   // Раздельные бортовые экраны, болты и усиленные передние крылья.
+   for(let i=0;i<4;i++){
+    const z=-.48+i*.31;
+    part(new THREE.BoxGeometry(.075,.22,.27),hull,side*.635,.58,z,0,0,side*.025);
+    for(const y of [.49,.67])part(new THREE.SphereGeometry(.022,10,8),metal,side*.68,y,z);
+   }
+   part(new THREE.BoxGeometry(.18,.07,1.48),dark,side*.66,.76,-.015,0,0,side*.025);
+   part(new THREE.BoxGeometry(.16,.045,.42),hull,side*.65,.82,.47,0,0,side*.04);
+   part(new THREE.BoxGeometry(.16,.045,.42),hull,side*.65,.82,-.49,0,0,-side*.04);
+   // Крепления запасных траков и буксировочные проушины.
+   for(let i=0;i<3;i++)part(new THREE.BoxGeometry(.045,.11,.16),metal,side*.58,.88,-.42+i*.32);
+   part(new THREE.TorusGeometry(.075,.018,8,18),metal,side*.56,.48,.84,Math.PI/2,0,0);
+   // Дополнительные бронеплиты на башне.
+   part(new THREE.BoxGeometry(.2,.22,.42),hull,side*.39,1.08,-.12,0,0,side*.06);
+   part(new THREE.BoxGeometry(.11,.1,.2),dark,side*.42,1.1,-.12);
+  }
+  // Башенный погон, люки, смотровые приборы и детали маски орудия.
+  part(new THREE.TorusGeometry(.405,.035,10,48),metal,0,.83,-.02,Math.PI/2,0,0);
+  part(new THREE.CylinderGeometry(.19,.2,.055,24),dark,0,1.39,-.22);
+  part(new THREE.CylinderGeometry(.145,.16,.065,24),hull,0,1.43,-.22);
+  part(new THREE.TorusGeometry(.15,.014,8,28),metal,0,1.47,-.22);
+  part(new THREE.BoxGeometry(.22,.07,.2),dark,0,1.49,-.22);
+  for(const side of [-1,1]){
+   part(new THREE.BoxGeometry(.12,.075,.16),metal,side*.28,1.34,-.34);
+   part(new THREE.BoxGeometry(.085,.05,.12),lamp,side*.29,1.38,-.34);
+   part(new THREE.CylinderGeometry(.035,.04,.11,12),dark,side*.25,1.38,.14,Math.PI/2,0,0);
+   part(new THREE.SphereGeometry(.04,12,10),lamp,side*.25,1.38,.2);
+  }
+  // Выхлопные решётки, кормовые фонари и буксировочные скобы.
+  for(const side of [-1,1]){
+   part(new THREE.BoxGeometry(.2,.1,.24),dark,side*.3,.72,-.79);
+   for(let i=0;i<5;i++)part(new THREE.BoxGeometry(.025,.012,.19),metal,side*.3,.78+i*.012,-.79);
+   part(new THREE.BoxGeometry(.095,.07,.055),lamp,side*.34,.53,-.805);
+   part(new THREE.TorusGeometry(.07,.018,8,18),metal,side*.35,.39,-.82,Math.PI/2,0,0);
+  }
+  // Антенна и низкопрофильные приборы наблюдения.
+  const antenna=part(new THREE.CylinderGeometry(.008,.012,.48,8),metal,.32,1.58,-.36);
+  antenna.rotation.z=-.12;
+  part(new THREE.BoxGeometry(.17,.045,.12),dark,-.27,1.37,-.3);
+  part(new THREE.SphereGeometry(.035,12,10),lamp,-.27,1.4,-.3);
+  // Сегментированные кольца на стволе и массивная маска орудия.
+  part(new THREE.CylinderGeometry(.115,.13,.22,24),dark,0,1.14,.35,Math.PI/2);
+  part(new THREE.TorusGeometry(.078,.018,8,24),metal,0,1.14,.54,Math.PI/2,0,0);
+  part(new THREE.BoxGeometry(.3,.2,.22),hull,0,1.16,.31);
+  root.scale.setScalar(scale);return root;
  }
  function buildTanks(){tankGroup=new THREE.Group();treeGroup.add(tankGroup);tankModels=[];const specs=[['СТАЛЬНОЙ ВОЛК',0x424b43,.51,-1.05,1.65,.88,-.18],['ЛЕДЯНОЙ КЛЫК',0x384654,.49,.95,2.45,.72,.16],['ПУСТЫННЫЙ ГРОМ',0x8b7049,.52,-.05,3.25,.58,0]];for(const [name,paint,scale,x,y,z,rotation] of specs){const tank=tankMesh(name,paint,scale);tank.position.set(x,y,z);tank.rotation.y=rotation;tankGroup.add(tank);tankModels.push(tank)}}
  function tankBlastSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!tankAudio)tankAudio=new C();if(tankAudio.state==='suspended')tankAudio.resume();const c=tankAudio,n=c.currentTime,noise=c.createBufferSource(),buf=c.createBuffer(1,Math.floor(c.sampleRate*.8),c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);noise.buffer=buf;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(950,n);lp.frequency.exponentialRampToValueAtTime(48,n+.72);const ng=c.createGain();ng.gain.setValueAtTime(.95,n);ng.gain.exponentialRampToValueAtTime(.001,n+.78);noise.connect(lp);lp.connect(ng);ng.connect(c.destination);noise.start(n);noise.stop(n+.8);const boom=c.createOscillator(),bg=c.createGain();boom.type='sine';boom.frequency.setValueAtTime(72,n);boom.frequency.exponentialRampToValueAtTime(24,n+.48);bg.gain.setValueAtTime(.9,n);bg.gain.exponentialRampToValueAtTime(.001,n+.55);boom.connect(bg);bg.connect(c.destination);boom.start(n);boom.stop(n+.56)}catch(e){}}
@@ -301,22 +359,12 @@
  }
  function buildHolidayCharacters(){
   holidayGroup=new THREE.Group();treeGroup.add(holidayGroup);
-  // Дед Мороз и Снегурочка — отдельные полноценные 3D-модели у подножия ели.
-  santa=buildHolidayPerson('santa');
-  santa.root.scale.setScalar(1.02);santa.root.position.set(-2.28,.02,1.45);santa.root.rotation.y=.12;holidayGroup.add(santa.root);
+  // Старые фигурки Деда Мороза, Человека-паука, Бэтмена и Халка удалены.
+  // Оставлена только Снегурочка — отдельный зимний персонаж у подножия ели.
+  santa=null;heroes=[];
   const snowMaiden=buildHolidayPerson('maiden');
   snowMaiden.root.scale.setScalar(.92);snowMaiden.root.position.set(2.28,.02,1.45);snowMaiden.root.rotation.y=-.12;holidayGroup.add(snowMaiden.root);
   maidens.push({...snowMaiden,baseY:.02});
-  // Три узнаваемых героя в костюмах: Человек-паук, Бэтмен и Халк.
-  const placements=[
-   {kind:'spider',x:-1.55,z:2.55,scale:.82},
-   {kind:'bat',x:0,z:2.82,scale:.82},
-   {kind:'hulk',x:1.55,z:2.55,scale:.86}
-  ];
-  placements.forEach(p=>{
-   const hero=buildHeroCharacter(p.kind);hero.root.scale.multiplyScalar(p.scale);
-   hero.root.position.set(p.x,.02,p.z);hero.root.rotation.y=0;holidayGroup.add(hero.root);heroes.push(hero);
-  });
  }
  function applySet(name){
   const key=setPalette[name]?name:'classic',p=setPalette[key],data=saved();data.showroomSet=key;
