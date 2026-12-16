@@ -47,7 +47,7 @@
     if (!soundEnabled) return;
     if (!currentSoundtrack || forceNext) {
       currentSoundtrack = chooseSoundtrack();
-      soundtrack.src = new URL("music/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
+      soundtrack.src = new URL("music/tracks/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
     }
     await soundtrack.play();
     setStatus("ЗВУК ВКЛЮЧЁН · " + currentSoundtrack.replace(/\.mp3$/i, ""));
