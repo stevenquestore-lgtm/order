@@ -1061,19 +1061,20 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  };
  const finaleImage=document.getElementById('bootSnoopImage'),snoopQuote=document.getElementById('bootSnoopQuote'),snoopCredit=document.getElementById('bootSnoopCredit');
  const snoopFallback=window.BC_SNOOP_FINAL_BASE64?'data:image/webp;base64,'+window.BC_SNOOP_FINAL_BASE64:'';
- if(finaleImage&&snoopFallback)finaleImage.src=snoopFallback;else console.warn('[BLOODCHAOS] Snoop fallback image asset missing');
- // Короткая рэп-сцена: один кадр на персонажа, смена каждые 2 секунды.
+ if(finaleImage&&snoopFallback)finaleImage.src=snoopFallback;
+ // При каждом запуске выбирается новая мемная реплика; порядок артистов сохраняется.
  const snoopFrames=[
-  {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg',quote:'СНУП: «ЭЙ, ЭМИНЕМ, НЕ ПУТАЙ МОЙ ЧИЛЛ С ДЫМОВОЙ МАШИНОЙ 😂»',credit:'Snoop Dogg · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
-  {src:'https://commons.wikimedia.org/wiki/Special:FilePath/Eminem_performing_in_2014.jpg?width=960',alt:'Eminem',quote:'EMINEM: «СНУП, У ТЕБЯ ТАМ ТАКОЙ ТУМАН, ЧТО Я ЧУТЬ НЕ ЗАПИСАЛ АЛЬБОМ ПРО ОБЛАКА»',credit:'Eminem · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Eminem'},
-  {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg отвечает Eminem',quote:'СНУП: «БРО, ЭТО НЕ ТУМАН — ЭТО МОЙ ФИРМЕННЫЙ ЭФФЕКТ. ВКЛЮЧАЙ БИТ!»',credit:'Snoop Dogg · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
-  {src:'https://commons.wikimedia.org/wiki/Special:FilePath/Tupac_Shakur_in_1995.jpg?width=800',alt:'Tupac Shakur',quote:'TUPAC: «ХВАТИТ БОЛТАТЬ, ПАРНИ. ДАЙТЕ СЛОВО, КОТОРОЕ ЗАПОМНЯТ»',credit:'Tupac Shakur · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Tupac_Shakur'},
-  {src:'https://commons.wikimedia.org/wiki/Special:FilePath/The_Notorious_B.I.G._-_panoramio.jpg?width=960',alt:'The Notorious B.I.G.',quote:'THE NOTORIOUS B.I.G.: «ВОТ ТЕПЕРЬ ЕСТЬ РИТМ. ЗАПУСКАЙТЕ BLOODCHAOS!»',credit:'The Notorious B.I.G. · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:The_Notorious_B.I.G.'}
+  {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg',quotes:['СНУП: «ЭЙ, ЭМИНЕМ, НЕ ПУТАЙ МОЙ ЧИЛЛ С ДЫМОВОЙ МАШИНОЙ 😂»','СНУП: «Я ПРОСТО ВКЛЮЧИЛ УВЛАЖНИТЕЛЬ, А ТЫ УЖЕ ПИШЕШЬ ДЕТЕКТИВ»','СНУП: «БРО, У МЕНЯ ДАЖЕ WIFI РАБОТАЕТ НА РАССЛАБОНЕ»','СНУП: «НЕ СПЕШИ, МЫ ЖЕ НЕ НА ПОСЛЕДНЕМ УРОВНЕ GTA»'],credit:'Snoop Dogg · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
+  {src:'https://commons.wikimedia.org/wiki/Special:FilePath/Eminem_performing_in_2014.jpg?width=960',alt:'Eminem',quotes:['EMINEM: «СНУП, У ТЕБЯ ТАМ ТАКОЙ ТУМАН, ЧТО Я ЧУТЬ НЕ ЗАПИСАЛ АЛЬБОМ ПРО ОБЛАКА»','EMINEM: «Я ПРИШЁЛ НА 5 МИНУТ, А ТЫ УЖЕ ЗАВАРИЛ ЦЕЛУЮ АТМОСФЕРУ»','EMINEM: «ТЫ СКАЗАЛ CHILL, А Я УЖЕ НАПИСАЛ 16 СТРОК ПРО ХОЛОДИЛЬНИК»','EMINEM: «БРО, У ТЕБЯ ДЫМОВАЯ МАШИНА ИЛИ ОБЛАКО ПОДПИСКУ ОФОРМИЛО?»'],credit:'Eminem · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Eminem'},
+  {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg отвечает Eminem',quotes:['СНУП: «БРО, ЭТО НЕ ТУМАН — ЭТО МОЙ ФИРМЕННЫЙ ЭФФЕКТ. ВКЛЮЧАЙ БИТ!»','СНУП: «ТЫ ЧИТАЙ БЫСТРЕЕ, А Я ПОКА НАЙДУ ПУЛЬТ ОТ ВЕНТИЛЯТОРА»','СНУП: «ЭТО НЕ ДЫМ, ЭТО ГРАФИКА НА УЛЬТРАХ. НЕ ТРОГАЙ НАСТРОЙКИ»','СНУП: «СПОКОЙНО, ЭМИНЕМ. СЕЙЧАС ДАЖЕ ТВОЙ БИТ ОТДОХНЁТ»'],credit:'Snoop Dogg · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
+  {src:'https://commons.wikimedia.org/wiki/Special:FilePath/Tupac_Shakur_in_1995.jpg?width=800',alt:'Tupac Shakur',quotes:['TUPAC: «ХВАТИТ БОЛТАТЬ, ПАРНИ. ДАЙТЕ СЛОВО, КОТОРОЕ ЗАПОМНЯТ»','TUPAC: «Я ВЕРНУЛСЯ, А ВЫ ВСЁ ЕЩЁ СПОРИТЕ ИЗ-ЗА ПЛЕЙЛИСТА?»','TUPAC: «МУЗЫКА ГРОМЧЕ СПОРОВ. ВРУБАЙТЕ УЖЕ ТРЕК»','TUPAC: «КТО ПОСТАВИЛ МЕНЯ НА АВАТАРКУ? ВЫГЛЯЖУ ЛЕГЕНДАРНО»'],credit:'Tupac Shakur · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Tupac_Shakur'},
+  {src:'https://commons.wikimedia.org/wiki/Special:FilePath/The_Notorious_B.I.G._-_panoramio.jpg?width=960',alt:'The Notorious B.I.G.',quotes:['THE NOTORIOUS B.I.G.: «ВОТ ТЕПЕРЬ ЕСТЬ РИТМ. ЗАПУСКАЙТЕ BLOODCHAOS!»','THE NOTORIOUS B.I.G.: «Я ЖДАЛ ФИНАЛА, А ТУТ УЖЕ МОЙ ВЫХОД. ВСЕМ РЕСПЕКТ»','THE NOTORIOUS B.I.G.: «ЭТОТ БИТ ТЯЖЕЛЕЕ МОЕГО ЗАВТРАКА»','THE NOTORIOUS B.I.G.: «ЛАДНО, КТО ЗАБРАЛ МОЙ МИКРОФОН? ПОРА НАЧИНАТЬ»'],credit:'The Notorious B.I.G. · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:The_Notorious_B.I.G.'}
  ];
  let snoopIndex=0;
  const showSnoopFrame=index=>{
   const frame=snoopFrames[index%snoopFrames.length];snoopIndex=index;
-  if(snoopQuote){snoopQuote.classList.add('quote-switch');window.setTimeout(()=>{snoopQuote.textContent=frame.quote;snoopQuote.classList.remove('quote-switch')},160)}
+  const line=frame.quotes[Math.floor(Math.random()*frame.quotes.length)];
+  if(snoopQuote){snoopQuote.classList.add('quote-switch');window.setTimeout(()=>{snoopQuote.textContent=line;snoopQuote.classList.remove('quote-switch')},160)}
   if(finaleImage){finaleImage.classList.add('snoop-photo-switch');window.setTimeout(()=>{finaleImage.alt=frame.alt;finaleImage.onerror=()=>{finaleImage.onerror=null;if(snoopFallback)finaleImage.src=snoopFallback};finaleImage.src=frame.src;finaleImage.classList.remove('snoop-photo-switch')},160)}
   if(snoopCredit){snoopCredit.textContent=frame.credit;snoopCredit.href=frame.url}
  };
