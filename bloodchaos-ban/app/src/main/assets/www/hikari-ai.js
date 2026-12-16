@@ -11,7 +11,7 @@
  try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');if(Array.isArray(saved))history=saved.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').slice(-12)}catch(e){}
  const save=()=>{try{localStorage.setItem(historyKey(),JSON.stringify(history.slice(-12)))}catch(e){}};
  const setStatus=(text)=>{status.textContent=text};
- const setListening=value=>{listening=!!value;button.setAttribute('aria-pressed',String(listening));button.textContent=listening?'■ ОСТАНОВИТЬ':'🎙 ГОВОРИТЬ С ХИКАРИ'};
+ const setListening=value=>{listening=!!value;button.setAttribute('aria-pressed',String(listening));button.textContent=listening?'🎙 СЛУШАЮ ТЕБЯ…':'🎙 ГОВОРИТЬ С ХИКАРИ'};
  const setBusy=value=>{busy=!!value;button.disabled=busy;button.textContent=busy?'ХИКАРИ ДУМАЕТ…':(listening?'■ ОСТАНОВИТЬ':'🎙 ГОВОРИТЬ С ХИКАРИ')};
  async function askHikari(transcript){
   const question=String(transcript||'').trim();if(!question||busy)return;
@@ -33,7 +33,8 @@
  }
  function handleNative(state,text){
   if(state==='listening'){setListening(true);setStatus('Слушаю тебя, командир…');return}
-  if(state==='processing'){setListening(false);setStatus('Распознаю речь…');return}
+  if(state==='partial'){if(text){bubble.textContent='Ты: '+text;setStatus('Слышу: '+text)}return}
+  if(state==='processing'){setListening(false);setStatus('Распознаю твою фразу…');return}
   if(state==='result'){setListening(false);if(text)askHikari(text);else setStatus('Не расслышала. Попробуй ещё раз.');return}
   if(state==='error'){setListening(false);setStatus(text||'Не удалось распознать речь. Проверь разрешение микрофона.');return}
   if(state==='permission'){setStatus(text||'Разреши доступ к микрофону.');return}
@@ -44,9 +45,10 @@
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!Speech){setStatus('Голосовой ввод недоступен в этом браузере. Открой Хикари в приложении BLOODCHAOS.');return}
   try{
-   recognition=new Speech();recognition.lang='ru-RU';recognition.interimResults=false;recognition.maxAlternatives=1;
+   recognition=new Speech();recognition.lang='ru-RU';recognition.interimResults=true;recognition.maxAlternatives=1;
+   let finalTranscript='';
    recognition.onstart=()=>{setListening(true);setStatus('Слушаю тебя, командир…')};
-   recognition.onresult=event=>{const text=event.results?.[0]?.[0]?.transcript||'';setListening(false);askHikari(text)};
+   recognition.onresult=event=>{let interim='';for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i]?.[0]?.transcript||'';if(event.results[i].isFinal)finalTranscript+=part+' ';else interim+=part;}const shown=(finalTranscript+interim).trim();if(shown){bubble.textContent='Ты: '+shown;setStatus('Слышу: '+shown)}if(finalTranscript.trim()){const finalText=finalTranscript.trim();finalTranscript='';setListening(false);askHikari(finalText)}};
    recognition.onerror=event=>{setListening(false);setStatus(event.error==='not-allowed'?'Разреши доступ к микрофону в настройках браузера.':'Не удалось распознать речь: '+event.error)};
    recognition.onend=()=>{if(listening)setListening(false)};
    recognition.start();
@@ -54,7 +56,7 @@
  }
  function startListening(){
   if(busy)return;
-  if(listening){stopListening();return}
+  if(listening)return;
   if(window.BloodChaos&&typeof window.BloodChaos.startVoiceRecognition==='function'){
    setStatus('Запрашиваю микрофон…');
    try{window.BloodChaos.startVoiceRecognition()}catch(e){setStatus('Не удалось запустить микрофон Android.')}
