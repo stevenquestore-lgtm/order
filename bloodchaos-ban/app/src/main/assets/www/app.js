@@ -1353,6 +1353,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const audio=$('bcAudio'); if(!audio)return;
  let tracks=[];
  let current=-1,shuffle=true,repeat=false,restorePosition=0,bag=[],history=[];
+ let giftPlayback=false;
  const visualizer=$('bcMusicVisualizer');let visualizerContext=null,visualizerAnalyser=null,visualizerSource=null,visualizerFrame=0,visualizerData=null;
  const visualizerCanvas=visualizer&&visualizer.getContext?visualizer.getContext('2d'):null;
  function stopVisualizer(){if(visualizerFrame){cancelAnimationFrame(visualizerFrame);visualizerFrame=0}}
@@ -1441,7 +1442,16 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  });
  audio.addEventListener('play',()=>{$('bcPlayTrack').textContent='Ⅱ';ensureVisualizer();render()});
  audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime);stopVisualizer()});
- audio.addEventListener('ended',()=>{if(!repeat)next()});
+ audio.addEventListener('ended',()=>{if(giftPlayback){giftPlayback=false;const prev=window.__bcGiftPrevious;if(prev){audio.pause();audio.src=prev.src;audio.load();audio.addEventListener('loadedmetadata',()=>{try{audio.currentTime=prev.time||0}catch(e){}audio.pause();$('bcPlayTrack').textContent='▶'},{once:true});window.__bcGiftPrevious=null}return}if(!repeat)next()});
+ window.BloodChaosPlayGiftTrack=async(name)=>{
+  if(!name||typeof name!=='string')return false;
+  for(let attempt=0;attempt<40&&!tracks.length;attempt++)await new Promise(resolve=>setTimeout(resolve,250));
+  if(!tracks.length)return false;
+  const prev={src:audio.src,time:audio.currentTime||0};window.__bcGiftPrevious=prev;giftPlayback=true;audio.pause();audio.loop=false;
+  audio.src=new URL('music/tracks/'+encodeURIComponent(name),document.baseURI).href;audio.load();
+  try{await audio.play();$('bcTrackTitle').textContent='ПОДАРОК СНЕГУРОЧКИ';$('bcTrackArtist').textContent='НОВОГОДНИЙ СЛУЧАЙНЫЙ ТРЕК';$('bcPlayTrack').textContent='Ⅱ';return true}
+  catch(error){giftPlayback=false;window.__bcGiftPrevious=null;audio.src=prev.src;audio.load();return false}
+ };
  const manifestCandidates=['music/tracks/manifest.json','./music/tracks/manifest.json'];
  (async()=>{
   let files=null,lastError=null;
