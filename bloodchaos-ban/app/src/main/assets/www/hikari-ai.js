@@ -55,6 +55,8 @@
  function startListening(){
   if(busy)return;
   if(listening){stopListening();return}
+  // Prefer the original browser recognizer: it submits the phrase automatically after silence.
+  if(window.SpeechRecognition||window.webkitSpeechRecognition){startBrowserRecognition();return}
   if(window.BloodChaos&&typeof window.BloodChaos.startVoiceRecognition==='function'){
    setStatus('Запрашиваю микрофон…');
    try{window.BloodChaos.startVoiceRecognition()}catch(e){setStatus('Не удалось запустить микрофон Android.')}
