@@ -29,11 +29,12 @@
   try{
    const api=window.BloodChaosCoinSeasonAPI;
    if(!api?.action)throw new Error('Сезонный сервис пока недоступен.');
-   const [result,contracts,commander,underground]=await Promise.all([
+   const [result,contracts,commander,underground,bosses]=await Promise.all([
     api.action('load'),
     window.BloodChaosCoinContractsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Контракты пока недоступны.'}}),
     window.BloodChaosCommanderAPI?.action('load')||Promise.resolve({data:null,error:{message:'Ранг командира пока недоступен.'}}),
-    window.BloodChaosUndergroundAPI?.action('load')||Promise.resolve({data:null,error:{message:'UNDERGROUND пока недоступен.'}})
+    window.BloodChaosUndergroundAPI?.action('load')||Promise.resolve({data:null,error:{message:'UNDERGROUND пока недоступен.'}}),
+    window.BloodChaosUndergroundBossAPI?.action('load')||Promise.resolve({data:null,error:{message:'Битвы с боссами пока недоступны.'}})
    ]);
    if(request!==seq)return;
    if(result?.error)throw result.error;
@@ -48,6 +49,9 @@
    if(underground?.error)throw underground.error;
    if(!underground?.data)throw new Error('Сервер не вернул данные UNDERGROUND.');
    undergroundState=underground.data;paintUnderground(undergroundState);
+   if(bosses?.error)throw bosses.error;
+   if(!bosses?.data)throw new Error('Сервер не вернул данные боссов.');
+   paintBosses(bosses.data);
   }catch(error){
    if(request===seq){$('bcCentralDashboard').classList.remove('hidden');$('bcCentralLogin').classList.toggle('hidden',authenticated);$('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';$('bcCentralError').classList.remove('hidden')}
   }finally{busy=false}
@@ -153,6 +157,70 @@
   }
  }
 
+
+ function bossTitle(id){return ({guardian:'СТРАЖ АРХИВА',warden:'СБОРЩИК',core:'ЯДРО БУНКЕРА'})[id]||'НЕИЗВЕСТНЫЙ БОСС'}
+ function paintBosses(data){
+  const host=$('bcUndergroundBossList'),panel=$('bcUndergroundBattle');if(!host||!panel||!data)return;
+  const bosses=Array.isArray(data.bosses)?data.bosses:[];
+  const active=data.activeBattle||null;
+  window.__bcUndergroundActiveBattle=active;
+  host.innerHTML=bosses.map(b=>{
+   const disabled=!b.unlocked||!!active;
+   const label=b.rewardClaimed?'НАГРАДА ПОЛУЧЕНА':b.defeated?'БОСС ПОВЕРЖЕН':'НАГРАДА '+money(b.reward)+' BC';
+   return '<article class="bc-underground-boss-card '+(b.unlocked?'is-unlocked':'')+' '+(b.defeated?'is-defeated':'')+'"><div class="bc-underground-boss-icon">'+(b.id==='guardian'?'♜':b.id==='warden'?'☠':'◈')+'</div><div class="bc-underground-boss-copy"><b>'+escapeText(b.title)+'</b><p>'+escapeText(b.description)+'</p><small>'+label+'</small></div><button type="button" data-boss-start="'+escapeText(b.id)+'" '+(disabled?'disabled':'')+'>'+(active?'БОЙ ИДЁТ':b.unlocked?(b.defeated?'РЕВАНШ':'НАЧАТЬ БОЙ'):'ЗАКРЫТО')+'</button></article>';
+  }).join('');
+  if(!active){panel.classList.add('hidden');return}
+  panel.classList.remove('hidden');
+  const boss=bosses.find(b=>b.id===active.bossId)||{};
+  $('bcUndergroundBattleTitle').textContent=boss.title||bossTitle(active.bossId);
+  $('bcUndergroundBattleTurn').textContent='ХОД '+money(active.turn);
+  $('bcUndergroundPlayerHpText').textContent=money(active.playerHp)+' / 100';
+  $('bcUndergroundBossHpText').textContent=money(active.bossHp)+' HP';
+  $('bcUndergroundPlayerHp').style.width=Math.max(0,Math.min(100,active.playerHp))+'%';
+  const maxBoss=active.bossId==='guardian'?105:active.bossId==='warden'?145:190;
+  const scale=active.difficulty==='hard'?1.35:active.difficulty==='nightmare'?1.75:1;
+  $('bcUndergroundBossHp').style.width=Math.max(0,Math.min(100,active.bossHp/(maxBoss*scale)*100))+'%';
+  $('bcUndergroundEnergy').textContent=Array.from({length:5},(_,i)=>i<active.energy?'◆':'◇').join(' ');
+  $('bcUndergroundBattleLog').textContent=active.lastAction||'Бой начался. Выбери действие.';
+  const actions=$('bcUndergroundBattleActions'),result=$('bcUndergroundBattleResult');
+  if(active.state==='active'){
+   actions.classList.remove('hidden');
+   actions.querySelector('[data-boss-action="pulse"]').disabled=active.energy<2;
+   result.innerHTML='';
+  }else{
+   actions.classList.add('hidden');
+   if(active.state==='won'){
+    const claimed=!!boss.rewardClaimed;
+    result.innerHTML=claimed?'<b>ПОБЕДА ПОДТВЕРЖДЕНА · НАГРАДА УЖЕ ПОЛУЧЕНА</b>':'<b>БОСС ПОВЕРЖЕН!</b><button type="button" data-boss-claim="'+escapeText(active.id)+'">ЗАБРАТЬ '+money(boss.reward)+' BC</button>';
+   }else{
+    result.innerHTML='<b>ПОРАЖЕНИЕ</b><button type="button" data-boss-retry="'+escapeText(active.bossId)+'">ПОПРОБОВАТЬ СНОВА</button>';
+   }
+  }
+ }
+ async function refreshBosses(){
+  const result=await window.BloodChaosUndergroundBossAPI.action('load');
+  if(result?.error)throw result.error;
+  paintBosses(result.data);
+ }
+ async function startBoss(id,button){
+  if(button.disabled)return;button.disabled=true;button.textContent='ЗАПУСК…';
+  try{const r=await window.BloodChaosUndergroundBossAPI.action('start',id);if(r?.error)throw r.error;await refreshBosses();}
+  catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';const host=$('bcCentralError');host.textContent=e?.message||'Не удалось начать бой.';host.classList.remove('hidden')}
+ }
+ async function bossTurn(action,button){
+  const activeBossId=$('bcUndergroundBattle')?.dataset?.battleId;
+  const active=window.__bcUndergroundActiveBattle;
+  if(!active?.id||button.disabled)return;
+  $('bcUndergroundBattleActions').querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{const r=await window.BloodChaosUndergroundBossAPI.action('turn',null,active.id,action);if(r?.error)throw r.error;await refreshBosses();}
+  catch(e){const host=$('bcCentralError');host.textContent=e?.message||'Ход не выполнен.';host.classList.remove('hidden');$('bcUndergroundBattleActions').querySelectorAll('button').forEach(b=>b.disabled=false)}
+ }
+ async function claimBoss(id,button){
+  if(button.disabled)return;button.disabled=true;button.textContent='ПРОВЕРКА…';
+  try{const r=await window.BloodChaosUndergroundBossAPI.action('claim',null,id);if(r?.error)throw r.error;if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Победа ещё не подтверждена.');window.dispatchEvent(new Event('bc:coins-updated'));await load();}
+  catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';const host=$('bcCentralError');host.textContent=e?.message||'Не удалось забрать награду.';host.classList.remove('hidden')}
+ }
+
  function paintContracts(data){
   const host=$('bcCentralContracts');if(!host)return;
   const items=Array.isArray(data.contracts)?data.contracts:[];
@@ -178,6 +246,14 @@
    const host=$('bcCentralError');host.textContent=error?.message||'Не удалось получить награду.';host.classList.remove('hidden');
   }
  }
+ $('bcUndergroundBossSection')?.addEventListener('click',event=>{
+  const start=event.target.closest('[data-boss-start],[data-boss-retry]');
+  if(start){startBoss(start.getAttribute('data-boss-start')||start.getAttribute('data-boss-retry'),start);return}
+  const action=event.target.closest('[data-boss-action]');
+  if(action){bossTurn(action.getAttribute('data-boss-action'),action);return}
+  const claim=event.target.closest('[data-boss-claim]');
+  if(claim)claimBoss(claim.getAttribute('data-boss-claim'),claim);
+ });
  $('bcUnderground')?.addEventListener('click',event=>{
   const difficultyButton=event.target.closest('[data-underground-difficulty]');
   if(difficultyButton){setUndergroundDifficulty(difficultyButton.getAttribute('data-underground-difficulty'),difficultyButton);return}
