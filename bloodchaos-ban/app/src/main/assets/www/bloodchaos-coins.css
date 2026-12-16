@@ -69,5 +69,8 @@
 .bc-coin-confirm{border:1px solid #e8c77e;background:linear-gradient(135deg,#e9c77e,#b18139);color:#21170b}
 .bc-coin-header{display:flex;align-items:center;gap:5px;margin-left:8px;padding:6px 9px;border:1px solid #cba45588;border-radius:9px;background:#251f16;color:#eacb80;font:700 12px Oswald,sans-serif;cursor:pointer;white-space:nowrap}
 .bc-coin-header b{color:#fff0bd}
-@media(min-width:440px){.bc-coin-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-coin-item-art{height:185px}}
+@media(min-width:440px){.bc-coin-item-art{height:185px}}
 @media(max-width:370px){.bc-coin-daily{align-items:flex-start;flex-direction:column}.bc-coin-action{width:100%}.bc-coin-header{font-size:10px;padding:5px 6px}}
+
+.bc-coin-progress{height:5px;margin:13px 0 5px;border-radius:10px;overflow:hidden;background:#ffffff16}.bc-coin-progress i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#9d702e,#f5d98e);box-shadow:0 0 12px #e5bf6b66;transition:width .25s}.bc-coin-progress-label{display:block;color:#9da6b6;font-size:9px;letter-spacing:.7px}
+.bc-coin-coming{display:flex;align-items:center;gap:12px;margin-top:12px;padding:13px;border:1px dashed #b58b4c66;border-radius:13px;background:linear-gradient(110deg,#211b18,#141722)}.bc-coin-coming>span{font-size:28px}.bc-coin-coming div{flex:1}.bc-coin-coming b{display:block;color:#e8c77e;font:700 13px Oswald,sans-serif;letter-spacing:1px}.bc-coin-coming small{display:block;margin-top:3px;color:#8f9aab;font-size:10px}.bc-coin-coming i{padding:4px 7px;border:1px solid #c7a35a55;border-radius:5px;color:#d9b96f;font:700 9px Oswald,sans-serif;font-style:normal;letter-spacing:1px}
