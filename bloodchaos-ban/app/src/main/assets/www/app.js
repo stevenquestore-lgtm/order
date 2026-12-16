@@ -1065,10 +1065,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  // Короткая рэп-сцена: один кадр на персонажа, смена каждые 2 секунды.
  const snoopFrames=[
   {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg',quote:'СНУП: «ЭЙ, ЭМИНЕМ, НЕ ПУТАЙ МОЙ ЧИЛЛ С ДЫМОВОЙ МАШИНОЙ 😂»',credit:'Snoop Dogg · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
-  {src:'https://upload.wikimedia.org/wikipedia/commons/8/8d/Eminem_2014.jpg',alt:'Eminem',quote:'EMINEM: «СНУП, У ТЕБЯ ТАМ ТАКОЙ ТУМАН, ЧТО Я ЧУТЬ НЕ ЗАПИСАЛ АЛЬБОМ ПРО ОБЛАКА»',credit:'Eminem · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Eminem'},
+  {src:'https://commons.wikimedia.org/wiki/Special:FilePath/Eminem_performing_in_2014.jpg?width=960',alt:'Eminem',quote:'EMINEM: «СНУП, У ТЕБЯ ТАМ ТАКОЙ ТУМАН, ЧТО Я ЧУТЬ НЕ ЗАПИСАЛ АЛЬБОМ ПРО ОБЛАКА»',credit:'Eminem · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Eminem'},
   {src:'https://upload.wikimedia.org/wikipedia/commons/3/3f/Snoop_Dogg_Cropped.jpg',alt:'Snoop Dogg отвечает Eminem',quote:'СНУП: «БРО, ЭТО НЕ ТУМАН — ЭТО МОЙ ФИРМЕННЫЙ ЭФФЕКТ. ВКЛЮЧАЙ БИТ!»',credit:'Snoop Dogg · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg'},
-  {src:'https://upload.wikimedia.org/wikipedia/commons/4/4e/Tupac_Shakur_1993.jpg',alt:'Tupac Shakur',quote:'TUPAC: «ХВАТИТ БОЛТАТЬ, ПАРНИ. ДАЙТЕ СЛОВО, КОТОРОЕ ЗАПОМНЯТ»',credit:'Tupac Shakur · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Tupac_Shakur'},
-  {src:'https://upload.wikimedia.org/wikipedia/commons/5/5a/The_Notorious_B.I.G._1997.jpg',alt:'The Notorious B.I.G.',quote:'THE NOTORIOUS B.I.G.: «ВОТ ТЕПЕРЬ ЕСТЬ РИТМ. ЗАПУСКАЙТЕ BLOODCHAOS!»',credit:'The Notorious B.I.G. · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:The_Notorious_B.I.G.'}
+  {src:'https://commons.wikimedia.org/wiki/Special:FilePath/Tupac_Shakur_in_1995.jpg?width=800',alt:'Tupac Shakur',quote:'TUPAC: «ХВАТИТ БОЛТАТЬ, ПАРНИ. ДАЙТЕ СЛОВО, КОТОРОЕ ЗАПОМНЯТ»',credit:'Tupac Shakur · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:Tupac_Shakur'},
+  {src:'https://commons.wikimedia.org/wiki/Special:FilePath/The_Notorious_B.I.G._-_panoramio.jpg?width=960',alt:'The Notorious B.I.G.',quote:'THE NOTORIOUS B.I.G.: «ВОТ ТЕПЕРЬ ЕСТЬ РИТМ. ЗАПУСКАЙТЕ BLOODCHAOS!»',credit:'The Notorious B.I.G. · Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/Category:The_Notorious_B.I.G.'}
  ];
  let snoopIndex=0;
  const showSnoopFrame=index=>{
