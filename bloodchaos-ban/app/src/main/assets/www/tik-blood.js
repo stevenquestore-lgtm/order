@@ -223,7 +223,7 @@
     playActive();
     counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
     setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") +
-      " · " + (item.tags || "PIXABAY") + (soundEnabled ? " · МУЗЫКА ИГРАЕТ ОТДЕЛЬНО" : " · ЗВУК ВЫКЛЮЧЕН"));
+      " · " + (item.tags || "PIXABAY") + (soundEnabled ? " · МУЗЫКА ИГРАЕТ ОТДЕЛЬНО" : " · МУЗЫКА ВЫКЛЮЧЕНА"));
     const attribution = $("tbAttribution");
     if (attribution) attribution.textContent = "PIXABAY · " + (item.author || "CREATOR");
     preloadNext();
@@ -505,7 +505,7 @@
     } else {
       soundtrack.pause();
       try { soundtrack.currentTime = 0; } catch (_) {}
-      setStatus("ЗВУК ВЫКЛЮЧЕН");
+      setStatus("МУЗЫКА ВЫКЛЮЧЕНА");
     }
   });
   function bindPlayerTap(element) {
