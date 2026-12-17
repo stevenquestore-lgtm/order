@@ -3145,6 +3145,12 @@ html,body{margin:0}
 .bc-ny-gift small{color:#fff0c8}
 .bc-ny-modal{position:fixed;inset:0;z-index:2410;display:grid;place-items:center;padding:20px;background:#030711c9;backdrop-filter:blur(9px);pointer-events:auto}
 .bc-ny-card{width:min(92vw,390px);padding:27px 22px 22px;border:1px solid #e9c77e;border-radius:22px;background:radial-gradient(circle at 50% 0,#4a2735,#101a29 65%);box-shadow:0 20px 70px #000b,0 0 35px #e9c77e33;text-align:center;color:#fff}
+.bc-ny-card-rare{border-color:#9deaff;box-shadow:0 20px 70px #000b,0 0 42px #70dfff55;background:radial-gradient(circle at 50% 0,#17445a,#101a29 68%)}
+.bc-ny-card-legendary{border-color:#ffe28a;box-shadow:0 20px 70px #000b,0 0 55px #ffc94d99;background:radial-gradient(circle at 50% 0,#67471b,#171624 68%);animation:bcNyLegendaryPulse 1.8s ease-in-out infinite alternate}
+.bc-ny-card-legendary .bc-ny-card-icon{filter:drop-shadow(0 0 20px #ffd65e)}
+.bc-ny-card-legendary button{border-color:#fff0a8;background:linear-gradient(135deg,#fff0a8,#d69a35)}
+@keyframes bcNyLegendaryPulse{from{box-shadow:0 20px 70px #000b,0 0 30px #ffc94d55}to{box-shadow:0 20px 70px #000b,0 0 65px #ffc94dcc}}
+
 .bc-ny-card-icon{font-size:58px;margin-bottom:8px;animation:bcNyFloat 1.8s ease-in-out infinite}
 .bc-ny-box-opening{animation:bcNyBoxShake .32s ease-in-out infinite!important}
 .bc-ny-gift-snow span{filter:drop-shadow(0 0 20px #9deaff)}
