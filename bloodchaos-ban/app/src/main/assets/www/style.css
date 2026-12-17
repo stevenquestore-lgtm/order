@@ -3661,3 +3661,25 @@ html,body{margin:0}
 @keyframes bcU2In{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:520px){.bc-u2-tabs{gap:4px;padding:5px;border-radius:12px}.bc-u2-tabs button{padding:9px 1px;font-size:9px}.bc-u2-tabs button small{font-size:8px}.bc-u2-guide{padding:9px}.bc-u2-guide p{font-size:11px}}
 @media(max-width:360px){.bc-u2-tabs button span{font-size:8px;letter-spacing:0}.bc-u2-tabs button{gap:3px}}
+
+
+/* BCOIN CONTRACTS 2.0 · clear daily/weekly flow, server reset timers and direct routes */
+.bc-contracts-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.bc-contracts-overview>div{display:grid;gap:4px;padding:12px;border:1px solid rgba(135,166,196,.2);border-radius:12px;background:linear-gradient(145deg,rgba(28,39,55,.8),rgba(12,17,26,.92))}
+.bc-contracts-overview small,.bc-contracts-period small{font-size:8px;letter-spacing:.1em;color:#8da2b8;font-weight:800}
+.bc-contracts-overview b{font-size:18px;color:#f0d59a}
+.bc-contracts-period{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 9px;padding:12px 13px;border-left:3px solid #b78a50;border-radius:0 10px 10px 0;background:linear-gradient(90deg,rgba(157,111,52,.16),rgba(16,21,30,.6))}
+.bc-contracts-period>div{display:grid;gap:4px}.bc-contracts-period>div>b{font-size:11px;letter-spacing:.09em;color:#f2dfb6}
+.bc-contracts-period>span{font-size:8px;color:#91a5b8;text-align:right;white-space:nowrap}.bc-contracts-period>span b{display:block;margin-top:3px;color:#f2d18e;font-size:11px;font-variant-numeric:tabular-nums}
+.bc-contracts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bc-contract-card.bc-contract-v2{display:flex;flex-direction:column;min-width:0;padding:14px;border:1px solid rgba(124,155,183,.22);border-radius:14px;background:linear-gradient(150deg,rgba(27,35,48,.94),rgba(12,16,24,.98));box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.bc-contract-card.bc-contract-v2.is-ready{border-color:rgba(95,194,142,.62);box-shadow:0 0 0 1px rgba(95,194,142,.1),0 10px 26px rgba(0,0,0,.2)}
+.bc-contract-card.bc-contract-v2.is-claimed{opacity:.72}
+.bc-contract-v2 .bc-contract-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.bc-contract-v2 .bc-contract-top span{font-size:8px;letter-spacing:.1em;color:#a6bad0}.bc-contract-v2 .bc-contract-top b{font-size:8px;color:#a5c4ad}
+.bc-contract-v2 h4{margin:11px 0 5px;color:#f4e4c5;font-size:15px;letter-spacing:.04em}.bc-contract-v2 p{min-height:44px;margin:0 0 12px;color:#aebdcb;font-size:10px;line-height:1.5}
+.bc-contract-v2 .bc-contract-progress{height:6px;overflow:hidden;border-radius:10px;background:#ffffff12}.bc-contract-v2 .bc-contract-progress i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#4c9fcb,#83d4b0)}
+.bc-contract-v2 .bc-contract-bottom{display:flex;justify-content:space-between;gap:8px;margin:8px 0 11px;font-size:9px;color:#9eb0c2}.bc-contract-v2 .bc-contract-bottom strong{color:#f0d18e;white-space:nowrap}
+.bc-contract-where{display:grid;gap:4px;margin-top:auto;padding:9px;border:1px solid rgba(125,155,184,.14);border-radius:9px;background:rgba(3,8,15,.35)}.bc-contract-where small{font-size:8px;letter-spacing:.1em;color:#78bde8;font-weight:900}.bc-contract-where span{font-size:10px;line-height:1.4;color:#d0dbe5}
+.bc-contract-routes{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.bc-contract-routes button{flex:1;min-width:110px;min-height:34px;padding:7px;border:1px solid rgba(104,169,211,.4);border-radius:8px;background:rgba(35,91,130,.18);color:#b9e2ff;font:800 8px/1.2 inherit;letter-spacing:.04em}
+.bc-contract-v2 .bc-contract-claim{width:100%;min-height:38px;margin-top:9px}
+@media(max-width:560px){.bc-contracts-grid{grid-template-columns:1fr}.bc-contract-v2 p{min-height:0}.bc-contracts-overview>div{padding:9px}.bc-contracts-overview small{font-size:7px}.bc-contracts-overview b{font-size:16px}.bc-contracts-period{align-items:flex-start}.bc-contracts-period>span{font-size:7px}}
