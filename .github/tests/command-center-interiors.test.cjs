@@ -7,6 +7,7 @@ const root = path.join(__dirname, '..', '..');
 const interiors = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-command-center-interiors.js'), 'utf8');
 const commandCenter = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-command-center.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bcoin-central.css'), 'utf8');
 
 test('Logistics room devices route to live supplies, goals and resource stock', () => {
   for (const selector of ['#bcCcMissions', '#bcCcGoals', '#bcCcResources']) {
@@ -55,4 +56,28 @@ test('All five department interiors retain three equipment routes each', () => {
     assert.ok(interiors.includes("['" + selector + "'"), 'Missing live equipment route: ' + selector);
   }
   assert.ok(interiors.includes('Дальнейшие действия подтверждаются сервером.'), 'Room routing must retain server-authority messaging.');
+});
+
+test('Command Center 2.0 overview exposes goals, resources, advisor and five departments', () => {
+  for (const required of [
+    'bc-cc-base-map',
+    'data-cc-dept-select',
+    'bcCcGoals',
+    'bcCcResourceGuide',
+    'data-cc-advisor-upgrade',
+    'РАЗВЕДКА',
+    'ЛАБОРАТОРИЯ',
+    'АРСЕНАЛ',
+    'ЛОГИСТИКА',
+    'БЕЗОПАСНОСТЬ',
+    'СПЛАВ',
+    'ДАННЫЕ',
+    'ЭНЕРГОЯЧЕЙКИ'
+  ]) {
+    assert.ok(commandCenter.includes(required), 'Missing Command Center 2.0 feature: ' + required);
+  }
+  for (const required of ['.bc-cc-goals', '.bc-cc-resource-guide', '.bc-cc-base-map', '.bc-cc-map-grid', '.bc-room-equipment-grid']) {
+    assert.ok(css.includes(required), 'Missing responsive Command Center styling: ' + required);
+  }
+  assert.ok(/@media\s*\(max-width:\s*(360|380|390|420|480|560|650)px\)/.test(css), 'Mobile breakpoints must remain present.');
 });
