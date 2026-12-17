@@ -127,7 +127,7 @@ function makeGift(visitor){if(visitorActive)return;
  },{once:true});
 }
 const albumButton=document.createElement('button');
-albumButton.type='button';albumButton.className='bc-ny-album-button';albumButton.textContent='❄️ АЛЬБОМ НАХОДОК';
+albumButton.type='button';albumButton.className='bc-ny-album-button';albumButton.textContent='❄️ АЛЬБОМ НАХОДОК';albumButton.setAttribute('aria-label','Открыть альбом новогодних находок и коллекцию из десяти коробок');
 albumButton.addEventListener('click',async()=>{
  try{
   const result=await window.BloodChaosWinterWonderAPI.action('load');
@@ -140,7 +140,7 @@ albumButton.addEventListener('click',async()=>{
   const allBoxes=[['aurora','Коробка «Северное сияние»','🌌'],['frost','Коробка «Ледяной кристалл»','💎'],['santa','Коробка «Мешок Санты»','🎅'],['snow_maiden','Коробка «Снежная королева»','👑'],['golden','Коробка «Золотой час»','✨'],['midnight','Коробка «Полночь»','🌙'],['candy','Коробка «Мятный сюрприз»','🍬'],['reindeer','Коробка «Олений след»','🦌'],['star','Коробка «Рождественская звезда»','⭐'],['heart','Коробка «Сердце зимы»','❤️']];
   const owned=new Set((Array.isArray(data.boxes)?data.boxes:[]).map(x=>x.id));
   const boxTiles=allBoxes.map(([id,title,icon],i)=>'<div class="bc-ny-box-tile '+(owned.has(id)?'is-found':'is-locked')+'"><span>'+(owned.has(id)?icon:'🔒')+'</span><b>'+(owned.has(id)?title:'СЕКРЕТНАЯ КОРОБКА '+(i+1))+'</b><small>'+(owned.has(id)?'НАЙДЕНА':'ЕЩЁ НЕ НАЙДЕНА')+'</small></div>').join('');
-  const event=data.activeEvent?('АКТИВНО: '+safe(data.activeEvent.title)+' · БОНУС +'+Number(data.activeEvent.bonus||0)+' BCOIN'):data.nextEvent?('СЛЕДУЮЩЕЕ: '+safe(data.nextEvent.title)+' · '+new Date(data.nextEvent.startsAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'):'Праздничное расписание завершено';
+  const event=data.activeEvent?('АКТИВНО: '+safe(data.activeEvent.title)+' · БОНУС +'+Number(data.activeEvent.bonus||0)+' BCOIN · ДО '+new Date(data.activeEvent.endsAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'):data.nextEvent?('СЛЕДУЮЩЕЕ: '+safe(data.nextEvent.title)+' · '+new Date(data.nextEvent.startsAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'):'Праздничное расписание завершено';
   panel.innerHTML='<div class="bc-ny-card bc-ny-album-card"><small>WINTER WONDER 2.0</small><h3>АЛЬБОМ КОМАНДИРА</h3><b>Находок: '+Number(data.totalClaims||0)+' · Баланс: '+Number(data.balance||0)+' BCoin</b><div class="bc-ny-event-banner">❄️ '+event+'</div><h4>КОЛЛЕКЦИЯ КОРОБОК · '+Number(data.boxCount||0)+' / 10</h4><div class="bc-ny-box-grid">'+boxTiles+'</div><h4>ИСТОРИЯ ПОДАРКОВ</h4><ul>'+rows+'</ul><button type="button">ЗАКРЫТЬ</button></div>';
   panel.querySelector('button').addEventListener('click',()=>panel.remove());root.appendChild(panel);
  }catch(e){toast('Альбом доступен после входа и подключения к серверу.')}
