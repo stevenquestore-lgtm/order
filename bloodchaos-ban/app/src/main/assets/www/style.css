@@ -3414,3 +3414,10 @@ html,body{margin:0}
 .bc-ny-gift-mythic{filter:drop-shadow(0 0 16px #d69aff)!important}
 .bc-ny-gift-mythic span{animation:bcNyMythicGift 1.1s ease-in-out infinite alternate}
 @keyframes bcNyMythicGift{to{transform:scale(1.2) rotate(5deg);filter:drop-shadow(0 0 18px #e6b7ff)}}
+
+/* WINTER WONDER 2.0 commander album */
+.bc-ny-album-button{position:fixed;z-index:9998;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));border:1px solid #9deaff88;border-radius:999px;padding:10px 15px;background:linear-gradient(135deg,#18364b,#111b2b);color:#eafaff;font-weight:800;letter-spacing:.04em;box-shadow:0 6px 24px #0008,0 0 18px #76dfff33}
+.bc-ny-album-card{max-height:min(78vh,680px);overflow:auto;background:radial-gradient(circle at 50% 0,#29465b,#101521 68%)}
+.bc-ny-album-card h3{color:#d8f6ff;letter-spacing:.12em}
+.bc-ny-album-card ul{list-style:none;padding:0;margin:14px 0;display:grid;gap:9px;text-align:left}
+.bc-ny-album-card li{padding:10px;border:1px solid #8adfff33;border-radius:10px;background:#ffffff09;color:#e8f7ff;font-size:13px}
