@@ -1025,3 +1025,26 @@
 .bc-cc-dept-tech>p{margin:5px 0 8px;color:#b8c5d1;font-size:10px;line-height:1.4}
 .bc-cc-dept-tech>button{width:100%;min-height:34px;padding:7px;border:1px solid #8fb2c866;border-radius:7px;background:#1a3444;color:#d9edf9;font:800 9px Oswald,sans-serif;letter-spacing:.5px}
 @media(max-width:360px){.bc-cc-dept-tech{padding:8px}.bc-cc-dept-tech>div{align-items:flex-start;flex-direction:column;gap:3px}}
+
+
+/* COMMANDER PROFILE 2.0 · rank path, dossier entry and mobile clarity */
+.profile-commander-record{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:14px;border:1px solid rgba(195,158,91,.38);border-radius:13px;background:linear-gradient(120deg,rgba(113,70,37,.22),rgba(17,22,32,.92))}
+.profile-commander-record>div{display:grid;gap:4px;min-width:0}.profile-commander-record small{color:#d6b477;font:800 8px Oswald,sans-serif;letter-spacing:1px}.profile-commander-record b{color:#f3e5c9;font:800 12px Oswald,sans-serif}.profile-commander-record span{color:#aab5c2;font-size:9px;line-height:1.45}
+.profile-commander-record button{flex:0 0 auto;min-height:36px;padding:8px 11px;border:1px solid #c7a15f88;border-radius:8px;background:#a77b3b22;color:#f1d49b;font:800 8px Oswald,sans-serif;letter-spacing:.4px}
+.bc-commander-rank-tree{margin:8px 0 18px;padding:12px;border:1px solid #ffffff17;border-radius:13px;background:linear-gradient(145deg,#171d28,#0c1119)}
+.bc-rank-tree-summary{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px;color:#9daabd;font:700 8px Oswald,sans-serif;letter-spacing:.6px}
+.bc-rank-tree-summary span{display:grid;gap:4px}.bc-rank-tree-summary b{color:#e8c77e;font-size:11px}
+.bc-rank-tree-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.bc-rank-node{position:relative;display:grid;grid-template-columns:25px minmax(0,1fr);align-items:center;gap:2px 7px;min-width:0;padding:9px;border:1px solid #ffffff16;border-radius:9px;background:#0b1018}
+.bc-rank-node-index{grid-row:span 2;display:grid;place-items:center;width:24px;height:24px;border:1px solid #68738666;border-radius:7px;color:#8794a7;font:800 9px Oswald,sans-serif}
+.bc-rank-node b{overflow:hidden;color:#aab5c4;font:800 9px Oswald,sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.bc-rank-node small{color:#748196;font:700 8px Oswald,sans-serif}
+.bc-rank-node em{grid-column:2;color:#697789;font:700 7px Oswald,sans-serif;font-style:normal;letter-spacing:.5px}
+.bc-rank-node.is-reached{border-color:#b995594d;background:linear-gradient(120deg,#302719,#141820)}
+.bc-rank-node.is-reached .bc-rank-node-index{border-color:#cba65d;color:#f0d18a}
+.bc-rank-node.is-reached b{color:#e9d8b8}.bc-rank-node.is-reached em{color:#c8a767}
+.bc-rank-node.is-current{border-color:#e1bd70;box-shadow:0 0 0 1px #e1bd7030,0 0 18px #d9b15a18}
+.bc-rank-node.is-current:after{content:"";position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:#e8c77e;box-shadow:0 0 8px #e8c77e}
+.bc-rank-node.is-next{border-style:dashed;border-color:#7899bd77}
+.bc-rank-node.is-next b{color:#b6d5f1}
+@media(max-width:380px){.profile-commander-record{align-items:flex-start;flex-direction:column}.profile-commander-record button{width:100%}.bc-rank-tree-grid{grid-template-columns:1fr}}
