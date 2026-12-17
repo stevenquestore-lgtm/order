@@ -614,4 +614,9 @@ test('COMMAND CENTER room equipment opens the real department systems instead of
   assert.match(rooms, /function openSystem\(id\)/);
   assert.match(rooms, /Дальнейшие действия подтверждаются сервером/);
   assert.doesNotMatch(rooms, /Проверка завершена · система в норме/);
+  assert.match(rooms, /deviceTargets=\{intel:\[\['#bcUndergroundRoomExplorer'/);
+  assert.match(rooms, /'#bcUndergroundSecretCodex'/);
+  assert.match(rooms, /'#bcCcDepartmentOps'/);
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  for (const id of ['bcUndergroundRoomExplorer','bcUndergroundSecretCodex','bcCcDepartmentOps']) assert.match(html, new RegExp('id="'+id+'"'));
 });
