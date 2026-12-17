@@ -586,3 +586,21 @@ test('Hikari hides pet stage and XP labels and unlocks all wardrobe cosmetics im
   assert.doesNotMatch(pet, /УРОВЕНЬ (5|6|11|12|20|21|30)/);
   assert.doesNotMatch(pet, /class="pet-skin locked"/);
 });
+
+
+test('Hikari Red Glass reply panel preserves text size and exposes a real voice stop control', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
+  const voice = read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
+  assert.match(html, /id="hikariReplyShell"/);
+  assert.match(html, /id="petSpeech"/);
+  assert.match(html, /id="hikariStopSpeaking"/);
+  assert.match(css, /\.hikari-reply-shell[^{]*\{/);
+  assert.match(css, /\.hikari-stop-speaking[^{]*\{/);
+  assert.match(css, /font-size:clamp\(15px,3\.8vw,19px\)/, 'existing Hikari reply font size remains unchanged');
+  assert.match(ai, /window\.HikariVoice\?\.stop\(\)/, 'stop button calls the voice module stop function');
+  assert.match(ai, /speakDynamic\(answer,bubble,emotion,setSpeaking\)/);
+  assert.match(voice, /notifyPlaybackState\(true\)/);
+  assert.match(voice, /notifyPlaybackState\(false\)/);
+});
