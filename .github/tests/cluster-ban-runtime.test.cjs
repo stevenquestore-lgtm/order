@@ -32,13 +32,15 @@ test('cluster controls match the standalone APK workflow', () => {
   assert.match(service, /forwardDnsToUpstream\(dnsQuery\)/);
 });
 
-test('each cluster switch immediately applies its selected DNS block list', () => {
+test('cluster blocks are session-only and never restored after app restart', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const clusterLogic = app.slice(0, app.indexOf('const treeLooks=['));
+  assert.match(clusterLogic, /localStorage\.removeItem\('bc_cluster_blocked_v1'\)/);
+  assert.match(clusterLogic, /let blocked=new Set\(\)/);
+  assert.doesNotMatch(clusterLogic, /localStorage\.getItem\('bc_cluster_blocked_v1'\)/);
   assert.match(clusterLogic, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
   assert.match(clusterLogic, /Array\.from\(blocked\)\.sort\(\(a,b\)=>a-b\)\.join\(','\)/);
-  assert.match(clusterLogic, /localStorage\.getItem\('bc_cluster_blocked_v1'\)/);
-  assert.match(clusterLogic, /if\(blocked\.size>0\)window\.setTimeout\(\(\)=>applyCurrentFilter\(\),0\)/);
   assert.match(clusterLogic, /if\(blocked\.size===0\)\{stopCurrentFilter\(\);return\}/);
+  assert.doesNotMatch(clusterLogic, /if\(blocked\.size>0\)window\.setTimeout\(\(\)=>applyCurrentFilter\(\),0\)/);
   assert.match(app, /active=s==='starting'\|\|s==='active'/);
 });
