@@ -519,7 +519,7 @@
   bindPlayerTap(standby);
 
   viewer.addEventListener("pointerdown", event => {
-    if (event.target.closest("button")) return;
+    if (event.target.closest("button,input,label")) return;
     pointerStart = { x: event.clientX, y: event.clientY };
   });
   viewer.addEventListener("pointerup", event => {
