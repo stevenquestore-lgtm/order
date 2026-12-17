@@ -6,31 +6,33 @@ if(window.__BC_WINTER_COLLECTION_UI__)return;window.__BC_WINTER_COLLECTION_UI__=
  const cssText = `
  @media(max-width:700px){
   .bc-ny-album-button{
-   right:12px!important;
-   bottom:calc(68px + env(safe-area-inset-bottom))!important;
+   position:relative!important;right:auto!important;bottom:auto!important;
    max-width:calc(100vw - 24px);
    white-space:nowrap;
    font-size:clamp(10px,2.7vw,12px);
    padding:9px 12px;
   }
   .bc-ny-collection-button{
-   right:12px!important;
-   bottom:calc(124px + env(safe-area-inset-bottom))!important;
+   position:relative!important;right:auto!important;bottom:auto!important;
    max-width:calc(100vw - 24px);
    white-space:nowrap;
    font-size:clamp(10px,2.7vw,12px);
    padding:9px 12px;
   }
  }
+ #bcWinterTools{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
+  width:calc(100% - 24px);max-width:760px;margin:12px auto 18px;padding:10px;
+  border:1px solid #6d849455;border-radius:16px;
+  background:linear-gradient(120deg,#101d2aee,#171326ee);box-shadow:0 8px 24px #0005;
+ }
+ #bcWinterTools .bc-ny-album-button,#bcWinterTools .bc-ny-collection-button{
+  position:relative!important;inset:auto!important;z-index:1!important;flex:0 1 auto;
+  max-width:100%;margin:0;white-space:normal;text-align:center;
+ }
  #petStageCard .hikari-reply-shell{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  width:100%;
-  max-width:720px;
-  margin:12px auto 10px;
-  padding:0;
-  box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;max-width:720px;margin:12px auto 10px;padding:0;box-sizing:border-box;
  }
  #petStageCard .hikari-reply-shell .pet-speech.hikari-ai-reply{
   position:relative!important;
@@ -39,10 +41,11 @@ if(window.__BC_WINTER_COLLECTION_UI__)return;window.__BC_WINTER_COLLECTION_UI__=
   right:auto!important;
   bottom:auto!important;
   transform:none!important;
-  flex:1 1 0;
+  flex:0 1 620px;
   width:100%!important;
   min-width:0!important;
-  max-width:100%!important;
+  max-width:620px!important;
+  margin:0 auto;
   box-sizing:border-box;
   text-align:center!important;
   white-space:pre-wrap;
@@ -79,7 +82,7 @@ const boxes=[
  ['heart','❤️','Коробка «Сердце зимы»']
 ];
 const root=document.createElement('div');root.id='bcWinterCollectionUI';document.body.appendChild(root);
-const button=document.createElement('button');button.type='button';button.className='bc-ny-collection-button';button.textContent='📦 КОЛЛЕКЦИЯ 0/10';root.appendChild(button);
+const button=document.createElement('button');button.type='button';button.className='bc-ny-collection-button';button.textContent='📦 КОЛЛЕКЦИЯ 0/10';(document.getElementById('bcWinterTools')||root).appendChild(button);
 let panel=null,refreshTimer=null,sceneOpen=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 function timeLabel(value){const d=new Date(value);return d.toLocaleString('ru-RU',{timeZone:'UTC',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' UTC'}
