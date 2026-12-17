@@ -149,6 +149,13 @@ public class MainActivity extends Activity {
                 if (cursor == null || !cursor.moveToFirst()) return;
                 int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    String mediaType = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_MEDIA_TYPE));
+                    if (mediaType != null && !mediaType.isEmpty()
+                            && !(mediaType.toLowerCase(Locale.ROOT).contains("application/vnd.android.package-archive")
+                            || mediaType.toLowerCase(Locale.ROOT).contains("application/octet-stream")
+                            || mediaType.toLowerCase(Locale.ROOT).contains("application/zip"))) {
+                        throw new IOException("Неожиданный Content-Type APK: " + mediaType);
+                    }
                     pendingInstallUri = downloadManager.getUriForDownloadedFile(id);
                     if (pendingInstallUri == null) throw new IOException("DownloadManager не вернул URI APK");
                     pendingDownloadVerified = false;
@@ -1100,21 +1107,17 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Обновление загружается. Прогресс виден в приложении и уведомлениях.", Toast.LENGTH_LONG).show();
             notifyUpdateStatus("Загрузка APK началась. Если она остановится, повторная попытка перезапустит зависшую загрузку.");
         } catch (Exception e) {
+            Log.e("BLOODCHAOS-UPDATER", "Could not enqueue APK URL " + url, e);
             pendingDownloadId = -1L;
             savePendingDownloadId();
             Toast.makeText(this, "Не удалось начать загрузку: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            notifyUpdateStatus("Не удалось начать загрузку");
+            scheduleUpdateRetry("Не удалось запустить загрузку: " + e.getMessage());
         }
     }
 
     private String fetchUpdateManifestSource(String source) throws Exception {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(source).openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(30000);
-            connection.setInstanceFollowRedirects(true);
             String separator = source.contains("?") ? "&" : "?";
             connection = (HttpURLConnection) new URL(source + separator + "t=" + System.currentTimeMillis()).openConnection();
             connection.setRequestMethod("GET");
@@ -1125,7 +1128,8 @@ public class MainActivity extends Activity {
                     source.contains("api.github.com")
                             ? "application/vnd.github.raw+json"
                             : "application/json");
-            connection.setRequestProperty("Cache-Control", "no-cache");
+            connection.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0");
+            connection.setRequestProperty("Pragma", "no-cache");
             connection.setRequestProperty("User-Agent", "BLOODCHAOS-Android-Updater");
             int code = connection.getResponseCode();
             if (code != HttpURLConnection.HTTP_OK) {
