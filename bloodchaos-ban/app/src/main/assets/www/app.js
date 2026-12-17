@@ -1153,7 +1153,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    const value=String(message||'');
    if(/^ЗАГРУЗКА APK/i.test(value)){paintDownloadState('downloading',-1,value);return}
    if(/^ОБНОВЛЕНИЕ ЗАГРУЖЕНО/i.test(value)){paintDownloadState('downloaded',100,value);return}
-   if(/^ОШИБКА ЗАГРУЗКИ/i.test(value)||/^НЕ УДАЛОСЬ НАЧАТЬ/i.test(value)){paintDownloadState('error',-1,value+' Проверь интернет и нажми «ОБНОВИТЬ» ещё раз.');return}
+   if(/^ОШИБКА ЗАГРУЗКИ/i.test(value)||/^НЕ УДАЛОСЬ НАЧАТЬ/i.test(value)||/Не удалось скачать после|Нет резервной ссылки|Проверка файла не пройдена/i.test(value)){paintDownloadState('error',-1,value+' Можно повторить загрузку или скачать APK вручную.');return}
    setStatus(value);
   };
   function pollDownloadState(){
