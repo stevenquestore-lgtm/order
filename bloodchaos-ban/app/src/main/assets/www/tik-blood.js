@@ -28,6 +28,29 @@
     if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1) soundtrackVolume = savedVolume;
   } catch (_) {}
   soundtrack.volume = soundtrackVolume;
+  soundtrack.addEventListener("playing", () => {
+    if (soundEnabled && isPageActive()) setStatus("♫ МУЗЫКА ИГРАЕТ · " + currentSoundtrack);
+  });
+  soundtrack.addEventListener("error", () => {
+    if (soundEnabled && isPageActive()) {
+      soundEnabled = false;
+      syncSoundUI();
+      setStatus("ОШИБКА АУДИОФАЙЛА · ПРОБУЮ ДРУГОЙ ТРЕК");
+      if (soundtrackFiles.length > 1) {
+        try {
+          prepareSoundtrack(true);
+          soundEnabled = true;
+          syncSoundUI();
+          const retry = soundtrack.play();
+          if (retry && retry.catch) retry.catch(() => {
+            soundEnabled = false;
+            syncSoundUI();
+            setStatus("НЕ УДАЛОСЬ ВОСПРОИЗВЕСТИ ТРЕК · НАЖМИ ЗВУК ЕЩЁ РАЗ");
+          });
+        } catch (_) {}
+      }
+    }
+  });
 
   function setStatus(message) { if (status) status.textContent = String(message || ""); }
   function isPageActive() { return active && !document.hidden && !page.classList.contains("hidden"); }
@@ -73,19 +96,27 @@
     if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack));
     return soundtrackBag.pop() || soundtrackFiles.find(name => name !== currentSoundtrack) || soundtrackFiles[0] || "";
   }
-  async function startSoundtrack(forceNext = false) {
-    if (!soundEnabled || !isPageActive()) return;
-    await loadSoundtrackLibrary();
-    if (!soundEnabled || !isPageActive()) return;
+  function prepareSoundtrack(forceNext = false) {
+    if (!soundtrackFiles.length) throw new Error("МУЗЫКАЛЬНАЯ БИБЛИОТЕКА ЕЩЁ ЗАГРУЖАЕТСЯ");
     if (!currentSoundtrack || forceNext) {
       currentSoundtrack = chooseSoundtrack();
-      if (!currentSoundtrack) throw new Error("Нет доступных музыкальных треков");
+      if (!currentSoundtrack) throw new Error("НЕТ ДОСТУПНЫХ МУЗЫКАЛЬНЫХ ТРЕКОВ");
       soundtrack.pause();
-      soundtrack.src = new URL("music/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
+      const trackUrl = new URL("music/" + currentSoundtrack, document.baseURI);
+      soundtrack.src = trackUrl.href;
       soundtrack.load();
     }
-    await soundtrack.play();
-    setStatus("ЗВУК ВКЛЮЧЕН");
+    return currentSoundtrack;
+  }
+  function startSoundtrack(forceNext = false) {
+    if (!soundEnabled || !isPageActive()) return Promise.resolve(false);
+    try {
+      prepareSoundtrack(forceNext);
+      // Keep play() in the same user-gesture task when the sound button is pressed.
+      return soundtrack.play();
+    } catch (error) {
+      return Promise.reject(error);
+    }
   }
   const soundButton = $("tbSound");
   const volumeControl = $("tbMusicVolume");
@@ -348,14 +379,15 @@
     const entering = !active;
     active = true;
     if (entering) {
-      soundEnabled = true;
-      try { localStorage.setItem(SOUND_KEY, "1"); } catch (_) {}
+      // Browsers block audio started after asynchronous page/feed loading.
+      // Prime the track silently; actual playback begins on the sound-button tap.
+      soundEnabled = false;
+      try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
       syncSoundUI();
-      startSoundtrack(false).catch(() => {
-        if (!isPageActive()) return;
-        soundEnabled = false;
-        syncSoundUI();
-        setStatus("АВТОЗАПУСК ЗВУКА НЕ РАЗРЕШЁН · НАЖМИ «ВКЛЮЧИТЬ ЗВУК»");
+      loadSoundtrackLibrary().then(() => {
+        if (!currentSoundtrack) prepareSoundtrack(false);
+      }).catch(() => {
+        if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ МУЗЫКУ · ПРОВЕРЯЮ БИБЛИОТЕКУ");
       });
     }
     if (!feedStarted) {
@@ -504,21 +536,58 @@
     setStatus("СОБИРАЮ СОВЕРШЕННО НОВУЮ ЛЕНТУ · ТЕКУЩЕЕ ВИДЕО НЕ ОСТАНАВЛИВАЮ…");
     fetchFeed(true);
   });
-  soundButton?.addEventListener("click", async () => {
-    soundEnabled = !soundEnabled;
-    try { localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0"); } catch (_) {}
-    syncSoundUI();
+  soundButton?.addEventListener("click", () => {
     if (soundEnabled) {
-      try { await startSoundtrack(true); }
-      catch (_) {
-        soundEnabled = false;
-        syncSoundUI();
-        setStatus("НЕ УДАЛОСЬ ВКЛЮЧИТЬ ЗВУК · ПОПРОБУЙ ЕЩЁ РАЗ");
-      }
-    } else {
+      soundEnabled = false;
+      try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
       soundtrack.pause();
       try { soundtrack.currentTime = 0; } catch (_) {}
+      syncSoundUI();
       setStatus("ЗВУК ВЫКЛЮЧЕН");
+      return;
+    }
+
+    soundEnabled = true;
+    try { localStorage.setItem(SOUND_KEY, "1"); } catch (_) {}
+    syncSoundUI();
+
+    // Do not await fetch() before play(): that loses the browser's click permission.
+    if (!soundtrackFiles.length) {
+      setStatus("ЗАГРУЖАЮ МУЗЫКУ · НАЖМИ «ВКЛЮЧИТЬ ЗВУК» ЕЩЁ РАЗ ЧЕРЕЗ СЕКУНДУ");
+      loadSoundtrackLibrary().then(() => {
+        if (soundEnabled && isPageActive()) {
+          prepareSoundtrack(false);
+          setStatus("МУЗЫКА ГОТОВА · НАЖМИ «ВКЛЮЧИТЬ ЗВУК»");
+          soundEnabled = false;
+          syncSoundUI();
+          try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
+        }
+      }).catch(error => {
+        soundEnabled = false;
+        syncSoundUI();
+        setStatus("ОШИБКА БИБЛИОТЕКИ МУЗЫКИ · " + (error.message || "ПРОВЕРЬ ФАЙЛЫ"));
+      });
+      return;
+    }
+
+    try {
+      if (soundtrackVolume <= 0) {
+        soundtrackVolume = 0.68;
+        soundtrack.volume = soundtrackVolume;
+        if (volumeControl) volumeControl.value = "68";
+        if (volumeValue) volumeValue.textContent = "68%";
+        try { localStorage.setItem(SOUND_VOLUME_KEY, String(soundtrackVolume)); } catch (_) {}
+      }
+      const playback = startSoundtrack(true);
+      if (playback && typeof playback.catch === "function") playback.catch(error => {
+        soundEnabled = false;
+        syncSoundUI();
+        setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ МУЗЫКУ · " + (error.message || "НАЖМИ ЕЩЁ РАЗ"));
+      });
+    } catch (error) {
+      soundEnabled = false;
+      syncSoundUI();
+      setStatus("НЕ УДАЛОСЬ ВКЛЮЧИТЬ ЗВУК · " + (error.message || "ПОВТОРИ НАЖАТИЕ"));
     }
   });
   function bindPlayerTap(element) {
