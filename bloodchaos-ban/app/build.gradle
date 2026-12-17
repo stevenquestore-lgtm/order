@@ -44,9 +44,8 @@ android {
 
 
 // Release 1.4.0 — Hikari fallback/import fix, Happ routing handoff, diagnostics and music visualizer.
-// Package the four original tracks, fourteen standalone additions, and the three
-// tracks from the latest archive. Two archive tracks intentionally replace
-// same-named standalone copies, so the final offline library contains 19 unique MP3s.
+// Package every standalone MP3/M4A in www/music, the four original archive tracks,
+// and the three extra archive entries. The generated manifest indexes every unique file.
 def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
     def musicDir = file('src/main/assets/www/music')
     def baseArchive = file('src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip')
