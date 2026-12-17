@@ -121,3 +121,14 @@ test('Department device route selectors survive HTML attribute parsing', () => {
   assert.ok(interiors.includes("data-room-description=\"'+attr(route[1])+'\""), 'Device descriptions must be safely escaped in HTML attributes.');
   assert.ok(interiors.includes("const target=selector&&document.querySelector(selector)"), 'Navigation must resolve the exact target selector.');
 });
+
+test('All department device destinations resolve to existing Command Center or Underground UI', () => {
+  for (const id of ['bcUndergroundRoomExplorer', 'bcUndergroundSecretCodex', 'bcCcDepartmentOps', 'bcCcResearch', 'bcCcArmory', 'bcCcMissions', 'bcCcResources', 'bcCcDefense']) {
+    assert.ok(html.includes('id="' + id + '"') || commandCenter.includes("n.id='" + id + "'"), 'Missing actual destination element: ' + id);
+  }
+  assert.ok(commandCenter.includes("id='bcCcGoals'") || commandCenter.includes("n.id='bcCcGoals'"), 'Unified goals must have a live destination.');
+  for (const required of ['bc-cc-blueprints', 'bc-cc-armory-summary', 'bc-cc-kits', 'bc-cc-defense-modules', 'bc-cc-alert', 'bc-cc-defense-overview', 'data-cc-project-card']) {
+    assert.ok(commandCenter.includes(required), 'Missing dynamically rendered route destination: ' + required);
+  }
+  assert.ok(interiors.includes("document.querySelector('.tab[data-tab=\"bcoin-central\"]')?.click()"), 'Cross-section routes must activate the BCOIN CENTRAL tab before scrolling.');
+});
