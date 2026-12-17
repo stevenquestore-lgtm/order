@@ -176,7 +176,17 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception e) {
                 Log.e("BLOODCHAOS-UPDATER", "Download completion handling failed", e);
-                notifyUpdateStatus("Ошибка обработки APK: " + e.getMessage());
+                try { if (downloadManager != null) downloadManager.remove(id); } catch (Exception ignored) { }
+                if (id == pendingDownloadId) {
+                    pendingDownloadId = -1L;
+                    pendingInstallUri = null;
+                    pendingDownloadVerified = false;
+                    updateVerifying = false;
+                    savePendingDownloadId();
+                    scheduleUpdateRetry("Ответ загрузчика не прошёл проверку: " + e.getMessage());
+                } else {
+                    notifyUpdateStatus("Ошибка обработки APK: " + e.getMessage());
+                }
             }
         }
     };
