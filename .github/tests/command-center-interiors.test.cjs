@@ -76,6 +76,9 @@ test('Command Center 2.0 overview exposes goals, resources, advisor and five dep
   ]) {
     assert.ok(commandCenter.includes(required), 'Missing Command Center 2.0 feature: ' + required);
   }
+  for (const required of ['appendDefenseGoal', 'data-cc-defense-goal', 'ЕЖЕДНЕВНАЯ ЦЕЛЬ · БЕЗОПАСНОСТЬ', 'data-cc-department-ops-goal']) {
+    assert.ok(commandCenter.includes(required), 'Missing unified live goal: ' + required);
+  }
   for (const required of ['.bc-cc-goals', '.bc-cc-resource-guide', '.bc-cc-base-map', '.bc-cc-map-grid', '.bc-room-equipment-grid']) {
     assert.ok(css.includes(required), 'Missing responsive Command Center styling: ' + required);
   }
