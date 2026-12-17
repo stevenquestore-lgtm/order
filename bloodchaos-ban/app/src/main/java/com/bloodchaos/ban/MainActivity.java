@@ -573,6 +573,8 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        // Recover cleanly from a stale cluster-filter service left by an interrupted session.
+        stopService(new Intent(this, FilterVpnService.class));
         initPetSpeech();
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
@@ -1370,6 +1372,8 @@ public class MainActivity extends Activity {
         stopTrack(introAudioTrack); stopTrack(effectAudioTrack);
         if (hikariRecognizer != null) { try { hikariRecognizer.destroy(); } catch (Exception ignored) {} hikariRecognizer = null; }
         if (petSpeech != null) { petSpeech.stop(); petSpeech.shutdown(); petSpeech = null; petSpeechReady = false; }
+        // Closing the BLOODCHAOS activity must never leave its DNS VPN filter behind.
+        stopService(new Intent(this, FilterVpnService.class));
         super.onDestroy();
     }
 
