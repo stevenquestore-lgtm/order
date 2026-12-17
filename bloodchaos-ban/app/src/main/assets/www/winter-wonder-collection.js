@@ -1,5 +1,71 @@
 (()=>{'use strict';
 if(window.__BC_WINTER_COLLECTION_UI__)return;window.__BC_WINTER_COLLECTION_UI__=true;
+
+/* BLOODCHAOS MOBILE UI FIX · collection controls and centered Hikari reply */
+(()=>{
+ const cssText = `
+ @media(max-width:700px){
+  .bc-ny-album-button{
+   right:12px!important;
+   bottom:calc(68px + env(safe-area-inset-bottom))!important;
+   max-width:calc(100vw - 24px);
+   white-space:nowrap;
+   font-size:clamp(10px,2.7vw,12px);
+   padding:9px 12px;
+  }
+  .bc-ny-collection-button{
+   right:12px!important;
+   bottom:calc(124px + env(safe-area-inset-bottom))!important;
+   max-width:calc(100vw - 24px);
+   white-space:nowrap;
+   font-size:clamp(10px,2.7vw,12px);
+   padding:9px 12px;
+  }
+ }
+ #petStageCard .hikari-reply-shell{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  max-width:720px;
+  margin:12px auto 10px;
+  padding:0;
+  box-sizing:border-box;
+ }
+ #petStageCard .hikari-reply-shell .pet-speech.hikari-ai-reply{
+  position:relative!important;
+  inset:auto!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  flex:1 1 0;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box;
+  text-align:center!important;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.48;
+ }
+ #petStageCard .hikari-stop-speaking{align-self:center;flex:0 0 56px}
+ @media(max-width:520px){
+  #petStageCard .hikari-reply-shell{gap:7px;margin:10px auto 8px;padding:0 1px}
+  #petStageCard .hikari-reply-shell .pet-speech.hikari-ai-reply{
+   font-size:14px;
+   padding:10px 11px;
+   max-height:32vh;
+  }
+ }
+ `;
+ const style=document.createElement('style');
+ style.id='bc-mobile-ui-fix-20261217';
+ style.textContent=cssText;
+ document.head.appendChild(style);
+})();
+
 const boxes=[
  ['aurora','🌌','Коробка «Северное сияние»'],
  ['frost','💎','Коробка «Ледяной кристалл»'],
