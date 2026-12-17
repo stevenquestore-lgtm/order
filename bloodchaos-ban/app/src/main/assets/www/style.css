@@ -3712,3 +3712,70 @@ html,body{margin:0}
 .bc-season-history-item>strong{font-size:11px;color:#f0d18e;white-space:nowrap}
 .bc-season-history-empty{padding:14px;border:1px dashed rgba(131,157,183,.24);border-radius:10px;text-align:center;color:#92a5b8;font-size:9px;line-height:1.5}
 @media(max-width:420px){.bc-season-journey{padding:10px}.bc-season-track{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bc-season-node{min-height:86px}.bc-season-section-head b{font-size:13px}.bc-season-section-head>span{font-size:8px}}
+
+
+/* BLOODCHAOS UPDATE 7 · Unified visual language across BCOIN roadmap screens */
+#bcoin-central.bc-ud-root,#profile.bc-ud-root,#pass.bc-ud-root{
+ --bc-ud-border:rgba(137,166,194,.22);
+ --bc-ud-border-strong:rgba(137,190,224,.46);
+ --bc-ud-surface:linear-gradient(150deg,rgba(25,35,49,.92),rgba(10,15,23,.96));
+ --bc-ud-text:#e5edf5;
+ --bc-ud-muted:#9aafc2;
+ --bc-ud-accent:#9bd7f5;
+ --bc-ud-success:#9be0b6;
+ --bc-ud-warning:#f0d18e;
+ min-width:0;
+}
+.bc-ud-root :is(.bc-ud-card){
+ min-width:0;
+ max-width:100%;
+ overflow-wrap:anywhere;
+ transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease,opacity .18s ease;
+}
+.bc-ud-root :is(.bc-ud-card):focus-within{
+ border-color:var(--bc-ud-border-strong);
+}
+.bc-ud-root :is(.bc-ud-card)[data-bc-ud-status="ready"]{
+ border-color:rgba(104,199,151,.55);
+ box-shadow:0 0 0 1px rgba(104,199,151,.08),0 10px 24px rgba(0,0,0,.16);
+}
+.bc-ud-root :is(.bc-ud-card)[data-bc-ud-status="current"]{
+ border-color:rgba(116,187,226,.58);
+ box-shadow:0 0 0 1px rgba(116,187,226,.09),0 10px 24px rgba(0,0,0,.16);
+}
+.bc-ud-root :is(.bc-ud-card)[data-bc-ud-status="completed"]{
+ border-color:rgba(117,165,143,.3);
+}
+.bc-ud-root :is(.bc-ud-card)[data-bc-ud-status="locked"]{
+ border-color:rgba(120,143,164,.18);
+}
+.bc-ud-root .bc-ud-action{
+ min-height:38px;
+ max-width:100%;
+ border-radius:10px;
+ touch-action:manipulation;
+ transition:filter .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+.bc-ud-root .bc-ud-action:active{transform:translateY(1px)}
+.bc-ud-root .bc-ud-action:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.62}
+.bc-ud-root :is(button,a,[tabindex]):focus-visible{
+ outline:2px solid rgba(139,207,244,.9);
+ outline-offset:3px;
+}
+.bc-ud-root :is(.bc-ud-card) :is(h3,h4,p,small,strong,b,span){
+ overflow-wrap:anywhere;
+}
+@media(hover:hover){
+ .bc-ud-root .bc-ud-action:not(:disabled):hover{filter:brightness(1.12)}
+ .bc-ud-root .bc-ud-card:hover{border-color:rgba(137,190,224,.34)}
+}
+@media(max-width:560px){
+ .bc-ud-root{min-width:0}
+ .bc-ud-root :is(.bc-ud-card){scroll-margin-top:76px}
+ .bc-ud-root .bc-ud-action{min-height:40px}
+ .bc-ud-root :is(.bc-season-node,.bc-contract-card,.bc-u2-operation){min-width:0}
+}
+@media(max-width:360px){
+ .bc-ud-root :is(.bc-ud-card){border-radius:11px}
+ .bc-ud-root .bc-ud-action{font-size:clamp(9px,2.7vw,12px);padding-inline:8px}
+}
