@@ -3645,3 +3645,19 @@ html,body{margin:0}
 .bc-pbb-error{padding:12px;border:1px solid #87394a;border-radius:10px;color:#ff9daf;font-size:11px}
 @media(max-width:720px){.bc-pbb-columns{grid-template-columns:1fr}.bc-pbb-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-pbb-card{min-height:172px}.bc-pbb-sidebar{padding:10px}}
 @media(max-width:420px){.bc-pbb-panel{padding:12px}.bc-pbb-card-grid{gap:7px}.bc-pbb-card{padding:8px;min-height:166px}.bc-pbb-card-title{font-size:9px}.bc-pbb-card-desc{font-size:8px}.bc-pbb-head h3{font-size:19px}.bc-pbb-score{flex-basis:68px}.bc-pbb-board-meta{font-size:7px;gap:6px 9px}}
+
+/* BCOIN UNDERGROUND 2.0 · progression map and section navigation */
+.bc-u2-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:18px 0 14px;position:sticky;top:8px;z-index:8;padding:8px;border:1px solid rgba(126,163,190,.18);border-radius:16px;background:rgba(7,13,22,.94);backdrop-filter:blur(14px)}
+.bc-u2-tabs button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 3px;border:1px solid rgba(130,160,185,.16);border-radius:11px;background:rgba(255,255,255,.025);color:#9eafbf;font:700 10px/1.2 inherit;letter-spacing:.04em}
+.bc-u2-tabs button small{font-size:9px;color:#6e879d}.bc-u2-tabs button.is-active{border-color:rgba(98,185,255,.58);background:linear-gradient(145deg,rgba(31,94,137,.32),rgba(17,29,44,.85));color:#eaf6ff;box-shadow:inset 0 0 18px rgba(58,151,218,.12)}
+.bc-u2-tabs button[aria-selected=true] small{color:#7dcaff}.bc-u2-panel[hidden]{display:none!important}.bc-u2-panel{animation:bcU2In .22s ease both}.bc-u2-panel>.bc-underground-section-head{margin-top:8px}
+.bc-u2-operation{position:relative;overflow:visible}.bc-u2-operation:before{content:"";position:absolute;left:17px;top:-15px;height:15px;border-left:1px dashed rgba(102,170,215,.38)}.bc-u2-operation:first-child:before{display:none}
+.bc-u2-operation.is-next{border-color:rgba(91,188,255,.7);box-shadow:0 0 0 1px rgba(91,188,255,.14),0 12px 32px rgba(0,0,0,.2)}
+.bc-u2-step{display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:4px 7px;border-radius:7px;background:rgba(77,157,211,.13);color:#9bd8ff;font-size:10px;font-weight:900;letter-spacing:.08em}
+.bc-u2-guide{margin:12px 0;padding:11px 12px;border:1px solid rgba(119,158,190,.17);border-radius:11px;background:rgba(3,10,18,.38)}
+.bc-u2-guide small{display:block;color:#81caff;font-size:9px;font-weight:900;letter-spacing:.09em}.bc-u2-guide p{margin:6px 0;color:#d2deea;font-size:12px;line-height:1.5}.bc-u2-guide b{display:block;color:#8da5b9;font-size:9px;letter-spacing:.06em}
+.bc-u2-state{display:inline-flex;margin:5px 0 9px;padding:5px 8px;border-radius:7px;background:rgba(140,160,180,.09);color:#a7bacb;font-size:9px;font-weight:900;letter-spacing:.07em}
+.bc-u2-state.is-next{background:rgba(65,154,220,.16);color:#9bd8ff}.bc-u2-state.is-ready{background:rgba(65,190,135,.13);color:#8fe0b7}.bc-u2-state.is-done{background:rgba(120,150,160,.12);color:#a9c1c6}
+@keyframes bcU2In{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:520px){.bc-u2-tabs{gap:4px;padding:5px;border-radius:12px}.bc-u2-tabs button{padding:9px 1px;font-size:9px}.bc-u2-tabs button small{font-size:8px}.bc-u2-guide{padding:9px}.bc-u2-guide p{font-size:11px}}
+@media(max-width:360px){.bc-u2-tabs button span{font-size:8px;letter-spacing:0}.bc-u2-tabs button{gap:3px}}
