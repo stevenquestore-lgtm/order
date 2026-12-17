@@ -156,15 +156,15 @@ begin
  if v_state.current_phase=1 then
   select count(distinct collectible_id)::integer into v_progress from public.bc_underground_collection where user_id=v_user;
   v_target:=3; v_title:='МЁРТВЫЙ СИГНАЛ';
-  v_story:='На закрытой частоте появляется позывной BLOOD. Найди три уникальных фрагмента сигнала в UNDERGROUND.';
+  v_story:='На мёртвой частоте оживает позывной BLOOD. Три фрагмента сигнала спрятаны в секторах UNDERGROUND. Каждый найденный фрагмент раскрывает часть координат объекта, которого нет ни на одной карте.';
  elsif v_state.current_phase=2 then
   select count(distinct technology_id)::integer into v_progress from public.bc_command_center_research_events where user_id=v_user;
   v_target:=3; v_title:='ЧЁРНЫЙ АРХИВ';
-  v_story:='В повреждённом архиве спрятаны координаты объекта. Заверши три исследования COMMAND CENTER.';
+  v_story:='Чёрный архив содержит зашифрованное досье на объект BLOOD. Его страницы повреждены, а ключи разбросаны по научным протоколам. Заверши три исследования COMMAND CENTER, чтобы восстановить цепочку.';
  elsif v_state.current_phase=3 then
   select count(distinct operation_id)::integer into v_progress from public.bc_command_center_department_operation_events where user_id=v_user;
   v_target:=5; v_title:='ПРОТОКОЛ ПЯТИ';
-  v_story:='Пять отделов должны подтвердить готовность. Выполни и забери по одной операции каждого отдела.';
+  v_story:='Сигнал активировал пять независимых контуров защиты. Разведка, лаборатория, арсенал, логистика и безопасность должны синхронизироваться. Выполни и забери по одной операции каждого отдела.';
   select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'name',d.name,'complete',exists(
    select 1 from public.bc_command_center_department_operation_events e where e.user_id=v_user and e.operation_id=d.id
   )) order by d.sort),'[]'::jsonb) into v_details
@@ -173,14 +173,14 @@ begin
   select count(distinct boss_id)::integer into v_progress from public.bc_underground_boss_battles
    where user_id=v_user and state='won' and boss_id in ('guardian','warden','core');
   v_target:=3; v_title:='ПОСЛЕДНИЙ РУБЕЖ';
-  v_story:='Защиту объекта держат три автономных босса. Победи Стража архива, Сборщика и Ядро бункера.';
+  v_story:='Вход в комплекс перекрыт тремя автономными хранителями. Страж архива охраняет внешний шлюз, Сборщик управляет системами комплекса, а Ядро бункера держит последний рубеж. Победи всех троих.';
   select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'name',b.name,'defeated',exists(
    select 1 from public.bc_underground_boss_battles x where x.user_id=v_user and x.boss_id=b.id and x.state='won'
   )) order by b.sort),'[]'::jsonb) into v_details
   from (values('guardian','СТРАЖ АРХИВА',1),('warden','СБОРЩИК',2),('core','ЯДРО БУНКЕРА',3)) b(id,name,sort);
  else
   v_progress:=case when v_project_done then 1 else 0 end; v_target:=1; v_title:='КРОВЬ И СТАЛЬ';
-  v_story:='Сборка PROJECT BLOOD завершена. Выбери судьбу ядра и выйди на финальный бой.';
+  v_story:='Сборка PROJECT BLOOD завершена. За дверью — источник сигнала и последний командный протокол. Выбери судьбу ядра, подготовься к контратаке и заверши операцию.';
   v_details:='[]'::jsonb;
  end if;
  v_objective:=coalesce(v_progress,0)>=v_target;
