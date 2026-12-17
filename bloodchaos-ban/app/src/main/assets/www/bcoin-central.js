@@ -437,16 +437,43 @@
    const node=$('bcCentralError');node.textContent=error?.message||'Повторная попытка недоступна.';node.classList.remove('hidden');
   }
  }
+ function contractRoute(id){
+  if(id==='daily_two_modes')return '<div class="bc-contract-routes"><button type="button" data-contract-go="range">ОТКРЫТЬ ТИР</button><button type="button" data-contract-go="quiz">ОТКРЫТЬ ВИКТОРИНУ</button></div>';
+  if(id==='weekly_duel_wins')return '<div class="bc-contract-routes"><button type="button" data-contract-go="duel">ПЕРЕЙТИ К ДУЭЛЯМ</button></div>';
+  if(id==='weekly_steel_ops')return '<div class="bc-contract-routes"><button type="button" data-contract-go="steel">ЗАПУСТИТЬ STEEL ARENA</button></div>';
+  return '';
+ }
+ function contractClock(ms){
+  const total=Math.max(0,Math.floor(ms/1000)),days=Math.floor(total/86400),hours=Math.floor(total%86400/3600),minutes=Math.floor(total%3600/60);
+  return (days?days+' д ':'')+String(hours).padStart(2,'0')+' ч '+String(minutes).padStart(2,'0')+' мин';
+ }
+ let contractResetAt=0,contractClockTimer=0,contractServerOffset=0;
+ function paintContractClock(){
+  const node=$('bcContractsReset');if(!node||!contractResetAt)return;
+  node.textContent=contractClock(contractResetAt-(Date.now()+contractServerOffset));
+ }
  function paintContracts(data){
   const host=$('bcCentralContracts');if(!host)return;
   const items=Array.isArray(data.contracts)?data.contracts:[];
-  host.innerHTML=items.map(c=>{
+  const serverNow=Date.parse(data.serverTime||'')||Date.now();contractServerOffset=serverNow-Date.now();
+  const weekStart=Date.parse(String(data.weekStarts||'')+'T00:00:00Z');
+  const weeklyReset=Number.isFinite(weekStart)?weekStart+7*86400000:serverNow+7*86400000;
+  const dailyReset=Date.UTC(new Date(serverNow).getUTCFullYear(),new Date(serverNow).getUTCMonth(),new Date(serverNow).getUTCDate()+1);
+  contractResetAt=items.some(c=>String(c.id).startsWith('weekly_'))?weeklyReset:dailyReset;
+  if(contractClockTimer)clearInterval(contractClockTimer);
+  const daily=items.filter(c=>String(c.id).startsWith('daily_')),weekly=items.filter(c=>String(c.id).startsWith('weekly_'));
+  const render=(c)=>{
    const progress=Math.max(0,Number(c.progress)||0),target=Math.max(1,Number(c.target)||1),pct=Math.min(100,Math.round(progress/target*100));
    const claimed=!!c.claimed,available=!!c.available;
-   const status=claimed?'НАГРАДА ПОЛУЧЕНА':available?'КОНТРАКТ ВЫПОЛНЕН':'В ПРОЦЕССЕ';
-   const button=claimed?'<button type="button" disabled class="bc-contract-claim is-claimed">ПОЛУЧЕНО ✓</button>':available?'<button type="button" class="bc-contract-claim" data-contract-claim="'+escapeText(c.id)+'">ЗАБРАТЬ +'+money(c.reward)+' BC</button>':'<button type="button" disabled class="bc-contract-claim is-locked">ЕЩЁ '+Math.max(0,target-progress)+' ДО ВЫПОЛНЕНИЯ</button>';
-   return '<article class="bc-contract-card '+(claimed?'is-claimed':'')+(available?'is-ready':'')+'"><div class="bc-contract-top"><span>'+escapeText(c.period||'ОПЕРАЦИЯ')+'</span><b>'+escapeText(status)+'</b></div><h4>'+escapeText(c.title)+'</h4><p>'+escapeText(c.description)+'</p><div class="bc-contract-progress"><i style="width:'+pct+'%"></i></div><div class="bc-contract-bottom"><span>'+progress+' / '+target+'</span><strong>◈ +'+money(c.reward)+' BC</strong></div>'+button+'</article>';
-  }).join('')||'<div class="bc-central-loading">НОВЫХ КОНТРАКТОВ ПОКА НЕТ</div>';
+   const status=claimed?'НАГРАДА ПОЛУЧЕНА':available?'ГОТОВ К ПОЛУЧЕНИЮ':'В ПРОЦЕССЕ';
+   const remaining=Math.max(0,target-progress);
+   const button=claimed?'<button type="button" disabled class="bc-contract-claim is-claimed">ПОЛУЧЕНО ✓</button>':available?'<button type="button" class="bc-contract-claim" data-contract-claim="'+escapeText(c.id)+'">ЗАБРАТЬ +'+money(c.reward)+' BC</button>':'<button type="button" disabled class="bc-contract-claim is-locked">ОСТАЛОСЬ: '+remaining+'</button>';
+   return '<article class="bc-contract-card bc-contract-v2 '+(claimed?'is-claimed':'')+(available?'is-ready':'')+'" data-contract-id="'+escapeText(c.id)+'"><div class="bc-contract-top"><span>'+escapeText(c.period||'ОПЕРАЦИЯ')+'</span><b>'+escapeText(status)+'</b></div><h4>'+escapeText(c.title)+'</h4><p>'+escapeText(c.description)+'</p><div class="bc-contract-progress"><i style="width:'+pct+'%"></i></div><div class="bc-contract-bottom"><span>'+progress+' / '+target+' · '+(claimed?'ЗАКРЫТО':available?'МОЖНО ЗАБРАТЬ':'ЕЩЁ '+remaining)+'</span><strong>◈ +'+money(c.reward)+' BC</strong></div><div class="bc-contract-where"><small>ГДЕ ВЫПОЛНЯТЬ</small><span>'+ (c.id==='daily_two_modes'?'Боевая игра → Тир и тактическая викторина':c.id==='weekly_duel_wins'?'ONLINE → Танковая дуэль':'Игры → Стальная арена')+'</span></div>'+contractRoute(c.id)+button+'</article>';
+  };
+  host.innerHTML='<div class="bc-contracts-overview"><div><small>АКТИВНЫЕ ЗАДАЧИ</small><b>'+items.filter(c=>!c.claimed).length+' / '+items.length+'</b></div><div><small>НАГРАДЫ ДОСТУПНЫ</small><b>'+items.filter(c=>c.available).length+'</b></div><div><small>ВСЕГО BC</small><b>◈ '+money(items.reduce((n,c)=>n+(Number(c.reward)||0),0))+'</b></div></div><div class="bc-contracts-period"><div><b>ЕЖЕДНЕВНЫЙ КОНТРАКТ</b><small>СБРОС ПО СЕРВЕРНОМУ ВРЕМЕНИ</small></div><span>ДО СБРОСА: <b id="bcContractsDailyReset">—</b></span></div><div class="bc-contracts-grid">'+(daily.map(render).join('')||'<div class="bc-central-loading">ЕЖЕДНЕВНЫХ КОНТРАКТОВ НЕТ</div>')+'</div><div class="bc-contracts-period"><div><b>ЕЖЕНЕДЕЛЬНЫЕ КОНТРАКТЫ</b><small>ПРОГРЕСС И НАГРАДЫ ЗА НЕДЕЛЮ</small></div><span>ДО СБРОСА: <b id="bcContractsWeeklyReset">—</b></span></div><div class="bc-contracts-grid">'+(weekly.map(render).join('')||'<div class="bc-central-loading">ЕЖЕНЕДЕЛЬНЫХ КОНТРАКТОВ НЕТ</div>')+'</div>';
+  const dailyNode=$('bcContractsDailyReset'),weeklyNode=$('bcContractsWeeklyReset');
+  const updateClocks=()=>{const now=Date.now()+contractServerOffset;if(dailyNode)dailyNode.textContent=contractClock(dailyReset-now);if(weeklyNode)weeklyNode.textContent=contractClock(weeklyReset-now)};
+  updateClocks();contractClockTimer=setInterval(updateClocks,60000);
  }
  async function claimContract(id,button){
   if(!authenticated||!id||button.disabled)return;
@@ -495,6 +522,15 @@
   if(retry)retryCommanderExam(retry);
  });
  $('bcCentralContracts')?.addEventListener('click',event=>{
+  const route=event.target.closest('[data-contract-go]');
+  if(route){
+   const target=route.getAttribute('data-contract-go');
+   if(target==='range')document.getElementById('arcadeBoard')?.scrollIntoView({behavior:'smooth',block:'center'});
+   else if(target==='quiz')document.getElementById('quizStart')?.click();
+   else if(target==='duel')document.querySelector('[data-tab="online"]')?.click();
+   else if(target==='steel')document.getElementById('launchSteelArena')?.click();
+   return;
+  }
   const button=event.target.closest('[data-contract-claim]');if(button)claimContract(button.getAttribute('data-contract-claim'),button);
  });
  $('bcCentralOpenOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
