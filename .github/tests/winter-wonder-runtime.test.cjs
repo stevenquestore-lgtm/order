@@ -58,3 +58,21 @@ test('commander album renders ten slots, progress and scheduled event details', 
   assert.match(css, /\.bc-ny-box-grid/);
   assert.match(css, /\.bc-ny-event-banner/);
 });
+
+test('ten-box completion grants one server-side 500 BCoin reward and unlocks a one-time scene', () => {
+  const completion = read('bloodchaos-ban/supabase/migrations/20261218040000_bc_winter_wonder_completion_v4.sql');
+  const collectionUi = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-collection.js');
+  const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
+  assert.match(completion, /primary key/);
+  assert.match(completion, /reward_amount integer not null default 500/);
+  assert.match(completion, /on conflict \(user_id\) do nothing/);
+  assert.match(completion, /lifetime_earned = lifetime_earned \+ 500/);
+  assert.match(completion, /winter-wonder-completion:/);
+  assert.match(completion, /scene_seen_at/);
+  assert.match(online, /bc_winter_wonder_completion_action/);
+  assert.match(collectionUi, /ДЕД МОРОЗ/);
+  assert.match(collectionUi, /СНЕГУРОЧКА/);
+  assert.match(collectionUi, /ТАЙНЫЙ КУРЬЕР/);
+  assert.match(collectionUi, /scene_seen/);
+  assert.match(collectionUi, /\+500 BCoin/);
+});
