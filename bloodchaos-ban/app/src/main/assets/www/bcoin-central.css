@@ -788,3 +788,29 @@
 .bc-central-fold> .bc-central-heading,.bc-central-fold> .bc-commander-card,.bc-central-fold> .bc-commander-achievements,.bc-central-fold> .bc-commander-medals,.bc-central-fold> .bc-commander-leaderboard,.bc-central-fold> .bc-central-contracts,.bc-central-fold> .bc-commander-training,.bc-central-fold> .bc-weekly-exam,.bc-central-fold> .bc-central-rewards,.bc-central-fold> .bc-central-store-link{margin-left:10px;margin-right:10px}
 @media(min-width:560px){.bc-central-nav-links{grid-template-columns:repeat(5,minmax(0,1fr))}.bc-central-nav-links button:first-child{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.bc-central-fold-arrow{transition:none}}
+
+
+/* COMMAND CENTER 2.0 · compact navigation and readable sections */
+.bc-cc-nav{position:sticky;top:6px;z-index:5;margin:10px 0;padding:11px;border:1px solid #b9955966;border-radius:13px;background:#11151fee;backdrop-filter:blur(12px);box-shadow:0 8px 22px #0006}
+.bc-cc-nav-head b,.bc-cc-start-guide>b{display:block;color:#f0d18a;font:800 10px Oswald,sans-serif;letter-spacing:1px}
+.bc-cc-nav-head small{display:block;margin-top:3px;color:#929bab;font-size:9px;line-height:1.35}
+.bc-cc-nav-buttons{display:flex;gap:6px;overflow-x:auto;padding:9px 0 1px;scrollbar-width:thin}
+.bc-cc-nav-buttons button{flex:0 0 auto;min-height:32px;padding:0 10px;border:1px solid #ffffff20;border-radius:8px;background:#1a202b;color:#b8c0ce;font:800 8px Oswald,sans-serif;letter-spacing:.5px}
+.bc-cc-nav-buttons button.is-active{border-color:#d6b36b;background:linear-gradient(120deg,#4b361d,#292016);color:#ffe5a8}
+.bc-cc-start-guide{margin:9px 0 12px;padding:12px;border:1px solid #8e744755;border-left:3px solid #c39b58;border-radius:10px;background:linear-gradient(110deg,#211c17,#121720);color:#aab2c0}
+.bc-cc-start-guide p{margin:6px 0 0;font-size:10px;line-height:1.55}
+.bc-cc-fold{margin:9px 0;border:1px solid #ffffff1c;border-radius:13px;background:linear-gradient(145deg,#171c26,#10131b);overflow:hidden;scroll-margin-top:12px}
+.bc-cc-fold[open]{border-color:#b9955966;box-shadow:0 9px 22px #0004}
+.bc-cc-fold-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:10px 12px;cursor:pointer;list-style:none}
+.bc-cc-fold-summary::-webkit-details-marker{display:none}
+.bc-cc-fold-summary span{min-width:0}
+.bc-cc-fold-summary b{display:block;color:#f0dfc1;font:800 12px Oswald,sans-serif;letter-spacing:.8px}
+.bc-cc-fold-summary small{display:block;margin-top:3px;color:#8f9aaa;font-size:9px;line-height:1.35}
+.bc-cc-fold-summary>i{flex:0 0 auto;color:#d9b66f;font:normal 18px system-ui;transition:transform .2s}
+.bc-cc-fold[open]>.bc-cc-fold-summary>i{transform:rotate(180deg)}
+.bc-cc-fold[open]>.bc-cc-fold-summary{border-bottom:1px solid #ffffff15;background:#ffffff05}
+.bc-cc-fold>*:not(summary){margin-left:10px;margin-right:10px}
+.bc-cc-fold>.bc-cc-section-title{margin-top:13px}
+.bc-cc-fold>*:last-child{margin-bottom:12px}
+.bc-cc-fold .bc-cc-section-title:first-of-type{margin-top:12px}
+@media(max-width:420px){.bc-cc-nav{top:3px;padding:9px}.bc-cc-nav-buttons button{min-height:35px}.bc-cc-fold-summary{min-height:58px}}
