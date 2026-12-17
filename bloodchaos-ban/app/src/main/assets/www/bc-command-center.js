@@ -158,9 +158,10 @@
   if(!ops.length){updateCount();return}
   const claimed=ops.filter(op=>!!op.claimed).length,ready=ops.filter(op=>!op.claimed&&Number(op.progress)>=Number(op.target||1)).length,inProgress=ops.length-claimed-ready;
   if(claimed===ops.length){updateCount();return}
+  const pendingRewards=ops.filter(op=>!op.claimed).reduce((sum,op)=>{const r=op.reward||{};sum.alloy+=Number(r.alloy)||0;sum.data+=Number(r.data)||0;sum.energy+=Number(r.energy)||0;return sum},{alloy:0,data:0,energy:0});
   let list=host.querySelector('.bc-cc-goals-list');
   if(!list){host.querySelector('.bc-cc-goals-empty')?.remove();list=document.createElement('div');list.className='bc-cc-goals-list';host.appendChild(list)}
-  const detail='Получено наград: '+claimed+' / '+ops.length+'. Можно забрать: '+ready+'. Ещё выполняется: '+inProgress+'. Открой операции отделов — там указаны точные действия и места.';
+  const detail='Получено наград: '+claimed+' / '+ops.length+'. Можно забрать: '+ready+'. Ещё выполняется: '+inProgress+'. За все оставшиеся поручения предусмотрено: +'+fmt(pendingRewards.alloy)+' сплава · +'+fmt(pendingRewards.data)+' данных · +'+fmt(pendingRewards.energy)+' энергии. Открой операции отделов — там указаны точные действия и места.';
   list.insertAdjacentHTML('beforeend','<article class="bc-cc-goal" data-cc-department-ops-goal><div class="bc-cc-goal-index">↗</div><div class="bc-cc-goal-copy"><small>ОБЩАЯ ЦЕЛЬ · ПОРУЧЕНИЯ ОТДЕЛОВ</small><b>Закрыть поручения штаба</b><p>'+esc(detail)+'</p><span>РЕЗУЛЬТАТ · СПЛАВ · ДАННЫЕ · ЭНЕРГИЯ</span></div><button type="button" data-cc-goal-target="bcCcDepartmentOps">К ОПЕРАЦИЯМ</button></article>');
   updateCount();
  }
