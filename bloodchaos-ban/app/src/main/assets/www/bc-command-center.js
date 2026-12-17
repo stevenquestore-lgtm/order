@@ -29,6 +29,26 @@
   updateResearchTimers();
   $('bcCcError').classList.add('hidden');
  }
+ async function refreshArmory(){
+  const api=window.BloodChaosArmoryAPI;if(!authenticated||!api?.action)return;
+  const host=$('bcCcArmory');if(!host)return;
+  try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Архив не вернул данные.');renderArmory(r.data)}
+  catch(e){host.innerHTML='<div class="bc-cc-armory-error">'+esc(e?.message||'Не удалось загрузить архив.')+'</div>'}
+ }
+ function renderArmory(data){
+  const host=$('bcCcArmory');if(!host||!data)return;
+  const inv=Array.isArray(data.inventory)?data.inventory:[],kits=Array.isArray(data.kits)?data.kits:[];
+  const rarity={common:'ОБЫЧНЫЙ',rare:'РЕДКИЙ',epic:'ЭПИЧЕСКИЙ',legendary:'ЛЕГЕНДАРНЫЙ',mythic:'МИФИЧЕСКИЙ'};
+  const blueprints=(data.blueprints||[]).map(b=>{const owned=inv.includes(b.id);return '<article class="bc-cc-blueprint rarity-'+esc(b.rarity)+' '+(owned?'is-owned':'')+'"><div class="bc-cc-blueprint-top"><span>'+esc(rarity[b.rarity]||b.rarityLabel||'ЧЕРТЁЖ')+'</span><b>'+(owned?'ПОЛУЧЕН ✓':'ОЖИДАЕТ ОПЕРАЦИИ')+'</b></div><strong>'+esc(b.name)+'</strong><p>'+esc(b.description)+'</p><small>ОПЕРАЦИЯ '+esc(String(b.operationId||'').replace('op',''))+'</small></article>'}).join('');
+  const kitCards=kits.map(k=>{const req=Array.isArray(k.requires)?k.requires:[],count=req.filter(id=>inv.includes(id)).length,unlocked=!!data.unlockedKits?.[k.id],equipped=data.equippedKit===k.id;return '<article class="bc-cc-kit '+(unlocked?'is-unlocked':'')+' '+(equipped?'is-equipped':'')+'"><div class="bc-cc-kit-top"><small>'+esc(k.subtitle)+'</small><b>'+(equipped?'ЭКИПИРОВАН':unlocked?'КОМПЛЕКТ СОБРАН':'СБОРКА')+'</b></div><strong>'+esc(k.name)+'</strong><p>'+esc(k.description)+'</p><div class="bc-cc-kit-progress"><i style="width:'+(req.length?count/req.length*100:0)+'%"></i></div><small>'+count+' / '+req.length+' ЧЕРТЕЖЕЙ</small><button type="button" data-cc-kit="'+esc(k.id)+'" '+(!unlocked||equipped?'disabled':'')+'>'+(equipped?'УЖЕ ЭКИПИРОВАН':unlocked?'ЭКИПИРОВАТЬ':'СОБЕРИ КОМПЛЕКТ')+'</button></article>'}).join('');
+  host.innerHTML='<div class="bc-cc-armory-summary"><b>КОЛЛЕКЦИЯ: '+inv.length+' / '+(data.blueprints||[]).length+'</b><span>ЧЕРТЕЖИ ВЫПАДАЮТ ЗА ПОДТВЕРЖДЁННОЕ ЗАВЕРШЕНИЕ ОПЕРАЦИЙ UNDERGROUND. ПОВТОРНЫЕ НАГРАДЫ НЕ ДУБЛИРУЮТ ЧЕРТЁЖ.</span></div><div class="bc-cc-kits">'+kitCards+'</div><div class="bc-cc-blueprints">'+blueprints+'</div>'+(data.equippedKit?'<button type="button" class="bc-cc-unequip" data-cc-unequip="1">СНЯТЬ КОМПЛЕКТ</button>':'');
+ }
+ async function armoryAction(action,kitId,button){
+  if(!authenticated||!button||button.disabled||busy)return;
+  button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
+  try{const r=await window.BloodChaosArmoryAPI.action(action,kitId||null);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');renderArmory(r.data)}
+  catch(e){$('bcCcError').textContent=e?.message||'Не удалось изменить комплект.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
+ }
  function updateResearchTimers(){
   root.querySelectorAll('[data-cc-finish]').forEach(node=>{
    const finish=Date.parse(node.dataset.ccFinish||'');
@@ -44,7 +64,7 @@
   if(!authenticated||busy)return;
   const api=window.BloodChaosCommandCenterAPI;if(!api?.action)return;
   busy=true;
-  try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Штаб не вернул данные.');render(r.data)}
+  try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Штаб не вернул данные.');render(r.data);await refreshArmory()}
   catch(e){$('bcCcError').textContent=e?.message||'Не удалось загрузить командный центр.';$('bcCcError').classList.remove('hidden')}
   finally{busy=false}
  }
@@ -55,9 +75,9 @@
   catch(e){$('bcCcError').textContent=e?.message||'Операция не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
   finally{busy=false}
  }
- root.addEventListener('click',e=>{const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p)});
- window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;$('bcCcLogin').classList.toggle('hidden',authenticated);$('bcCcContent').classList.toggle('hidden',!authenticated);if(authenticated)refresh()});
+ root.addEventListener('click',e=>{const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p);const k=e.target.closest('[data-cc-kit]');if(k){armoryAction('equip',k.dataset.ccKit,k);return}const un=e.target.closest('[data-cc-unequip]');if(un)armoryAction('unequip',null,un)});
+ window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;$('bcCcLogin').classList.toggle('hidden',authenticated);$('bcCcContent').classList.toggle('hidden',!authenticated);if(authenticated){refresh();refreshArmory()}});
  window.addEventListener('bc-view-changed',()=>{if(!root.classList.contains('hidden'))refresh()});
  window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))refresh()});
- if(authenticated)refresh();else{$('bcCcLogin').classList.remove('hidden');$('bcCcContent').classList.add('hidden')}
+ if(authenticated){refresh();refreshArmory()}else{$('bcCcLogin').classList.remove('hidden');$('bcCcContent').classList.add('hidden')}
 })();
