@@ -1,0 +1,30 @@
+name: WINTER WONDER 2.0 validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bloodchaos-ban/app/src/main/assets/www/new-year-events.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/style.css'
+      - 'bloodchaos-ban/supabase/migrations/*winter_wonder*'
+      - '.github/tests/winter-wonder-runtime.test.cjs'
+      - '.github/workflows/winter-wonder-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  winter-wonder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Winter Wonder JavaScript syntax
+        run: node --check bloodchaos-ban/app/src/main/assets/www/new-year-events.js
+      - name: Test Winter Wonder server, event and collection contracts
+        run: node --test .github/tests/winter-wonder-runtime.test.cjs
