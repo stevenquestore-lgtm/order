@@ -99,7 +99,7 @@
     try { localStorage.setItem(SOUND_VOLUME_KEY, String(soundtrackVolume)); } catch (_) {}
   });
   function syncSoundUI() {
-    if (soundButton) soundButton.textContent = soundEnabled ? "♫ ЗВУК · ВКЛ" : "♫ ЗВУК · ВЫКЛ";
+    if (soundButton) { soundButton.textContent = soundEnabled ? "♫ ЗВУК · ВКЛ" : "♫ ЗВУК · ВЫКЛ"; soundButton.setAttribute("aria-pressed", soundEnabled ? "true" : "false"); }
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
@@ -501,7 +501,7 @@
     if (soundButton) soundButton.textContent = soundEnabled ? "♫ ЗВУК · ВКЛ" : "♫ ЗВУК · ВЫКЛ";
     if (soundEnabled) {
       try { await startSoundtrack(true); }
-      catch (_) { soundEnabled = false; if (soundButton) soundButton.textContent = "ВКЛЮЧИТЬ МУЗЫКУ"; setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ЛОКАЛЬНУЮ МУЗЫКУ"); }
+      catch (_) { soundEnabled = false; if (soundButton) { soundButton.textContent = "♫ ЗВУК · ВЫКЛ"; soundButton.setAttribute("aria-pressed", "false"); } setStatus(); }
     } else {
       soundtrack.pause();
       try { soundtrack.currentTime = 0; } catch (_) {}
