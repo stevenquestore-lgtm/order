@@ -67,7 +67,7 @@
   const rows=[['УРОВЕНЬ',level],['НАСТРОЕНИЕ',h+'%'],['ЭНЕРГИЯ',energy+'%'],['ЭВОЛЮЦИЯ',stage]];
   stats.replaceChildren(...rows.map(([k,v])=>{const d=el('div','pet-companion-stat');d.append(el('small','',k),el('b','',String(v)));return d}));
 
-  if(lastRank&&lastRank!==current.name){const speech=$('#petSpeech');if(speech)speech.textContent='Командир, наша связь стала крепче! Новый ранг: '+current.name+'.'}
+  if(lastRank&&lastRank!==current.name){const speech=$('#petSpeech'),line='Командир, наша связь стала крепче! Новый ранг: '+current.name+'.';if(window.HikariReplyUI?.show)window.HikariReplyUI.show(line);else if(speech)speech.textContent=line}
   lastRank=current.name;
  }
  function paintJournal(){
@@ -84,7 +84,7 @@
  }
  themeGrid.addEventListener('click',e=>{const b=e.target.closest('[data-habitat]');if(!b||!themes[b.dataset.habitat])return;state.theme=b.dataset.habitat;persist();applyTheme()});
  callInput.addEventListener('input',()=>{callInput.value=callInput.value.replace(/[<>]/g,'').slice(0,20)});
- callSave.addEventListener('click',()=>{state.callSign=callInput.value.trim();persist();paintCallSign();const name=state.callSign||'БЕЗ ПОЗЫВНОГО';const speech=$('#petSpeech');if(speech)speech.textContent='Принято, командир. Мой позывной теперь: '+name+'.';});
+ callSave.addEventListener('click',()=>{state.callSign=callInput.value.trim();persist();paintCallSign();const name=state.callSign||'БЕЗ ПОЗЫВНОГО';const speech=$('#petSpeech'),line='Принято, командир. Мой позывной теперь: '+name+'.';if(window.HikariReplyUI?.show)window.HikariReplyUI.show(line);else if(speech)speech.textContent=line;});
  function paintCallSign(){callSignDisplay.textContent='ПОЗЫВНОЙ: '+(state.callSign||'НЕ НАЗНАЧЕН')}
  clear.addEventListener('click',()=>{if(!window.confirm('Очистить только локальный журнал питомца? Игровой прогресс и облачное сохранение не изменятся.'))return;state.journal=[];persist();paintJournal()});
  window.addEventListener('bc:pet-action-complete',e=>{const action=e.detail&&e.detail.action,text=actions[action];if(text)addJournal(text)});
