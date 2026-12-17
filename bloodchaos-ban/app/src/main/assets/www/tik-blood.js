@@ -146,7 +146,7 @@
   soundEnabled = false;
 
   function prepareVideoElement(element, isStandby) {
-    element.preload = "auto";
+    element.preload = isStandby ? "metadata" : "auto";
     element.autoplay = false;
     element.loop = false;
     element.playsInline = true;
@@ -170,6 +170,15 @@
   if (playerWrap) playerWrap.appendChild(standby);
 
   function mediaUrl(element) { return element.dataset.tbUrl || ""; }
+  function playbackUrl(source) {
+    try {
+      const parsed = new URL(source);
+      if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.pixabay.com") return source;
+      const proxy = new URL(FEED_URL.replace("/tik-blood-feed", "/tik-blood-video"));
+      proxy.searchParams.set("src", parsed.href);
+      return proxy.href;
+    } catch (_) { return source; }
+  }
   function clearMedia(element) {
     if (element === video && bufferRecoveryTimer) { window.clearTimeout(bufferRecoveryTimer); bufferRecoveryTimer = 0; }
     if (element === standby && standbyRecoveryTimer) { window.clearTimeout(standbyRecoveryTimer); standbyRecoveryTimer = 0; }
@@ -194,7 +203,7 @@
     clearMedia(standby);
     standby.dataset.tbUrl = nextItem.url;
     standby.poster = nextItem.thumbnail || "";
-    standby.src = nextItem.url;
+    standby.src = playbackUrl(nextItem.url);
     standby.load();
   }
   function skipStalledVideo(element, reason) {
@@ -239,7 +248,7 @@
       clearMedia(video);
       video.dataset.tbUrl = item.url;
       video.poster = item.thumbnail || "";
-      video.src = item.url;
+      video.src = playbackUrl(item.url);
       video.load();
     }
     video.loop = false;
@@ -257,7 +266,7 @@
   }
   function swapToStandby(nextIndex) {
     const nextItem = videos[nextIndex];
-    if (!nextItem || mediaUrl(standby) !== nextItem.url || standby.readyState < 3) return false;
+    if (!nextItem || mediaUrl(standby) !== nextItem.url || standby.readyState < 2) return false;
     const previous = video;
     const prepared = standby;
     standby = previous;
