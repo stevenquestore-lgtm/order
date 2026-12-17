@@ -316,7 +316,8 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
  <div class="tb-viewer" id="tbViewer">
   <div class="tb-player-wrap" id="tbPlayerWrap"><video id="tbPlayer" title="Tik Blood · Pixabay" autoplay playsinline preload="auto"></video></div>
   <div class="tb-controls"><button type="button" id="tbPrev" aria-label="Предыдущее видео">↑ НАЗАД</button><span id="tbCounter">ЗАГРУЗКА…</span><button type="button" id="tbNext" aria-label="Следующее видео">СЛЕДУЮЩЕЕ ↓</button></div>
-  <div class="tb-action-row"><button type="button" id="tbSound">ЗВУК ВЫКЛ</button><button type="button" id="tbRefresh">↻ НОВАЯ ЛЕНТА</button></div>
+  <div class="tb-action-row"><button type="button" id="tbSound">ВКЛЮЧИТЬ МУЗЫКУ</button><button type="button" id="tbRefresh">↻ НОВАЯ ЛЕНТА</button></div>
+  <div class="tb-music-volume"><label for="tbMusicVolume">♫ ГРОМКОСТЬ МУЗЫКИ <b id="tbMusicVolumeValue">68%</b></label><input id="tbMusicVolume" type="range" min="0" max="100" step="1" value="68" aria-label="Громкость фоновой музыки"></div>
  </div>
  <div class="tb-foot"><span id="tbAttribution">ВИДЕО ПРЕДОСТАВЛЕНЫ PIXABAY</span><a href="https://pixabay.com/" target="_blank" rel="noopener">PIXABAY ↗</a></div>
  </section>
