@@ -421,3 +421,8 @@
 .bc-cc-research-timer{color:#f0d18b;font:900 9px Oswald,sans-serif;letter-spacing:.8px}
 .bc-cc-project button{width:100%;min-height:34px;border:1px solid #b78d4d88;border-radius:8px;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f0d9a8;font:900 9px Oswald,sans-serif;letter-spacing:.7px}
 .bc-cc-project button:disabled{opacity:.48}
+
+
+.bc-cc-project.is-running .bc-cc-research-timer{padding:7px 9px;border-left:2px solid #d5b36f;background:#d5b36f0d}
+.bc-cc-project.is-unlocked .bc-cc-project-effect{background:#10241a99}
+@media(max-width:360px){.bc-cc-project-meta{gap:5px;font-size:7px}.bc-cc-project-head b{font-size:11px}}
