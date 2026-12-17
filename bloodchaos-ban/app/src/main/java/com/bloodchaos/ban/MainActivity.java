@@ -82,7 +82,10 @@ public class MainActivity extends Activity {
     private Uri pendingInstallUri;
     private static final String UPDATE_DOWNLOAD_PREF = "pending_update_download_id";
     private void savePendingDownloadId() {
-        getPreferences(MODE_PRIVATE).edit().putLong(UPDATE_DOWNLOAD_PREF, pendingDownloadId).apply();
+        getPreferences(MODE_PRIVATE).edit()
+                .putLong(UPDATE_DOWNLOAD_PREF, pendingDownloadId)
+                .putBoolean("update_download_manual", pendingDownloadId != -1L)
+                .apply();
     }
     private void saveUpdateMetadata() {
         org.json.JSONArray urls = new org.json.JSONArray();
@@ -582,6 +585,14 @@ public class MainActivity extends Activity {
         downloadManager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
         loadUpdateMetadata();
         pendingDownloadId = getPreferences(MODE_PRIVATE).getLong(UPDATE_DOWNLOAD_PREF, -1L);
+        boolean savedManualDownload = getPreferences(MODE_PRIVATE).getBoolean("update_download_manual", false);
+        if (pendingDownloadId != -1L && !savedManualDownload && downloadManager != null) {
+            // Cancel unfinished downloads created by legacy automatic-update builds.
+            // Current manual downloads are explicitly marked when the user presses Download.
+            try { downloadManager.remove(pendingDownloadId); } catch (Exception ignored) { }
+            pendingDownloadId = -1L;
+            savePendingDownloadId();
+        }
         if (pendingDownloadId != -1L && downloadManager != null) {
             try (Cursor cursor = downloadManager.query(new DownloadManager.Query().setFilterById(pendingDownloadId))) {
                 if (cursor == null || !cursor.moveToFirst()) {
