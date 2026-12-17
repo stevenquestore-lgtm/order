@@ -270,7 +270,7 @@ begin
   'actionResult',case when v_action in ('choose','advance','start_final','restart_final','combat') then v_action else null end
  );
 end;
-$function$
+$function$;
 
 revoke all on function public.bc_command_center_project_blood_campaign_action(text,text,text) from public,anon;
 grant execute on function public.bc_command_center_project_blood_campaign_action(text,text,text) to authenticated;
