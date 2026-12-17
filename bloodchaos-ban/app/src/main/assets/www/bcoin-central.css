@@ -764,3 +764,27 @@
 .bc-pbc-secret-hint{padding:9px;border:1px dashed #8d774e77;border-radius:7px;color:#a8a08c;font-size:9px;line-height:1.5}
 
 .bc-pbc-clue-found p{grid-column:1/-1;margin:5px 0 0;padding:7px;border-left:2px solid #7dc39a;background:#0a1712;color:#c6d7cb;font-size:9px;line-height:1.55}
+
+/* BCOIN CENTRAL · compact navigation and collapsible sections */
+.bc-central-nav{position:relative;margin:14px 0 18px;padding:13px;border:1px solid #b995594d;border-radius:14px;background:linear-gradient(125deg,#211c18,#111722 72%);box-shadow:0 10px 24px #0004}
+.bc-central-nav-title{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.bc-central-nav-title b{color:#f0d18a;font:900 10px Oswald,sans-serif;letter-spacing:1px}
+.bc-central-nav-title small{color:#9ba5b4;font-size:10px;line-height:1.4}
+.bc-central-nav-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.bc-central-nav-links button{min-height:39px;padding:8px 9px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff09;color:#e9dfcd;font:800 9px Oswald,sans-serif;letter-spacing:.55px}
+.bc-central-nav-links button:first-child{grid-column:1/-1;border-color:#b9955988;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f2d89c}
+.bc-central-nav-links button.is-active{border-color:#e4c47d;background:#c59a4a22;color:#ffe7ae}
+.bc-central-fold{margin:12px 0;border:1px solid #b995594d;border-radius:15px;background:linear-gradient(145deg,#191d27,#10141d);overflow:hidden;scroll-margin-top:14px}
+.bc-central-fold[open]{border-color:#b9955999;box-shadow:0 10px 24px #0004}
+.bc-central-fold-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:65px;padding:13px 14px;cursor:pointer;list-style:none}
+.bc-central-fold-summary::-webkit-details-marker{display:none}
+.bc-central-fold-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bc-central-fold-copy b{color:#f0d18a;font:900 13px Oswald,sans-serif;letter-spacing:.7px}
+.bc-central-fold-copy small{color:#9ba5b4;font-size:10px;line-height:1.4}
+.bc-central-fold-arrow{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border:1px solid #b9955966;border-radius:50%;color:#e6c47d;font-style:normal;transition:transform .2s}
+.bc-central-fold[open]>.bc-central-fold-summary .bc-central-fold-arrow{transform:rotate(180deg)}
+.bc-central-fold> #bcUnderground,.bc-central-fold> #bcCommandCenter{margin:0}
+.bc-central-fold> .bc-central-heading:first-of-type{margin-top:0}
+.bc-central-fold> .bc-central-heading,.bc-central-fold> .bc-commander-card,.bc-central-fold> .bc-commander-achievements,.bc-central-fold> .bc-commander-medals,.bc-central-fold> .bc-commander-leaderboard,.bc-central-fold> .bc-central-contracts,.bc-central-fold> .bc-commander-training,.bc-central-fold> .bc-weekly-exam,.bc-central-fold> .bc-central-rewards,.bc-central-fold> .bc-central-store-link{margin-left:10px;margin-right:10px}
+@media(min-width:560px){.bc-central-nav-links{grid-template-columns:repeat(5,minmax(0,1fr))}.bc-central-nav-links button:first-child{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){.bc-central-fold-arrow{transition:none}}
