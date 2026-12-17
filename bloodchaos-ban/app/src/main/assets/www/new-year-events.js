@@ -49,9 +49,15 @@ const winterRewards=[
  {type:'cosmetic',rarity:'mythic',weight:.5,icon:'🌌',text:'МИФИЧЕСКАЯ НАХОДКА: СЕРДЦЕ ЗИМЫ'}
 ];
 function pickReward(){let n=Math.random()*100;for(const reward of winterRewards){if(n<reward.weight)return{...reward};n-=reward.weight}return{...winterRewards[0]}}
-function openGiftAuthGate(){
+function openGiftAuthGate(context='gift'){
  const modal=document.createElement('div');modal.className='bc-ny-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Вход для получения подарка');
  modal.innerHTML='<div class="bc-ny-card bc-ny-auth-card"><div class="bc-ny-globe-wrap"><img class="bc-ny-snow-globe" src="assets/bcoin/snow-globe.svg" alt="Новогодний подарок"></div><small>НОВОГОДНЕЕ ЧУДО · BLOODCHAOS</small><b class="bc-ny-result">ПОДАРОК ЖДЁТ СВОЕГО КОМАНДИРА</b><span class="bc-ny-weight">Чтобы получить и сохранить награду, сначала войди в аккаунт или зарегистрируйся. Подарки привязываются к аккаунту командира.</span><button type="button" class="bc-ny-auth-register">ЗАРЕГИСТРИРОВАТЬСЯ</button><button type="button" class="bc-ny-auth-login">УЖЕ ЕСТЬ АККАУНТ · ВОЙТИ</button><button type="button" class="bc-ny-auth-close">ПОЗЖЕ</button></div>';
+ const resultTitle=modal.querySelector('.bc-ny-result'),resultText=modal.querySelector('.bc-ny-weight');
+ if(context==='album'||context==='collection'){
+  modal.setAttribute('aria-label','Вход для сохранения зимней коллекции');
+  resultTitle.textContent='ЗИМНЯЯ КОЛЛЕКЦИЯ ЖДЁТ ТЕБЯ';
+  resultText.textContent='Гостям доступны все праздничные активности и просмотр коллекции. Войди или зарегистрируйся, чтобы сохранять личные находки, прогресс и награды.';
+ }
  root.appendChild(modal);
  const goOnline=(register)=>{
   modal.remove();
@@ -70,6 +76,7 @@ function openGiftAuthGate(){
  modal.querySelector('.bc-ny-auth-close').addEventListener('click',()=>modal.remove());
  modal.addEventListener('click',event=>{if(event.target===modal)modal.remove()});
 }
+window.BCOpenWinterAuthGate=openGiftAuthGate;
 async function openGift(ctx){
  const auth=window.BloodChaosAuth;
  if(!auth?.isAuthenticated||!auth?.userId){openGiftAuthGate();return}
@@ -177,6 +184,7 @@ function makeGift(visitor){if(visitorActive)return;
 const albumButton=document.createElement('button');
 albumButton.type='button';albumButton.className='bc-ny-album-button';albumButton.textContent='❄️ АЛЬБОМ НАХОДОК';albumButton.setAttribute('aria-label','Открыть альбом новогодних находок и коллекцию из десяти коробок');
 albumButton.addEventListener('click',async()=>{
+ if(!window.BloodChaosAuth?.isAuthenticated||!window.BloodChaosAuth?.userId){openGiftAuthGate('album');return}
  try{
   const result=await window.BloodChaosWinterWonderAPI.action('load');
   if(result?.error)throw result.error;
@@ -191,7 +199,10 @@ albumButton.addEventListener('click',async()=>{
   const event=data.activeEvent?('АКТИВНО: '+safe(data.activeEvent.title)+' · БОНУС +'+Number(data.activeEvent.bonus||0)+' BCOIN · ДО '+new Date(data.activeEvent.endsAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'):data.nextEvent?('СЛЕДУЮЩЕЕ: '+safe(data.nextEvent.title)+' · '+new Date(data.nextEvent.startsAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'):'Праздничное расписание завершено';
   panel.innerHTML='<div class="bc-ny-card bc-ny-album-card"><small>WINTER WONDER 2.0</small><h3>АЛЬБОМ КОМАНДИРА</h3><b>Находок: '+Number(data.totalClaims||0)+' · Баланс: '+Number(data.balance||0)+' BCoin</b><div class="bc-ny-event-banner">❄️ '+event+'</div><h4>КОЛЛЕКЦИЯ КОРОБОК · '+Number(data.boxCount||0)+' / 10</h4><div class="bc-ny-box-grid">'+boxTiles+'</div><h4>ИСТОРИЯ ПОДАРКОВ</h4><ul>'+rows+'</ul><button type="button">ЗАКРЫТЬ</button></div>';
   panel.querySelector('button').addEventListener('click',()=>panel.remove());root.appendChild(panel);
- }catch(e){toast('Альбом доступен после входа и подключения к серверу.')}
+ }catch(e){
+  if(!window.BloodChaosAuth?.isAuthenticated||!window.BloodChaosAuth?.userId||/jwt|auth session|not authenticated|unauthori[sz]ed|invalid token/i.test(String(e?.message||e))){openGiftAuthGate('album');return}
+  toast('Альбом временно не загрузился. Повтори попытку позже.');
+ }
 });
 const winterTools=(()=>{
  let node=document.getElementById('bcWinterTools');
