@@ -91,3 +91,15 @@ test('Command Center 2.0 overview exposes goals, resources, advisor and five dep
   assert.ok(/@media\s*\(max-width:\s*(360|380|390|420|480|560|650)px\)/.test(css), 'Mobile breakpoints must remain present.');
   assert.ok(css.includes('.bc-cc-map-grid{grid-template-columns:1fr}'), 'Narrow phones must use a readable single-column base map.');
 });
+
+test('Command Center home dashboard shows the live next objective and navigates to its real destination', () => {
+  assert.ok(html.includes('id="bcCcCommandDashboard"'), 'Home dashboard mount point must be present directly below the base hero.');
+  for (const required of ['ТВОЯ ГЛАВНАЯ ЦЕЛЬ', 'data-cc-dashboard-target', 'pendingDaily', 'focusTitle', 'focusDetail', 'focusTarget', 'goals.length']) {
+    assert.ok(commandCenter.includes(required), 'Dashboard must derive live commander guidance from current state: ' + required);
+  }
+  assert.ok(commandCenter.includes("const dashboardAction=e.target.closest('[data-cc-dashboard-target]')"), 'Dashboard action must route to the matching live section.');
+  assert.ok(commandCenter.includes("target.scrollIntoView({behavior:'smooth',block:'center'})"), 'Dashboard navigation must reveal its destination.');
+  for (const required of ['.bc-cc-dashboard{', '.bc-cc-dashboard-focus', '.bc-cc-dashboard-stats', '@media(max-width:360px)']) {
+    assert.ok(css.includes(required), 'Missing responsive dashboard style: ' + required);
+  }
+});
