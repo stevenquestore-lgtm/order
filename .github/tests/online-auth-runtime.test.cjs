@@ -23,10 +23,10 @@ test('only a confirmed active account lock signs out the commander', () => {
 
 test('password sign-in is single-flight and reports profile sync failures without clearing the session', () => {
   assert.match(online, /let signInBusy=false/);
-  assert.match(online, /if\\(signInBusy\\)return/);
-  assert.match(online, /signInWithPassword\\(\\{email,password\\}\\)/);
-  assert.match(online, /const ready=await syncProfile\\(\\)/);
+  assert.ok(online.includes('if(signInBusy)return;'));
+  assert.ok(online.includes('signInWithPassword({email,password})'));
+  assert.ok(online.includes('const ready=await syncProfile()'));
   assert.match(online, /СЕССИЯ СОХРАНЕНА/);
   assert.match(online, /ВХОД ПОДТВЕРЖДЁН, НО НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ/);
-  assert.match(online, /finally\\{[\\s\\S]*signInBusy=false/);
+  assert.match(online, /finally\\s*\\{[\\s\\S]{0,200}signInBusy=false/);
 });
