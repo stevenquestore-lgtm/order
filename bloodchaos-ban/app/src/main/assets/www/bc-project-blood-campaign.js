@@ -31,11 +31,13 @@ function render(){
  else if(data.battle?.state==='active') action=renderBattle();
  else if(data.battle?.state==='lost') action='<div class="bc-pbc-battle-lost"><b>СВЯЗЬ С КОМАНДИРОМ ПОТЕРЯНА</b><span>Ядро восстановило защиту. Перезапусти финальное столкновение.</span><button type="button" data-pbc-action="restart_final">ПОВТОРИТЬ ФИНАЛЬНЫЙ БОЙ</button></div>';
  else action='<button class="bc-pbc-primary" type="button" data-pbc-action="start_final" '+(!data.projectCompleted||!selected||busy?'disabled':'')+'>НАЧАТЬ ФИНАЛЬНУЮ ОПЕРАЦИЮ</button>';
+ const decisionLog=phases.map(x=>{const id=data.choices?.[String(x.n)];return id?'<div class="bc-pbc-decision"><span>ФАЗА '+String(x.n).padStart(2,'0')+'</span><b>'+esc(choiceNames[id]||id)+'</b></div>':''}).filter(Boolean).join('');
+ const decisionPanel=decisionLog?'<div class="bc-pbc-decision-log"><small>АРХИВ РЕШЕНИЙ КОМАНДИРА</small>'+decisionLog+'</div>':'';
  const title=phase===5?'PROJECT BLOOD · OMEGA':p.title;
  host.innerHTML='<div class="bc-pbc-hero"><div class="bc-pbc-classified"><span>TOP SECRET · OMEGA CLEARANCE</span><b>CAMPAIGN 01 / 05</b></div><h3>PROJECT <em>BLOOD</em></h3><p>СЕКРЕТНАЯ ОПЕРАЦИЯ · ЛИЧНОЕ ДЕЛО КОМАНДИРА</p><div class="bc-pbc-steps">'+steps+'</div></div>'+
  '<section class="bc-pbc-mission"><div class="bc-pbc-phase-label">ФАЗА '+String(phase).padStart(2,'0')+' / 05 <span>'+(data.campaignCompleted?'ЗАВЕРШЕНО':data.objectiveComplete?'ЦЕЛЬ ДОСТИГНУТА':'ОПЕРАЦИЯ АКТИВНА')+'</span></div><h4>'+esc(title)+'</h4><p>'+esc(data.story||p.desc)+'</p>'+
  (phase<5?'<div class="bc-pbc-progress"><i style="width:'+pct+'%"></i></div><div class="bc-pbc-progress-meta"><span>ПРОГРЕСС '+fmt(Math.min(progress,target))+' / '+fmt(target)+'</span><b>'+p.target+'</b></div>':'<div class="bc-pbc-project-gate '+(data.projectCompleted?'is-done':'')+'">'+(data.projectCompleted?'✓ 24-ЧАСОВАЯ СБОРКА PROJECT BLOOD ПОДТВЕРЖДЕНА':'○ СНАЧАЛА ЗАВЕРШИ 24-ЧАСОВУЮ СБОРКУ PROJECT BLOOD')+'</div>')+
- (details?'<div class="bc-pbc-details">'+details+'</div>':'')+choiceBlock+reward+action+'</section>'+
+ (details?'<div class="bc-pbc-details">'+details+'</div>':'')+choiceBlock+reward+action+'</section>'+decisionPanel+
  (data.battle?.state==='won'?'<div class="bc-pbc-victory"><b>ЯДРО НЕЙТРАЛИЗОВАНО</b><p>Финальная награда зачислена автоматически.</p><div>▰ 3 000　⌘ 2 000　ϟ 2 000</div><small>ЭКСКЛЮЗИВНЫЙ ЧЕРТЁЖ · BLOOD CORE RELIC</small></div>':'')+
  '<div class="bc-pbc-foot">ВСЕ РЕЗУЛЬТАТЫ ПРОВЕРЯЮТСЯ СЕРВЕРОМ · ПРОГРЕСС СОХРАНЯЕТСЯ</div>';
 }
