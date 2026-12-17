@@ -186,10 +186,27 @@ function makeGift(visitor){if(visitorActive)return;
   },GIFT_PICKUP_MS);
  },{once:true});
 }
+function openGuestAlbumPreview(){
+ const panel=document.createElement('div');panel.className='bc-ny-modal';
+ const card=document.createElement('section');card.className='bc-ny-card bc-ny-album-card';
+ const all=[['🌌','Северное сияние'],['💎','Ледяной кристалл'],['🎅','Мешок Санты'],['👑','Снежная королева'],['✨','Золотой час'],['🌙','Полночь'],['🍬','Мятный сюрприз'],['🦌','Олений след'],['⭐','Рождественская звезда'],['❤️','Сердце зимы']];
+ card.append(Object.assign(document.createElement('small'),{textContent:'WINTER WONDER 2.2 · ГОСТЕВОЙ РЕЖИМ'}));
+ card.append(Object.assign(document.createElement('h3'),{textContent:'АЛЬБОМ НАХОДОК'}));
+ card.append(Object.assign(document.createElement('b'),{textContent:'10 праздничных коробок доступны для просмотра'}));
+ const grid=document.createElement('div');grid.className='bc-ny-box-grid';
+ all.forEach(([icon,name])=>{const tile=document.createElement('div');tile.className='bc-ny-box-tile is-locked';const mark=document.createElement('span');mark.textContent=icon;const title=document.createElement('b');title.textContent='Коробка «'+name+'»';const note=document.createElement('small');note.textContent='ЛИЧНАЯ НАХОДКА ПОСЛЕ ВХОДА';tile.append(mark,title,note);grid.append(tile)});
+ card.append(grid);
+ const note=document.createElement('p');note.textContent='Лови подарки, встречай персонажей, слушай музыку и смотри праздничные активности без аккаунта. История находок и личная коллекция сохраняются после входа.';
+ card.append(note);
+ const register=document.createElement('button');register.textContent='ЗАРЕГИСТРИРОВАТЬСЯ';register.addEventListener('click',()=>{panel.remove();openGiftAuthGate('album')});
+ const login=document.createElement('button');login.textContent='УЖЕ ЕСТЬ АККАУНТ · ВОЙТИ';login.addEventListener('click',()=>{panel.remove();openGiftAuthGate('album')});
+ const close=document.createElement('button');close.textContent='ЗАКРЫТЬ';close.addEventListener('click',()=>panel.remove());
+ card.append(register,login,close);panel.append(card);root.append(panel);
+}
 const albumButton=document.createElement('button');
 albumButton.type='button';albumButton.className='bc-ny-album-button';albumButton.textContent='❄️ АЛЬБОМ НАХОДОК';albumButton.setAttribute('aria-label','Открыть альбом новогодних находок и коллекцию из десяти коробок');
 albumButton.addEventListener('click',async()=>{
- if(!window.BloodChaosAuth?.isAuthenticated||!window.BloodChaosAuth?.userId){openGiftAuthGate('album');return}
+ if(!window.BloodChaosAuth?.isAuthenticated||!window.BloodChaosAuth?.userId){openGuestAlbumPreview();return}
  try{
   const result=await window.BloodChaosWinterWonderAPI.action('load');
   if(result?.error)throw result.error;
