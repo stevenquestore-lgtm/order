@@ -100,7 +100,7 @@ test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips o
 test('BLOODCHAOS boot crew message is centered inside the tank loading screen', () => { const css = read('bloodchaos-ban/app/src/main/assets/www/style.css'); assert.match(css, /\.boot-countdown-row \.boot-meme-card\{[^}]*text-align:center/); });
 
 
-test('Tik Blood manual refresh keeps the current clip alive and retires a failed standby clip', () => {
+test('Tik Blood manual refresh clears old clips and retires a failed standby clip', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   assert.match(js, /refreshQueued/);
   assert.match(js, /videos = \[\];[\s\S]*clearMedia\(video\);[\s\S]*fetchFeed\(true\)/);
