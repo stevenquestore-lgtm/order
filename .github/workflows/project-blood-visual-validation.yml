@@ -1,0 +1,30 @@
+name: PROJECT BLOOD visual investigation validation
+on:
+  push:
+    paths:
+      - 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-investigation.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-campaign.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/online.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/index.html'
+      - 'bloodchaos-ban/app/src/main/assets/www/style.css'
+      - 'bloodchaos-ban/supabase/migrations/*project_blood_visual_investigation*'
+      - '.github/tests/project-blood-visual-investigation.test.cjs'
+      - '.github/workflows/project-blood-visual-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JavaScript syntax
+        run: |
+          node --check bloodchaos-ban/app/src/main/assets/www/bc-project-blood-campaign.js
+          node --check bloodchaos-ban/app/src/main/assets/www/bc-project-blood-investigation.js
+          node --check bloodchaos-ban/app/src/main/assets/www/online.js
+      - name: Run PROJECT BLOOD investigation tests
+        run: node --test .github/tests/project-blood-visual-investigation.test.cjs
