@@ -1207,11 +1207,15 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
    }else{
     const manifestSources=[
      manifestUrl,
-     'https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json'
+     'https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json',
+     'https://api.github.com/repos/stevenquestore-lgtm/order/contents/bloodchaos-ban/latest.json?ref=main'
     ];
     for(const source of manifestSources){
      try{
-      const response=await fetch(source+'?t='+Date.now(),{cache:'no-store'});
+      const response=await fetch(source+(source.includes('api.github.com')?'':'?t='+Date.now()),{
+       cache:'no-store',
+       headers:source.includes('api.github.com')?{Accept:'application/vnd.github.raw+json'}:{Accept:'application/json'}
+      });
       if(!response.ok)throw new Error('HTTP '+response.status+' ('+source+')');
       const candidate=await response.json();
       if(candidate&&Number(candidate.versionCode)>0&&candidate.apkUrl){meta=candidate;break}
