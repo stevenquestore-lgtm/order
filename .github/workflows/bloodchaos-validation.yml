@@ -9,7 +9,7 @@ on:
     paths:
       - 'bloodchaos-ban/**'
       - 'supabase/**'
-      - '.github/tests/hikari-runtime.test.cjs'
+      - '.github/tests/**'
       - '.github/workflows/bloodchaos-validation.yml'
   workflow_dispatch:
   pull_request:
