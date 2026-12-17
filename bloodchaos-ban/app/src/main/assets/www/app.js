@@ -1806,4 +1806,4 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  setInterval(()=>{if(window.BloodPetBrainActive||!$('pet')||$('pet').classList.contains('hidden'))return;say(pick(voiceLines.idle),now()-(Number(pet.lastAutonomousVoiceAt)||0)>240000);},165000);
 })();
 
-/* ROB RUN launch is delegated early from index.html, before app initialization. */
+
