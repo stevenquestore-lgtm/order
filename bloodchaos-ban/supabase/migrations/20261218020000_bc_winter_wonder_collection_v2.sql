@@ -86,8 +86,9 @@ begin
       from generate_series(0,23) g(n)
       union all
       select 'secret_gift','СЕКРЕТНЫЙ ПОДАРОК',
-        (date_trunc('day',v_now at time zone 'utc') + interval '23 hours 55 minutes') at time zone 'utc',
-        (date_trunc('day',v_now at time zone 'utc') + interval '1 day 0 hours') at time zone 'utc'
+        (date_trunc('day',v_now at time zone 'utc') + (g.n||' days')::interval + interval '23 hours 55 minutes') at time zone 'utc',
+        (date_trunc('day',v_now at time zone 'utc') + (g.n||' days')::interval + interval '1 day') at time zone 'utc'
+      from generate_series(0,1) g(n)
       ) schedule_rows
       where ends_at>v_now
       order by starts_at
