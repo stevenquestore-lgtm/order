@@ -34,7 +34,7 @@ test('server persists unique evidence and requires all evidence before assemblin
  assert.match(sql,/revoke all on function .* from public, anon/);
 });
 test('visual interface exposes zoom, terminals, containers, and fragments',()=>{
- for(const marker of ['data-pbi-zoom','data-pbi-solve','data-pbi-open','data-pbi-assemble','bc-pbi-fragments'])assert.ok(js.includes(marker));
+ for(const marker of ['data-pbi-zoom','data-pbi-solve','data-pbi-open','data-pbi-assemble','bc-pbi-fragments','!isOpen||busy'])assert.ok(js.includes(marker));
  assert.match(css,/\.bc-pbi-lens/);
  assert.match(css,/@media\(max-width:620px\)/);
 });
