@@ -52,6 +52,9 @@ jobs:
       - name: Test BCOIN CONTRACTS 2.0 progression and navigation
         run: node --test .github/tests/bcoin-contracts-2.test.cjs
 
+      - name: Test BCOIN SEASON 2.0 progression and rewards
+        run: node --test .github/tests/bcoin-season-2.test.cjs
+
       - name: Test COMMANDER PROFILE 2.0 ranks, achievements and medals
         run: node --test .github/tests/bcoin-commander-profile-2.test.cjs
 
