@@ -3467,3 +3467,22 @@ html,body{margin:0}
 .bc-ny-collection-footer button,.bc-ny-collection-card>button{border:1px solid #8adfff66;border-radius:9px;padding:9px 12px;background:#15364a;color:#eafaff;font-weight:800}
 .bc-ny-collection-close{display:block;margin:12px auto 0}
 @media(max-width:420px){.bc-ny-box-grid{gap:6px}.bc-ny-box-tile{min-height:78px}.bc-ny-collection-button{font-size:11px;padding:9px 12px}}
+
+/* WINTER WONDER 2.2 · secret completion scene */
+.bc-ny-completion-banner{display:grid;gap:6px;margin:14px 0;padding:14px;border:1px solid #f1d17c99;border-radius:14px;background:radial-gradient(circle at 50% 0,#72532166,#172638 72%);text-align:center;box-shadow:0 0 25px #e6bf5a22}
+.bc-ny-completion-banner>b{color:#ffe8a3;font:900 13px Oswald;letter-spacing:1px}
+.bc-ny-completion-banner>span{color:#eaf7ff;font-size:12px;font-weight:800}
+.bc-ny-completion-banner>small{color:#b6dff0;font-size:9px;letter-spacing:1px}
+.bc-ny-secret-modal{z-index:100005;background:radial-gradient(ellipse at 50% 15%,#2b5271dd,#070d18f5 75%)}
+.bc-ny-secret-card{position:relative;overflow:hidden;width:min(92vw,480px);padding:24px 20px;text-align:center;border-color:#e5ca86;background:radial-gradient(ellipse at 50% 0,#315a70,#111a2b 68%);box-shadow:0 0 65px #8ddfff33,0 20px 70px #000c;animation:bcNySecretEnter .55s cubic-bezier(.2,.8,.2,1) both}
+.bc-ny-secret-card:before{content:"✦  ❄  ✧  ✦  ❄  ✧";position:absolute;inset:10px 0 auto;color:#d9f6ff66;font-size:15px;letter-spacing:12px;pointer-events:none}
+.bc-ny-secret-emblem{display:grid;place-items:center;min-height:115px;margin:14px 0 10px;font-size:clamp(64px,18vw,92px);filter:drop-shadow(0 0 22px #b4eaff99);animation:bcNySecretFloat 2.6s ease-in-out infinite alternate}
+.bc-ny-secret-speaker{display:block;color:#ffdfa0;font:900 15px Oswald;letter-spacing:2px}
+.bc-ny-secret-line{min-height:108px;display:grid;place-items:center;margin:14px 0;color:#f1f8ff;font-size:clamp(15px,4vw,18px);font-weight:600;line-height:1.6}
+.bc-ny-secret-progress{display:flex;justify-content:center;gap:8px;margin:10px 0 18px}
+.bc-ny-secret-progress i{width:24px;height:5px;border-radius:8px;background:#ffffff25}
+.bc-ny-secret-progress i.is-active{background:linear-gradient(90deg,#84e6ff,#f4d28a);box-shadow:0 0 10px #9deaff88}
+.bc-ny-secret-card button{width:100%;min-height:48px;border:1px solid #f0d18b;border-radius:12px;background:linear-gradient(120deg,#f3d996,#a97b42);color:#17131a;font-weight:900;letter-spacing:1px}
+@keyframes bcNySecretEnter{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes bcNySecretFloat{to{transform:translateY(-8px) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.bc-ny-secret-card,.bc-ny-secret-emblem{animation:none!important}}
