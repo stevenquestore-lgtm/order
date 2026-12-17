@@ -1,7 +1,7 @@
 (()=> {
  const root=document.getElementById('bcCommandCenter');if(!root)return;
  const $=id=>document.getElementById(id);
- let authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,busy=false,defenseBusy=false,selectedDepartment='intel';
+ let authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,departmentOpsData=null,busy=false,defenseBusy=false,selectedDepartment='intel';
  const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function cost(level,data){const c=data?.upgradeCosts||{};return {alloy:Math.max(10,Number(c.alloy??35)+level*20),data:Math.max(8,Number(c.data??20)+level*15),energy:Math.max(6,Number(c.energy??15)+level*12)}}
@@ -81,6 +81,7 @@
    goals.push({kind:'milestone',target:'bcCcMilestones',tag:'СЛЕДУЮЩАЯ ВЕХА',title:'Открыть уровень '+fmt(milestoneLevel)+': '+String(nextMilestone.title||'новый рубеж'),detail:milestoneDetail,reward:'Новая возможность базы',priority:3});
   }
   goalsHost.innerHTML='<div class="bc-cc-goals-head"><div><small>COMMAND PRIORITY · LIVE FROM YOUR BASE</small><b>БЛИЖАЙШИЕ ЦЕЛИ</b><span>План обновляется по текущим данным штаба. Ничего не выполняется автоматически.</span></div><strong>'+goals.length+' ЦЕЛИ</strong></div>'+(goals.length?'<div class="bc-cc-goals-list">'+goals.sort((a,b)=>a.priority-b.priority).map((g,i)=>'<article class="bc-cc-goal"><div class="bc-cc-goal-index">'+String(i+1).padStart(2,'0')+'</div><div class="bc-cc-goal-copy"><small>'+esc(g.tag)+'</small><b>'+esc(g.title)+'</b><p>'+esc(g.detail)+'</p><span>РЕЗУЛЬТАТ · '+esc(g.reward)+'</span></div><button type="button" data-cc-goal-target="'+esc(g.target)+'">ПЕРЕЙТИ</button></article>').join('')+'</div>':'<p class="bc-cc-goals-empty">Основные цели штаба закрыты. Проверь доступные операции отделов и оборонный контур.</p>');
+  appendDepartmentOpsGoal(goalsHost);
   const departmentList=data.departments||[],deptLevels=Object.fromEntries(departmentList.map(d=>[d.id,Number(d.level)||0])),deptTechs=Array.isArray(data.unlockedTechnologies)?data.unlockedTechnologies:[],deptResources=data.resources||{};
   const actualDeptCost=id=>{const lv=deptLevels[id]||0;return {alloy:Math.max(10,35+lv*20-(deptLevels.arsenal||0)*2-(deptTechs.includes('arsenal_blueprint')?5:0)-(deptTechs.includes('recycling_matrix')?10:0)),data:Math.max(8,20+lv*15-(deptLevels.laboratory||0)*2-(deptTechs.includes('lab_optimization')?5:0)),energy:Math.max(6,15+lv*12-(deptLevels.security||0)*2-(deptTechs.includes('fortress_grid')?5:0)-(deptTechs.includes('thermal_regulator')?10:0))}};
   const deptCanUpgrade=id=>{const c=actualDeptCost(id);return (deptLevels[id]||0)<10&&c.alloy<=(Number(deptResources.alloy)||0)&&c.data<=(Number(deptResources.data)||0)&&c.energy<=(Number(deptResources.energy)||0)};
@@ -116,6 +117,7 @@
  }
  function renderDepartmentOps(data){
   const host=$('bcCcDepartmentOps');if(!host||!data)return;
+  departmentOpsData=data;appendDepartmentOpsGoal($('bcCcGoals'));
   const icons={intel:'⌖',laboratory:'⌬',arsenal:'⚒',logistics:'▤',security:'⬡'};
   const guide={
    intel:{where:'BCOIN UNDERGROUND → комнаты и секретные зоны',steps:'Исследуй доступные комнаты и подбирай секретные предметы. Найденная улика/находка засчитывается автоматически.',progress:'Секретных находок сегодня'},
@@ -131,6 +133,19 @@
   }).join('');
   const points=Number(data.commendationPoints)||0,next=Number(data.nextCommendation)||5;
   host.innerHTML='<div class="bc-cc-ops-banner"><div><small>COMMANDER COMMENDATIONS · ЕЖЕДНЕВНЫЕ ПОРУЧЕНИЯ</small><b>'+fmt(points)+' <i>/</i> '+fmt(points+next)+' ОЧКОВ</b><span>До следующего бонусного снабжения: '+fmt(next)+' очк. · каждые 5 выполненных поручений</span></div><div class="bc-cc-ops-medal">✦ '+Math.floor(points/5)+'</div></div><div class="bc-cc-ops-note">Это пять независимых поручений, а не одна сюжетная цепочка. Можно выполнять в любом порядке. Прогресс обновляется автоматически после действия в соответствующем режиме; забрать награду можно здесь.</div><div class="bc-cc-operations-grid">'+cards+'</div>';
+ }
+
+ function appendDepartmentOpsGoal(host){
+  if(!host||!departmentOpsData)return;
+  host.querySelector('[data-cc-department-ops-goal]')?.remove();
+  const ops=Array.isArray(departmentOpsData.operations)?departmentOpsData.operations:[];
+  if(!ops.length)return;
+  const claimed=ops.filter(op=>!!op.claimed).length,ready=ops.filter(op=>!op.claimed&&Number(op.progress)>=Number(op.target||1)).length,inProgress=ops.length-claimed-ready;
+  if(claimed===ops.length)return;
+  let list=host.querySelector('.bc-cc-goals-list');
+  if(!list){host.querySelector('.bc-cc-goals-empty')?.remove();list=document.createElement('div');list.className='bc-cc-goals-list';host.appendChild(list)}
+  const detail='Получено наград: '+claimed+' / '+ops.length+'. Можно забрать: '+ready+'. Ещё выполняется: '+inProgress+'. Открой операции отделов — там указаны точные действия и места.';
+  list.insertAdjacentHTML('beforeend','<article class="bc-cc-goal" data-cc-department-ops-goal><div class="bc-cc-goal-index">↗</div><div class="bc-cc-goal-copy"><small>ОБЩАЯ ЦЕЛЬ · ПОРУЧЕНИЯ ОТДЕЛОВ</small><b>Закрыть поручения штаба</b><p>'+esc(detail)+'</p><span>РЕЗУЛЬТАТ · СПЛАВ · ДАННЫЕ · ЭНЕРГИЯ</span></div><button type="button" data-cc-goal-target="bcCcDepartmentOps">К ОПЕРАЦИЯМ</button></article>');
  }
  async function claimDepartmentOperation(id,button){
   if(!authenticated||opsBusy||!button||button.disabled)return;
