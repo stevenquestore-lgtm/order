@@ -58,14 +58,28 @@
   if(chosen&&Number(data.baseLevel)<50){const missing=Object.entries(chosen.missing||{}).filter(([,v])=>v>0);goals.push({kind:'upgrade',target:'bcCcDepartments',tag:missing.length?'БЛИЖАЙШАЯ ПРОКАЧКА':'ДОСТУПНО СЕЙЧАС',title:'Улучшить '+labels[chosen.id],detail:missing.length?'Не хватает: '+missing.map(([k,v])=>({alloy:'сплава ',data:'данных ',energy:'энергии '}[k])+fmt(v)).join(' · '):'Ресурсов хватает на следующий уровень.',reward:'Постоянный бонус отдела',priority:0})}
   const projects=Array.isArray(data.researchProjects)?data.researchProjects:[];
   const activeProject=projects.find(p=>p.status==='researching');
-  const nextProject=activeProject||projects.find(p=>p.status!=='locked'&&p.status!=='unlocked');
-  if(nextProject)goals.push({kind:'research',target:'bcCcResearch',tag:activeProject?'В РАБОТЕ':'СЛЕДУЮЩЕЕ ИССЛЕДОВАНИЕ',title:(activeProject?'Завершить: ':'Открыть технологию: ')+String(nextProject.name||'технология'),detail:activeProject?'Дождись таймера и забери результат.':'Проверь требования отдела и стоимость запуска.',reward:String(nextProject.effect||'Технологический бонус'),priority:1});
+  const nextProject=activeProject||projects.find(p=>p.status!=='unlocked');
+  if(nextProject){
+   const deptName=labels[nextProject.department]||String(nextProject.department||'отдел').toUpperCase();
+   const deptLevel=levels[nextProject.department]||0,requiredLevel=Number(nextProject.requiredLevel)||0,pc=nextProject.cost||{};
+   const price='Цена запуска: ▰ '+fmt(pc.alloy)+' · ⌘ '+fmt(pc.data)+' · ϟ '+fmt(pc.energy)+'.';
+   let researchDetail;
+   if(activeProject){const left=Math.max(0,Number(nextProject.remainingSeconds)||0);researchDetail=left?'Осталось '+fmt(left)+' сек. После таймера забери технологию в разделе исследований.':'Таймер завершён — зайди в лабораторию и забери результат.'}
+   else if(nextProject.status==='locked'&&requiredLevel>deptLevel){researchDetail='Нужно поднять отдел «'+deptName+'» до LVL '+requiredLevel+'; сейчас LVL '+deptLevel+'. Не хватает '+(requiredLevel-deptLevel)+' ур. '+price}
+   else if(nextProject.status==='locked'){researchDetail='Технология пока закрыта сервером. Открой карточку, чтобы увидеть условие разблокировки. '+price}
+   else {researchDetail='Запусти исследование в лаборатории. Длительность: '+fmt(Math.ceil((Number(nextProject.durationSeconds)||0)/60))+' мин. '+price}
+   goals.push({kind:'research',target:'bcCcResearch',tag:activeProject?'ИССЛЕДОВАНИЕ В РАБОТЕ':nextProject.status==='locked'?'БЛИЖАЙШЕЕ ЗАКРЫТОЕ ИССЛЕДОВАНИЕ':'СЛЕДУЮЩЕЕ ИССЛЕДОВАНИЕ',title:(activeProject?'Завершить: ':nextProject.status==='locked'?'Подготовить: ':'Запустить: ')+String(nextProject.name||'технология'),detail:researchDetail,reward:String(nextProject.effect||'Технологический бонус'),priority:1});
+  }
   const missions=Array.isArray(data.missions)?data.missions:[];
   const nextMission=missions.find(m=>!m.claimed);
-  if(nextMission)goals.push({kind:'mission',target:'bcCcMissions',tag:'ЕЖЕДНЕВНАЯ ПОСТАВКА',title:String(nextMission.title||'Забрать поставку'),detail:String(nextMission.description||'Выполни ежедневное поручение.'),reward:'▰ '+fmt(nextMission.reward?.alloy)+' · ⌘ '+fmt(nextMission.reward?.data)+' · ϟ '+fmt(nextMission.reward?.energy),priority:2});
+  if(nextMission)goals.push({kind:'mission',target:'bcCcMissions',tag:'ЕЖЕДНЕВНАЯ ПОСТАВКА',title:String(nextMission.title||'Забрать поставку'),detail:'Выполни условие: '+String(nextMission.description||'ежедневное поручение')+'. Затем забери снабжение в разделе поставок.',reward:'▰ '+fmt(nextMission.reward?.alloy)+' · ⌘ '+fmt(nextMission.reward?.data)+' · ϟ '+fmt(nextMission.reward?.energy),priority:2});
   const milestones=Array.isArray(data.milestones)?data.milestones:[];
   const nextMilestone=milestones.find(m=>!m.unlocked);
-  if(nextMilestone)goals.push({kind:'milestone',target:'bcCcMilestones',tag:'СЛЕДУЮЩАЯ ВЕХА',title:'Открыть уровень '+fmt(nextMilestone.level)+': '+String(nextMilestone.title||'новый рубеж'),detail:String(nextMilestone.description||'Продолжай развивать базу.'),reward:'Новая возможность базы',priority:3});
+  if(nextMilestone){
+   const milestoneLevel=Number(nextMilestone.level)||0,levelsLeft=Math.max(0,milestoneLevel-level);
+   const milestoneDetail=levelsLeft?'До рубежа осталось '+fmt(levelsLeft)+' уровн. базы. '+String(nextMilestone.description||'Продолжай развивать отделы.'):'Уровень базы достигнут. Проверь условия рубежа в списке этапов.';
+   goals.push({kind:'milestone',target:'bcCcMilestones',tag:'СЛЕДУЮЩАЯ ВЕХА',title:'Открыть уровень '+fmt(milestoneLevel)+': '+String(nextMilestone.title||'новый рубеж'),detail:milestoneDetail,reward:'Новая возможность базы',priority:3});
+  }
   goalsHost.innerHTML='<div class="bc-cc-goals-head"><div><small>COMMAND PRIORITY · LIVE FROM YOUR BASE</small><b>БЛИЖАЙШИЕ ЦЕЛИ</b><span>План обновляется по текущим данным штаба. Ничего не выполняется автоматически.</span></div><strong>'+goals.length+' ЦЕЛИ</strong></div>'+(goals.length?'<div class="bc-cc-goals-list">'+goals.sort((a,b)=>a.priority-b.priority).map((g,i)=>'<article class="bc-cc-goal"><div class="bc-cc-goal-index">'+String(i+1).padStart(2,'0')+'</div><div class="bc-cc-goal-copy"><small>'+esc(g.tag)+'</small><b>'+esc(g.title)+'</b><p>'+esc(g.detail)+'</p><span>РЕЗУЛЬТАТ · '+esc(g.reward)+'</span></div><button type="button" data-cc-goal-target="'+esc(g.target)+'">ПЕРЕЙТИ</button></article>').join('')+'</div>':'<p class="bc-cc-goals-empty">Основные цели штаба закрыты. Проверь доступные операции отделов и оборонный контур.</p>');
   const departmentList=data.departments||[],deptLevels=Object.fromEntries(departmentList.map(d=>[d.id,Number(d.level)||0])),deptTechs=Array.isArray(data.unlockedTechnologies)?data.unlockedTechnologies:[],deptResources=data.resources||{};
   const actualDeptCost=id=>{const lv=deptLevels[id]||0;return {alloy:Math.max(10,35+lv*20-(deptLevels.arsenal||0)*2-(deptTechs.includes('arsenal_blueprint')?5:0)-(deptTechs.includes('recycling_matrix')?10:0)),data:Math.max(8,20+lv*15-(deptLevels.laboratory||0)*2-(deptTechs.includes('lab_optimization')?5:0)),energy:Math.max(6,15+lv*12-(deptLevels.security||0)*2-(deptTechs.includes('fortress_grid')?5:0)-(deptTechs.includes('thermal_regulator')?10:0))}};
