@@ -79,6 +79,9 @@ test('Command Center 2.0 overview exposes goals, resources, advisor and five dep
   assert.ok(commandCenter.indexOf('appendDepartmentOpsGoal(goalsHost);') < commandCenter.indexOf('appendDefenseGoal(goalsHost);', commandCenter.indexOf('appendDepartmentOpsGoal(goalsHost);')), 'Defense goal must be restored after every base render.');
   assert.ok(commandCenter.includes('if(!authenticated){departmentOpsData=null;defenseData=null}'), 'Account-specific operation and defense data must reset on logout.');
   assert.ok(commandCenter.includes('За все оставшиеся поручения предусмотрено:'), 'Unified department goal must show exact remaining reward totals.');
+  for (const action of ['Ближайшие действия:', 'найди секретную находку в BCOIN UNDERGROUND', 'заверши исследование и забери технологию в COMMAND CENTER', 'победи босса в BCOIN UNDERGROUND', 'заверши операцию UNDERGROUND и забери награду', 'отрази ежедневную тревогу в обороне COMMAND CENTER']) {
+    assert.ok(commandCenter.includes(action), 'Unified department goals must show the next concrete action: ' + action);
+  }
   for (const required of ['appendDefenseGoal', 'data-cc-defense-goal', 'ЕЖЕДНЕВНАЯ ЦЕЛЬ · БЕЗОПАСНОСТЬ', 'data-cc-department-ops-goal']) {
     assert.ok(commandCenter.includes(required), 'Missing unified live goal: ' + required);
   }
