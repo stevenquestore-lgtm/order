@@ -1,16 +1,16 @@
 (()=>{'use strict';
 if(window.__BC_WINTER_COLLECTION_UI__)return;window.__BC_WINTER_COLLECTION_UI__=true;
 const boxes=[
- ['frost_starter','❄️','Стартовая изморозь'],
- ['snowflake','🌨️','Снежинка'],
- ['santa','🎅','Подарок Деда Мороза'],
- ['snow_maiden','👸','Шкатулка Снегурочки'],
- ['night_courier','🌙','Ночная посылка'],
- ['golden','🌟','Золотая коробка'],
- ['aurora','🌌','Северное сияние'],
- ['blizzard','🌪️','Снежная буря'],
- ['crystal','💎','Кристальная'],
- ['heart_of_winter','💠','Сердце зимы']
+ ['aurora','🌌','Коробка «Северное сияние»'],
+ ['frost','💎','Коробка «Ледяной кристалл»'],
+ ['santa','🎅','Коробка «Мешок Санты»'],
+ ['snow_maiden','👑','Коробка «Снежная королева»'],
+ ['golden','✨','Коробка «Золотой час»'],
+ ['midnight','🌙','Коробка «Полночь»'],
+ ['candy','🍬','Коробка «Мятный сюрприз»'],
+ ['reindeer','🦌','Коробка «Олений след»'],
+ ['star','⭐','Коробка «Рождественская звезда»'],
+ ['heart','❤️','Коробка «Сердце зимы»']
 ];
 const root=document.createElement('div');root.id='bcWinterCollectionUI';document.body.appendChild(root);
 const button=document.createElement('button');button.type='button';button.className='bc-ny-collection-button';button.textContent='📦 КОЛЛЕКЦИЯ 0/10';root.appendChild(button);
