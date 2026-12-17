@@ -119,7 +119,7 @@ test('Department device route selectors survive HTML attribute parsing', () => {
   assert.ok(interiors.includes('const attr=value=>String(value??\'\').replace(/[&<>"\']/g'), 'Room navigation must escape attribute values.');
   assert.ok(interiors.includes("data-room-target=\"'+attr(route[0])+'\""), 'Exact selectors containing quoted data attributes must be HTML-escaped.');
   assert.ok(interiors.includes("data-room-description=\"'+attr(route[1])+'\""), 'Device descriptions must be safely escaped in HTML attributes.');
-  assert.ok(interiors.includes("const target=selector&&document.querySelector(selector)"), 'Navigation must resolve the exact target selector.');
+  assert.ok(interiors.includes("target=selector&&document.querySelector(selector)"), 'Navigation must resolve the exact target selector.');
 });
 
 test('All department device destinations resolve to existing Command Center or Underground UI', () => {
