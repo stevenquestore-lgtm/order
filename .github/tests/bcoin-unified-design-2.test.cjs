@@ -41,6 +41,8 @@ test('shared layer decorates only existing cards and action buttons',()=>{
  assert.match(js,/dataset\.bcUdTitle==='1'/,'generated tooltips must refresh when dynamic button labels change');
  assert.match(js,/!el\.hasAttribute\('title'\)\|\|el\.dataset\.bcUdTitle==='1'/,'authored tooltips must not be overwritten');
  assert.match(js,/MutationObserver/);
+ assert.match(js,/record\\.type==='characterData'/,'dynamic text updates must refresh button hints');
+ assert.match(js,/characterData:true/);
  assert.doesNotMatch(js,/\.innerHTML\s*=|\.remove\(|localStorage|sessionStorage|fetch\s*\(/);
 });
 
