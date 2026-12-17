@@ -138,14 +138,16 @@
  function appendDepartmentOpsGoal(host){
   if(!host||!departmentOpsData)return;
   host.querySelector('[data-cc-department-ops-goal]')?.remove();
+  const updateCount=()=>{const counter=host.querySelector('.bc-cc-goals-head strong');if(counter)counter.textContent=host.querySelectorAll('.bc-cc-goal').length+' ЦЕЛИ'};
   const ops=Array.isArray(departmentOpsData.operations)?departmentOpsData.operations:[];
-  if(!ops.length)return;
+  if(!ops.length){updateCount();return}
   const claimed=ops.filter(op=>!!op.claimed).length,ready=ops.filter(op=>!op.claimed&&Number(op.progress)>=Number(op.target||1)).length,inProgress=ops.length-claimed-ready;
-  if(claimed===ops.length)return;
+  if(claimed===ops.length){updateCount();return}
   let list=host.querySelector('.bc-cc-goals-list');
   if(!list){host.querySelector('.bc-cc-goals-empty')?.remove();list=document.createElement('div');list.className='bc-cc-goals-list';host.appendChild(list)}
   const detail='Получено наград: '+claimed+' / '+ops.length+'. Можно забрать: '+ready+'. Ещё выполняется: '+inProgress+'. Открой операции отделов — там указаны точные действия и места.';
   list.insertAdjacentHTML('beforeend','<article class="bc-cc-goal" data-cc-department-ops-goal><div class="bc-cc-goal-index">↗</div><div class="bc-cc-goal-copy"><small>ОБЩАЯ ЦЕЛЬ · ПОРУЧЕНИЯ ОТДЕЛОВ</small><b>Закрыть поручения штаба</b><p>'+esc(detail)+'</p><span>РЕЗУЛЬТАТ · СПЛАВ · ДАННЫЕ · ЭНЕРГИЯ</span></div><button type="button" data-cc-goal-target="bcCcDepartmentOps">К ОПЕРАЦИЯМ</button></article>');
+  updateCount();
  }
  async function claimDepartmentOperation(id,button){
   if(!authenticated||opsBusy||!button||button.disabled)return;
