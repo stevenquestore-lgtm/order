@@ -3421,3 +3421,17 @@ html,body{margin:0}
 .bc-ny-album-card h3{color:#d8f6ff;letter-spacing:.12em}
 .bc-ny-album-card ul{list-style:none;padding:0;margin:14px 0;display:grid;gap:9px;text-align:left}
 .bc-ny-album-card li{padding:10px;border:1px solid #8adfff33;border-radius:10px;background:#ffffff09;color:#e8f7ff;font-size:13px}
+
+
+/* WINTER WONDER 2.0 · scheduled event banner and ten-box collection */
+.bc-ny-event-banner{margin:12px 0;padding:12px 14px;border:1px solid rgba(135,205,255,.34);border-radius:14px;background:linear-gradient(115deg,rgba(24,78,125,.52),rgba(92,54,130,.32));color:#eaf7ff;font-size:12px;font-weight:900;letter-spacing:.045em;text-align:center;box-shadow:0 0 24px rgba(89,177,255,.12)}
+.bc-ny-album-card h4{margin:16px 0 9px;color:#b9e8ff;font-size:12px;letter-spacing:.1em}
+.bc-ny-box-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+.bc-ny-box-tile{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 7px;border:1px solid rgba(159,190,220,.2);border-radius:13px;background:rgba(11,25,45,.68);text-align:center}
+.bc-ny-box-tile>span{font-size:25px;line-height:1.2}
+.bc-ny-box-tile>b{font-size:10px;line-height:1.3;color:#eaf5ff}
+.bc-ny-box-tile>small{font-size:8px;letter-spacing:.08em;color:#90a9c5}
+.bc-ny-box-tile.is-found{border-color:rgba(113,225,255,.58);background:linear-gradient(145deg,rgba(27,95,124,.46),rgba(27,43,78,.75));box-shadow:inset 0 0 18px rgba(100,205,255,.09)}
+.bc-ny-box-tile.is-found>small{color:#8ce8ff}
+.bc-ny-box-tile.is-locked{filter:saturate(.55);opacity:.68}
+@media(min-width:520px){.bc-ny-box-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
