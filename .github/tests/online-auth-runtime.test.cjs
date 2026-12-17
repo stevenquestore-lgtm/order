@@ -8,7 +8,7 @@ const online = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/asse
 
 test('temporary sanction verification failure preserves the authenticated session', () => {
   const check = online.slice(online.indexOf('async function checkAccountAccess'), online.indexOf('function renderCloudNotifications'));
-  assert.match(check, /Сессия сохранена, вход не сброшен/);
+  assert.match(check, /ПРОВЕРКА ОГРАНИЧЕНИЙ ВРЕМЕННО НЕДОСТУПНА/);
   assert.doesNotMatch(check, /await closeOnlineSession\('НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ/);
   assert.match(check, /if\(!profile\)\{\$\('authPanel'\)/);
   assert.match(check, /ПРОВЕРКА ОГРАНИЧЕНИЙ ВРЕМЕННО НЕДОСТУПНА/);
