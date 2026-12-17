@@ -896,7 +896,7 @@ public class MainActivity extends Activity {
     private String downloadPauseReason(int reason) {
         switch (reason) {
             case DownloadManager.PAUSED_WAITING_TO_RETRY:
-                return "Android ждёт повторной попытки соединения";
+                return "Android ждёт повторной попытки соединения (код " + reason + "). Ссылка и манифест проверены; повторная загрузка будет создана заново.";
             case DownloadManager.PAUSED_WAITING_FOR_NETWORK:
                 return "Android не видит подходящую сеть или интернет";
             case DownloadManager.PAUSED_QUEUED_FOR_WIFI:
@@ -963,6 +963,11 @@ public class MainActivity extends Activity {
             request.setTitle("BLOODCHAOS — обновление");
             request.setDescription("Загрузка новой версии приложения");
             request.setMimeType("application/vnd.android.package-archive");
+            // GitHub Release assets are served through a redirect to object storage.
+            // Send an explicit client identity and binary accept header so Android's
+            // DownloadManager negotiates the APK response consistently across redirects.
+            request.addRequestHeader("User-Agent", "BLOODCHAOS-Android-Updater/1.7");
+            request.addRequestHeader("Accept", "application/vnd.android.package-archive, application/octet-stream, */*");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setAllowedOverMetered(true);
             request.setAllowedOverRoaming(true);
