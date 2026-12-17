@@ -63,7 +63,7 @@ function makeGift(visitor){
   if(!node.isConnected)return;
   node.className='bc-ny-faller bc-ny-gift bc-ny-gift-landed'+(visitor==='maiden'?' bc-ny-gift-snow':'');
   node.innerHTML='<span>🎁</span><small>ПОДАРОК · НАЖМИ БЫСТРЕЕ!</small>';
-  node.setAttribute('role','button');node.tabIndex=0;
+  node.setAttribute('role','button');node.setAttribute('aria-label','Открыть новогодний подарок');node.tabIndex=0;
   let opened=false;
   const open=()=>{
    if(opened||!node.isConnected)return;
