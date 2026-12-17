@@ -1,2 +1,8 @@
 [functions.blood-ai]
 verify_jwt = false
+
+[functions.tik-blood-feed]
+verify_jwt = false
+
+[functions.tik-blood-video]
+verify_jwt = false
