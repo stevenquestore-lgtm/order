@@ -67,7 +67,7 @@
  window.BloodPetSpeak=speakFallback;
  const say=(line,voice)=>{
   const speech=$('petSpeech');
-  if(speech)speech.textContent=line;
+  if(window.HikariReplyUI?.show)window.HikariReplyUI.show(line);else if(speech)speech.textContent=line;
   if(!voice||!pet.voiceEnabled)return;
   try{if(window.HikariVoice&&window.HikariVoice.speak(String(line),speech))return}catch(e){}
   let nativeSpoken=false;
