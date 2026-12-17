@@ -132,3 +132,17 @@ test('All department device destinations resolve to existing Command Center or U
   }
   assert.ok(interiors.includes("document.querySelector('.tab[data-tab=\"bcoin-central\"]')?.click()"), 'Cross-section routes must activate the BCOIN CENTRAL tab before scrolling.');
 });
+
+test('Department technology shortcut prioritizes active research and never pretends to start it automatically', () => {
+  assert.ok(commandCenter.includes("techList.find(p=>p.status==='researching')||techList.find(p=>p.status==='available')"), 'Active research must take priority over later locked projects.');
+  assert.ok(commandCenter.includes("'ОТКРЫТЬ КАРТОЧКУ ТЕХНОЛОГИИ'"), 'Department shortcut must describe navigation, not claim to start research.');
+  assert.ok(commandCenter.includes("const actionButton=card.querySelector('[data-cc-research]');if(actionButton&&!actionButton.disabled)actionButton.focus({preventScroll:true})"), 'Shortcut must focus the actual research action after navigating.');
+});
+
+test('Command Center progression remains server-authoritative across refresh and account changes', () => {
+  assert.ok(commandCenter.includes("api.action('load')"), 'Base state must be reloaded from the server.');
+  assert.ok(commandCenter.includes("window.addEventListener('bc:auth-state'"), 'Account changes must trigger the authenticated state flow.');
+  assert.ok(commandCenter.includes("if(authenticated)refresh()"), 'A newly authenticated account must load its own base state.');
+  assert.ok(commandCenter.includes('departmentOpsData=null;defenseData=null'), 'Account-specific auxiliary state must be cleared on logout.');
+  assert.ok(!commandCenter.includes('localStorage.setItem') && !commandCenter.includes('sessionStorage.setItem'), 'Progress and rewards must not be persisted in browser-only storage.');
+});
