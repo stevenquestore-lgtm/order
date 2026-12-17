@@ -1,0 +1,50 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www');
+const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+const sql = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/supabase/migrations/20261217060000_bc_coin_contracts_v1.sql'), 'utf8');
+
+test('contracts remain loaded from the authenticated server API', () => {
+  assert.match(central, /BloodChaosCoinContractsAPI\?\.action\('load'\)/);
+  assert.match(central, /BloodChaosCoinContractsAPI\.action\('claim',id\)/);
+  assert.match(sql, /create or replace function public\.bc_coin_contracts_action/);
+  assert.match(sql, /grant execute on function public\.bc_coin_contracts_action\(text,text\) to authenticated/);
+});
+
+test('daily and weekly contracts are separated and show reset countdowns', () => {
+  assert.match(central, /ЕЖЕДНЕВНЫЙ КОНТРАКТ/);
+  assert.match(central, /ЕЖЕНЕДЕЛЬНЫЕ КОНТРАКТЫ/);
+  assert.match(central, /bcContractsDailyReset/);
+  assert.match(central, /bcContractsWeeklyReset/);
+  assert.match(central, /contractClock\(dailyReset-now\)/);
+  assert.match(central, /contractClock\(weeklyReset-now\)/);
+});
+
+test('every existing contract has a real destination route', () => {
+  for (const id of ['daily_two_modes','weekly_duel_wins','weekly_steel_ops']) assert.ok(central.includes(id));
+  assert.match(central, /data-contract-go="range"/);
+  assert.match(central, /data-contract-go="quiz"/);
+  assert.match(central, /data-contract-go="duel"/);
+  assert.match(central, /data-contract-go="steel"/);
+  assert.match(html, /id="arcadeBoard"/);
+  assert.match(html, /id="quizStart"/);
+  assert.match(html, /id="launchSteelArena"/);
+  assert.match(html, /data-tab="online"/);
+});
+
+test('contract cards explain task location, progress, reward and claim state', () => {
+  for (const required of ['ГДЕ ВЫПОЛНЯТЬ','ОСТАЛОСЬ:','ЗАБРАТЬ +','НАГРАДЫ ДОСТУПНЫ','АКТИВНЫЕ ЗАДАЧИ']) assert.ok(central.includes(required));
+  assert.match(central, /data-contract-id=/);
+});
+
+test('contracts redesign is responsive and preserves existing server reward ledger', () => {
+  assert.match(css, /\.bc-contracts-grid\{display:grid;grid-template-columns:repeat\(2/);
+  assert.match(css, /@media\(max-width:560px\)/);
+  assert.match(sql, /insert into public\.bc_coin_contract_claims/);
+  assert.match(sql, /on conflict\(user_id,contract_id,period_key\) do nothing/);
+  assert.doesNotMatch(central, /localStorage\.setItem\([^\n]*contract/i);
+});
