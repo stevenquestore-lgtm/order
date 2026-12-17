@@ -1192,8 +1192,13 @@ public class MainActivity extends Activity {
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 byte[] buffer = new byte[64 * 1024];
                 byte[] header = new byte[4];
-                int headerCount = input.read(header);
-                if (headerCount < 4 || header[0] != 0x50 || header[1] != 0x4b
+                int headerCount = 0;
+                while (headerCount < header.length) {
+                    int read = input.read(header, headerCount, header.length - headerCount);
+                    if (read < 0) break;
+                    headerCount += read;
+                }
+                if (headerCount != 4 || header[0] != 0x50 || header[1] != 0x4b
                         || header[2] != 0x03 || header[3] != 0x04) {
                     throw new IOException("Сервер вернул не APK/ZIP (возможно HTML-страницу)");
                 }
