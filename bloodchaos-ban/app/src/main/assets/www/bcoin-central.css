@@ -962,3 +962,9 @@
 @keyframes bcRoomScreenIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:650px){.bc-room-equipment-grid{grid-template-columns:1fr}.bc-room-deep-screen>header{flex-wrap:wrap}.bc-room-deep-screen>header>div{order:3;flex-basis:100%}.bc-room-deep-hero{min-height:145px;padding:12px;gap:7px;transform-origin:center}.bc-room-deep-console{align-items:stretch;flex-direction:column}.bc-room-deep-console button{width:100%}.bc-room-footer-actions{width:100%;flex-direction:column}.bc-room-footer-actions button{width:100%}}
 @media(prefers-reduced-motion:reduce){.bc-cc-room-interior.is-entering .bc-room-scene,.bc-room-deep-screen{animation:none!important}}
+
+
+/* Live-system navigation feedback from COMMAND CENTER room equipment */
+.bc-room-target-pulse{animation:bcRoomTargetPulse 1.15s ease-out 2;outline:2px solid rgba(89,220,255,.55);outline-offset:5px;border-radius:14px}
+@keyframes bcRoomTargetPulse{0%,100%{filter:none;box-shadow:0 0 0 rgba(89,220,255,0)}45%{filter:brightness(1.22);box-shadow:0 0 28px rgba(89,220,255,.28)}}
+@media(prefers-reduced-motion:reduce){.bc-room-target-pulse{animation:none}}
