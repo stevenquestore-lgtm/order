@@ -19,7 +19,7 @@ test('Tik Blood uses normal-speed playback and a preloaded second player', () =>
 
 test('Tik Blood refreshes the feed, deduplicates items and cancels requests on exit', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.match(js, /excludeIds/);
+  assert.match(js, /searchParams\\.set\\(\"exclude\"/);
   assert.match(js, /AbortController/);
   assert.match(js, /cache:\s*"no-store"/);
   assert.match(js, /window\.BCTikBloodCleanup\s*=\s*deactivateFeed/);
@@ -37,7 +37,7 @@ test('Tik Blood server rotates cached query buckets instead of one 24-hour feed'
   assert.match(edge, /excludeIds/);
   assert.match(edge, /Cache-Control.*no-store/);
   assert.doesNotMatch(edge, /let cached:\s*\{/);
-  assert.match(edge, /PIXABAY_API_KEY/);
+  assert.match(edge, /PIXABAY_API_KEY/);\n  assert.match(edge, /Prefer a compact portrait\\/landscape variant/);\n  assert.match(edge, /Number\\(a\\.width\\) \\* Number\\(a\\.height\\) - Number\\(b\\.width\\) \\* Number\\(b\\.height\\)/);
   assert.match(edge, /serving stale bucket/);
   assert.match(edge, /search bucket failed/);
   assert.ok(edge.includes('Promise.allSettled'));
