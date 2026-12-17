@@ -459,3 +459,20 @@
 .bc-cc-armory-error{padding:10px;border:1px solid #b64c5b88;border-radius:8px;color:#f1a4a8;font-size:9px}
 @media(min-width:520px){.bc-cc-kits{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:350px){.bc-cc-blueprints{grid-template-columns:1fr}}
+
+
+/* COMMAND CENTER · TECHNOLOGY TREE OVERVIEW */
+.bc-cc-research-overview{display:grid;gap:10px;padding:11px;border:1px solid #b9955d66;border-radius:10px;background:linear-gradient(145deg,#211f1a,#121923)}
+.bc-cc-research-overview-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bc-cc-research-overview-top>div{display:grid;gap:3px}
+.bc-cc-research-overview-top small{color:#c6a66f;font:800 7px Oswald,sans-serif;letter-spacing:1px}
+.bc-cc-research-overview-top b{color:#f2e4c9;font:900 13px Oswald,sans-serif}
+.bc-cc-research-overview-top>span{padding:5px 7px;border:1px solid #b8955b55;border-radius:6px;color:#d9bd83;font:900 7px Oswald,sans-serif}
+.bc-cc-research-branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.bc-cc-research-branch{display:grid;gap:5px}
+.bc-cc-research-branch>div{display:flex;justify-content:space-between;gap:4px;align-items:center}
+.bc-cc-research-branch b{color:#e8ddca;font:900 7px Oswald,sans-serif}
+.bc-cc-research-branch small{color:#a7adba;font:700 6px Oswald,sans-serif}
+.bc-cc-research-branch>i{display:block;height:4px;border-radius:8px;background:#ffffff16;overflow:hidden}
+.bc-cc-research-branch>i span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#9a7548,#e0c17e)}
+@media(max-width:350px){.bc-cc-research-branches{grid-template-columns:1fr}}
