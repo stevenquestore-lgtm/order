@@ -36,14 +36,14 @@ function render(){
  const decisionPanel=decisionLog?'<div class="bc-pbc-decision-log"><small>АРХИВ РЕШЕНИЙ КОМАНДИРА</small>'+decisionLog+'</div>':'';
  if(data.pendingScene){
   const scenePhase=Math.max(1,Math.min(5,Number(data.pendingScene.phase)||phase));
-  host.innerHTML='<div class="bc-pbc-hero"><div class="bc-pbc-classified"><span>TOP SECRET · ENCRYPTED CHANNEL</span><b>INTERCEPT '+String(scenePhase).padStart(2,'0')+'/05</b></div><h3>PROJECT <em>BLOOD</em></h3><p>ЗАПИСЬ ПЕРЕХВАЧЕНА · ОЖИДАЕТ ПОДТВЕРЖДЕНИЯ</p><div class="bc-pbc-steps">'+steps+'</div></div>'+renderScene(data.pendingScene)+decisionPanel+'<div class="bc-pbc-foot">ПЕРЕХВАТ СОХРАНЁН НА СЕРВЕРЕ · НЕ ЗАКРЫВАЙ ДОСЬЕ ДО ПОДТВЕРЖДЕНИЯ</div>';
+  host.innerHTML='<div class="bc-pbc-hero"><div class="bc-pbc-classified"><span>TOP SECRET · ENCRYPTED CHANNEL</span><b>INTERCEPT '+String(scenePhase).padStart(2,'0')+'/05</b></div><h3>PROJECT <em>BLOOD</em></h3><p>ЗАПИСЬ ПЕРЕХВАЧЕНА · ОЖИДАЕТ ПОДТВЕРЖДЕНИЯ</p><div class="bc-pbc-steps">'+steps+'</div></div>'+renderScene(data.pendingScene)+renderSceneArchive(data.pendingScene.id)+decisionPanel+'<div class="bc-pbc-foot">ПЕРЕХВАТ СОХРАНЁН НА СЕРВЕРЕ · НЕ ЗАКРЫВАЙ ДОСЬЕ ДО ПОДТВЕРЖДЕНИЯ</div>';
   return;
  }
  const title=phase===5?'PROJECT BLOOD · OMEGA':p.title;
  host.innerHTML='<div class="bc-pbc-hero"><div class="bc-pbc-classified"><span>TOP SECRET · OMEGA CLEARANCE</span><b>CAMPAIGN 01 / 05</b></div><h3>PROJECT <em>BLOOD</em></h3><p>СЕКРЕТНАЯ ОПЕРАЦИЯ · ЛИЧНОЕ ДЕЛО КОМАНДИРА</p><div class="bc-pbc-steps">'+steps+'</div></div>'+
  '<section class="bc-pbc-mission"><div class="bc-pbc-phase-label">ФАЗА '+String(phase).padStart(2,'0')+' / 05 <span>'+(data.campaignCompleted?'ЗАВЕРШЕНО':data.objectiveComplete?'ЦЕЛЬ ДОСТИГНУТА':'ОПЕРАЦИЯ АКТИВНА')+'</span></div><h4>'+esc(title)+'</h4><p>'+esc(data.story||p.desc)+'</p>'+
  (phase<5?'<div class="bc-pbc-progress"><i style="width:'+pct+'%"></i></div><div class="bc-pbc-progress-meta"><span>ПРОГРЕСС '+fmt(Math.min(progress,target))+' / '+fmt(target)+'</span><b>'+p.target+'</b></div>':'<div class="bc-pbc-project-gate '+(data.projectCompleted?'is-done':'')+'">'+(data.projectCompleted?'✓ 24-ЧАСОВАЯ СБОРКА PROJECT BLOOD ПОДТВЕРЖДЕНА':'○ СНАЧАЛА ЗАВЕРШИ 24-ЧАСОВУЮ СБОРКУ PROJECT BLOOD')+'</div>')+
- (details?'<div class="bc-pbc-details">'+details+'</div>':'')+choiceBlock+reward+action+'</section>'+decisionPanel+
+ (details?'<div class="bc-pbc-details">'+details+'</div>':'')+choiceBlock+reward+action+'</section>'+decisionPanel+renderSceneArchive()+
  (data.battle?.state==='won'?'<div class="bc-pbc-victory"><b>ЯДРО НЕЙТРАЛИЗОВАНО</b><p>Финальная награда зачислена автоматически.</p><div>▰ 3 000　⌘ 2 000　ϟ 2 000</div><small>ЭКСКЛЮЗИВНЫЙ ЧЕРТЁЖ · BLOOD CORE RELIC</small></div>':'')+
  '<div class="bc-pbc-foot">ВСЕ РЕЗУЛЬТАТЫ ПРОВЕРЯЮТСЯ СЕРВЕРОМ · ПРОГРЕСС СОХРАНЯЕТСЯ</div>';
 }
@@ -52,16 +52,22 @@ function renderScene(scene){
  const impact=String(scene.impact||'');
  return '<section class="bc-pbc-scene"><div class="bc-pbc-scene-top"><span>▰ '+esc(scene.kind==='ending'?'FINAL TRANSMISSION':scene.kind==='interlude'?'CLASSIFIED INTERLUDE':'ENEMY AUDIO INTERCEPT')+'</span><b>REC · '+esc(scenePhaseLabel(scene.phase))+'</b></div><h4>'+esc(scene.title||'ПЕРЕХВАЧЕННОЕ СООБЩЕНИЕ')+'</h4><div class="bc-pbc-wave" aria-hidden="true">'+Array.from({length:34},(_,i)=>'<i style="--h:'+((i*17+11)%23+5)+'px"></i>').join('')+'</div><div class="bc-pbc-speaker">ГОЛОС: '+esc(scene.speaker||scene.voice||'НЕИЗВЕСТЕН')+'</div><blockquote>'+esc(transcript)+'</blockquote><div class="bc-pbc-impact"><small>ПОСЛЕДСТВИЕ РЕШЕНИЯ</small><b>'+esc(impact)+'</b></div><button type="button" class="bc-pbc-audio-button" data-pbc-audio>▶ ВОСПРОИЗВЕСТИ АУДИОПЕРЕХВАТ</button><button type="button" class="bc-pbc-primary" data-pbc-action="ack_scene">ПОДТВЕРДИТЬ ПЕРЕХВАТ И ПРОДОЛЖИТЬ</button></section>';
 }
+function renderSceneArchive(excludeId=null){
+ const archive=Array.isArray(data?.sceneArchive)?data.sceneArchive:[];
+ const entries=archive.map((scene,index)=>({scene,index})).filter(x=>x.scene&&x.scene.id!==excludeId);
+ if(!entries.length)return '';
+ return '<section class="bc-pbc-archive"><div class="bc-pbc-archive-head"><b>АРХИВ ПЕРЕХВАТОВ</b><span>'+entries.length+' ЗАПИСЕЙ · ДОСТУП КОМАНДИРА</span></div>'+entries.map(({scene,index})=>'<div class="bc-pbc-archive-item"><div><b>'+esc(scene.title||'ЗАПИСЬ')+'</b><small>'+esc(scenePhaseLabel(scene.phase))+' · '+esc(scene.speaker||'НЕИЗВЕСТЕН')+'</small></div><button type="button" data-pbc-replay="'+index+'">▶ ПОВТОРИТЬ</button></div>').join('')+'</section>';
+}
 function scenePhaseLabel(n){return 'PHASE '+String(Math.max(1,Math.min(5,Number(n)||1))).padStart(2,'0')}
 function stopSceneAudio(){
  if(sceneAudioTimer){clearTimeout(sceneAudioTimer);sceneAudioTimer=null}
  try{window.speechSynthesis?.cancel()}catch(_){}
  try{sceneAudioContext?.suspend()}catch(_){}
 }
-function playSceneAudio(scene){
+function playSceneAudio(scene,trigger=null){
  if(!scene)return;
  stopSceneAudio();
- const button=document.querySelector('[data-pbc-audio]');
+ const button=trigger||document.querySelector('[data-pbc-audio]');
  if(button){button.textContent='◉ ПЕРЕХВАТ ВОСПРОИЗВОДИТСЯ';button.classList.add('is-playing')}
  try{
   const Ctx=window.AudioContext||window.webkitAudioContext;
@@ -97,7 +103,7 @@ async function run(action,choice=null,combat=null){
  finally{busy=false;if(host)host.classList.remove('is-busy');if(data)render()}
 }
 async function refresh(){authenticated=!!window.BloodChaosAuth?.isAuthenticated;if(!authenticated)return;const host=$('bcCcProjectBloodCampaign');if(!host)return;try{const r=await window.BloodChaosProjectBloodCampaignAPI.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Секретная операция недоступна.');data=r.data;render()}catch(e){host.innerHTML='<div class="bc-cc-exp-error">'+esc(e?.message||'Ошибка загрузки PROJECT BLOOD.')+'</div>'}}
-document.addEventListener('click',e=>{const audio=e.target.closest('[data-pbc-audio]');if(audio){playSceneAudio(data?.pendingScene);return}const c=e.target.closest('[data-pbc-choice]');if(c){run('choose',c.dataset.pbcChoice);return}const a=e.target.closest('[data-pbc-action]');if(a){run(a.dataset.pbcAction);return}const b=e.target.closest('[data-pbc-combat]');if(b)run('combat',null,b.dataset.pbcCombat)});
+document.addEventListener('click',e=>{const replay=e.target.closest('[data-pbc-replay]');if(replay){playSceneAudio(data?.sceneArchive?.[Number(replay.dataset.pbcReplay)],replay);return}const audio=e.target.closest('[data-pbc-audio]');if(audio){playSceneAudio(data?.pendingScene,audio);return}const c=e.target.closest('[data-pbc-choice]');if(c){run('choose',c.dataset.pbcChoice);return}const a=e.target.closest('[data-pbc-action]');if(a){run(a.dataset.pbcAction);return}const b=e.target.closest('[data-pbc-combat]');if(b)run('combat',null,b.dataset.pbcCombat)});
 window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated)refresh()});
 window.addEventListener('bc-view-changed',()=>{if(!$('bcCommandCenter')?.classList.contains('hidden'))refresh()});
 window.addEventListener('focus',()=>{if(!$('bcCommandCenter')?.classList.contains('hidden'))refresh()});
