@@ -899,7 +899,7 @@
 .bc-cc-dept-screen-body .bc-cc-dept{margin:0}
 .bc-cc-dept-screen-body .bc-cc-dept[hidden]{display:none!important}
 @media(min-width:620px){.bc-cc-map-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bc-cc-map-core{grid-column:1/-1;min-height:100px}.bc-cc-map-building{min-height:94px}.bc-cc-dept-screen{max-width:760px;margin:14px auto}}
-@media(max-width:380px){.bc-cc-map-building{grid-template-columns:25px minmax(0,1fr);gap:5px;padding:8px 6px}.bc-cc-map-building-icon{width:25px;height:29px;font-size:14px}.bc-cc-map-building-copy b{font-size:8px}.bc-cc-map-building-copy small{font-size:5px}.bc-cc-map-building>i{font-size:5px}.bc-cc-dept-tabs button{font-size:6px}}
+@media(max-width:380px){.bc-cc-map-grid{grid-template-columns:1fr}.bc-cc-map-building{grid-template-columns:32px minmax(0,1fr);gap:8px;padding:10px;min-height:70px}.bc-cc-map-building-icon{width:30px;height:34px;font-size:16px}.bc-cc-map-building-copy b{font-size:9px}.bc-cc-map-building-copy small{font-size:7px;white-space:normal;line-height:1.2}.bc-cc-map-building-copy strong{font-size:7px}.bc-cc-map-building>i{font-size:7px;top:6px;right:6px}.bc-cc-dept-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.bc-cc-dept-tabs button{font-size:8px;min-height:32px}}
 
 
 /* COMMAND CENTER · DEPARTMENT INTERIORS */
