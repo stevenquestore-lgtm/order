@@ -100,7 +100,7 @@ test('Tik Blood rotates unique background tracks from the complete MP3/M4A libra
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const gradle = read('bloodchaos-ban/app/build.gradle');
   assert.match(js, /music\/tracks\/manifest\.json/);
-  assert.ok(js.includes('/\\\\.(mp3|m4a)$/i'));
+  assert.ok(js.includes('/\\.(mp3|m4a)$/i'));
   assert.match(js, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== currentSoundtrack\)\)/);
   assert.match(js, /startSoundtrack\(true\)/);
   assert.match(js, /SOUND_VOLUME_KEY/);
