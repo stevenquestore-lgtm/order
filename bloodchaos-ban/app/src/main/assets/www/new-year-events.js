@@ -57,7 +57,7 @@ async function openGift(ctx){
  await wait(650);card.classList.add('bc-ny-card-shaking');timer.textContent='МАГИЯ НАБИРАЕТ СИЛУ…';
  await wait(850);globe.classList.add('bc-ny-globe-bright');timer.textContent='ЕЩЁ ОДНО МГНОВЕНИЕ…';
  await wait(700);
- let serverReward=null;
+ let serverReward=null,requestId=null,boxCode=null;
  try{
   if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
   requestId=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
@@ -81,7 +81,7 @@ async function openGift(ctx){
  card.classList.remove('bc-ny-card-opening','bc-ny-card-shaking');card.classList.add('bc-ny-card-reveal');
  const globeWrap=modal.querySelector('.bc-ny-globe-wrap');globeWrap.classList.add('bc-ny-globe-burst');
  globeWrap.insertAdjacentHTML('beforeend','<div class="bc-ny-globe-reward">'+reward.icon+'</div>');
- modal.querySelector('.bc-ny-result').textContent=reward.text;
+ modal.querySelector('.bc-ny-result').textContent=reward.text+(boxCode?' · 📦 '+boxCode:'');
  card.classList.toggle('bc-ny-card-rare',reward.rarity==='rare');
  card.classList.toggle('bc-ny-card-legendary',reward.rarity==='legendary'||reward.rarity==='mythic');
  card.classList.toggle('bc-ny-card-epic',reward.rarity==='epic');
@@ -133,10 +133,11 @@ albumButton.addEventListener('click',async()=>{
   const result=await window.BloodChaosWinterWonderAPI.action('load');
   if(result?.error)throw result.error;
   const data=result?.data||{},items=Array.isArray(data.album)?data.album:[];
+  try{const collection=await window.BloodChaosWinterCollectionAPI.action('load');const c=collection?.data||{};data.boxes=(Array.isArray(c.boxes)?c.boxes:[]).map(x=>({id:x.code}));data.boxCount=Number(c.uniqueBoxes||0);const ev=Array.isArray(c.events)?c.events:[];data.activeEvent=ev.find(x=>x.active)||null;data.nextEvent=ev.find(x=>!x.active)||null;}catch(e){}
   const panel=document.createElement('div');panel.className='bc-ny-modal';
   const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const rows=items.length?items.map(x=>'<li><b>'+safe(String(x.rarity||'').toUpperCase())+'</b> · '+safe(x.title||'Награда')+' · +'+Number(x.bcoin||0)+' BCoin'+(x.boxId?' · 📦 '+safe(x.boxId):'')+'</li>').join(''):'<li>Пока нет найденных подарков. Поймай первый!</li>';
-  const allBoxes=[['aurora','Северное сияние','🌌'],['frost','Ледяной кристалл','💎'],['santa','Мешок Санты','🎅'],['snow_maiden','Снежная королева','👑'],['golden','Золотой час','✨'],['midnight','Полночь','🌙'],['candy','Мятный сюрприз','🍬'],['reindeer','Олений след','🦌'],['star','Рождественская звезда','⭐'],['heart','Сердце зимы','❤️']];
+  const allBoxes=[['frost_starter','Стартовая изморозь','❄️'],['snowflake','Снежинка','🌨️'],['santa','Подарок Деда Мороза','🎅'],['snow_maiden','Шкатулка Снегурочки','👸'],['night_courier','Ночная посылка','🌙'],['golden','Золотая коробка','🌟'],['aurora','Северное сияние','🌌'],['blizzard','Снежная буря','🌪️'],['crystal','Кристальная','💎'],['heart_of_winter','Сердце зимы','💠']];
   const owned=new Set((Array.isArray(data.boxes)?data.boxes:[]).map(x=>x.id));
   const boxTiles=allBoxes.map(([id,title,icon],i)=>'<div class="bc-ny-box-tile '+(owned.has(id)?'is-found':'is-locked')+'"><span>'+(owned.has(id)?icon:'🔒')+'</span><b>'+(owned.has(id)?title:'СЕКРЕТНАЯ КОРОБКА '+(i+1))+'</b><small>'+(owned.has(id)?'НАЙДЕНА':'ЕЩЁ НЕ НАЙДЕНА')+'</small></div>').join('');
   const event=data.activeEvent?('АКТИВНО: '+safe(data.activeEvent.title)+' · БОНУС +'+Number(data.activeEvent.bonus||0)+' BCOIN'):data.nextEvent?('СЛЕДУЮЩЕЕ: '+safe(data.nextEvent.title)+' · '+new Date(data.nextEvent.startsAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'):'Праздничное расписание завершено';
