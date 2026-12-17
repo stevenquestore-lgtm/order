@@ -74,9 +74,13 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         'Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3'
     ]
     def newTrackFiles = requiredNewTracks.collect { new File(musicDir, it) }
+    // Include every standalone MP3/M4A placed in www/music, including newly uploaded Tik Blood tracks.
+    def sourceAudioFiles = musicDir.listFiles()?.findAll { entry ->
+        entry.isFile() && (entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3') || entry.name.toLowerCase(Locale.ROOT).endsWith('.m4a'))
+    } ?: []
     inputs.file(baseArchive)
     inputs.file(extraArchive)
-    inputs.files(newTrackFiles)
+    inputs.files(newTrackFiles + sourceAudioFiles)
     outputs.dir(targetDir)
     doLast {
         if (!baseArchive.exists()) {
@@ -98,7 +102,7 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
             throw new GradleException("Expected 4 original MP3 tracks in base archive; found ${baseMp3Entries.size()}.")
         }
         copy {
-            from(baseMp3Entries + newTrackFiles)
+            from(baseMp3Entries + sourceAudioFiles)
             into(targetDir)
         }
 
@@ -125,18 +129,21 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
             extraZip.close()
         }
 
-        def packaged = targetDir.listFiles()?.findAll { it.isFile() && it.name.toLowerCase(Locale.ROOT).endsWith('.mp3') } ?: []
+        def packaged = targetDir.listFiles()?.findAll { entry ->
+            entry.isFile() && (entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3') || entry.name.toLowerCase(Locale.ROOT).endsWith('.m4a'))
+        } ?: []
         def packagedNames = packaged.collect { it.name } as Set
-        if (packaged.size() != 19 || !(requiredNewTracks as Set).every { packagedNames.contains(it) } || !(requiredArchiveTracks as Set).every { packagedNames.contains(it) }) {
-            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected 19 unique tracks (4 original, 14 standalone, 3 archive entries with 2 duplicate names), found ${packaged.size()}.")
+        def expectedNames = (sourceAudioFiles.collect { it.name } + baseMp3Entries.collect { it.name } + requiredArchiveTracks).toSet()
+        if (packagedNames != expectedNames || !(requiredNewTracks as Set).every { packagedNames.contains(it) } || !(requiredArchiveTracks as Set).every { packagedNames.contains(it) }) {
+            throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected ${expectedNames.size()} unique MP3/M4A tracks from the complete music folder and archives, found ${packaged.size()}.")
         }
         def manifestFile = new File(targetDir, 'manifest.json')
         manifestFile.setText(groovy.json.JsonOutput.toJson(packaged.collect { it.name }.sort()), 'UTF-8')
         def manifestNames = new groovy.json.JsonSlurper().parse(manifestFile)
-        if (manifestNames.size() != 19 || manifestNames.toSet() != packagedNames || manifestNames.any { name -> !new File(targetDir, name).isFile() }) {
-            throw new GradleException("BLOODCHAOS MUSIC manifest verification failed: all 19 offline tracks must be indexed.")
+        if (manifestNames.size() != packaged.size() || manifestNames.toSet() != packagedNames || manifestNames.any { name -> !new File(targetDir, name).isFile() }) {
+            throw new GradleException("BLOODCHAOS MUSIC manifest verification failed: every packaged MP3/M4A must be indexed exactly once.")
         }
-        println("BLOODCHAOS MUSIC: packaged and indexed 19 offline tracks: " + packaged.collect { it.name }.sort().join(' | '))
+        println("BLOODCHAOS MUSIC: packaged and indexed ${packaged.size()} offline MP3/M4A tracks.")
     }
 }
 def downloadHikariVoicePack = tasks.register('downloadHikariVoicePack') {
@@ -271,6 +278,7 @@ def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
     from('src/main/assets') {
         exclude 'www/music/*.zip'
         exclude 'www/music/*.mp3'
+        exclude 'www/music/*.m4a'
         exclude 'www/music/README.txt'
     }
     into("$buildDir/generated/packagedAssets")
