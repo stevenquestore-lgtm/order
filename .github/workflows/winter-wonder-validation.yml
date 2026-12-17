@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'bloodchaos-ban/app/src/main/assets/www/new-year-events.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/winter-wonder-collection.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/online.js'
       - 'bloodchaos-ban/app/src/main/assets/www/style.css'
       - 'bloodchaos-ban/supabase/migrations/*winter_wonder*'
       - '.github/tests/winter-wonder-runtime.test.cjs'
@@ -25,6 +27,9 @@ jobs:
         with:
           node-version: '22'
       - name: Check Winter Wonder JavaScript syntax
-        run: node --check bloodchaos-ban/app/src/main/assets/www/new-year-events.js
+        run: |
+          node --check bloodchaos-ban/app/src/main/assets/www/new-year-events.js
+          node --check bloodchaos-ban/app/src/main/assets/www/winter-wonder-collection.js
+          node --check bloodchaos-ban/app/src/main/assets/www/online.js
       - name: Test Winter Wonder server, event and collection contracts
         run: node --test .github/tests/winter-wonder-runtime.test.cjs
