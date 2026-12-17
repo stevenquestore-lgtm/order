@@ -30,11 +30,6 @@ test('roadmap shell has no duplicate IDs or repeated module script tags',()=>{
  for(const module of modules)assert.equal(scriptRefs.filter(src=>src===module).length,1,module+' must load exactly once');
 });
 
-test('shared layer decorates only existing cards and action buttons',()=>{')+'"','g'))||[]).length;
-  assert.equal(count,1,module+' must load exactly once');
- }
-});
-
 test('shared layer decorates only existing cards and action buttons',()=>{
  assert.match(js,/ROOT_SELECTORS=\['#bcoin-central','#profile','#pass'\]/);
  assert.match(js,/bc-ud-card/);
