@@ -7,6 +7,7 @@ const root = path.resolve(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const app = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
 const migration = read('bloodchaos-ban/supabase/migrations/20261218020000_bc_winter_wonder_events_collection_v2.sql');
+const cooldownMigration = read('bloodchaos-ban/supabase/migrations/20261218030000_bc_winter_wonder_server_cooldown_v3.sql');
 const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
 
 test('gift reward is claimed from the authenticated server and retries reuse a stable request id', () => {
@@ -33,6 +34,14 @@ test('server calendar contains three UTC event types with server-calculated acti
   assert.match(migration, /starts_at<=clock_timestamp\(\) and ends_at>clock_timestamp\(\)/);
   assert.match(migration, /where starts_at>clock_timestamp\(\)/);
   assert.match(migration, /event_bonus/);
+});
+
+
+test('gift cadence is enforced by the server, not only by the client timer', () => {
+  assert.match(cooldownMigration, /max\(created_at\)/);
+  assert.match(cooldownMigration, /interval '60 seconds'/);
+  assert.match(cooldownMigration, /Подарок ещё перезаряжается/);
+  assert.match(cooldownMigration, /if found then[\s\S]*?replayed/);
 });
 
 test('Santa, Snow Maiden and courier each have a separate original Web Audio theme', () => {
