@@ -238,6 +238,14 @@ public class FilterVpnService extends VpnService {
         tunnel = null;
         if (worker != null) { worker.interrupt(); worker = null; }
     }
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        // If the user swipes BLOODCHAOS away from Recents, release the VPN immediately.
+        stopTunnel();
+        sendStatus("stopped", "Приложение закрыто: все кластеры снова доступны.");
+        stopSelf();
+        super.onTaskRemoved(rootIntent);
+    }
+
     @Override public void onDestroy() { stopTunnel(); sendStatus("stopped", "VPN-фильтр выключен. Обычное подключение восстановлено."); super.onDestroy(); }
     @Override public IBinder onBind(Intent intent) { return super.onBind(intent); }
 }
