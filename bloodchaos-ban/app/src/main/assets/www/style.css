@@ -3403,3 +3403,14 @@ html,body{margin:0}
 @keyframes bcNyRewardPop{0%{opacity:0;transform:scale(.2) translateY(20px)}70%{opacity:1;transform:scale(1.18) translateY(-5px)}100%{opacity:1;transform:scale(1)}}
 @keyframes bcNyRevealFloat{to{transform:translateY(-5px)}}
 @media(prefers-reduced-motion:reduce){.bc-ny-snow-globe,.bc-ny-globe-snow i,.bc-ny-globe-aura,.bc-ny-globe-reward{animation:none!important}}
+
+/* WINTER WONDER 2.0 rarity finish */
+.bc-ny-card-epic{border-color:#c49aff!important;box-shadow:0 20px 70px #000b,0 0 42px #b67cff77!important;background:radial-gradient(circle at 50% 0,#3b245c,#101a29 68%)!important}
+.bc-ny-card-epic .bc-ny-globe-aura{background:radial-gradient(circle,#bd8cff88,transparent 70%)}
+.bc-ny-card-legendary .bc-ny-globe-reward{filter:drop-shadow(0 0 22px #ffe28a) drop-shadow(0 0 38px #ffc44f)}
+.bc-ny-card-legendary .bc-ny-result{color:#ffe7a2;text-shadow:0 0 16px #ffc44f88}
+.bc-ny-card-legendary .bc-ny-weight{color:#ffe6a0}
+.bc-ny-card-legendary .bc-ny-snow-globe{filter:drop-shadow(0 0 22px #ffd36a) drop-shadow(0 0 42px #ffb52e88)}
+.bc-ny-gift-mythic{filter:drop-shadow(0 0 16px #d69aff)!important}
+.bc-ny-gift-mythic span{animation:bcNyMythicGift 1.1s ease-in-out infinite alternate}
+@keyframes bcNyMythicGift{to{transform:scale(1.2) rotate(5deg);filter:drop-shadow(0 0 18px #e6b7ff)}}
