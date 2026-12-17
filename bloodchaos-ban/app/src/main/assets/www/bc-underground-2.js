@@ -6,7 +6,7 @@ const groups=[
  {id:'bosses',label:'БОССЫ',icon:'02',head:'БОССЫ БУНКЕРА',ids:['bcUndergroundBossSection']},
  {id:'rooms',label:'КОМНАТЫ',icon:'03',head:'ЗАПЕЧАТАННЫЕ КОМНАТЫ',ids:['bcUndergroundRooms','bcUndergroundRoomExplorer']},
  {id:'story',label:'СЮЖЕТ',icon:'04',head:'СЮЖЕТНАЯ КАМПАНИЯ',ids:['bcUndergroundStory']},
- {id:'dossier',label:'ДОСЬЕ',icon:'05',head:'КОЛЛЕКЦИЯ И СЕКРЕТНАЯ КОНЦОВКА',ids:['bcUndergroundSecretCodex','bcUndergroundDossier']}
+ {id:'dossier',label:'ДОСЬЕ',icon:'05',head:'КОЛЛЕКЦИЯ И СЕКРЕТНАЯ КОНЦОВКА',extraHead:'СЕКРЕТНОЕ ДОСЬЕ',ids:['bcUndergroundSecretCodex','bcUndergroundDossier']}
 ];
 const instructions={
  op01:['АРКАДА','Открой любой режим аркады и заверши одну сессию с подтверждённой наградой.','АРКАДА → ЛЮБОЙ РЕЖИМ'],
@@ -32,6 +32,7 @@ function makeTabs(){
   const nodes=Array.from(root.children);
   const heading=nodes.find(n=>n.classList?.contains('bc-underground-section-head')&&n.textContent.includes(group.head));
   if(heading)panel.appendChild(heading);
+  if(group.extraHead){const extra=nodes.find(n=>n.classList?.contains('bc-underground-section-head')&&n.textContent.includes(group.extraHead));if(extra)panel.appendChild(extra)}
   for(const id of group.ids){const node=$(id);if(node)panel.appendChild(node)}
   root.insertBefore(panel,root.querySelector('.bc-underground-foot')||null);panels.push(panel);
  }
@@ -73,7 +74,7 @@ function decorateMissions(){
 function observe(){
  makeTabs();decorateMissions();
  const host=$('bcUndergroundMissions');
- if(host&&!host.dataset.u2Observer){host.dataset.u2Observer='1';new MutationObserver(()=>{host.querySelectorAll('.bc-underground-mission').forEach(c=>{if(c.dataset.u2Decorated)c.dataset.u2Decorated='0'});decorateMissions()}).observe(host,{childList:true,subtree:true})}
+ if(host&&!host.dataset.u2Observer){host.dataset.u2Observer='1';new MutationObserver(()=>decorateMissions()).observe(host,{childList:true,subtree:true})}
 }
 observe();
 new MutationObserver(observe).observe(root,{childList:true,subtree:false});
