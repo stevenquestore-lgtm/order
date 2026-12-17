@@ -25,6 +25,7 @@
     const label=(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim();
     if(label&&label.length<=80){el.setAttribute('title',label);el.dataset.bcUdTitle='1';}
    }
+  }
  }
  function decorate(root){
   if(!root||root.nodeType!==1)return;
