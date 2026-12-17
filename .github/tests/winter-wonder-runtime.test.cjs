@@ -100,7 +100,9 @@ test('guest winter album and collection stay playable and never call authenticat
   const app = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
   const collection = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-collection.js');
   const album = app.slice(app.indexOf("albumButton.addEventListener"), app.indexOf("const winterTools"));
-  assert.match(album, /openGiftAuthGate\('album'\);return/);
+  assert.match(album, /openGuestAlbumPreview\(\);return/);
+  assert.match(app, /function openGuestAlbumPreview\(/);
+  assert.match(app, /ЛИЧНАЯ НАХОДКА ПОСЛЕ ВХОДА/);
   assert.match(app, /window\.BCOpenWinterAuthGate=openGiftAuthGate/);
   assert.match(collection, /function renderGuestPreview\(/);
   assert.match(collection, /if\(!window\.BloodChaosAuth\?\.isAuthenticated\|\|!window\.BloodChaosAuth\?\.userId\)\{renderGuestPreview\(\);return\}/);
