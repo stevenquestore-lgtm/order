@@ -32,10 +32,12 @@ function selectVideo(hit: any) {
   ) as any[];
   if (!variants.length) return null;
   const portrait = variants.filter(v => v.height > v.width);
+  // Mobile WebViews were receiving oversized 720p/1080p files and repeatedly
+  // buffering. Prefer a compact portrait/landscape variant for reliable playback.
   const candidates = (portrait.length ? portrait : variants)
-    .sort((a, b) => Number(b.width) * Number(b.height) - Number(a.width) * Number(a.height));
-  const selected = candidates.find(v => Number(v.width) >= 720 && Number(v.width) <= 1080) ||
-    candidates.find(v => Number(v.width) <= 1440) || candidates[0];
+    .sort((a, b) => Number(a.width) * Number(a.height) - Number(b.width) * Number(b.height));
+  const selected = candidates.find(v => Number(v.width) >= 480 && Number(v.width) <= 720 && Number(v.height) <= 1280) ||
+    candidates.find(v => Number(v.width) <= 720) || candidates[0];
   return {
     id: String(hit.id), url: selected.url, width: Number(selected.width), height: Number(selected.height),
     thumbnail: String(selected.thumbnail || ""), tags: String(hit.tags || "Pixabay video"),
