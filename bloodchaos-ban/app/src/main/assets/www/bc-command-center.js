@@ -4,7 +4,7 @@
  let authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,busy=false;
  const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function cost(level){return {alloy:35+level*20,data:20+level*15,energy:15+level*12}}
+ function cost(level,data){const c=data?.upgradeCosts||{};return {alloy:Math.max(10,Number(c.alloy??35)+level*20),data:Math.max(8,Number(c.data??20)+level*15),energy:Math.max(6,Number(c.energy??15)+level*12)}}
  function render(data){
   if(!data)return;state=data;
   const level=Number(data.baseLevel)||1;
@@ -14,7 +14,7 @@
   const r=data.resources||{};
   $('bcCcResources').innerHTML=[['СПЛАВ','alloy','▰'],['ДАННЫЕ','data','⌘'],['ЭНЕРГОЯЧЕЙКИ','energy','ϟ']].map(([label,key,icon])=>'<div class="bc-cc-resource"><span>'+icon+'</span><small>'+label+'</small><b>'+fmt(r[key])+'</b></div>').join('');
   $('bcCcDepartments').innerHTML=(data.departments||[]).map(d=>{
-   const lv=Number(d.level)||0,c=cost(lv),max=lv>=10;
+   const lv=Number(d.level)||0,c=cost(lv,data),max=lv>=10;
    return '<article class="bc-cc-dept"><div class="bc-cc-dept-head"><span>'+esc(d.icon)+'</span><div><small>'+esc(d.subtitle)+'</small><b>'+esc(d.name)+'</b></div><strong>LVL '+lv+' / 10</strong></div><p>'+esc(d.description)+'</p><div class="bc-cc-levelbar"><i style="width:'+(lv*10)+'%"></i></div><small class="bc-cc-bonus">'+esc(d.bonus)+'</small><div class="bc-cc-cost"><span>▰ '+fmt(c.alloy)+'</span><span>⌘ '+fmt(c.data)+'</span><span>ϟ '+fmt(c.energy)+'</span></div><button type="button" data-cc-upgrade="'+esc(d.id)+'" '+(max?'disabled':'')+'>'+(max?'МАКСИМАЛЬНЫЙ УРОВЕНЬ':'УЛУЧШИТЬ ОТДЕЛ')+'</button></article>';
   }).join('');
   $('bcCcMissions').innerHTML=(data.missions||[]).map(m=>'<article class="bc-cc-mission"><div><small>DAILY COMMAND</small><b>'+esc(m.title)+'</b><p>'+esc(m.description)+'</p><span>НАГРАДА: ▰ '+fmt(m.reward.alloy)+' · ⌘ '+fmt(m.reward.data)+' · ϟ '+fmt(m.reward.energy)+'</span></div><button type="button" data-cc-mission="'+esc(m.id)+'" '+(m.claimed?'disabled':'')+'>'+(m.claimed?'ПОЛУЧЕНО ✓':'ПОЛУЧИТЬ ПОСТАВКУ')+'</button></article>').join('');
