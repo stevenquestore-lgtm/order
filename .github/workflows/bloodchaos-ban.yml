@@ -150,13 +150,13 @@ jobs:
           cp "release/$APK_NAME" "release/BLOODCHAOS-latest.apk"
           APK_SHA256=$(sha256sum "release/$APK_NAME" | cut -d ' ' -f 1)
           APK_SIZE=$(stat -c%s "release/$APK_NAME")
-          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_NAME="$APK_NAME" APK_SHA256="$APK_SHA256" APK_SIZE="$APK_SIZE" node -e "const fs=require('fs'); const v=process.env.VERSION_NAME; const c=Number(process.env.VERSION_CODE); const a=process.env.APK_NAME; const h=process.env.APK_SHA256; const u='https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/'+a; const latest='https://github.com/stevenquestore-lgtm/order/releases/latest/download/BLOODCHAOS-latest.apk'; fs.writeFileSync('bloodchaos-ban/latest.json', JSON.stringify({versionName:v,versionCode:c,apkUrl:u,urls:[u,latest],sha256:h,size:Number(process.env.APK_SIZE),releaseNotes:'Обновление BLOODCHAOS '+v}, null, 2)+'\\n');"
+          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_NAME="$APK_NAME" APK_SHA256="$APK_SHA256" APK_SIZE="$APK_SIZE" node -e "const fs=require('fs'); const v=process.env.VERSION_NAME; const c=Number(process.env.VERSION_CODE); const a=process.env.APK_NAME; const h=process.env.APK_SHA256; const u='https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/'+a; const latest='https://github.com/stevenquestore-lgtm/order/releases/latest/download/BLOODCHAOS-latest.apk'; fs.writeFileSync('release/latest.json', JSON.stringify({versionName:v,versionCode:c,apkUrl:u,urls:[u,latest],sha256:h,size:Number(process.env.APK_SIZE),releaseNotes:'Обновление BLOODCHAOS '+v}, null, 2)+'\\n');"
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bloodchaos-ban/app/build.gradle bloodchaos-ban/latest.json
+          git add bloodchaos-ban/app/build.gradle
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish BLOODCHAOS v$VERSION_NAME metadata [skip ci]"
             # The build injects a temporary Supabase config into the tracked web assets.
@@ -191,6 +191,21 @@ jobs:
             release/${{ steps.meta.outputs.apk }}
             release/BLOODCHAOS-latest.apk
           make_latest: true
+
+      - name: Publish updater manifest after APK is live
+        if: steps.signing.outputs.ready == 'true'
+        run: |
+          cp release/latest.json bloodchaos-ban/latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bloodchaos-ban/latest.json
+          git commit -m "chore: publish live BLOODCHAOS updater manifest [skip ci]"
+          # The build-only Supabase config is modified in the worktree; stash it before rebasing.
+          git stash push -m "temporary Supabase build config" -- bloodchaos-ban/app/src/main/assets/www/supabase-config.js
+          git fetch origin main
+          git -c rebase.autoStash=false rebase -X theirs origin/main
+          git push origin HEAD:main
+          git stash pop
 
 
 # BLOODCHAOS 1.2.4: landscape game controls and expanded eight-track offline playlist.
