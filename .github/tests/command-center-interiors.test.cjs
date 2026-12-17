@@ -146,3 +146,7 @@ test('Command Center progression remains server-authoritative across refresh and
   assert.ok(commandCenter.includes('departmentOpsData=null;defenseData=null'), 'Account-specific auxiliary state must be cleared on logout.');
   assert.ok(!commandCenter.includes('localStorage.setItem') && !commandCenter.includes('sessionStorage.setItem'), 'Progress and rewards must not be persisted in browser-only storage.');
 });
+
+test('Command Center dashboard counts goals after department and defense goals are appended', () => {
+  assert.ok(commandCenter.includes("fmt(goalsHost.querySelectorAll('.bc-cc-goal').length)"), 'Dashboard goal count must include dynamically appended department and defense goals.');
+});
