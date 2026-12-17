@@ -53,10 +53,13 @@ function renderSecretRooms(){
  const found=Array.isArray(data?.secretClues)?data.secretClues:[];
  const count=found.length;
  const roomCards=rooms.map(room=>{
-  const items=(room.items||[]).map(item=>item.found
-   ? '<div class="bc-pbc-clue-found"><span>✓</span><b>'+esc(item.title)+'</b><small>УЛИКА В ДЕЛЕ</small></div>'
-   : '<button type="button" class="bc-pbc-clue-button" data-pbc-room="'+esc(room.id)+'" data-pbc-clue="'+esc(item.id)+'" '+(!room.unlocked||busy||data.pendingScene?'disabled':'')+'><span>⌕</span><b>'+esc(item.title)+'</b><small>ОСМОТРЕТЬ ОБЪЕКТ</small></button>'
-  ).join('');
+  const items=(room.items||[]).map(item=>{
+   if(item.found){
+    const record=(data.sceneArchive||[]).find(x=>x&&x.id==='clue-'+item.id);
+    return '<div class="bc-pbc-clue-found"><span>✓</span><b>'+esc(item.title)+'</b><small>УЛИКА В ДЕЛЕ</small>'+(record?'<p>'+esc(record.transcript||'')+'</p>':'')+'</div>';
+   }
+   return '<button type="button" class="bc-pbc-clue-button" data-pbc-room="'+esc(room.id)+'" data-pbc-clue="'+esc(item.id)+'" '+(!room.unlocked||busy||data.pendingScene?'disabled':'')+'><span>⌕</span><b>'+esc(item.title)+'</b><small>ОСМОТРЕТЬ ОБЪЕКТ</small></button>';
+  }).join('');
   return '<article class="bc-pbc-room '+(room.unlocked?'is-open':'is-sealed')+'"><div class="bc-pbc-room-head"><div><small>'+ (room.unlocked?'ДОСТУП РАЗРЕШЁН':'ДОСТУП ЗАПЕЧАТАН') +'</small><b>'+esc(room.title)+'</b><p>'+esc(room.description)+'</p></div><span>'+(room.unlocked?'◈':'▣')+'</span></div><div class="bc-pbc-room-items">'+items+'</div></article>';
  }).join('');
  const identity=data.secretIdentityRevealed
