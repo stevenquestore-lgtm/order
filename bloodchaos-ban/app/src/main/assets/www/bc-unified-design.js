@@ -39,6 +39,8 @@
   const observer=new MutationObserver(records=>{
    for(const record of records){
     if(record.type==='attributes'){decorateElement(record.target);continue;}
+    if(record.type==='characterData'){decorateElement(record.target.parentElement);continue;}
+    if(record.type==='childList'&&record.target.nodeType===1)decorateElement(record.target);
     for(const node of record.addedNodes){
      if(node.nodeType!==1)continue;
      decorateElement(node);
@@ -46,7 +48,7 @@
     }
    }
   });
-  roots.forEach(root=>observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}));
+  roots.forEach(root=>observer.observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']}));
  }
  window.BCUnifiedDesign={version:1,refresh:()=>roots.forEach(decorate)};
 })();
