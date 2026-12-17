@@ -551,3 +551,6 @@
 .bc-cc-operation button:disabled{opacity:.48}
 .bc-cc-ops-error{padding:10px;border:1px solid #b64c5b88;border-radius:8px;color:#f1a4a8;font-size:9px}
 @media(min-width:600px){.bc-cc-operations-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@media(min-width:760px){.bc-cc-operations-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bc-cc-ops-banner{padding:15px 18px}.bc-cc-operation{min-height:176px;align-content:start}.bc-cc-operation button{margin-top:auto}}
+@media(max-width:380px){.bc-cc-operation-head{grid-template-columns:25px 1fr}.bc-cc-operation-head>strong{grid-column:2}.bc-cc-operation-meta{font-size:6px}}
