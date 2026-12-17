@@ -23,10 +23,17 @@ test('only a confirmed active account lock signs out the commander', () => {
 
 test('password sign-in is single-flight and reports profile sync failures without clearing the session', () => {
   assert.match(online, /let signInBusy=false/);
-  assert.ok(online.includes('if(signInBusy)return;'));
+  assert.match(online, /if\\s*\\(signInBusy\\)\\s*return;/);
   assert.ok(online.includes('signInWithPassword({email,password})'));
   assert.ok(online.includes('const ready=await syncProfile()'));
   assert.match(online, /СЕССИЯ СОХРАНЕНА/);
   assert.match(online, /ВХОД ПОДТВЕРЖДЁН, НО НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ/);
   assert.match(online, /finally\\s*\\{[\\s\\S]{0,200}signInBusy=false/);
+});
+
+
+test('Hikari AI requests time out instead of leaving the companion thinking forever', () => {
+  assert.match(online, /setTimeout\(\(\)=>reject\(new Error\('Хикари не получила ответ от сервера за 25 секунд/);
+  assert.match(online, /Promise\.race\(\[request,timeout\]\)/);
+  assert.match(online, /finally\{clearTimeout\(timer\)\}/);
 });
