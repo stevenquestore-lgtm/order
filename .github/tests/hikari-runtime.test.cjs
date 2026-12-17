@@ -619,6 +619,10 @@ test('COMMAND CENTER room equipment opens the real department systems instead of
   assert.match(rooms, /deviceTargets=\{intel:\[\['#bcUndergroundRoomExplorer'/);
   assert.match(rooms, /'#bcUndergroundSecretCodex'/);
   assert.match(rooms, /'#bcCcDepartmentOps'/);
+  assert.match(rooms, /laboratory:\[\['#bcCcResearch \[data-cc-project-card="lab_optimization"\]'/);
+  assert.match(rooms, /data-cc-project-card="recycling_matrix"/);
+  const cc = read('bloodchaos-ban/app/src/main/assets/www/bc-command-center.js');
+  assert.match(cc, /data-cc-project-card="'\+esc\(p\.id\)\+'"/);
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   for (const id of ['bcUndergroundRoomExplorer','bcUndergroundSecretCodex','bcCcDepartmentOps']) assert.match(html, new RegExp('id="'+id+'"'));
 });
