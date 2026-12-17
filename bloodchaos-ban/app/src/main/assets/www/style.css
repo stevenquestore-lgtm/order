@@ -3683,3 +3683,32 @@ html,body{margin:0}
 .bc-contract-routes{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.bc-contract-routes button{flex:1;min-width:110px;min-height:34px;padding:7px;border:1px solid rgba(104,169,211,.4);border-radius:8px;background:rgba(35,91,130,.18);color:#b9e2ff;font-family:inherit;font-size:8px;font-weight:800;line-height:1.2;letter-spacing:.04em}
 .bc-contract-v2 .bc-contract-claim{width:100%;min-height:38px;margin-top:9px}
 @media(max-width:560px){.bc-contracts-grid{grid-template-columns:1fr}.bc-contract-v2 p{min-height:0}.bc-contracts-overview>div{padding:9px}.bc-contracts-overview small{font-size:7px}.bc-contracts-overview b{font-size:16px}.bc-contracts-period{align-items:flex-start}.bc-contracts-period>span{font-size:7px}}
+
+
+/* BCOIN SEASON 2.0 · 30-level journey, transparent XP and reward history */
+.bc-season-journey{margin:18px 0 22px;padding:14px;border:1px solid rgba(133,159,191,.2);border-radius:16px;background:linear-gradient(155deg,rgba(23,31,45,.88),rgba(9,13,21,.94))}
+.bc-season-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:2px 0 12px}
+.bc-season-section-head>div{display:grid;gap:3px}.bc-season-section-head small{font-size:8px;letter-spacing:.14em;color:#83b8d5;font-weight:800}.bc-season-section-head b{font:700 15px/1.2 Oswald,Arial,sans-serif;letter-spacing:.07em;color:#f2e4c7}
+.bc-season-section-head>span{font-size:9px;color:#edcf91;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bc-season-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.bc-season-node{position:relative;display:flex;min-width:0;min-height:94px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;border:1px solid rgba(132,157,184,.18);border-radius:10px;background:rgba(255,255,255,.025);text-align:center;overflow:hidden}
+.bc-season-node-level{display:grid;place-items:center;width:25px;height:25px;border:1px solid rgba(145,169,196,.35);border-radius:50%;font:700 10px/1 Oswald,Arial,sans-serif;color:#c7d4e0}
+.bc-season-node>b{font:700 10px/1.1 Rajdhani,Arial,sans-serif;color:#d9c18d}
+.bc-season-node>small{font-size:8px;color:#879caf}
+.bc-season-node>em{max-width:100%;font-size:7px;line-height:1.15;color:#d5c9ad;font-style:normal;overflow-wrap:anywhere}
+.bc-season-node>i{font-size:6px;letter-spacing:.04em;color:#71859a;font-style:normal;font-weight:800}
+.bc-season-node.is-current{border-color:#e4bd72;background:linear-gradient(145deg,rgba(170,127,59,.2),rgba(30,34,41,.65));box-shadow:0 0 0 1px rgba(228,189,114,.12),0 0 18px rgba(211,163,78,.08)}
+.bc-season-node.is-current .bc-season-node-level{border-color:#e6c27c;color:#ffe1a4;box-shadow:0 0 12px #e6c27c44}
+.bc-season-node.is-unlocked{border-color:rgba(105,190,145,.38);background:rgba(57,119,88,.1)}
+.bc-season-node.is-unlocked .bc-season-node-level{border-color:#73c99a;color:#a6e6bc}
+.bc-season-node.is-unlocked>i{color:#8ed4a8}
+.bc-season-xp-note{display:grid;gap:5px;margin:14px 0 18px;padding:12px;border-left:3px solid #6fa9cb;border-radius:0 9px 9px 0;background:rgba(66,128,165,.09)}
+.bc-season-xp-note>b{font-size:9px;letter-spacing:.1em;color:#9dd6f2}.bc-season-xp-note>span{font-size:10px;line-height:1.5;color:#b8c8d8}
+.bc-season-history-head{margin-top:4px}
+.bc-season-history{display:grid;gap:7px}
+.bc-season-history-item{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid rgba(116,173,139,.2);border-radius:10px;background:rgba(45,99,70,.08)}
+.bc-season-history-check{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:50%;background:rgba(90,180,123,.16);color:#9fe0b1;font-weight:900}
+.bc-season-history-item>div{display:grid;gap:2px;flex:1;min-width:0}.bc-season-history-item>div>b{font-size:9px;color:#e3e8df}.bc-season-history-item>div>small{font-size:8px;color:#8da99b}.bc-season-history-item>div>em{font-size:8px;color:#d6c18d;font-style:normal;overflow-wrap:anywhere}
+.bc-season-history-item>strong{font-size:11px;color:#f0d18e;white-space:nowrap}
+.bc-season-history-empty{padding:14px;border:1px dashed rgba(131,157,183,.24);border-radius:10px;text-align:center;color:#92a5b8;font-size:9px;line-height:1.5}
+@media(max-width:420px){.bc-season-journey{padding:10px}.bc-season-track{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bc-season-node{min-height:86px}.bc-season-section-head b{font-size:13px}.bc-season-section-head>span{font-size:8px}}
