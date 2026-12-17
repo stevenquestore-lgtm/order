@@ -716,3 +716,14 @@
 .bc-pbc-audio-button.is-playing{border-color:#d5a35e;color:#f4d797;box-shadow:0 0 15px #d5a35e22}
 .bc-pbc-active-effects{display:grid;gap:5px;margin:10px 0;padding:9px;border:1px solid #c39d5b55;border-radius:8px;background:#d3a84a0b}
 .bc-pbc-active-effects span{color:#cbd2d9;font:700 8px Oswald,sans-serif}
+
+.bc-pbc-archive{display:grid;gap:7px;padding:11px;border:1px solid #8c536455;border-radius:10px;background:linear-gradient(145deg,#171721,#0d1119)}
+.bc-pbc-archive-head{display:flex;justify-content:space-between;gap:8px;padding-bottom:5px;border-bottom:1px solid #ffffff16}
+.bc-pbc-archive-head b{color:#dfbd83;font:900 8px Oswald,sans-serif;letter-spacing:.8px}
+.bc-pbc-archive-head span{color:#7f8998;font:700 7px Oswald,sans-serif}
+.bc-pbc-archive-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff10}
+.bc-pbc-archive-item:last-child{border-bottom:0}
+.bc-pbc-archive-item>div{display:grid;gap:3px;min-width:0}
+.bc-pbc-archive-item b{overflow:hidden;color:#d7c8c9;font:800 8px Oswald,sans-serif;text-overflow:ellipsis}
+.bc-pbc-archive-item small{color:#8993a1;font:700 7px Oswald,sans-serif}
+.bc-pbc-archive-item button{flex-shrink:0;padding:7px 9px;border:1px solid #8f6970;border-radius:6px;background:#241923;color:#e6c8c4;font:800 7px Oswald,sans-serif}
