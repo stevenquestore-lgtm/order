@@ -330,16 +330,16 @@ async function checkAccountAccess(){
    response=await client.rpc('bc_my_active_sanction');
   }catch(error){
    console.error('BLOODCHAOS sanction verification threw:',error);
-   say('authStatus','НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Сессия сохранена, вход не сброшен. Проверь интернет и повтори попытку.');
+   say('authStatus','ПРОВЕРКА ОГРАНИЧЕНИЙ ВРЕМЕННО НЕДОСТУПНА. ВХОД НЕ БЛОКИРУЮ; ПОВТОРНАЯ ПРОВЕРКА БУДЕТ ВЫПОЛНЕНА ПОСЛЕ ПОДКЛЮЧЕНИЯ.');
    if(!profile){$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');showApp()}
-   return false;
+   return true;
   }
   const data=response?.data,error=response?.error;
   if(error||!Array.isArray(data)){
    console.error('BLOODCHAOS sanction verification failed:',error||'Invalid sanction response');
-   say('authStatus','НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Сессия сохранена, вход не сброшен. Проверь интернет и повтори попытку.');
+   say('authStatus','ПРОВЕРКА ОГРАНИЧЕНИЙ ВРЕМЕННО НЕДОСТУПНА. ВХОД НЕ БЛОКИРУЮ; ПОВТОРНАЯ ПРОВЕРКА БУДЕТ ВЫПОЛНЕНА ПОСЛЕ ПОДКЛЮЧЕНИЯ.');
    if(!profile){$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');showApp()}
-   return false;
+   return true;
   }
   const lock=data.find(x=>x?.kind==='account_lock');
   const mute=data.find(x=>x?.kind==='chat_mute');
