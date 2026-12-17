@@ -1,0 +1,220 @@
+-- PROJECT BLOOD · classified story campaign
+create table if not exists public.bc_command_center_project_blood_campaign (
+ user_id uuid primary key references auth.users(id) on delete cascade,
+ current_phase smallint not null default 1 check(current_phase between 1 and 5),
+ choices jsonb not null default '{}'::jsonb check(jsonb_typeof(choices)='object'),
+ battle_state text not null default 'locked' check(battle_state in ('locked','active','won','lost')),
+ final_boss_hp integer not null default 1100 check(final_boss_hp between 0 and 1100),
+ commander_hp integer not null default 700 check(commander_hp between 0 and 700),
+ combat_energy integer not null default 100 check(combat_energy between 0 and 100),
+ combat_turn integer not null default 0 check(combat_turn>=0),
+ completed_at timestamptz,
+ reward_claimed boolean not null default false,
+ created_at timestamptz not null default clock_timestamp(),
+ updated_at timestamptz not null default clock_timestamp()
+);
+alter table public.bc_command_center_project_blood_campaign enable row level security;
+revoke all on public.bc_command_center_project_blood_campaign from public,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.bc_command_center_project_blood_campaign_action(p_action text DEFAULT 'load'::text, p_choice text DEFAULT NULL::text, p_combat_action text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ v_user uuid:=auth.uid();
+ v_action text:=lower(coalesce(p_action,'load'));
+ v_choice text:=lower(coalesce(p_choice,''));
+ v_combat text:=lower(coalesce(p_combat_action,''));
+ v_state public.bc_command_center_project_blood_campaign%rowtype;
+ v_base public.bc_command_center_state%rowtype;
+ v_progress integer:=0;
+ v_target integer:=1;
+ v_objective boolean:=false;
+ v_details jsonb:='[]'::jsonb;
+ v_allowed text[];
+ v_reward jsonb;
+ v_damage integer:=0;
+ v_enemy_damage integer:=0;
+ v_project_done boolean:=false;
+ v_bosses jsonb;
+ v_departments jsonb;
+ v_story text;
+ v_title text;
+ v_choice_label text;
+begin
+ if v_user is null then raise exception 'Войди в аккаунт командира.' using errcode='42501'; end if;
+ if v_action not in ('load','choose','advance','start_final','restart_final','combat') then
+  raise exception 'Неизвестное действие секретной операции.';
+ end if;
+ perform 1 from public.profiles p where p.id=v_user for update;
+ if not found then raise exception 'Профиль командира не найден.'; end if;
+ if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+ insert into public.bc_command_center_state(user_id) values(v_user) on conflict(user_id) do nothing;
+ select * into v_base from public.bc_command_center_state where user_id=v_user for update;
+ insert into public.bc_command_center_project_blood_campaign(user_id) values(v_user) on conflict(user_id) do nothing;
+ select * into v_state from public.bc_command_center_project_blood_campaign where user_id=v_user for update;
+
+ v_project_done:=v_base.project_blood_completed_at is not null;
+ if v_action='choose' then
+  v_allowed:=case v_state.current_phase
+   when 1 then array['follow_signal','erase_trace']
+   when 2 then array['copy_archive','purge_archive']
+   when 3 then array['unify_departments','isolate_departments']
+   when 4 then array['evacuate_squad','hold_position']
+   else array['contain_core','destroy_core'] end;
+  if not (v_choice=any(v_allowed)) then raise exception 'Неизвестное сюжетное решение.'; end if;
+  if v_state.choices ? v_state.current_phase::text then raise exception 'Решение этой фазы уже зафиксировано.'; end if;
+  update public.bc_command_center_project_blood_campaign
+   set choices=jsonb_set(choices,array[v_state.current_phase::text],to_jsonb(v_choice),true),updated_at=clock_timestamp()
+   where user_id=v_user returning * into v_state;
+ elsif v_action='advance' then
+  if v_state.current_phase=5 then raise exception 'Последняя фаза завершается в финальном бою.'; end if;
+  if not (v_state.choices ? v_state.current_phase::text) then raise exception 'Сначала зафиксируй решение командира.'; end if;
+  if v_state.current_phase=1 then
+   select count(distinct collectible_id)::integer into v_progress from public.bc_underground_collection where user_id=v_user;
+   v_target:=3;
+  elsif v_state.current_phase=2 then
+   select count(distinct technology_id)::integer into v_progress from public.bc_command_center_research_events where user_id=v_user;
+   v_target:=3;
+  elsif v_state.current_phase=3 then
+   select count(distinct operation_id)::integer into v_progress from public.bc_command_center_department_operation_events where user_id=v_user;
+   v_target:=5;
+  else
+   select count(distinct boss_id)::integer into v_progress from public.bc_underground_boss_battles
+    where user_id=v_user and state='won' and boss_id in ('guardian','warden','core');
+   v_target:=3;
+  end if;
+  if coalesce(v_progress,0)<v_target then raise exception 'Испытание ещё не завершено. Прогресс: % / %.',coalesce(v_progress,0),v_target; end if;
+  v_reward:=case v_state.current_phase
+   when 1 then jsonb_build_object('alloy',150,'data',100,'energy',50)
+   when 2 then jsonb_build_object('alloy',200,'data',150,'energy',75)
+   when 3 then jsonb_build_object('alloy',250,'data',150,'energy',100)
+   else jsonb_build_object('alloy',300,'data',200,'energy',150) end;
+  update public.bc_command_center_state set
+   alloy=alloy+(v_reward->>'alloy')::integer,
+   data_cores=data_cores+(v_reward->>'data')::integer,
+   energy_cells=energy_cells+(v_reward->>'energy')::integer,
+   updated_at=clock_timestamp()
+   where user_id=v_user returning * into v_base;
+  update public.bc_command_center_project_blood_campaign
+   set current_phase=current_phase+1,updated_at=clock_timestamp()
+   where user_id=v_user returning * into v_state;
+ elsif v_action in ('start_final','restart_final') then
+  if v_state.current_phase<>5 then raise exception 'Сначала заверши четыре предыдущие фазы.'; end if;
+  if not v_project_done then raise exception 'Сначала заверши 24-часовую сборку PROJECT BLOOD.'; end if;
+  if not (v_state.choices ? '5') then raise exception 'Сначала выбери судьбу ядра.'; end if;
+  if v_action='start_final' and v_state.battle_state not in ('locked','lost') then raise exception 'Финальная операция уже начата или завершена.'; end if;
+  if v_action='restart_final' and v_state.battle_state<>'lost' then raise exception 'Повторный запуск доступен только после поражения.'; end if;
+  update public.bc_command_center_project_blood_campaign
+   set battle_state='active',final_boss_hp=1100,commander_hp=700,combat_energy=100,combat_turn=0,updated_at=clock_timestamp()
+   where user_id=v_user returning * into v_state;
+ elsif v_action='combat' then
+  if v_state.battle_state<>'active' then raise exception 'Финальный бой сейчас не активен.'; end if;
+  if v_combat not in ('strike','heavy','guard') then raise exception 'Неизвестный боевой приказ.'; end if;
+  if v_combat='strike' then v_damage:=125;
+  elsif v_combat='heavy' then v_damage:=230;
+  else v_damage:=55; end if;
+  if v_combat='strike' and v_state.combat_energy<10 then raise exception 'Недостаточно энергии для точного удара.'; end if;
+  if v_combat='heavy' and v_state.combat_energy<35 then raise exception 'Недостаточно энергии для тяжёлого удара.'; end if;
+  if v_combat='guard' and v_state.combat_energy<5 then raise exception 'Недостаточно энергии для защиты.'; end if;
+  v_state.final_boss_hp:=greatest(0,v_state.final_boss_hp-v_damage);
+  if v_state.final_boss_hp=0 then
+   update public.bc_command_center_state set
+    alloy=alloy+3000,data_cores=data_cores+2000,energy_cells=energy_cells+2000,
+    blueprint_inventory=case when coalesce(blueprint_inventory,'[]'::jsonb) ? 'bp12'
+     then coalesce(blueprint_inventory,'[]'::jsonb)
+     else coalesce(blueprint_inventory,'[]'::jsonb)||'["bp12"]'::jsonb end,
+    updated_at=clock_timestamp()
+    where user_id=v_user returning * into v_base;
+   update public.bc_command_center_project_blood_campaign set
+    battle_state='won',final_boss_hp=0,combat_energy=greatest(0,combat_energy-case v_combat when 'strike' then 10 when 'heavy' then 35 else 5 end),
+    combat_turn=combat_turn+1,completed_at=clock_timestamp(),reward_claimed=true,updated_at=clock_timestamp()
+    where user_id=v_user returning * into v_state;
+  else
+   v_enemy_damage:=75+floor(random()*31)::integer;
+   if v_state.final_boss_hp<=550 then v_enemy_damage:=v_enemy_damage+20; end if;
+   if v_combat='guard' then v_enemy_damage:=greatest(15,round(v_enemy_damage*0.30)::integer); end if;
+   v_state.commander_hp:=greatest(0,v_state.commander_hp-v_enemy_damage);
+   if v_state.commander_hp=0 then
+    update public.bc_command_center_project_blood_campaign set
+     battle_state='lost',final_boss_hp=v_state.final_boss_hp,commander_hp=0,
+     combat_energy=least(100,greatest(0,combat_energy-case v_combat when 'strike' then 10 when 'heavy' then 35 else 5 end+15)),
+     combat_turn=combat_turn+1,updated_at=clock_timestamp()
+     where user_id=v_user returning * into v_state;
+   else
+    update public.bc_command_center_project_blood_campaign set
+     final_boss_hp=v_state.final_boss_hp,commander_hp=v_state.commander_hp,
+     combat_energy=least(100,greatest(0,combat_energy-case v_combat when 'strike' then 10 when 'heavy' then 35 else 5 end+15)),
+     combat_turn=combat_turn+1,updated_at=clock_timestamp()
+     where user_id=v_user returning * into v_state;
+   end if;
+  end if;
+ end if;
+
+ -- Derive the current phase's objective exclusively from authoritative game records.
+ if v_state.current_phase=1 then
+  select count(distinct collectible_id)::integer into v_progress from public.bc_underground_collection where user_id=v_user;
+  v_target:=3; v_title:='МЁРТВЫЙ СИГНАЛ';
+  v_story:='На закрытой частоте появляется позывной BLOOD. Найди три уникальных фрагмента сигнала в UNDERGROUND.';
+ elsif v_state.current_phase=2 then
+  select count(distinct technology_id)::integer into v_progress from public.bc_command_center_research_events where user_id=v_user;
+  v_target:=3; v_title:='ЧЁРНЫЙ АРХИВ';
+  v_story:='В повреждённом архиве спрятаны координаты объекта. Заверши три исследования COMMAND CENTER.';
+ elsif v_state.current_phase=3 then
+  select count(distinct operation_id)::integer into v_progress from public.bc_command_center_department_operation_events where user_id=v_user;
+  v_target:=5; v_title:='ПРОТОКОЛ ПЯТИ';
+  v_story:='Пять отделов должны подтвердить готовность. Выполни и забери по одной операции каждого отдела.';
+  select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'name',d.name,'complete',exists(
+   select 1 from public.bc_command_center_department_operation_events e where e.user_id=v_user and e.operation_id=d.id
+  )) order by d.sort),'[]'::jsonb) into v_details
+  from (values('intel','РАЗВЕДКА',1),('laboratory','ЛАБОРАТОРИЯ',2),('arsenal','АРСЕНАЛ',3),('logistics','ЛОГИСТИКА',4),('security','БЕЗОПАСНОСТЬ',5)) d(id,name,sort);
+ elsif v_state.current_phase=4 then
+  select count(distinct boss_id)::integer into v_progress from public.bc_underground_boss_battles
+   where user_id=v_user and state='won' and boss_id in ('guardian','warden','core');
+  v_target:=3; v_title:='ПОСЛЕДНИЙ РУБЕЖ';
+  v_story:='Защиту объекта держат три автономных босса. Победи Стража архива, Сборщика и Ядро бункера.';
+  select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'name',b.name,'defeated',exists(
+   select 1 from public.bc_underground_boss_battles x where x.user_id=v_user and x.boss_id=b.id and x.state='won'
+  )) order by b.sort),'[]'::jsonb) into v_details
+  from (values('guardian','СТРАЖ АРХИВА',1),('warden','СБОРЩИК',2),('core','ЯДРО БУНКЕРА',3)) b(id,name,sort);
+ else
+  v_progress:=case when v_project_done then 1 else 0 end; v_target:=1; v_title:='КРОВЬ И СТАЛЬ';
+  v_story:='Сборка PROJECT BLOOD завершена. Выбери судьбу ядра и выйди на финальный бой.';
+  v_details:='[]'::jsonb;
+ end if;
+ v_objective:=coalesce(v_progress,0)>=v_target;
+ v_choice_label:=case v_state.choices->>v_state.current_phase::text
+  when 'follow_signal' then 'ПРОСЛЕДИТЬ СИГНАЛ' when 'erase_trace' then 'СТЕРЕТЬ СЛЕД'
+  when 'copy_archive' then 'СКОПИРОВАТЬ АРХИВ' when 'purge_archive' then 'УНИЧТОЖИТЬ АРХИВ'
+  when 'unify_departments' then 'ОБЪЕДИНИТЬ ОТДЕЛЫ' when 'isolate_departments' then 'ИЗОЛИРОВАТЬ ОТДЕЛЫ'
+  when 'evacuate_squad' then 'ЭВАКУИРОВАТЬ ГРУППУ' when 'hold_position' then 'УДЕРЖАТЬ ПОЗИЦИЮ'
+  when 'contain_core' then 'ЗАПЕЧАТАТЬ ЯДРО' when 'destroy_core' then 'УНИЧТОЖИТЬ ЯДРО'
+  else null end;
+ select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'name',b.name,'defeated',exists(
+  select 1 from public.bc_underground_boss_battles x where x.user_id=v_user and x.boss_id=b.id and x.state='won'
+ )) order by b.sort),'[]'::jsonb) into v_bosses
+ from (values('guardian','СТРАЖ АРХИВА',1),('warden','СБОРЩИК',2),('core','ЯДРО БУНКЕРА',3)) b(id,name,sort);
+ return jsonb_build_object(
+  'phase',v_state.current_phase,'phaseTitle',v_title,'story',v_story,
+  'progress',coalesce(v_progress,0),'target',v_target,'objectiveComplete',v_objective,'details',v_details,
+  'choices',v_state.choices,'selectedChoice',v_state.choices->>v_state.current_phase::text,'selectedChoiceLabel',v_choice_label,
+  'choiceRequired',not (v_state.choices ? v_state.current_phase::text),
+  'canAdvance',v_state.current_phase<5 and v_objective and (v_state.choices ? v_state.current_phase::text),
+  'bosses',v_bosses,'projectCompleted',v_project_done,
+  'battle',jsonb_build_object('state',v_state.battle_state,'bossHp',v_state.final_boss_hp,'bossMaxHp',1100,
+   'commanderHp',v_state.commander_hp,'commanderMaxHp',700,'energy',v_state.combat_energy,'turn',v_state.combat_turn),
+  'campaignCompleted',v_state.completed_at is not null,'completedAt',v_state.completed_at,
+  'rewardClaimed',v_state.reward_claimed,
+  'phaseReward',case v_state.current_phase when 1 then jsonb_build_object('alloy',150,'data',100,'energy',50)
+   when 2 then jsonb_build_object('alloy',200,'data',150,'energy',75)
+   when 3 then jsonb_build_object('alloy',250,'data',150,'energy',100)
+   when 4 then jsonb_build_object('alloy',300,'data',200,'energy',150) else null end,
+  'finalReward',jsonb_build_object('alloy',3000,'data',2000,'energy',2000,'blueprint','bp12'),
+  'actionResult',case when v_action in ('choose','advance','start_final','restart_final','combat') then v_action else null end
+ );
+end;
+$function$
+
+revoke all on function public.bc_command_center_project_blood_campaign_action(text,text,text) from public,anon;
+grant execute on function public.bc_command_center_project_blood_campaign_action(text,text,text) to authenticated;
