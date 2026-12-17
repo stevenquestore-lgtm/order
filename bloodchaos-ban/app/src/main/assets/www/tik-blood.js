@@ -29,7 +29,7 @@
   } catch (_) {}
   soundtrack.volume = soundtrackVolume;
 
-  function setStatus() { if (status) status.textContent = ""; }
+  function setStatus(message) { if (status) status.textContent = String(message || ""); }
   function isPageActive() { return active && !document.hidden && !page.classList.contains("hidden"); }
   function shuffle(list) {
     const copy = list.slice();
@@ -54,11 +54,11 @@
     if (soundtrackFiles.length) return soundtrackFiles;
     if (!soundtrackLoadPromise) {
       soundtrackLoadPromise = (async () => {
-        const response = await fetch(new URL("music/tracks/manifest.json", document.baseURI).href, { cache: "no-store" });
+        const response = await fetch(new URL("music/manifest.json", document.baseURI).href, { cache: "no-store" });
         if (!response.ok) throw new Error("HTTP " + response.status);
         const names = await response.json();
         if (!Array.isArray(names)) throw new Error("Некорректный музыкальный manifest");
-        soundtrackFiles = names.filter(name => typeof name === "string" && /\.(mp3|m4a)$/i.test(name));
+        soundtrackFiles = Array.from(new Set(names.filter(name => typeof name === "string" && /\.(mp3|m4a)$/i.test(name)).map(name => name.trim()).filter(Boolean)));
         if (!soundtrackFiles.length) throw new Error("В музыкальной библиотеке нет MP3/M4A");
         soundtrackBag = shuffle(soundtrackFiles);
         return soundtrackFiles;
@@ -81,11 +81,11 @@
       currentSoundtrack = chooseSoundtrack();
       if (!currentSoundtrack) throw new Error("Нет доступных музыкальных треков");
       soundtrack.pause();
-      soundtrack.src = new URL("music/tracks/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
+      soundtrack.src = new URL("music/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
       soundtrack.load();
     }
     await soundtrack.play();
-    setStatus("МУЗЫКА ВКЛЮЧЕНА");
+    setStatus("ЗВУК ВКЛЮЧЕН");
   }
   const soundButton = $("tbSound");
   const volumeControl = $("tbMusicVolume");
@@ -99,7 +99,7 @@
     try { localStorage.setItem(SOUND_VOLUME_KEY, String(soundtrackVolume)); } catch (_) {}
   });
   function syncSoundUI() {
-    if (soundButton) { soundButton.textContent = soundEnabled ? "♫ ЗВУК · ВКЛ" : "♫ ЗВУК · ВЫКЛ"; soundButton.setAttribute("aria-pressed", soundEnabled ? "true" : "false"); }
+    if (soundButton) { soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК"; soundButton.setAttribute("aria-pressed", soundEnabled ? "true" : "false"); }
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
@@ -107,7 +107,6 @@
     standby.defaultMuted = true;
     standby.volume = 0;
   }
-  try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
   soundEnabled = false;
 
   function prepareVideoElement(element, isStandby) {
@@ -223,7 +222,7 @@
     playActive();
     counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
     setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") +
-      " · " + (item.tags || "PIXABAY") + (soundEnabled ? " · МУЗЫКА ИГРАЕТ ОТДЕЛЬНО" : " · МУЗЫКА ВЫКЛЮЧЕНА"));
+      " · " + (item.tags || "PIXABAY") + (soundEnabled ? " · ЗВУК ВКЛЮЧЁН" : " · ЗВУК ВЫКЛЮЧЕН"));
     const attribution = $("tbAttribution");
     if (attribution) attribution.textContent = "PIXABAY · " + (item.author || "CREATOR");
     preloadNext();
@@ -292,28 +291,26 @@
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Не удалось получить видео.");
         const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
-        if (!incoming.length) throw new Error("Сервер пока не вернул новые ролики.");
+        const uniqueIncoming = Array.from(new Map(incoming.map(item => [String(item.id || item.url), item])).values());
+        if (!uniqueIncoming.length) throw new Error("Сервер пока не вернул новые ролики.");
         if (!isPageActive()) return null;
-        const currentItem = videos[index] || null;
-        const currentUrl = mediaUrl(video);
         const seen = new Set(videos.map(item => String(item.id || item.url)));
-        const fresh = incoming.filter(item => !seen.has(String(item.id || item.url)));
+        const fresh = uniqueIncoming.filter(item => !seen.has(String(item.id || item.url)));
         if (force) {
-          const replacement = shuffle(incoming);
-          if (currentItem && currentUrl === currentItem.url) {
-            videos = [currentItem, ...replacement.filter(item => String(item.id || item.url) !== String(currentItem.id || currentItem.url))];
-            index = 0;
-          } else {
-            videos = replacement;
-            index = 0;
-          }
+          videos = shuffle(uniqueIncoming);
+          index = 0;
         } else if (!videos.length) {
-          videos = shuffle(incoming);
+          videos = shuffle(uniqueIncoming);
           index = 0;
         } else if (fresh.length) {
           videos = videos.concat(shuffle(fresh));
+          if (videos.length > 160) {
+            const drop = videos.length - 160;
+            videos = videos.slice(drop);
+            index = Math.max(0, index - drop);
+          }
         } else if (videos.length < 3) {
-          videos = shuffle(incoming);
+          videos = shuffle(uniqueIncoming);
           index = 0;
         }
         lastFeedAt = Date.now();
@@ -348,7 +345,19 @@
 
   function activateFeed() {
     if (page.classList.contains("hidden") || document.hidden) return;
+    const entering = !active;
     active = true;
+    if (entering) {
+      soundEnabled = true;
+      try { localStorage.setItem(SOUND_KEY, "1"); } catch (_) {}
+      syncSoundUI();
+      startSoundtrack(false).catch(() => {
+        if (!isPageActive()) return;
+        soundEnabled = false;
+        syncSoundUI();
+        setStatus("АВТОЗАПУСК ЗВУКА НЕ РАЗРЕШЁН · НАЖМИ «ВКЛЮЧИТЬ ЗВУК»");
+      });
+    }
     if (!feedStarted) {
       feedStarted = true;
       const cached = readCache();
@@ -363,7 +372,6 @@
       if (!mediaUrl(video)) showCurrent();
       else playActive();
       preloadNext();
-      if (soundEnabled) startSoundtrack(false).catch(() => {});
     }
     if (!videos.length || Date.now() - lastFeedAt > REFRESH_GAP) fetchFeed(false);
   }
@@ -498,14 +506,19 @@
   });
   soundButton?.addEventListener("click", async () => {
     soundEnabled = !soundEnabled;
-    if (soundButton) soundButton.textContent = soundEnabled ? "♫ ЗВУК · ВКЛ" : "♫ ЗВУК · ВЫКЛ";
+    try { localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0"); } catch (_) {}
+    syncSoundUI();
     if (soundEnabled) {
       try { await startSoundtrack(true); }
-      catch (_) { soundEnabled = false; if (soundButton) { soundButton.textContent = "♫ ЗВУК · ВЫКЛ"; soundButton.setAttribute("aria-pressed", "false"); } setStatus(); }
+      catch (_) {
+        soundEnabled = false;
+        syncSoundUI();
+        setStatus("НЕ УДАЛОСЬ ВКЛЮЧИТЬ ЗВУК · ПОПРОБУЙ ЕЩЁ РАЗ");
+      }
     } else {
       soundtrack.pause();
       try { soundtrack.currentTime = 0; } catch (_) {}
-      setStatus("МУЗЫКА ВЫКЛЮЧЕНА");
+      setStatus("ЗВУК ВЫКЛЮЧЕН");
     }
   });
   function bindPlayerTap(element) {
