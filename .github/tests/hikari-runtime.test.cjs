@@ -611,7 +611,7 @@ test('COMMAND CENTER room equipment opens the real department systems instead of
   for (const [id, target] of [['intel','#bcCcDepartmentOps'],['laboratory','#bcCcResearch'],['arsenal','#bcCcArmory'],['logistics','#bcCcMissions'],['security','#bcCcDefense']]) {
     assert.match(rooms, new RegExp(id+":'"+target.replace('#','\\#')+"'"), 'room '+id+' must route to its existing live module');
   }
-  assert.match(rooms, /function openSystem\(id\)/);
+  assert.match(rooms, /function openSystem\(id,/);
   assert.match(rooms, /target=selector&&document\.querySelector\(selector\)/);
   assert.match(rooms, /Дальнейшие действия подтверждаются сервером/);
   assert.doesNotMatch(rooms, /Проверка завершена · система в норме/);
