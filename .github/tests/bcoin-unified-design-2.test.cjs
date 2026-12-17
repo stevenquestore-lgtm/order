@@ -27,7 +27,7 @@ test('shared layer decorates only existing cards and action buttons',()=>{
  assert.match(js,/bc-ud-card/);
  assert.match(js,/bc-ud-action/);
  assert.match(js,/bc-ud-icon/);
- assert.match(css,/\\.bc-ud-root \\.bc-ud-icon/);
+ assert.ok(css.includes('.bc-ud-root .bc-ud-icon'));
  assert.match(js,/setAttribute\('title'/);
  assert.match(js,/MutationObserver/);
  assert.doesNotMatch(js,/\.innerHTML\s*=|\.remove\(|localStorage|sessionStorage|fetch\s*\(/);
