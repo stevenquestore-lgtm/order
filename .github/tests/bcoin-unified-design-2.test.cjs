@@ -23,11 +23,14 @@ test('all roadmap surfaces remain present in the original app shell',()=>{
 });
 
 test('roadmap shell has no duplicate IDs or repeated module script tags',()=>{
- const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(match=>match[1]);
+ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
  assert.equal(ids.length,new Set(ids).size,'static HTML IDs must be unique');
+ const scriptRefs=[...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(match=>match[1]);
  const modules=['bcoin-central.js','bc-underground-2.js','bcoin-central-navigation.js','bc-command-center.js','bc-command-center-interiors.js','bc-command-center-expansion.js','bc-command-center-navigation.js','bc-unified-design.js'];
- for(const module of modules){
-  const count=(html.match(new RegExp('src="'+module.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\test('shared layer decorates only existing cards and action buttons',()=>{')+'"','g'))||[]).length;
+ for(const module of modules)assert.equal(scriptRefs.filter(src=>src===module).length,1,module+' must load exactly once');
+});
+
+test('shared layer decorates only existing cards and action buttons',()=>{')+'"','g'))||[]).length;
   assert.equal(count,1,module+' must load exactly once');
  }
 });
