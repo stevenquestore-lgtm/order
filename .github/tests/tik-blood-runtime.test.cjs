@@ -12,7 +12,7 @@ test('Tik Blood uses normal-speed playback and a preloaded second player', () =>
   assert.match(js, /defaultPlaybackRate\s*=\s*1/);
   assert.match(js, /function preloadNext\(/);
   assert.match(js, /function swapToStandby\(/);
-  assert.match(js, /preload\s*=\s*isStandby\s*\?\s*"metadata"\s*:\s*"auto"/);
+  assert.match(js, /element\.preload = "auto"/);
   assert.match(js, /addEventListener\("ended"/);
   assert.doesNotMatch(html, /id="tbPlayer"[^>]*\bloop\b/);
 });
@@ -72,7 +72,7 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   assert.match(js, /bufferRecoveryTimer/);
   assert.match(js, /bufferRecoveryAttempts/);
-  assert.match(js, /9500/);
+  assert.match(js, /9500/); assert.match(js, /const progressed = \(Number\(element\.currentTime\)/);
   assert.match(js, /function skipStalledVideo\(/);
   assert.match(js, /ПОВТОРЯЮ ПОПЫТКУ/);
   assert.match(js, /videos = videos\.filter\(item => item && item\.url !== failedUrl\)/);
@@ -81,7 +81,7 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
 });
 
 
-test('Tik Blood routes Pixabay MP4 streams through the Range-capable proxy and ignores autoplay denial', () => { const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts'); assert.match(js, /function playbackUrl/); assert.match(js, /tik-blood-video/); assert.match(js, /НАЖМИ НА ВИДЕО/); assert.match(js, /bc_tikblood_pixabay_cache_v3/); assert.match(proxy, /headers\.get\("range"\)/i); assert.match(proxy, /Content-Range/); assert.match(proxy, /cdn\.pixabay\.com/); });
+test('Tik Blood uses direct Pixabay playback and keeps autoplay denial recoverable', () => { const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.doesNotMatch(js, /function playbackUrl/); assert.match(js, /video\.src = item\.url/); assert.match(js, /standby\.src = nextItem\.url/); assert.match(js, /НАЖМИ НА ВИДЕО/); assert.match(js, /bc_tikblood_pixabay_cache_v4/); });
 
 test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS preflight and hides soundtrack filenames', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
@@ -103,7 +103,7 @@ test('BLOODCHAOS boot crew message is centered inside the tank loading screen', 
 test('Tik Blood manual refresh keeps the current clip alive and retires a failed standby clip', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   assert.match(js, /refreshQueued/);
-  assert.match(js, /ТЕКУЩЕЕ ВИДЕО НЕ ОСТАНАВЛИВАЮ/);
+  assert.match(js, /videos = \[\];[\s\S]*clearMedia\(video\);[\s\S]*fetchFeed\(true\)/);
   assert.match(js, /function retireStandby/);
   assert.match(js, /addEventListener\("loadstart"/);
   assert.match(js, /videos\.length - 8/);
