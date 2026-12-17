@@ -13,8 +13,8 @@ test('gift reward is claimed from the authenticated server and retries reuse a s
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
   assert.match(open, /BloodChaosWinterWonderAPI\.action\('claim',requestId\)/);
   assert.match(open, /serverReward\?\.claimed/);
-  assert.match(open, /window\.crypto\?\.randomUUID/);
-  assert.match(open, /getRandomValues/);
+  assert.match(open, /window\.crypto\|\|null/);
+  assert.match(open, /getRandomValues/);\n  assert.match(open, /Math\.random\(\)\*256/);
   assert.doesNotMatch(open, /pickReward\s*\(/);
 });
 
