@@ -1,0 +1,50 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const app = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
+const migration = read('bloodchaos-ban/supabase/migrations/20261218020000_bc_winter_wonder_events_collection_v2.sql');
+const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+
+test('gift reward is claimed from the authenticated server and retries reuse a stable request id', () => {
+  const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
+  assert.match(open, /BloodChaosWinterWonderAPI\.action\('claim',requestId\)/);
+  assert.match(open, /serverReward\?\.claimed/);
+  assert.match(open, /window\.crypto\?\.randomUUID/);
+  assert.match(open, /getRandomValues/);
+  assert.doesNotMatch(open, /pickReward\s*\(/);
+});
+
+test('server migration seeds ten distinct boxes and enforces per-account uniqueness', () => {
+  const ids = ['aurora','frost','santa','snow_maiden','golden','midnight','candy','reindeer','star','heart'];
+  for (const id of ids) assert.match(migration, new RegExp("'" + id + "'"));
+  assert.match(migration, /primary key\(user_id,box_id\)/);
+  assert.match(migration, /not exists\(select 1 from public\.bc_winter_wonder_box_collection/);
+  assert.match(migration, /boxTotal/);
+});
+
+test('server calendar contains three UTC event types with server-calculated active and next windows', () => {
+  for (const event of ['snowstorm','golden_minute','gift_storm']) assert.match(migration, new RegExp("'" + event + "'"));
+  assert.match(migration, /at time zone 'UTC'/);
+  assert.match(migration, /starts_at<=clock_timestamp\(\) and ends_at>clock_timestamp\(\)/);
+  assert.match(migration, /where starts_at>clock_timestamp\(\)/);
+  assert.match(migration, /event_bonus/);
+});
+
+test('Santa, Snow Maiden and courier each have a separate original Web Audio theme', () => {
+  assert.match(app, /function playCharacterTheme/);
+  for (const character of ['santa','maiden','courier']) assert.match(app, new RegExp(character + ':\\{notes:'));
+  assert.match(app, /playCharacterTheme\(ctx,visitor\)/);
+});
+
+test('commander album renders ten slots, progress and scheduled event details', () => {
+  assert.match(app, /КОЛЛЕКЦИЯ КОРОБОК/);
+  assert.match(app, /data\.activeEvent/);
+  assert.match(app, /data\.nextEvent/);
+  assert.match(app, /bc-ny-box-grid/);
+  assert.match(css, /\.bc-ny-box-grid/);
+  assert.match(css, /\.bc-ny-event-banner/);
+});
