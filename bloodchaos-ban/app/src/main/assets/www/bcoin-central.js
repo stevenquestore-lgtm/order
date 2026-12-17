@@ -17,9 +17,23 @@
   $('bcCentralNext').textContent=level>=30?'ВСЕ 30 УРОВНЕЙ ОТКРЫТЫ':('До следующего уровня: '+(100-within)+' XP');
   $('bcCentralDaily').textContent=money(state.dailyXp)+' / '+money(state.dailyXpCap)+' XP сегодня';
   const rewards=Array.isArray(state.rewards)?state.rewards:[];
+  const summary=$('bcSeasonTrackSummary'),track=$('bcCentralSeasonTrack'),historyCount=$('bcSeasonHistoryCount'),history=$('bcCentralRewardHistory');
+  if(summary)summary.textContent=level+' / 30 УРОВНЕЙ';
+  if(track)track.innerHTML=rewards.map(r=>{
+   const n=Number(r.level)||0,amount=Number(r.amount)||0,unlocked=!!r.unlocked,current=n===level+1;
+   const title=String(r.itemTitle||'').replace(/[&<>"]/g,'');
+   const stateLabel=unlocked?'ПОЛУЧЕНО':current?'ТЕКУЩИЙ РУБЕЖ':'ЗАКРЫТО';
+   return '<article class="bc-season-node '+(unlocked?'is-unlocked':'')+(current?' is-current':'')+'" aria-label="Уровень '+n+': '+stateLabel+'"><span class="bc-season-node-level">'+String(n).padStart(2,'0')+'</span><b>+'+money(amount)+' BC</b><small>'+money(r.xpRequired)+' XP</small>'+(title?'<em>'+title+'</em>':'')+'<i>'+stateLabel+'</i></article>';
+  }).join('');
+  const unlocked=rewards.filter(r=>!!r.unlocked);
+  if(historyCount)historyCount.textContent=unlocked.length+' / 30 ПОЛУЧЕНО';
+  if(history)history.innerHTML=unlocked.length?unlocked.map(r=>{
+   const n=Number(r.level)||0,amount=Number(r.amount)||0,title=String(r.itemTitle||'').replace(/[&<>"]/g,'');
+   return '<article class="bc-season-history-item"><span class="bc-season-history-check">✓</span><div><b>УРОВЕНЬ '+String(n).padStart(2,'0')+'</b><small>'+money(r.xpRequired)+' XP · НАГРАДА ОТКРЫТА</small>'+(title?'<em>🎁 '+title+'</em>':'')+'</div><strong>+'+money(amount)+' BC</strong></article>';
+  }).join(''):'<div class="bc-season-history-empty">ПОКА НЕТ ОТКРЫТЫХ НАГРАД. ПЕРВАЯ ПОЯВИТСЯ ПОСЛЕ ДОСТИЖЕНИЯ 100 XP.</div>';
   $('bcCentralRewards').innerHTML=rewards.map(r=>{
    const n=Number(r.level)||0,amount=Number(r.amount)||0,unlocked=!!r.unlocked,current=n===level+1;
-   const itemTitle=String(r.itemTitle||'').replace(/[&<>"]/g,'');return '<article class="bc-central-reward '+(unlocked?'is-unlocked':'')+(current?'is-current':'')+'"><span class="bc-central-level">УРОВЕНЬ '+String(n).padStart(2,'0')+'</span><div class="bc-central-coin">◈</div><b>+'+money(amount)+' BC</b>'+(itemTitle?'<small class="bc-central-item">🎁 '+itemTitle+'</small>':'')+'<small>'+money(r.xpRequired)+' XP</small><em>'+(unlocked?'НАГРАДА ПОЛУЧЕНА':current?'СЛЕДУЮЩАЯ НАГРАДА':'ЗАКРЫТО')+'</em></article>';
+   const itemTitle=String(r.itemTitle||'').replace(/[&<>"]/g,'');return '<article class="bc-central-reward '+(unlocked?'is-unlocked':'')+(current?' is-current':'')+'"><span class="bc-central-level">УРОВЕНЬ '+String(n).padStart(2,'0')+'</span><div class="bc-central-coin">◈</div><b>+'+money(amount)+' BC</b>'+(itemTitle?'<small class="bc-central-item">🎁 '+itemTitle+'</small>':'')+'<small>'+money(r.xpRequired)+' XP</small><em>'+(unlocked?'НАГРАДА ПОЛУЧЕНА':current?'СЛЕДУЮЩАЯ НАГРАДА':'ЗАКРЫТО')+'</em></article>';
   }).join('');
  }
  async function load(){
