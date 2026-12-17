@@ -49,6 +49,9 @@ jobs:
       - name: Test BCOIN UNDERGROUND 2.0 progression and navigation
         run: node --test .github/tests/bcoin-underground-2.test.cjs
 
+      - name: Test BCOIN CONTRACTS 2.0 progression and navigation
+        run: node --test .github/tests/bcoin-contracts-2.test.cjs
+
       - name: Test Tik Blood video playback and feed lifecycle
         run: node --test .github/tests/tik-blood-runtime.test.cjs
 
