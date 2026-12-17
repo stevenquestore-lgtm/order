@@ -49,7 +49,29 @@ const winterRewards=[
  {type:'cosmetic',rarity:'mythic',weight:.5,icon:'🌌',text:'МИФИЧЕСКАЯ НАХОДКА: СЕРДЦЕ ЗИМЫ'}
 ];
 function pickReward(){let n=Math.random()*100;for(const reward of winterRewards){if(n<reward.weight)return{...reward};n-=reward.weight}return{...winterRewards[0]}}
+function openGiftAuthGate(){
+ const modal=document.createElement('div');modal.className='bc-ny-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Вход для получения подарка');
+ modal.innerHTML='<div class="bc-ny-card bc-ny-auth-card"><div class="bc-ny-globe-wrap"><img class="bc-ny-snow-globe" src="assets/bcoin/snow-globe.svg" alt="Новогодний подарок"></div><small>НОВОГОДНЕЕ ЧУДО · BLOODCHAOS</small><b class="bc-ny-result">ПОДАРОК ЖДЁТ СВОЕГО КОМАНДИРА</b><span class="bc-ny-weight">Чтобы получить и сохранить награду, сначала войди в аккаунт или зарегистрируйся. Подарки привязываются к аккаунту командира.</span><button type="button" class="bc-ny-auth-register">ЗАРЕГИСТРИРОВАТЬСЯ</button><button type="button" class="bc-ny-auth-login">УЖЕ ЕСТЬ АККАУНТ · ВОЙТИ</button><button type="button" class="bc-ny-auth-close">ПОЗЖЕ</button></div>';
+ root.appendChild(modal);
+ const goOnline=(register)=>{
+  modal.remove();
+  const tab=document.querySelector('.tab[data-tab="online"]');
+  if(tab)tab.click();
+  window.setTimeout(()=>{
+   const email=document.getElementById('authEmail'),password=document.getElementById('authPassword'),username=document.getElementById('authUsername'),status=document.getElementById('authStatus');
+   if(status)status.textContent=register?'Для регистрации заполни email, пароль и игровой ник, затем нажми «РЕГИСТРАЦИЯ».':'Введи email и пароль, затем нажми «ВОЙТИ».';
+   if(email)email.focus();
+   if(register&&username)username.setAttribute('aria-label','Игровой ник для регистрации');
+   if(!register&&password)password.setAttribute('autocomplete','current-password');
+  },220);
+ };
+ modal.querySelector('.bc-ny-auth-register').addEventListener('click',()=>goOnline(true));
+ modal.querySelector('.bc-ny-auth-login').addEventListener('click',()=>goOnline(false));
+ modal.querySelector('.bc-ny-auth-close').addEventListener('click',()=>modal.remove());
+ modal.addEventListener('click',event=>{if(event.target===modal)modal.remove()});
+}
 async function openGift(ctx){
+ if(!window.BloodChaosAuth?.isAuthenticated){openGiftAuthGate();return}
  const modal=document.createElement('div');modal.className='bc-ny-modal';
  modal.innerHTML='<div class="bc-ny-card bc-ny-card-opening"><div class="bc-ny-globe-wrap"><div class="bc-ny-globe-aura"></div><img class="bc-ny-snow-globe" src="assets/bcoin/snow-globe.svg" alt="Снежный шар BLOODCHAOS"><div class="bc-ny-globe-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><small>НОВОГОДНЕЕ ЧУДО · BLOODCHAOS</small><b class="bc-ny-result">ВНУТРИ ШАРА ЧТО-ТО ПРОСЫПАЕТСЯ…</b><span class="bc-ny-weight">СНЕГ ЗАКРУЖИЛСЯ · ГОТОВИМ ПОДАРОК</span><button type="button" disabled>ОТКРЫВАЕМ…</button></div>';
  root.appendChild(modal);
