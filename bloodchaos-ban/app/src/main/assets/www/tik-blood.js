@@ -118,6 +118,11 @@
       return Promise.reject(error);
     }
   }
+  // Fetch the playlist as soon as the app loads, before the user opens Tik Blood.
+  // This leaves the sound-button tap free to call audio.play() without waiting for network I/O.
+  loadSoundtrackLibrary().then(() => {
+    if (!currentSoundtrack) prepareSoundtrack(false);
+  }).catch(() => {});
   const soundButton = $("tbSound");
   const volumeControl = $("tbMusicVolume");
   const volumeValue = $("tbMusicVolumeValue");
