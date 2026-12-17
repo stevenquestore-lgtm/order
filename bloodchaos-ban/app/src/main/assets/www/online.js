@@ -300,13 +300,15 @@ async function checkAccountAccess(){
    response=await client.rpc('bc_my_active_sanction');
   }catch(error){
    console.error('BLOODCHAOS sanction verification threw:',error);
-   await closeOnlineSession('НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Вход временно закрыт. Повтори попытку позже.');
+   say('authStatus','НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Сессия сохранена, вход не сброшен. Проверь интернет и повтори попытку.');
+   if(!profile){$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');showApp()}
    return false;
   }
   const data=response?.data,error=response?.error;
   if(error||!Array.isArray(data)){
    console.error('BLOODCHAOS sanction verification failed:',error||'Invalid sanction response');
-   await closeOnlineSession('НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Вход временно закрыт. Повтори попытку позже.');
+   say('authStatus','НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ. Сессия сохранена, вход не сброшен. Проверь интернет и повтори попытку.');
+   if(!profile){$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');showApp()}
    return false;
   }
   const lock=data.find(x=>x?.kind==='account_lock');
