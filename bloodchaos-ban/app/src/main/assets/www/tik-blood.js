@@ -29,7 +29,7 @@
   } catch (_) {}
   soundtrack.volume = soundtrackVolume;
 
-  function setStatus(message) { if (status) status.textContent = message; }
+  function setStatus() { if (status) status.textContent = ""; }
   function isPageActive() { return active && !document.hidden && !page.classList.contains("hidden"); }
   function shuffle(list) {
     const copy = list.slice();
@@ -99,7 +99,7 @@
     try { localStorage.setItem(SOUND_VOLUME_KEY, String(soundtrackVolume)); } catch (_) {}
   });
   function syncSoundUI() {
-    if (soundButton) soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ МУЗЫКУ" : "ВКЛЮЧИТЬ МУЗЫКУ";
+    if (soundButton) soundButton.textContent = soundEnabled ? "♫ ЗВУК · ВКЛ" : "♫ ЗВУК · ВЫКЛ";
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
@@ -498,7 +498,7 @@
   });
   soundButton?.addEventListener("click", async () => {
     soundEnabled = !soundEnabled;
-    if (soundButton) soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ МУЗЫКУ" : "ВКЛЮЧИТЬ МУЗЫКУ";
+    if (soundButton) soundButton.textContent = soundEnabled ? "♫ ЗВУК · ВКЛ" : "♫ ЗВУК · ВЫКЛ";
     if (soundEnabled) {
       try { await startSoundtrack(true); }
       catch (_) { soundEnabled = false; if (soundButton) soundButton.textContent = "ВКЛЮЧИТЬ МУЗЫКУ"; setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ЛОКАЛЬНУЮ МУЗЫКУ"); }
