@@ -3553,3 +3553,9 @@ html,body{margin:0}
 .bc-pbi-busy,.bc-pbi-error{margin-top:10px;padding:9px;border-radius:8px;background:#24121b;color:#ed9bab;font:700 9px Oswald;letter-spacing:.8px}.bc-pbi-error{font-family:Arial,sans-serif;font-size:12px;letter-spacing:0}
 @media(max-width:620px){.bc-pbi-panel{padding:13px}.bc-pbi-room-tabs{grid-template-columns:1fr}.bc-pbi-room-tab{display:grid;grid-template-columns:22px 1fr;align-items:center}.bc-pbi-room-tab small{grid-column:2}.bc-pbi-object-grid{grid-template-columns:1fr}.bc-pbi-bottom{grid-template-columns:1fr}.bc-pbi-scene-art{min-height:165px}.bc-pbi-hotspots{gap:16px}.bc-pbi-hotspot{width:54px;height:54px}.bc-pbi-object{padding-bottom:25px}}
 @media(prefers-reduced-motion:reduce){.bc-pbi-panel *{transition:none!important}}
+
+
+/* AUTO UPDATER · manual browser fallback */
+.update-manual-button{margin-top:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--text,#fff);font-size:11px;letter-spacing:.08em;padding:11px 14px;border-radius:10px;cursor:pointer;}
+.update-manual-button:active{transform:translateY(1px);background:rgba(255,255,255,.12);}
+.update-manual-button.hidden{display:none!important;}
