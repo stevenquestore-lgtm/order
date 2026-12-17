@@ -31,9 +31,10 @@
  }
  async function act(action,id,button){
   if(!authenticated||!button||button.disabled||busy)return;
-  button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
+  button.disabled=true;busy=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
   try{const api=window.BloodChaosCommandCenterAPI;const r=await api.action(action,action==='upgrade'?id:null,action==='claim_mission'?id:null);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');render(r.data)}
   catch(e){$('bcCcError').textContent=e?.message||'Операция не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
+  finally{busy=false}
  }
  root.addEventListener('click',e=>{const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m)act('claim_mission',m.dataset.ccMission,m)});
  window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated)refresh();else{$('bcCcLogin').classList.remove('hidden');$('bcCcContent').classList.add('hidden')}});
