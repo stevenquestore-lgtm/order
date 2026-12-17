@@ -146,7 +146,7 @@
   soundEnabled = false;
 
   function prepareVideoElement(element, isStandby) {
-    element.preload = "auto";
+    element.preload = isStandby ? "metadata" : "auto";
     element.autoplay = false;
     element.loop = false;
     element.playsInline = true;
