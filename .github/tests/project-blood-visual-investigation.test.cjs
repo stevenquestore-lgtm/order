@@ -10,6 +10,7 @@ const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
 const sql=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261218050000_bc_command_center_project_blood_visual_investigation_v6.sql'),'utf8');
 const readPolicy=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261218051000_bc_command_center_project_blood_visual_investigation_read_policy_v7.sql'),'utf8');
+const assembleFix=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261218053000_bc_command_center_project_blood_visual_investigation_assemble_gate_v9.sql'),'utf8');
 test('visual investigation is loaded after the existing campaign without replacing it',()=>{
  assert.match(index,/bc-project-blood-campaign\.js"><\/script><script src="bc-project-blood-investigation\.js"/);
  assert.match(js,/bc-pbc-secret/);
@@ -34,6 +35,7 @@ test('server persists unique evidence and requires all evidence before assemblin
  assert.match(sql,/enable row level security/);
  assert.match(sql,/revoke all on function .* from public, anon/);
  assert.match(readPolicy,/using\s*\(\(select auth\.uid\(\)\) = user_id\)/);
+ assert.match(assembleFix,/if v_action<>'assemble_document' then/);
 });
 test('visual interface exposes zoom, terminals, containers, and fragments',()=>{
  for(const marker of ['data-pbi-zoom','data-pbi-solve','data-pbi-open','data-pbi-assemble','bc-pbi-fragments','!isOpen||busy'])assert.ok(js.includes(marker));
