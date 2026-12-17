@@ -3342,3 +3342,31 @@ html,body{margin:0}
 .bc-tikblood-page .tb-music-volume label b{color:#f4d5a0;font-size:10px;font-variant-numeric:tabular-nums}
 .bc-tikblood-page .tb-music-volume input{width:100%;min-width:0;height:22px;accent-color:#d45a78;cursor:pointer}
 @media(max-width:390px){.bc-tikblood-page .tb-music-volume{gap:7px;padding:8px}.bc-tikblood-page .tb-music-volume label{min-width:125px;font-size:7px}}
+
+
+/* TIK BLOOD · futuristic deck controls */
+.bc-tikblood-page .tb-status{visibility:hidden!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:transparent!important}
+.bc-tikblood-page .tb-controls{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:9px;padding:12px 2px 8px}
+.bc-tikblood-page .tb-controls button,
+.bc-tikblood-page .tb-action-row button{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:45px;padding:0 13px;overflow:hidden;border:1px solid #5b9da9;border-radius:12px;background:linear-gradient(145deg,#142a35 0%,#101923 55%,#19131e 100%);color:#e8fbff;font:800 10px Oswald,Arial,sans-serif;letter-spacing:1.15px;text-shadow:0 0 12px #64eaff55;box-shadow:0 7px 20px #0008,inset 0 1px #d5faff18,0 0 13px #32c9df12;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease}
+.bc-tikblood-page .tb-controls button:before,
+.bc-tikblood-page .tb-action-row button:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 15%,#8befff12 48%,transparent 78%);transform:translateX(-120%);transition:transform .45s ease}
+.bc-tikblood-page .tb-controls button:hover:before,
+.bc-tikblood-page .tb-action-row button:hover:before{transform:translateX(120%)}
+.bc-tikblood-page .tb-controls button:hover,
+.bc-tikblood-page .tb-action-row button:hover{border-color:#8ceeff;box-shadow:0 8px 24px #0009,inset 0 1px #d5faff22,0 0 18px #32c9df35;filter:brightness(1.13)}
+.bc-tikblood-page .tb-controls button:active,
+.bc-tikblood-page .tb-action-row button:active{transform:translateY(1px) scale(.975)}
+.bc-tikblood-page .tb-controls button span{font:300 25px/1 Arial,sans-serif;color:#83eaff;text-shadow:0 0 12px #55dfffa8}
+.bc-tikblood-page .tb-controls button b{font:800 10px Oswald,Arial,sans-serif;letter-spacing:1.3px}
+.bc-tikblood-page .tb-controls .tb-back-button{justify-self:stretch;border-color:#9b5364;background:linear-gradient(145deg,#3a202d,#17141d 75%);color:#ffe9ee;text-shadow:0 0 12px #f26b8755}
+.bc-tikblood-page .tb-controls .tb-back-button span{color:#ff8da3;text-shadow:0 0 13px #f24b70a8}
+.bc-tikblood-page .tb-controls .tb-next-button{justify-self:stretch}
+.bc-tikblood-page .tb-controls>span{min-width:58px;color:#8cecff;font:800 9px Oswald,Arial,sans-serif;letter-spacing:1.5px;text-shadow:0 0 12px #48d9f855}
+.bc-tikblood-page .tb-action-row{display:grid!important;grid-template-columns:1.15fr 1fr;gap:9px;padding:5px 2px 0}
+.bc-tikblood-page .tb-action-row .tb-sound-button{min-height:46px;border-color:#55bcae;background:linear-gradient(135deg,#123b3b,#10212a 65%,#121722);color:#bffff2;text-shadow:0 0 12px #42f4d555;box-shadow:0 7px 20px #0008,inset 0 1px #d5fff21a,0 0 16px #31e8bd16}
+.bc-tikblood-page .tb-action-row .tb-sound-button[aria-pressed="true"]{border-color:#72e9c9;box-shadow:0 0 18px #36e6b533,inset 0 1px #e0fff533}
+.bc-tikblood-page .tb-action-row .tb-refresh-button{min-height:46px;border-color:#627caa;background:linear-gradient(135deg,#1a2c46,#171724 72%);color:#dce8ff;text-shadow:0 0 12px #85aaff55}
+.bc-tikblood-page .tb-music-volume{border-color:#38515f;background:linear-gradient(110deg,#0e1b24,#11151f);box-shadow:inset 0 1px #d5faff0b,0 7px 20px #0005}
+.bc-tikblood-page .tb-music-volume input{accent-color:#62dbe9}
+@media(max-width:520px){.bc-tikblood-page .tb-controls{gap:6px;padding-top:10px}.bc-tikblood-page .tb-controls button{min-height:43px;padding:0 8px}.bc-tikblood-page .tb-controls button b{font-size:9px}.bc-tikblood-page .tb-action-row{gap:7px}.bc-tikblood-page .tb-action-row button{min-height:43px;font-size:9px}}
