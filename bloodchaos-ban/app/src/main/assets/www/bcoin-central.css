@@ -1015,3 +1015,13 @@
 .bc-cc-dashboard-stats b{display:block;color:#f0d18a;font:800 17px Oswald,sans-serif}
 .bc-cc-dashboard-stats span{display:block;color:#9da8b7;font-size:8px;line-height:1.35}
 @media(max-width:360px){.bc-cc-dashboard{padding:10px}.bc-cc-dashboard-top b{font-size:14px}.bc-cc-dashboard-stats{gap:4px}.bc-cc-dashboard-stats span{font-size:7px}}
+
+/* Department technology progression links */
+.bc-cc-dept-tech{margin:10px 0;padding:10px;border:1px solid #8da7bd33;border-radius:10px;background:linear-gradient(130deg,#17232c,#0d141d)}
+.bc-cc-dept-tech>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bc-cc-dept-tech small{color:#d8b96f;font:800 8px Oswald,sans-serif;letter-spacing:1px}
+.bc-cc-dept-tech>div b{color:#dce8f4;font:800 10px Oswald,sans-serif}
+.bc-cc-dept-tech>span{display:inline-block;margin-top:6px;color:#a9c5d8;font-size:9px;font-weight:800}
+.bc-cc-dept-tech>p{margin:5px 0 8px;color:#b8c5d1;font-size:10px;line-height:1.4}
+.bc-cc-dept-tech>button{width:100%;min-height:34px;padding:7px;border:1px solid #8fb2c866;border-radius:7px;background:#1a3444;color:#d9edf9;font:800 9px Oswald,sans-serif;letter-spacing:.5px}
+@media(max-width:360px){.bc-cc-dept-tech{padding:8px}.bc-cc-dept-tech>div{align-items:flex-start;flex-direction:column;gap:3px}}
