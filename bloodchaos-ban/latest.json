@@ -1,12 +1,11 @@
 {
-  "versionName": "1.7.191",
-  "versionCode": 307,
-  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.191/BLOODCHAOS-1.7.191.apk",
+  "versionName": "1.7.192",
+  "versionCode": 308,
+  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.192/BLOODCHAOS-1.7.192.apk",
   "urls": [
-    "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.191/BLOODCHAOS-1.7.191.apk",
-    "https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/897287405"
+    "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.192/BLOODCHAOS-1.7.192.apk"
   ],
-  "sha256": "80ad0ea6d12b265d3933f8d581b598b3558579323de21d323992f7f7ec1bbd18",
-  "size": 287068872,
-  "releaseNotes": "Обновление BLOODCHAOS 1.7.191"
+  "sha256": "94c9dc3d1e02109fd74fda4618e078648f149d43ff0e2f280f89d07477708b0d",
+  "size": 287068928,
+  "releaseNotes": "Обновление BLOODCHAOS 1.7.192"
 }
