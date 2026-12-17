@@ -125,5 +125,19 @@ function makeGift(visitor){
   },GIFT_PICKUP_MS);
  },{once:true});
 }
+const albumButton=document.createElement('button');
+albumButton.type='button';albumButton.className='bc-ny-album-button';albumButton.textContent='❄️ АЛЬБОМ НАХОДОК';
+albumButton.addEventListener('click',async()=>{
+ try{
+  const result=await window.BloodChaosWinterWonderAPI.action('load');
+  if(result?.error)throw result.error;
+  const data=result?.data||{},items=Array.isArray(data.album)?data.album:[];
+  const panel=document.createElement('div');panel.className='bc-ny-modal';
+  const rows=items.length?items.map(x=>'<li><b>'+String(x.rarity||'').toUpperCase()+'</b> · '+String(x.title||'Награда')+' · +'+Number(x.bcoin||0)+' BCoin</li>').join(''):'<li>Пока нет найденных подарков. Поймай первый!</li>';
+  panel.innerHTML='<div class="bc-ny-card bc-ny-album-card"><small>WINTER WONDER 2.0</small><h3>АЛЬБОМ КОМАНДИРА</h3><b>Всего находок: '+Number(data.totalClaims||0)+' · Баланс: '+Number(data.balance||0)+' BCoin</b><ul>'+rows+'</ul><button type="button">ЗАКРЫТЬ</button></div>';
+  panel.querySelector('button').addEventListener('click',()=>panel.remove());root.appendChild(panel);
+ }catch(e){toast('Альбом доступен после входа и подключения к серверу.')}
+});
+root.appendChild(albumButton);
 scheduleNextDrop(30_000+Math.random()*30_000);
 })();
