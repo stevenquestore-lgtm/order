@@ -36,7 +36,7 @@ begin
   if v_user is null then raise exception 'Войди в аккаунт, чтобы получить новогодний подарок.' using errcode='42501'; end if;
   perform 1 from public.profiles p where p.id=v_user for update;
   if not found then raise exception 'Профиль командира не найден.'; end if;
-  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if exists (select 1 from public.bc_user_sanctions s where s.user_id=v_user and s.kind='account_lock' and s.revoked_at is null and (s.expires_at is null or s.expires_at>clock_timestamp())) then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   insert into public.bc_coin_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
   select * into v_account from public.bc_coin_accounts where user_id=v_user for update;
 
