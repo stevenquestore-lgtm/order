@@ -94,6 +94,36 @@ async function bloodAuthChanged(){
  const results=await Promise.allSettled(waits);
  return results.every(result=>result.status==='fulfilled'&&result.value!==false);
 }
+function createBoundedSupabaseFetch(baseUrl){
+ const nativeFetch=window.fetch.bind(window);
+ const origin=new URL(baseUrl).origin;
+ return async(input,init)=>{
+  let requestUrl='';
+  try{requestUrl=typeof input==='string'?input:input?.url||''}catch(e){}
+  if(!requestUrl.startsWith(origin+'/'))return nativeFetch(input,init);
+  const options=init||{};
+  const externalSignal=options.signal||(typeof Request!=='undefined'&&input instanceof Request?input.signal:null);
+  const controller=new AbortController();
+  let onExternalAbort=null;
+  if(externalSignal){
+   if(externalSignal.aborted)controller.abort();
+   else{onExternalAbort=()=>controller.abort();externalSignal.addEventListener('abort',onExternalAbort,{once:true})}
+  }
+  const timer=window.setTimeout(()=>controller.abort(),25000);
+  try{return await nativeFetch(input,{...options,signal:controller.signal})}
+  catch(error){
+   if(controller.signal.aborted&&!(externalSignal&&externalSignal.aborted)){
+    const timeoutError=new Error('Сервер BLOODCHAOS не ответил за 25 секунд. Проверь соединение и повтори попытку.');
+    timeoutError.name='TimeoutError';
+    throw timeoutError;
+   }
+   throw error;
+  }finally{
+   window.clearTimeout(timer);
+   if(externalSignal&&onExternalAbort)externalSignal.removeEventListener('abort',onExternalAbort);
+  }
+ };
+}
 const config=()=>{try{return JSON.parse(localStorage.getItem(cfgKey)||'null')||window.BC_SUPABASE_CONFIG||null}catch{return window.BC_SUPABASE_CONFIG||null}};
 function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
 function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
@@ -343,27 +373,43 @@ async function markAllCloudNotificationsRead(){
 }
 async function syncProfile(){
  if(!await checkAccountAccess())return false;
- const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();if(error)throw error;
+ const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();
+ if(error)throw error;
  profile=data;
- legacyMigrationReadyForBackup=false;
- const legacyBackupReady=await prepareLegacyBackupForImport();
- const legacyImportsReady=legacyBackupReady&&await bloodAuthChanged();
- legacyMigrationReadyForBackup=!!(legacyBackupReady&&legacyImportsReady);
- say('myNickname',profile.username);await bcAdminCheck();say('myOnlineXp',profile.xp||0);
- $('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();
- await loadGlobal();await presence();
- if(globalChannel)await client.removeChannel(globalChannel);
- globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
- await loadRanking();
- if(legacyMigrationReadyForBackup)await syncLocalBackup();
- else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
- await loadCloudNotifications();
- if(notificationChannel)await client.removeChannel(notificationChannel);
- notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},payload=>{loadCloudNotifications();if(payload.eventType==='INSERT')checkAccountAccess()}).subscribe();
- await duelTryResume();
+ say('myNickname',profile.username);
+ say('myOnlineXp',profile.xp||0);
+ // Do not hold the commander at the login screen while optional backup, chat,
+ // presence, ranking or notification services initialize.
+ $('authPanel').classList.add('online-hidden');
+ $('profilePanel').classList.remove('online-hidden');
+ showApp();
+ void (async()=>{
+  legacyMigrationReadyForBackup=false;
+  const legacyBackupReady=await prepareLegacyBackupForImport();
+  // Auth-state must be broadcast even when legacy backup verification fails;
+  // otherwise Hikari and account-scoped modules can remain stuck in guest mode.
+  const legacyImportsReady=await bloodAuthChanged();
+  legacyMigrationReadyForBackup=!!(legacyBackupReady&&legacyImportsReady);
+  if(!legacyBackupReady)say('authStatus','Профиль открыт. Перенос старых сохранений не подтверждён; старые данные не изменены.');
+  await bcAdminCheck();
+  await loadGlobal();
+  await presence();
+  if(globalChannel)await client.removeChannel(globalChannel);
+  globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
+  await loadRanking();
+  if(legacyMigrationReadyForBackup)await syncLocalBackup();
+  else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
+  await loadCloudNotifications();
+  if(notificationChannel)await client.removeChannel(notificationChannel);
+  notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},payload=>{loadCloudNotifications();if(payload.eventType==='INSERT')checkAccountAccess()}).subscribe();
+  await duelTryResume();
+ })().catch(error=>{
+  console.error('BLOODCHAOS post-login initialization failed:',error);
+  say('authStatus','Командир вошёл. Некоторые онлайн-службы временно недоступны: '+(error?.message||'ошибка подключения'));
+ });
  return true;
 }
-async function init(){const c=config();if(!c){showSetup();return}try{if(!window.supabase?.createClient)throw Error('Не загрузилась библиотека Supabase. Проверь интернет.');client=window.supabase.createClient(c.url,c.key);showApp();const {data}=await client.auth.getSession();if(data.session){user=data.session.user;await syncProfile()}else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}catch(e){say('setupStatus','Ошибка подключения: '+e.message);showSetup()}}
+async function init(){const c=config();if(!c){showSetup();return}try{if(!window.supabase?.createClient)throw Error('Не загрузилась библиотека Supabase. Проверь интернет.');client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});showApp();const {data}=await client.auth.getSession();if(data.session){user=data.session.user;await syncProfile()}else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}catch(e){say('setupStatus','Ошибка подключения: '+e.message);showSetup()}}
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
 let signInBusy=false;
