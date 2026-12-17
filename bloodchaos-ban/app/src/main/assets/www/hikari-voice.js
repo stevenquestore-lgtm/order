@@ -1,20 +1,21 @@
 /* BLOODCHAOS · HIKARI VOICE · HeyGen Alisa TTS only; no reserve voice */
 (function(){
  'use strict';
- let dynamicAudio=null,dynamicObjectUrl=null,dynamicToken=0;
+ let dynamicAudio=null,dynamicObjectUrl=null,dynamicToken=0,playbackStateCallback=null;
+ function notifyPlaybackState(value){try{if(typeof playbackStateCallback==='function')playbackStateCallback(!!value)}catch(e){}}
  const voiceEnabled=()=>{try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}};
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function stop(){
-  dynamicToken++;
+  dynamicToken++;notifyPlaybackState(false);
   try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}
   if(dynamicAudio){try{dynamicAudio.pause();dynamicAudio.onended=null;dynamicAudio.onerror=null}catch(e){}dynamicAudio=null}
   if(dynamicObjectUrl){try{URL.revokeObjectURL(dynamicObjectUrl)}catch(e){}dynamicObjectUrl=null}
  }
- async function speakDynamic(line,element,emotion){
+ async function speakDynamic(line,element,emotion,onPlaybackState){
   const text=String(line||'').trim().slice(0,3000);if(!text||!voiceEnabled())return false;
   const cfg=window.BC_SUPABASE_CONFIG;
   if(!cfg||!cfg.url||!cfg.key){console.warn('[Hikari] TTS configuration is missing');return false}
-  stop();const token=++dynamicToken;let lastError=null;
+  stop();playbackStateCallback=typeof onPlaybackState==='function'?onPlaybackState:null;const token=++dynamicToken;let lastError=null;
   for(let attempt=1;attempt<=3;attempt++){
    if(token!==dynamicToken)return false;
    try{
@@ -30,8 +31,8 @@
     dynamicObjectUrl=URL.createObjectURL(blob);
     const audio=new Audio(dynamicObjectUrl);dynamicAudio=audio;audio.preload='auto';
     const playback=new Promise((resolve,reject)=>{
-     let settled=false;const finish=(error)=>{if(settled)return;settled=true;clearTimeout(playbackTimer);error?reject(error):resolve(true)};
-     audio.onplay=()=>{try{window.HikariVRM&&window.HikariVRM.speak(Math.max(1200,Math.min(30000,text.length*58)))}catch(e){}};
+     let settled=false;const finish=(error)=>{if(settled)return;settled=true;notifyPlaybackState(false);clearTimeout(playbackTimer);error?reject(error):resolve(true)};
+     audio.onplay=()=>{notifyPlaybackState(true);try{window.HikariVRM&&window.HikariVRM.speak(Math.max(1200,Math.min(30000,text.length*58)))}catch(e){}};
      audio.onended=()=>finish();
      audio.onerror=()=>finish(new Error('Не удалось воспроизвести голос Хикари'));
      const playbackTimer=setTimeout(()=>finish(new Error('Воспроизведение голоса зависло')),Math.max(15000,text.length*180));
@@ -39,6 +40,7 @@
     });
     await playback;
     if(token!==dynamicToken)return false;
+    notifyPlaybackState(false);
     try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}
     if(dynamicObjectUrl){URL.revokeObjectURL(dynamicObjectUrl);dynamicObjectUrl=null}
     dynamicAudio=null;if(element)element.textContent=text;
@@ -51,7 +53,7 @@
     console.warn('[Hikari] Voice attempt '+attempt+'/3 failed:',error);
    }
   }
-  console.warn('[Hikari] HeyGen TTS unavailable after 3 attempts:',lastError);
+  console.warn('[Hikari] HeyGen TTS unavailable after 3 attempts:',lastError);notifyPlaybackState(false);playbackStateCallback=null;
   return false;
  }
  function speak(){return false}
