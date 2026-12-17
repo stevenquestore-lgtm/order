@@ -3,7 +3,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const TERMS = ["nature","animals","cars","travel","sports","ocean","city","food","dance","technology","space","funny","music","people","mountains","flowers","architecture","wildlife","motorcycle","extreme sports","night city","street food","adventure","waterfall","snow"];
 const CACHE_TTL = 3 * 60 * 1000;
@@ -91,17 +91,23 @@ async function loadQuery(apiKey: string, term: string, order: string, refresh: b
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.method !== "GET" && req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const apiKey = Deno.env.get("PIXABAY_API_KEY");
   if (!apiKey) return json({ error: "PIXABAY_API_KEY is not configured" }, 503);
   try {
     let excludeIds = new Set<string>();
     let refresh = false;
-    try {
-      const body = await req.json();
-      if (Array.isArray(body?.excludeIds)) excludeIds = new Set(body.excludeIds.slice(0, 100).map((id: unknown) => String(id)));
-      refresh = body?.refresh === true;
-    } catch (_) {}
+    if (req.method === "GET") {
+      const requestUrl = new URL(req.url);
+      excludeIds = new Set((requestUrl.searchParams.get("exclude") || "").split(",").filter(Boolean).slice(0, 100));
+      refresh = requestUrl.searchParams.get("refresh") === "1";
+    } else {
+      try {
+        const body = await req.json();
+        if (Array.isArray(body?.excludeIds)) excludeIds = new Set(body.excludeIds.slice(0, 100).map((id: unknown) => String(id)));
+        refresh = body?.refresh === true;
+      } catch (_) {}
+    }
 
     // A bounded fan-out avoids waiting through seven serial upstream timeouts.
     const terms = shuffle(TERMS).slice(0, 5);
