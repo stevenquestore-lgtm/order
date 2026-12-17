@@ -34,5 +34,25 @@ test('All five department interiors retain three equipment routes each', () => {
     const next = interiors.indexOf('],', start);
     assert.ok(next > start, 'Malformed device route list for ' + id);
   }
+  const expectedTargets = [
+    '#bcUndergroundRoomExplorer',
+    '#bcUndergroundSecretCodex',
+    '#bcCcDepartmentOps',
+    '#bcCcResearch [data-cc-project-card="lab_optimization"]',
+    '#bcCcResearch [data-cc-project-card="recycling_matrix"]',
+    '#bcCcResearch',
+    '#bcCcArmory .bc-cc-blueprints',
+    '#bcCcArmory .bc-cc-armory-summary',
+    '#bcCcArmory .bc-cc-kits',
+    '#bcCcMissions',
+    '#bcCcGoals',
+    '#bcCcResources',
+    '#bcCcDefense .bc-cc-defense-modules',
+    '#bcCcDefense .bc-cc-alert',
+    '#bcCcDefense .bc-cc-defense-overview'
+  ];
+  for (const selector of expectedTargets) {
+    assert.ok(interiors.includes("['" + selector + "'"), 'Missing live equipment route: ' + selector);
+  }
   assert.ok(interiors.includes('Дальнейшие действия подтверждаются сервером.'), 'Room routing must retain server-authority messaging.');
 });
