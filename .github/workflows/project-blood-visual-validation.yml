@@ -3,12 +3,15 @@ on:
   push:
     paths:
       - 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-investigation.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-board.js'
       - 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-campaign.js'
       - 'bloodchaos-ban/app/src/main/assets/www/online.js'
       - 'bloodchaos-ban/app/src/main/assets/www/index.html'
       - 'bloodchaos-ban/app/src/main/assets/www/style.css'
       - 'bloodchaos-ban/supabase/migrations/*project_blood_visual_investigation*'
+      - 'bloodchaos-ban/supabase/migrations/*project_blood_investigation_board*'
       - '.github/tests/project-blood-visual-investigation.test.cjs'
+      - '.github/tests/project-blood-investigation-board.test.cjs'
       - '.github/workflows/project-blood-visual-validation.yml'
   workflow_dispatch:
 permissions:
@@ -25,6 +28,7 @@ jobs:
         run: |
           node --check bloodchaos-ban/app/src/main/assets/www/bc-project-blood-campaign.js
           node --check bloodchaos-ban/app/src/main/assets/www/bc-project-blood-investigation.js
+          node --check bloodchaos-ban/app/src/main/assets/www/bc-project-blood-board.js
           node --check bloodchaos-ban/app/src/main/assets/www/online.js
       - name: Run PROJECT BLOOD investigation tests
         run: node --test .github/tests/project-blood-visual-investigation.test.cjs
