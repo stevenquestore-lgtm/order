@@ -59,8 +59,8 @@ async function openGift(ctx){
  await wait(700);
  let serverReward=null,requestId=null,boxCode=null;
  try{
-  if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
   requestId=(()=>{const c=window.crypto||null;if(c&&typeof c.randomUUID==='function')return c.randomUUID();const bytes=new Uint8Array(16);if(c&&typeof c.getRandomValues==='function')c.getRandomValues(bytes);else for(let i=0;i<16;i++)bytes[i]=Math.floor(Math.random()*256);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;return [...bytes].map((b,i)=>([4,6,8,10].includes(i)?'-':'')+b.toString(16).padStart(2,'0')).join('')})();
+  if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
   const response=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
   if(response?.error)throw response.error;
   serverReward=response?.data;
@@ -68,7 +68,27 @@ async function openGift(ctx){
  }catch(error){
   timer.textContent='НЕ УДАЛОСЬ ПОДТВЕРДИТЬ ПОДАРОК';
   button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
-  button.addEventListener('click',()=>{modal.remove();toast('Подарок не списан. Проверь подключение и попробуй снова.')},{once:true});
+  button.onclick=async()=>{
+   button.disabled=true;button.textContent='ПРОВЕРЯЮ…';
+   try{
+    if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
+    const retry=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
+    if(retry?.error)throw retry.error;
+    const confirmed=retry?.data;
+    if(!confirmed?.claimed)throw new Error('Сервер пока не подтвердил награду.');
+    const amount=Number(confirmed.bcoin||0);
+    timer.textContent='ПОДАРОК ПОДТВЕРЖДЁН СЕРВЕРОМ';
+    modal.querySelector('.bc-ny-result').textContent=(confirmed.title||'Новогодний подарок')+' · +'+amount+' BCOIN'+(confirmed.boxId?' · 📦 '+(confirmed.boxTitle||confirmed.boxId):'');
+    button.disabled=false;button.textContent='ЗАКРЫТЬ';
+    button.onclick=()=>modal.remove();
+    toast('❄️ Подарок подтверждён. Награда сохранена в аккаунте.');
+    if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();
+   }catch(retryError){
+    timer.textContent='ПРОВЕРКА ПОКА НЕ ПРОШЛА · НАГРАДА НЕ ПОТЕРЯНА';
+    button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
+    console.warn('[WINTER WONDER] Gift retry failed:',retryError);
+   }
+  };
   console.warn('[WINTER WONDER]',error);return;
  }
  boxCode=serverReward.boxId||null;
