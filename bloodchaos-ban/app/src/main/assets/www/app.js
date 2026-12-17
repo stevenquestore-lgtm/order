@@ -1279,8 +1279,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   lastProgressBytes=-1;lastProgressAt=Date.now();downloadRequestAt=Date.now();
   try{
    // Always clear a possibly orphaned DownloadManager entry before enqueueing a fresh APK.
-   if(updateMeta&&Array.isArray(updateMeta.urls)&&typeof window.BloodChaos.downloadUpdateWithManifest==='function'){
-    window.BloodChaos.downloadUpdateWithManifest(JSON.stringify(updateMeta.urls),String(updateMeta.sha256||''),Number(updateMeta.size)||0);
+   if(updateMeta&&Array.isArray(updateMeta.urls)&&updateMeta.sha256&&Number(updateMeta.size)>0&&typeof window.BloodChaos.downloadUpdateWithManifest==='function'){
+    window.BloodChaos.downloadUpdateWithManifest(JSON.stringify(updateMeta.urls),String(updateMeta.sha256),Number(updateMeta.size));
    }else if(forceRetry&&typeof window.BloodChaos.forceRetryUpdateDownload==='function')window.BloodChaos.forceRetryUpdateDownload(updateUrl);
    else window.BloodChaos.downloadUpdate(updateUrl);
    beginDownloadPolling();
