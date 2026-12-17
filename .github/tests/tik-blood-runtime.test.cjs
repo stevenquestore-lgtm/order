@@ -33,13 +33,17 @@ test('Tik Blood refreshes the feed, deduplicates items and cancels requests on e
 test('Tik Blood server rotates cached query buckets instead of one 24-hour feed', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.match(edge, /const cache = new Map/);
-  assert.match(edge, /pick\(TERMS\)/);
+  assert.match(edge, /shuffle\(TERMS\)\.slice\(0, 5\)/);
   assert.match(edge, /excludeIds/);
   assert.match(edge, /Cache-Control.*no-store/);
   assert.doesNotMatch(edge, /let cached:\s*\{/);
   assert.match(edge, /PIXABAY_API_KEY/);
   assert.match(edge, /serving stale bucket/);
   assert.match(edge, /search bucket failed/);
+  assert.match(edge, /Promise\\.allSettled/);
+  assert.match(edge, /refresh === true/);
+  assert.match(edge, /const CACHE_TTL = 3 \\* 60 \\* 1000/);
+  assert.match(edge, /const QUERY_TIMEOUT = 9000/);
 });
 
 test('Android WebView keeps network enabled and stops Tik Blood on app background', () => {
@@ -66,15 +70,25 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   assert.match(js, /bufferRecoveryTimer/);
   assert.match(js, /bufferRecoveryAttempts/);
-  assert.match(js, /12000/);
+  assert.match(js, /9500/);
   assert.match(js, /function skipStalledVideo\(/);
   assert.match(js, /ПОВТОРЯЮ ПОПЫТКУ/);
   assert.match(js, /videos = videos\.filter\(item => item && item\.url !== failedUrl\)/);
-  assert.match(js, /const CACHE_TTL = 6 \* 60 \* 60 \* 1000/);
-  assert.match(js, /videos\.length - 6/);
+  assert.match(js, /const CACHE_TTL = 72 \\* 60 \\* 60 \\* 1000/);
+  assert.match(js, /videos\\.length - 8/);
 });
 
 
 test('Tik Blood routes Pixabay MP4 streams through the Range-capable proxy and ignores autoplay denial', () => { const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts'); assert.match(js, /function playbackUrl/); assert.match(js, /tik-blood-video/); assert.match(js, /НАЖМИ НА ВИДЕО/); assert.match(js, /bc_tikblood_pixabay_cache_v3/); assert.match(proxy, /headers\.get\("range"\)/i); assert.match(proxy, /Content-Range/); assert.match(proxy, /cdn\.pixabay\.com/); });
-test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.match(edge, /page = 1/); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /12000/); });
+test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.match(edge, /page = 1/); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
 test('BLOODCHAOS boot crew message is centered inside the tank loading screen', () => { const css = read('bloodchaos-ban/app/src/main/assets/www/style.css'); assert.match(css, /\.boot-countdown-row \.boot-meme-card\{[^}]*text-align:center/); });
+
+
+test('Tik Blood manual refresh keeps the current clip alive and retires a failed standby clip', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  assert.match(js, /refreshQueued/);
+  assert.match(js, /ТЕКУЩЕЕ ВИДЕО НЕ ОСТАНАВЛИВАЮ/);
+  assert.match(js, /function retireStandby/);
+  assert.match(js, /addEventListener\("loadstart"/);
+  assert.match(js, /videos\.length - 8/);
+});
