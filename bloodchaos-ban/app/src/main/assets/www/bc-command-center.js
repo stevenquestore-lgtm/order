@@ -24,7 +24,7 @@
    const mins=Math.max(1,Math.ceil((Number(p.durationSeconds)||0)/60));
    const action=running?'claim_research':'start_research';
    const label=done?'ТЕХНОЛОГИЯ ОТКРЫТА ✓':running?'ПРОВЕРКА ТАЙМЕРА…':locked?'ТРЕБУЕТСЯ '+String(p.department||'').toUpperCase()+' LVL '+p.requiredLevel:'НАЧАТЬ ИССЛЕДОВАНИЕ';
-   return '<article class="bc-cc-project '+(done?'is-unlocked':running?'is-running':locked?'is-locked':'')+'"><div class="bc-cc-project-head"><div><small>'+esc(p.subtitle)+'</small><b>'+esc(p.name)+'</b></div><span>'+(done?'АРХИВ':running?'В РАБОТЕ':locked?'ЗАКРЫТО':'ДОСТУПНО')+'</span></div><p>'+esc(p.description)+'</p><div class="bc-cc-project-effect"><b>ЭФФЕКТ</b><span>'+esc(p.effect)+'</span></div><div class="bc-cc-project-meta"><span>⏱ '+mins+' МИН</span><span>▰ '+fmt(cost.alloy)+'</span><span>⌘ '+fmt(cost.data)+'</span><span>ϟ '+fmt(cost.energy)+'</span></div>'+(running?'<div class="bc-cc-research-timer" data-cc-finish="'+esc(p.finishAt||'')+'" data-cc-project="'+esc(p.id)+'">'+(Number(p.remainingSeconds)>0?'ОСТАЛОСЬ '+fmt(p.remainingSeconds)+' СЕКУНД':'ИССЛЕДОВАНИЕ ЗАВЕРШЕНО')+'</div>':'')+'<button type="button" data-cc-research="'+esc(action)+'" data-cc-project="'+esc(p.id)+'" '+(locked||done?'disabled':'')+'>'+(running&&Number(p.remainingSeconds)<=0?'ЗАБРАТЬ ТЕХНОЛОГИЮ':label)+'</button></article>';
+   return '<article class="bc-cc-project '+(done?'is-unlocked':running?'is-running':locked?'is-locked':'')+'"><div class="bc-cc-project-head"><div><small>'+esc(p.subtitle)+'</small><b>'+esc(p.name)+'</b></div><span>'+(done?'АРХИВ':running?'В РАБОТЕ':locked?'ЗАКРЫТО':'ДОСТУПНО')+'</span></div><p>'+esc(p.description)+'</p><div class="bc-cc-project-effect"><b>ЭФФЕКТ</b><span>'+esc(p.effect)+'</span></div><div class="bc-cc-project-meta"><span>⏱ '+mins+' МИН</span><span>▰ '+fmt(cost.alloy)+'</span><span>⌘ '+fmt(cost.data)+'</span><span>ϟ '+fmt(cost.energy)+'</span></div>'+(running?'<div class="bc-cc-research-timer" data-cc-finish="'+esc(p.finishAt||'')+'" data-cc-project="'+esc(p.id)+'">'+(Number(p.remainingSeconds)>0?'ОСТАЛОСЬ '+fmt(p.remainingSeconds)+' СЕКУНД':'ИССЛЕДОВАНИЕ ЗАВЕРШЕНО')+'</div>':'')+'<button type="button" data-cc-research="'+esc(action)+'" data-cc-project="'+esc(p.id)+'" '+(locked||done||(running&&Number(p.remainingSeconds)>0)?'disabled':'')+'>'+(running&&Number(p.remainingSeconds)<=0?'ЗАБРАТЬ ТЕХНОЛОГИЮ':label)+'</button></article>';
   }).join('');
   updateResearchTimers();
   $('bcCcError').classList.add('hidden');
@@ -36,7 +36,7 @@
    const left=Math.max(0,Math.ceil((finish-Date.now())/1000));
    node.textContent=left?'ОСТАЛОСЬ '+fmt(left)+' СЕКУНД':'ИССЛЕДОВАНИЕ ЗАВЕРШЕНО';
    const button=root.querySelector('[data-cc-research="claim_research"][data-cc-project="'+node.dataset.ccProject+'"]');
-   if(button&&left===0){button.disabled=false;button.textContent='ЗАБРАТЬ ТЕХНОЛОГИЮ'}
+   if(button){button.disabled=left>0;button.textContent=left?'ОЖИДАНИЕ ИССЛЕДОВАНИЯ':'ЗАБРАТЬ ТЕХНОЛОГИЮ'}
   });
  }
  setInterval(updateResearchTimers,1000);
