@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const root=path.join(__dirname,'../../bloodchaos-ban/app/src/main/assets/www');
+const js=fs.readFileSync(path.join(root,'bc-underground-2.js'),'utf8');
+const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
+const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
+const sql=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261217090000_bc_underground_campaign_v1.sql'),'utf8');
+test('UNDERGROUND 2.0 loads as a non-destructive layer over the existing campaign',()=>{assert.match(index,/bcoin-central\.js"><\/script><script src="bc-underground-2\.js"><\/script>/);assert.match(js,/bcUnderground/);assert.match(central,/paintUnderground\(data\)/)});
+test('five clear navigation tabs cover operations, bosses, rooms, story and dossier',()=>{for(const id of ['operations','bosses','rooms','story','dossier'])assert.ok(js.includes("id:'"+id+"'"),id);assert.match(js,/aria-selected/);assert.match(js,/hidden/)});
+test('all ten existing operations receive exact instructions and destinations',()=>{for(let i=1;i<=10;i++)assert.ok(js.includes('op'+String(i).padStart(2,'0')));for(const place of ['БОЕВОЙ ТИР','ТАКТИЧЕСКАЯ ВИКТОРИНА','STEEL ARENA','АРКАДА'])assert.ok(js.includes(place))});
+test('progress and rewards continue to come from the existing server data',()=>{assert.match(central,/BloodChaosUndergroundAPI\.action\('load'\)/);assert.match(central,/BloodChaosUndergroundAPI\.action\('claim'/);assert.match(sql,/jsonb_build_object\('progress',least\(v_progress,v_target\)/);assert.match(sql,/jsonb_build_object\('reward',v_reward/);assert.match(sql,/on conflict\(user_id,difficulty,operation_id\) do nothing/)});
+test('boss, room, story and codex RPC handlers remain intact',()=>{for(const api of ['BloodChaosUndergroundBossAPI','BloodChaosUndergroundRoomsAPI','BloodChaosUndergroundStoryAPI','BloodChaosUndergroundCodexAPI'])assert.ok(central.includes(api),api)});
+test('mobile layout keeps five navigation destinations usable',()=>{assert.match(css,/\.bc-u2-tabs/);assert.match(css,/@media\(max-width:520px\)/);assert.match(css,/@media\(max-width:360px\)/)});
