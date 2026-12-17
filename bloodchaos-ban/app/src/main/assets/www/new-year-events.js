@@ -71,7 +71,7 @@ async function openGift(ctx){
   button.addEventListener('click',()=>{modal.remove();toast('Подарок не списан. Проверь подключение и попробуй снова.')},{once:true});
   console.warn('[WINTER WONDER]',error);return;
  }
- try{const boxResult=await window.BloodChaosWinterCollectionAPI.action('claim_box',requestId);if(!boxResult?.error)boxCode=boxResult?.data?.boxCode||null}catch(error){console.warn('[WINTER BOX]',error)}
+ boxCode=serverReward.boxId||null;
  const rarity=serverReward.rarity;
  const reward={rarity,type:rarity==='rare'?'track':'coins',
   icon:({common:'🎁',rare:'🎵',epic:'💠',legendary:'👑🎵',mythic:'🌌'}[rarity]||'🎁'),
