@@ -3779,3 +3779,5 @@ html,body{margin:0}
  .bc-ud-root :is(.bc-ud-card){border-radius:11px}
  .bc-ud-root .bc-ud-action{font-size:clamp(9px,2.7vw,12px);padding-inline:8px}
 }
+
+.bc-ud-root .bc-ud-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;line-height:1;vertical-align:middle;text-align:center}
