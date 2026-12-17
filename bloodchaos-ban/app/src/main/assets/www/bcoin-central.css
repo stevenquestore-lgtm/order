@@ -426,3 +426,36 @@
 .bc-cc-project.is-running .bc-cc-research-timer{padding:7px 9px;border-left:2px solid #d5b36f;background:#d5b36f0d}
 .bc-cc-project.is-unlocked .bc-cc-project-effect{background:#10241a99}
 @media(max-width:360px){.bc-cc-project-meta{gap:5px;font-size:7px}.bc-cc-project-head b{font-size:11px}}
+
+/* COMMAND CENTER · BLUEPRINT ARCHIVE & UNDERGROUND LOADOUTS */
+.bc-cc-armory{display:grid;gap:10px}
+.bc-cc-armory-summary{display:grid;gap:5px;padding:10px;border:1px solid #b9945b55;border-radius:9px;background:#171c25}
+.bc-cc-armory-summary b{color:#f0d7a4;font:900 10px Oswald,sans-serif;letter-spacing:.7px}
+.bc-cc-armory-summary span{color:#9eabba;font-size:8px;line-height:1.45}
+.bc-cc-kits{display:grid;gap:8px}
+.bc-cc-kit{display:grid;gap:7px;padding:11px;border:1px solid #ffffff1a;border-radius:10px;background:linear-gradient(145deg,#1c222d,#111720);opacity:.76}
+.bc-cc-kit.is-unlocked{opacity:1;border-color:#b9975b88}
+.bc-cc-kit.is-equipped{border-color:#83b18c;background:linear-gradient(145deg,#1b2a23,#111720);box-shadow:inset 0 0 18px #65a87812}
+.bc-cc-kit-top{display:flex;justify-content:space-between;gap:8px}
+.bc-cc-kit-top small{color:#c8a86d;font:900 8px Oswald,sans-serif;letter-spacing:1px}
+.bc-cc-kit-top b{color:#c9b78e;font:900 7px Oswald,sans-serif}
+.bc-cc-kit strong{color:#f2e7d4;font:900 13px Oswald,sans-serif}
+.bc-cc-kit p{margin:0;color:#aab3c1;font-size:9px}
+.bc-cc-kit>small{color:#bda779;font:800 7px Oswald,sans-serif}
+.bc-cc-kit-progress{height:4px;background:#ffffff16;border-radius:8px;overflow:hidden}
+.bc-cc-kit-progress i{display:block;height:100%;background:linear-gradient(90deg,#9d7542,#e3c27f)}
+.bc-cc-kit button,.bc-cc-unequip{min-height:33px;border:1px solid #b78d4d88;border-radius:8px;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f0d9a8;font:900 8px Oswald,sans-serif;letter-spacing:.6px}
+.bc-cc-kit button:disabled{opacity:.45}
+.bc-cc-blueprints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.bc-cc-blueprint{display:grid;align-content:start;gap:5px;min-width:0;padding:9px;border:1px solid #ffffff1b;border-radius:9px;background:#141a23;opacity:.62}
+.bc-cc-blueprint.is-owned{opacity:1;background:#1a211f}
+.bc-cc-blueprint-top{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.bc-cc-blueprint-top span,.bc-cc-blueprint-top b{font:900 6px Oswald,sans-serif;letter-spacing:.5px;color:#b5a17b}
+.bc-cc-blueprint strong{color:#eee3d1;font:900 9px/1.2 Oswald,sans-serif}
+.bc-cc-blueprint p{margin:0;color:#aab3c1;font-size:8px;line-height:1.35}
+.bc-cc-blueprint>small{color:#bda779;font:800 7px Oswald,sans-serif}
+.bc-cc-blueprint.rarity-rare{border-color:#6b91b477}.bc-cc-blueprint.rarity-epic{border-color:#9c76b877}.bc-cc-blueprint.rarity-legendary{border-color:#c49b4d99}.bc-cc-blueprint.rarity-mythic{border-color:#c45d6b}
+.bc-cc-blueprint.rarity-rare .bc-cc-blueprint-top span{color:#8fb9e5}.bc-cc-blueprint.rarity-epic .bc-cc-blueprint-top span{color:#c39be7}.bc-cc-blueprint.rarity-legendary .bc-cc-blueprint-top span{color:#f0c875}.bc-cc-blueprint.rarity-mythic .bc-cc-blueprint-top span{color:#f18a9a}
+.bc-cc-armory-error{padding:10px;border:1px solid #b64c5b88;border-radius:8px;color:#f1a4a8;font-size:9px}
+@media(min-width:520px){.bc-cc-kits{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:350px){.bc-cc-blueprints{grid-template-columns:1fr}}
