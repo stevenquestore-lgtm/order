@@ -17,20 +17,17 @@
   let pointerStart = null, lastErrorUrl = "", soundEnabled = false, forcedExclusions = [];
   let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
   let standby = document.createElement("video");
-  let currentSoundtrack = "";
-  const soundtrackFiles = [
-    "In Da Club - 50 Cent.mp3","Candy Shop - 50 Cent Feat. Olivia.mp3",
-    "Just A Lil Bit - 50 Cent.mp3","Window Shopper - 50 Cent.mp3",
-    "Marlboro - MiyaGi.mp3","Baby mama - Скриптонит, Райда.mp3",
-    "Малиновый рассвет - MiyaGi & Эндшпиль.mp3","Не виновен - ICEGERGERT, A-THIS 52.mp3",
-    "Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3","Положение - Скриптонит.mp3",
-    "Привычка - Скриптонит feat. Andy Panda, 104.mp3","Темно - Скриптонит.mp3",
-    "Цепи - Скриптонит feat. 104.mp3","не расслабляйся - Скриптонит.mp3"
-  ];
+  let currentSoundtrack = "", soundtrackFiles = [], soundtrackBag = [], soundtrackLoadPromise = null;
+  const SOUND_VOLUME_KEY = "bc_tikblood_music_volume_v1";
   const soundtrack = new Audio();
-  soundtrack.preload = "none";
+  soundtrack.preload = "auto";
   soundtrack.loop = true;
-  soundtrack.volume = 0.85;
+  let soundtrackVolume = 0.68;
+  try {
+    const savedVolume = Number(localStorage.getItem(SOUND_VOLUME_KEY));
+    if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1) soundtrackVolume = savedVolume;
+  } catch (_) {}
+  soundtrack.volume = soundtrackVolume;
 
   function setStatus(message) { if (status) status.textContent = message; }
   function isPageActive() { return active && !document.hidden && !page.classList.contains("hidden"); }
@@ -53,20 +50,54 @@
     } catch (_) {}
     return null;
   }
+  async function loadSoundtrackLibrary() {
+    if (soundtrackFiles.length) return soundtrackFiles;
+    if (!soundtrackLoadPromise) {
+      soundtrackLoadPromise = (async () => {
+        const response = await fetch(new URL("music/tracks/manifest.json", document.baseURI).href, { cache: "no-store" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const names = await response.json();
+        if (!Array.isArray(names)) throw new Error("Некорректный музыкальный manifest");
+        soundtrackFiles = names.filter(name => typeof name === "string" && /\.(mp3|m4a)$/i.test(name));
+        if (!soundtrackFiles.length) throw new Error("В музыкальной библиотеке нет MP3/M4A");
+        soundtrackBag = shuffle(soundtrackFiles);
+        return soundtrackFiles;
+      })().catch(error => {
+        soundtrackLoadPromise = null;
+        throw error;
+      });
+    }
+    return soundtrackLoadPromise;
+  }
   function chooseSoundtrack() {
-    const pool = soundtrackFiles.filter(name => name !== currentSoundtrack);
-    return pool[Math.floor(Math.random() * pool.length)] || soundtrackFiles[0];
+    if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack));
+    return soundtrackBag.pop() || soundtrackFiles.find(name => name !== currentSoundtrack) || soundtrackFiles[0] || "";
   }
   async function startSoundtrack(forceNext = false) {
     if (!soundEnabled || !isPageActive()) return;
+    await loadSoundtrackLibrary();
+    if (!soundEnabled || !isPageActive()) return;
     if (!currentSoundtrack || forceNext) {
       currentSoundtrack = chooseSoundtrack();
+      if (!currentSoundtrack) throw new Error("Нет доступных музыкальных треков");
+      soundtrack.pause();
       soundtrack.src = new URL("music/tracks/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
+      soundtrack.load();
     }
     await soundtrack.play();
-    setStatus("ЗВУК ВКЛЮЧЁН · " + currentSoundtrack.replace(/\.mp3$/i, ""));
+    setStatus("МУЗЫКА · " + currentSoundtrack.replace(/\.(mp3|m4a)$/i, ""));
   }
   const soundButton = $("tbSound");
+  const volumeControl = $("tbMusicVolume");
+  const volumeValue = $("tbMusicVolumeValue");
+  if (volumeControl) volumeControl.value = String(Math.round(soundtrackVolume * 100));
+  if (volumeValue) volumeValue.textContent = Math.round(soundtrackVolume * 100) + "%";
+  if (volumeControl) volumeControl.addEventListener("input", () => {
+    soundtrackVolume = Math.max(0, Math.min(1, Number(volumeControl.value) / 100));
+    soundtrack.volume = soundtrackVolume;
+    if (volumeValue) volumeValue.textContent = Math.round(soundtrackVolume * 100) + "%";
+    try { localStorage.setItem(SOUND_VOLUME_KEY, String(soundtrackVolume)); } catch (_) {}
+  });
   function syncSoundUI() {
     if (soundButton) soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК";
     video.muted = true;
@@ -213,9 +244,13 @@
   function next(direction = 1) {
     if (!videos.length) { fetchFeed(false); return; }
     const target = (index + direction + videos.length) % videos.length;
-    if (direction === 1 && swapToStandby(target)) return;
+    if (direction === 1 && swapToStandby(target)) {
+      if (soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
+      return;
+    }
     index = target;
     showCurrent();
+    if (soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
     if (direction > 0 && index >= Math.max(0, videos.length - 8) && (!lastFeedAt || Date.now() - lastFeedAt >= REFRESH_GAP)) fetchFeed(false);
   }
 
