@@ -421,7 +421,12 @@ $('signIn').onclick=async()=>{
  signInBusy=true;if(button)button.disabled=true;
  say('authStatus','ПРОВЕРЯЮ ДАННЫЕ…');
  try{
-  const {data,error}=await client.auth.signInWithPassword({email,password});
+  let authTimeout=0;
+  const authResult=await Promise.race([
+   client.auth.signInWithPassword({email,password}),
+   new Promise((_,reject)=>{authTimeout=window.setTimeout(()=>reject(new Error('Сервер авторизации не ответил за 25 секунд. Проверь соединение и повтори вход.')),25000)})
+  ]).finally(()=>window.clearTimeout(authTimeout));
+  const {data,error}=authResult;
   if(error){say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
   if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
   user=data.user;
