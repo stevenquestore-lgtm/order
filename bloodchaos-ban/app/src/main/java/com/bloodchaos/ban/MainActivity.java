@@ -629,7 +629,8 @@ public class MainActivity extends Activity {
                 StringBuilder errors = new StringBuilder();
                 String[] sources = new String[] {
                     "https://raw.githubusercontent.com/stevenquestore-lgtm/order/main/bloodchaos-ban/latest.json",
-                    "https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json"
+                    "https://cdn.jsdelivr.net/gh/stevenquestore-lgtm/order@main/bloodchaos-ban/latest.json",
+                    "https://api.github.com/repos/stevenquestore-lgtm/order/contents/bloodchaos-ban/latest.json?ref=main"
                 };
                 for (String source : sources) {
                     try {
@@ -637,7 +638,8 @@ public class MainActivity extends Activity {
                         if (manifest != null && !manifest.trim().isEmpty()) break;
                     } catch (Exception e) {
                         if (errors.length() > 0) errors.append(" | ");
-                        errors.append(source.contains("raw.githubusercontent.com") ? "GitHub Raw: " : "jsDelivr: ");
+                        errors.append(source.contains("raw.githubusercontent.com") ? "GitHub Raw: "
+                                : source.contains("cdn.jsdelivr.net") ? "jsDelivr: " : "GitHub API: ");
                         errors.append(e.getClass().getSimpleName());
                         if (e.getMessage() != null) errors.append(" — ").append(e.getMessage());
                     }
@@ -994,7 +996,10 @@ public class MainActivity extends Activity {
             connection.setConnectTimeout(12000);
             connection.setReadTimeout(12000);
             connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Accept",
+                    source.contains("api.github.com")
+                            ? "application/vnd.github.raw+json"
+                            : "application/json");
             connection.setRequestProperty("Cache-Control", "no-cache");
             connection.setRequestProperty("User-Agent", "BLOODCHAOS-Android-Updater");
             int code = connection.getResponseCode();
