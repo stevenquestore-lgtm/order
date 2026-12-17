@@ -409,6 +409,8 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
    <div class="bc-commander-progress"><i id="bcCommanderProgressBar"></i></div>
    <div class="bc-commander-stats"><div><small>АРКАДНЫЕ СЕССИИ</small><b id="bcCommanderArcade">0</b></div><div><small>ПОБЕДЫ В ДУЭЛЯХ</small><b id="bcCommanderDuels">0</b></div><div><small>STEEL ARENA</small><b id="bcCommanderSteel">0</b></div></div>
   </section>
+  <div class="bc-central-heading"><b>ДЕРЕВО ВОИНСКИХ ЗВАНИЙ</b><small>20 РАНГОВ · ОТКРЫТЫЕ И БУДУЩИЕ РУБЕЖИ</small></div>
+  <div id="bcCommanderRankTree" class="bc-commander-rank-tree"><div class="bc-central-loading">СТРОИМ ЛИНЕЙКУ ЗВАНИЙ…</div></div>
   <div class="bc-central-heading"><b>ДОСТИЖЕНИЯ</b><small id="bcCommanderAchievementCount">0 / 12 открыто</small></div>
   <div id="bcCommanderAchievements" class="bc-commander-achievements"><div class="bc-central-loading">ПРОВЕРЯЕМ ДОСТИЖЕНИЯ…</div></div>
   <div class="bc-central-heading"><b>МЕДАЛИ КОМАНДИРА</b><small>Постоянные награды за реальные достижения</small></div>
@@ -615,6 +617,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
  <div class="commander-card"><div class="commander-avatar" id="commanderAvatar">BC</div><div class="commander-identity"><small>COMMANDER PROFILE · LOCAL</small><b id="commanderName">КОМАНДИР</b><span id="commanderRank">НОВОБРАНЕЦ</span><small id="commanderFrameStatus" class="commander-frame-status">РАМКА НЕ УСТАНОВЛЕНА</small></div><div class="commander-level"><small>УРОВЕНЬ</small><b id="commanderLevel">1</b></div></div>
  <div class="profile-progress"><div class="progress-heading"><b>ПРОГРЕСС УРОВНЯ</b><span id="commanderXpLabel">0 / 100 XP</span></div><div class="progress-track"><i id="commanderXpBar"></i></div></div>
  <div class="profile-stats"><div><small>ВСЕГО XP</small><b id="profileXp">0</b></div><div><small>СЫГРАНО</small><b id="profilePlayed">0</b></div><div><small>РЕКОРД</small><b id="profileBest">0</b></div><div><small>ПОБЕД В ДУЭЛЯХ</small><b id="profileWins">0</b></div></div>
+ <div class="profile-commander-record"><div><small>COMMANDER PROFILE 2.0</small><b>ЗВАНИЯ · ДОСТИЖЕНИЯ · МЕДАЛИ</b><span>Открой личное боевое дело с серверным прогрессом, условиями наград и рейтингом командиров.</span></div><button type="button" id="profileOpenCommanderRecord">ОТКРЫТЬ ДОСЬЕ ↗</button></div>
  <div class="profile-pet-card"><div class="profile-pet-emblem">♜</div><div class="profile-pet-copy"><small>КОМПАНЬОН · BLOOD PET</small><b id="profilePetLevel">LVL 1</b><span id="profilePetStage">МАЛЫШ · 0 НАГРАД</span><small id="profilePetStatus">СВЯЗЬ 0 · 25 ПАЙКОВ</small></div><button type="button" id="profilePetOpen">ОТКРЫТЬ ↗</button></div>
  <div class="profile-season-collection"><div class="season-section-title"><b>СЕЗОННАЯ КОЛЛЕКЦИЯ</b><small>LAST BLOOD 2026 · НАВСЕГДА</small></div><div id="profileSeasonRewards" class="season-owned-grid"></div><span id="commanderSeasonTitle" class="commander-season-title">СЕЗОННЫЙ СТАТУС НЕ ПОЛУЧЕН</span></div>
  <div class="profile-shortcuts"><span>ДАННЫЕ СОХРАНЕНЫ НА ЭТОМ УСТРОЙСТВЕ</span><button type="button" id="profileToGames">ПЕРЕЙТИ К ИГРАМ ↗</button></div>
