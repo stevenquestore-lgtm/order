@@ -22,7 +22,8 @@ test('all photo, document and suspect cards are represented in the board',()=>{
 test('the client sends evidence links to the authenticated server RPC',()=>{
  assert.match(online,/BloodChaosProjectBloodBoardAPI/);
  assert.match(online,/bc_command_center_project_blood_board_action/);
- assert.match(js,/api\('connect',nodes\)/);
+ assert.match(js,/api\(name,nodes\)/);
+ assert.match(js,/action\('connect',Array\.from\(selected\)\)/);
  assert.match(js,/action\('submit'\)/);
 });
 test('server gates access on the completed campaign and all six secret clues',()=>{
