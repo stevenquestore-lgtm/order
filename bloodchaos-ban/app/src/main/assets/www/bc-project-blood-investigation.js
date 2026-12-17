@@ -14,6 +14,7 @@ function roomFor(id){return rooms.find(r=>r.id===id)||rooms[0]}
 function ensure(){
  const h=host();if(!h||!h.querySelector('.bc-pbc-secret')||h.querySelector('.bc-pbc-scene'))return;
  if(h.querySelector('.bc-pbi-panel'))return;
+ h.querySelector('.bc-pbc-secret')?.insertAdjacentHTML('afterend','<section class="bc-pbi-panel"></section>');
  load();
 }
 async function load(){
