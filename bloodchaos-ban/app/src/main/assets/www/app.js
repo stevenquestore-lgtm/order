@@ -685,7 +685,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    let musicLabel='Не проверено',musicOk=null;
    try{
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
-    try{const response=await fetch('music/tracks/manifest.json',{cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);const names=await response.json();if(!Array.isArray(names))throw new Error('Некорректный manifest');const count=names.filter(x=>typeof x==='string'&&x.toLowerCase().endsWith('.mp3')).length;musicLabel=count+' офлайн-треков';musicOk=count>0}
+    try{const response=await fetch('music/tracks/manifest.json',{cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);const names=await response.json();if(!Array.isArray(names))throw new Error('Некорректный manifest');const count=names.filter(x=>typeof x==='string'&&/\.(mp3|m4a)$/i.test(x)).length;musicLabel=count+' офлайн-треков';musicOk=count>0}
     finally{clearTimeout(timer)}
    }catch(e){musicLabel='Manifest недоступен';musicOk=false}
    rows.push(diagRow('Музыкальная библиотека',musicLabel,musicOk));
@@ -1449,9 +1449,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    try{const response=await fetch(new URL(path,document.baseURI).href,{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status+' · '+path);const data=await response.json();if(!Array.isArray(data))throw new Error('Некорректный manifest · '+path);files=data;break}catch(error){lastError=error}
   }
   if(!files)throw lastError||new Error('Manifest недоступен');
-  const mp3=files.filter(name=>typeof name==='string'&&name.toLowerCase().endsWith('.mp3'));
-  if(!mp3.length)throw new Error('В сборке нет MP3');
-  tracks=mp3.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
+  const audioFiles=files.filter(name=>typeof name==='string'&&/\.(mp3|m4a)$/i.test(name));
+  if(!audioFiles.length)throw new Error('В сборке нет MP3/M4A');
+  tracks=audioFiles.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
   current=Math.floor(Math.random()*tracks.length);refillBag(current);render();loadCurrent(false);
   $('bcTrackArtist').textContent='BLOODCHAOS · '+tracks.length+' ТРЕКОВ ОФЛАЙН';
  })().catch(error=>{
