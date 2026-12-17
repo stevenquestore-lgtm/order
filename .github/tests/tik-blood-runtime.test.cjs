@@ -12,7 +12,7 @@ test('Tik Blood uses normal-speed playback and a preloaded second player', () =>
   assert.match(js, /defaultPlaybackRate\s*=\s*1/);
   assert.match(js, /function preloadNext\(/);
   assert.match(js, /function swapToStandby\(/);
-  assert.match(js, /preload\s*=\s*"auto"/);
+  assert.match(js, /preload\s*=\s*isStandby\s*\?\s*"metadata"\s*:\s*"auto"/);
   assert.match(js, /addEventListener\("ended"/);
   assert.doesNotMatch(html, /id="tbPlayer"[^>]*\bloop\b/);
 });
