@@ -37,11 +37,18 @@ let audioContext=null;
 function prepareOpenSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audioContext)audioContext=new AC();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});return audioContext}catch(e){return null}}
 function playTone(ctx,hz,start,duration,volume=.12,type='sine',endHz=null){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(hz,start);if(endHz)o.frequency.exponentialRampToValueAtTime(endHz,start+duration);g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(volume,start+.025);g.gain.exponentialRampToValueAtTime(.0001,start+duration);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+duration+.03)}
 function playChime(ctx,legendary=false){if(!ctx)return;try{const t=ctx.currentTime;[1046,1318,1567,2093].forEach((hz,i)=>playTone(ctx,hz,t+i*.09,.48,legendary?.14:.085,'sine'));if(legendary)[523,784,1046].forEach((hz,i)=>playTone(ctx,hz,t+.42+i*.12,.72,.12,'triangle'))}catch(e){}}
-function playArrivalSound(ctx){if(!ctx)return;try{const t=ctx.currentTime;playTone(ctx,880,t,.24,.055,'sine');playTone(ctx,1320,t+.13,.34,.07,'sine');playTone(ctx,1760,t+.28,.42,.045,'triangle')}catch(e){}}
+function playArrivalSound(ctx,kind='santa'){if(!ctx)return;try{const t=ctx.currentTime;if(kind==='maiden'){[784,1174,1567,2093].forEach((hz,i)=>playTone(ctx,hz,t+i*.12,.55,.06,'sine'))}else if(kind==='courier'){playTone(ctx,196,t,.65,.1,'triangle',98);playTone(ctx,392,t+.22,.5,.055,'sine',196)}else{[880,1320,1760].forEach((hz,i)=>playTone(ctx,hz,t+i*.13,.45,.065,'sine'))}}catch(e){}}
 function playOpenSound(ctx,rarity='common'){if(!ctx)return;try{const t=ctx.currentTime,legendary=rarity==='legendary'||rarity==='mythic';playTone(ctx,110,t,.9,.16,'sine',55);playTone(ctx,440,t+.16,.5,.055,'triangle',880);playTone(ctx,660,t+.36,.55,.07,'sine',1320);playTone(ctx,880,t+.58,.7,.09,'triangle',1760);const len=Math.floor(ctx.sampleRate*.42),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();src.buffer=buf;filter.type='lowpass';filter.frequency.setValueAtTime(900,t);filter.frequency.exponentialRampToValueAtTime(6500,t+.34);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(legendary?.22:.12,t+.08);gain.gain.exponentialRampToValueAtTime(.0001,t+.43);src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);src.start(t);src.stop(t+.44);playChime(ctx,legendary)}catch(e){}}
 let musicManifest=null,lastTrack='';
-async function randomTrack(){if(!musicManifest){const response=await fetch(new URL('music/tracks/manifest.json',document.baseURI).href,{cache:'force-cache'});if(!response.ok)throw new Error('Музыкальная библиотека недоступна');const data=await response.json();musicManifest=Array.isArray(data)?data.filter(x=>typeof x==='string'&&x.toLowerCase().endsWith('.mp3')):[]}if(!musicManifest.length)throw new Error('В библиотеке нет треков');const pool=musicManifest.filter(x=>x!==lastTrack),track=pool[Math.floor(Math.random()*pool.length)]||musicManifest[0];lastTrack=track;return track}
-function pickReward(){const roll=Math.random();if(roll<.02)return{type:'track',rarity:'legendary',text:'ЛЕГЕНДАРНЫЙ ЗОЛОТОЙ ДРОП! ТЕБЕ ДОСТАЛСЯ РЕДКИЙ ТРЕК!',icon:'👑🎵'};if(roll<.12)return{type:'track',rarity:'rare',text:'СНЕГУРОЧКА ПОДАРИЛА ТЕБЕ РЕДКИЙ ТРЕК!',icon:'🎵'};return{type:'meme',rarity:'common',text:jokes[Math.floor(Math.random()*jokes.length)],icon:'🎁'}}
+async function randomTrack(){if(!musicManifest){const response=await fetch(new URL('music/manifest.json',document.baseURI).href,{cache:'force-cache'});if(!response.ok)throw new Error('Музыкальная библиотека недоступна');const data=await response.json();musicManifest=Array.isArray(data)?data.filter(x=>typeof x==='string'&&/\.(mp3|m4a)$/i.test(x)):[]}if(!musicManifest.length)throw new Error('В библиотеке нет треков');const pool=musicManifest.filter(x=>x!==lastTrack),track=pool[Math.floor(Math.random()*pool.length)]||musicManifest[0];lastTrack=track;return track}
+const winterRewards=[
+ {type:'meme',rarity:'common',weight:70,icon:'🎁',text:'ОБЫЧНЫЙ ПОДАРОК: '+jokes[0]},
+ {type:'track',rarity:'rare',weight:20,icon:'🎵',text:'РЕДКИЙ МУЗЫКАЛЬНЫЙ ДРОП!'},
+ {type:'cosmetic',rarity:'epic',weight:7,icon:'💠',text:'ЭПИЧЕСКАЯ НАХОДКА: ЛЕДЯНАЯ ЭМБЛЕМА'},
+ {type:'track',rarity:'legendary',weight:2.5,icon:'👑🎵',text:'ЛЕГЕНДАРНЫЙ ЗОЛОТОЙ ДРОП!'},
+ {type:'cosmetic',rarity:'mythic',weight:.5,icon:'🌌',text:'МИФИЧЕСКАЯ НАХОДКА: СЕРДЦЕ ЗИМЫ'}
+];
+function pickReward(){let n=Math.random()*100;for(const reward of winterRewards){if(n<reward.weight)return{...reward};n-=reward.weight}return{...winterRewards[0]}}
 async function openGift(ctx){
  const modal=document.createElement('div');modal.className='bc-ny-modal';
  modal.innerHTML='<div class="bc-ny-card bc-ny-card-opening"><div class="bc-ny-globe-wrap"><div class="bc-ny-globe-aura"></div><img class="bc-ny-snow-globe" src="assets/bcoin/snow-globe.svg" alt="Снежный шар BLOODCHAOS"><div class="bc-ny-globe-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><small>НОВОГОДНЕЕ ЧУДО · BLOODCHAOS</small><b class="bc-ny-result">ВНУТРИ ШАРА ЧТО-ТО ПРОСЫПАЕТСЯ…</b><span class="bc-ny-weight">СНЕГ ЗАКРУЖИЛСЯ · ГОТОВИМ ПОДАРОК</span><button type="button" disabled>ОТКРЫВАЕМ…</button></div>';
@@ -56,10 +63,11 @@ async function openGift(ctx){
  globeWrap.insertAdjacentHTML('beforeend','<div class="bc-ny-globe-reward">'+reward.icon+'</div>');
  modal.querySelector('.bc-ny-result').textContent=reward.text;
  card.classList.toggle('bc-ny-card-rare',reward.rarity==='rare');
- card.classList.toggle('bc-ny-card-legendary',reward.rarity==='legendary');
- timer.textContent=reward.rarity==='legendary'?'👑 ЛЕГЕНДАРНЫЙ ДРОП · 2%':reward.rarity==='rare'?'❄️ РЕДКИЙ ДРОП · 10%':'✨ ОБЫЧНЫЙ НОВОГОДНИЙ ПОДАРОК';
+ card.classList.toggle('bc-ny-card-legendary',reward.rarity==='legendary'||reward.rarity==='mythic');
+ card.classList.toggle('bc-ny-card-epic',reward.rarity==='epic');
+ timer.textContent=({common:'🎁 ОБЫЧНЫЙ · 70%',rare:'❄️ РЕДКИЙ · 20%',epic:'💠 ЭПИЧЕСКИЙ · 7%',legendary:'👑 ЛЕГЕНДАРНЫЙ · 2,5%',mythic:'🌌 МИФИЧЕСКИЙ · 0,5%'}[reward.rarity]||'НОВОГОДНИЙ ПОДАРОК');
  button.disabled=false;button.textContent=reward.rarity==='legendary'?'ЗАБРАТЬ ЛЕГЕНДАРНЫЙ ТРЕК':reward.rarity==='rare'?'ЗАБРАТЬ РЕДКИЙ ТРЕК':'ЗАБРАТЬ ПОДАРОК';
- button.addEventListener('click',async()=>{if(reward.type==='track'){button.disabled=true;button.textContent='ЗАГРУЖАЮ…';try{const track=await randomTrack();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');modal.remove();toast((reward.rarity==='legendary'?'👑 ЛЕГЕНДАРНЫЙ ДРОП: ':'🎵 РЕДКИЙ ПОДАРОК: ')+track.replace(/\\.mp3$/i,''));return}catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';toast('Не удалось запустить трек. Проверь BLOOD MUSIC.');return}}modal.remove()});
+ button.addEventListener('click',async()=>{if(reward.type==='track'){button.disabled=true;button.textContent='ЗАГРУЖАЮ…';try{const track=await randomTrack();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');modal.remove();toast((reward.rarity==='legendary'?'👑 ЛЕГЕНДАРНЫЙ ДРОП: ':'🎵 РЕДКИЙ ПОДАРОК: ')+track.replace(/\.(mp3|m4a)$/i,''));return}catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';toast('Не удалось запустить трек. Проверь BLOOD MUSIC.');return}}modal.remove()});
  modal.addEventListener('click',e=>{if(e.target===modal&&!button.disabled)modal.remove()});
 }
 let visitorActive=false;
@@ -69,7 +77,7 @@ const GIFT_PICKUP_MS=8_000;
 function scheduleNextDrop(delay=DROP_MIN_MS+Math.random()*(DROP_MAX_MS-DROP_MIN_MS)){
  setTimeout(()=>{
   if(document.hidden){scheduleNextDrop(20_000);return}
-  makeGift(Math.random()<.5?'santa':'maiden');
+  const roll=Math.random();makeGift(roll<.44?'santa':roll<.88?'maiden':'courier');
  },delay);
 }
 function makeGift(visitor){
@@ -78,19 +86,19 @@ function makeGift(visitor){
  const x=7+Math.random()*82,node=document.createElement('div');
  node.className='bc-ny-faller bc-ny-santa bc-ny-santa-falling';
  node.style.left=x+'vw';
- const look=visitor==='santa'?weighted(santaLooks):{face:'❄️👸🏻',line:'СНЕГУРОЧКА С ПОДАРКОМ!'};
+ const look=visitor==='santa'?weighted(santaLooks):visitor==='maiden'?{face:'❄️👸🏻',line:'СНЕГУРОЧКА С ПОДАРКОМ!'}:{face:'🧥🌙',line:'ТАЙНЫЙ ЗИМНИЙ КУРЬЕР!'};
  node.innerHTML='<span>'+look.face+' 🎁</span><small>'+look.line+'</small>';
  root.appendChild(node);
  node.addEventListener('animationend',()=>{
   if(!node.isConnected)return;
-  node.className='bc-ny-faller bc-ny-gift bc-ny-gift-landed'+(visitor==='maiden'?' bc-ny-gift-snow':'');
+  node.className='bc-ny-faller bc-ny-gift bc-ny-gift-landed'+(visitor==='maiden'?' bc-ny-gift-snow':visitor==='courier'?' bc-ny-gift-mythic':'');
   node.innerHTML='<span>🎁</span><small>ПОДАРОК · НАЖМИ БЫСТРЕЕ!</small>';
   node.setAttribute('role','button');node.setAttribute('aria-label','Открыть новогодний подарок');node.tabIndex=0;
   let opened=false;
   const open=()=>{
    if(opened||!node.isConnected)return;
    opened=true;node.remove();visitorActive=false;
-   const ctx=prepareOpenSound();playArrivalSound(ctx);openGift(ctx);scheduleNextDrop();
+   const ctx=prepareOpenSound();playArrivalSound(ctx,visitor);openGift(ctx);scheduleNextDrop();
   };
   node.addEventListener('click',open);
   node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
