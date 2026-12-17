@@ -998,3 +998,20 @@
 @media(max-width:390px){.bc-cc-resource-guide{grid-template-columns:1fr;gap:5px}.bc-cc-resource-guide>div{display:grid;grid-template-columns:95px minmax(0,1fr);align-items:center;gap:8px}}
 
 .bc-cc-resource-guide span+span{margin-top:5px;color:#8fd7b2}
+
+/* COMMAND CENTER 2.0 · commander home dashboard */
+.bc-cc-dashboard{margin:12px 0 14px;padding:13px;border:1px solid #d6b66b77;border-radius:15px;background:radial-gradient(ellipse at 90% 0%,#d4aa4b20,transparent 48%),linear-gradient(145deg,#242019,#111720 72%);box-shadow:0 12px 28px #0005,inset 0 1px #ffffff10}
+.bc-cc-dashboard-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.bc-cc-dashboard-top>div{display:grid;gap:3px}
+.bc-cc-dashboard-top small,.bc-cc-dashboard-focus>small{color:#d8b96f;font:800 8px Oswald,sans-serif;letter-spacing:1.2px}
+.bc-cc-dashboard-top b{color:#f5e6c6;font:900 16px Oswald,sans-serif;letter-spacing:.7px}
+.bc-cc-dashboard-top>span{flex:none;padding:6px 8px;border:1px solid #d7b76b55;border-radius:8px;color:#e8c77e;font:800 9px Oswald,sans-serif}
+.bc-cc-dashboard-focus{padding:11px;border:1px solid #d6b66b33;border-radius:11px;background:#070a10a8}
+.bc-cc-dashboard-focus>b{display:block;margin:4px 0;color:#fff1d2;font-size:14px;line-height:1.3}
+.bc-cc-dashboard-focus>p{margin:5px 0 10px;color:#b8c0cd;font-size:10px;line-height:1.5}
+.bc-cc-dashboard-focus>button{width:100%;min-height:39px;padding:8px 10px;border:1px solid #d8b76c;border-radius:8px;background:linear-gradient(110deg,#5b4524,#292219);color:#f7dfa3;font:800 10px Oswald,sans-serif;letter-spacing:.7px}
+.bc-cc-dashboard-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+.bc-cc-dashboard-stats>div{min-width:0;padding:8px 6px;border:1px solid #ffffff15;border-radius:9px;background:#090d14a8;text-align:center}
+.bc-cc-dashboard-stats b{display:block;color:#f0d18a;font:800 17px Oswald,sans-serif}
+.bc-cc-dashboard-stats span{display:block;color:#9da8b7;font-size:8px;line-height:1.35}
+@media(max-width:360px){.bc-cc-dashboard{padding:10px}.bc-cc-dashboard-top b{font-size:14px}.bc-cc-dashboard-stats{gap:4px}.bc-cc-dashboard-stats span{font-size:7px}}
