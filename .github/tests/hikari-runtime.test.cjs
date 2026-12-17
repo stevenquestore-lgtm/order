@@ -156,7 +156,7 @@ test('Hikari voice input shows live transcript and relies on automatic Android s
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   assert.match(java, /onPartialResults\(Bundle partialResults\)[\s\S]*?notifyHikariVoice\("partial", liveText\)/);
   assert.doesNotMatch(java, /EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS|EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS/);
-  assert.match(ai, /state==='partial'[\s\S]*?bubble\.textContent='Ты: '\+text/);
+  assert.match(ai, /state==='partial'[\s\S]*?setReply\('Ты: '\+text\)/);
   assert.match(ai, /recognition\.interimResults=false/, 'the 1.6.7 browser fallback submits the completed phrase automatically');
   assert.match(ai, /listening\?'🎙 СЛУШАЮ ТЕБЯ…'/);
   assert.doesNotMatch(ai, /ОСТАНОВИТЬ/, 'normal hands-free conversation must not require a stop button');
@@ -173,7 +173,7 @@ test('Hikari voice input has a visible microphone button and text reply area', (
   assert.ok(html.includes('id="hikariListenButton"') && html.includes('id="hikariVoiceStatus"'));
   assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/);
   assert.match(ai, /window\.BloodChaos\.startVoiceRecognition/);
-  assert.match(ai, /bubble\.textContent=answer/);
+  assert.match(ai, /setReply\(answer\)/);
   assert.match(css, /\.hikari-voice-bar/);
 });
 
@@ -543,9 +543,9 @@ test('Hikari AI response is spoken with Alisa TTS and remains large beside the c
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/);
-  assert.match(ai, /bubble\.textContent=answer/);
+  assert.match(ai, /setReply\(answer\)/);
   assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);
-  assert.match(ai, /speakDynamic\(answer,bubble,emotion\)/);
+  assert.match(ai, /speakDynamic\(answer,bubble,emotion,setSpeaking\)/);
   assert.match(css, /\.pet-speech\.hikari-ai-reply[^{]*\{[^}]*font-size:clamp\(15px,3\.8vw,19px\)/);
 });
 
