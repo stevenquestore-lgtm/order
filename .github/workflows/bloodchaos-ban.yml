@@ -148,7 +148,8 @@ jobs:
           mkdir -p release
           cp bloodchaos-ban/app/build/outputs/apk/release/app-release.apk "release/$APK_NAME"
           APK_SHA256=$(sha256sum "release/$APK_NAME" | cut -d ' ' -f 1)
-          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_NAME="$APK_NAME" APK_SHA256="$APK_SHA256" node -e "const fs=require('fs'); const v=process.env.VERSION_NAME; const c=Number(process.env.VERSION_CODE); const a=process.env.APK_NAME; const h=process.env.APK_SHA256; fs.writeFileSync('bloodchaos-ban/latest.json', JSON.stringify({versionName:v,versionCode:c,apkUrl:'https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/'+a,sha256:h,releaseNotes:'Обновление BLOODCHAOS '+v}, null, 2)+'\\n');"
+          APK_SIZE=$(stat -c%s "release/$APK_NAME")
+          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_NAME="$APK_NAME" APK_SHA256="$APK_SHA256" APK_SIZE="$APK_SIZE" node -e "const fs=require('fs'); const v=process.env.VERSION_NAME; const c=Number(process.env.VERSION_CODE); const a=process.env.APK_NAME; const h=process.env.APK_SHA256; const u='https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/'+a; fs.writeFileSync('bloodchaos-ban/latest.json', JSON.stringify({versionName:v,versionCode:c,apkUrl:u,urls:[u],sha256:h,size:Number(process.env.APK_SIZE),releaseNotes:'Обновление BLOODCHAOS '+v}, null, 2)+'\\n');"
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
@@ -187,5 +188,40 @@ jobs:
           body: "Новое обновление BLOODCHAOS для Android. Скачивание доступно прямо из приложения."
           files: release/${{ steps.meta.outputs.apk }}
           make_latest: true
+
+      - name: Finalize updater manifest with GitHub asset mirror
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          RELEASE_APK: ${{ steps.meta.outputs.apk }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const { execFileSync } = require('child_process');
+          const repo = process.env.GITHUB_REPOSITORY;
+          const tag = 'v' + process.env.RELEASE_VERSION;
+          const release = JSON.parse(execFileSync('gh', ['api', `repos/${repo}/releases/tags/${tag}`], { encoding: 'utf8' }));
+          const asset = (release.assets || []).find(item => item.name === process.env.RELEASE_APK);
+          if (!asset || !asset.id || !asset.size) throw new Error('Published APK asset metadata is missing');
+          const file = 'bloodchaos-ban/latest.json';
+          const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+          manifest.size = Number(asset.size);
+          manifest.urls = [
+            manifest.apkUrl,
+            `https://api.github.com/repos/${repo}/releases/assets/${asset.id}`
+          ];
+          fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\\n');
+          console.log('Updater manifest finalized:', JSON.stringify({ size: manifest.size, urls: manifest.urls }));
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bloodchaos-ban/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: finalize BLOODCHAOS updater mirrors [skip ci]"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
 # BLOODCHAOS 1.2.4: landscape game controls and expanded eight-track offline playlist.
 # BLOODCHAOS 1.2.5: corrected offline playlist, audible fireworks, and randomized pet dances.
