@@ -645,6 +645,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
   paintHomeCommander();
  }
  const profilePetOpen=$('profilePetOpen');if(profilePetOpen)profilePetOpen.addEventListener('click',()=>document.querySelector('.tab[data-tab="pet"]')?.click());
+ const profileOpenCommanderRecord=$('profileOpenCommanderRecord');
+ if(profileOpenCommanderRecord)profileOpenCommanderRecord.addEventListener('click',()=>{
+  document.querySelector('.tab[data-tab="bcoin-central"]')?.click();
+  setTimeout(()=>document.getElementById('bcCommanderRankTree')?.scrollIntoView({behavior:'smooth',block:'start'}),180);
+ });
  const profileToGames=$('profileToGames');
  if(profileToGames)profileToGames.addEventListener('click',()=>document.querySelector('.tab[data-tab="games"]')?.click());
  const homeDeploy=$('homeDeploy'),homeAllGames=$('homeAllGames');
