@@ -44,8 +44,8 @@ android {
 
 
 // Release 1.4.0 — Hikari fallback/import fix, Happ routing handoff, diagnostics and music visualizer.
-// Package every standalone MP3/M4A in www/music, the four original archive tracks,
-// and the three extra archive entries. The generated manifest indexes every unique file.
+// Package the 14 established standalone tracks, all 31 new Tik Blood uploads,
+// the four original archive tracks, and three extra archive entries (two duplicates).
 def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
     def musicDir = file('src/main/assets/www/music')
     def baseArchive = file('src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip')
@@ -73,13 +73,43 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         'Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3'
     ]
     def newTrackFiles = requiredNewTracks.collect { new File(musicDir, it) }
-    // Include every standalone MP3/M4A placed in www/music, including newly uploaded Tik Blood tracks.
-    def sourceAudioFiles = musicDir.listFiles()?.findAll { entry ->
-        entry.isFile() && (entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3') || entry.name.toLowerCase(Locale.ROOT).endsWith('.m4a'))
-    } ?: []
+    def requiredTikBloodTracks = [
+        '104_-_Koroleva_Tik_Tok_(Zvyki.com).m4a',
+        'Stoj_davaj_sygraem_v_lyubov_-_Tik_Tok_Remix_(Zvyki.com).m4a',
+        'Tik_Tok_Mix_-_YA_KOGDA-_NIBUD_UJDU_Tik_Tok_remix_(Zvyki.com).mp3',
+        'Tik_Tok_Remixes_-_Lil_Peep_-_Teen_Romance_Star_Shopping_Tik_Tok_Remix_(Zvyki.com).mp3',
+        'Tr_Th_c_Remix_-_-_Hot_Trend_Tik_Tok_Douyin_(Zvyki.com).m4a',
+        'tik_tok_remix_-_tik_tok_remix_(Zvyki.com).m4a',
+        '2DaMax_-_Polo_Socks_(Zvyki.com).m4a',
+        'Scotty_-_TiK_ToK_Festival_2026_Remix_(Zvyki.com).m4a',
+        'Tik_Tok_Mix_-_Bloody_Mary_Tik_Tok_remix_(Zvyki.com).m4a',
+        'Tik_Tok_Mix_-_COSMOBOY_Tik_Tok_remix_(Zvyki.com).mp3',
+        'Tik_Tok_Mix_-_GOVORYAT_CHO_Tik_Tok_remix_(Zvyki.com).m4a',
+        'Tik_Tok_Mix_-_Malinovaya_Lada_Tik_Tok_remix_(Zvyki.com).m4a',
+        'Tik_Tok_Mix_-_Minuty_Procshaniya_Tik_Tok_remix_(Zvyki.com).mp3',
+        'Tik_Tok_Mix_-_Na_uverennom_Tik_Tok_remix_(Zvyki.com).mp3',
+        'Best_Tik_Tok_Music_Chinese_EDM_2018_-_Chinese_Instrumental_Tik_Tok_Remix_2018_-_Remix_Squad_Official_(Zvyki.com).mp3',
+        'Remix_-_Ej_Dora_gotova_Tik_Tok_Remix_(Zvyki.com) (1).m4a',
+        'Remix_-_Ej_Dora_gotova_Tik_Tok_Remix_(Zvyki.com).m4a',
+        'Remixes_-_Tik_Tok_remix_Bezos_I_(Zvyki.com).m4a',
+        'Tik_Tok_Remix_-_All_around_there_are_so_Many_races_(Zvyki.com).m4a',
+        'Tik_Tok_Remix_-_blackbear_-_idfc_tiktok_version_(Zvyki.com).m4a',
+        'Tik_Tok_Remix_Song_-_New_Arabic_Remix_Song_2022_Arabic_Remix_(Zvyki.com).m4a',
+        'Tik_tok_remix_-_Get_lucky_(Zvyki.com).m4a',
+        'tik_tok_remix_-_Vorony_REMIX_(Zvyki.com).m4a',
+        'FANTAZIU_REMIX_-_nwantiti_TIK_TOK_REMIX_HABIBI_(Zvyki.com).m4a',
+        'FANTAZIU_REMIX_-_skriptonit_TIK_TOK_REMIX_(Zvyki.com).m4a',
+        'KALVADOS_-_Prostyni_Karmv_Remix_Polnaya_Versiya_Tik_Tok_Remix_256kbps_(Zvyki.com).m4a',
+        'Morgenshtern_Cheri_Lady_-_Esli_ya_spal_s_toboj_Flex_Nation_Phonk_Remix_Tik_Tok_Remix_(Zvyki.com).m4a',
+        'Neizvesten_-_DJ_Macarena_Tik_Tok_Remix_Terbaru_2021_DJ_Cantik_Remix_(Zvyki.com).mp3',
+        'Neizvesten_-_Lil_Yachty_-_NBAYoungBoatft._NBA_YoungBoy_instrumental_tik_tok_remix_speed_up_(Zvyki.com).m4a',
+        'TikTok_remix_-_eat_your_veggetables_Tik_Tok_Remix_(Zvyki.com).m4a',
+        'gimn_yaponskoj_armii_tik_tok_remix_-_Battotai_-_Japanese_March_Drip_Remix_Extended_(Zvyki.com).m4a'
+    ]
+    def sourceAudioFiles = (requiredNewTracks + requiredTikBloodTracks).collect { new File(musicDir, it) }
     inputs.file(baseArchive)
     inputs.file(extraArchive)
-    inputs.files(newTrackFiles + sourceAudioFiles)
+    inputs.files(sourceAudioFiles)
     outputs.dir(targetDir)
     doLast {
         if (!baseArchive.exists()) {
@@ -88,9 +118,9 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         if (!extraArchive.exists()) {
             throw new GradleException("BLOODCHAOS three-track archive is missing: ${extraArchive}")
         }
-        def missingFiles = newTrackFiles.findAll { !it.isFile() }
+        def missingFiles = sourceAudioFiles.findAll { !it.isFile() }
         if (!missingFiles.isEmpty()) {
-            throw new GradleException("BLOODCHAOS new music files are missing: " + missingFiles.collect { it.name }.join(', '))
+            throw new GradleException("BLOODCHAOS music files are missing: " + missingFiles.collect { it.name }.join(', '))
         }
         delete(targetDir)
         targetDir.mkdirs()
