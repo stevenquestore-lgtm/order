@@ -72,7 +72,6 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         'Половина моя - Miyagi & Эндшпиль.mp3',
         'Патрон (TikTok Remix) - Miyagi & Andy Panda.mp3'
     ]
-    def newTrackFiles = requiredNewTracks.collect { new File(musicDir, it) }
     def requiredTikBloodTracks = [
         '104_-_Koroleva_Tik_Tok_(Zvyki.com).m4a',
         'Stoj_davaj_sygraem_v_lyubov_-_Tik_Tok_Remix_(Zvyki.com).m4a',
