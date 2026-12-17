@@ -996,3 +996,5 @@
 .bc-cc-resource-guide b{display:block;margin-bottom:4px;color:#e8c77e;font:800 9px Oswald,sans-serif;letter-spacing:.5px}
 .bc-cc-resource-guide span{display:block;color:#aab1bf;font-size:9px;line-height:1.4}
 @media(max-width:390px){.bc-cc-resource-guide{grid-template-columns:1fr;gap:5px}.bc-cc-resource-guide>div{display:grid;grid-template-columns:95px minmax(0,1fr);align-items:center;gap:8px}}
+
+.bc-cc-resource-guide span+span{margin-top:5px;color:#8fd7b2}
