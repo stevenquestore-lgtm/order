@@ -13,6 +13,8 @@
   $('bcCcProgress').style.width=Math.min(100,(level/50)*100)+'%';
   const r=data.resources||{};
   $('bcCcResources').innerHTML=[['СПЛАВ','alloy','▰'],['ДАННЫЕ','data','⌘'],['ЭНЕРГОЯЧЕЙКИ','energy','ϟ']].map(([label,key,icon])=>'<div class="bc-cc-resource"><span>'+icon+'</span><small>'+label+'</small><b>'+fmt(r[key])+'</b></div>').join('');
+  const resourceGuide=$('bcCcResourceGuide')||(()=>{const n=document.createElement('div');n.id='bcCcResourceGuide';n.className='bc-cc-resource-guide';$('bcCcResources').after(n);return n})();
+  resourceGuide.innerHTML='<div><b>▰ СПЛАВ</b><span>Строительство и улучшение отделов, оборонные модули.</span></div><div><b>⌘ ДАННЫЕ</b><span>Исследования, научные протоколы и развитие технологий.</span></div><div><b>ϟ ЭНЕРГИЯ</b><span>Модернизация систем и поддержание оборонного контура.</span></div>';
   const deptGuides={
    intel:{role:'Научные отчёты дают больше данных — полезно для накопления на технологии.',gain:'+5 данных к ежедневному научному отчёту',opens:'LVL 1: Сигнальная разведка · LVL 3: Глубокое сканирование',tip:'Хороший выбор, если чаще не хватает данных.'},
    laboratory:{role:'Каждый уровень удешевляет улучшения базы по данным.',gain:'−2 данных к цене каждого улучшения',opens:'LVL 1: Оптимизация лаборатории · LVL 3: Матрица переработки',tip:'Сильный долгосрочный выбор при частых улучшениях.'},
@@ -56,7 +58,7 @@
   if(chosen&&Number(data.baseLevel)<50){const missing=Object.entries(chosen.missing||{}).filter(([,v])=>v>0);goals.push({kind:'upgrade',target:'bcCcDepartments',tag:missing.length?'БЛИЖАЙШАЯ ПРОКАЧКА':'ДОСТУПНО СЕЙЧАС',title:'Улучшить '+labels[chosen.id],detail:missing.length?'Не хватает: '+missing.map(([k,v])=>({alloy:'сплава ',data:'данных ',energy:'энергии '}[k])+fmt(v)).join(' · '):'Ресурсов хватает на следующий уровень.',reward:'Постоянный бонус отдела',priority:0})}
   const projects=Array.isArray(data.researchProjects)?data.researchProjects:[];
   const activeProject=projects.find(p=>p.status==='researching');
-  const nextProject=activeProject||projects.find(p=>p.status==='available');
+  const nextProject=activeProject||projects.find(p=>p.status!=='locked'&&p.status!=='unlocked');
   if(nextProject)goals.push({kind:'research',target:'bcCcResearch',tag:activeProject?'В РАБОТЕ':'СЛЕДУЮЩЕЕ ИССЛЕДОВАНИЕ',title:(activeProject?'Завершить: ':'Открыть технологию: ')+String(nextProject.name||'технология'),detail:activeProject?'Дождись таймера и забери результат.':'Проверь требования отдела и стоимость запуска.',reward:String(nextProject.effect||'Технологический бонус'),priority:1});
   const missions=Array.isArray(data.missions)?data.missions:[];
   const nextMission=missions.find(m=>!m.claimed);
