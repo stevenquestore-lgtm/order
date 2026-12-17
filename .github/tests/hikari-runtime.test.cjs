@@ -613,6 +613,7 @@ test('COMMAND CENTER room equipment opens the real department systems instead of
   }
   assert.match(rooms, /function openSystem\(id,/);
   assert.match(rooms, /target=selector&&document\.querySelector\(selector\)/);
+  assert.match(rooms, /document\.querySelector\('\.tab\[data-tab="bcoin-central"\]'\)\?\.click\(\)/);
   assert.match(rooms, /Дальнейшие действия подтверждаются сервером/);
   assert.doesNotMatch(rooms, /Проверка завершена · система в норме/);
   assert.match(rooms, /deviceTargets=\{intel:\[\['#bcUndergroundRoomExplorer'/);
