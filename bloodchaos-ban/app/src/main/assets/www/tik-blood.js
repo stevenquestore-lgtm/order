@@ -10,12 +10,12 @@
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
   const CACHE_KEY = "bc_tikblood_pixabay_cache_v3";
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
-  const CACHE_TTL = 6 * 60 * 60 * 1000;
-  const REFRESH_GAP = 20000;
+  const CACHE_TTL = 72 * 60 * 60 * 1000;
+  const REFRESH_GAP = 12000;
   let videos = [], index = 0, active = false, feedStarted = false;
   let feedController = null, feedPromise = null, lastFeedAt = 0;
   let pointerStart = null, lastErrorUrl = "", soundEnabled = false, forcedExclusions = [];
-  let bufferRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0;
+  let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
   let standby = document.createElement("video");
   let currentSoundtrack = "";
   const soundtrackFiles = [
@@ -129,7 +129,8 @@
   function preloadNext() {
     if (!isPageActive() || videos.length < 2) return;
     const nextItem = videos[(index + 1) % videos.length];
-    if (!nextItem || !nextItem.url || mediaUrl(standby) === nextItem.url) return;
+    if (!nextItem || !nextItem.url) return;
+    if (mediaUrl(standby) === nextItem.url && !standby.error) return;
     if (mediaUrl(video) === nextItem.url) return;
     clearMedia(standby);
     standby.dataset.tbUrl = nextItem.url;
@@ -193,7 +194,7 @@
     const attribution = $("tbAttribution");
     if (attribution) attribution.textContent = "PIXABAY · " + (item.author || "CREATOR");
     preloadNext();
-    if (index >= Math.max(0, videos.length - 6)) fetchFeed(false);
+    if (index >= Math.max(0, videos.length - 8) && (!lastFeedAt || Date.now() - lastFeedAt >= REFRESH_GAP)) fetchFeed(false);
   }
   function swapToStandby(nextIndex) {
     const nextItem = videos[nextIndex];
@@ -213,18 +214,31 @@
     if (direction === 1 && swapToStandby(target)) return;
     index = target;
     showCurrent();
-    if (direction > 0 && index >= Math.max(0, videos.length - 6)) fetchFeed(false);
+    if (direction > 0 && index >= Math.max(0, videos.length - 8) && (!lastFeedAt || Date.now() - lastFeedAt >= REFRESH_GAP)) fetchFeed(false);
   }
 
   async function fetchFeed(force = false) {
-    if (!isPageActive() || feedPromise) return feedPromise;
+    if (!isPageActive()) return null;
+    if (feedPromise) {
+      if (force) {
+        refreshQueued = true;
+        try { feedController?.abort(); } catch (_) {}
+      }
+      return feedPromise.then(() => {
+        if (refreshQueued && isPageActive()) {
+          refreshQueued = false;
+          return fetchFeed(true);
+        }
+        return null;
+      });
+    }
     if (!CONFIG.url || !CONFIG.key) {
       setStatus("НЕТ ПОДКЛЮЧЕНИЯ К СЕРВЕРУ ЛЕНТЫ.");
       return null;
     }
     feedController = new AbortController();
     const controller = feedController;
-    const timeout = window.setTimeout(() => controller.abort(), 25000);
+    const timeout = window.setTimeout(() => controller.abort(), 18000);
     const excluded = Array.from(new Set(forcedExclusions.concat(videos.slice(-45).map(item => String(item.id || "")).filter(Boolean)))).slice(0, 100);
     forcedExclusions = [];
     const task = (async () => {
@@ -243,11 +257,22 @@
         const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
         if (!incoming.length) throw new Error("Сервер пока не вернул новые ролики.");
         if (!isPageActive()) return null;
+        const currentItem = videos[index] || null;
+        const currentUrl = mediaUrl(video);
         const seen = new Set(videos.map(item => String(item.id || item.url)));
         const fresh = incoming.filter(item => !seen.has(String(item.id || item.url)));
-        if (force || !videos.length) {
+        if (force) {
+          const replacement = shuffle(incoming);
+          if (currentItem && currentUrl === currentItem.url) {
+            videos = [currentItem, ...replacement.filter(item => String(item.id || item.url) !== String(currentItem.id || currentItem.url))];
+            index = 0;
+          } else {
+            videos = replacement;
+            index = 0;
+          }
+        } else if (!videos.length) {
           videos = shuffle(incoming);
-          index = Math.min(index, Math.max(0, videos.length - 1));
+          index = 0;
         } else if (fresh.length) {
           videos = videos.concat(shuffle(fresh));
         } else if (videos.length < 3) {
@@ -256,7 +281,7 @@
         }
         lastFeedAt = Date.now();
         saveCache();
-        if (videos.length && mediaUrl(video) === "") showCurrent();
+        if (videos.length && (mediaUrl(video) === "" || (force && mediaUrl(video) !== (videos[index] || {}).url))) showCurrent();
         else {
           counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
           preloadNext();
@@ -317,7 +342,8 @@
     }
     feedPromise = null;
     if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
-    bufferRecoveryTimer = 0;
+    if (standbyRecoveryTimer) window.clearTimeout(standbyRecoveryTimer);
+    bufferRecoveryTimer = standbyRecoveryTimer = 0;
     bufferRecoveryAttempts = 0;
     clearMedia(video);
     clearMedia(standby);
@@ -328,6 +354,27 @@
   }
   window.BCTikBloodCleanup = deactivateFeed;
 
+  function retireStandby(element) {
+    if (element !== standby) return;
+    if (standbyRecoveryTimer) window.clearTimeout(standbyRecoveryTimer);
+    standbyRecoveryTimer = 0;
+    const failedUrl = mediaUrl(element);
+    const failedIndex = videos.findIndex(item => item && item.url === failedUrl);
+    if (failedIndex >= 0) {
+      const failed = videos[failedIndex];
+      if (failed && failed.id) forcedExclusions = Array.from(new Set(forcedExclusions.concat(String(failed.id)))).slice(-100);
+      videos = videos.filter(item => item && item.url !== failedUrl);
+      if (failedIndex <= index) index = Math.max(0, index - 1);
+      saveCache();
+    }
+    clearMedia(element);
+    if (isPageActive()) {
+      counter.textContent = videos.length ? "РОЛИК " + (index + 1) + " / " + videos.length : "ИЩУ НОВЫЕ РОЛИКИ…";
+      preloadNext();
+      if (!feedPromise && videos.length < 4) fetchFeed(false);
+    }
+  }
+
   function attachMediaEvents(element) {
     element.addEventListener("ratechange", () => {
       if (element.playbackRate !== 1) element.playbackRate = 1;
@@ -337,26 +384,46 @@
       element.playbackRate = 1;
       element.defaultPlaybackRate = 1;
     });
+    const armRecovery = (delay = 9500) => {
+      if (element === video) {
+        if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
+        bufferRecoveryTimer = window.setTimeout(() => {
+          bufferRecoveryTimer = 0;
+          if (!isPageActive() || element !== video || element.readyState >= 2) return;
+          skipStalledVideo(element, "РОЛИК НЕ ЗАГРУЗИЛСЯ ЗА 10 СЕКУНД · ПЕРЕКЛЮЧАЮ…");
+        }, delay);
+      } else {
+        if (standbyRecoveryTimer) window.clearTimeout(standbyRecoveryTimer);
+        standbyRecoveryTimer = window.setTimeout(() => {
+          standbyRecoveryTimer = 0;
+          if (!isPageActive() || element !== standby || element.readyState >= 2) return;
+          retireStandby(element);
+        }, delay);
+      }
+    };
+    element.addEventListener("loadstart", () => {
+      if (isPageActive()) armRecovery();
+    });
     element.addEventListener("canplay", () => {
-      if (element !== video) return;
-      if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
-      bufferRecoveryTimer = 0;
-      if (isPageActive() && element.paused) playActive();
-      preloadNext();
+      if (element === video) {
+        if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
+        bufferRecoveryTimer = 0;
+        if (isPageActive() && element.paused) playActive();
+        preloadNext();
+      } else if (element === standby) {
+        if (standbyRecoveryTimer) window.clearTimeout(standbyRecoveryTimer);
+        standbyRecoveryTimer = 0;
+      }
     });
     element.addEventListener("waiting", () => {
-      if (element !== video || !isPageActive()) return;
-      setStatus("БУФЕРИЗАЦИЯ · ПОДТЯГИВАЮ ДАННЫЕ…");
-      if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
-      bufferRecoveryTimer = window.setTimeout(() => {
-        bufferRecoveryTimer = 0;
-        if (!isPageActive() || element !== video || element.readyState >= 2) return;
-        // Never leave the viewer stuck on a spinner: retire the stalled clip and move on.
-        skipStalledVideo(element, "ДОЛГАЯ БУФЕРИЗАЦИЯ · ПРОПУСКАЮ РОЛИК…");
-      }, 12000);
+      if (!isPageActive()) return;
+      if (element === video) setStatus("БУФЕРИЗАЦИЯ · ПОДТЯГИВАЮ ДАННЫЕ…");
+      armRecovery();
     });
     element.addEventListener("stalled", () => {
-      if (element === video && isPageActive()) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · ПРОВЕРЯЮ РЕЗЕРВНЫЙ РОЛИК…");
+      if (!isPageActive()) return;
+      if (element === video) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · ПРОВЕРЯЮ РЕЗЕРВНЫЙ РОЛИК…");
+      armRecovery();
     });
     element.addEventListener("playing", () => {
       if (element !== video || !isPageActive()) return;
@@ -369,7 +436,11 @@
       if (element === video && isPageActive()) next(1);
     });
     element.addEventListener("error", () => {
-      if (element !== video || !isPageActive()) return;
+      if (!isPageActive()) return;
+      if (element !== video) {
+        if (element === standby) retireStandby(element);
+        return;
+      }
       if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
       bufferRecoveryTimer = 0;
       lastErrorUrl = mediaUrl(element);
@@ -382,11 +453,10 @@
   $("tbPrev")?.addEventListener("click", () => next(-1));
   $("tbNext")?.addEventListener("click", () => next(1));
   $("tbRefresh")?.addEventListener("click", () => {
-    forcedExclusions = videos.slice(-80).map(item => String(item.id || "")).filter(Boolean);
-    videos = [];
-    index = 0;
-    clearMedia(video);
-    clearMedia(standby);
+    forcedExclusions = Array.from(new Set(forcedExclusions.concat(
+      videos.map(item => String(item.id || "")).filter(Boolean)
+    ))).slice(-100);
+    setStatus("СОБИРАЮ СОВЕРШЕННО НОВУЮ ЛЕНТУ · ТЕКУЩЕЕ ВИДЕО НЕ ОСТАНАВЛИВАЮ…");
     fetchFeed(true);
   });
   soundButton?.addEventListener("click", async () => {
