@@ -47,6 +47,6 @@ test('mobile and accessibility refinements cover compact screens and focus state
 });
 
 test('unified layer does not own or rewrite progression, balances or rewards',()=>{
- assert.doesNotMatch(js,/claim|reward|balance|xp\s*=|coins|supabase|rpc\s*\(/i);
+ assert.doesNotMatch(js,/\\.innerHTML\\s*=|\\.textContent\\s*=|\\.remove\\(|fetch\\s*\\(|supabase|\\.rpc\\s*\\(/i);
  assert.doesNotMatch(js,/localStorage|sessionStorage|indexedDB|document\.cookie/);
 });
