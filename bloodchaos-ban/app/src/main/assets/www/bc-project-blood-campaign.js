@@ -1,6 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let authenticated=!!window.BloodChaosAuth?.isAuthenticated,busy=false,data=null;
+let sceneAudioContext=null,sceneAudioTimer=null;
 const phases=[
  {n:1,title:'МЁРТВЫЙ СИГНАЛ',short:'СИГНАЛ',desc:'Три уникальных фрагмента сигнала в UNDERGROUND',target:'3 ФРАГМЕНТА'},
  {n:2,title:'ЧЁРНЫЙ АРХИВ',short:'АРХИВ',desc:'Заверши три исследования COMMAND CENTER',target:'3 ИССЛЕДОВАНИЯ'},
@@ -33,6 +34,11 @@ function render(){
  else action='<button class="bc-pbc-primary" type="button" data-pbc-action="start_final" '+(!data.projectCompleted||!selected||busy?'disabled':'')+'>НАЧАТЬ ФИНАЛЬНУЮ ОПЕРАЦИЮ</button>';
  const decisionLog=phases.map(x=>{const id=data.choices?.[String(x.n)];return id?'<div class="bc-pbc-decision"><span>ФАЗА '+String(x.n).padStart(2,'0')+'</span><b>'+esc(choiceNames[id]||id)+'</b></div>':''}).filter(Boolean).join('');
  const decisionPanel=decisionLog?'<div class="bc-pbc-decision-log"><small>АРХИВ РЕШЕНИЙ КОМАНДИРА</small>'+decisionLog+'</div>':'';
+ if(data.pendingScene){
+  const scenePhase=Math.max(1,Math.min(5,Number(data.pendingScene.phase)||phase));
+  host.innerHTML='<div class="bc-pbc-hero"><div class="bc-pbc-classified"><span>TOP SECRET · ENCRYPTED CHANNEL</span><b>INTERCEPT '+String(scenePhase).padStart(2,'0')+'/05</b></div><h3>PROJECT <em>BLOOD</em></h3><p>ЗАПИСЬ ПЕРЕХВАЧЕНА · ОЖИДАЕТ ПОДТВЕРЖДЕНИЯ</p><div class="bc-pbc-steps">'+steps+'</div></div>'+renderScene(data.pendingScene)+decisionPanel+'<div class="bc-pbc-foot">ПЕРЕХВАТ СОХРАНЁН НА СЕРВЕРЕ · НЕ ЗАКРЫВАЙ ДОСЬЕ ДО ПОДТВЕРЖДЕНИЯ</div>';
+  return;
+ }
  const title=phase===5?'PROJECT BLOOD · OMEGA':p.title;
  host.innerHTML='<div class="bc-pbc-hero"><div class="bc-pbc-classified"><span>TOP SECRET · OMEGA CLEARANCE</span><b>CAMPAIGN 01 / 05</b></div><h3>PROJECT <em>BLOOD</em></h3><p>СЕКРЕТНАЯ ОПЕРАЦИЯ · ЛИЧНОЕ ДЕЛО КОМАНДИРА</p><div class="bc-pbc-steps">'+steps+'</div></div>'+
  '<section class="bc-pbc-mission"><div class="bc-pbc-phase-label">ФАЗА '+String(phase).padStart(2,'0')+' / 05 <span>'+(data.campaignCompleted?'ЗАВЕРШЕНО':data.objectiveComplete?'ЦЕЛЬ ДОСТИГНУТА':'ОПЕРАЦИЯ АКТИВНА')+'</span></div><h4>'+esc(title)+'</h4><p>'+esc(data.story||p.desc)+'</p>'+
@@ -41,18 +47,57 @@ function render(){
  (data.battle?.state==='won'?'<div class="bc-pbc-victory"><b>ЯДРО НЕЙТРАЛИЗОВАНО</b><p>Финальная награда зачислена автоматически.</p><div>▰ 3 000　⌘ 2 000　ϟ 2 000</div><small>ЭКСКЛЮЗИВНЫЙ ЧЕРТЁЖ · BLOOD CORE RELIC</small></div>':'')+
  '<div class="bc-pbc-foot">ВСЕ РЕЗУЛЬТАТЫ ПРОВЕРЯЮТСЯ СЕРВЕРОМ · ПРОГРЕСС СОХРАНЯЕТСЯ</div>';
 }
+function renderScene(scene){
+ const transcript=String(scene.transcript||'');
+ const impact=String(scene.impact||'');
+ return '<section class="bc-pbc-scene"><div class="bc-pbc-scene-top"><span>▰ '+esc(scene.kind==='ending'?'FINAL TRANSMISSION':scene.kind==='interlude'?'CLASSIFIED INTERLUDE':'ENEMY AUDIO INTERCEPT')+'</span><b>REC · '+esc(scenePhaseLabel(scene.phase))+'</b></div><h4>'+esc(scene.title||'ПЕРЕХВАЧЕННОЕ СООБЩЕНИЕ')+'</h4><div class="bc-pbc-wave" aria-hidden="true">'+Array.from({length:34},(_,i)=>'<i style="--h:'+((i*17+11)%23+5)+'px"></i>').join('')+'</div><div class="bc-pbc-speaker">ГОЛОС: '+esc(scene.speaker||scene.voice||'НЕИЗВЕСТЕН')+'</div><blockquote>'+esc(transcript)+'</blockquote><div class="bc-pbc-impact"><small>ПОСЛЕДСТВИЕ РЕШЕНИЯ</small><b>'+esc(impact)+'</b></div><button type="button" class="bc-pbc-audio-button" data-pbc-audio>▶ ВОСПРОИЗВЕСТИ АУДИОПЕРЕХВАТ</button><button type="button" class="bc-pbc-primary" data-pbc-action="ack_scene">ПОДТВЕРДИТЬ ПЕРЕХВАТ И ПРОДОЛЖИТЬ</button></section>';
+}
+function scenePhaseLabel(n){return 'PHASE '+String(Math.max(1,Math.min(5,Number(n)||1))).padStart(2,'0')}
+function stopSceneAudio(){
+ if(sceneAudioTimer){clearTimeout(sceneAudioTimer);sceneAudioTimer=null}
+ try{window.speechSynthesis?.cancel()}catch(_){}
+ try{sceneAudioContext?.suspend()}catch(_){}
+}
+function playSceneAudio(scene){
+ if(!scene)return;
+ stopSceneAudio();
+ const button=document.querySelector('[data-pbc-audio]');
+ if(button){button.textContent='◉ ПЕРЕХВАТ ВОСПРОИЗВОДИТСЯ';button.classList.add('is-playing')}
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(Ctx){
+   sceneAudioContext=sceneAudioContext||new Ctx();
+   sceneAudioContext.resume().catch(()=>{});
+   const ctx=sceneAudioContext,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.42),ctx.sampleRate),channel=buffer.getChannelData(0);
+   for(let i=0;i<channel.length;i++)channel[i]=(Math.random()*2-1)*(.8-i/channel.length);
+   const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+   noise.buffer=buffer;filter.type='bandpass';filter.frequency.value=1450;filter.Q.value=.7;gain.gain.value=.075;
+   noise.connect(filter);filter.connect(gain);gain.connect(ctx.destination);noise.start();
+   const osc=ctx.createOscillator(),og=ctx.createGain();osc.type='sine';osc.frequency.value=740;og.gain.value=.018;osc.connect(og);og.connect(ctx.destination);osc.start(ctx.currentTime+.12);osc.stop(ctx.currentTime+.28);
+  }
+ }catch(_){}
+ if('speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'){
+  const utterance=new SpeechSynthesisUtterance(String(scene.transcript||''));
+  utterance.lang='ru-RU';utterance.rate=.91;utterance.pitch=.78;utterance.volume=.95;
+  const voice=window.speechSynthesis.getVoices().find(v=>String(v.lang||'').toLowerCase().startsWith('ru'));
+  if(voice)utterance.voice=voice;
+  utterance.onend=()=>{if(button){button.textContent='↻ ПОВТОРИТЬ АУДИОПЕРЕХВАТ';button.classList.remove('is-playing')}};
+  sceneAudioTimer=setTimeout(()=>{try{window.speechSynthesis.speak(utterance)}catch(_){if(button){button.textContent='АУДИОКАНАЛ НЕДОСТУПЕН';button.classList.remove('is-playing')}}},220);
+ }else if(button){button.textContent='СИГНАЛ ВОСПРОИЗВЕДЁН · ЧИТАЙ РАСШИФРОВКУ';button.classList.remove('is-playing')}
+}
 function renderBattle(){
  const b=data.battle||{},boss=Math.max(0,Number(b.bossHp)||0),player=Math.max(0,Number(b.commanderHp)||0),energy=Math.max(0,Number(b.energy)||0);
- return '<div class="bc-pbc-battle"><div class="bc-pbc-battle-title"><b>ФИНАЛЬНЫЙ ПРОТИВНИК · BLOOD CORE</b><span>ХОД '+fmt(b.turn)+'</span></div><div class="bc-pbc-health"><div><span>ЯДРО · '+fmt(boss)+' / 1 100 HP</span><i><em style="width:'+Math.round(boss/1100*100)+'%"></em></i></div><div><span>КОМАНДИР · '+fmt(player)+' / 700 HP</span><i><em style="width:'+Math.round(player/700*100)+'%"></em></i></div><div><span>ЭНЕРГИЯ · '+fmt(energy)+' / 100</span><i><em style="width:'+energy+'%"></em></i></div></div><p>Ядро усиливает контратаку при падении прочности ниже 50%. Используй защиту, чтобы пережить тяжёлые импульсы.</p><div class="bc-pbc-combat-actions"><button type="button" data-pbc-combat="strike" '+(energy<10||busy?'disabled':'')+'>ТОЧНЫЙ УДАР<small>−10 ЭНЕРГИИ · 125 УРОНА</small></button><button type="button" data-pbc-combat="heavy" '+(energy<35||busy?'disabled':'')+'>ТЯЖЁЛЫЙ УДАР<small>−35 ЭНЕРГИИ · 230 УРОНА</small></button><button type="button" data-pbc-combat="guard" '+(energy<5||busy?'disabled':'')+'>ЗАЩИТА<small>−5 ЭНЕРГИИ · −70% ВХОДЯЩЕГО УРОНА</small></button></div></div>';
+ const effects=[];const ch=data.choices||{};if(ch['1']==='follow_signal')effects.push('РАЗВЕДКА: −250 HP ЯДРА');if(ch['1']==='erase_trace')effects.push('СКРЫТНОСТЬ: −10 ВХОДЯЩЕГО УРОНА');if(ch['2']==='copy_archive')effects.push('АРХИВ: +35 К УРОНУ');if(ch['2']==='purge_archive')effects.push('САБОТАЖ: −15 ВХОДЯЩЕГО УРОНА');if(ch['3']==='unify_departments')effects.push('СЕТЬ: −5 РАСХОДА ЭНЕРГИИ');if(ch['3']==='isolate_departments')effects.push('ИЗОЛЯЦИЯ: −20 ВХОДЯЩЕГО УРОНА');if(ch['4']==='evacuate_squad')effects.push('ЭВАКУАЦИЯ: −20 ВХОДЯЩЕГО УРОНА');if(ch['4']==='hold_position')effects.push('ПЕРИМЕТР: +30 УРОНА / +15 РИСКА');if(ch['5']==='contain_core')effects.push('КОНТЕЙНМЕНТ: −20 ВХОДЯЩЕГО УРОНА');if(ch['5']==='destroy_core')effects.push('ПЕРЕГРУЗКА: −100 HP ЯДРА / +15 РИСКА');
+ return '<div class="bc-pbc-battle"><div class="bc-pbc-battle-title"><b>ФИНАЛЬНЫЙ ПРОТИВНИК · BLOOD CORE</b><span>ХОД '+fmt(b.turn)+'</span></div><div class="bc-pbc-health"><div><span>ЯДРО · '+fmt(boss)+' / 1 100 HP</span><i><em style="width:'+Math.round(boss/1100*100)+'%"></em></i></div><div><span>КОМАНДИР · '+fmt(player)+' / 700 HP</span><i><em style="width:'+Math.round(player/700*100)+'%"></em></i></div><div><span>ЭНЕРГИЯ · '+fmt(energy)+' / 100</span><i><em style="width:'+energy+'%"></em></i></div></div><p>Ядро усиливает контратаку при падении прочности ниже 50%. Используй защиту, чтобы пережить тяжёлые импульсы.</p>'+(effects.length?'<div class="bc-pbc-active-effects"><small>АКТИВНЫЕ ПОСЛЕДСТВИЯ РЕШЕНИЙ</small>'+effects.map(x=>'<span>▸ '+esc(x)+'</span>').join('')+'</div>':'')+'<div class="bc-pbc-combat-actions"><button type="button" data-pbc-combat="strike" '+(energy<10||busy?'disabled':'')+'>ТОЧНЫЙ УДАР<small>−10 ЭНЕРГИИ · 125 УРОНА</small></button><button type="button" data-pbc-combat="heavy" '+(energy<35||busy?'disabled':'')+'>ТЯЖЁЛЫЙ УДАР<small>−35 ЭНЕРГИИ · 230 УРОНА</small></button><button type="button" data-pbc-combat="guard" '+(energy<5||busy?'disabled':'')+'>ЗАЩИТА<small>−5 ЭНЕРГИИ · −70% ВХОДЯЩЕГО УРОНА</small></button></div></div>';
 }
 async function run(action,choice=null,combat=null){
  if(busy||!authenticated)return;busy=true;const host=$('bcCcProjectBloodCampaign');if(host)host.classList.add('is-busy');
- try{const r=await window.BloodChaosProjectBloodCampaignAPI.action(action,choice,combat);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие.');data=r.data;const err=$('bcCcCampaignError');if(err)err.hidden=true;render();window.dispatchEvent(new Event('bc-view-changed'))}
+ try{if(action==='ack_scene')stopSceneAudio();const r=await window.BloodChaosProjectBloodCampaignAPI.action(action,choice,combat);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие.');data=r.data;const err=$('bcCcCampaignError');if(err)err.hidden=true;render();window.dispatchEvent(new Event('bc-view-changed'))}
  catch(e){error(e?.message||'Операция не выполнена.');}
  finally{busy=false;if(host)host.classList.remove('is-busy');if(data)render()}
 }
 async function refresh(){authenticated=!!window.BloodChaosAuth?.isAuthenticated;if(!authenticated)return;const host=$('bcCcProjectBloodCampaign');if(!host)return;try{const r=await window.BloodChaosProjectBloodCampaignAPI.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Секретная операция недоступна.');data=r.data;render()}catch(e){host.innerHTML='<div class="bc-cc-exp-error">'+esc(e?.message||'Ошибка загрузки PROJECT BLOOD.')+'</div>'}}
-document.addEventListener('click',e=>{const c=e.target.closest('[data-pbc-choice]');if(c){run('choose',c.dataset.pbcChoice);return}const a=e.target.closest('[data-pbc-action]');if(a){run(a.dataset.pbcAction);return}const b=e.target.closest('[data-pbc-combat]');if(b)run('combat',null,b.dataset.pbcCombat)});
+document.addEventListener('click',e=>{const audio=e.target.closest('[data-pbc-audio]');if(audio){playSceneAudio(data?.pendingScene);return}const c=e.target.closest('[data-pbc-choice]');if(c){run('choose',c.dataset.pbcChoice);return}const a=e.target.closest('[data-pbc-action]');if(a){run(a.dataset.pbcAction);return}const b=e.target.closest('[data-pbc-combat]');if(b)run('combat',null,b.dataset.pbcCombat)});
 window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated)refresh()});
 window.addEventListener('bc-view-changed',()=>{if(!$('bcCommandCenter')?.classList.contains('hidden'))refresh()});
 window.addEventListener('focus',()=>{if(!$('bcCommandCenter')?.classList.contains('hidden'))refresh()});
