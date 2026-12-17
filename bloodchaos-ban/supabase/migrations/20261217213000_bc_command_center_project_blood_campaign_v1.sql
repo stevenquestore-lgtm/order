@@ -11,13 +11,7 @@ create table if not exists public.bc_command_center_project_blood_campaign (
  completed_at timestamptz,
  reward_claimed boolean not null default false,
  created_at timestamptz not null default clock_timestamp(),
- updated_at timestamptz not null default clock_timestamp(),
- check(jsonb_typeof(choices)='object'),
- check(battle_state in ('locked','active','won','lost')),
- check(final_boss_hp between 0 and 1100),
- check(commander_hp between 0 and 700),
- check(combat_energy between 0 and 100),
- check(combat_turn>=0)
+ updated_at timestamptz not null default clock_timestamp()
 );
 alter table public.bc_command_center_project_blood_campaign enable row level security;
 revoke all on public.bc_command_center_project_blood_campaign from public,anon,authenticated;
