@@ -926,3 +926,39 @@
 @keyframes bcRoomPulse{50%{opacity:.35;box-shadow:0 0 3px var(--room-accent)}}@keyframes bcRoomScan{to{top:100%}}@keyframes bcRoomRadar{to{transform:rotate(360deg)}}@keyframes bcRoomBar{to{width:94%}}@keyframes bcRoomFloat{50%{transform:translateY(-5px)}}@keyframes bcRoomConveyor{to{background-position:30px 0}}@keyframes bcRoomShield{50%{transform:scale(1.07);opacity:.55}}
 @media(max-width:560px){.bc-cc-room-interior{padding:12px}.bc-room-heading h3{font-size:14px}.bc-room-live{font-size:7px}.bc-room-scene{gap:7px;min-height:150px;padding:12px 7px 24px}.bc-room-radar{width:88px;height:88px}.bc-room-console{min-width:88px;padding:8px}.bc-room-wall i,.bc-room-sensors i{min-width:80px;padding:6px;font-size:7px}.bc-room-tank{width:68px;height:100px}.bc-room-weapon-rack i{width:37px;height:80px}.bc-room-armory-lock{width:65px;height:85px}.bc-room-footer{align-items:flex-start;flex-direction:column}.bc-room-footer button{width:100%}}
 @media(prefers-reduced-motion:reduce){.bc-cc-room-interior *{animation:none!important;scroll-behavior:auto!important}}
+
+/* COMMAND CENTER · deep department interiors */
+.bc-room-footer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.bc-room-footer-actions button:first-child{background:color-mix(in srgb,var(--room-accent) 20%,#101a23);box-shadow:0 0 18px color-mix(in srgb,var(--room-accent) 12%,transparent)}
+.bc-cc-room-interior.is-entering .bc-room-scene{animation:bcRoomDoorOpen .28s ease both}
+.bc-cc-room-interior.is-inside .bc-room-heading,.bc-cc-room-interior.is-inside .bc-room-scene,.bc-cc-room-interior.is-inside .bc-room-footer{display:none}
+.bc-room-deep-screen{margin-top:14px;padding:clamp(12px,2vw,22px);border:1px solid color-mix(in srgb,var(--room-accent) 40%,#ffffff18);border-radius:12px;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--room-accent) 12%,transparent),transparent 55%),#08121b;animation:bcRoomScreenIn .35s ease both}
+.bc-room-deep-screen[hidden]{display:none}
+.bc-room-deep-screen>header{display:flex;align-items:flex-start;gap:14px;justify-content:space-between}
+.bc-room-deep-screen>header>button{flex:none;padding:9px 11px;border:1px solid #ffffff25;border-radius:7px;background:#101e29;color:#c5d5df;font-size:8px;font-weight:800;cursor:pointer}
+.bc-room-deep-screen>header>div{flex:1}
+.bc-room-deep-screen>header small,.bc-room-deep-console small{color:var(--room-accent);font-size:8px;letter-spacing:1.2px}
+.bc-room-deep-screen h4{margin:5px 0;color:#e5f1f7;font-size:18px}
+.bc-room-deep-screen>header p{margin:0;color:#8298a7;font-size:10px}
+.bc-room-deep-hero{position:relative;display:flex;align-items:center;justify-content:space-evenly;gap:14px;min-height:170px;margin:16px 0;padding:20px;overflow:hidden;border:1px solid color-mix(in srgb,var(--room-accent) 22%,transparent);border-radius:10px;background:linear-gradient(145deg,#142432,#09131d 65%,color-mix(in srgb,var(--room-accent) 9%,#09131d))}
+.bc-room-deep-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,#ffffff0b 50%,transparent 50.2%),linear-gradient(0deg,transparent 49.8%,#ffffff0b 50%,transparent 50.2%);background-size:38px 38px;pointer-events:none}
+.bc-room-equipment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.bc-room-equipment{display:grid;grid-template-columns:35px 1fr auto;align-items:center;gap:9px;min-width:0;padding:12px;border:1px solid #ffffff16;border-radius:9px;background:#0d1a25}
+.bc-room-equipment>span{display:grid;place-items:center;width:34px;height:34px;border:1px solid color-mix(in srgb,var(--room-accent) 45%,transparent);border-radius:8px;color:var(--room-accent);font-size:19px}
+.bc-room-equipment>div{display:grid;gap:4px;min-width:0}
+.bc-room-equipment b{color:#dbe8ef;font-size:9px}
+.bc-room-equipment small{color:#8197a5;font-size:8px;line-height:1.4}
+.bc-room-equipment button{grid-column:2/3;justify-self:start;padding:6px 8px;border:1px solid #ffffff20;border-radius:5px;background:#142431;color:#a9c1cf;font-size:7px;font-weight:800;cursor:pointer}
+.bc-room-equipment button.is-active{border-color:var(--room-accent);color:var(--room-accent)}
+.bc-room-equipment em{grid-column:3;grid-row:1/3;color:#7fcda5;font-size:7px;font-style:normal;letter-spacing:.5px}
+.bc-room-equipment.is-inspected{border-color:color-mix(in srgb,var(--room-accent) 45%,transparent)}
+.bc-room-deep-console{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:13px;border:1px solid #ffffff18;border-radius:9px;background:#101e29}
+.bc-room-deep-console>div{display:grid;gap:5px}
+.bc-room-deep-console b{color:#d9e8ef;font-size:10px}
+.bc-room-deep-console button{padding:10px 12px;border:1px solid color-mix(in srgb,var(--room-accent) 50%,transparent);border-radius:7px;background:color-mix(in srgb,var(--room-accent) 14%,#101a23);color:var(--room-accent);font-size:8px;font-weight:900;cursor:pointer}
+.bc-room-deep-console button.is-complete{opacity:.75}
+.bc-room-local-note{display:block;margin-top:10px;color:#718695;font-size:8px;line-height:1.5}
+@keyframes bcRoomDoorOpen{0%{transform:scaleX(1);filter:brightness(1)}55%{transform:scaleX(.96);filter:brightness(1.7)}100%{transform:scaleX(1);filter:brightness(1.2)}}
+@keyframes bcRoomScreenIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:650px){.bc-room-equipment-grid{grid-template-columns:1fr}.bc-room-deep-screen>header{flex-wrap:wrap}.bc-room-deep-screen>header>div{order:3;flex-basis:100%}.bc-room-deep-hero{min-height:145px;padding:12px;gap:7px;transform-origin:center}.bc-room-deep-console{align-items:stretch;flex-direction:column}.bc-room-deep-console button{width:100%}.bc-room-footer-actions{width:100%;flex-direction:column}.bc-room-footer-actions button{width:100%}}
+@media(prefers-reduced-motion:reduce){.bc-cc-room-interior.is-entering .bc-room-scene,.bc-room-deep-screen{animation:none!important}}
