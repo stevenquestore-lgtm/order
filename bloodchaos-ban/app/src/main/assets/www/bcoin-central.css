@@ -358,3 +358,45 @@
 .bc-medal-card.rarity-mythic{border-color:#bd6d9c88}
 .bc-medal-card.rarity-legendary{border-color:#c49b58aa}
 @media(max-width:380px){.bc-commander-medals{grid-template-columns:1fr}}
+
+/* COMMAND CENTER · persistent solo base */
+.bc-command-center{display:grid;gap:12px;margin:12px 0 20px}
+.bc-cc-hero{position:relative;overflow:hidden;padding:17px;border:1px solid #a34a5c88;border-radius:15px;background:radial-gradient(ellipse at 90% 0%,#b53c5038,transparent 52%),linear-gradient(145deg,#24151d,#10141e)}
+.bc-cc-kicker{display:flex;justify-content:space-between;gap:8px;color:#d9b879;font:800 8px Oswald,sans-serif;letter-spacing:1.2px}
+.bc-cc-hero h3{margin:12px 0 3px;color:#fff0df;font:900 24px Oswald,sans-serif;letter-spacing:1px}
+.bc-cc-hero p{margin:0;color:#aeb6c4;font-size:10px;line-height:1.5}
+.bc-cc-level{display:flex;justify-content:space-between;gap:8px;margin-top:16px;color:#f0d18a;font:900 11px Oswald,sans-serif}
+.bc-cc-xp{margin-top:5px;color:#9da7b7;font:700 8px Oswald,sans-serif}
+.bc-cc-progress{height:6px;margin-top:8px;border-radius:8px;background:#ffffff18;overflow:hidden}
+.bc-cc-progress i{display:block;height:100%;background:linear-gradient(90deg,#92283b,#e4bd70);transition:width .25s}
+.bc-cc-resources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.bc-cc-resource{display:grid;gap:4px;padding:11px 8px;border:1px solid #ffffff1b;border-radius:10px;background:linear-gradient(145deg,#1b202b,#10131b);text-align:center}
+.bc-cc-resource span{color:#e1c17e;font-size:16px}.bc-cc-resource small{color:#8f9aab;font:800 7px Oswald,sans-serif;letter-spacing:.7px}.bc-cc-resource b{color:#f0e5d1;font:900 16px Oswald,sans-serif}
+.bc-cc-section-title{display:flex;justify-content:space-between;align-items:end;gap:8px;margin:7px 0 0;color:#e5c889;font:900 10px Oswald,sans-serif;letter-spacing:1px}
+.bc-cc-section-title small{color:#7f8999;font-size:7px;font-weight:700}
+.bc-cc-departments{display:grid;gap:9px}
+.bc-cc-dept{padding:12px;border:1px solid #ffffff20;border-radius:12px;background:linear-gradient(145deg,#1a202b,#10131b)}
+.bc-cc-dept-head{display:flex;align-items:center;gap:9px}
+.bc-cc-dept-head>span{display:grid;place-items:center;flex:0 0 34px;height:34px;border:1px solid #c9a76566;border-radius:9px;color:#e5c47d;font-size:18px;background:#c9a76512}
+.bc-cc-dept-head>div{display:grid;gap:2px;flex:1;min-width:0}
+.bc-cc-dept-head small{color:#a68e64;font:800 7px Oswald,sans-serif;letter-spacing:1px}
+.bc-cc-dept-head b{color:#f0e8dc;font:900 13px Oswald,sans-serif}
+.bc-cc-dept-head strong{color:#e1c17e;font:900 9px Oswald,sans-serif}
+.bc-cc-dept p{margin:9px 0;color:#aeb7c5;font-size:9px;line-height:1.5}
+.bc-cc-levelbar{height:4px;border-radius:5px;background:#ffffff16;overflow:hidden}.bc-cc-levelbar i{display:block;height:100%;background:#c59e5e}
+.bc-cc-bonus{display:block;margin-top:7px;color:#b9a783;font-size:8px;line-height:1.4}
+.bc-cc-cost{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;color:#d2c19e;font:800 8px Oswald,sans-serif}
+.bc-cc-dept button,.bc-cc-mission button{width:100%;min-height:37px;border:1px solid #b78d4d88;border-radius:8px;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f0d9a8;font:900 9px Oswald,sans-serif;letter-spacing:.7px}
+.bc-cc-dept button:disabled,.bc-cc-mission button:disabled{opacity:.5}
+.bc-cc-missions{display:grid;gap:8px}
+.bc-cc-mission{display:grid;gap:10px;padding:12px;border:1px solid #ffffff1b;border-radius:11px;background:#151b25}
+.bc-cc-mission>div{display:grid;gap:4px}.bc-cc-mission small{color:#b89a65;font:800 7px Oswald,sans-serif;letter-spacing:1px}
+.bc-cc-mission b{color:#f0e6d6;font:900 12px Oswald,sans-serif}.bc-cc-mission p{margin:0;color:#aab3c1;font-size:9px;line-height:1.4}
+.bc-cc-mission span{color:#d5bb82;font:800 8px Oswald,sans-serif}
+.bc-cc-milestones{display:grid;gap:6px}
+.bc-cc-milestone{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #ffffff16;border-radius:9px;background:#111720;opacity:.65}
+.bc-cc-milestone.is-open{opacity:1;border-color:#c49c5a77;background:#211e19}
+.bc-cc-milestone>b{color:#d9b879;font:900 9px Oswald,sans-serif;white-space:nowrap}
+.bc-cc-milestone>div{display:grid;gap:3px;flex:1}.bc-cc-milestone strong{color:#eee2cf;font:900 9px Oswald,sans-serif}.bc-cc-milestone small{color:#9ba5b4;font-size:8px}
+.bc-cc-milestone>span{color:#c8a86d;font:800 7px Oswald,sans-serif}
+.bc-cc-error{padding:10px;border:1px solid #b64c5b88;border-radius:8px;color:#f1a4a8;font-size:9px}
