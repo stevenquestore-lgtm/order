@@ -57,7 +57,25 @@ async function openGift(ctx){
  await wait(650);card.classList.add('bc-ny-card-shaking');timer.textContent='МАГИЯ НАБИРАЕТ СИЛУ…';
  await wait(850);globe.classList.add('bc-ny-globe-bright');timer.textContent='ЕЩЁ ОДНО МГНОВЕНИЕ…';
  await wait(700);
- const reward=pickReward();playOpenSound(ctx,reward.rarity);
+ let serverReward=null;
+ try{
+  if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
+  const requestId=crypto.randomUUID();
+  const response=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
+  if(response?.error)throw response.error;
+  serverReward=response?.data;
+  if(!serverReward?.claimed)throw new Error('Сервер не подтвердил награду.');
+ }catch(error){
+  timer.textContent='НЕ УДАЛОСЬ ПОДТВЕРДИТЬ ПОДАРОК';
+  button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
+  button.addEventListener('click',()=>{modal.remove();toast('Подарок не списан. Проверь подключение и попробуй снова.')},{once:true});
+  console.warn('[WINTER WONDER]',error);return;
+ }
+ const rarity=serverReward.rarity;
+ const reward={rarity,type:rarity==='rare'?'track':'coins',
+  icon:({common:'🎁',rare:'🎵',epic:'💠',legendary:'👑🎵',mythic:'🌌'}[rarity]||'🎁'),
+  text:serverReward.title+' · +'+serverReward.bcoin+' BCOIN',bcoin:serverReward.bcoin};
+ playOpenSound(ctx,reward.rarity);
  card.classList.remove('bc-ny-card-opening','bc-ny-card-shaking');card.classList.add('bc-ny-card-reveal');
  const globeWrap=modal.querySelector('.bc-ny-globe-wrap');globeWrap.classList.add('bc-ny-globe-burst');
  globeWrap.insertAdjacentHTML('beforeend','<div class="bc-ny-globe-reward">'+reward.icon+'</div>');
@@ -66,8 +84,8 @@ async function openGift(ctx){
  card.classList.toggle('bc-ny-card-legendary',reward.rarity==='legendary'||reward.rarity==='mythic');
  card.classList.toggle('bc-ny-card-epic',reward.rarity==='epic');
  timer.textContent=({common:'🎁 ОБЫЧНЫЙ · 70%',rare:'❄️ РЕДКИЙ · 20%',epic:'💠 ЭПИЧЕСКИЙ · 7%',legendary:'👑 ЛЕГЕНДАРНЫЙ · 2,5%',mythic:'🌌 МИФИЧЕСКИЙ · 0,5%'}[reward.rarity]||'НОВОГОДНИЙ ПОДАРОК');
- button.disabled=false;button.textContent=reward.rarity==='legendary'?'ЗАБРАТЬ ЛЕГЕНДАРНЫЙ ТРЕК':reward.rarity==='rare'?'ЗАБРАТЬ РЕДКИЙ ТРЕК':'ЗАБРАТЬ ПОДАРОК';
- button.addEventListener('click',async()=>{if(reward.type==='track'){button.disabled=true;button.textContent='ЗАГРУЖАЮ…';try{const track=await randomTrack();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');modal.remove();toast((reward.rarity==='legendary'?'👑 ЛЕГЕНДАРНЫЙ ДРОП: ':'🎵 РЕДКИЙ ПОДАРОК: ')+track.replace(/\.(mp3|m4a)$/i,''));return}catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';toast('Не удалось запустить трек. Проверь BLOOD MUSIC.');return}}modal.remove()});
+ button.disabled=false;button.textContent=reward.type==='track'?'ЗАБРАТЬ МУЗЫКАЛЬНЫЙ ПОДАРОК':'ЗАБРАТЬ '+reward.bcoin+' BCOIN';
+ button.addEventListener('click',async()=>{if(reward.type==='track'){button.disabled=true;button.textContent='ЗАГРУЖАЮ…';try{const track=await randomTrack();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');modal.remove();toast((reward.rarity==='legendary'?'👑 ЛЕГЕНДАРНЫЙ ДРОП: ':'🎵 РЕДКИЙ ПОДАРОК: ')+track.replace(/\.(mp3|m4a)$/i,''));return}catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';toast('Не удалось запустить трек. Проверь BLOOD MUSIC.');return}}modal.remove();toast('❄️ Получено '+reward.bcoin+' BCoin! Награда сохранена в альбоме командира.')});
  modal.addEventListener('click',e=>{if(e.target===modal&&!button.disabled)modal.remove()});
 }
 let visitorActive=false;
