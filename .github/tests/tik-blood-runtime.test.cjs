@@ -12,7 +12,7 @@ test('Tik Blood uses normal-speed playback and a preloaded second player', () =>
   assert.match(js, /defaultPlaybackRate\s*=\s*1/);
   assert.match(js, /function preloadNext\(/);
   assert.match(js, /function swapToStandby\(/);
-  assert.match(js, /element\.preload = "auto"/);
+  assert.match(js, /element\.preload = isStandby \? "metadata" : "auto"/);
   assert.match(js, /addEventListener\("ended"/);
   assert.doesNotMatch(html, /id="tbPlayer"[^>]*\bloop\b/);
 });
@@ -81,7 +81,19 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
 });
 
 
-test('Tik Blood uses direct Pixabay playback and keeps autoplay denial recoverable', () => { const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.doesNotMatch(js, /function playbackUrl/); assert.match(js, /video\.src = item\.url/); assert.match(js, /standby\.src = nextItem\.url/); assert.match(js, /НАЖМИ НА ВИДЕО/); assert.match(js, /bc_tikblood_pixabay_cache_v4/); });
+test('Tik Blood routes Pixabay video through the Supabase Range proxy and keeps autoplay denial recoverable', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts');
+  assert.match(js, /function playbackUrl\(/);
+  assert.match(js, /FEED_URL\.replace\("\/tik-blood-feed", "\/tik-blood-video"\)/);
+  assert.match(js, /video\.src = playbackUrl\(item\.url\)/);
+  assert.match(js, /standby\.src = playbackUrl\(nextItem\.url\)/);
+  assert.match(js, /НАЖМИ НА ВИДЕО/);
+  assert.match(js, /bc_tikblood_pixabay_cache_v4/);
+  assert.match(proxy, /req\.headers\.get\("range"\)/);
+  assert.match(proxy, /headers\.set\("Range", range\)/);
+  assert.match(proxy, /Accept-Ranges/);
+});
 
 test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS preflight and hides soundtrack filenames', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
