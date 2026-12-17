@@ -152,8 +152,31 @@ function render(data){
  const close=el('button','bc-ny-collection-close','ЗАКРЫТЬ');close.addEventListener('click',()=>{panel.remove();panel=null;if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null});
  footer.append(reload,close);card.append(footer);panel.append(card);
 }
+function renderGuestPreview(){
+ if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null}
+ if(!panel){panel=el('div','bc-ny-modal');root.append(panel)}
+ button.textContent='📦 КОЛЛЕКЦИЯ · ГОСТЬ';
+ panel.replaceChildren();
+ const card=el('section','bc-ny-card bc-ny-collection-card');
+ card.append(el('small','','WINTER WONDER 2.2 · ГОСТЕВОЙ РЕЖИМ'));
+ card.append(el('h3','','ЗИМНЯЯ КОЛЛЕКЦИЯ'));
+ card.append(el('p','','Все праздничные активности, персонажи, подарки и музыка доступны без аккаунта.'));
+ card.append(el('b','','10 КОРОБОК · ЛИЧНЫЙ ПРОГРЕСС СОХРАНЯЕТСЯ В АККАУНТЕ'));
+ const grid=el('div','bc-ny-box-grid');
+ boxes.forEach(([code,icon,name])=>{const tile=el('div','bc-ny-box-tile is-locked');tile.append(el('span','',icon));tile.append(el('b','',name));tile.append(el('small','','ПРОГРЕСС ПОСЛЕ ВХОДА'));grid.append(tile)});
+ card.append(grid);
+ card.append(el('p','','Зарегистрируйся или войди, чтобы привязать найденные коробки, историю подарков и награды к своему командиру.'));
+ const register=el('button','bc-ny-collection-refresh','ЗАРЕГИСТРИРОВАТЬСЯ');
+ register.addEventListener('click',()=>{panel?.remove();panel=null;window.BCOpenWinterAuthGate?.('collection')});
+ const login=el('button','bc-ny-collection-refresh','УЖЕ ЕСТЬ АККАУНТ · ВОЙТИ');
+ login.addEventListener('click',()=>{panel?.remove();panel=null;window.BCOpenWinterAuthGate?.('collection')});
+ const close=el('button','bc-ny-collection-close','ЗАКРЫТЬ');
+ close.addEventListener('click',()=>{panel?.remove();panel=null});
+ card.append(register,login,close);panel.append(card);
+}
 function itemStatus(event){return el('strong','bc-ny-event-state',event.active?'ИДЁТ СЕЙЧАС':'ПО РАСПИСАНИЮ')}
 async function completionState(){
+ if(!window.BloodChaosAuth?.isAuthenticated||!window.BloodChaosAuth?.userId)return null;
  if(!window.BloodChaosWinterCompletionAPI)return null;
  const result=await window.BloodChaosWinterCompletionAPI.action('load');
  if(result?.error)throw result.error;
@@ -164,6 +187,7 @@ window.BloodChaosWinterCompletionRefresh=async()=>{
  catch(error){console.warn('[WINTER WONDER] Completion state unavailable',error);return null}
 };
 async function load(){
+ if(!window.BloodChaosAuth?.isAuthenticated||!window.BloodChaosAuth?.userId){renderGuestPreview();return}
  if(!window.BloodChaosWinterCollectionAPI){button.textContent='СЕРВЕР НЕДОСТУПЕН';return}
  button.disabled=true;
  try{
@@ -174,8 +198,10 @@ async function load(){
   if(data.completion?.completed&&!data.completion.sceneSeen)showSecretScene(data.completion);
   if(!refreshTimer)refreshTimer=setInterval(async()=>{if(panel)await load()},60_000)
  }catch(error){
+  if(!window.BloodChaosAuth?.isAuthenticated||!window.BloodChaosAuth?.userId||/jwt|auth session|not authenticated|unauthori[sz]ed|invalid token/i.test(String(error?.message||error))){renderGuestPreview();return}
   if(!panel){panel=el('div','bc-ny-modal');root.append(panel)}
-  panel.replaceChildren();const card=el('div','bc-ny-card bc-ny-collection-card');card.append(el('h3','','КОЛЛЕКЦИЯ ВРЕМЕННО НЕДОСТУПНА'),el('p','','Войди в аккаунт и проверь подключение к серверу.'));
+  panel.replaceChildren();const card=el('div','bc-ny-card bc-ny-collection-card');card.append(el('h3','','КОЛЛЕКЦИЯ ВРЕМЕННО НЕДОСТУПНА'),el('p','','Не удалось связаться с сервером. Твои награды и прогресс не изменены. Проверь соединение и попробуй ещё раз.'));
+  const retry=el('button','bc-ny-collection-refresh','ПОВТОРИТЬ');retry.addEventListener('click',load);card.append(retry);
   const close=el('button','bc-ny-collection-close','ЗАКРЫТЬ');close.addEventListener('click',()=>{panel.remove();panel=null});card.append(close);panel.append(card)
  }finally{button.disabled=false}
 }
