@@ -80,4 +80,5 @@ test('Command Center 2.0 overview exposes goals, resources, advisor and five dep
     assert.ok(css.includes(required), 'Missing responsive Command Center styling: ' + required);
   }
   assert.ok(/@media\s*\(max-width:\s*(360|380|390|420|480|560|650)px\)/.test(css), 'Mobile breakpoints must remain present.');
+  assert.ok(css.includes('.bc-cc-map-grid{grid-template-columns:1fr}'), 'Narrow phones must use a readable single-column base map.');
 });
