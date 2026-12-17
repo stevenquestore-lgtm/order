@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
     private static final int INSTALL_PERMISSION_REQUEST = 42;
     private static final String RELEASE_DOWNLOAD_PREFIX = "https://github.com/stevenquestore-lgtm/order/releases/download/";
     private static final String RELEASE_ASSET_API_PREFIX = "https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/";
+    private static final String RELEASE_LATEST_DOWNLOAD_PREFIX = "https://github.com/stevenquestore-lgtm/order/releases/latest/download/";
     private final Handler updateHandler = new Handler(Looper.getMainLooper());
     private final ArrayList<String> updateUrls = new ArrayList<>();
     private int updateUrlIndex = 0;
@@ -109,6 +110,7 @@ public class MainActivity extends Activity {
     private boolean isAllowedUpdateUrl(String url) {
         if (url == null) return false;
         return (url.startsWith(RELEASE_DOWNLOAD_PREFIX) && url.endsWith(".apk"))
+                || (url.startsWith(RELEASE_LATEST_DOWNLOAD_PREFIX) && url.endsWith(".apk"))
                 || url.startsWith(RELEASE_ASSET_API_PREFIX);
     }
     private void resetUpdateMetadata(String sha256, long size, ArrayList<String> urls) {
