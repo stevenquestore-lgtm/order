@@ -119,6 +119,11 @@ async function openGift(ctx){
     toast('❄️ Подарок подтверждён. Награда сохранена в аккаунте.');
     if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();
    }catch(retryError){
+    const retryAuth=window.BloodChaosAuth;
+    const retryText=String(retryError?.message||retryError||'').toLowerCase();
+    if(!retryAuth?.isAuthenticated||!retryAuth?.userId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(retryText)){
+     modal.remove();openGiftAuthGate();return;
+    }
     timer.textContent='ПРОВЕРКА ПОКА НЕ ПРОШЛА · НАГРАДА НЕ ПОТЕРЯНА';
     button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
     console.warn('[WINTER WONDER] Gift retry failed:',retryError);
