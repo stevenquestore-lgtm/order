@@ -1189,8 +1189,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  }
  async function checkUpdates(){
   if(checkInFlight)return;
-  if(downloadState==='starting'||downloadState==='downloading'||downloadState==='paused'||downloadState==='downloaded'){
-   setStatus('Сначала заверши или перезапусти текущую загрузку APK.');return;
+  const retryPausedDownload=downloadState==='paused'||downloadState==='stalled';
+  if(downloadState==='starting'||downloadState==='downloading'||downloadState==='downloaded'){
+   setStatus('Загрузка APK уже выполняется. Дождись завершения или нажми «ОБНОВИТЬ» для перезапуска.');return;
   }
   checkInFlight=true;
   updateUrl='';
@@ -1229,6 +1230,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     if(downloadButton){downloadButton.disabled=false;downloadButton.textContent='СКАЧАТЬ ПОСЛЕДНЮЮ ВЕРСИЮ';}
     if(versionLabel)versionLabel.textContent='УСТАНОВЛЕНА ПРЕДЫДУЩАЯ ВЕРСИЯ: '+currentName+' · КОД '+currentCode+' | ПОСЛЕДНЯЯ: '+(meta.versionName||'')+' · КОД '+latestCode;
     playUpdateAlert();
+    if(retryPausedDownload){
+     setStatus('Обнаружена приостановленная загрузка. Перезапускаем получение последнего APK…');
+     startDownload(true);
+     return;
+    }
    }else{
     updateUrl='';
     if(banner)banner.classList.add('hidden');
