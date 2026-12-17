@@ -76,7 +76,7 @@ begin
  return v_response||jsonb_build_object('state',jsonb_build_object('balance',v_account.balance,
   'earned',v_account.lifetime_earned,'spent',v_account.lifetime_spent,'dailyEarned',v_account.daily_earned,
   'dailyClaimed',v_account.daily_claimed,'dailyMissionClaimed',v_account.daily_mission_claimed));
-end;$function$
+end;$function$;
 
 
 revoke all on function public.bc_coin_action(text,jsonb,uuid) from public,anon;
@@ -122,7 +122,7 @@ begin
   end if;
  end if;
  return new;
-end;$function$
+end;$function$;
 
 
 revoke all on function public.bc_coin_award_arcade() from public,anon,authenticated;
