@@ -14,21 +14,63 @@ const boxes=[
 ];
 const root=document.createElement('div');root.id='bcWinterCollectionUI';document.body.appendChild(root);
 const button=document.createElement('button');button.type='button';button.className='bc-ny-collection-button';button.textContent='📦 КОЛЛЕКЦИЯ 0/10';root.appendChild(button);
-let panel=null,refreshTimer=null;
+let panel=null,refreshTimer=null,sceneOpen=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 function timeLabel(value){const d=new Date(value);return d.toLocaleString('ru-RU',{timeZone:'UTC',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' UTC'}
+function showSecretScene(state){
+ if(sceneOpen||!state?.completed||state.sceneSeen)return;
+ sceneOpen=true;
+ const modal=el('div','bc-ny-modal bc-ny-secret-modal');
+ const card=el('section','bc-ny-card bc-ny-secret-card');
+ const lines=[
+  {name:'ДЕД МОРОЗ',icon:'🎅',text:'Командир… десять коробок собраны. Ты прошёл весь зимний путь и не оставил ни одной тайны нераскрытой.'},
+  {name:'СНЕГУРОЧКА',icon:'❄️👸',text:'Каждая находка хранила частичку нашего праздника. Теперь северное сияние зажжётся над BLOODCHAOS благодаря тебе.'},
+  {name:'ТАЙНЫЙ КУРЬЕР',icon:'🧥🌙',text:'Я нёс последнюю коробку через метель. Внутри — знак доверия трёх хранителей. Награда уже у тебя: +500 BCoin. Сохрани это зимнее чудо.'}
+ ];
+ let index=0;
+ function draw(){
+  card.replaceChildren();
+  card.append(el('small','','WINTER WONDER · СЕКРЕТНЫЙ ФИНАЛ'));
+  card.append(el('div','bc-ny-secret-emblem',lines[index].icon));
+  card.append(el('b','bc-ny-secret-speaker',lines[index].name));
+  card.append(el('p','bc-ny-secret-line',lines[index].text));
+  const progress=el('div','bc-ny-secret-progress');
+  lines.forEach((line,i)=>progress.append(el('i',i<=index?'is-active':'')));
+  card.append(progress);
+  const next=el('button','bc-ny-secret-next',index===lines.length-1?'ЗАВЕРШИТЬ И ЗАБРАТЬ ПАМЯТЬ':'ДАЛЬШЕ');
+  next.addEventListener('click',async()=>{
+   if(index<lines.length-1){index++;draw();return}
+   next.disabled=true;next.textContent='СОХРАНЯЕМ…';
+   try{
+    const result=await window.BloodChaosWinterCompletionAPI.action('scene_seen');
+    if(result?.error)throw result.error;
+    modal.remove();sceneOpen=false;
+    if(panel)load();
+   }catch(error){next.disabled=false;next.textContent='ПОВТОРИТЬ';console.warn('[WINTER WONDER] Scene acknowledgement failed',error)}
+  });
+  card.append(next);
+ }
+ draw();modal.append(card);root.append(modal);
+}
 function render(data){
  const owned=new Map((Array.isArray(data.boxes)?data.boxes:[]).map(x=>[x.code,x]));
  const count=Number(data.uniqueBoxes||owned.size);button.textContent='📦 КОЛЛЕКЦИЯ '+count+'/10';
  panel.replaceChildren();
  const card=el('section','bc-ny-card bc-ny-collection-card');
- card.append(el('small','', 'WINTER WONDER 2.1 · СЕРВЕРНОЕ ВРЕМЯ'));
+ card.append(el('small','', 'WINTER WONDER 2.2 · СЕРВЕРНОЕ ВРЕМЯ'));
  card.append(el('h3','','КОЛЛЕКЦИЯ 10 КОРОБОК'));
  const progress=el('div','bc-ny-collection-progress');progress.append(el('b','',count+' / 10 СОБРАНО'));
  const bar=el('i');const fill=el('span');fill.style.width=(Math.max(0,Math.min(10,count))*10)+'%';bar.append(fill);progress.append(bar);card.append(progress);
  const grid=el('div','bc-ny-box-grid');
  boxes.forEach(([code,icon,name])=>{const got=owned.has(code),tile=el('div','bc-ny-box-tile'+(got?' is-owned':''));tile.append(el('span','',got?icon:'🔒'));tile.append(el('b','',name));tile.append(el('small','',got?'НАЙДЕНА':'ЕЩЁ НЕ НАЙДЕНА'));grid.append(tile)});
  card.append(grid);
+ if(data.completion?.completed){
+  const complete=el('div','bc-ny-completion-banner');
+  complete.append(el('b','','❄️ ПОЛНАЯ КОЛЛЕКЦИЯ ОТКРЫТА'));
+  complete.append(el('span','','+500 BCoin · награда начислена сервером один раз'));
+  complete.append(el('small','',data.completion.sceneSeen?'СЕКРЕТНАЯ СЦЕНА ПРОСМОТРЕНА':'СЕКРЕТНАЯ СЦЕНА ЖДЁТ ТЕБЯ'));
+  card.append(complete);
+ }
  card.append(el('h4','bc-ny-schedule-title','РАСПИСАНИЕ ПРАЗДНИЧНЫХ СОБЫТИЙ'));
  card.append(el('p','bc-ny-schedule-note','Время подтверждается сервером и показано в UTC.'));
  const events=Array.isArray(data.events)?data.events:[];
@@ -42,12 +84,31 @@ function render(data){
  footer.append(reload,close);card.append(footer);panel.append(card);
 }
 function itemStatus(event){return el('strong','bc-ny-event-state',event.active?'ИДЁТ СЕЙЧАС':'ПО РАСПИСАНИЮ')}
+async function completionState(){
+ if(!window.BloodChaosWinterCompletionAPI)return null;
+ const result=await window.BloodChaosWinterCompletionAPI.action('load');
+ if(result?.error)throw result.error;
+ return result?.data||null;
+}
+window.BloodChaosWinterCompletionRefresh=async()=>{
+ try{const state=await completionState();if(state?.completed&&!state.sceneSeen)showSecretScene(state);return state}
+ catch(error){console.warn('[WINTER WONDER] Completion state unavailable',error);return null}
+};
 async function load(){
  if(!window.BloodChaosWinterCollectionAPI){button.textContent='СЕРВЕР НЕДОСТУПЕН';return}
  button.disabled=true;
- try{const result=await window.BloodChaosWinterCollectionAPI.action('load');if(result?.error)throw result.error;if(!result?.data)throw new Error('empty');if(!panel){panel=el('div','bc-ny-modal');root.append(panel)}render(result.data);if(!refreshTimer)refreshTimer=setInterval(async()=>{if(panel)await load()},60_000)}
- catch(error){if(!panel){panel=el('div','bc-ny-modal');root.append(panel)}panel.replaceChildren();const card=el('div','bc-ny-card bc-ny-collection-card');card.append(el('h3','','КОЛЛЕКЦИЯ ВРЕМЕННО НЕДОСТУПНА'),el('p','','Войди в аккаунт и проверь подключение к серверу.' ));const close=el('button','bc-ny-collection-close','ЗАКРЫТЬ');close.addEventListener('click',()=>{panel.remove();panel=null});card.append(close);panel.append(card)}
- finally{button.disabled=false}
+ try{
+  const result=await window.BloodChaosWinterCollectionAPI.action('load');if(result?.error)throw result.error;if(!result?.data)throw new Error('empty');
+  const data=result.data;data.completion=await completionState();
+  if(!panel){panel=el('div','bc-ny-modal');root.append(panel)}
+  render(data);
+  if(data.completion?.completed&&!data.completion.sceneSeen)showSecretScene(data.completion);
+  if(!refreshTimer)refreshTimer=setInterval(async()=>{if(panel)await load()},60_000)
+ }catch(error){
+  if(!panel){panel=el('div','bc-ny-modal');root.append(panel)}
+  panel.replaceChildren();const card=el('div','bc-ny-card bc-ny-collection-card');card.append(el('h3','','КОЛЛЕКЦИЯ ВРЕМЕННО НЕДОСТУПНА'),el('p','','Войди в аккаунт и проверь подключение к серверу.'));
+  const close=el('button','bc-ny-collection-close','ЗАКРЫТЬ');close.addEventListener('click',()=>{panel.remove();panel=null});card.append(close);panel.append(card)
+ }finally{button.disabled=false}
 }
 button.addEventListener('click',load);
 })();
