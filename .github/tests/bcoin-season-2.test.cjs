@@ -32,7 +32,7 @@ test('season reward history is derived only from server unlocked flags', () => {
   assert.match(html, /id="bcCentralRewardHistory"/);
   assert.match(html, /id="bcSeasonHistoryCount"/);
   assert.match(central, /rewards\.filter\(r=>!!r\.unlocked\)/);
-  assert.match(central, /ИСТОРИЯ СЕЗОНА/);
+  assert.match(html, /ИСТОРИЯ СЕЗОНА/);
   assert.match(central, /НАГРАДА ОТКРЫТА/);
   assert.match(central, /ПОКА НЕТ ОТКРЫТЫХ НАГРАД/);
 });
