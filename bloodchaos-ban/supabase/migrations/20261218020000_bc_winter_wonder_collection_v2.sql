@@ -69,6 +69,7 @@ begin
     ) order by e.starts_at),'[]'::jsonb)
     into v_events
     from (
+      select * from (
       select 'golden_minute'::text code,'ЗОЛОТАЯ МИНУТА'::text title,
         v_utc_hour+(g.n||' hours')::interval as starts_at,
         v_utc_hour+(g.n||' hours')::interval+interval '1 minute' as ends_at
@@ -87,10 +88,11 @@ begin
       select 'secret_gift','СЕКРЕТНЫЙ ПОДАРОК',
         (date_trunc('day',v_now at time zone 'utc') + interval '23 hours 55 minutes') at time zone 'utc',
         (date_trunc('day',v_now at time zone 'utc') + interval '1 day 0 hours') at time zone 'utc'
-    ) e
-    where e.ends_at>v_now
-    order by e.starts_at
-    limit 12;
+      ) schedule_rows
+      where ends_at>v_now
+      order by starts_at
+      limit 12
+    ) e;
 
     return jsonb_build_object('serverTime',v_now,'boxes',v_boxes,
       'uniqueBoxes',(select count(distinct box_code) from public.bc_winter_wonder_box_claims where user_id=v_user),
