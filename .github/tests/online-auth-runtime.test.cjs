@@ -19,3 +19,14 @@ test('only a confirmed active account lock signs out the commander', () => {
   assert.match(check, /if\(!lock\)return true/);
   assert.match(check, /await closeOnlineSession\('ДОСТУП ОГРАНИЧЕН'/);
 });
+
+
+test('password sign-in is single-flight and reports profile sync failures without clearing the session', () => {
+  assert.match(online, /let signInBusy=false/);
+  assert.match(online, /if\\(signInBusy\\)return/);
+  assert.match(online, /signInWithPassword\\(\\{email,password\\}\\)/);
+  assert.match(online, /const ready=await syncProfile\\(\\)/);
+  assert.match(online, /СЕССИЯ СОХРАНЕНА/);
+  assert.match(online, /ВХОД ПОДТВЕРЖДЁН, НО НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ/);
+  assert.match(online, /finally\\{[\\s\\S]*signInBusy=false/);
+});
