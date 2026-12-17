@@ -103,3 +103,14 @@ test('Command Center home dashboard shows the live next objective and navigates 
     assert.ok(css.includes(required), 'Missing responsive dashboard style: ' + required);
   }
 });
+
+test('Department screens show live technology unlock state and route to the exact research project', () => {
+  for (const required of ['deptResearchProjects.filter(p=>p.department===d.id)', 'techUnlocked', 'techNext.status', 'data-cc-dept-tech', 'data-cc-project-card=']) {
+    assert.ok(commandCenter.includes(required), 'Department technology progression must use live research data: ' + required);
+  }
+  assert.ok(commandCenter.includes("const deptTech=e.target.closest('[data-cc-dept-tech]')"), 'Department technology action must be delegated.');
+  assert.ok(commandCenter.includes("root.querySelector('[data-cc-project-card=\"'+CSS.escape(deptTech.dataset.ccDeptTech)+'\"]')"), 'Department technology action must target the exact project card.');
+  for (const required of ['.bc-cc-dept-tech{', '.bc-cc-dept-tech>button', '@media(max-width:360px){.bc-cc-dept-tech']) {
+    assert.ok(css.includes(required), 'Missing department technology responsive style: ' + required);
+  }
+});
