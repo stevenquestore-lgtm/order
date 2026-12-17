@@ -3345,7 +3345,7 @@ html,body{margin:0}
 
 
 /* TIK BLOOD · futuristic deck controls */
-.bc-tikblood-page .tb-status{visibility:hidden!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:transparent!important}
+.bc-tikblood-page .tb-status{visibility:visible!important;display:block!important;background:linear-gradient(100deg,#170d15,#101720)!important;border-color:#633342!important;box-shadow:0 5px 18px #0005!important;color:#e6c6ce!important}
 .bc-tikblood-page .tb-controls{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:9px;padding:12px 2px 8px}
 .bc-tikblood-page .tb-controls button,
 .bc-tikblood-page .tb-action-row button{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:45px;padding:0 13px;overflow:hidden;border:1px solid #5b9da9;border-radius:12px;background:linear-gradient(145deg,#142a35 0%,#101923 55%,#19131e 100%);color:#e8fbff;font:800 10px Oswald,Arial,sans-serif;letter-spacing:1.15px;text-shadow:0 0 12px #64eaff55;box-shadow:0 7px 20px #0008,inset 0 1px #d5faff18,0 0 13px #32c9df12;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease}
