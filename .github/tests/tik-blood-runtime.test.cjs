@@ -81,11 +81,16 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
 
 test('Tik Blood routes Pixabay MP4 streams through the Range-capable proxy and ignores autoplay denial', () => { const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts'); assert.match(js, /function playbackUrl/); assert.match(js, /tik-blood-video/); assert.match(js, /НАЖМИ НА ВИДЕО/); assert.match(js, /bc_tikblood_pixabay_cache_v3/); assert.match(proxy, /headers\.get\("range"\)/i); assert.match(proxy, /Content-Range/); assert.match(proxy, /cdn\.pixabay\.com/); });
 
-test('Tik Blood feed avoids Android WebView CORS preflight and never exposes the soundtrack filename', () => {
+test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS preflight and hides soundtrack filenames', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const feed = js.slice(js.indexOf('async function fetchFeed'), js.indexOf('function activateFeed'));
-  assert.match(feed, /Content-Type": "text\/plain;charset=UTF-8"/);
-  assert.doesNotMatch(feed, /apikey:\s*CONFIG\.key/);
+  const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  assert.match(feed, /method: "GET"/);
+  assert.match(feed, /searchParams\.set\("exclude"/);
+  assert.doesNotMatch(feed, /headers\s*:/);
+  assert.doesNotMatch(feed, /Content-Type/);
+  assert.match(edge, /req\.method === "GET"/);
+  assert.match(edge, /searchParams\.get\("exclude"\)/);
   assert.match(js, /setStatus\("♫ МУЗЫКА ИГРАЕТ"\)/);
   assert.doesNotMatch(js, /МУЗЫКА ИГРАЕТ · "\s*\+\s*currentSoundtrack/);
 });
