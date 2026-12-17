@@ -28,7 +28,7 @@ function render(){
  const reward=data.phaseReward?'<div class="bc-pbc-phase-reward">НАГРАДА ЗА ФАЗУ · ▰ '+fmt(data.phaseReward.alloy)+'　⌘ '+fmt(data.phaseReward.data)+'　ϟ '+fmt(data.phaseReward.energy)+'</div>':'';
  let action='';
  if(phase<5) action='<button class="bc-pbc-primary" type="button" data-pbc-action="advance" '+(!data.canAdvance||busy?'disabled':'')+'>ПОДТВЕРДИТЬ ЗАВЕРШЕНИЕ ФАЗЫ</button>';
- else if(data.campaignCompleted) action='<div class="bc-pbc-complete"><b>ОПЕРАЦИЯ ЗАВЕРШЕНА · CLASSIFIED</b><span>'+((selected==='contain_core')?'ЯДРО ЗАПЕЧАТАНО. СИГНАЛ БОЛЬШЕ НЕ ПРОЙДЁТ.':'ИСТОЧНИК УНИЧТОЖЕН. ПРОТОКОЛ BLOOD ЗАКРЫТ.')+'</span><small>МЕДАЛЬ: BLOOD PROTOCOL MASTER · ЧЕРТЁЖ BP12 ПОЛУЧЕН</small></div>';
+ else if(data.campaignCompleted) action='<div class="bc-pbc-complete"><b>ОПЕРАЦИЯ ЗАВЕРШЕНА · CLASSIFIED</b><span>'+(data.secretEndingUnlocked?'АРХИТЕКТОР РАСКРЫТ. ПЕРЕДАЧА КОМАНДОВАНИЯ ЗАВЕРШЕНА.':((selected==='contain_core')?'ЯДРО ЗАПЕЧАТАНО. СИГНАЛ БОЛЬШЕ НЕ ПРОЙДЁТ.':'ИСТОЧНИК УНИЧТОЖЕН. ПРОТОКОЛ BLOOD ЗАКРЫТ.'))+'</span><small>МЕДАЛЬ: BLOOD PROTOCOL MASTER · ЧЕРТЁЖ BP12 ПОЛУЧЕН</small></div>';
  else if(data.battle?.state==='active') action=renderBattle();
  else if(data.battle?.state==='lost') action='<div class="bc-pbc-battle-lost"><b>СВЯЗЬ С КОМАНДИРОМ ПОТЕРЯНА</b><span>Ядро восстановило защиту. Перезапусти финальное столкновение.</span><button type="button" data-pbc-action="restart_final">ПОВТОРИТЬ ФИНАЛЬНЫЙ БОЙ</button></div>';
  else action='<button class="bc-pbc-primary" type="button" data-pbc-action="start_final" '+(!data.projectCompleted||!selected||busy?'disabled':'')+'>НАЧАТЬ ФИНАЛЬНУЮ ОПЕРАЦИЮ</button>';
@@ -43,10 +43,28 @@ function render(){
  host.innerHTML='<div class="bc-pbc-hero"><div class="bc-pbc-classified"><span>TOP SECRET · OMEGA CLEARANCE</span><b>CAMPAIGN 01 / 05</b></div><h3>PROJECT <em>BLOOD</em></h3><p>СЕКРЕТНАЯ ОПЕРАЦИЯ · ЛИЧНОЕ ДЕЛО КОМАНДИРА</p><div class="bc-pbc-steps">'+steps+'</div></div>'+
  '<section class="bc-pbc-mission"><div class="bc-pbc-phase-label">ФАЗА '+String(phase).padStart(2,'0')+' / 05 <span>'+(data.campaignCompleted?'ЗАВЕРШЕНО':data.objectiveComplete?'ЦЕЛЬ ДОСТИГНУТА':'ОПЕРАЦИЯ АКТИВНА')+'</span></div><h4>'+esc(title)+'</h4><p>'+esc(data.story||p.desc)+'</p>'+
  (phase<5?'<div class="bc-pbc-progress"><i style="width:'+pct+'%"></i></div><div class="bc-pbc-progress-meta"><span>ПРОГРЕСС '+fmt(Math.min(progress,target))+' / '+fmt(target)+'</span><b>'+p.target+'</b></div>':'<div class="bc-pbc-project-gate '+(data.projectCompleted?'is-done':'')+'">'+(data.projectCompleted?'✓ 24-ЧАСОВАЯ СБОРКА PROJECT BLOOD ПОДТВЕРЖДЕНА':'○ СНАЧАЛА ЗАВЕРШИ 24-ЧАСОВУЮ СБОРКУ PROJECT BLOOD')+'</div>')+
- (details?'<div class="bc-pbc-details">'+details+'</div>':'')+choiceBlock+reward+action+'</section>'+decisionPanel+renderSceneArchive()+
+ (details?'<div class="bc-pbc-details">'+details+'</div>':'')+choiceBlock+reward+action+'</section>'+decisionPanel+renderSceneArchive()+renderSecretRooms()+
  (data.battle?.state==='won'?'<div class="bc-pbc-victory"><b>ЯДРО НЕЙТРАЛИЗОВАНО</b><p>Финальная награда зачислена автоматически.</p><div>▰ 3 000　⌘ 2 000　ϟ 2 000</div><small>ЭКСКЛЮЗИВНЫЙ ЧЕРТЁЖ · BLOOD CORE RELIC</small></div>':'')+
  '<div class="bc-pbc-foot">ВСЕ РЕЗУЛЬТАТЫ ПРОВЕРЯЮТСЯ СЕРВЕРОМ · ПРОГРЕСС СОХРАНЯЕТСЯ</div>';
 }
+
+function renderSecretRooms(){
+ const rooms=Array.isArray(data?.secretRooms)?data.secretRooms:[];
+ const found=Array.isArray(data?.secretClues)?data.secretClues:[];
+ const count=found.length;
+ const roomCards=rooms.map(room=>{
+  const items=(room.items||[]).map(item=>item.found
+   ? '<div class="bc-pbc-clue-found"><span>✓</span><b>'+esc(item.title)+'</b><small>УЛИКА В ДЕЛЕ</small></div>'
+   : '<button type="button" class="bc-pbc-clue-button" data-pbc-room="'+esc(room.id)+'" data-pbc-clue="'+esc(item.id)+'" '+(!room.unlocked||busy||data.pendingScene?'disabled':'')+'><span>⌕</span><b>'+esc(item.title)+'</b><small>ОСМОТРЕТЬ ОБЪЕКТ</small></button>'
+  ).join('');
+  return '<article class="bc-pbc-room '+(room.unlocked?'is-open':'is-sealed')+'"><div class="bc-pbc-room-head"><div><small>'+ (room.unlocked?'ДОСТУП РАЗРЕШЁН':'ДОСТУП ЗАПЕЧАТАН') +'</small><b>'+esc(room.title)+'</b><p>'+esc(room.description)+'</p></div><span>'+(room.unlocked?'◈':'▣')+'</span></div><div class="bc-pbc-room-items">'+items+'</div></article>';
+ }).join('');
+ const identity=data.secretIdentityRevealed
+  ? '<div class="bc-pbc-identity"><small>ЛИЧНОСТЬ ПРОТИВНИКА УСТАНОВЛЕНА</small><b>АРХИТЕКТОР НУЛЕВОГО ПРОТОКОЛА</b><p>Первый командир BLOOD. Цифровая копия личности основателя, создавшего комплекс и всю систему испытаний.</p>'+(data.secretEndingUnlocked?'<strong>СКРЫТАЯ ТРЕТЬЯ КОНЦОВКА РАЗБЛОКИРОВАНА</strong>':'<strong>ТРЕТЬЯ КОНЦОВКА НЕДОСТУПНА: ЯДРО БЫЛО ВЫБРАНО ДЛЯ УНИЧТОЖЕНИЯ</strong>')+'</div>'
+  : (data.canRevealIdentity?'<button type="button" class="bc-pbc-reveal" data-pbc-reveal>РАСКРЫТЬ ЛИЧНОСТЬ ПРОТИВНИКА</button>':'<div class="bc-pbc-secret-hint">Собери все 6 улик в трёх помещениях. В последней фазе станет доступна расшифровка личности.</div>');
+ return '<section class="bc-pbc-secret"><div class="bc-pbc-secret-head"><div><small>OPTIONAL CLASSIFIED INVESTIGATION</small><b>СЕКРЕТНЫЕ ПОМЕЩЕНИЯ</b></div><span>'+count+' / 6 УЛИК</span></div><div class="bc-pbc-secret-progress"><i style="width:'+Math.min(100,Math.round(count/6*100))+'%"></i></div><div class="bc-pbc-room-grid">'+roomCards+'</div>'+identity+'</section>';
+}
+
 function renderScene(scene){
  const transcript=String(scene.transcript||'');
  const impact=String(scene.impact||'');
@@ -103,7 +121,7 @@ async function run(action,choice=null,combat=null){
  finally{busy=false;if(host)host.classList.remove('is-busy');if(data)render()}
 }
 async function refresh(){authenticated=!!window.BloodChaosAuth?.isAuthenticated;if(!authenticated)return;const host=$('bcCcProjectBloodCampaign');if(!host)return;try{const r=await window.BloodChaosProjectBloodCampaignAPI.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Секретная операция недоступна.');data=r.data;render()}catch(e){host.innerHTML='<div class="bc-cc-exp-error">'+esc(e?.message||'Ошибка загрузки PROJECT BLOOD.')+'</div>'}}
-document.addEventListener('click',e=>{const replay=e.target.closest('[data-pbc-replay]');if(replay){playSceneAudio(data?.sceneArchive?.[Number(replay.dataset.pbcReplay)],replay);return}const audio=e.target.closest('[data-pbc-audio]');if(audio){playSceneAudio(data?.pendingScene,audio);return}const c=e.target.closest('[data-pbc-choice]');if(c){run('choose',c.dataset.pbcChoice);return}const a=e.target.closest('[data-pbc-action]');if(a){run(a.dataset.pbcAction);return}const b=e.target.closest('[data-pbc-combat]');if(b)run('combat',null,b.dataset.pbcCombat)});
+document.addEventListener('click',e=>{const replay=e.target.closest('[data-pbc-replay]');if(replay){playSceneAudio(data?.sceneArchive?.[Number(replay.dataset.pbcReplay)],replay);return}const audio=e.target.closest('[data-pbc-audio]');if(audio){playSceneAudio(data?.pendingScene,audio);return}const clue=e.target.closest('[data-pbc-clue]');if(clue){run('inspect_clue',clue.dataset.pbcClue,clue.dataset.pbcRoom);return}const reveal=e.target.closest('[data-pbc-reveal]');if(reveal){run('reveal_identity');return}const c=e.target.closest('[data-pbc-choice]');if(c){run('choose',c.dataset.pbcChoice);return}const a=e.target.closest('[data-pbc-action]');if(a){run(a.dataset.pbcAction);return}const b=e.target.closest('[data-pbc-combat]');if(b)run('combat',null,b.dataset.pbcCombat)});
 window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated)refresh()});
 window.addEventListener('bc-view-changed',()=>{if(!$('bcCommandCenter')?.classList.contains('hidden'))refresh()});
 window.addEventListener('focus',()=>{if(!$('bcCommandCenter')?.classList.contains('hidden'))refresh()});
