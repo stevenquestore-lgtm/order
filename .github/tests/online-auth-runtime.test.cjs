@@ -11,6 +11,8 @@ test('temporary sanction verification failure preserves the authenticated sessio
   assert.match(check, /Сессия сохранена, вход не сброшен/);
   assert.doesNotMatch(check, /await closeOnlineSession\('НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ/);
   assert.match(check, /if\(!profile\)\{\$\('authPanel'\)/);
+  assert.match(check, /ПРОВЕРКА ОГРАНИЧЕНИЙ ВРЕМЕННО НЕДОСТУПНА/);
+  assert.match(check, /if\(error\|\|!Array\.isArray\(data\)\)[\s\S]*return true;/);
 });
 
 test('only a confirmed active account lock signs out the commander', () => {
