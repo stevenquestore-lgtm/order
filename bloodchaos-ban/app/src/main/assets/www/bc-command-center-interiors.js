@@ -9,6 +9,13 @@
   logistics:{tag:'SUPPLY CHAIN CONTROL',name:'ЛОГИСТИЧЕСКИЙ УЗЕЛ',desc:'Маршруты снабжения · движение ресурсов и грузов',accent:'green',scene:'<div class="bc-room-conveyor"><i></i><i></i><i></i><b>▰</b></div><div class="bc-room-route"><span>DEPOT A</span><i></i><span>BASE HQ</span><i></i><span>SECTOR D</span></div><div class="bc-room-console"><span>ПОСТАВКИ</span><b>3 ROUTES</b><i><em></em></i><small>МАРШРУТЫ · АКТИВНЫ</small></div>',action:'Обновить маршруты',status:'Три маршрута снабжения активны'},
   security:{tag:'PERIMETER DEFENCE',name:'ПОСТ БЕЗОПАСНОСТИ',desc:'Система защиты базы · контроль тревог и периметра',accent:'red',scene:'<div class="bc-room-shield"><i></i><b>⬡</b><span>SHIELD ACTIVE</span></div><div class="bc-room-sensors"><i>GATE 01 <b>LOCKED</b></i><i>GATE 02 <b>LOCKED</b></i><i>DRONE <b>PATROL</b></i></div><div class="bc-room-console"><span>ЗАЩИТА</span><b>100%</b><i><em></em></i><small>ПЕРИМЕТР · ЗАКРЫТ</small></div>',action:'Проверить периметр',status:'Периметр защищён · угроз не обнаружено'}
  };
+ const roomEquipment={
+  intel:[['РАДАР ДАЛЬНЕГО ДЕЙСТВИЯ','Сканирует сигналы вокруг базы.','⌖'],['КАМЕРЫ НАБЛЮДЕНИЯ','Три канала видеоконтроля.','▣'],['АНАЛИЗАТОР ДАННЫХ','Обрабатывает найденные сигналы.','⌘']],
+  laboratory:[['РЕАКТОР CORE-07','Контроль температуры и стабильности.','◉'],['ХИМИЧЕСКИЙ СТЕНД','Экспериментальные образцы.','⚗'],['ТЕРМИНАЛ ИССЛЕДОВАНИЙ','Панель технологических протоколов.','⌬']],
+  arsenal:[['СТОЙКА СНАРЯЖЕНИЯ','Комплекты и защитное оснащение.','⚒'],['ЗАЩИЩЁННОЕ ХРАНИЛИЩЕ','Контроль доступа к запасам.','▣'],['СТАНЦИЯ КОМПЛЕКТАЦИИ','Подготовка экипировки.','◈']],
+  logistics:[['КОНВЕЙЕР ПОСТАВОК','Перемещение грузов по базе.','▤'],['ДИСПЕТЧЕР МАРШРУТОВ','Три активных направления.','⇄'],['СКЛАД РЕСУРСОВ','Учёт и сортировка материалов.','▰']],
+  security:[['ЭНЕРГОЩИТ','Защищает внешний периметр.','⬡'],['КОНТРОЛЬ ВОРОТ','Два защищённых входа.','▣'],['СЕНСОРЫ И ДРОНЫ','Патруль и раннее обнаружение.','⌁']]
+ };
  const states={};
  let observer;
  function selectedId(){
@@ -26,10 +33,22 @@
   panel=document.createElement('section');
   panel.className='bc-cc-room-interior bc-room-'+room.accent;
   panel.dataset.department=id;
-  panel.innerHTML='<div class="bc-room-topline"><span><i></i>'+room.tag+'</span><b>FACILITY ACCESS · '+String((state.count||0)+1).padStart(2,'0')+'</b></div><div class="bc-room-heading"><div><small>ВНУТРЕННЕЕ ПОМЕЩЕНИЕ · '+id.toUpperCase()+'</small><h3>'+room.name+'</h3><p>'+room.desc+'</p></div><span class="bc-room-live"><i></i> SYSTEM LIVE</span></div><div class="bc-room-scene">'+room.scene+'<div class="bc-room-floor"></div><div class="bc-room-scanline"></div></div><div class="bc-room-footer"><div><small>СОСТОЯНИЕ ОБЪЕКТА</small><b data-room-status>'+((state.active)?'Проверка завершена · система в норме':room.status)+'</b></div><button type="button" data-room-action="'+id+'">'+(state.active?'ПОВТОРИТЬ ПРОВЕРКУ':room.action)+' <span>↗</span></button></div>';
+  panel.innerHTML='<div class="bc-room-topline"><span><i></i>'+room.tag+'</span><b>FACILITY ACCESS · '+String((state.count||0)+1).padStart(2,'0')+'</b></div><div class="bc-room-heading"><div><small>ВНУТРЕННЕЕ ПОМЕЩЕНИЕ · '+id.toUpperCase()+'</small><h3>'+room.name+'</h3><p>'+room.desc+'</p></div><span class="bc-room-live"><i></i> SYSTEM LIVE</span></div><div class="bc-room-scene">'+room.scene+'<div class="bc-room-floor"></div><div class="bc-room-scanline"></div></div><div class="bc-room-footer"><div><small>СОСТОЯНИЕ ОБЪЕКТА</small><b data-room-status>'+((state.active)?'Проверка завершена · система в норме':room.status)+'</b></div><div class="bc-room-footer-actions"><button type="button" data-room-enter="'+id+'">ВОЙТИ В ПОМЕЩЕНИЕ <span>→</span></button><button type="button" data-room-action="'+id+'">'+(state.active?'ПОВТОРИТЬ ПРОВЕРКУ':room.action)+' <span>↗</span></button></div></div><section class="bc-room-deep-screen" data-room-screen hidden><header><button type="button" data-room-back="1">← НАЗАД К КАРТЕ</button><div><small>FACILITY INTERIOR · '+room.tag+'</small><h4>'+room.name+'</h4><p>'+room.desc+'</p></div><span class="bc-room-live"><i></i> SYSTEM LIVE</span></header><div class="bc-room-deep-hero">'+room.scene+'</div><div class="bc-room-equipment-grid" data-room-equipment></div><div class="bc-room-deep-console"><div><small>ЛОКАЛЬНЫЙ ПУЛЬТ УПРАВЛЕНИЯ</small><b data-room-console-status>Все системы готовы к проверке</b></div><button type="button" data-room-console="'+id+'">ПРОВЕРИТЬ ОБОРУДОВАНИЕ</button></div><small class="bc-room-local-note">Проверки интерьера — визуальные действия. Они не расходуют ресурсы и не меняют серверную прокачку.</small></section>';
   host.prepend(panel);
  }
  root.addEventListener('click',e=>{
+  const enter=e.target.closest('[data-room-enter]');
+  if(enter&&root.contains(enter)){
+   const panel=enter.closest('.bc-cc-room-interior'),screen=panel?.querySelector('[data-room-screen]');
+   if(panel&&screen){panel.classList.add('is-entering');setTimeout(()=>{panel.classList.remove('is-entering');panel.classList.add('is-inside');screen.hidden=false;const grid=screen.querySelector('[data-room-equipment]');const id=enter.getAttribute('data-room-enter');grid.innerHTML=(roomEquipment[id]||[]).map((item,i)=>'<article class="bc-room-equipment"><span>'+item[2]+'</span><div><b>'+item[0]+'</b><small>'+item[1]+'</small></div><button type="button" data-room-device="'+i+'">ОСМОТРЕТЬ</button><em>ГОТОВО</em></article>').join('')},260)}
+   return;
+  }
+  const back=e.target.closest('[data-room-back]');
+  if(back){const panel=back.closest('.bc-cc-room-interior');if(panel){panel.classList.remove('is-inside');const screen=panel.querySelector('[data-room-screen]');if(screen)screen.hidden=true}return}
+  const device=e.target.closest('[data-room-device]');
+  if(device){const card=device.closest('.bc-room-equipment');if(card){const status=card.querySelector('em');const active=device.classList.toggle('is-active');device.textContent=active?'ЗАКРЫТЬ':'ОСМОТРЕТЬ';if(status)status.textContent=active?'ПРОВЕРЕНО':'ГОТОВО';card.classList.toggle('is-inspected',active)}return}
+  const consoleBtn=e.target.closest('[data-room-console]');
+  if(consoleBtn){const screen=consoleBtn.closest('[data-room-screen]');const label=screen?.querySelector('[data-room-console-status]');if(label)label.textContent='Диагностика завершена · оборудование отвечает штатно';consoleBtn.textContent='ДИАГНОСТИКА ЗАВЕРШЕНА';consoleBtn.classList.add('is-complete');return}
   const btn=e.target.closest('[data-room-action]');
   if(!btn||!root.contains(btn))return;
   const id=btn.getAttribute('data-room-action'),room=rooms[id];
