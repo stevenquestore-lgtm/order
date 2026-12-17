@@ -29,7 +29,7 @@
   } catch (_) {}
   soundtrack.volume = soundtrackVolume;
   soundtrack.addEventListener("playing", () => {
-    if (soundEnabled && isPageActive()) setStatus("♫ МУЗЫКА ИГРАЕТ · " + currentSoundtrack);
+    if (soundEnabled && isPageActive()) setStatus("♫ МУЗЫКА ИГРАЕТ");
   });
   soundtrack.addEventListener("error", () => {
     if (soundEnabled && isPageActive()) {
@@ -318,7 +318,9 @@
       try {
         const response = await fetch(FEED_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json", apikey: CONFIG.key },
+          // A simple text/plain POST avoids fragile CORS preflight handling in Android WebView.
+          // The Edge Function is intentionally public (verify_jwt=false); Pixabay credentials stay server-side.
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
           body: JSON.stringify({ excludeIds: excluded, refresh: !!force }),
           signal: controller.signal,
           cache: "no-store",
