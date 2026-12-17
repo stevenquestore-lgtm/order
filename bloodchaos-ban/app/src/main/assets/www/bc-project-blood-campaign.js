@@ -45,7 +45,7 @@ function renderBattle(){
 }
 async function run(action,choice=null,combat=null){
  if(busy||!authenticated)return;busy=true;const host=$('bcCcProjectBloodCampaign');if(host)host.classList.add('is-busy');
- try{const r=await window.BloodChaosProjectBloodCampaignAPI.action(action,choice,combat);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие.');data=r.data;render();window.dispatchEvent(new Event('bc-view-changed'))}
+ try{const r=await window.BloodChaosProjectBloodCampaignAPI.action(action,choice,combat);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие.');data=r.data;const err=$('bcCcCampaignError');if(err)err.hidden=true;render();window.dispatchEvent(new Event('bc-view-changed'))}
  catch(e){error(e?.message||'Операция не выполнена.');}
  finally{busy=false;if(host)host.classList.remove('is-busy');if(data)render()}
 }
