@@ -92,3 +92,19 @@ test('Tik Blood manual refresh keeps the current clip alive and retires a failed
   assert.match(js, /addEventListener\("loadstart"/);
   assert.match(js, /videos\.length - 8/);
 });
+
+
+test('Tik Blood rotates unique background tracks from the complete MP3/M4A library', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const gradle = read('bloodchaos-ban/app/build.gradle');
+  assert.match(js, /music\/tracks\/manifest\.json/);
+  assert.match(js, /\\\.(mp3\|m4a)\$\/i/);
+  assert.match(js, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== currentSoundtrack\)\)/);
+  assert.match(js, /startSoundtrack\(true\)/);
+  assert.match(js, /SOUND_VOLUME_KEY/);
+  assert.match(html, /id="tbMusicVolume"/);
+  assert.match(app, /audioFiles=files\.filter/);
+  assert.match(gradle, /endsWith\('\.m4a'\)/);
+});
