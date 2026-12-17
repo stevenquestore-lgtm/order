@@ -1,0 +1,21 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const online = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/online.js'), 'utf8');
+
+test('temporary sanction verification failure preserves the authenticated session', () => {
+  const check = online.slice(online.indexOf('async function checkAccountAccess'), online.indexOf('function renderCloudNotifications'));
+  assert.match(check, /Сессия сохранена, вход не сброшен/);
+  assert.doesNotMatch(check, /await closeOnlineSession\('НЕ УДАЛОСЬ ПРОВЕРИТЬ ОГРАНИЧЕНИЯ/);
+  assert.match(check, /if\(!profile\)\{\$\('authPanel'\)/);
+});
+
+test('only a confirmed active account lock signs out the commander', () => {
+  const check = online.slice(online.indexOf('async function checkAccountAccess'), online.indexOf('function renderCloudNotifications'));
+  assert.match(check, /const lock=data\.find\(x=>x\?\.kind==='account_lock'\)/);
+  assert.match(check, /if\(!lock\)return true/);
+  assert.match(check, /await closeOnlineSession\('ДОСТУП ОГРАНИЧЕН'/);
+});
