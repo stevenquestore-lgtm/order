@@ -369,8 +369,9 @@ test('BLOODCHAOS updater is manual-only, reports the installed version and jumps
   assert.match(app, /downloadButton\.addEventListener\('click',\(\)=>startDownload\(true\)\)/);
   assert.match(app, /checkButton\.addEventListener\('click',checkUpdates\)/);
   assert.match(html, /APK не скачивается без твоего нажатия/);
-  assert.match(native, /savedStatus != DownloadManager\.STATUS_SUCCESSFUL[\s\S]*?downloadManager\.remove\(pendingDownloadId\)/,
-    'unfinished automatic downloads from older builds must be cancelled on startup');
+  assert.match(native, /getBoolean\("update_download_manual", false\)/, 'legacy downloads without an explicit user action are not resumed');
+  assert.match(native, /savedManualDownload[\s\S]*?downloadManager\.remove\(pendingDownloadId\)/, 'unfinished automatic downloads from older builds must be cancelled on startup');
+  assert.match(native, /putBoolean\("update_download_manual", pendingDownloadId != -1L\)/, 'a current user-started download is marked so it can resume safely');
   assert.match(native, /appVersionName\(\)/);
   assert.match(native, /appVersionCode\(\)/);
   assert.match(native, /getUriForDownloadedFile\(pendingDownloadId\)/,
@@ -383,10 +384,9 @@ test('cluster filter starts with all servers open and uses per-cluster switches'
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const native = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
-  assert.match(app, /const savedBlocked=/, 'saved cluster selection is restored');
-  assert.match(app, /localStorage\.getItem\('bc_cluster_blocked_v1'\)/);
-  assert.match(app, /let blocked=new Set\(savedBlocked\)/,
-    'all clusters must start open with no blocked entries');
+  assert.match(app, /localStorage\.removeItem\('bc_cluster_blocked_v1'\)/, 'old blocked selections are cleared on fresh launch');
+  assert.match(app, /let blocked=new Set\(\)/, 'all clusters start open after app launch');
+  assert.doesNotMatch(app, /localStorage\.getItem\('bc_cluster_blocked_v1'\)/, 'cluster blocking is session-only and is never restored');
   assert.doesNotMatch(html, /unlockAllClusters|data-mode=/);
   assert.match(app, /function toggleCluster\(i\)[\s\S]*?saveBlockedClusters\(\);render\(\);applyCurrentFilter\(\)/);
   assert.match(app, /Все 6 кластеров доступны · фильтр выключен/);
@@ -603,4 +603,15 @@ test('Hikari Red Glass reply panel preserves text size and exposes a real voice 
   assert.match(ai, /speakDynamic\(answer,bubble,emotion,setSpeaking\)/);
   assert.match(voice, /notifyPlaybackState\(true\)/);
   assert.match(voice, /notifyPlaybackState\(false\)/);
+});
+
+
+test('COMMAND CENTER room equipment opens the real department systems instead of granting fake local rewards', () => {
+  const rooms = read('bloodchaos-ban/app/src/main/assets/www/bc-command-center-interiors.js');
+  for (const [id, target] of [['intel','#bcCcDepartmentOps'],['laboratory','#bcCcResearch'],['arsenal','#bcCcArmory'],['logistics','#bcCcMissions'],['security','#bcCcDefense']]) {
+    assert.match(rooms, new RegExp(id+":'"+target.replace('#','\\#')+"'"), 'room '+id+' must route to its existing live module');
+  }
+  assert.match(rooms, /function openSystem\(id\)/);
+  assert.match(rooms, /Дальнейшие действия подтверждаются сервером/);
+  assert.doesNotMatch(rooms, /Проверка завершена · система в норме/);
 });
