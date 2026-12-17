@@ -93,3 +93,17 @@ test('ten-box completion grants one server-side 500 BCoin reward and unlocks a o
   assert.match(collectionUi, /scene_seen/);
   assert.match(collectionUi, /\+500 BCoin/);
 });
+
+test('guest winter album and collection stay playable and never call authenticated APIs', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
+  const collection = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-collection.js');
+  const album = app.slice(app.indexOf("albumButton.addEventListener"), app.indexOf("const winterTools"));
+  assert.match(album, /openGiftAuthGate\('album'\);return/);
+  assert.match(app, /window\.BCOpenWinterAuthGate=openGiftAuthGate/);
+  assert.match(collection, /function renderGuestPreview\(/);
+  assert.match(collection, /if\(!window\.BloodChaosAuth\?\.isAuthenticated\|\|!window\.BloodChaosAuth\?\.userId\)\{renderGuestPreview\(\);return\}/);
+  assert.match(collection, /Все праздничные активности, персонажи, подарки и музыка доступны без аккаунта/);
+  assert.match(collection, /10 КОРОБОК · ЛИЧНЫЙ ПРОГРЕСС СОХРАНЯЕТСЯ В АККАУНТЕ/);
+  assert.match(collection, /ЗАРЕГИСТРИРОВАТЬСЯ/);
+  assert.match(collection, /УЖЕ ЕСТЬ АККАУНТ · ВОЙТИ/);
+});
