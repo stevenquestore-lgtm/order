@@ -2,6 +2,7 @@
  'use strict';
  const root=document.getElementById('bcCommandCenter');
  if(!root)return;
+ const attr=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const rooms={
   intel:{tag:'INTELLIGENCE DIVISION',name:'ЦЕНТР РАЗВЕДКИ',desc:'Поток оперативных данных · сектор наблюдения',accent:'cyan',scene:'<div class="bc-room-radar"><i></i><i></i><i></i><b>⌖</b><span>LIVE SCAN</span></div><div class="bc-room-wall"><i>CAM 01 <b>ONLINE</b></i><i>CAM 02 <b>ONLINE</b></i><i>CAM 03 <b>SEARCH</b></i></div><div class="bc-room-console"><span>СИГНАЛ</span><b>SCAN UI</b><i><em></em></i><small>ПЕРИМЕТР · СЕКТОР A</small></div>',action:'Запустить сканирование',status:'Декоративная сцена разведки · реальные находки учитываются в поручениях'},
   laboratory:{tag:'RESEARCH & DEVELOPMENT',name:'НАУЧНАЯ ЛАБОРАТОРИЯ',desc:'Экспериментальный блок · активные технологические протоколы',accent:'violet',scene:'<div class="bc-room-tank"><i></i><b>CORE<br>07</b><span>STABLE</span></div><div class="bc-room-lab-rack"><i></i><i></i><i></i><i></i><i></i></div><div class="bc-room-console"><span>РЕАКТОР</span><b>CORE-07</b><i><em></em></i><small>ОХЛАЖДЕНИЕ · НОРМА</small></div>',action:'Проверить реактор',status:'Визуальная модель лаборатории · реальное состояние исследований смотри в терминале'},
@@ -44,7 +45,7 @@
   const enter=e.target.closest('[data-room-enter]');
   if(enter&&root.contains(enter)){
    const panel=enter.closest('.bc-cc-room-interior'),screen=panel?.querySelector('[data-room-screen]');
-   if(panel&&screen){panel.classList.add('is-entering');setTimeout(()=>{panel.classList.remove('is-entering');panel.classList.add('is-inside');screen.hidden=false;const grid=screen.querySelector('[data-room-equipment]');const id=enter.getAttribute('data-room-enter');grid.innerHTML=(roomEquipment[id]||[]).map((item,i)=>{const route=deviceTargets[id]?.[i]||null;return '<article class="bc-room-equipment"><span>'+item[2]+'</span><div><b>'+item[0]+'</b><small>'+item[1]+'</small></div><button type="button" data-room-device="'+i+'" data-room-system="'+id+'"'+(route?' data-room-target="'+route[0]+'" data-room-description="'+route[1]+'"':'')+'>ОТКРЫТЬ СИСТЕМУ</button><em>ГОТОВО</em></article>'}).join('')},260)}
+   if(panel&&screen){panel.classList.add('is-entering');setTimeout(()=>{panel.classList.remove('is-entering');panel.classList.add('is-inside');screen.hidden=false;const grid=screen.querySelector('[data-room-equipment]');const id=enter.getAttribute('data-room-enter');grid.innerHTML=(roomEquipment[id]||[]).map((item,i)=>{const route=deviceTargets[id]?.[i]||null;return '<article class="bc-room-equipment"><span>'+attr(item[2])+'</span><div><b>'+attr(item[0])+'</b><small>'+attr(item[1])+'</small></div><button type="button" data-room-device="'+i+'" data-room-system="'+attr(id)+'"'+(route?' data-room-target="'+attr(route[0])+'" data-room-description="'+attr(route[1])+'"':'')+'>ОТКРЫТЬ СИСТЕМУ</button><em>ГОТОВО</em></article>'}).join('')},260)}
    return;
   }
   const back=e.target.closest('[data-room-back]');
