@@ -92,10 +92,10 @@ begin
   if p_player_action='pulse' and v_battle.energy<2 then raise exception 'Недостаточно энергии для импульса.'; end if;
   v_damage:=case p_player_action when 'attack' then floor(random()*9)::integer+13
     when 'pulse' then floor(random()*13)::integer+24 else 0 end;
+  v_damage:=case when v_kit='recon_kit' and v_battle.boss_id='guardian' then ceil(v_damage*1.15)::integer when v_kit='assault_kit' and v_battle.boss_id='warden' then ceil(v_damage*1.15)::integer when v_kit='warden_kit' and v_battle.boss_id='core' then ceil(v_damage*1.15)::integer else v_damage end;
   v_event:=case p_player_action when 'attack' then 'Ты нанёс удар: '||v_damage||' урона.'
     when 'pulse' then 'Энергетический импульс нанёс '||v_damage||' урона.'
     else 'Ты занял защитную стойку.' end;
-  v_damage:=case when v_kit='recon_kit' and v_battle.boss_id='guardian' then ceil(v_damage*1.15)::integer when v_kit='assault_kit' and v_battle.boss_id='warden' then ceil(v_damage*1.15)::integer when v_kit='warden_kit' and v_battle.boss_id='core' then ceil(v_damage*1.15)::integer else v_damage end;
   v_boss_hp:=greatest(0,v_battle.boss_hp-v_damage);
   v_boss_hp:=case when p_player_action='guard' then v_battle.boss_hp else v_boss_hp end;
   v_enemy_damage:=0;
@@ -145,7 +145,8 @@ begin
   return jsonb_build_object('claimed',true,'reward',v_reward,'balance',v_balance,'bossId',v_battle.boss_id);
  end if;
 end;
-$function$;
+$function$
+;
 
 CREATE OR REPLACE FUNCTION public.bc_underground_room_action(p_action text DEFAULT 'load'::text, p_room_id text DEFAULT NULL::text, p_item_id text DEFAULT NULL::text)
  RETURNS jsonb
