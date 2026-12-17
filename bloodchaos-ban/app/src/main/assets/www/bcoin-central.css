@@ -814,3 +814,17 @@
 .bc-cc-fold>*:last-child{margin-bottom:12px}
 .bc-cc-fold .bc-cc-section-title:first-of-type{margin-top:12px}
 @media(max-width:420px){.bc-cc-nav{top:3px;padding:9px}.bc-cc-nav-buttons button{min-height:35px}.bc-cc-fold-summary{min-height:58px}}
+
+
+/* COMMAND CENTER 2.0 · operation instructions */
+.bc-cc-ops-note{margin:9px 0 12px;padding:10px 12px;border:1px solid #b9955940;border-radius:9px;background:#191a20;color:#b8c0ce;font-size:10px;line-height:1.55}
+.bc-cc-operation-guide{display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #ffffff14;border-radius:9px;background:#0d121b}
+.bc-cc-operation-guide>div{display:grid;gap:3px}
+.bc-cc-operation-guide small{color:#d2ae6c;font:800 8px Oswald,sans-serif;letter-spacing:.8px}
+.bc-cc-operation-guide b{color:#e1e6ef;font-size:10px;line-height:1.45}
+.bc-cc-operation-guide p{margin:0;color:#aab4c3;font-size:10px;line-height:1.55}
+.bc-cc-operation-bonus{margin:7px 0;padding:7px 9px;border:1px solid #c9a15b55;border-radius:7px;background:#382b18;color:#f0d18a;font-size:9px;font-weight:800;line-height:1.4}
+.bc-cc-operation-footer{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:8px}
+.bc-cc-operation-footer>small{color:#8e9aab;font-size:9px;line-height:1.45}
+.bc-cc-operation-footer>button{flex:0 0 auto;max-width:48%;white-space:normal;line-height:1.25}
+@media(max-width:480px){.bc-cc-operation-footer{align-items:stretch;flex-direction:column}.bc-cc-operation-footer>button{max-width:none;width:100%;min-height:38px}}
