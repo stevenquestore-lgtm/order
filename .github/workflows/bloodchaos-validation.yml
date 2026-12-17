@@ -41,6 +41,12 @@ jobs:
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
 
+      - name: Test online account access verification recovery
+        run: node --test .github/tests/online-auth-runtime.test.cjs
+
+      - name: Test Winter Wonder gift confirmation and idempotent retry
+        run: node --test .github/tests/winter-wonder-runtime.test.cjs
+
       - name: Test native cluster-ban integration
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
       - name: Test Command Center room navigation
