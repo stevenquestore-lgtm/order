@@ -642,3 +642,19 @@ test('COMMAND CENTER Arsenal room devices route to the live blueprint archive, v
   assert.match(cc, /data-cc-kit=/);
   assert.match(cc, /data-cc-unequip=/);
 });
+
+
+test('guest Hikari state is restored after leaving an authenticated session', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const handler = app.slice(app.indexOf("window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated)"), app.indexOf("const stage=()=>stageNames[stageIndex()]"));
+  assert.match(handler, /restoreOfflineSnapshot\('guest'\)/);
+  assert.match(handler, /petServerUserId=null;petServerError=null/);
+  assert.match(handler, /window\.BloodChaosPetState=\{level:pet\.level/);
+});
+
+test('Hikari autonomous brain is throttled and does not create an endless busy state', () => {
+  const brain = read('bloodchaos-ban/app/src/main/assets/www/pet-brain.js');
+  assert.match(brain, /now\(\)-cooldown<85000/);
+  assert.match(brain, /window\.setInterval\(update,18000\)/);
+  assert.match(brain, /if\(!isOpen\(\)\|\|busy\(\)\)return/);
+});
