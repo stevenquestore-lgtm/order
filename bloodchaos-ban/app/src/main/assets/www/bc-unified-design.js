@@ -48,7 +48,7 @@
     }
    }
   });
-  roots.forEach(root=>observer.observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']}));
+  roots.forEach(root=>observer.observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','aria-label']}));
  }
  window.BCUnifiedDesign={version:1,refresh:()=>roots.forEach(decorate)};
 })();
