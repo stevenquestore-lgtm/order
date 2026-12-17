@@ -81,7 +81,7 @@ async function openGift(ctx){
  card.classList.remove('bc-ny-card-opening','bc-ny-card-shaking');card.classList.add('bc-ny-card-reveal');
  const globeWrap=modal.querySelector('.bc-ny-globe-wrap');globeWrap.classList.add('bc-ny-globe-burst');
  globeWrap.insertAdjacentHTML('beforeend','<div class="bc-ny-globe-reward">'+reward.icon+'</div>');
- modal.querySelector('.bc-ny-result').textContent=reward.text+(boxCode?' · 📦 '+boxCode:'');
+ modal.querySelector('.bc-ny-result').textContent=reward.text+(boxCode?' · 📦 '+(serverReward.boxTitle||boxCode):'');
  card.classList.toggle('bc-ny-card-rare',reward.rarity==='rare');
  card.classList.toggle('bc-ny-card-legendary',reward.rarity==='legendary'||reward.rarity==='mythic');
  card.classList.toggle('bc-ny-card-epic',reward.rarity==='epic');
