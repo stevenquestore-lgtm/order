@@ -71,7 +71,8 @@ function openGiftAuthGate(){
  modal.addEventListener('click',event=>{if(event.target===modal)modal.remove()});
 }
 async function openGift(ctx){
- if(!window.BloodChaosAuth?.isAuthenticated){openGiftAuthGate();return}
+ const auth=window.BloodChaosAuth;
+ if(!auth?.isAuthenticated||!auth?.userId){openGiftAuthGate();return}
  const modal=document.createElement('div');modal.className='bc-ny-modal';
  modal.innerHTML='<div class="bc-ny-card bc-ny-card-opening"><div class="bc-ny-globe-wrap"><div class="bc-ny-globe-aura"></div><img class="bc-ny-snow-globe" src="assets/bcoin/snow-globe.svg" alt="Снежный шар BLOODCHAOS"><div class="bc-ny-globe-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><small>НОВОГОДНЕЕ ЧУДО · BLOODCHAOS</small><b class="bc-ny-result">ВНУТРИ ШАРА ЧТО-ТО ПРОСЫПАЕТСЯ…</b><span class="bc-ny-weight">СНЕГ ЗАКРУЖИЛСЯ · ГОТОВИМ ПОДАРОК</span><button type="button" disabled>ОТКРЫВАЕМ…</button></div>';
  root.appendChild(modal);
@@ -88,6 +89,11 @@ async function openGift(ctx){
   serverReward=response?.data;
   if(!serverReward?.claimed)throw new Error('Сервер не подтвердил награду.');
  }catch(error){
+  const authNow=window.BloodChaosAuth;
+  const errorText=String(error?.message||error||'').toLowerCase();
+  if(!authNow?.isAuthenticated||!authNow?.userId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(errorText)){
+   modal.remove();openGiftAuthGate();return;
+  }
   timer.textContent='НЕ УДАЛОСЬ ПОДТВЕРДИТЬ ПОДАРОК';
   button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
   button.onclick=async()=>{
