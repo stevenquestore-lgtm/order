@@ -525,10 +525,10 @@
   const route=event.target.closest('[data-contract-go]');
   if(route){
    const target=route.getAttribute('data-contract-go');
-   if(target==='range')document.getElementById('arcadeBoard')?.scrollIntoView({behavior:'smooth',block:'center'});
-   else if(target==='quiz')document.getElementById('quizStart')?.click();
+   if(target==='range'){document.querySelector('[data-tab="games"]')?.click();document.getElementById('arcadeBoard')?.scrollIntoView({behavior:'smooth',block:'center'});}
+   else if(target==='quiz'){document.querySelector('[data-tab="games"]')?.click();document.getElementById('quizStart')?.click();}
    else if(target==='duel')document.querySelector('[data-tab="online"]')?.click();
-   else if(target==='steel')document.getElementById('launchSteelArena')?.click();
+   else if(target==='steel'){document.querySelector('[data-tab="games"]')?.click();document.getElementById('launchSteelArena')?.click();}
    return;
   }
   const button=event.target.closest('[data-contract-claim]');if(button)claimContract(button.getAttribute('data-contract-claim'),button);
