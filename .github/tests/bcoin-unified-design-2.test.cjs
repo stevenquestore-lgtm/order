@@ -29,9 +29,9 @@ test('shared layer decorates only existing cards and action buttons',()=>{
  assert.match(js,/bc-ud-icon/);
  assert.ok(css.includes('.bc-ud-root .bc-ud-icon'));
  assert.match(js,/setAttribute\('title'/);
- assert.ok(js.includes(".replace(/\\\\s+/g,' ').trim()"),'action tooltip labels must collapse whitespace correctly');
- assert.match(js,/dataset\\.bcUdTitle==='1'/,'generated tooltips must refresh when dynamic button labels change');
- assert.match(js,/!el\\.hasAttribute\\('title'\\)\\|\\|el\\.dataset\\.bcUdTitle==='1'/,'authored tooltips must not be overwritten');
+ assert.ok(js.includes(".replace(/\\s+/g,' ').trim()"),'action tooltip labels must collapse whitespace correctly');
+ assert.match(js,/dataset\.bcUdTitle==='1'/,'generated tooltips must refresh when dynamic button labels change');
+ assert.match(js,/!el\.hasAttribute\('title'\)\|\|el\.dataset\.bcUdTitle==='1'/,'authored tooltips must not be overwritten');
  assert.match(js,/MutationObserver/);
  assert.doesNotMatch(js,/\.innerHTML\s*=|\.remove\(|localStorage|sessionStorage|fetch\s*\(/);
 });
