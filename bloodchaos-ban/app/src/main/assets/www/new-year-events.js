@@ -60,7 +60,7 @@ async function openGift(ctx){
  let serverReward=null;
  try{
   if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
-  const requestId=crypto.randomUUID();
+  const requestId=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
   const response=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
   if(response?.error)throw response.error;
   serverReward=response?.data;
@@ -98,8 +98,7 @@ function scheduleNextDrop(delay=DROP_MIN_MS+Math.random()*(DROP_MAX_MS-DROP_MIN_
   const roll=Math.random();makeGift(roll<.44?'santa':roll<.88?'maiden':'courier');
  },delay);
 }
-function makeGift(visitor){
- if(visitorActive)return;
+function makeGift(visitor){if(visitorActive)return;
  visitorActive=true;
  const x=7+Math.random()*82,node=document.createElement('div');
  node.className='bc-ny-faller bc-ny-santa bc-ny-santa-falling';
