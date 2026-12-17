@@ -112,6 +112,7 @@ public class MainActivity extends Activity {
                 || url.startsWith(RELEASE_ASSET_API_PREFIX);
     }
     private void resetUpdateMetadata(String sha256, long size, ArrayList<String> urls) {
+        updateHandler.removeCallbacksAndMessages(null);
         updateUrls.clear();
         if (urls != null) updateUrls.addAll(urls);
         updateUrlIndex = 0;
