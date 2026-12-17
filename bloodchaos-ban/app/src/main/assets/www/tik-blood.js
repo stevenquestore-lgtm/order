@@ -85,7 +85,7 @@
       soundtrack.load();
     }
     await soundtrack.play();
-    setStatus("МУЗЫКА · " + currentSoundtrack.replace(/\.(mp3|m4a)$/i, ""));
+    setStatus("МУЗЫКА ВКЛЮЧЕНА");
   }
   const soundButton = $("tbSound");
   const volumeControl = $("tbMusicVolume");
