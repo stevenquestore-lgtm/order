@@ -60,7 +60,7 @@ async function openGift(ctx){
  let serverReward=null;
  try{
   if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
-  const requestId=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+  requestId=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
   const response=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
   if(response?.error)throw response.error;
   serverReward=response?.data;
@@ -71,10 +71,12 @@ async function openGift(ctx){
   button.addEventListener('click',()=>{modal.remove();toast('Подарок не списан. Проверь подключение и попробуй снова.')},{once:true});
   console.warn('[WINTER WONDER]',error);return;
  }
+ try{const boxResult=await window.BloodChaosWinterCollectionAPI.action('claim_box',requestId);if(!boxResult?.error)boxCode=boxResult?.data?.boxCode||null}catch(error){console.warn('[WINTER BOX]',error)}
  const rarity=serverReward.rarity;
  const reward={rarity,type:rarity==='rare'?'track':'coins',
   icon:({common:'🎁',rare:'🎵',epic:'💠',legendary:'👑🎵',mythic:'🌌'}[rarity]||'🎁'),
   text:serverReward.title+' · +'+serverReward.bcoin+' BCOIN',bcoin:serverReward.bcoin};
+ if(boxCode)reward.boxCode=boxCode;
  playOpenSound(ctx,reward.rarity);
  card.classList.remove('bc-ny-card-opening','bc-ny-card-shaking');card.classList.add('bc-ny-card-reveal');
  const globeWrap=modal.querySelector('.bc-ny-globe-wrap');globeWrap.classList.add('bc-ny-globe-burst');
