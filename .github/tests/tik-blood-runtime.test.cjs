@@ -40,9 +40,9 @@ test('Tik Blood server rotates cached query buckets instead of one 24-hour feed'
   assert.match(edge, /PIXABAY_API_KEY/);
   assert.match(edge, /serving stale bucket/);
   assert.match(edge, /search bucket failed/);
-  assert.match(edge, /Promise\\.allSettled/);
+  assert.ok(edge.includes('Promise.allSettled'));
   assert.match(edge, /refresh === true/);
-  assert.match(edge, /const CACHE_TTL = 3 \\* 60 \\* 1000/);
+  assert.ok(edge.includes('const CACHE_TTL = 3 * 60 * 1000'));
   assert.match(edge, /const QUERY_TIMEOUT = 9000/);
 });
 
@@ -74,8 +74,8 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
   assert.match(js, /function skipStalledVideo\(/);
   assert.match(js, /ПОВТОРЯЮ ПОПЫТКУ/);
   assert.match(js, /videos = videos\.filter\(item => item && item\.url !== failedUrl\)/);
-  assert.match(js, /const CACHE_TTL = 72 \\* 60 \\* 60 \\* 1000/);
-  assert.match(js, /videos\\.length - 8/);
+  assert.ok(js.includes('const CACHE_TTL = 72 * 60 * 60 * 1000'));
+  assert.ok(js.includes('videos.length - 8'));
 });
 
 
