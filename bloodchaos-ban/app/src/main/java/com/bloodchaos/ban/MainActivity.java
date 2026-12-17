@@ -27,6 +27,9 @@ import android.speech.SpeechRecognizer;
 import android.media.AudioTrack;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -44,12 +47,28 @@ import java.net.InetAddress;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.ArrayList;
 import android.speech.tts.TextToSpeech;
 
 public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 41;
     private static final int INSTALL_PERMISSION_REQUEST = 42;
     private static final String RELEASE_DOWNLOAD_PREFIX = "https://github.com/stevenquestore-lgtm/order/releases/download/";
+    private static final String RELEASE_ASSET_API_PREFIX = "https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/";
+    private final Handler updateHandler = new Handler(Looper.getMainLooper());
+    private final ArrayList<String> updateUrls = new ArrayList<>();
+    private int updateUrlIndex = 0;
+    private int updateAttemptCount = 0;
+    private String expectedUpdateSha256 = "";
+    private long expectedUpdateSize = -1L;
+    private volatile boolean updateVerifying = false;
+    private volatile boolean pendingDownloadVerified = false;
+    private static final String UPDATE_SHA_PREF = "pending_update_sha256";
+    private static final String UPDATE_SIZE_PREF = "pending_update_size";
+    private static final String UPDATE_URLS_PREF = "pending_update_urls";
+    private static final String UPDATE_ATTEMPTS_PREF = "pending_update_attempts";
     private String pendingMode = "CUSTOM";
     private String pendingBlocked = "";
     private WebView web;
@@ -63,6 +82,45 @@ public class MainActivity extends Activity {
     private static final String UPDATE_DOWNLOAD_PREF = "pending_update_download_id";
     private void savePendingDownloadId() {
         getPreferences(MODE_PRIVATE).edit().putLong(UPDATE_DOWNLOAD_PREF, pendingDownloadId).apply();
+    }
+    private void saveUpdateMetadata() {
+        org.json.JSONArray urls = new org.json.JSONArray();
+        for (String url : updateUrls) urls.put(url);
+        getPreferences(MODE_PRIVATE).edit()
+                .putString(UPDATE_SHA_PREF, expectedUpdateSha256)
+                .putLong(UPDATE_SIZE_PREF, expectedUpdateSize)
+                .putString(UPDATE_URLS_PREF, urls.toString())
+                .putInt(UPDATE_ATTEMPTS_PREF, updateAttemptCount)
+                .apply();
+    }
+    private void loadUpdateMetadata() {
+        android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        expectedUpdateSha256 = prefs.getString(UPDATE_SHA_PREF, "");
+        expectedUpdateSize = prefs.getLong(UPDATE_SIZE_PREF, -1L);
+        updateAttemptCount = prefs.getInt(UPDATE_ATTEMPTS_PREF, 0);
+        try {
+            org.json.JSONArray urls = new org.json.JSONArray(prefs.getString(UPDATE_URLS_PREF, "[]"));
+            for (int i = 0; i < urls.length(); i++) {
+                String url = urls.optString(i, "");
+                if (isAllowedUpdateUrl(url) && !updateUrls.contains(url)) updateUrls.add(url);
+            }
+        } catch (Exception ignored) { }
+    }
+    private boolean isAllowedUpdateUrl(String url) {
+        if (url == null) return false;
+        return (url.startsWith(RELEASE_DOWNLOAD_PREFIX) && url.endsWith(".apk"))
+                || url.startsWith(RELEASE_ASSET_API_PREFIX);
+    }
+    private void resetUpdateMetadata(String sha256, long size, ArrayList<String> urls) {
+        updateUrls.clear();
+        if (urls != null) updateUrls.addAll(urls);
+        updateUrlIndex = 0;
+        updateAttemptCount = 0;
+        expectedUpdateSha256 = sha256 == null ? "" : sha256.trim().toLowerCase(Locale.ROOT);
+        expectedUpdateSize = size;
+        pendingDownloadVerified = false;
+        updateVerifying = false;
+        saveUpdateMetadata();
     }
     private volatile AudioTrack introAudioTrack;
     private volatile AudioTrack effectAudioTrack;
@@ -92,18 +150,26 @@ public class MainActivity extends Activity {
                 int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
                     pendingInstallUri = downloadManager.getUriForDownloadedFile(id);
-                    Toast.makeText(MainActivity.this, "Обновление загружено. Подготовка установки…", Toast.LENGTH_LONG).show();
-                    notifyUpdateStatus("Обновление загружено. Подготовка установки…");
-                    installDownloadedUpdate();
+                    if (pendingInstallUri == null) throw new IOException("DownloadManager не вернул URI APK");
+                    pendingDownloadVerified = false;
+                    updateVerifying = true;
+                    notifyUpdateStatus("APK загружен. Проверяем размер, формат и SHA-256…");
+                    verifyDownloadedUpdate(id, pendingInstallUri);
                 } else if (status == DownloadManager.STATUS_FAILED) {
                     int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
-                    Toast.makeText(MainActivity.this, "Не удалось скачать обновление (код " + reason + ")", Toast.LENGTH_LONG).show();
+                    String failedUrl = updateUrls.isEmpty() ? "неизвестный URL" : updateUrls.get(Math.min(updateUrlIndex, updateUrls.size() - 1));
+                    Log.e("BLOODCHAOS-UPDATER", "Download failed: " + failedUrl + " reason=" + reason);
+                    try { downloadManager.remove(id); } catch (Exception ignored) { }
                     pendingDownloadId = -1L;
+                    pendingInstallUri = null;
+                    pendingDownloadVerified = false;
+                    updateVerifying = false;
                     savePendingDownloadId();
-                    notifyUpdateStatus("Ошибка загрузки обновления");
+                    scheduleUpdateRetry("Сервер не отдал APK (код " + reason + ").");
                 }
             } catch (Exception e) {
-                Toast.makeText(MainActivity.this, "Ошибка обработки APK: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Log.e("BLOODCHAOS-UPDATER", "Download completion handling failed", e);
+                notifyUpdateStatus("Ошибка обработки APK: " + e.getMessage());
             }
         }
     };
@@ -492,6 +558,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
         downloadManager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        loadUpdateMetadata();
         pendingDownloadId = getPreferences(MODE_PRIVATE).getLong(UPDATE_DOWNLOAD_PREF, -1L);
         if (pendingDownloadId != -1L && downloadManager != null) {
             try (Cursor cursor = downloadManager.query(new DownloadManager.Query().setFilterById(pendingDownloadId))) {
@@ -500,15 +567,22 @@ public class MainActivity extends Activity {
                     savePendingDownloadId();
                 } else {
                     int savedStatus = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                    // Older builds could start APK downloads automatically. Cancel unfinished
-                    // legacy jobs on upgrade; only a completed APK is retained for user review.
-                    if (savedStatus != DownloadManager.STATUS_SUCCESSFUL) {
+                    // Keep active/paused DownloadManager jobs across app restarts. Android owns
+                    // the transfer and can continue it while BLOODCHAOS is closed or backgrounded.
+                    if (savedStatus == DownloadManager.STATUS_FAILED) {
                         try { downloadManager.remove(pendingDownloadId); } catch (Exception ignored) { }
                         pendingDownloadId = -1L;
                         savePendingDownloadId();
+                    } else if (savedStatus == DownloadManager.STATUS_SUCCESSFUL) {
+                        pendingInstallUri = downloadManager.getUriForDownloadedFile(pendingDownloadId);
+                        if (pendingInstallUri != null) {
+                            updateVerifying = true;
+                            verifyDownloadedUpdate(pendingDownloadId, pendingInstallUri);
+                        }
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception error) {
+                Log.e("BLOODCHAOS-UPDATER", "Could not restore pending download", error);
                 pendingDownloadId = -1L;
                 savePendingDownloadId();
             }
@@ -656,11 +730,47 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void downloadUpdate(String url) {
             updateStartRequested = true;
-            runOnUiThread(() -> { try { beginUpdateDownload(url, false); } finally { updateStartRequested = false; } });
+            runOnUiThread(() -> {
+                try {
+                    ArrayList<String> urls = new ArrayList<>();
+                    if (isAllowedUpdateUrl(url)) urls.add(url);
+                    resetUpdateMetadata("", -1L, urls);
+                    beginUpdateDownload(url, false);
+                } finally { updateStartRequested = false; }
+            });
         }
         @JavascriptInterface public void forceRetryUpdateDownload(String url) {
             updateStartRequested = true;
-            runOnUiThread(() -> { try { beginUpdateDownload(url, true); } finally { updateStartRequested = false; } });
+            runOnUiThread(() -> {
+                try {
+                    ArrayList<String> urls = new ArrayList<>();
+                    if (isAllowedUpdateUrl(url)) urls.add(url);
+                    resetUpdateMetadata("", -1L, urls);
+                    beginUpdateDownload(url, true);
+                } finally { updateStartRequested = false; }
+            });
+        }
+        @JavascriptInterface public void downloadUpdateWithManifest(String urlsJson, String sha256, long size) {
+            updateStartRequested = true;
+            runOnUiThread(() -> {
+                try {
+                    org.json.JSONArray parsed = new org.json.JSONArray(urlsJson == null ? "[]" : urlsJson);
+                    ArrayList<String> urls = new ArrayList<>();
+                    for (int i = 0; i < parsed.length(); i++) {
+                        String candidate = parsed.optString(i, "");
+                        if (isAllowedUpdateUrl(candidate) && !urls.contains(candidate)) urls.add(candidate);
+                    }
+                    String hash = sha256 == null ? "" : sha256.trim().toLowerCase(Locale.ROOT);
+                    if (urls.isEmpty()) throw new IllegalArgumentException("В манифесте нет рабочих ссылок APK");
+                    if (!hash.matches("[a-f0-9]{64}")) throw new IllegalArgumentException("В манифесте отсутствует корректный SHA-256");
+                    if (size <= 0L) throw new IllegalArgumentException("В манифесте не указан размер APK");
+                    resetUpdateMetadata(hash, size, urls);
+                    beginUpdateDownload(urls.get(0), true);
+                } catch (Exception error) {
+                    Log.e("BLOODCHAOS-UPDATER", "Invalid update manifest passed to downloader", error);
+                    notifyUpdateStatus("Не удалось подготовить загрузку: " + error.getMessage());
+                } finally { updateStartRequested = false; }
+            });
         }
         @JavascriptInterface public void openDownloadedUpdate() {
             runOnUiThread(() -> {
@@ -694,7 +804,7 @@ public class MainActivity extends Activity {
                     int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                     long downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
                     long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-                    if (status == DownloadManager.STATUS_SUCCESSFUL) state.put("state", "downloaded");
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) state.put("state", pendingDownloadVerified ? "downloaded" : "verifying");
                     else if (status == DownloadManager.STATUS_PAUSED) {
                         int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
                         state.put("state", "paused");
@@ -714,6 +824,8 @@ public class MainActivity extends Activity {
                     } else state.put("state", "downloading");
                     state.put("downloaded", downloaded);
                     state.put("total", total);
+                    state.put("verified", pendingDownloadVerified);
+                    state.put("verifying", updateVerifying);
                     state.put("percent", total > 0 ? Math.max(0, Math.min(100, (int) (downloaded * 100L / total))) : -1);
                 }
             } catch (Exception e) {
@@ -915,8 +1027,9 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Системный загрузчик Android недоступен", Toast.LENGTH_LONG).show();
             return;
         }
-        if (url == null || !url.startsWith(RELEASE_DOWNLOAD_PREFIX) || !url.endsWith(".apk")) {
+        if (!isAllowedUpdateUrl(url)) {
             Toast.makeText(this, "Недопустимая ссылка обновления", Toast.LENGTH_LONG).show();
+            Log.e("BLOODCHAOS-UPDATER", "Rejected update URL: " + url);
             return;
         }
         // Recover stale DownloadManager entries left by interrupted upgrades in older app builds.
@@ -968,16 +1081,22 @@ public class MainActivity extends Activity {
             // GitHub Release assets are served through a redirect to object storage.
             // Send an explicit client identity and binary accept header so Android's
             // DownloadManager negotiates the APK response consistently across redirects.
-            request.addRequestHeader("User-Agent", "BLOODCHAOS-Android-Updater/1.7");
-            request.addRequestHeader("Accept", "application/vnd.android.package-archive, application/octet-stream, */*");
+            request.addRequestHeader("User-Agent", "BLOODCHAOS-Android-Updater/2.0");
+            request.addRequestHeader("Accept", url.startsWith(RELEASE_ASSET_API_PREFIX)
+                    ? "application/octet-stream"
+                    : "application/vnd.android.package-archive, application/octet-stream, */*");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setAllowedOverMetered(true);
             request.setAllowedOverRoaming(true);
             request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI | DownloadManager.Request.NETWORK_MOBILE);
             request.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS,
                     "BLOODCHAOS-update-" + System.currentTimeMillis() + ".apk");
+            pendingDownloadVerified = false;
+            updateVerifying = false;
+            pendingInstallUri = null;
             pendingDownloadId = downloadManager.enqueue(request);
             savePendingDownloadId();
+            Log.i("BLOODCHAOS-UPDATER", "Started APK download from " + url + " (attempt " + (updateAttemptCount + 1) + ")");
             Toast.makeText(this, "Обновление загружается. Прогресс виден в приложении и уведомлениях.", Toast.LENGTH_LONG).show();
             notifyUpdateStatus("Загрузка APK началась. Если она остановится, повторная попытка перезапустит зависшую загрузку.");
         } catch (Exception e) {
@@ -993,8 +1112,14 @@ public class MainActivity extends Activity {
         try {
             connection = (HttpURLConnection) new URL(source).openConnection();
             connection.setRequestMethod("GET");
-            connection.setConnectTimeout(12000);
-            connection.setReadTimeout(12000);
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(30000);
+            connection.setInstanceFollowRedirects(true);
+            String separator = source.contains("?") ? "&" : "?";
+            connection = (HttpURLConnection) new URL(source + separator + "t=" + System.currentTimeMillis()).openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(30000);
             connection.setInstanceFollowRedirects(true);
             connection.setRequestProperty("Accept",
                     source.contains("api.github.com")
@@ -1017,8 +1142,20 @@ public class MainActivity extends Activity {
             String versionName = manifest.optString("versionName", "").trim();
             int versionCode = manifest.optInt("versionCode", 0);
             String apkUrl = manifest.optString("apkUrl", "");
-            if (versionName.isEmpty() || versionCode <= 0
-                    || !apkUrl.startsWith(RELEASE_DOWNLOAD_PREFIX) || !apkUrl.endsWith(".apk")) {
+            org.json.JSONArray urls = manifest.optJSONArray("urls");
+            if (urls == null) {
+                urls = new org.json.JSONArray();
+                if (!apkUrl.isEmpty()) urls.put(apkUrl);
+            }
+            boolean hasValidUrl = false;
+            for (int i = 0; i < urls.length(); i++) {
+                if (isAllowedUpdateUrl(urls.optString(i, ""))) hasValidUrl = true;
+            }
+            String sha256 = manifest.optString("sha256", "");
+            long size = manifest.optLong("size", -1L);
+            if (versionName.isEmpty() || versionCode <= 0 || !hasValidUrl
+                    || (!sha256.isEmpty() && !sha256.matches("(?i)[a-f0-9]{64}"))
+                    || (size != -1L && size <= 0L)) {
                 throw new IOException("Некорректный манифест обновления");
             }
             return json;
@@ -1027,8 +1164,99 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void verifyDownloadedUpdate(long downloadId, Uri uri) {
+        if (uri == null) return;
+        updateVerifying = true;
+        pendingDownloadVerified = false;
+        new Thread(() -> {
+            String failure = null;
+            long actualSize = 0L;
+            String actualHash = "";
+            try (InputStream input = getContentResolver().openInputStream(uri)) {
+                if (input == null) throw new IOException("Не удалось открыть скачанный APK");
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                byte[] buffer = new byte[64 * 1024];
+                byte[] header = new byte[4];
+                int headerCount = input.read(header);
+                if (headerCount < 4 || header[0] != 0x50 || header[1] != 0x4b
+                        || header[2] != 0x03 || header[3] != 0x04) {
+                    throw new IOException("Сервер вернул не APK/ZIP (возможно HTML-страницу)");
+                }
+                digest.update(header, 0, headerCount);
+                actualSize += headerCount;
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    digest.update(buffer, 0, count);
+                    actualSize += count;
+                }
+                StringBuilder hex = new StringBuilder();
+                for (byte value : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+                actualHash = hex.toString();
+                if (expectedUpdateSize > 0L && actualSize != expectedUpdateSize) {
+                    throw new IOException("Размер APK не совпал: " + actualSize + " из " + expectedUpdateSize + " байт");
+                }
+                if (!expectedUpdateSha256.isEmpty() && !expectedUpdateSha256.equalsIgnoreCase(actualHash)) {
+                    throw new IOException("SHA-256 APK не совпал");
+                }
+            } catch (Exception error) {
+                failure = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+            }
+            final String resultError = failure;
+            final long verifiedSize = actualSize;
+            final String verifiedHash = actualHash;
+            runOnUiThread(() -> {
+                updateVerifying = false;
+                if (downloadId != pendingDownloadId) return;
+                if (resultError == null) {
+                    pendingDownloadVerified = true;
+                    Log.i("BLOODCHAOS-UPDATER", "APK verified: " + verifiedSize + " bytes SHA-256 " + verifiedHash);
+                    notifyUpdateStatus("APK проверен: размер и SHA-256 совпали. Открываем установщик…");
+                    installDownloadedUpdate();
+                } else {
+                    Log.e("BLOODCHAOS-UPDATER", "APK verification failed: " + resultError);
+                    try { if (downloadManager != null) downloadManager.remove(downloadId); } catch (Exception ignored) { }
+                    pendingDownloadId = -1L;
+                    pendingInstallUri = null;
+                    pendingDownloadVerified = false;
+                    savePendingDownloadId();
+                    scheduleUpdateRetry("Проверка файла не пройдена: " + resultError);
+                }
+            });
+        }, "BLOODCHAOS-APK-verify").start();
+    }
+
+    private void scheduleUpdateRetry(String cause) {
+        if (updateUrls.isEmpty()) {
+            notifyUpdateStatus(cause + " Нет резервной ссылки. Нажми «Скачать вручную».");
+            return;
+        }
+        int maxAttempts = Math.max(3, updateUrls.size() * 2);
+        updateAttemptCount++;
+        if (updateAttemptCount >= maxAttempts) {
+            saveUpdateMetadata();
+            notifyUpdateStatus(cause + " Не удалось скачать после " + maxAttempts
+                    + " попыток. Попробуй вручную через браузер.");
+            return;
+        }
+        updateUrlIndex = (updateUrlIndex + 1) % updateUrls.size();
+        saveUpdateMetadata();
+        long delay = updateAttemptCount == 1 ? 1000L : updateAttemptCount == 2 ? 2000L : 4000L;
+        String nextUrl = updateUrls.get(updateUrlIndex);
+        Log.w("BLOODCHAOS-UPDATER", cause + " Next mirror: " + nextUrl
+                + " attempt " + (updateAttemptCount + 1) + "/" + maxAttempts);
+        notifyUpdateStatus(cause + " Повторяем через " + (delay / 1000L)
+                + " сек. (попытка " + (updateAttemptCount + 1) + "/" + maxAttempts + ")…");
+        updateHandler.postDelayed(() -> {
+            if (pendingDownloadId == -1L) beginUpdateDownload(nextUrl, false);
+        }, delay);
+    }
+
     private void installDownloadedUpdate() {
         if (pendingInstallUri == null) return;
+        if (!expectedUpdateSha256.isEmpty() && !pendingDownloadVerified) {
+            notifyUpdateStatus("Установка заблокирована: APK ещё не прошёл проверку SHA-256.");
+            return;
+        }
         if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
             Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + getPackageName()));
