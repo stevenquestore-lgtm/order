@@ -33,7 +33,7 @@ test('server persists unique evidence and requires all evidence before assemblin
  assert.match(sql,/auth\.uid\(\)/);
  assert.match(sql,/enable row level security/);
  assert.match(sql,/revoke all on function .* from public, anon/);
- assert.match(readPolicy,/using\(\(select auth\.uid\(\)\) = user_id\)/);
+ assert.match(readPolicy,/using\\s*\\(\\(select auth\\.uid\\(\\)\\) = user_id\\)/);
 });
 test('visual interface exposes zoom, terminals, containers, and fragments',()=>{
  for(const marker of ['data-pbi-zoom','data-pbi-solve','data-pbi-open','data-pbi-assemble','bc-pbi-fragments','!isOpen||busy'])assert.ok(js.includes(marker));
