@@ -1121,7 +1121,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   }
   function paintDownloadState(state,percent,detail,downloaded=-1,total=-1){
    downloadState=state;
-   if(state==='downloading'||state==='paused'||state==='stalled'||state==='downloaded')paintUpdateProgress(state,percent,downloaded,total);else paintUpdateProgress('idle',-1,0,0);
+   if(state==='downloading'||state==='paused'||state==='stalled'||state==='verifying'||state==='downloaded')paintUpdateProgress(state,percent,downloaded,total);else paintUpdateProgress('idle',-1,0,0);
    if(!downloadButton)return;
    if(state==='starting'){
     downloadButton.disabled=false;
@@ -1196,7 +1196,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  async function checkUpdates(){
   if(checkInFlight)return;
   const retryPausedDownload=downloadState==='paused'||downloadState==='stalled';
-  if(downloadState==='starting'||downloadState==='downloading'||downloadState==='downloaded'){
+  if(downloadState==='starting'||downloadState==='downloading'||downloadState==='verifying'||downloadState==='downloaded'){
    setStatus('Загрузка APK уже выполняется. Дождись завершения или нажми «ОБНОВИТЬ» для перезапуска.');return;
   }
   checkInFlight=true;
@@ -1218,9 +1218,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     ];
     for(const source of manifestSources){
      try{
-      const response=await fetch(source+(source.includes('api.github.com')?'':'?t='+Date.now()),{
+      const response=await fetch(source+(source.includes('?')?'&':'?')+'t='+Date.now(),{
        cache:'no-store',
-       headers:source.includes('api.github.com')?{Accept:'application/vnd.github.raw+json'}:{Accept:'application/json'}
+       headers:source.includes('api.github.com')?{Accept:'application/vnd.github.raw+json','Cache-Control':'no-cache, no-store'}:{Accept:'application/json','Cache-Control':'no-cache, no-store'}
       });
       if(!response.ok)throw new Error('HTTP '+response.status+' ('+source+')');
       const candidate=await response.json();
