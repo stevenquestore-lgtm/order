@@ -1,12 +1,15 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id);
- const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech');
+ const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech'),replyShell=$('hikariReplyShell'),stopButton=$('hikariStopSpeaking');
  if(!button||!status||!bubble)return;
+ const setReply=text=>{bubble.textContent=String(text||'');if(replyShell)replyShell.hidden=!bubble.textContent.trim();bubble.scrollTop=0};
+ const setSpeaking=value=>{const active=!!value;if(replyShell)replyShell.classList.toggle('is-speaking',active);if(stopButton)stopButton.hidden=!active};
+ if(stopButton)stopButton.addEventListener('click',()=>{try{window.HikariVoice?.stop()}catch(e){}setSpeaking(false);setStatus('Озвучка Хикари остановлена. Текст ответа сохранён.')});
  const historyKey=()=> 'bc_hikari_ai_dialogue_'+(window.BloodChaosAuth?.userId||'guest');
  const context='Хикари — виртуальная AI-напарница внутри приложения BLOODCHAOS. Пользователь — командир, обращайся к нему естественно и по-дружески. Хикари говорит от первого лица, помнит ход текущего диалога, интересуется делами командира и помогает с BLOODCHAOS, играми и обычными вопросами. Важно: пользователь говорит голосом, ответ показывай крупным текстом рядом с персонажем и обязательно озвучивай тем же постоянным голосом Хикари, если голос включён. Для выразительной озвучки можешь поставить в самом начале один служебный маркер [laughs], [whispers] или [sad], только если эмоция действительно подходит; маркер не показывай в видимом тексте. Отвечай по-русски, живо, подробно и содержательно: обычно 2–4 абзаца, но не растягивай простые ответы. Не утверждай, что слышишь или видишь что-либо помимо распознанного текста. Не выдумывай действия, которые приложение якобы выполнило.';
  let history=[],busy=false,listening=false,recognition=null,lastSpokenAnswer='',lastSpokenEmotion='';
  const retryVoiceButton=document.createElement('button');retryVoiceButton.type='button';retryVoiceButton.textContent='↻ ПОВТОРИТЬ ОЗВУЧКУ ХИКАРИ';retryVoiceButton.hidden=true;retryVoiceButton.style.cssText='display:none;margin:8px 0;padding:10px 14px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font-weight:700;cursor:pointer';status.insertAdjacentElement('afterend',retryVoiceButton);
- async function speakLastAnswer(){if(!lastSpokenAnswer||!window.HikariVoice?.speakDynamic)return;retryVoiceButton.hidden=true;retryVoiceButton.style.display='none';setStatus('Хикари снова пытается озвучить ответ…');const ok=await window.HikariVoice.speakDynamic(lastSpokenAnswer,bubble,lastSpokenEmotion);if(ok){setStatus('Хикари ответила · голос Хикари');}else{setStatus('Не получилось озвучить. Попробуй ещё раз.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}
+ async function speakLastAnswer(){if(!lastSpokenAnswer||!window.HikariVoice?.speakDynamic)return;retryVoiceButton.hidden=true;retryVoiceButton.style.display='none';setStatus('Хикари снова пытается озвучить ответ…');const ok=await window.HikariVoice.speakDynamic(lastSpokenAnswer,bubble,lastSpokenEmotion,setSpeaking);if(ok){setStatus('Хикари ответила · голос Хикари');}else{setStatus('Не получилось озвучить. Попробуй ещё раз.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}
  retryVoiceButton.addEventListener('click',speakLastAnswer);
  try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');if(Array.isArray(saved))history=saved.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').slice(-12)}catch(e){}
  const save=()=>{try{localStorage.setItem(historyKey(),JSON.stringify(history.slice(-12)))}catch(e){}};
@@ -15,26 +18,26 @@
  const setBusy=value=>{busy=!!value;button.disabled=busy;button.textContent=busy?'ХИКАРИ ДУМАЕТ…':(listening?'🎙 СЛУШАЮ ТЕБЯ…':'🎙 ГОВОРИТЬ С ХИКАРИ')};
  async function askHikari(transcript){
   const question=String(transcript||'').trim();if(!question||busy)return;
-  setListening(false);setBusy(true);bubble.textContent='Я услышала тебя, командир. Сейчас подумаю над ответом…';setStatus('Ты: '+question);
+  setListening(false);setBusy(true);setReply('Я услышала тебя, командир. Сейчас подумаю над ответом…');setStatus('Ты: '+question);
   history.push({role:'user',content:question});history=history.slice(-12);save();
   try{
    if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
    const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context,'hikari');
    const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\[(laughs|whispers|sad)\]\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\[(laughs|whispers|sad)\]\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
    history.push({role:'assistant',content:answer});history=history.slice(-12);save();
-   bubble.textContent=answer;bubble.scrollTop=0;
+   setReply(answer);
    if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
     lastSpokenAnswer=answer;lastSpokenEmotion=emotion;retryVoiceButton.hidden=true;retryVoiceButton.style.display='none';
     setStatus('Хикари отвечает своим голосом…');
-    window.HikariVoice.speakDynamic(answer,bubble,emotion).then(ok=>{if(ok)setStatus('Хикари ответила · голос Хикари');else{setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}).catch(()=>{setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'});
+    window.HikariVoice.speakDynamic(answer,bubble,emotion,setSpeaking).then(ok=>{if(ok)setStatus('Хикари ответила · голос Хикари');else{setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}).catch(()=>{setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'});
    }else setStatus('Хикари ответила текстом · голосовой модуль недоступен');
-  }catch(error){history.pop();save();bubble.textContent='Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.');setStatus('Нет соединения с BLOOD AI');}
+  }catch(error){history.pop();save();setReply('Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.'));setStatus('Нет соединения с BLOOD AI');}
   finally{setBusy(false)}
  }
  function handleNative(state,text){
   if(state==='listening'){setListening(true);setStatus('Слушаю тебя, командир…');return}
   if(state==='level'){if(text)setStatus(text);return}
-  if(state==='partial'){if(text){bubble.textContent='Ты: '+text;setStatus('Слышу: '+text)}return}
+  if(state==='partial'){if(text){setReply('Ты: '+text);setStatus('Слышу: '+text)}return}
   if(state==='processing'){setListening(false);setStatus('Распознаю твою фразу…');return}
   if(state==='result'){setListening(false);if(text)askHikari(text);else setStatus('Не расслышала. Попробуй ещё раз.');return}
   if(state==='error'){setListening(false);setStatus(text||'Не удалось распознать речь. Проверь разрешение микрофона.');return}
@@ -70,6 +73,6 @@
   };
   Object.entries(quickPrompts).forEach(([id,prompt])=>$(id)?.addEventListener('click',()=>askHikari(prompt+' Выполни это как самостоятельную инициативу Хикари: не пересказывай инструкцию и не говори, что получил промпт.')));
  window.addEventListener('bc:auth-state',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}});
- if(history.length){const last=history.filter(x=>x.role==='assistant').slice(-1)[0];if(last)bubble.textContent=last.content}
+ if(history.length){const last=history.filter(x=>x.role==='assistant').slice(-1)[0];if(last)setReply(last.content)}
  setStatus('Голосовой ввод готов · BLOOD AI');
 })();
