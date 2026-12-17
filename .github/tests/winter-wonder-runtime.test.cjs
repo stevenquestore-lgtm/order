@@ -25,7 +25,10 @@ test('gift reward is claimed from the authenticated server and retries reuse a s
 test('unauthenticated gift pickup explains account requirement and links directly to registration/login', () => {
   const gate = app.slice(app.indexOf('function openGiftAuthGate'), app.indexOf('async function openGift'));
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
-  assert.match(open, /if\(!window\.BloodChaosAuth\?\.isAuthenticated\)\{openGiftAuthGate\(\);return\}/);
+  assert.match(open, /if\(!auth\?\.isAuthenticated\|\|!auth\?\.userId\)\{openGiftAuthGate\(\);return\}/);
+  assert.match(open, /authNow\?\.userId/);
+  assert.match(open, /auth session\|not authenticated/);
+  assert.match(open, /modal\.remove\(\);openGiftAuthGate\(\);return/);
   assert.match(gate, /Чтобы получить и сохранить награду, сначала войди в аккаунт или зарегистрируйся/);
   assert.match(gate, /ЗАРЕГИСТРИРОВАТЬСЯ/);
   assert.match(gate, /УЖЕ ЕСТЬ АККАУНТ · ВОЙТИ/);
