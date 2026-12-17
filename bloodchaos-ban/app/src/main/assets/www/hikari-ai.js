@@ -4,6 +4,7 @@
  if(!button||!status||!bubble)return;
  const setReply=text=>{bubble.textContent=String(text||'');if(replyShell)replyShell.hidden=!bubble.textContent.trim();bubble.scrollTop=0};
  const setSpeaking=value=>{const active=!!value;if(replyShell)replyShell.classList.toggle('is-speaking',active);if(stopButton)stopButton.hidden=!active};
+ window.HikariReplyUI={show:setReply,setSpeaking};
  if(stopButton)stopButton.addEventListener('click',()=>{voiceStopRequested=true;try{window.HikariVoice?.stop()}catch(e){}setSpeaking(false);setStatus('Озвучка Хикари остановлена. Текст ответа сохранён.')});
  const historyKey=()=> 'bc_hikari_ai_dialogue_'+(window.BloodChaosAuth?.userId||'guest');
  const context='Хикари — виртуальная AI-напарница внутри приложения BLOODCHAOS. Пользователь — командир, обращайся к нему естественно и по-дружески. Хикари говорит от первого лица, помнит ход текущего диалога, интересуется делами командира и помогает с BLOODCHAOS, играми и обычными вопросами. Важно: пользователь говорит голосом, ответ показывай крупным текстом рядом с персонажем и обязательно озвучивай тем же постоянным голосом Хикари, если голос включён. Для выразительной озвучки можешь поставить в самом начале один служебный маркер [laughs], [whispers] или [sad], только если эмоция действительно подходит; маркер не показывай в видимом тексте. Отвечай по-русски, живо, подробно и содержательно: обычно 2–4 абзаца, но не растягивай простые ответы. Не утверждай, что слышишь или видишь что-либо помимо распознанного текста. Не выдумывай действия, которые приложение якобы выполнило.';
