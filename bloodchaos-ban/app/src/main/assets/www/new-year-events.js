@@ -145,6 +145,15 @@ albumButton.addEventListener('click',async()=>{
   panel.querySelector('button').addEventListener('click',()=>panel.remove());root.appendChild(panel);
  }catch(e){toast('Альбом доступен после входа и подключения к серверу.')}
 });
-root.appendChild(albumButton);
+const winterTools=(()=>{
+ let node=document.getElementById('bcWinterTools');
+ if(!node){
+  node=document.createElement('div');node.id='bcWinterTools';node.className='bc-winter-tools';node.setAttribute('aria-label','Зимняя коллекция и находки');
+  const hero=document.querySelector('.hero');
+  if(hero?.parentNode)hero.parentNode.insertBefore(node,hero.nextSibling);else root.appendChild(node);
+ }
+ return node;
+})();
+winterTools.appendChild(albumButton);
 scheduleNextDrop(30_000+Math.random()*30_000);
 })();
