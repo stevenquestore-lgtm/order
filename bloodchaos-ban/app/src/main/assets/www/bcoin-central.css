@@ -697,3 +697,22 @@
 .bc-pbc-decision:last-child{border-bottom:0}
 .bc-pbc-decision>span{color:#858e9b;font:700 7px Oswald,sans-serif}
 .bc-pbc-decision>b{color:#e8d4a8;font:800 8px Oswald,sans-serif;text-align:right}
+
+/* PROJECT BLOOD · encrypted transmissions and cinematic scene viewer */
+.bc-pbc-scene{padding:15px;border:1px solid #a64d63;border-radius:13px;background:radial-gradient(ellipse at 95% 0%,#b92e4b30,transparent 48%),linear-gradient(145deg,#20131d,#0a1019 78%);box-shadow:0 16px 38px #0008}
+.bc-pbc-scene-top{display:flex;justify-content:space-between;gap:8px;color:#d5a45f;font:900 8px Oswald,sans-serif;letter-spacing:.8px}
+.bc-pbc-scene-top b{color:#e47c8c}
+.bc-pbc-scene h4{margin:12px 0;color:#f1d9d1;font:900 18px Oswald,sans-serif;letter-spacing:.8px}
+.bc-pbc-wave{display:flex;align-items:center;justify-content:center;gap:3px;height:38px;padding:6px;border:1px solid #ffffff16;border-radius:7px;background:#070b12}
+.bc-pbc-wave i{width:3px;height:var(--h);border-radius:3px;background:linear-gradient(180deg,#e18b83,#86394f);opacity:.85;animation:bcPbcWave 1.05s ease-in-out infinite alternate}
+.bc-pbc-wave i:nth-child(3n){animation-delay:-.35s}.bc-pbc-wave i:nth-child(4n){animation-delay:-.7s}
+@keyframes bcPbcWave{from{transform:scaleY(.35);opacity:.45}to{transform:scaleY(1);opacity:1}}
+.bc-pbc-speaker{margin-top:12px;color:#d3b77d;font:800 8px Oswald,sans-serif;letter-spacing:.8px}
+.bc-pbc-scene blockquote{margin:8px 0 0;padding:12px;border-left:3px solid #b74f65;background:#080d15;color:#e0d5d4;font-size:12px;line-height:1.7}
+.bc-pbc-impact{display:grid;gap:5px;margin-top:11px;padding:10px;border:1px solid #c5a25c55;border-radius:8px;background:#d5ad4a0c}
+.bc-pbc-impact small,.bc-pbc-active-effects small{color:#d6b46f;font:900 8px Oswald,sans-serif;letter-spacing:.8px}
+.bc-pbc-impact b{color:#e6d4ad;font:700 9px/1.5 Oswald,sans-serif}
+.bc-pbc-audio-button{width:100%;min-height:40px;margin-top:12px;border:1px solid #7c6472;border-radius:8px;background:linear-gradient(100deg,#211822,#111824);color:#e6c8cf;font:900 9px Oswald,sans-serif;letter-spacing:.7px}
+.bc-pbc-audio-button.is-playing{border-color:#d5a35e;color:#f4d797;box-shadow:0 0 15px #d5a35e22}
+.bc-pbc-active-effects{display:grid;gap:5px;margin:10px 0;padding:9px;border:1px solid #c39d5b55;border-radius:8px;background:#d3a84a0b}
+.bc-pbc-active-effects span{color:#cbd2d9;font:700 8px Oswald,sans-serif}
