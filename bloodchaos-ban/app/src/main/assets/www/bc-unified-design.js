@@ -22,7 +22,7 @@
   if(el.matches('button')&&!el.matches('[data-u2-tab],[role="tab"]')&&!el.closest('.bc-u2-tabs,.bc-central-nav,.bc-cc-nav-buttons')){
    el.classList.add('bc-ud-action');
    if(!el.hasAttribute('title')){
-    const label=(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim();
+    const label=(el.getAttribute('aria-label')||el.textContent||'').replace(/\s+/g,' ').trim();
     if(label&&label.length<=80)el.setAttribute('title',label);
    }
   }
