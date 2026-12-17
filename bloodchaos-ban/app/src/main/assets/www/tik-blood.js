@@ -304,7 +304,7 @@
         return null;
       });
     }
-    if (!CONFIG.url || !CONFIG.key) {
+    if (!CONFIG.url) {
       setStatus("НЕТ ПОДКЛЮЧЕНИЯ К СЕРВЕРУ ЛЕНТЫ.");
       return null;
     }
@@ -316,12 +316,13 @@
     const task = (async () => {
       if (!videos.length) setStatus("ПОЛУЧАЮ НОВЫЕ ВИДЕО…");
       try {
-        const response = await fetch(FEED_URL, {
-          method: "POST",
-          // A simple text/plain POST avoids fragile CORS preflight handling in Android WebView.
-          // The Edge Function is intentionally public (verify_jwt=false); Pixabay credentials stay server-side.
-          headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify({ excludeIds: excluded, refresh: !!force }),
+        const feedRequestUrl = new URL(FEED_URL);
+        if (excluded.length) feedRequestUrl.searchParams.set("exclude", excluded.join(","));
+        if (force) feedRequestUrl.searchParams.set("refresh", "1");
+        // Use a header-free GET: Android WebView was sending OPTIONS but never following it with POST.
+        // The public Edge Function keeps Pixabay credentials server-side.
+        const response = await fetch(feedRequestUrl.href, {
+          method: "GET",
           signal: controller.signal,
           cache: "no-store",
           credentials: "omit"
