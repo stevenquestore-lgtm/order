@@ -840,3 +840,18 @@
 .bc-cc-dept .bc-cc-cost{display:flex;flex-wrap:wrap;gap:6px}
 .bc-cc-dept .bc-cc-cost span{font-size:9px}
 @media(max-width:420px){.bc-cc-dept-effect,.bc-cc-dept-unlocks{padding:8px}.bc-cc-dept .bc-cc-cost span{font-size:8px}}
+
+
+/* COMMAND CENTER 2.0 — resource-aware tactical advisor */
+.bc-cc-advisor{margin:12px 0 16px;padding:13px;border:1px solid #c5a15a55;border-radius:13px;background:linear-gradient(135deg,#b88b351c,#111722 72%);box-shadow:inset 0 1px #ffffff08}
+.bc-cc-advisor-head{display:flex;align-items:center;gap:10px}
+.bc-cc-advisor-head>span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#c49b4b22;color:#e5c27b;font-size:20px}
+.bc-cc-advisor-head div{display:grid;gap:3px;min-width:0}
+.bc-cc-advisor-head small{color:#c7a86c;font:800 8px Oswald,sans-serif;letter-spacing:1.2px}
+.bc-cc-advisor-head b{color:#f5e8cb;font-size:13px;line-height:1.3}
+.bc-cc-advisor>p{margin:10px 0;color:#b9c1cf;font-size:11px;line-height:1.5}
+.bc-cc-advisor-target{display:grid;gap:7px;padding:10px;border-radius:9px;background:#070a10a8;border:1px solid #d5b16b26}
+.bc-cc-advisor-target>b{color:#e8c981;font-size:10px;letter-spacing:.5px}
+.bc-cc-advisor-target>span{color:#c4cbd5;font-size:10px}
+.bc-cc-advisor-target button{width:100%;margin-top:3px}
+@media(max-width:420px){.bc-cc-advisor{padding:10px}.bc-cc-advisor-head b{font-size:12px}}
