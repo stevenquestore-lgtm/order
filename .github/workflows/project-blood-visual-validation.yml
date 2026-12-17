@@ -10,6 +10,7 @@ on:
       - 'bloodchaos-ban/app/src/main/assets/www/style.css'
       - 'bloodchaos-ban/supabase/migrations/*project_blood_visual_investigation*'
       - 'bloodchaos-ban/supabase/migrations/*project_blood_investigation_board*'
+      - 'bloodchaos-ban/supabase/migrations/*project_blood_board_identity_gate*'
       - '.github/tests/project-blood-visual-investigation.test.cjs'
       - '.github/tests/project-blood-investigation-board.test.cjs'
       - '.github/workflows/project-blood-visual-validation.yml'
