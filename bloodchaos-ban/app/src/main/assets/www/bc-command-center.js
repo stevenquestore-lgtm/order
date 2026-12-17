@@ -34,6 +34,27 @@
   updateResearchTimers();
   $('bcCcError').classList.add('hidden');
  }
+ let opsBusy=false;
+ async function refreshDepartmentOps(){
+  const api=window.BloodChaosDepartmentOperationsAPI,host=$('bcCcDepartmentOps');
+  if(!authenticated||!api?.action||!host)return;
+  try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Отделы не вернули данные.');renderDepartmentOps(r.data)}
+  catch(e){host.innerHTML='<div class="bc-cc-ops-error">'+esc(e?.message||'Не удалось загрузить операции отделов.')+'</div>'}
+ }
+ function renderDepartmentOps(data){
+  const host=$('bcCcDepartmentOps');if(!host||!data)return;
+  const icons={intel:'⌖',laboratory:'⌬',arsenal:'⚒',logistics:'▤',security:'⬡'};
+  const cards=(data.operations||[]).map(op=>{const done=Number(op.progress)>=Number(op.target||1),claimed=!!op.claimed,pct=Math.min(100,Math.round(Number(op.progress)/Math.max(1,Number(op.target)||1)*100)),r=op.reward||{};return '<article class="bc-cc-operation '+(claimed?'is-claimed':done?'is-complete':'')+'"><div class="bc-cc-operation-head"><span>'+icons[op.id]+'</span><div><small>'+esc(op.department)+'</small><b>'+esc(op.title)+'</b></div><strong>'+(claimed?'ЗАБРАНО':done?'ГОТОВО':'В ПРОЦЕССЕ')+'</strong></div><p>'+esc(op.description)+'</p><div class="bc-cc-operation-progress"><i style="width:'+pct+'%"></i></div><div class="bc-cc-operation-meta"><span>ПРОГРЕСС '+Math.min(Number(op.progress)||0,1)+' / 1</span><span>▰ '+fmt(r.alloy)+' · ⌘ '+fmt(r.data)+' · ϟ '+fmt(r.energy)+'</span></div><button type="button" data-cc-operation="'+esc(op.id)+'" '+(!done||claimed?'disabled':'')+'>'+(claimed?'НАГРАДА ПОЛУЧЕНА ✓':done?'ПОЛУЧИТЬ НАГРАДУ':'ВЫПОЛНИ ЗАДАНИЕ В ИГРЕ')+'</button></article>'}).join('');
+  const points=Number(data.commendationPoints)||0,next=Number(data.nextCommendation)||5;
+  host.innerHTML='<div class="bc-cc-ops-banner"><div><small>COMMANDER COMMENDATIONS</small><b>'+fmt(points)+' <i>/</i> '+fmt(points+next)+' ОЧКОВ</b><span>До следующего бонусного снабжения: '+fmt(next)+' очк.</span></div><div class="bc-cc-ops-medal">✦ '+Math.floor(points/5)+'</div></div><div class="bc-cc-operations-grid">'+cards+'</div>';
+ }
+ async function claimDepartmentOperation(id,button){
+  if(!authenticated||opsBusy||!button||button.disabled)return;
+  opsBusy=true;button.disabled=true;const label=button.textContent;button.textContent='ПРОВЕРКА СЕРВЕРОМ…';
+  try{const r=await window.BloodChaosDepartmentOperationsAPI.action('claim',id);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил награду.');renderDepartmentOps(r.data);await refresh()}
+  catch(e){$('bcCcError').textContent=e?.message||'Операция не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
+  finally{opsBusy=false}
+ }
  async function refreshDefense(){
   const api=window.BloodChaosCommandCenterDefenseAPI,host=$('bcCcDefense');
   if(!authenticated||!api?.action||!host)return;
@@ -94,7 +115,7 @@
   if(!authenticated||busy)return;
   const api=window.BloodChaosCommandCenterAPI;if(!api?.action)return;
   busy=true;
-  try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Штаб не вернул данные.');render(r.data);await refreshArmory();await refreshDefense();await refreshDefense()}
+  try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Штаб не вернул данные.');render(r.data);await refreshArmory();await refreshDefense();await refreshDepartmentOps()}
   catch(e){$('bcCcError').textContent=e?.message||'Не удалось загрузить командный центр.';$('bcCcError').classList.remove('hidden')}
   finally{busy=false}
  }
@@ -105,7 +126,7 @@
   catch(e){$('bcCcError').textContent=e?.message||'Операция не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
   finally{busy=false}
  }
- root.addEventListener('click',e=>{const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p);const du=e.target.closest('[data-cc-defense-upgrade]');if(du){defenseAction('upgrade',du.dataset.ccDefenseUpgrade,du);return}const dd=e.target.closest('[data-cc-defense-deploy]');if(dd){defenseAction('deploy',null,dd);return}const k=e.target.closest('[data-cc-kit]');if(k){armoryAction('equip',k.dataset.ccKit,k);return}const un=e.target.closest('[data-cc-unequip]');if(un){armoryAction('unequip',null,un);return}var defenseUpgradeButton=e.target.closest('[data-cc-defense-upgrade]');if(defenseUpgradeButton){defenseAction('upgrade',defenseUpgradeButton.dataset.ccDefenseUpgrade,defenseUpgradeButton);return}var defenseDeployButton=e.target.closest('[data-cc-defense-deploy]');if(defenseDeployButton)defenseAction('deploy',null,defenseDeployButton)});
+ root.addEventListener('click',e=>{const op=e.target.closest('[data-cc-operation]');if(op){claimDepartmentOperation(op.dataset.ccOperation,op);return}const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p);const du=e.target.closest('[data-cc-defense-upgrade]');if(du){defenseAction('upgrade',du.dataset.ccDefenseUpgrade,du);return}const dd=e.target.closest('[data-cc-defense-deploy]');if(dd){defenseAction('deploy',null,dd);return}const k=e.target.closest('[data-cc-kit]');if(k){armoryAction('equip',k.dataset.ccKit,k);return}const un=e.target.closest('[data-cc-unequip]');if(un){armoryAction('unequip',null,un);return}var defenseUpgradeButton=e.target.closest('[data-cc-defense-upgrade]');if(defenseUpgradeButton){defenseAction('upgrade',defenseUpgradeButton.dataset.ccDefenseUpgrade,defenseUpgradeButton);return}var defenseDeployButton=e.target.closest('[data-cc-defense-deploy]');if(defenseDeployButton)defenseAction('deploy',null,defenseDeployButton)});
  window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;$('bcCcLogin').classList.toggle('hidden',authenticated);$('bcCcContent').classList.toggle('hidden',!authenticated);if(authenticated)refresh()});
  window.addEventListener('bc-view-changed',()=>{if(!root.classList.contains('hidden'))refresh()});
  window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))refresh()});
