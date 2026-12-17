@@ -3435,3 +3435,35 @@ html,body{margin:0}
 .bc-ny-box-tile.is-found>small{color:#8ce8ff}
 .bc-ny-box-tile.is-locked{filter:saturate(.55);opacity:.68}
 @media(min-width:520px){.bc-ny-box-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+
+/* WINTER WONDER 2.1: ten-box collection and server-scheduled event calendar */
+.bc-ny-collection-button{position:fixed;z-index:9998;right:12px;bottom:calc(68px + env(safe-area-inset-bottom));border:1px solid #c9a8ff88;border-radius:999px;padding:10px 15px;background:linear-gradient(135deg,#35244f,#111b2b);color:#f5eaff;font-weight:900;letter-spacing:.04em;box-shadow:0 6px 24px #0008,0 0 18px #c79aff33}
+.bc-ny-collection-card{max-height:min(82vh,760px);overflow:auto;background:radial-gradient(circle at 50% 0,#29465b,#101521 68%);text-align:left}
+.bc-ny-collection-card h3{margin:8px 0 12px;color:#e5f7ff;text-align:center;letter-spacing:.1em}
+.bc-ny-collection-progress{display:grid;gap:7px;margin:12px 0;color:#d9f6ff;font-size:12px}
+.bc-ny-collection-progress>i{height:8px;border-radius:99px;background:#ffffff20;overflow:hidden}
+.bc-ny-collection-progress>i>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#67d9ff,#c8a4ff);box-shadow:0 0 12px #80dfff88}
+.bc-ny-box-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.bc-ny-box-tile{min-height:84px;display:grid;align-content:center;justify-items:center;gap:5px;padding:9px 5px;border:1px solid #ffffff20;border-radius:12px;background:#080e1a99;color:#81909f;text-align:center}
+.bc-ny-box-tile>span{font-size:23px;filter:grayscale(1);opacity:.5}
+.bc-ny-box-tile>b{font-size:11px;color:#aab8c7}
+.bc-ny-box-tile>small{font-size:9px;letter-spacing:.08em}
+.bc-ny-box-tile.is-owned{border-color:#86e9ff88;background:linear-gradient(145deg,#15364a,#152039);color:#eafaff;box-shadow:inset 0 0 16px #75dfff18}
+.bc-ny-box-tile.is-owned>span{filter:none;opacity:1;filter:drop-shadow(0 0 8px #8eeaff88)}
+.bc-ny-box-tile.is-owned>b{color:#eafaff}
+.bc-ny-schedule-title{margin:18px 0 4px;color:#d9f4ff;letter-spacing:.08em}
+.bc-ny-schedule-note{margin:0 0 10px;color:#a9bdcc;font-size:11px}
+.bc-ny-event-list{display:grid;gap:7px}
+.bc-ny-event-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border:1px solid #9edfff25;border-radius:10px;background:#ffffff08}
+.bc-ny-event-item>div{display:grid;gap:4px;min-width:0}
+.bc-ny-event-item b{font-size:11px;color:#e5f6ff}
+.bc-ny-event-item small{font-size:10px;color:#9eb3c5}
+.bc-ny-event-state{flex:none;font-size:9px;color:#aab9c8;text-align:right}
+.bc-ny-event-item.is-active{border-color:#ffdc7b99;background:#8e68251c}
+.bc-ny-event-item.is-active .bc-ny-event-state{color:#ffdc7b}
+.bc-ny-collection-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+.bc-ny-collection-footer>small{width:100%;color:#93a9b9;font-size:9px}
+.bc-ny-collection-footer button,.bc-ny-collection-card>button{border:1px solid #8adfff66;border-radius:9px;padding:9px 12px;background:#15364a;color:#eafaff;font-weight:800}
+.bc-ny-collection-close{display:block;margin:12px auto 0}
+@media(max-width:420px){.bc-ny-box-grid{gap:6px}.bc-ny-box-tile{min-height:78px}.bc-ny-collection-button{font-size:11px;padding:9px 12px}}
