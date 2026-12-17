@@ -1232,7 +1232,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    }
    const latestCode=Number(meta.versionCode)||0;
    if(!meta.apkUrl||!meta.apkUrl.startsWith(releasePrefix)||!meta.apkUrl.endsWith('.apk'))throw new Error('Некорректная ссылка APK');
-   const urls=Array.isArray(meta.urls)?meta.urls.filter(url=>typeof url==='string'&&(url.startsWith(releasePrefix)&&url.endsWith('.apk')||url.startsWith('https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/'))):[meta.apkUrl];
+   const urls=Array.isArray(meta.urls)?meta.urls.filter(url=>typeof url==='string'&&(url.startsWith(releasePrefix)&&url.endsWith('.apk')||url.startsWith('https://github.com/stevenquestore-lgtm/order/releases/latest/download/')&&url.endsWith('.apk')||url.startsWith('https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/'))):[meta.apkUrl];
    if(!urls.length)throw new Error('В манифесте нет доступных ссылок APK');
    updateMeta={...meta,urls};
    updateUrl=meta.apkUrl;
