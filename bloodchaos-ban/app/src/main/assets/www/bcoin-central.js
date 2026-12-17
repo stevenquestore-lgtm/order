@@ -93,6 +93,15 @@
   $('bcCommanderArcade').textContent=money(data.stats?.arcade||0);
   $('bcCommanderDuels').textContent=money(data.stats?.duelWins||0);
   $('bcCommanderSteel').textContent=money(data.stats?.steel||0);
+  const rankTree=$('bcCommanderRankTree');
+  if(rankTree){
+   const thresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
+   const names=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
+   rankTree.innerHTML='<div class="bc-rank-tree-summary"><span>ТВОЙ РАНГ <b>'+String(r.rank).padStart(2,'0')+' / 20</b></span><span>ДО СЛЕДУЮЩЕГО <b>'+(max?'МАКСИМУМ':money(Math.max(0,r.next-xp))+' XP')+'</b></span></div><div class="bc-rank-tree-grid">'+names.map((name,i)=>{
+    const reached=xp>=thresholds[i],current=i===r.rank-1,next=i===r.rank&&!max;
+    return '<article class="bc-rank-node '+(reached?'is-reached':'')+(current?' is-current':'')+(next?' is-next':'')+'"><span class="bc-rank-node-index">'+String(i+1).padStart(2,'0')+'</span><b>'+name+'</b><small>'+(i===0?'СТАРТ':money(thresholds[i])+' XP')+'</small><em>'+(current?'ТЕКУЩИЙ РАНГ':reached?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>';
+   }).join('')+'</div>';
+  }
   const achievements=Array.isArray(data.achievements)?data.achievements:[];
   const unlocked=achievements.filter(a=>a.unlocked).length;
   $('bcCommanderAchievementCount').textContent=unlocked+' / '+achievements.length+' открыто';
