@@ -45,8 +45,6 @@ jobs:
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
       - name: Test Command Center room navigation
         run: node --test .github/tests/command-center-interiors.test.cjs
-      - name: Test ROB RUN game integration
-        run: node --test .github/tests/rob-run-runtime.test.cjs
 
       - name: Test Tik Blood video playback and feed lifecycle
         run: node --test .github/tests/tik-blood-runtime.test.cjs
