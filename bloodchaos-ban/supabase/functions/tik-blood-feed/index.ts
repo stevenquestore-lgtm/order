@@ -6,10 +6,11 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const TERMS = ["nature","animals","cars","travel","sports","ocean","city","food","dance","technology","space","funny","music","people","mountains","flowers","architecture","wildlife","motorcycle","extreme sports","night city","street food","adventure","waterfall","snow"];
-const CACHE_TTL = 24 * 60 * 60 * 1000;
+const CACHE_TTL = 3 * 60 * 1000;
+const QUERY_TIMEOUT = 9000;
 const cache = new Map<string, { until: number; videos: any[] }>();
+const inFlight = new Map<string, Promise<{ videos: any[]; cached: boolean; stale?: boolean }>>();
 
-function pick<T>(items: T[]): T { return items[Math.floor(Math.random() * items.length)]; }
 function shuffle<T>(items: T[]): T[] {
   const copy = items.slice();
   for (let i = copy.length - 1; i > 0; i--) {
@@ -42,40 +43,51 @@ function selectVideo(hit: any) {
     source: String(hit.pageURL || "https://pixabay.com/videos/"), portrait: Boolean(portrait.length),
   };
 }
-async function loadQuery(apiKey: string, term: string, page: number, order: string) {
+async function loadQuery(apiKey: string, term: string, order: string, refresh: boolean) {
+  const page = 1;
   const key = term + "|" + page + "|" + order;
   const saved = cache.get(key);
-  if (saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
-  const url = new URL("https://pixabay.com/api/videos/");
-  url.searchParams.set("key", apiKey); url.searchParams.set("q", term);
-  url.searchParams.set("lang", "en"); url.searchParams.set("safesearch", "true");
-  url.searchParams.set("per_page", "80"); url.searchParams.set("page", String(page));
-  url.searchParams.set("order", order);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  try {
-    const upstream = await fetch(url, { headers: { "Accept": "application/json" }, signal: controller.signal });
-    if (!upstream.ok) {
-      const message = await upstream.text();
-      console.error("Pixabay API error", upstream.status, message.slice(0, 250));
-      throw new Error(upstream.status === 429 ? "Pixabay rate limit reached" : "Pixabay request failed");
-    }
-    const data = await upstream.json();
-    const videos = (Array.isArray(data.hits) ? data.hits : []).map(selectVideo).filter(Boolean);
-    const vertical = videos.filter((v: any) => v.portrait);
-    const result = vertical.length >= 5 ? vertical : videos;
-    if (!result.length) return { videos: [], cached: false };
-    cache.set(key, { videos: result, until: Date.now() + CACHE_TTL });
-    if (cache.size > 120) { const oldest = cache.keys().next().value; if (oldest) cache.delete(oldest); }
-    return { videos: result, cached: false };
-  } catch (error) {
-    // Keep the last successful bucket available during temporary Pixabay outages/rate limits.
-    if (saved && Array.isArray(saved.videos) && saved.videos.length) {
-      console.warn("Pixabay request failed; serving stale bucket", term, String(error));
-      return { videos: saved.videos, cached: true, stale: true };
-    }
-    throw error;
-  } finally { clearTimeout(timeout); }
+  if (!refresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
+  const flightKey = key + (refresh ? "|refresh" : "");
+  const pending = inFlight.get(flightKey);
+  if (pending) return pending;
+  const task = (async () => {
+    const url = new URL("https://pixabay.com/api/videos/");
+    url.searchParams.set("key", apiKey); url.searchParams.set("q", term);
+    url.searchParams.set("lang", "en"); url.searchParams.set("safesearch", "true");
+    url.searchParams.set("per_page", "80"); url.searchParams.set("page", String(page));
+    url.searchParams.set("order", order);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), QUERY_TIMEOUT);
+    try {
+      const upstream = await fetch(url, { headers: { "Accept": "application/json" }, signal: controller.signal });
+      if (!upstream.ok) {
+        const message = await upstream.text();
+        console.error("Pixabay API error", upstream.status, message.slice(0, 250));
+        throw new Error(upstream.status === 429 ? "Pixabay rate limit reached" : "Pixabay request failed");
+      }
+      const data = await upstream.json();
+      const videos = (Array.isArray(data.hits) ? data.hits : []).map(selectVideo).filter(Boolean);
+      const vertical = videos.filter((v: any) => v.portrait);
+      const result = vertical.length >= 5 ? vertical : videos;
+      if (!result.length) return { videos: [], cached: false };
+      cache.set(key, { videos: result, until: Date.now() + CACHE_TTL });
+      if (cache.size > 120) {
+        const oldest = cache.keys().next().value;
+        if (oldest) cache.delete(oldest);
+      }
+      return { videos: result, cached: false };
+    } catch (error) {
+      if (saved && Array.isArray(saved.videos) && saved.videos.length) {
+        console.warn("Pixabay request failed; serving stale bucket", term, String(error));
+        return { videos: saved.videos, cached: true, stale: true };
+      }
+      throw error;
+    } finally { clearTimeout(timeout); }
+  })();
+  inFlight.set(flightKey, task);
+  try { return await task; }
+  finally { if (inFlight.get(flightKey) === task) inFlight.delete(flightKey); }
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -84,41 +96,45 @@ Deno.serve(async (req: Request) => {
   if (!apiKey) return json({ error: "PIXABAY_API_KEY is not configured" }, 503);
   try {
     let excludeIds = new Set<string>();
+    let refresh = false;
     try {
       const body = await req.json();
       if (Array.isArray(body?.excludeIds)) excludeIds = new Set(body.excludeIds.slice(0, 100).map((id: unknown) => String(id)));
+      refresh = body?.refresh === true;
     } catch (_) {}
-    let selected: any[] = [];
-    let wasCached = true;
-    const tried = new Set<string>();
-    for (let attempt = 0; attempt < 7; attempt++) {
-      let term = pick(TERMS), page = 1;
-      let order = Math.random() > 0.5 ? "popular" : "latest";
-      let key = term + "|" + page + "|" + order;
-      while (tried.has(key)) {
-        term = pick(TERMS); page = 1;
-        order = Math.random() > 0.5 ? "popular" : "latest"; key = term + "|" + page + "|" + order;
-      }
-      tried.add(key);
-      let result: { videos: any[]; cached: boolean; stale?: boolean };
-      try {
-        result = await loadQuery(apiKey, term, page, order);
-      } catch (error) {
-        // A single failing Pixabay search must not discard clips gathered by earlier buckets.
-        console.warn("Tik Blood search bucket failed", term, page, String(error));
+
+    // A bounded fan-out avoids waiting through seven serial upstream timeouts.
+    const terms = shuffle(TERMS).slice(0, 5);
+    const settled = await Promise.allSettled(terms.map((term, index) =>
+      loadQuery(apiKey, term, index < 3 ? "latest" : "popular", refresh)
+    ));
+    const selected: any[] = [];
+    let successfulBuckets = 0, cachedBuckets = 0;
+    for (const result of settled) {
+      if (result.status !== "fulfilled") {
+        console.warn("Tik Blood search bucket failed", String(result.reason));
         continue;
       }
-      wasCached = wasCached && result.cached;
-      selected.push(...result.videos.filter((item: any) => !excludeIds.has(String(item.id))));
-      if (selected.length >= 24) break;
+      successfulBuckets++;
+      if (result.value.cached) cachedBuckets++;
+      selected.push(...result.value.videos.filter((item: any) => !excludeIds.has(String(item.id))));
     }
     const unique = Array.from(new Map(selected.map(item => [String(item.id), item])).values());
-    if (!unique.length) return json({ error: "Pixabay is temporarily unavailable. The feed will retry automatically." }, 503, { "Retry-After": "8" });
-    return json({ videos: shuffle(unique).slice(0, 80), cached: wasCached, count: Math.min(unique.length, 80), generatedAt: new Date().toISOString() });
+    if (!unique.length) {
+      return json({ error: "Новые ролики пока недоступны. Текущая лента сохранена — повторяю поиск." },
+        503, { "Retry-After": "8" });
+    }
+    return json({
+      videos: shuffle(unique).slice(0, 80),
+      cached: successfulBuckets > 0 && cachedBuckets === successfulBuckets,
+      count: Math.min(unique.length, 80),
+      generatedAt: new Date().toISOString(),
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Feed temporarily unavailable";
     console.error("Tik Blood feed error", message);
     const limited = message.toLowerCase().includes("rate limit");
-    return json({ error: limited ? "Pixabay rate limit reached. Try again shortly." : message }, limited ? 429 : 502, limited ? { "Retry-After": "30" } : {});
+    return json({ error: limited ? "Pixabay rate limit reached. Try again shortly." : message },
+      limited ? 429 : 502, limited ? { "Retry-After": "30" } : {});
   }
 });
