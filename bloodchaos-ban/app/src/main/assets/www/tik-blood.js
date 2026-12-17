@@ -114,6 +114,8 @@
     } catch (_) { return source; }
   }
   function clearMedia(element) {
+    if (element === video && bufferRecoveryTimer) { window.clearTimeout(bufferRecoveryTimer); bufferRecoveryTimer = 0; }
+    if (element === standby && standbyRecoveryTimer) { window.clearTimeout(standbyRecoveryTimer); standbyRecoveryTimer = 0; }
     try { element.pause(); } catch (_) {}
     element.removeAttribute("src");
     element.removeAttribute("poster");
