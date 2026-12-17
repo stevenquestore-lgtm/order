@@ -41,7 +41,41 @@ async function randomTrack(){if(!musicManifest){const response=await fetch(new U
 function pickReward(){if(Math.random()<.05)return{type:'track',text:'СНЕГУРОЧКА ПОДАРИЛА ТЕБЕ СЛУЧАЙНЫЙ ТРЕК!',icon:'🎵'};return{type:'meme',text:jokes[Math.floor(Math.random()*jokes.length)],icon:'🎁'}}
 async function openGift(){const ctx=prepareOpenSound(),modal=document.createElement('div');modal.className='bc-ny-modal';modal.innerHTML='<div class="bc-ny-card"><div class="bc-ny-card-icon bc-ny-box-opening">🎁</div><small>НОВОГОДНИЙ ПОДАРОК BLOODCHAOS</small><b class="bc-ny-result">КОРОБКА ОТКРЫВАЕТСЯ…</b><span class="bc-ny-weight">2 сек.</span><button type="button" disabled>ОТКРЫВАЕМ…</button></div>';root.appendChild(modal);const timer=modal.querySelector('.bc-ny-weight'),button=modal.querySelector('button');for(let n=2;n>0;n--){timer.textContent=n+' сек.';await wait(1000)}playOpenSound(ctx);modal.querySelector('.bc-ny-card-icon').textContent='🎉';modal.querySelector('.bc-ny-card-icon').classList.remove('bc-ny-box-opening');const reward=pickReward();modal.querySelector('.bc-ny-result').textContent=reward.text;timer.textContent=reward.type==='track'?'РЕДКИЙ ДРОП · 5%':'НОВОГОДНИЙ МЕМ';button.disabled=false;button.textContent=reward.type==='track'?'ЗАБРАТЬ ТРЕК':'КЛАСС!';button.addEventListener('click',async()=>{if(reward.type==='track'){button.disabled=true;button.textContent='ЗАГРУЖАЮ…';try{const track=await randomTrack();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');modal.remove();toast('🎵 РЕДКИЙ ПОДАРОК: '+track.replace(/\.mp3$/i,''));return}catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';toast('Не удалось запустить трек. Проверь BLOOD MUSIC.');return}}modal.remove()});modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()})}
 let visitorActive=false;
-function makeGift(visitor){if(visitorActive)return;visitorActive=true;const x=7+Math.random()*82,node=document.createElement('div');node.className='bc-ny-faller bc-ny-santa bc-ny-santa-falling';node.style.left=x+'vw';const look=visitor==='santa'?weighted(santaLooks):{face:'❄️👸🏻',line:'СНЕГУРОЧКА С ПОДАРКОМ!'};node.innerHTML='<span>'+look.face+' 🎁</span><small>'+look.line+'</small>';root.appendChild(node);node.addEventListener('animationend',()=>{if(!node.isConnected)return;node.className='bc-ny-faller bc-ny-gift bc-ny-gift-landed'+(visitor==='maiden'?' bc-ny-gift-snow':'');node.innerHTML='<span>🎁</span><small>ПОДАРОК · НАЖМИ БЫСТРЕЕ!</small>';node.setAttribute('role','button');node.tabIndex=0;let opened=false;const open=()=>{if(opened||!node.isConnected)return;opened=true;node.remove();visitorActive=false;openGift()};node.addEventListener('click',open);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});setTimeout(()=>{if(node.isConnected){node.remove();visitorActive=false}},2000)},{once:true})}
-function cycle(){makeGift('santa');setTimeout(()=>{makeGift('maiden');setTimeout(cycle,3100+2000+10000+Math.random()*5000)},3100+10000+Math.random()*5000)}
-setTimeout(cycle,5000);
+const DROP_MIN_MS=60_000;
+const DROP_MAX_MS=180_000;
+const GIFT_PICKUP_MS=8_000;
+function scheduleNextDrop(delay=DROP_MIN_MS+Math.random()*(DROP_MAX_MS-DROP_MIN_MS)){
+ setTimeout(()=>{
+  if(document.hidden){scheduleNextDrop(20_000);return}
+  makeGift(Math.random()<.5?'santa':'maiden');
+ },delay);
+}
+function makeGift(visitor){
+ if(visitorActive)return;
+ visitorActive=true;
+ const x=7+Math.random()*82,node=document.createElement('div');
+ node.className='bc-ny-faller bc-ny-santa bc-ny-santa-falling';
+ node.style.left=x+'vw';
+ const look=visitor==='santa'?weighted(santaLooks):{face:'❄️👸🏻',line:'СНЕГУРОЧКА С ПОДАРКОМ!'};
+ node.innerHTML='<span>'+look.face+' 🎁</span><small>'+look.line+'</small>';
+ root.appendChild(node);
+ node.addEventListener('animationend',()=>{
+  if(!node.isConnected)return;
+  node.className='bc-ny-faller bc-ny-gift bc-ny-gift-landed'+(visitor==='maiden'?' bc-ny-gift-snow':'');
+  node.innerHTML='<span>🎁</span><small>ПОДАРОК · НАЖМИ БЫСТРЕЕ!</small>';
+  node.setAttribute('role','button');node.tabIndex=0;
+  let opened=false;
+  const open=()=>{
+   if(opened||!node.isConnected)return;
+   opened=true;node.remove();visitorActive=false;
+   openGift();scheduleNextDrop();
+  };
+  node.addEventListener('click',open);
+  node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+  setTimeout(()=>{
+   if(node.isConnected){node.remove();visitorActive=false;scheduleNextDrop()}
+  },GIFT_PICKUP_MS);
+ },{once:true});
+}
+scheduleNextDrop(30_000+Math.random()*30_000);
 })();
