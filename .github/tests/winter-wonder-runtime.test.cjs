@@ -22,6 +22,18 @@ test('gift reward is claimed from the authenticated server and retries reuse a s
   assert.doesNotMatch(open, /pickReward\s*\(/);
 });
 
+test('unauthenticated gift pickup explains account requirement and links directly to registration/login', () => {
+  const gate = app.slice(app.indexOf('function openGiftAuthGate'), app.indexOf('async function openGift'));
+  const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
+  assert.match(open, /if\(!window\.BloodChaosAuth\?\.isAuthenticated\)\{openGiftAuthGate\(\);return\}/);
+  assert.match(gate, /Чтобы получить и сохранить награду, сначала войди в аккаунт или зарегистрируйся/);
+  assert.match(gate, /ЗАРЕГИСТРИРОВАТЬСЯ/);
+  assert.match(gate, /УЖЕ ЕСТЬ АККАУНТ · ВОЙТИ/);
+  assert.match(gate, /\.tab\[data-tab="online"\]/);
+  assert.match(gate, /signUp|РЕГИСТРАЦИЯ/);
+  assert.match(gate, /authEmail/);
+});
+
 test('server migration seeds ten distinct boxes and enforces per-account uniqueness', () => {
   const ids = ['aurora','frost','santa','snow_maiden','golden','midnight','candy','reindeer','star','heart'];
   for (const id of ids) assert.match(migration, new RegExp("'" + id + "'"));
