@@ -36,7 +36,7 @@
   panel=document.createElement('section');
   panel.className='bc-cc-room-interior bc-room-'+room.accent;
   panel.dataset.department=id;
-  panel.innerHTML='<div class="bc-room-topline"><span><i></i>'+room.tag+'</span><b>FACILITY ACCESS · '+String((state.count||0)+1).padStart(2,'0')+'</b></div><div class="bc-room-heading"><div><small>ВНУТРЕННЕЕ ПОМЕЩЕНИЕ · '+id.toUpperCase()+'</small><h3>'+room.name+'</h3><p>'+room.desc+'</p></div><span class="bc-room-live"><i></i> SYSTEM LIVE</span></div><div class="bc-room-scene">'+room.scene+'<div class="bc-room-floor"></div><div class="bc-room-scanline"></div></div><div class="bc-room-footer"><div><small>СОСТОЯНИЕ ОБЪЕКТА</small><b data-room-status>'+((state.active)?'Проверка завершена · система в норме':room.status)+'</b></div><div class="bc-room-footer-actions"><button type="button" data-room-enter="'+id+'">ВОЙТИ В ПОМЕЩЕНИЕ <span>→</span></button><button type="button" data-room-action="'+id+'">'+(state.active?'ПОВТОРИТЬ ПРОВЕРКУ':room.action)+' <span>↗</span></button></div></div><section class="bc-room-deep-screen" data-room-screen hidden><header><button type="button" data-room-back="1">← НАЗАД К КАРТЕ</button><div><small>FACILITY INTERIOR · '+room.tag+'</small><h4>'+room.name+'</h4><p>'+room.desc+'</p></div><span class="bc-room-live"><i></i> SYSTEM LIVE</span></header><div class="bc-room-deep-hero">'+room.scene+'</div><div class="bc-room-equipment-grid" data-room-equipment></div><div class="bc-room-deep-console"><div><small>ЛОКАЛЬНЫЙ ПУЛЬТ УПРАВЛЕНИЯ</small><b data-room-console-status>Все системы готовы к проверке</b></div><button type="button" data-room-console="'+id+'">ОТКРЫТЬ РАБОЧИЙ МОДУЛЬ</button></div><small class="bc-room-local-note">Оборудование ведёт к существующим системам COMMAND CENTER. Награды, расходы ресурсов и прогресс подтверждаются действующими серверными операциями.</small></section>';
+  panel.innerHTML='<div class="bc-room-topline"><span><i></i>'+room.tag+'</span><b>FACILITY ACCESS · '+String((state.count||0)+1).padStart(2,'0')+'</b></div><div class="bc-room-heading"><div><small>ВНУТРЕННЕЕ ПОМЕЩЕНИЕ · '+id.toUpperCase()+'</small><h3>'+room.name+'</h3><p>'+room.desc+'</p></div><span class="bc-room-live"><i></i> SYSTEM LIVE</span></div><div class="bc-room-scene">'+room.scene+'<div class="bc-room-floor"></div><div class="bc-room-scanline"></div></div><div class="bc-room-footer"><div><small>СОСТОЯНИЕ ОБЪЕКТА</small><b data-room-status>'+room.status+'</b></div><div class="bc-room-footer-actions"><button type="button" data-room-enter="'+id+'">ВОЙТИ В ПОМЕЩЕНИЕ <span>→</span></button><button type="button" data-room-action="'+id+'">'+'ОТКРЫТЬ РАБОЧИЙ МОДУЛЬ'+' <span>↗</span></button></div></div><section class="bc-room-deep-screen" data-room-screen hidden><header><button type="button" data-room-back="1">← НАЗАД К КАРТЕ</button><div><small>FACILITY INTERIOR · '+room.tag+'</small><h4>'+room.name+'</h4><p>'+room.desc+'</p></div><span class="bc-room-live"><i></i> SYSTEM LIVE</span></header><div class="bc-room-deep-hero">'+room.scene+'</div><div class="bc-room-equipment-grid" data-room-equipment></div><div class="bc-room-deep-console"><div><small>ЛОКАЛЬНЫЙ ПУЛЬТ УПРАВЛЕНИЯ</small><b data-room-console-status>Все системы готовы к проверке</b></div><button type="button" data-room-console="'+id+'">ОТКРЫТЬ РАБОЧИЙ МОДУЛЬ</button></div><small class="bc-room-local-note">Оборудование ведёт к существующим системам COMMAND CENTER. Награды, расходы ресурсов и прогресс подтверждаются действующими серверными операциями.</small></section>';
   host.prepend(panel);
  }
  root.addEventListener('click',e=>{
@@ -54,14 +54,12 @@
   if(consoleBtn){const id=consoleBtn.getAttribute('data-room-console');const ok=openSystem(id);const screen=consoleBtn.closest('[data-room-screen]');const label=screen?.querySelector('[data-room-console-status]');if(label&&!ok)label.textContent='Не удалось открыть модуль. Проверь доступность COMMAND CENTER.';consoleBtn.textContent=ok?'ОТКРЫТЬ МОДУЛЬ ЕЩЁ РАЗ':'МОДУЛЬ НЕДОСТУПЕН';consoleBtn.classList.toggle('is-complete',ok);return}
   const btn=e.target.closest('[data-room-action]');
   if(!btn||!root.contains(btn))return;
-  const id=btn.getAttribute('data-room-action'),room=rooms[id];
-  if(!room)return;
-  const state=states[id]||(states[id]={active:false,count:0});
-  state.active=true;state.count++;
+  const id=btn.getAttribute('data-room-action');
+  const ok=openSystem(id);
   const status=btn.closest('.bc-cc-room-interior')?.querySelector('[data-room-status]');
-  if(status)status.textContent=({intel:'Сканирование завершено · новые сигналы не обнаружены',laboratory:'Диагностика завершена · реактор в норме',arsenal:'Инвентаризация завершена · комплектность 100%',logistics:'Маршруты проверены · задержек не обнаружено',security:'Периметр проверен · угроз не обнаружено'})[id];
-  btn.innerHTML='ПОВТОРИТЬ ПРОВЕРКУ <span>↗</span>';
-  btn.classList.add('is-complete');
+  if(status)status.textContent=ok?'Открыт действующий модуль. Результат операций подтверждается сервером.':'Рабочий модуль пока недоступен.';
+  btn.textContent=ok?'ПЕРЕЙТИ К МОДУЛЮ ЕЩЁ РАЗ':'МОДУЛЬ НЕДОСТУПЕН';
+  btn.classList.toggle('is-complete',ok);
  });
  observer=new MutationObserver(()=>render());
  observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
