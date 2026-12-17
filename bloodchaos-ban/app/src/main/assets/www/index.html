@@ -320,7 +320,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
    <div class="bc-central-stats"><div><small>ТВОЙ УРОВЕНЬ</small><b id="bcCentralLevel">0 <i>/ 30</i></b></div><div><small>ОПЫТ СЕЗОНА</small><b id="bcCentralXp">0 / 3 000</b></div><div><small>БАЛАНС BCOIN</small><b id="bcCentralBalance">—</b></div></div>
    <div class="bc-central-progress"><i id="bcCentralProgressBar"></i></div><div class="bc-central-progress-foot"><span id="bcCentralNext">До следующего уровня: 100 XP</span><span id="bcCentralDaily">0 / 300 XP сегодня</span></div>
   </div>
-  <div class="bc-central-info"><span>◈</span><div><b>КАК РАБОТАЕТ ПРОГРЕСС</b><small>Опыт начисляется за подтверждённые сервером заработки BCoin. Дневной лимит — 300 XP. При открытии уровня награда BCoin автоматически зачисляется на баланс.</small></div></div>
+  <div class="bc-central-info"><span>◈</span><div><b>КАК НАЧИСЛЯЕТСЯ ОПЫТ</b><small>За каждые заработанные 1 BC начисляется 2 XP. За одну операцию можно получить до 60 XP. Дневной лимит — 300 XP. Сезонные награды не дают повторный XP.</small></div></div>
+  <section class="bc-season-journey" aria-label="Путь сезонного пропуска">
+   <div class="bc-season-section-head"><div><small>WINTER 2027 · FREE TRACK</small><b>ПУТЬ СЕЗОНА</b></div><span id="bcSeasonTrackSummary">0 / 30 УРОВНЕЙ</span></div>
+   <div id="bcCentralSeasonTrack" class="bc-season-track"><div class="bc-central-loading">СТРОИМ ПУТЬ НАГРАД…</div></div>
+   <div class="bc-season-xp-note"><b>КАК ПОЛУЧАТЬ XP</b><span>Играй и зарабатывай BCoin в игровых режимах и заданиях. Сервер начисляет сезонный опыт автоматически, только за подтверждённые заработки. Максимум — 300 XP в сутки, всего для полного сезона нужно 3 000 XP.</span></div>
+   <div class="bc-season-section-head bc-season-history-head"><div><small>ТВОИ ОТКРЫТЫЕ НАГРАДЫ</small><b>ИСТОРИЯ СЕЗОНА</b></div><span id="bcSeasonHistoryCount">0 ПОЛУЧЕНО</span></div>
+   <div id="bcCentralRewardHistory" class="bc-season-history"><div class="bc-central-loading">ЗАГРУЖАЕМ ИСТОРИЮ…</div></div>
+  </section>
 
   <section class="bc-underground" id="bcUnderground" aria-label="BCOIN UNDERGROUND">
    <div class="bc-underground-hero">
