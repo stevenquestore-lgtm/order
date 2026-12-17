@@ -130,8 +130,19 @@ jobs:
               Path("bloodchaos-ban/supabase/account-backup.sql"),
           ]
           for path in files:
-              parse_sql(path.read_text(encoding="utf-8"))
-              print(f"SQL syntax OK: {path}")
+              sql = path.read_text(encoding="utf-8")
+              print(f"Checking SQL syntax: {path}", flush=True)
+              try:
+                  parse_sql(sql)
+              except Exception as error:
+                  position = getattr(error, "location", None)
+                  print(f"SQL syntax FAILED: {path}: {error}", flush=True)
+                  if position is not None:
+                      start = max(0, position - 180)
+                      end = min(len(sql), position + 180)
+                      print(f"Context at parser position {position}:\\n{sql[start:end]}", flush=True)
+                  raise
+              print(f"SQL syntax OK: {path}", flush=True)
           PY
 
       - name: Set up Java
