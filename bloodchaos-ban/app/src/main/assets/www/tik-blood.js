@@ -547,6 +547,8 @@
   window.addEventListener("pagehide", deactivateFeed);
   window.addEventListener("beforeunload", deactivateFeed);
   syncSoundUI();
+  // Warm the tiny local manifest before the user presses the music button (mobile autoplay gesture).
+  loadSoundtrackLibrary().catch(error => console.warn("[Tik Blood] soundtrack manifest will retry on demand:", error));
   const tikTab = document.querySelector('.tab[data-tab="tikblood"]');
   if (tikTab) tikTab.addEventListener("click", () => window.setTimeout(activateFeed, 420));
 })();
