@@ -46,7 +46,7 @@ begin
   jsonb_build_object('id','logistics','name','ЛОГИСТИКА','subtitle','SUPPLY','icon','▤','level',(v_levels->>'logistics')::integer,'description','Склад материалов и управление поставками.','bonus','Каждый уровень усиливает возможности снабжения.'),
   jsonb_build_object('id','security','name','БЕЗОПАСНОСТЬ','subtitle','DEFENSE','icon','⬡','level',(v_levels->>'security')::integer,'description','Защита штаба, контроль доступа и оборонные системы.','bonus','Каждый уровень укрепляет защитные протоколы базы.')
  );
- v_bonus:=jsonb_build_object('milestones',jsonb_build_array(
+ v_bonus:=jsonb_build_object('nextMilestone',case when v_base_level<5 then 5 when v_base_level<10 then 10 when v_base_level<20 then 20 when v_base_level<30 then 30 when v_base_level<40 then 40 else 50 end,'milestones',jsonb_build_array(
   jsonb_build_object('level',5,'title','СЕКТОР УПРАВЛЕНИЯ','description','Открывается расширенная панель штаба.','unlocked',v_base_level>=5),
   jsonb_build_object('level',10,'title','СЕТЬ АГЕНТОВ','description','Доступ к будущим фракционным операциям.','unlocked',v_base_level>=10),
   jsonb_build_object('level',20,'title','ТЕХНОЛОГИЧЕСКИЙ УЗЕЛ','description','Открывается продвинутый уровень исследований.','unlocked',v_base_level>=20),
@@ -54,7 +54,7 @@ begin
   jsonb_build_object('level',40,'title','КОМАНДНЫЙ КОМПЛЕКС','description','Открывается высший сектор базы.','unlocked',v_base_level>=40),
   jsonb_build_object('level',50,'title','PROJECT BLOOD','description','Секретная операция командования.','unlocked',v_base_level>=50)
  ));
- return jsonb_build_object('baseLevel',v_base_level,'baseXp',v_state.total_upgrades,'resources',jsonb_build_object('alloy',v_state.alloy,'data',v_state.data_cores,'energy',v_state.energy_cells),'departments',v_departments,
+ return jsonb_build_object('baseLevel',v_base_level,'baseXp',v_state.total_upgrades,'baseXpNext',case when v_base_level>=50 then 50 else v_state.total_upgrades+1 end,'resources',jsonb_build_object('alloy',v_state.alloy,'data',v_state.data_cores,'energy',v_state.energy_cells),'departments',v_departments,
  'missions',jsonb_build_array(
   jsonb_build_object('id','supply','title','КАРАВАН СНАБЖЕНИЯ','description','Прими поставку материалов для строительства.','reward',jsonb_build_object('alloy',80,'data',20,'energy',15),'claimed','supply'=any(array(select jsonb_array_elements_text(v_state.claimed_missions)))),
   jsonb_build_object('id','research','title','НАУЧНЫЙ ОТЧЁТ','description','Заверши анализ данных исследовательского отдела.','reward',jsonb_build_object('alloy',25,'data',60,'energy',20),'claimed','research'=any(array(select jsonb_array_elements_text(v_state.claimed_missions)))),
