@@ -19,8 +19,27 @@
   }).join('');
   $('bcCcMissions').innerHTML=(data.missions||[]).map(m=>'<article class="bc-cc-mission"><div><small>DAILY COMMAND</small><b>'+esc(m.title)+'</b><p>'+esc(m.description)+'</p><span>НАГРАДА: ▰ '+fmt(m.reward.alloy)+' · ⌘ '+fmt(m.reward.data)+' · ϟ '+fmt(m.reward.energy)+'</span></div><button type="button" data-cc-mission="'+esc(m.id)+'" '+(m.claimed?'disabled':'')+'>'+(m.claimed?'ПОЛУЧЕНО ✓':'ПОЛУЧИТЬ ПОСТАВКУ')+'</button></article>').join('');
   $('bcCcMilestones').innerHTML=(data.milestones||[]).map(m=>'<div class="bc-cc-milestone '+(m.unlocked?'is-open':'')+'"><b>LVL '+m.level+'</b><div><strong>'+esc(m.title)+'</strong><small>'+esc(m.description)+'</small></div><span>'+(m.unlocked?'ОТКРЫТО':'ЗАКРЫТО')+'</span></div>').join('');
+  $('bcCcResearch').innerHTML=(data.researchProjects||[]).map(p=>{
+   const cost=p.cost||{},status=p.status||'locked',locked=status==='locked',running=status==='researching',done=status==='unlocked';
+   const mins=Math.max(1,Math.ceil((Number(p.durationSeconds)||0)/60));
+   const action=running?'claim_research':'start_research';
+   const label=done?'ТЕХНОЛОГИЯ ОТКРЫТА ✓':running?'ПРОВЕРКА ТАЙМЕРА…':locked?'ТРЕБУЕТСЯ '+String(p.department||'').toUpperCase()+' LVL '+p.requiredLevel:'НАЧАТЬ ИССЛЕДОВАНИЕ';
+   return '<article class="bc-cc-project '+(done?'is-unlocked':running?'is-running':locked?'is-locked':'')+'"><div class="bc-cc-project-head"><div><small>'+esc(p.subtitle)+'</small><b>'+esc(p.name)+'</b></div><span>'+(done?'АРХИВ':running?'В РАБОТЕ':locked?'ЗАКРЫТО':'ДОСТУПНО')+'</span></div><p>'+esc(p.description)+'</p><div class="bc-cc-project-effect"><b>ЭФФЕКТ</b><span>'+esc(p.effect)+'</span></div><div class="bc-cc-project-meta"><span>⏱ '+mins+' МИН</span><span>▰ '+fmt(cost.alloy)+'</span><span>⌘ '+fmt(cost.data)+'</span><span>ϟ '+fmt(cost.energy)+'</span></div>'+(running?'<div class="bc-cc-research-timer" data-cc-finish="'+esc(p.finishAt||'')+'" data-cc-project="'+esc(p.id)+'">'+(Number(p.remainingSeconds)>0?'ОСТАЛОСЬ '+fmt(p.remainingSeconds)+' СЕКУНД':'ИССЛЕДОВАНИЕ ЗАВЕРШЕНО')+'</div>':'')+'<button type="button" data-cc-research="'+esc(action)+'" data-cc-project="'+esc(p.id)+'" '+(locked||done?'disabled':'')+'>'+(running&&Number(p.remainingSeconds)<=0?'ЗАБРАТЬ ТЕХНОЛОГИЮ':label)+'</button></article>';
+  }).join('');
+  updateResearchTimers();
   $('bcCcError').classList.add('hidden');
  }
+ function updateResearchTimers(){
+  root.querySelectorAll('[data-cc-finish]').forEach(node=>{
+   const finish=Date.parse(node.dataset.ccFinish||'');
+   if(!Number.isFinite(finish))return;
+   const left=Math.max(0,Math.ceil((finish-Date.now())/1000));
+   node.textContent=left?'ОСТАЛОСЬ '+fmt(left)+' СЕКУНД':'ИССЛЕДОВАНИЕ ЗАВЕРШЕНО';
+   const button=root.querySelector('[data-cc-research="claim_research"][data-cc-project="'+node.dataset.ccProject+'"]');
+   if(button&&left===0){button.disabled=false;button.textContent='ЗАБРАТЬ ТЕХНОЛОГИЮ'}
+  });
+ }
+ setInterval(updateResearchTimers,1000);
  async function refresh(){
   if(!authenticated||busy)return;
   const api=window.BloodChaosCommandCenterAPI;if(!api?.action)return;
@@ -32,11 +51,11 @@
  async function act(action,id,button){
   if(!authenticated||!button||button.disabled||busy)return;
   button.disabled=true;busy=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
-  try{const api=window.BloodChaosCommandCenterAPI;const r=await api.action(action,action==='upgrade'?id:null,action==='claim_mission'?id:null);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');render(r.data)}
+  try{const api=window.BloodChaosCommandCenterAPI;const r=await api.action(action,action==='upgrade'?id:null,['claim_mission','start_research'].includes(action)?id:null);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');render(r.data)}
   catch(e){$('bcCcError').textContent=e?.message||'Операция не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
   finally{busy=false}
  }
- root.addEventListener('click',e=>{const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m)act('claim_mission',m.dataset.ccMission,m)});
+ root.addEventListener('click',e=>{const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p)});
  window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;$('bcCcLogin').classList.toggle('hidden',authenticated);$('bcCcContent').classList.toggle('hidden',!authenticated);if(authenticated)refresh()});
  window.addEventListener('bc-view-changed',()=>{if(!root.classList.contains('hidden'))refresh()});
  window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))refresh()});
