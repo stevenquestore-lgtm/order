@@ -727,3 +727,38 @@
 .bc-pbc-archive-item b{overflow:hidden;color:#d7c8c9;font:800 8px Oswald,sans-serif;text-overflow:ellipsis}
 .bc-pbc-archive-item small{color:#8993a1;font:700 7px Oswald,sans-serif}
 .bc-pbc-archive-item button{flex-shrink:0;padding:7px 9px;border:1px solid #8f6970;border-radius:6px;background:#241923;color:#e6c8c4;font:800 7px Oswald,sans-serif}
+
+
+/* PROJECT BLOOD · secret investigation rooms */
+.bc-pbc-secret{display:grid;gap:10px;margin-top:14px;padding:12px;border:1px solid #a17b4d55;border-radius:13px;background:radial-gradient(ellipse at 5% 0%,#c69b3920,transparent 45%),linear-gradient(145deg,#171a20,#0a1018)}
+.bc-pbc-secret-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bc-pbc-secret-head>div{display:grid;gap:3px}
+.bc-pbc-secret-head small{color:#cba76a;font:900 7px Oswald,sans-serif;letter-spacing:1px}
+.bc-pbc-secret-head b{color:#f0d8a6;font:900 13px Oswald,sans-serif;letter-spacing:.8px}
+.bc-pbc-secret-head>span{color:#e3c77f;font:900 9px Oswald,sans-serif}
+.bc-pbc-secret-progress{height:5px;overflow:hidden;border-radius:5px;background:#ffffff12}
+.bc-pbc-secret-progress i{display:block;height:100%;background:linear-gradient(90deg,#94703c,#e1c17a);transition:width .25s ease}
+.bc-pbc-room-grid{display:grid;gap:8px}
+.bc-pbc-room{padding:10px;border:1px solid #ffffff16;border-radius:9px;background:#080e17}
+.bc-pbc-room.is-sealed{opacity:.58}
+.bc-pbc-room-head{display:flex;justify-content:space-between;gap:8px}
+.bc-pbc-room-head>div{display:grid;gap:4px}
+.bc-pbc-room-head small{color:#b58d56;font:800 7px Oswald,sans-serif}
+.bc-pbc-room-head b{color:#e4d5c2;font:900 11px Oswald,sans-serif}
+.bc-pbc-room-head p{margin:0;color:#8993a1;font-size:9px;line-height:1.45}
+.bc-pbc-room-head>span{color:#d3ae68;font-size:20px}
+.bc-pbc-room-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
+.bc-pbc-clue-button,.bc-pbc-clue-found{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:2px 6px;min-width:0;padding:8px;border:1px solid #7e6a4b66;border-radius:7px;background:#171a20;text-align:left}
+.bc-pbc-clue-button:disabled{opacity:.45}
+.bc-pbc-clue-button>span,.bc-pbc-clue-found>span{grid-row:span 2;color:#d5b774;font-size:16px}
+.bc-pbc-clue-button b,.bc-pbc-clue-found b{overflow:hidden;color:#e0d4c2;font:800 8px Oswald,sans-serif;text-overflow:ellipsis}
+.bc-pbc-clue-button small,.bc-pbc-clue-found small{color:#8d9a9d;font:700 6px Oswald,sans-serif}
+.bc-pbc-clue-found{border-color:#547e6755;background:#102019}
+.bc-pbc-clue-found>span{color:#7dc39a}
+.bc-pbc-identity{display:grid;gap:6px;padding:12px;border:1px solid #b28d4f;border-radius:9px;background:linear-gradient(135deg,#30251a,#111722)}
+.bc-pbc-identity small{color:#e4c27b;font:900 8px Oswald,sans-serif;letter-spacing:.8px}
+.bc-pbc-identity b{color:#f6e1b5;font:900 14px Oswald,sans-serif}
+.bc-pbc-identity p{margin:0;color:#d5d1c6;font-size:10px;line-height:1.6}
+.bc-pbc-identity strong{color:#f1c879;font:900 8px Oswald,sans-serif}
+.bc-pbc-reveal{min-height:42px;border:1px solid #d5ad62;border-radius:8px;background:linear-gradient(100deg,#47331b,#1b1c20);color:#ffe0a0;font:900 10px Oswald,sans-serif;letter-spacing:.8px}
+.bc-pbc-secret-hint{padding:9px;border:1px dashed #8d774e77;border-radius:7px;color:#a8a08c;font-size:9px;line-height:1.5}
