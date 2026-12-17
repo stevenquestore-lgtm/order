@@ -9,6 +9,7 @@ const online=fs.readFileSync(path.join(root,'online.js'),'utf8');
 const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
 const sql=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261218060000_bc_command_center_project_blood_investigation_board_v10.sql'),'utf8');
+const gate=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261218061000_bc_command_center_project_blood_board_identity_gate_v11.sql'),'utf8');
 test('the deduction board loads after the existing campaign and visual investigation',()=>{
  assert.match(index,/bc-project-blood-investigation\.js"><\/script><script src="bc-project-blood-board\.js"><\/script>/);
  assert.match(js,/bc-pbc-secret/);
@@ -45,6 +46,13 @@ test('server state is private and function rejects unauthenticated callers',()=>
  assert.match(sql,/bc_user_is_restricted\('account_lock'\)/);
  assert.match(sql,/revoke all on function .* from public, anon/);
  assert.match(sql,/grant execute on function .* to authenticated/);
+});
+test('the final identity reveal requires a completed board without resetting legacy reveals',()=>{
+ assert.match(gate,/before update of secret_identity_revealed/);
+ assert.match(gate,/new\.secret_identity_revealed and not old\.secret_identity_revealed/);
+ assert.match(gate,/b\.completed_at is not null/);
+ assert.match(js,/revealButton\.disabled=busy\|\|!completed/);
+ assert.match(js,/СНАЧАЛА ДОКАЖИ ВЕРСИЮ НА ДОСКЕ/);
 });
 test('board styling supports mobile layouts and selectable evidence cards',()=>{
  assert.match(css,/\.bc-pbb-panel/);
