@@ -33,10 +33,10 @@ function render(data){
  card.append(el('p','bc-ny-schedule-note','Время подтверждается сервером и показано в UTC.'));
  const events=Array.isArray(data.events)?data.events:[];
  const eventList=el('div','bc-ny-event-list');
- events.slice(0,8).forEach(event=>{const item=el('div','bc-ny-event-item'+(event.active?' is-active':''));const left=el('div');left.append(el('b','',event.title||event.code));left.append(el('small','',timeLabel(event.startsAt)+' — '+timeLabel(event.endsAt)));item.append(left,itemStatus(event));eventList.append(item)});
+ events.slice(0,8).forEach(event=>{const item=el('div','bc-ny-event-item'+(event.active?' is-active':''));const left=el('div');left.append(el('b','',event.title||event.code));left.append(el('small','',timeLabel(event.startsAt)+' — '+timeLabel(event.endsAt)+' · +'+Number(event.bonus||0)+' BCoin'));item.append(left,itemStatus(event));eventList.append(item)});
  if(!events.length)eventList.append(el('p','','Расписание пока недоступно.'));
  card.append(eventList);
- const footer=el('div','bc-ny-collection-footer');footer.append(el('small','', 'СЕРВЕР: '+timeLabel(data.serverTime||Date.now())));
+ const footer=el('div','bc-ny-collection-footer');
  const reload=el('button','bc-ny-collection-refresh','ОБНОВИТЬ');reload.addEventListener('click',load);
  const close=el('button','bc-ny-collection-close','ЗАКРЫТЬ');close.addEventListener('click',()=>{panel.remove();panel=null;if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null});
  footer.append(reload,close);card.append(footer);panel.append(card);
