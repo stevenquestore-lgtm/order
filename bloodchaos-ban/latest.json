@@ -2,6 +2,11 @@
   "versionName": "1.7.189",
   "versionCode": 305,
   "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.189/BLOODCHAOS-1.7.189.apk",
+  "urls": [
+    "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.189/BLOODCHAOS-1.7.189.apk",
+    "https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/897268490"
+  ],
   "sha256": "45d287894d0ac20fd39ed1901717e47a2ea68970c7163eec86f4ebfe44e062fe",
+  "size": 287068084,
   "releaseNotes": "Обновление BLOODCHAOS 1.7.189"
 }
