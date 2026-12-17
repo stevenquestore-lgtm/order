@@ -828,3 +828,15 @@
 .bc-cc-operation-footer>small{color:#8e9aab;font-size:9px;line-height:1.45}
 .bc-cc-operation-footer>button{flex:0 0 auto;max-width:48%;white-space:normal;line-height:1.25}
 @media(max-width:480px){.bc-cc-operation-footer{align-items:stretch;flex-direction:column}.bc-cc-operation-footer>button{max-width:none;width:100%;min-height:38px}}
+
+
+/* COMMAND CENTER 2.0 — department progression clarity */
+.bc-cc-dept-effect{display:grid;grid-template-columns:1fr;gap:4px;margin:12px 0;padding:10px 11px;border:1px solid #d6b66b2b;border-radius:10px;background:linear-gradient(135deg,#d6ad4d12,#10131c)}
+.bc-cc-dept-effect small,.bc-cc-dept-unlocks small{color:#c6a76a;font:800 8px Oswald,sans-serif;letter-spacing:1px}
+.bc-cc-dept-effect b{color:#f1e5c9;font-size:11px;line-height:1.35}
+.bc-cc-dept-unlocks{display:grid;gap:5px;margin:9px 0;padding:9px 10px;border-left:2px solid #a87d3d;background:#0b0e16a8}
+.bc-cc-dept-unlocks span{color:#b8c0ce;font-size:10px;line-height:1.45}
+.bc-cc-dept-tip{margin:8px 0!important;color:#d9c18d!important;font-size:10px!important;line-height:1.4}
+.bc-cc-dept .bc-cc-cost{display:flex;flex-wrap:wrap;gap:6px}
+.bc-cc-dept .bc-cc-cost span{font-size:9px}
+@media(max-width:420px){.bc-cc-dept-effect,.bc-cc-dept-unlocks{padding:8px}.bc-cc-dept .bc-cc-cost span{font-size:8px}}
