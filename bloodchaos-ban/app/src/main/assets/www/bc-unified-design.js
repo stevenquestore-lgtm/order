@@ -13,6 +13,7 @@
    const matching=[...el.classList].some(cls=>CARD_PARTS.test(cls)&&!EXCLUDED_PARTS.test(cls));
    if(matching&&el.children.length)el.classList.add('bc-ud-card');
   }
+  if([...el.classList].some(cls=>/icon/i.test(cls)))el.classList.add('bc-ud-icon');
   if(el.classList.contains('bc-ud-card')){
    const state=STATUS_MAP.find(([cls])=>el.classList.contains(cls));
    if(state)el.dataset.bcUdStatus=state[1];
