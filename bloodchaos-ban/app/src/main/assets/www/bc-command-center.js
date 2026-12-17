@@ -20,6 +20,37 @@
    logistics:{role:'Повышает ежедневную поставку сплава.',gain:'+10 сплава к ежедневной поставке',opens:'LVL 1: Сеть поставок · LVL 3: Стратегический резерв',tip:'Удобно для стабильного притока строительных ресурсов.'},
    security:{role:'Снижает расход энергии при улучшении базы и открывает усиление обороны.',gain:'−2 энергии к цене каждого улучшения',opens:'LVL 1: Резервный реактор · LVL 2: Сетка крепости · LVL 3: Терморегулятор',tip:'Приоритет, если хочешь усилить оборону и экономить энергию.'}
   };
+  const advisorHost=$('bcCcAdvisor')||(()=>{const n=document.createElement('section');n.id='bcCcAdvisor';n.className='bc-cc-advisor';$('bcCcDepartments').before(n);return n})();
+  const levels=Object.fromEntries((data.departments||[]).map(d=>[d.id,Number(d.level)||0]));
+  const techs=Array.isArray(data.unlockedTechnologies)?data.unlockedTechnologies:[];
+  const res=data.resources||{};
+  const nextCost=id=>{const lv=levels[id]||0;return {alloy:Math.max(10,35+lv*20-(levels.arsenal||0)*2-(techs.includes('arsenal_blueprint')?5:0)-(techs.includes('recycling_matrix')?10:0)),data:Math.max(8,20+lv*15-(levels.laboratory||0)*2-(techs.includes('lab_optimization')?5:0)),energy:Math.max(6,15+lv*12-(levels.security||0)*2-(techs.includes('fortress_grid')?5:0)-(techs.includes('thermal_regulator')?10:0))}};
+  const candidates=['intel','laboratory','arsenal','logistics','security'].filter(id=>(levels[id]||0)<10);
+  const labels={intel:'Разведку',laboratory:'Лабораторию',arsenal:'Арсенал',logistics:'Логистику',security:'Безопасность'};
+  let adviceTitle='Штаб развивается сбалансированно',advice='Выбери отдел по тому ресурсу, которого чаще всего не хватает. Совет пересчитывается после каждого обновления данных.';
+  let chosen=null,shortage=null;
+  if(Number(data.baseLevel)>=50||!candidates.length){adviceTitle='Все отделы достигли предела';advice='База полностью развита. Проверь доступные исследования и ежедневные поручения.'}
+  else {
+   const shortages=candidates.map(id=>{const c=nextCost(id);return {id,c,missing:{alloy:Math.max(0,c.alloy-(Number(res.alloy)||0)),data:Math.max(0,c.data-(Number(res.data)||0)),energy:Math.max(0,c.energy-(Number(res.energy)||0))}}});
+   const affordable=shortages.filter(x=>!x.missing.alloy&&!x.missing.data&&!x.missing.energy);
+   if(affordable.length){
+    const lowAlloy=(Number(res.alloy)||0)<(Number(res.data)||0)*1.1;
+    const lowData=(Number(res.data)||0)<(Number(res.alloy)||0)*0.8;
+    const preferred=lowAlloy?'logistics':lowData?'intel':(levels.laboratory||0)<(levels.arsenal||0)?'laboratory':'arsenal';
+    chosen=affordable.find(x=>x.id===preferred)||affordable.sort((a,b)=>(levels[a.id]||0)-(levels[b.id]||0))[0];
+    adviceTitle='Можно улучшить прямо сейчас';
+    advice='Ресурсов хватает на следующий уровень. '+(chosen.id==='logistics'?'Логистика усиливает ежедневную поставку сплава.':chosen.id==='intel'?'Разведка повышает ежедневный научный отчёт.':chosen.id==='laboratory'?'Лаборатория постепенно удешевляет улучшения по данным.':chosen.id==='arsenal'?'Арсенал постепенно удешевляет улучшения по сплаву.':'Безопасность снижает расход энергии на улучшения.');
+   } else {
+    const totals=shortages.map(x=>({ ...x,score:Math.max(x.missing.alloy/Math.max(1,x.c.alloy),x.missing.data/Math.max(1,x.c.data),x.missing.energy/Math.max(1,x.c.energy))})).sort((a,b)=>a.score-b.score);
+    chosen=totals[0];
+    const deficits=Object.entries(chosen.missing).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+    shortage=deficits[0]?.[0]||null;
+    adviceTitle='Ближайшая цель прокачки: '+labels[chosen.id];
+    advice='До улучшения не хватает: '+Object.entries(chosen.missing).filter(([,v])=>v>0).map(([k,v])=>({alloy:'сплава',data:'данных',energy:'энергии'}[k])+' '+fmt(v)).join(', ')+'. Выполни ежедневные поставки или поручения и вернись к улучшению.';
+   }
+  }
+  const c=chosen?.c;
+  advisorHost.innerHTML='<div class="bc-cc-advisor-head"><span>✦</span><div><small>TACTICAL ADVISOR · АНАЛИЗ РЕСУРСОВ</small><b>'+esc(adviceTitle)+'</b></div></div><p>'+esc(advice)+'</p>'+(chosen?'<div class="bc-cc-advisor-target"><b>РЕКОМЕНДАЦИЯ: '+esc(labels[chosen.id].toUpperCase())+' · LVL '+((levels[chosen.id]||0)+1)+'</b><span>ЦЕНА С УЧЁТОМ ТВОИХ ТЕХНОЛОГИЙ: ▰ '+fmt(c.alloy)+' · ⌘ '+fmt(c.data)+' · ϟ '+fmt(c.energy)+'</span><button type="button" data-cc-advisor-upgrade="'+esc(chosen.id)+'" '+(Number(data.baseLevel)>=50?'disabled':'')+'>ПЕРЕЙТИ К УЛУЧШЕНИЮ</button></div>':'');
   $('bcCcDepartments').innerHTML=(data.departments||[]).map(d=>{
    const lv=Number(d.level)||0,c=cost(lv,data),max=lv>=10,g=deptGuides[d.id]||{};
    const current=lv?esc(d.perk||'—'):'Пока нет пассивного бонуса';
@@ -124,7 +155,7 @@
   catch(e){$('bcCcError').textContent=e?.message||'Операция не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
   finally{busy=false}
  }
- root.addEventListener('click',e=>{const op=e.target.closest('[data-cc-operation]');if(op){claimDepartmentOperation(op.dataset.ccOperation,op);return}const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p);const du=e.target.closest('[data-cc-defense-upgrade]');if(du){defenseAction('upgrade',du.dataset.ccDefenseUpgrade,du);return}const dd=e.target.closest('[data-cc-defense-deploy]');if(dd){defenseAction('deploy',null,dd);return}const k=e.target.closest('[data-cc-kit]');if(k){armoryAction('equip',k.dataset.ccKit,k);return}const un=e.target.closest('[data-cc-unequip]');if(un){armoryAction('unequip',null,un);return}});
+ root.addEventListener('click',e=>{const op=e.target.closest('[data-cc-operation]');if(op){claimDepartmentOperation(op.dataset.ccOperation,op);return}const advisor=e.target.closest('[data-cc-advisor-upgrade]');if(advisor){const target=root.querySelector('[data-cc-upgrade=\"'+advisor.dataset.ccAdvisorUpgrade+'\"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true})}return}const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p);const du=e.target.closest('[data-cc-defense-upgrade]');if(du){defenseAction('upgrade',du.dataset.ccDefenseUpgrade,du);return}const dd=e.target.closest('[data-cc-defense-deploy]');if(dd){defenseAction('deploy',null,dd);return}const k=e.target.closest('[data-cc-kit]');if(k){armoryAction('equip',k.dataset.ccKit,k);return}const un=e.target.closest('[data-cc-unequip]');if(un){armoryAction('unequip',null,un);return}});
  window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;$('bcCcLogin').classList.toggle('hidden',authenticated);$('bcCcContent').classList.toggle('hidden',!authenticated);if(authenticated)refresh()});
  window.addEventListener('bc-view-changed',()=>{if(!root.classList.contains('hidden'))refresh()});
  window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))refresh()});
