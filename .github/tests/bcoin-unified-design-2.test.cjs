@@ -43,6 +43,7 @@ test('shared layer decorates only existing cards and action buttons',()=>{
  assert.match(js,/MutationObserver/);
  assert.ok(js.includes("record.type==='characterData'"),'dynamic text updates must refresh button hints');
  assert.match(js,/characterData:true/);
+ assert.ok(js.includes("attributeFilter:['class','aria-label']"),'aria-label changes must refresh generated hints');
  assert.doesNotMatch(js,/\.innerHTML\s*=|\.remove\(|localStorage|sessionStorage|fetch\s*\(/);
 });
 
