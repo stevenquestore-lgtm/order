@@ -8,7 +8,7 @@
 
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v3";
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v4";
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
   const CACHE_TTL = 72 * 60 * 60 * 1000;
   const REFRESH_GAP = 12000;
@@ -146,7 +146,7 @@
   soundEnabled = false;
 
   function prepareVideoElement(element, isStandby) {
-    element.preload = isStandby ? "metadata" : "auto";
+    element.preload = "auto";
     element.autoplay = false;
     element.loop = false;
     element.playsInline = true;
@@ -170,15 +170,6 @@
   if (playerWrap) playerWrap.appendChild(standby);
 
   function mediaUrl(element) { return element.dataset.tbUrl || ""; }
-  function playbackUrl(source) {
-    try {
-      const parsed = new URL(source);
-      if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.pixabay.com") return source;
-      const proxy = new URL(FEED_URL.replace("/tik-blood-feed", "/tik-blood-video"));
-      proxy.searchParams.set("src", parsed.href);
-      return proxy.href;
-    } catch (_) { return source; }
-  }
   function clearMedia(element) {
     if (element === video && bufferRecoveryTimer) { window.clearTimeout(bufferRecoveryTimer); bufferRecoveryTimer = 0; }
     if (element === standby && standbyRecoveryTimer) { window.clearTimeout(standbyRecoveryTimer); standbyRecoveryTimer = 0; }
@@ -203,7 +194,7 @@
     clearMedia(standby);
     standby.dataset.tbUrl = nextItem.url;
     standby.poster = nextItem.thumbnail || "";
-    standby.src = playbackUrl(nextItem.url);
+    standby.src = nextItem.url;
     standby.load();
   }
   function skipStalledVideo(element, reason) {
@@ -248,7 +239,7 @@
       clearMedia(video);
       video.dataset.tbUrl = item.url;
       video.poster = item.thumbnail || "";
-      video.src = playbackUrl(item.url);
+      video.src = item.url;
       video.load();
     }
     video.loop = false;
@@ -266,7 +257,7 @@
   }
   function swapToStandby(nextIndex) {
     const nextItem = videos[nextIndex];
-    if (!nextItem || mediaUrl(standby) !== nextItem.url || standby.readyState < 2) return false;
+    if (!nextItem || mediaUrl(standby) !== nextItem.url || standby.readyState < 3) return false;
     const previous = video;
     const prepared = standby;
     standby = previous;
@@ -472,16 +463,23 @@
     const armRecovery = (delay = 9500) => {
       if (element === video) {
         if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
+        const startTime = Number(element.currentTime) || 0;
         bufferRecoveryTimer = window.setTimeout(() => {
           bufferRecoveryTimer = 0;
-          if (!isPageActive() || element !== video || element.readyState >= 2) return;
+          if (!isPageActive() || element !== video) return;
+          const progressed = (Number(element.currentTime) || 0) > startTime + 0.15;
+          // HAVE_CURRENT_DATA (readyState 2) is not proof that playback is advancing.
+          // A waiting/stalled player can sit at state 2 forever; retire it unless it
+          // is intentionally paused or its playback clock actually moved.
+          if (element.paused && element.readyState >= 2) return;
+          if (progressed && element.readyState >= 2) return;
           skipStalledVideo(element, "РОЛИК НЕ ЗАГРУЗИЛСЯ ЗА 10 СЕКУНД · ПЕРЕКЛЮЧАЮ…");
         }, delay);
       } else {
         if (standbyRecoveryTimer) window.clearTimeout(standbyRecoveryTimer);
         standbyRecoveryTimer = window.setTimeout(() => {
           standbyRecoveryTimer = 0;
-          if (!isPageActive() || element !== standby || element.readyState >= 2) return;
+          if (!isPageActive() || element !== standby || element.readyState >= 3) return;
           retireStandby(element);
         }, delay);
       }
@@ -541,7 +539,12 @@
     forcedExclusions = Array.from(new Set(forcedExclusions.concat(
       videos.map(item => String(item.id || "")).filter(Boolean)
     ))).slice(-100);
-    setStatus("СОБИРАЮ СОВЕРШЕННО НОВУЮ ЛЕНТУ · ТЕКУЩЕЕ ВИДЕО НЕ ОСТАНАВЛИВАЮ…");
+    videos = [];
+    index = 0;
+    clearMedia(video);
+    clearMedia(standby);
+    counter.textContent = "ПОЛУЧАЮ НОВЫЕ РОЛИКИ…";
+    setStatus("ЗАГРУЖАЮ НОВУЮ ЛЕНТУ…");
     fetchFeed(true);
   });
   soundButton?.addEventListener("click", () => {
