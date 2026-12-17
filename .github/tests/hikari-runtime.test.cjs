@@ -626,3 +626,19 @@ test('COMMAND CENTER room equipment opens the real department systems instead of
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   for (const id of ['bcUndergroundRoomExplorer','bcUndergroundSecretCodex','bcCcDepartmentOps']) assert.match(html, new RegExp('id="'+id+'"'));
 });
+
+
+test('COMMAND CENTER Arsenal room devices route to the live blueprint archive, vault summary and equipment kits', () => {
+  const rooms = read('bloodchaos-ban/app/src/main/assets/www/bc-command-center-interiors.js');
+  const cc = read('bloodchaos-ban/app/src/main/assets/www/bc-command-center.js');
+  assert.match(rooms, /arsenal:\[\['#bcCcArmory \.bc-cc-blueprints'/);
+  assert.match(rooms, /'#bcCcArmory \.bc-cc-armory-summary'/);
+  assert.match(rooms, /'#bcCcArmory \.bc-cc-kits'/);
+  assert.match(rooms, /12 схем, получаемых за операции UNDERGROUND/);
+  assert.match(rooms, /экипировать через серверную операцию/);
+  assert.match(cc, /class="bc-cc-blueprints"/);
+  assert.match(cc, /class="bc-cc-armory-summary"/);
+  assert.match(cc, /class="bc-cc-kits"/);
+  assert.match(cc, /data-cc-kit=/);
+  assert.match(cc, /data-cc-unequip=/);
+});
