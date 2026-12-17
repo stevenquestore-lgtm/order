@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 334
-        versionName '1.7.218'
+        versionCode 335
+        versionName '1.7.219'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
