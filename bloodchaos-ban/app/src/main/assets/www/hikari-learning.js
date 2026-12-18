@@ -127,6 +127,33 @@
   }).catch(()=>serverSnapshot).finally(()=>{if(timeout!==null)clearTimeout(timeout);if(generation===serverSnapshotGeneration)serverSnapshotPromise=null});
   return serverSnapshotPromise;
  }
+ function commanderProfileSummary(){
+  let profile=null;try{profile=window.BloodChaosCommanderProfileSnapshot?.()||null}catch(e){}
+  if(!profile)return 'COMMANDER PROFILE: серверные данные ещё не загружены. Открой BCOIN CENTRAL, дождись загрузки блока «Командир» и повтори вопрос. Не угадывай ранг, XP, достижения или медали.';
+  const lines=['COMMANDER PROFILE · подтверждённые данные текущего аккаунта (только чтение):'];
+  lines.push('Опыт командира: '+Math.max(0,Number(profile.xp)||0)+' XP.');
+  if(profile.rank)lines.push('Текущее звание: '+clean(profile.rank.name)+' · ранг '+Number(profile.rank.number||0)+' из 20.');
+  if(profile.rank?.max)lines.push('Достигнут максимальный ранг.');
+  else if(profile.rank)lines.push('До следующего звания: '+Math.max(0,Number(profile.rank.remainingXp)||0)+' XP; порог следующего звания: '+Number(profile.rank.nextXp||0)+' XP.');
+  const stats=profile.stats||{};
+  lines.push('Статистика: аркадные сессии '+Number(stats.arcade||0)+', победы в дуэлях '+Number(stats.duelWins||0)+', Steel Arena '+Number(stats.steel||0)+'.');
+  if(Array.isArray(profile.ranks))lines.push('УСЛОВИЯ 20 ЗВАНИЙ (порог XP): '+profile.ranks.slice(0,20).map(r=>Number(r.number)+'. '+clean(r.name)+' — '+Number(r.requiredXp)+' XP').join('; ')+'.');
+  const achievements=Array.isArray(profile.achievements)?profile.achievements:[];
+  lines.push('ДОСТИЖЕНИЯ: открыто '+Number(profile.unlockedAchievementCount||0)+' из '+achievements.length+'.');
+  achievements.slice(0,30).forEach(a=>lines.push('• '+clean(a.title)+' — '+(a.unlocked?'ОТКРЫТО':'ЕЩЁ НЕ ОТКРЫТО')+'. Условие/описание сервера: '+clean(a.description||'сервер не передал описание')+'.'));
+  const medals=Array.isArray(profile.medals)?profile.medals:[];
+  lines.push('МЕДАЛИ: получено '+medals.length+'.');
+  medals.slice(0,20).forEach(m=>lines.push('• '+clean(m.title)+' — '+clean(m.description||'условие не указано')+'.'));
+  if(profile.weeklyExam)lines.push('Недельный экзамен: '+(profile.weeklyExam.passed?'сдан':profile.weeklyExam.completed?'попытка завершена':'не завершён')+'; лучший результат '+Number(profile.weeklyExam.bestScore||0)+' из 5; попытка '+Number(profile.weeklyExam.attempt||0)+'; повтор доступен: '+(profile.weeklyExam.canRetry?'да':'нет')+'.');
+  lines.push('Используй только эти серверные значения. Не подменяй XP командира сезонным XP/BLOOD PASS. Не обещай достижения, пока сервер не подтвердил их.');
+  return lines.join('\\n');
+ }
+ function readCommanderProfileRequest(question){
+  const q=clean(question).toLocaleLowerCase('ru-RU');
+  if(!/(командир|зван|ранг|достижен|медал|xp)/i.test(q))return null;
+  if(!/(мой|мои|мне|сколько|какой|какие|покажи|услов|требован|прогресс|до следующ|получ)/i.test(q))return null;
+  return commanderProfileSummary();
+ }
  function summary(){
   const p=progress();
   if(!p.visitedCount&&!p.completedCount)return 'Учебный профиль пока пуст. Когда ты откроешь игровые разделы, я начну отмечать посещения. Пройденный урок можно отдельно подтвердить кнопкой «Отметить изученным».';
@@ -148,6 +175,8 @@
   }
   async function handleRequest(question){
   const q=clean(question).toLocaleLowerCase('ru-RU');
+  const commanderAnswer=readCommanderProfileRequest(question);
+  if(commanderAnswer)return {handled:true,answer:commanderAnswer};
   if(/^(?:хикари[,! ]*)?(?:покажи мой игровой прогресс|что у меня в игре|сводка игрового прогресса|что уже открыто в игре)[?! .]*$/i.test(q)){
    const data=await loadServerSnapshot(false);
    return {handled:true,answer:data?'АКТУАЛЬНЫЙ ИГРОВОЙ ПРОГРЕСС ИЗ СЕРВЕРА\\n'+serverSnapshotSummary(data):'Серверный игровой прогресс пока недоступен. Я не буду придумывать состояние аккаунта. Открой нужный раздел BCOIN CENTRAL и повтори запрос позже.'};
@@ -169,9 +198,10 @@
    'Посещённые разделы: '+p.visited.map(x=>x.label+' ('+x.count+' посещ.)').join('; ')+'\\n'+
    'Пользователь отметил изученными: '+p.completed.map(x=>x.label).join('; ')+'\\n'+
    'Рекомендуемое повторение: '+recommendation()):'';
+  const commander=commanderProfileSummary();
   const data=await loadServerSnapshot(false);
   const remote=data?('ПОДТВЕРЖДЁННЫЙ ИГРОВОЙ ПРОГРЕСС ИЗ СЕРВЕРА (только чтение, аккаунт '+uid+'):\\n'+serverSnapshotSummary(data)+'\\nИспользуй этот снимок как фактическое состояние игрового аккаунта, а механику объясняй по руководству HIKARI. Не смешивай локальные учебные отметки с игровым прогрессом. Снимок не содержит BCoin, покупки или данные наград. Не выполняй игровые действия.'):'СЕРВЕРНЫЙ ИГРОВОЙ СНИМОК СЕЙЧАС НЕДОСТУПЕН. Не выдумывай прогресс, завершённые задания или награды; используй только доступные инструкции и спроси игрока, если состояние экрана важно.';
-  return [local,remote].filter(Boolean).join('\\n\\n');
+  return [local,commander,remote].filter(Boolean).join('\\n\\n');
  }
  function render(){
   if(count)count.textContent=state.completed.length+' изучено · '+state.visits.length+' посещено';

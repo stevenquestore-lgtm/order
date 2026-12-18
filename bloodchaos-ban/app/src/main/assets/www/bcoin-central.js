@@ -5,6 +5,10 @@
   const activePanelControllers=new Set();
   function cancelPanelRequests(){seq++;for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
+ const commanderRankThresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
+ const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
+ let commanderStateUserId='';
+
  function locked(){ $('bcCentralLogin').classList.remove('hidden');$('bcCentralDashboard').classList.add('hidden');$('bcCentralError').classList.add('hidden'); }
  function paint(){
   if(!state)return;
@@ -60,7 +64,7 @@ async function load(){
    const panelJobs=[
     ()=>loadPanel('BCoin',window.BloodChaosCoinAPI,['load',{},null],data=>{state=data?.state||data;paint()},true),
     ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load',null],data=>paintContracts(data)),
-    ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;paintCommander(data)}),
+    ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)}),
     ()=>loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load',null,null],data=>{undergroundState=data;paintUnderground(data)}),
     ()=>loadPanel('Боссы',window.BloodChaosUndergroundBossAPI,['load',null,null,null],data=>paintBosses(data)),
     ()=>loadPanel('Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load',null,null],data=>{roomState=data;paintSecretRooms(data)}),
@@ -91,10 +95,8 @@ async function load(){
  }
  function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  function commanderRank(xp){
-  const thresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
-  const names=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
-  let rank=1;for(let i=1;i<thresholds.length;i++)if(xp>=thresholds[i])rank=i+1;
-  return {rank,name:names[rank-1],current:thresholds[rank-1],next:thresholds[rank]||thresholds[19]};
+  let rank=1;for(let i=1;i<commanderRankThresholds.length;i++)if(xp>=commanderRankThresholds[i])rank=i+1;
+  return {rank,name:commanderRankNames[rank-1],current:commanderRankThresholds[rank-1],next:commanderRankThresholds[rank]||commanderRankThresholds[19]};
  }
  function paintCommander(data){
   const xp=Math.max(0,Number(data.xp)||0),r=commanderRank(xp),max=r.rank===20;
@@ -108,11 +110,9 @@ async function load(){
   $('bcCommanderSteel').textContent=money(data.stats?.steel||0);
   const rankTree=$('bcCommanderRankTree');
   if(rankTree){
-   const thresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
-   const names=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
-   rankTree.innerHTML='<div class="bc-rank-tree-summary"><span>ТВОЙ РАНГ <b>'+String(r.rank).padStart(2,'0')+' / 20</b></span><span>ДО СЛЕДУЮЩЕГО <b>'+(max?'МАКСИМУМ':money(Math.max(0,r.next-xp))+' XP')+'</b></span></div><div class="bc-rank-tree-grid">'+names.map((name,i)=>{
-    const reached=xp>=thresholds[i],current=i===r.rank-1,next=i===r.rank&&!max;
-    return '<article class="bc-rank-node '+(reached?'is-reached':'')+(current?' is-current':'')+(next?' is-next':'')+'"><span class="bc-rank-node-index">'+String(i+1).padStart(2,'0')+'</span><b>'+name+'</b><small>'+(i===0?'СТАРТ':money(thresholds[i])+' XP')+'</small><em>'+(current?'ТЕКУЩИЙ РАНГ':reached?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>';
+   rankTree.innerHTML='<div class="bc-rank-tree-summary"><span>ТВОЙ РАНГ <b>'+String(r.rank).padStart(2,'0')+' / 20</b></span><span>ДО СЛЕДУЮЩЕГО <b>'+(max?'МАКСИМУМ':money(Math.max(0,r.next-xp))+' XP')+'</b></span></div><div class="bc-rank-tree-grid">'+commanderRankNames.map((name,i)=>{
+    const reached=xp>=commanderRankThresholds[i],current=i===r.rank-1,next=i===r.rank&&!max;
+    return '<article class="bc-rank-node '+(reached?'is-reached':'')+(current?' is-current':'')+(next?' is-next':'')+'"><span class="bc-rank-node-index">'+String(i+1).padStart(2,'0')+'</span><b>'+name+'</b><small>'+(i===0?'СТАРТ':money(commanderRankThresholds[i])+' XP')+'</small><em>'+(current?'ТЕКУЩИЙ РАНГ':reached?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>';
    }).join('')+'</div>';
   }
   const achievements=Array.isArray(data.achievements)?data.achievements:[];
@@ -123,6 +123,30 @@ async function load(){
   $('bcCommanderLeaderboard').innerHTML=leaders.length?leaders.map((p,i)=>{const lr=commanderRank(Number(p.xp)||0);return '<div class="bc-leader-row"><span class="bc-leader-place">'+(i+1)+'</span><div><b>'+escapeText(p.username||'Командир')+'</b><small>'+escapeText(lr.name)+'</small></div><strong>'+money(p.xp)+' XP</strong></div>'}).join(''):'<div class="bc-central-loading">ПОКА НЕТ ДАННЫХ ДЛЯ РЕЙТИНГА</div>';
  }
 
+ // HIKARI reads only commander data already loaded by this screen. No RPC, claims or mutations.
+ window.BloodChaosCommanderProfileSnapshot=()=>{
+  const currentUserId=String(window.BloodChaosAuth?.userId||'');
+  if(!authenticated||!window.BloodChaosAuth?.isAuthenticated||!commanderState||!currentUserId||commanderStateUserId!==currentUserId)return null;
+  const xp=Math.max(0,Number(commanderState.xp)||0),rank=commanderRank(xp),max=rank.rank===20;
+  const achievements=Array.isArray(commanderState.achievements)?commanderState.achievements.slice(0,40).map(a=>({
+   id:String(a?.id||'').slice(0,80),title:escapeText(a?.title||'Достижение').slice(0,120),
+   description:escapeText(a?.description||'Условие не указано сервером.').slice(0,240),
+   rarity:String(a?.rarity||'common').slice(0,24),unlocked:!!a?.unlocked,secret:!!a?.secret
+  })):[];
+  const medals=Array.isArray(examState?.medals)?examState.medals.slice(0,30).map(m=>({
+   id:String(m?.id||'').slice(0,80),title:escapeText(m?.title||'Медаль').slice(0,120),
+   description:escapeText(m?.description||'Условие не указано сервером.').slice(0,240),
+   rarity:String(m?.rarity||'rare').slice(0,24),unlockedAt:String(m?.unlockedAt||'').slice(0,40)
+  })):[];
+  return {
+   xp,rank:{number:rank.rank,name:rank.name,currentXp:rank.current,nextXp:max?null:rank.next,remainingXp:max?0:Math.max(0,rank.next-xp),max},
+   ranks:commanderRankNames.map((name,i)=>({number:i+1,name,requiredXp:commanderRankThresholds[i]})),
+   stats:{arcade:Math.max(0,Number(commanderState.stats?.arcade)||0),duelWins:Math.max(0,Number(commanderState.stats?.duelWins)||0),steel:Math.max(0,Number(commanderState.stats?.steel)||0)},
+   achievements,unlockedAchievementCount:achievements.filter(a=>a.unlocked).length,
+   medals,weeklyExam:examState?{completed:!!examState.completed,passed:!!examState.passed,bestScore:Math.max(0,Number(examState.bestScore)||0),attempt:Math.max(0,Number(examState.attempt)||0),canRetry:!!examState.canRetry}:null,
+   generatedAt:Date.now()
+  };
+ };
  function paintUnderground(data){
   const host=$('bcUndergroundMissions');if(!host||!data)return;
   const difficulty=data.difficulty||'normal';
@@ -560,7 +584,7 @@ async function load(){
  });
  $('bcCentralOpenOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
  $('bcCentralOpenStore')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
- window.addEventListener('bc:auth-state',e=>{cancelPanelRequests();authenticated=!!e.detail?.authenticated;state=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
+ window.addEventListener('bc:auth-state',e=>{cancelPanelRequests();authenticated=!!e.detail?.authenticated;state=null;commanderState=null;commanderStateUserId='';trainingState=null;examState=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
   window.addEventListener('bc:coins-updated',()=>{if(authenticated&&!root.classList.contains('hidden')){cancelPanelRequests();load()}});
   window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden'))cancelPanelRequests();else load()});
   window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))load()});
