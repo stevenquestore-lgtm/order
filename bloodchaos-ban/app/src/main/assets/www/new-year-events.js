@@ -134,6 +134,7 @@ async function openGift(ctx){
   clearPendingWinterRequestId(giftUserId,requestId);
  }catch(error){
   const authNow=window.BloodChaosAuth;
+  if(authNow?.isAuthenticated&&authNow?.userId&&String(authNow.userId)!==giftUserId){modal.remove();toast('Аккаунт изменился. Открой подарок ещё раз.');return;}
   const errorText=String(error?.message||error||'').toLowerCase();
   if(!authNow?.isAuthenticated||!authNow?.userId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(errorText)){
    modal.remove();openGiftAuthGate();return;
@@ -144,7 +145,7 @@ async function openGift(ctx){
    button.disabled=true;button.textContent='ПРОВЕРЯЮ…';
    try{
     if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
-    const retry=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
+    const retry=await claimWinterGift(requestId);
     if(retry?.error)throw retry.error;
     const confirmed=retry?.data;
     if(!confirmed?.claimed)throw new Error('Сервер пока не подтвердил награду.');
@@ -158,6 +159,7 @@ async function openGift(ctx){
     if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();
    }catch(retryError){
     const retryAuth=window.BloodChaosAuth;
+    if(retryAuth?.isAuthenticated&&retryAuth?.userId&&String(retryAuth.userId)!==giftUserId){modal.remove();toast('Аккаунт изменился. Открой подарок ещё раз.');return;}
     const retryText=String(retryError?.message||retryError||'').toLowerCase();
     if(!retryAuth?.isAuthenticated||!retryAuth?.userId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(retryText)){
      modal.remove();openGiftAuthGate();return;
