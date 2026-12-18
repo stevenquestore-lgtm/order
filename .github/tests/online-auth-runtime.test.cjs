@@ -40,10 +40,15 @@ test('Hikari AI requests time out instead of leaving the companion thinking fore
   assert.match(online, /finally\{clearTimeout\(timer\)\}/);
 });
 
-test('Supabase network calls have a hard timeout and do not leave sign-in pending forever', () => {
+test('Supabase auth refresh and profile requests have shorter bounded timeouts', () => {
   assert.match(online, /function createBoundedSupabaseFetch/);
-  assert.match(online, /window\.setTimeout\(\(\)=>controller\.abort\(\),25000\)/);
+  assert.match(online, /isRefreshToken/);
+  assert.match(online, /timeoutMs=isRefreshToken\?12000:\(isAuthProfile\?15000:25000\)/);
+  assert.match(online, /Сессия сохранена; проверь VPN и подключение/);
+  assert.match(online, /window\.addEventListener\('online'/);
+  assert.match(online, /authRecoveryInProgress/);
   assert.match(online, /global:\{fetch:createBoundedSupabaseFetch\(c\.url\)\}/);
+  assert.doesNotMatch(online, /signOut\(\)|localStorage\.clear\(\)/);
 });
 test('commander profile opens before optional backup and auth-state is always broadcast', () => {
   const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function init'));
