@@ -58,12 +58,15 @@
   const root=topId==='home'?byId('homeDashboard'):byId(topId);
   let section=sections.find(x=>x.id===topId)||sections[0],panel=null;
   if(topId==='bcoin-central'){
+   const boardPanel=root?.querySelector('.bc-pbb-panel'),investigationPanel=root?.querySelector('.bc-pbi-panel');
+   if(isVisible(boardPanel)){section=sections.find(x=>x.id==='investigation-board')||section;panel=boardPanel}
+   else if(isVisible(investigationPanel)){section=sections.find(x=>x.id==='investigation')||section;panel=investigationPanel}
    const selectedU2=root?.querySelector('[data-u2-tab][aria-selected="true"]');
-   if(selectedU2&&isVisible(selectedU2)){
+   if(!panel&&selectedU2&&isVisible(selectedU2)){
     const id=selectedU2.getAttribute('data-u2-tab');
     const map={operations:'underground',bosses:'underground-bosses',rooms:'underground-rooms',story:'underground-story',dossier:'underground-dossier'};
     section=sections.find(x=>x.id===map[id])||section;panel=byId('bcUnderground');
-   }else{
+   }else if(!panel){
     const chosen=closestPanel([
      ['bcCommanderTraining','training'],
      ['bcCommanderWeeklyExam','weekly-exam'],
@@ -139,6 +142,8 @@
    };
    ['bcCentralLogin','bcCcLogin','bcCentralError','bcCcError'].forEach(id=>addVisibleText(out,id,180));
    (panels[section.id]||['bcCcLevel','bcCcResources','bcCcCommandDashboard','bcCcMissions','bcUndergroundCompleted','bcUndergroundMissions','bcCentralContracts']).forEach(id=>addVisibleText(out,id,520));
+   if(section.id==='investigation'){const el=root?.querySelector('.bc-pbi-panel');const t=cleanText(el,1250);if(t)out.push('Расследование · '+t)}
+   if(section.id==='investigation-board'){const el=root?.querySelector('.bc-pbb-panel');const t=cleanText(el,1250);if(t)out.push('Доска улик · '+t)}
   }
   if(section.id==='bcoins')['bcCoinLogin','bcCoinBalance','bcCoinDailyStatus','bcCoinMissionStatus','bcCoinMissionCount','bcCoinErrorText','bcCoinLedger'].forEach(id=>addVisibleText(out,id,300));
   if(section.id==='online')['duelRoomStatus','roomTitle'].forEach(id=>addVisibleText(out,id,200));
@@ -150,6 +155,8 @@
   const {section}=current();
   const notes={
    games:'ТИР: раунд 30 секунд; до пяти целей; тяжёлая цель требует двух попаданий; ложные и союзные цели нельзя путать с противниками. ТАКТИЧЕСКАЯ ВИКТОРИНА: пять сценариев; читай объяснение после ответа. STEEL ARENA: три режима — выживание (волны), захват сектора (удерживай центральную зону, прогресс растёт без врагов рядом), оборона (выдержи 90 секунд); карты Депо, Каньон, Арктика; погода ясная, дождь, снег, пыль. Машины: средняя 100 HP, разведчик 75 HP, тяжёлая 145 HP. ПК: W/S движение, A/D поворот, мышь обзор и наведение, ЛКМ огонь, Shift рывок. Android: виртуальный стик, кнопки «Огонь» и «Рывок». Укрытия блокируют снаряды; между волнами выбери одно улучшение.',
+   'investigation':'PROJECT BLOOD INVESTIGATION: осмотри три комнаты, три объекта в каждой, собирай фрагменты, вскрывай контейнеры и решай терминалы по найденным подсказкам. Терминальные коды проверяются сервером.',
+   'investigation-board':'ДОСКА РАССЛЕДОВАНИЯ: нужна завершённая кампания и шесть секретных улик; выбери три–четыре карточки, соедини доказательства, подтверди три логические цепочки и заверши расследование.',
    'bcoin-central':'COMMAND CENTER: ежедневные поставки; операции пяти отделов; недельные контракты; отделы разведка, лаборатория, арсенал, логистика и безопасность; исследования; оборона; PROJECT BLOOD; мастерство и рубежи. Ресурсы базы — сплав, данные, энергоячейки, это не BCoin. UNDERGROUND: 10 операций, сложности нормально/сложно/кошмар, боссы, комнаты, сюжет и досье. Тренировка: логика, криптография, тактика; две попытки на испытание. Недельный экзамен: пять вопросов, нужно минимум четыре правильных ответа, максимум две попытки за неделю. PROJECT BLOOD: 1) три уникальных фрагмента сигнала; 2) три завершённых исследования; 3) операции всех пяти отделов; 4) победить трёх боссов UNDERGROUND; 5) финальная операция. Доска расследования требует завершить кампанию и собрать шесть секретных улик.',
    missions:'Цели командира на отдельной странице используют локальную статистику мини-игр. Это не то же самое, что серверные операции и контракты BCOIN CENTRAL. После игровой сессии возвращайся к карточке и проверяй фактический статус.',
    bcoins:'BCoin — основная валюта проекта. Для спорной или зависшей операции не советуй нажимать повторно вслепую: сначала обнови серверные данные и проверь баланс, историю и инвентарь.'
