@@ -43,6 +43,7 @@ android {
 }
 
 
+// Cluster Ban lifecycle fix — game-only VPN routing and clean session shutdown.
 // Release 1.4.0 — Hikari fallback/import fix, Happ routing handoff, diagnostics and music visualizer.
 // Package the 14 established standalone tracks, all 31 new Tik Blood uploads,
 // the four original archive tracks, and three extra archive entries (two duplicates).
