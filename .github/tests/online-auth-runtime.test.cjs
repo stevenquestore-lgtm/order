@@ -137,3 +137,11 @@ test('cloud notification history loads on demand while login only refreshes unre
 test('sign-out resets per-account startup guards so the same account can initialize again', () => {
   assert.match(online, /postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState\(\)/);
 });
+
+test('release candidate upgrade validation uses the current stable APK and derives artifact name from Gradle version', () => {
+  const workflow = fs.readFileSync(path.resolve(__dirname, '../workflows/bloodchaos-validation.yml'), 'utf8');
+  assert.match(workflow, /releases\/download\/v1\.7\.264\/BLOODCHAOS-1\.7\.264\.apk/);
+  assert.doesNotMatch(workflow, /BLOODCHAOS-1\.3\.48-signed/);
+  assert.match(workflow, /VERSION_NAME=.*versionName/);
+  assert.match(workflow, /BLOODCHAOS-\$\{\{ steps\.candidate_meta\.outputs\.version_name \}\}-signed-candidate/);
+});
