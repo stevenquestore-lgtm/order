@@ -2,6 +2,7 @@
 (()=>{'use strict';
  const MAX_ACTIONS=16,MAX_EVENTS=10;
  const actions=[],events=[];
+ let steelDocument=null;
  const errorPattern=/(ошибк|не удалось|не получилось|отказано|недоступ|недостаточно|истек|тайм.?аут|timeout|failed|failure|denied|invalid|неверн|не совпад|прерван|ошибка сети|повторите попытку)/i;
  const successPattern=/(успешно|готово|завершен|завершена|подтвержден|сохранен|сохранена|верно|победа|операция завершена|сессия зарегистрирована)/i;
  const sensitivePattern=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b(?:\+?\d[\d\s().-]{7,}\d)\b/gi;
@@ -31,11 +32,12 @@
   const cls=String(node.className?.baseVal||node.className||'');
   const text=redact(node.innerText||node.textContent||'');
   if(!text||text.length<3)return;
-  const isKnownStatus=/(error|ошиб|status|статус|feedback|результат|alert)/i.test(id+' '+cls)||role==='alert'||role==='status';
+  const gameState=/^(resultText|objectiveValue|objectiveHint|waveValue|waveTimerValue|hpValue|killsValue|radarThreat)$/i.test(id);
+  const isKnownStatus=/(error|ошиб|status|статус|feedback|результат|alert)/i.test(id+' '+cls)||role==='alert'||role==='status'||gameState;
   if(!isKnownStatus)return;
   const failed=errorPattern.test(text),success=successPattern.test(text);
-  if(!failed&&!success)return;
-  const kind=failed?'error':'result';
+  if(!failed&&!success&&!gameState)return;
+  const kind=failed?'error':success?'result':'progress';
   const key=kind+'|'+id+'|'+text;
   const last=events[events.length-1];
   if(last&&last.key===key&&now()-last.at<1500)return;
@@ -48,7 +50,7 @@
   recordMessage(el);
   const parent=el.closest?.('[role="alert"],[role="status"],[id*="Error" i],[id*="Status" i],[class*="error" i],[class*="feedback" i]');
   if(parent)recordMessage(parent);
-  if(el.querySelectorAll)el.querySelectorAll('[role="alert"],[role="status"],[id*="Error" i],[id*="Status" i],[class*="error" i],[class*="feedback" i]').forEach(recordMessage);
+  if(el.querySelectorAll)el.querySelectorAll('[role="alert"],[role="status"],[id*="Error" i],[id*="Status" i],[class*="error" i],[class*="feedback" i],[id="resultText"],[id="objectiveValue"],[id="objectiveHint"],[id="waveValue"],[id="waveTimerValue"],[id="hpValue"],[id="killsValue"],[id="radarThreat"]').forEach(recordMessage);
  }
  function relative(at){const seconds=Math.max(0,Math.round((now()-at)/1000));return seconds<60?seconds+' сек. назад':Math.floor(seconds/60)+' мин. назад'}
  function getDiagnostics(){
@@ -61,7 +63,7 @@
    recent.length?recent.join('\n'):'Действия ещё не зафиксированы.',
    'ОШИБКИ И ПРЕДУПРЕЖДЕНИЯ:',
    latestErrors.length?latestErrors.join('\n'):'Я пока не обнаружила видимого сообщения об ошибке.',
-   'ПОСЛЕДНИЕ РЕЗУЛЬТАТЫ:',
+   'ПОСЛЕДНИЕ РЕЗУЛЬТАТЫ И ПРОГРЕСС:',
    outcomes.length?outcomes.join('\n'):'Я пока не увидела подтверждённого результата.',
    repeats?'Похоже, одна и та же кнопка нажималась повторно. Сначала проверь статус операции; не повторяй покупку или получение награды вслепую.':''
   ].filter(Boolean).join('\n');
@@ -93,5 +95,15 @@
   const observer=new MutationObserver(records=>records.forEach(m=>inspectMutation(m.target)));
   observer.observe(document.body,{subtree:true,childList:true,characterData:true});
  }
+ const steelFrame=document.getElementById?.('steelArenaFrame');
+ function attachSteelFrame(){
+  try{
+   const doc=steelFrame?.contentDocument;if(!doc||doc===steelDocument)return;steelDocument=doc;
+   doc.addEventListener('click',event=>{const el=event.target?.closest?.('button,a,[role="button"]');if(el)recordAction(el)},true);
+   doc.addEventListener('change',event=>{const el=event.target;if(el?.matches?.('select,input[type="checkbox"],input[type="radio"]'))recordAction(el)},true);
+   if(doc.body&&typeof MutationObserver!=='undefined'){const observer=new MutationObserver(records=>records.forEach(m=>inspectMutation(m.target)));observer.observe(doc.body,{subtree:true,childList:true,characterData:true})}
+  }catch(e){}
+ }
+ if(steelFrame){steelFrame.addEventListener('load',attachSteelFrame);attachSteelFrame()}
  window.HikariCoach=Object.freeze({version:'1.0.0',getContext,getDiagnostics,explainLastError,recordActionForTest:recordAction});
 })();
