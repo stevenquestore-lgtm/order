@@ -75,7 +75,7 @@ function watch(){
  observer.observe(h,{childList:true,subtree:true});
  ensure();
 }
-const isCommandCenterActive=()=>{const page=$('bcoin-central');return !!page&&!page.classList.contains('hidden')};
+const isCommandCenterActive=()=>{const page=document.getElementById('bcoin-central');return !!page&&!page.classList.contains('hidden')};
 window.addEventListener('bc:auth-state',()=>{if(isCommandCenterActive()&&window.BloodChaosAuth?.isAuthenticated)load()});
 window.addEventListener('bc-view-changed',()=>{const h=host();if(isCommandCenterActive()&&h?.querySelector('.bc-pbc-secret'))load()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();
