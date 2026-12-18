@@ -108,7 +108,7 @@ test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS prefli
   assert.match(js, /setStatus\("♫ МУЗЫКА ИГРАЕТ"\)/);
   assert.doesNotMatch(js, /МУЗЫКА ИГРАЕТ · "\s*\+\s*currentSoundtrack/);
 });
-test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.match(edge, /page = 1/); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
+test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 250);')); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
 test('BLOODCHAOS boot crew message is centered inside the tank loading screen', () => { const css = read('bloodchaos-ban/app/src/main/assets/www/style.css'); assert.match(css, /\.boot-countdown-row \.boot-meme-card\{[^}]*text-align:center/); });
 
 
@@ -197,19 +197,21 @@ test('Tik Blood proxy aborts the Pixabay upstream stream when the player cancels
 
 test('Tik Blood remembers viewed videos across restarts and never replays seen items on refresh', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.match(js, /const SEEN_KEY = "bc_tikblood_seen_v1"/);
-  assert.match(js, /const SEEN_LIMIT = 2500/);
-  assert.match(js, /function readSeenHistory\\(/);
-  assert.match(js, /function markVideoSeen\\(/);
-  assert.match(js, /markVideoSeen\\(item\\)/);
-  assert.match(js, /const seen = new Set\\(readSeenHistory\\(\\)\\)/);
-  assert.match(js, /videos = shuffle\\(fresh\\)/);
-  assert.doesNotMatch(js, /videos = shuffle\\(uniqueIncoming\\)/);
-  assert.match(js, /persistentSeen\\.slice\\(-100\\)/);
+  assert.ok(js.includes('const SEEN_KEY = "bc_tikblood_seen_v1"'));
+  assert.ok(js.includes('const SEEN_LIMIT = 2500'));
+  assert.ok(js.includes('function readSeenHistory()'));
+  assert.ok(js.includes('function markVideoSeen(item)'));
+  assert.ok(js.includes('markVideoSeen(item)'));
+  assert.ok(js.includes('const seen = new Set(readSeenHistory())'));
+  assert.ok(js.includes('videos = shuffle(fresh)'));
+  assert.ok(!js.includes('videos = shuffle(uniqueIncoming)'));
+  assert.ok(js.includes('persistentSeen.slice(-100)'));
+  assert.ok(js.includes('if (direction > 0 && index >= videos.length - 1)'));
+  assert.ok(js.includes('fetchFeed(true)'));
 });
 
 test('Tik Blood samples rotating Pixabay pages rather than always reading page one', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
-  assert.match(edge, /page = 1 \\+ Math\\.floor\\(Math\\.random\\(\\) \\* 250\\)/);
-  assert.match(edge, /const key = term \\+ "\\|" \\+ page \\+ "\\|" \\+ order/);
+  assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 250);'));
+  assert.ok(edge.includes('const key = term + "|" + page + "|" + order'));
 });
