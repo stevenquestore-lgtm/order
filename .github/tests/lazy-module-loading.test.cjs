@@ -1,0 +1,59 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '../../bloodchaos-ban/app/src/main/assets/www');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+test('BCOIN command center modules load only after opening BCOIN CENTRAL', () => {
+  const deferred = [
+    'bcoin-central.js',
+    'bc-underground-2.js',
+    'bcoin-central-navigation.js',
+    'bc-command-center.js',
+    'bc-command-center-interiors.js',
+    'bc-command-center-expansion.js',
+    'bc-command-center-navigation.js',
+    'bc-project-blood-campaign.js',
+    'bc-project-blood-investigation.js',
+    'bc-project-blood-board.js'
+  ];
+  for (const name of deferred) {
+    assert.equal(html.includes('<script src="' + name + '"></script>'), false, name + ' must not be eagerly loaded');
+    assert.ok(html.includes("'" + name + "'"), name + ' must be registered in the lazy loader');
+  }
+  assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"));
+  assert.ok(html.includes("event.target.closest('[data-tab=\"bcoin-central\"]')"));
+});
+
+test('core auth, coin and Hikari voice modules remain eager', () => {
+  for (const name of ['online.js', 'bloodchaos-coins.js', 'hikari-voice.js']) {
+    assert.ok(html.includes('<script src="' + name + '"></script>'), name + ' must remain eager');
+  }
+});
+
+test('lazy loader keeps deterministic dependency order and retry after a failed request', () => {
+  const ordered = [
+    'bcoin-central.js',
+    'bc-underground-2.js',
+    'bcoin-central-navigation.js',
+    'bc-command-center.js',
+    'bc-command-center-interiors.js',
+    'bc-command-center-expansion.js',
+    'bc-command-center-navigation.js',
+    'bc-project-blood-campaign.js',
+    'bc-project-blood-investigation.js',
+    'bc-project-blood-board.js'
+  ];
+  let previous = -1;
+  for (const name of ordered) {
+    const position = html.indexOf("'" + name + "'");
+    assert.ok(position > previous, name + ' must preserve its dependency order');
+    previous = position;
+  }
+  assert.ok(html.includes('script.onerror=()=>{script.remove();reject('));
+  assert.ok(html.includes('task.then(()=>pending.delete(src),()=>pending.delete(src))'));
+  assert.ok(html.includes('activeLoad=null'));
+});
