@@ -114,6 +114,8 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
     if (sourceTrackNames.toSet().size() != sourceTrackNames.size()) {
         throw new GradleException('BLOODCHAOS music manifest contains duplicate track entries.')
     }
+    // Retain every explicitly required upload even if an older source manifest omitted it.
+    sourceTrackNames = (sourceTrackNames + requiredNewTracks + requiredTikBloodTracks).unique()
     def sourceAudioFiles = sourceTrackNames.collect { new File(musicDir, it) }
     inputs.file(sourceManifest)
     inputs.file(baseArchive)
