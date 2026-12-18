@@ -235,7 +235,7 @@ footer{letter-spacing:1.5px}
 .profile-stats>div{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px 7px;border:1px solid #2c5065;border-radius:11px;background:#102638;text-align:center}
 .profile-stats small{color:#80a8bc;font:700 7px Oswald;letter-spacing:.5px}
 .profile-stats b{color:#f2fbff;font:800 18px Oswald}
-.achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .achievement{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px;border:1px solid #30475a;border-radius:11px;background:#0b1926;opacity:.72}
 .achievement.unlocked{border-color:#3e8b83;background:linear-gradient(145deg,#123b3b,#102332);opacity:1}
 .achievement>span{font-size:21px}.achievement b{color:#eaf8ff;font:700 10px Oswald}.achievement small{color:#8faabd;font-size:9px}.achievement em{color:#d8bf8c;font:700 8px Oswald;font-style:normal;letter-spacing:1px}
