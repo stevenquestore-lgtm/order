@@ -160,17 +160,27 @@ function legacyGarageStateForUser(uid){
 function resetGarageLocal(){garageSave.credits=0;garageSave.unlocked={medium:true,scout:false,heavy:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
 function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
 async function steelAction(action,payload={},requestId=null){
- let timer;
+ let timer,storageKey=null,effectiveRequestId=requestId;
  try{
   const api=window.parent&&window.parent.BloodChaosSteelAPI;
   if(!api||typeof api.action!=='function')return{data:null,error:{message:'Сервер ангара недоступен.'}};
   const expectedUser=currentSteelUserId();
+  if(action!=='load'){
+   storageKey='bc_steel_pending_v1:'+String(expectedUser||'unknown')+':'+action+':'+JSON.stringify(payload||{});
+   try{effectiveRequestId=localStorage.getItem(storageKey)||null}catch(e){effectiveRequestId=null}
+   if(!effectiveRequestId){
+    effectiveRequestId=requestId||makeSteelRequestId();
+    try{localStorage.setItem(storageKey,effectiveRequestId)}catch(e){}
+   }
+  }
   const res=await Promise.race([
-   Promise.resolve().then(()=>api.action(action,payload,requestId)),
+   Promise.resolve().then(()=>api.action(action,payload,effectiveRequestId)),
    new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Сервер ангара не ответил за 15 секунд. Операция могла завершиться на сервере; проверь состояние ангара перед повтором.')),15000)})
   ]);
   clearTimeout(timer);
   if(expectedUser&&currentSteelUserId()!==expectedUser)return{data:null,error:{message:'Аккаунт изменился во время запроса. Повтори действие в нужном аккаунте.'}};
+  if(storageKey&&!res?.error){try{localStorage.removeItem(storageKey)}catch(e){}}
+  if(storageKey&&res?.error&&isTerminalSteelFinishError(res.error)){try{localStorage.removeItem(storageKey)}catch(e){}}
   return res;
  }catch(e){clearTimeout(timer);return{data:null,error:{message:e?.message||'Ошибка связи с сервером.'}}}
 }
