@@ -24,7 +24,8 @@
   const SOUND_VOLUME_KEY = "bc_tikblood_music_volume_v1";
   const SOUNDTRACK_LAST_KEY = "bc_tikblood_last_track_v1";
   const soundtrack = new Audio();
-  soundtrack.preload = "auto";
+  // Audio remains unloaded until the player explicitly requests it.
+  soundtrack.preload = "none";
   soundtrack.loop = false;
   soundtrack.addEventListener("ended", () => {
     if (!soundEnabled || !isPageActive()) return;
@@ -170,11 +171,7 @@
       return Promise.reject(error);
     }
   }
-  // Fetch the playlist as soon as the app loads, before the user opens Tik Blood.
-  // This leaves the sound-button tap free to call audio.play() without waiting for network I/O.
-  loadSoundtrackLibrary().then(() => {
-    if (!currentSoundtrack) prepareSoundtrack(false);
-  }).catch(() => {});
+  // The soundtrack manifest is loaded only while Tik Blood is active.
   const soundButton = $("tbSound");
   const volumeControl = $("tbMusicVolume");
   const volumeValue = $("tbMusicVolumeValue");
@@ -469,9 +466,7 @@
       soundEnabled = false;
       try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
       syncSoundUI();
-      loadSoundtrackLibrary().then(() => {
-        if (!currentSoundtrack) prepareSoundtrack(false);
-      }).catch(() => {
+      loadSoundtrackLibrary().catch(() => {
         if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ МУЗЫКУ · ПРОВЕРЯЮ БИБЛИОТЕКУ");
       });
     }
@@ -515,6 +510,9 @@
     clearMedia(standby);
     soundtrack.pause();
     try { soundtrack.currentTime = 0; } catch (_) {}
+    // Release the media resource/decoder when leaving Tik Blood.
+    try { soundtrack.removeAttribute("src"); soundtrack.load(); } catch (_) {}
+    currentSoundtrack = "";
     pointerStart = null;
     setStatus("ЛЕНТА ОСТАНОВЛЕНА · ЗАГРУЗКИ ЗАКРЫТЫ");
   }
@@ -730,8 +728,6 @@
   window.addEventListener("pagehide", deactivateFeed);
   window.addEventListener("beforeunload", deactivateFeed);
   syncSoundUI();
-  // Warm the tiny local manifest before the user presses the music button (mobile autoplay gesture).
-  loadSoundtrackLibrary().catch(error => console.warn("[Tik Blood] soundtrack manifest will retry on demand:", error));
   const tikTab = document.querySelector('.tab[data-tab="tikblood"]');
   if (tikTab) tikTab.addEventListener("click", () => window.setTimeout(activateFeed, 420));
 })();

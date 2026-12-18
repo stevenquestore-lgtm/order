@@ -52,15 +52,18 @@
   return 'ТВОЙ УЧЕБНЫЙ ПРОФИЛЬ (локальные данные этого аккаунта):\\nПосещено разделов: '+p.visitedCount+' из '+p.totalSections+'\\nПодтверждено изученным: '+p.completedCount+'\\n'+(completed.length?'ИЗУЧЕНО:\\n'+completed.join('\\n')+'\\n':'')+(visited.length?'ПОСЕЩАЛ:\\n'+visited.join('\\n'):'')+'\\nВажно: отметка «изучено» подтверждена тобой, это не серверная отметка о завершении игровой миссии.';
  }
  function recommendation(){
-  const p=progress(),done=new Set(p.completed.map(x=>x.id));
-  const next=p.visited.find(x=>!done.has(x.id));
-  if(next)return 'Для повторения предлагаю раздел «'+next.label+'»: ты уже открывал его, но ещё не отмечал изученным. Можешь вернуться туда, попросить объяснение и после обучения подтвердить результат.';
-  const freshSection=p.unvisited[0];
-  if(freshSection)return 'Следующий незнакомый раздел для изучения: «'+freshSection.label+'». Открой его, и я подстрою объяснение под фактический экран.';
-  if(p.completedCount)return 'Ты отметил изученными все разделы, которые сейчас известны Хикари. Можем повторить любой из них или пройти практику.';
-  return 'Открой любой игровой раздел — я начну собирать учебный профиль.';
- }
- function handleRequest(question){
+    const p=progress(),done=new Set(p.completed.map(x=>x.id)),activeId=current();
+    const active=p.visited.find(x=>x.id===activeId&&x.id!=='home'&&!done.has(x.id));
+    if(active)return 'Сейчас открыт раздел «'+active.label+'». Предлагаю сначала изучить его: попроси меня объяснить механику, а после урока подтверди результат.';
+    // Prefer a new gameplay area over repeatedly recommending the already-visited home screen.
+    const freshSection=p.unvisited.find(x=>x.id!=='home');
+    if(freshSection)return 'Следующий незнакомый раздел для изучения: «'+freshSection.label+'». Открой его, и я подстрою объяснение под фактический экран.';
+    const next=p.visited.find(x=>x.id!=='home'&&!done.has(x.id));
+    if(next)return 'Для повторения предлагаю раздел «'+next.label+'»: ты уже открывал его, но ещё не отмечал изученным. Можешь вернуться туда, попросить объяснение и после обучения подтвердить результат.';
+    if(p.completedCount)return 'Ты отметил изученными все разделы, которые сейчас известны Хикари. Можем повторить любой из них или пройти практику.';
+    return 'Открой любой раздел BLOODCHAOS, и я помогу разобраться с ним.';
+  }
+  function handleRequest(question){
   const q=clean(question).toLocaleLowerCase('ru-RU');
   if(/^(?:хикари[,! ]*)?(?:что я изучил|что я уже изучил|мой прогресс обучения|покажи учебный прогресс|мои уроки|что пройдено)[?! .]*$/i.test(q))return {handled:true,answer:summary()};
   if(/^(?:хикари[,! ]*)?(?:что повторить|что мне повторить|что учить дальше|какой урок дальше|что изучать дальше)[?! .]*$/i.test(q))return {handled:true,answer:recommendation()};

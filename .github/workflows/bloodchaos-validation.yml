@@ -90,6 +90,9 @@ jobs:
       - name: Test Tik Blood video playback and feed lifecycle
         run: node --test .github/tests/tik-blood-runtime.test.cjs
 
+      - name: Test app resource lifecycle, transient logs and BCOIN CENTRAL isolation
+        run: node --test .github/tests/app-resource-lifecycle.test.cjs
+
       - name: Test BCoin reward refresh, idempotency and Steel Arena timeouts
         run: node --test .github/tests/economy-ui-runtime.test.cjs
 
@@ -175,7 +178,8 @@ jobs:
 
           files = sorted(Path("supabase/migrations").glob("202612*.sql"))
           files += [
-              Path("bloodchaos-ban/supabase/schema.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql"),
+          Path("bloodchaos-ban/supabase/schema.sql"),
               Path("bloodchaos-ban/supabase/duel-rooms.sql"),
               Path("bloodchaos-ban/supabase/account-backup.sql"),
           ]

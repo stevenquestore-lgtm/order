@@ -204,7 +204,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
     <div class="hikari-vrm-stage" role="img" aria-label="Хикари — взрослая аниме-девушка, снежная богиня; можно подключить собственную 3D VRM-модель">
-     <img id="hikariVrmFallback" class="hikari-vrm-fallback" src="./hikari-snow-goddess.webp" alt="Хикари — снежная богиня" loading="eager"><canvas id="hikariVrmCanvas" class="hikari-vrm-canvas hikari-avatar-art" aria-label="3D-модель Хикари"></canvas>
+     <img id="hikariVrmFallback" class="hikari-vrm-fallback" src="./hikari-snow-goddess.webp" alt="Хикари — снежная богиня" loading="lazy"><canvas id="hikariVrmCanvas" class="hikari-vrm-canvas hikari-avatar-art" aria-label="3D-модель Хикари"></canvas>
      <div class="hikari-vrm-loading" id="hikariVrmStatus"><span class="hikari-vrm-spinner"></span><b>ЗАГРУЗКА 3D ХИКАРИ</b><small>Подготавливаем модель и анимации…</small><button type="button" id="hikariVrmRetry" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button></div>
     </div>
     <div class="hikari-model-tools" aria-label="Управление 3D-моделью Хикари">
@@ -330,23 +330,26 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 </div>
 </section>
 <section id="bcoin-central" class="store hidden bc-central">
- <div class="store-head"><small>FREE SEASON · BLOODCHAOS ECONOMY</small><h2>BCOIN <em>CENTRAL</em></h2><p>Единый центр экономики. Бесплатный сезон на 30 уровней — играй, зарабатывай BCoin и открывай награды.</p></div>
- <div id="bcCentralLogin" class="bc-central-login hidden"><b>ВОЙДИ В АККАУНТ КОМАНДИРА</b><p>Сезонный прогресс и награды сохраняются на сервере и доступны на любом устройстве.</p><button type="button" id="bcCentralOpenOnline">ОТКРЫТЬ ONLINE</button></div>
+ <div class="store-head"><small>BLOODCHAOS ECONOMY · SERVER ACCOUNT</small><h2>BCOIN <em>CENTRAL</em></h2><p>Единый центр баланса, операций, контрактов и игровых систем. BCoin — единственная валюта приложения.</p></div>
+ <div id="bcCentralLogin" class="bc-central-login hidden"><b>ВОЙДИ В АККАУНТ КОМАНДИРА</b><p>Баланс BCoin, история операций и инвентарь привязаны к аккаунту и доступны на устройствах после входа.</p><button type="button" id="bcCentralOpenOnline">ОТКРЫТЬ ONLINE</button></div>
  <div id="bcCentralDashboard">
-  <div class="bc-central-hero"><div class="bc-central-kicker"><span>● СЕЗОН ОТКРЫТ ДЛЯ ВСЕХ</span><span>FREE · 30 LEVELS</span></div><div class="bc-central-season-title">WINTER <b>2027</b></div><p>Никаких платных уровней. Все награды доступны за игровую активность.</p>
-   <div class="bc-central-stats"><div><small>ТВОЙ УРОВЕНЬ</small><b id="bcCentralLevel">0 <i>/ 30</i></b></div><div><small>ОПЫТ СЕЗОНА</small><b id="bcCentralXp">0 / 3 000</b></div><div><small>БАЛАНС BCOIN</small><b id="bcCentralBalance">—</b></div></div>
-   <div class="bc-central-progress"><i id="bcCentralProgressBar"></i></div><div class="bc-central-progress-foot"><span id="bcCentralNext">До следующего уровня: 100 XP</span><span id="bcCentralDaily">0 / 300 XP сегодня</span></div>
-  </div>
-  <div class="bc-central-info"><span>◈</span><div><b>КАК НАЧИСЛЯЕТСЯ ОПЫТ</b><small>За каждые заработанные 1 BC начисляется 2 XP. За одну операцию можно получить до 60 XP. Дневной лимит — 300 XP. Сезонные награды не дают повторный XP.</small></div></div>
-  <section class="bc-season-journey" aria-label="Путь сезонного пропуска">
-   <div class="bc-season-section-head"><div><small>WINTER 2027 · FREE TRACK</small><b>ПУТЬ СЕЗОНА</b></div><span id="bcSeasonTrackSummary">0 / 30 УРОВНЕЙ</span></div>
-   <div id="bcCentralSeasonTrack" class="bc-season-track"><div class="bc-central-loading">СТРОИМ ПУТЬ НАГРАД…</div></div>
-   <div class="bc-season-xp-note"><b>КАК ПОЛУЧАТЬ XP</b><span>Играй и зарабатывай BCoin в игровых режимах и заданиях. Сервер начисляет сезонный опыт автоматически, только за подтверждённые заработки. Максимум — 300 XP в сутки, всего для полного сезона нужно 3 000 XP.</span></div>
-   <div class="bc-season-section-head bc-season-history-head"><div><small>ТВОИ ОТКРЫТЫЕ НАГРАДЫ</small><b>ИСТОРИЯ СЕЗОНА</b></div><span id="bcSeasonHistoryCount">0 ПОЛУЧЕНО</span></div>
-   <div id="bcCentralRewardHistory" class="bc-season-history"><div class="bc-central-loading">ЗАГРУЖАЕМ ИСТОРИЮ…</div></div>
-  </section>
+  <div class="bc-central-hero">
+    <div class="bc-central-kicker"><span>● СЕРВЕРНЫЙ СЧЁТ КОМАНДИРА</span><span>BCOIN · LIVE</span></div>
+    <div class="bc-central-season-title">BCOIN <b>WALLET</b></div>
+    <p>Единый баланс BLOODCHAOS. Покупки, награды и операции учитываются в одной валюте — BCoin.</p>
+    <div class="bc-central-stats">
+     <div><small>ТЕКУЩИЙ БАЛАНС</small><b id="bcCentralBalance">—</b></div>
+     <div><small>ВСЕГО ЗАРАБОТАНО</small><b id="bcCentralEarned">—</b></div>
+     <div><small>ВСЕГО ПОТРАЧЕНО</small><b id="bcCentralSpent">—</b></div>
+    </div>
+    <div class="bc-central-progress-foot"><span id="bcCentralDaily">ЗАГРУЖАЕМ ДНЕВНУЮ СТАТИСТИКУ…</span><span id="bcCentralInventoryCount">— ПРЕДМЕТОВ</span></div>
+   </div>
+   <section class="bc-central-ledger-panel" id="bcCentralLedgerPanel" aria-label="Последние операции BCoin">
+    <div class="bc-central-heading"><b>ПОСЛЕДНИЕ ОПЕРАЦИИ</b><small>СЕРВЕРНЫЙ ЖУРНАЛ · 10 ЗАПИСЕЙ</small></div>
+    <div id="bcCentralLedger"><div class="bc-central-loading">ЗАГРУЖАЕМ ИСТОРИЮ BCOIN…</div></div>
+   </section>
 
-  <section class="bc-underground" id="bcUnderground" aria-label="BCOIN UNDERGROUND">
+   <section class="bc-underground" id="bcUnderground" aria-label="BCOIN UNDERGROUND">
    <div class="bc-underground-hero">
     <div class="bc-underground-kicker"><span>CLASSIFIED · SOLO CAMPAIGN</span><span>10 OPERATIONS</span></div>
     <div class="bc-underground-title">BCOIN <em>UNDERGROUND</em></div>
@@ -445,7 +448,8 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <div id="bcCentralRewards" class="bc-central-rewards"><div class="bc-central-loading">ЗАГРУЖАЕМ СЕЗОН…</div></div>
   <button type="button" class="bc-central-store-link" id="bcCentralOpenStore">ОТКРЫТЬ ВИТРИНУ BCOIN ↗</button>
  </div>
- <div id="bcCentralError" class="bc-central-error hidden">Не удалось загрузить сезон. Проверь интернет и повтори попытку.</div>
+ <div id="bcCentralModuleError" class="bc-central-error hidden">Не удалось загрузить отдельные модули. <button type="button" id="bcCentralRetryModules">ПОВТОРИТЬ ЗАГРУЗКУ</button></div>
+   <div id="bcCentralError" class="bc-central-error hidden">Не удалось загрузить данные BCOIN CENTRAL. Проверь интернет и повтори попытку.</div>
 </section>
 <section id="bcoins" class="store hidden bc-coin-store">
  <div class="store-head"><small>BLOODCHAOS REWARDS · PLAY & EARN</small><h2>BCOIN <em>ВИТРИНА</em></h2><p>Играй, выполняй задания, собирай BCoin и забирай эксклюзивные награды.</p></div>
@@ -663,7 +667,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <section id="system" class="store hidden"><div class="store-head"><small>SYSTEM STATUS · DEVICE CHECK</small><h2>ЦЕНТР <em>ДИАГНОСТИКИ</em></h2><p>Проверка возможностей приложения и доступности интернет-соединения.</p></div>
 <div class="diagnostic-summary" id="diagnosticSummary"><span class="diagnostic-dot"></span><b>ОЖИДАЕТ ПРОВЕРКИ</b><small>Нажми кнопку, чтобы запустить тесты.</small></div>
 <div class="diagnostic-list" id="diagnosticList"><div class="diagnostic-row"><span>Состояние сети</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Android-мост</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Локальное хранилище</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Графика и звук</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Состояние VPN</span><b>Смотри главный экран</b></div></div>
-<div class="system-notifications cloud-inbox" id="bcCloudInbox"><div class="notifications-head"><div><small>SECURE CLOUD INBOX</small><b>ОБЛАЧНЫЕ УВЕДОМЛЕНИЯ</b><span id="bcCloudUnread">0 НЕ ПРОЧИТАНО</span></div><button type="button" id="bcCloudReadAll">ПРОЧИТАТЬ ВСЁ</button></div><div id="bcCloudNotifications" class="notification-list"><div class="notifications-empty">Войди в аккаунт, чтобы получить уведомления.</div></div><small class="notification-disclaimer">Уведомления синхронизируются между устройствами и приходят в реальном времени, пока приложение открыто.</small></div><div class="system-notifications"><div class="notifications-head"><div><small>LOCAL EVENT LOG</small><b>ЛОКАЛЬНАЯ ИСТОРИЯ СОБЫТИЙ</b></div><button type="button" id="clearNotifications">ОЧИСТИТЬ</button></div><div id="systemNotifications" class="notification-list"></div><small class="notification-disclaimer">Локальные события хранятся только на этом устройстве.</small></div><button class="game-btn" id="runDiagnostics">ЗАПУСТИТЬ ДИАГНОСТИКУ</button>
+<div class="system-notifications cloud-inbox" id="bcCloudInbox"><div class="notifications-head"><div><small>SECURE CLOUD INBOX</small><b>ОБЛАЧНЫЕ УВЕДОМЛЕНИЯ</b><span id="bcCloudUnread">0 НЕ ПРОЧИТАНО</span></div><button type="button" id="bcCloudReadAll">ПРОЧИТАТЬ ВСЁ</button></div><div id="bcCloudNotifications" class="notification-list"><div class="notifications-empty">Войди в аккаунт, чтобы получить уведомления.</div></div><small class="notification-disclaimer">Уведомления синхронизируются между устройствами и приходят в реальном времени, пока приложение открыто.</small></div><div class="system-notifications"><div class="notifications-head"><div><small>TEMPORARY EVENTS</small><b>ВРЕМЕННЫЕ СОБЫТИЯ</b></div><button type="button" id="clearNotifications">ОЧИСТИТЬ ВРЕМЕННЫЙ СПИСОК</button></div><div id="systemNotifications" class="notification-list"></div><small class="notification-disclaimer">События не сохраняются в памяти приложения и очищаются при его закрытии. Техническая диагностика хранится отдельно на сервере.</small></div><button class="game-btn" id="runDiagnostics">ЗАПУСТИТЬ ДИАГНОСТИКУ</button>
 <div class="system-settings"><div><b>СНЕЖНЫЕ ЭФФЕКТЫ</b><small>Управление анимацией фона</small></div><label class="switch-control"><input type="checkbox" id="snowToggle" checked><span></span></label></div>
 <div class="system-settings"><div><b>УМЕНЬШИТЬ АНИМАЦИИ</b><small>Более спокойный интерфейс</small></div><label class="switch-control"><input type="checkbox" id="motionToggle"><span></span></label></div>
 
@@ -677,7 +681,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <div class="blood-ai-welcome"><div class="blood-ai-avatar">BC<span>✦</span></div><div><b>На связи. Я BLOOD AI.</b><p>Помогу разобраться в функциях BLOODCHAOS, Steel Arena, настройках и типовых ошибках. Задавай вопрос.</p></div></div>
   <div class="blood-ai-suggestions" id="bloodAiSuggestions">
    <button type="button" data-ai-prompt="Как играть в Steel Arena?">КАК ИГРАТЬ В STEEL ARENA</button>
-   <button type="button" data-ai-prompt="Как работает прокачка и XP?">ПРОКАЧКА И XP</button>
+   <button type="button" data-ai-prompt="Как работает BCoin, баланс и история операций?">BCOIN И ЭКОНОМИКА</button>
    <button type="button" data-ai-prompt="Что умеет приложение?">ВОЗМОЖНОСТИ ПРИЛОЖЕНИЯ</button>
    <button type="button" data-ai-prompt="Помоги с ошибкой">ПОМОЩЬ С ОШИБКОЙ</button>
   </div>
@@ -712,9 +716,12 @@ function loadScript(src){
  if(pending.has(src))return pending.get(src);
  const task=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
+  let settled=false;
+  const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);if(error){script.remove();reject(error)}else{loaded.add(src);resolve()}};
+  const timer=window.setTimeout(()=>finish(new Error('Тайм-аут загрузки модуля '+src)),12000);
   script.src=src;script.async=false;
-  script.onload=()=>{loaded.add(src);resolve()};
-  script.onerror=()=>{script.remove();reject(new Error('Не удалось загрузить модуль '+src))};
+  script.onload=()=>finish(null);
+  script.onerror=()=>finish(new Error('Не удалось загрузить модуль '+src));
   document.body.appendChild(script);
  });
  pending.set(src,task);
@@ -722,18 +729,34 @@ function loadScript(src){
  return task;
 }
 async function loadGroup(name){
- const files=groups[name];if(!files)return;
- for(const file of files)await loadScript(file);
+ const files=groups[name];if(!files)return {loaded:[],failed:[]};
+ const report={loaded:[],failed:[]};
+ // Preserve dependency order, but an optional failure must not block every later module.
+ for(const file of files){
+  try{await loadScript(file);report.loaded.push(file)}
+  catch(error){report.failed.push(file);console.warn('[BLOODCHAOS] Central module failed:',file,error)}
+ }
+ window.dispatchEvent(new CustomEvent('bc:lazy-modules-loaded',{detail:{name,failed:report.failed.slice()}}));
+ return report;
 }
 let activeLoad=null;
+function showModuleFailures(report){
+ const box=document.getElementById('bcCentralModuleError');
+ if(!box)return;
+ if(report&&report.failed.length){box.textContent='Не загрузились отдельные модули: '+report.failed.join(', ')+'. Остальные разделы продолжают работать. ';const retry=document.createElement('button');retry.type='button';retry.id='bcCentralRetryModules';retry.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';box.appendChild(retry);box.classList.remove('hidden')}
+ else box.classList.add('hidden');
+}
+function retryCentralModules(){
+ if(activeLoad)return;
+ activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>console.warn('[BLOODCHAOS] Central retry failed:',error)).finally(()=>{activeLoad=null});
+}
 function ensureActiveSection(){
  const section=document.getElementById('bcoin-central');
  if(!section||section.classList.contains('hidden'))return;
  if(activeLoad)return;
- activeLoad=loadGroup('bcoin-central').catch(error=>{
-  console.warn('[BLOODCHAOS] Lazy module load failed; it can be retried on next visit.',error);
- }).finally(()=>{activeLoad=null});
+ activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>{console.warn('[BLOODCHAOS] Central module loading failed; it can be retried on next visit.',error)}).finally(()=>{activeLoad=null});
 }
+document.addEventListener('click',event=>{if(event.target.closest('#bcCentralRetryModules'))retryCentralModules()});
 window.addEventListener('bc-view-changed',ensureActiveSection);
 document.addEventListener('click',event=>{
  const tab=event.target.closest('[data-tab="bcoin-central"]');
