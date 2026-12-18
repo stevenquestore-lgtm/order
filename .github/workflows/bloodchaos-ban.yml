@@ -107,8 +107,8 @@ jobs:
           const fs = require('fs');
           const file = 'app/src/main/assets/www/supabase-config.js';
           const source = fs.readFileSync(file, 'utf8');
-          const url = source.match(/url:\\s*\"([^\"]+)\"/)?.[1];
-          const key = source.match(/key:\\s*\"([^\"]+)\"/)?.[1];
+          const url = source.match(/url:\s*"([^"]+)"/)?.[1];
+          const key = source.match(/key:\s*"([^"]+)"/)?.[1];
           const expectedUrl = 'https://xqesmgtcxzafhsclwway.supabase.co';
           if (url !== expectedUrl) throw new Error('Refusing to build with an unexpected Supabase URL: ' + (url || 'missing'));
           if (!key || !key.startsWith('sb_publishable_')) throw new Error('The bundled Supabase publishable key is missing or invalid.');
