@@ -46,7 +46,8 @@ function selectVideo(hit: any) {
   };
 }
 async function loadQuery(apiKey: string, term: string, order: string, refresh: boolean) {
-  const page = 1;
+  // Rotate through many Pixabay result pages instead of repeatedly sampling page 1.
+  const page = 1 + Math.floor(Math.random() * 250);
   const key = term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (!refresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
