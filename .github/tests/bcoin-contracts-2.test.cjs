@@ -9,7 +9,7 @@ const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 const sql = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/supabase/migrations/20261217060000_bc_coin_contracts_v1.sql'), 'utf8');
 
 test('contracts remain loaded from the authenticated server API', () => {
-  assert.match(central, /loadPanel\('Контракты',window\.BloodChaosCoinContractsAPI,\['load'\]/);
+  assert.match(central, /loadPanel\('Контракты',window\.BloodChaosCoinContractsAPI,\['load',null\]/);
   assert.match(central, /BloodChaosCoinContractsAPI\.action\('claim',id\)/);
   assert.match(sql, /create or replace function public\.bc_coin_contracts_action/);
   assert.match(sql, /grant execute on function public\.bc_coin_contracts_action\(text,text\) to authenticated/);
