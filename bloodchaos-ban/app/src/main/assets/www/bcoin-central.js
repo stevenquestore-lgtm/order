@@ -35,6 +35,7 @@ async function load(){
    Promise.resolve(promise).then(value=>{if(!settled){settled=true;clearTimeout(timer);resolve(value)}},error=>{if(!settled){settled=true;clearTimeout(timer);reject(error)}});
   });
   const loadPanel=async(label,api,args,apply,required=false)=>{
+   if(request!==seq)return null;
    const controller=new AbortController();activePanelControllers.add(controller);
    try{
     if(!api?.action)throw new Error('Сервис пока недоступен');
@@ -71,7 +72,7 @@ async function load(){
    // Keep only three Supabase panels in flight to avoid flooding the WebView connection pool.
    let panelCursor=0;
    await Promise.all(Array.from({length:Math.min(3,panelJobs.length)},async()=>{
-    while(panelCursor<panelJobs.length){const job=panelJobs[panelCursor++];await job()}
+    while(request===seq&&panelCursor<panelJobs.length){const job=panelJobs[panelCursor++];await job()}
    }));
    if(request!==seq)return;
    const error=$('bcCentralError');
