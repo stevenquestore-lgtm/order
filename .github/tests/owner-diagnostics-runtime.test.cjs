@@ -71,3 +71,19 @@ test('HIKARI voice and Tik Blood report only bounded technical counters',()=>{
 test('validation workflow runs the owner diagnostics regression suite',()=>{
  assert.ok(workflow.includes('node --test .github/tests/owner-diagnostics-runtime.test.cjs'));
 });
+test('tracked diagnostics migrations enforce owner-only RLS and never grant anonymous access', () => {
+  const first = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/migrations/20261218030839_bc_admin_diagnostics_owner_only.sql'), 'utf8');
+  const hardening = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/migrations/20261218032014_bc_admin_diagnostics_owner_role_policy.sql'), 'utf8');
+  for (const sql of [first, hardening]) {
+    assert.ok(sql.toLowerCase().includes('for insert'));
+    assert.ok(sql.toLowerCase().includes('to authenticated'));
+    assert.ok(sql.toLowerCase().includes('for select'));
+    assert.ok(sql.includes('(select auth.uid())'));
+    assert.ok(sql.includes("public.bc_current_admin_role() = 'owner'"));
+    assert.doesNotMatch(sql.toLowerCase(), /to anon/);
+  }
+  assert.ok(first.toLowerCase().includes('enable row level security'));
+  assert.ok(first.includes('revoke all on table public.bc_admin_diagnostics from public, anon, authenticated'));
+  assert.ok(first.includes('grant select, insert on table public.bc_admin_diagnostics to authenticated'));
+  assert.doesNotMatch(first.toLowerCase(), /grant (update|delete|all)/);
+});
