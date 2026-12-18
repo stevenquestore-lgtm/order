@@ -104,7 +104,11 @@ function createBoundedSupabaseFetch(baseUrl){
   const options=init||{};
   const externalSignal=options.signal||(typeof Request!=='undefined'&&input instanceof Request?input.signal:null);
   const controller=new AbortController();
-  let onExternalAbort=null;
+  let onExternalAbort=null,timer=0,streamOwnsTimer=false,timedOut=false,streamController=null,reader=null;
+  const cleanup=()=>{
+   if(timer){window.clearTimeout(timer);timer=0}
+   if(externalSignal&&onExternalAbort){externalSignal.removeEventListener('abort',onExternalAbort);onExternalAbort=null}
+  };
   if(externalSignal){
    if(externalSignal.aborted)controller.abort();
    else{onExternalAbort=()=>controller.abort();externalSignal.addEventListener('abort',onExternalAbort,{once:true})}
@@ -112,20 +116,48 @@ function createBoundedSupabaseFetch(baseUrl){
   const isRefreshToken=/\/auth\/v1\/token(?:\?|$)/.test(requestUrl);
   const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
   const timeoutMs=isRefreshToken?12000:(isAuthProfile?15000:25000);
-  const timer=window.setTimeout(()=>controller.abort(),timeoutMs);
-  try{return await nativeFetch(input,{...options,signal:controller.signal})}
-  catch(error){
+  const makeTimeoutError=()=>{const error=new Error(isRefreshToken
+   ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь VPN и подключение.'
+   : 'Сервер BLOODCHAOS не ответил за '+Math.round(timeoutMs/1000)+' секунд. Сессия не сброшена; проверь соединение и повтори попытку.');error.name='TimeoutError';return error};
+  timer=window.setTimeout(()=>{
+   if(streamOwnsTimer){
+    timedOut=true;
+    try{controller.abort()}catch(e){}
+    try{if(streamController)streamController.error(makeTimeoutError())}catch(e){}
+    try{if(reader)reader.cancel().catch(()=>{})}catch(e){}
+    cleanup();
+   }else controller.abort();
+  },timeoutMs);
+  try{
+   const response=await nativeFetch(input,{...options,signal:controller.signal});
+   if(!response.body){cleanup();return response}
+   reader=response.body.getReader();
+   streamOwnsTimer=true;
+   const body=new ReadableStream({
+    start(target){
+     streamController=target;
+     const pump=()=>reader.read().then(({done,value})=>{
+      if(timedOut)return;
+      if(done){cleanup();target.close();return}
+      target.enqueue(value);pump();
+     }).catch(error=>{if(timedOut)return;cleanup();try{target.error(error)}catch(e){}});
+     pump();
+    },
+    cancel(reason){
+     cleanup();
+     try{controller.abort()}catch(e){}
+     return reader.cancel(reason);
+    }
+   });
+   return new Response(body,{status:response.status,statusText:response.statusText,headers:response.headers});
+  }catch(error){
+   cleanup();
    if(controller.signal.aborted&&!(externalSignal&&externalSignal.aborted)){
-    const timeoutError=new Error(isRefreshToken
-     ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь VPN и подключение.'
-     : 'Сервер BLOODCHAOS не ответил за '+Math.round(timeoutMs/1000)+' секунд. Сессия не сброшена; проверь соединение и повтори попытку.');
-    timeoutError.name='TimeoutError';
-    throw timeoutError;
+    throw makeTimeoutError();
    }
    throw error;
   }finally{
-   window.clearTimeout(timer);
-   if(externalSignal&&onExternalAbort)externalSignal.removeEventListener('abort',onExternalAbort);
+   if(!streamOwnsTimer)cleanup();
   }
  };
 }
