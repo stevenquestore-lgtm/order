@@ -55,6 +55,7 @@
 .bc-contract-progress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#8c652f,#e8c77e);transition:width .25s}
 .bc-contract-bottom{display:flex;justify-content:space-between;gap:8px;color:#8792a3;font-size:9px}
 .bc-contract-bottom strong{color:#e8c77e;font:700 11px Oswald,sans-serif}
+.bc-contract-hikari{width:100%;min-height:34px;margin-top:8px;border:1px solid #7899d6;border-radius:8px;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff;font:800 9px Oswald,sans-serif;letter-spacing:.65px}
 .bc-contract-claim{width:100%;min-height:37px;margin-top:10px;border:1px solid #b99559;border-radius:8px;background:linear-gradient(120deg,#4a361d,#292016);color:#f4dfa9;font:800 10px Oswald,sans-serif;letter-spacing:.7px}
 .bc-contract-claim:disabled{border-color:#ffffff18;background:#ffffff08;color:#7f8998}
 .bc-contract-claim.is-claimed{color:#9ed6bb}
