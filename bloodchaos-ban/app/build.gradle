@@ -300,10 +300,50 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
     }
 }
 
+def downloadSupabaseBrowserLibrary = tasks.register('downloadSupabaseBrowserLibrary') {
+    def libraryFile = file("$buildDir/generated/supabase/www/vendor/supabase.js")
+    outputs.file(libraryFile)
+    doLast {
+        if (!libraryFile.isFile() || libraryFile.length() < 100000L) {
+            libraryFile.parentFile.mkdirs()
+            def tempFile = new File(libraryFile.parentFile, libraryFile.name + '.download')
+            tempFile.delete()
+            def source = new URL('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js')
+            def connection = source.openConnection()
+            connection.connectTimeout = 20000
+            connection.readTimeout = 60000
+            connection.setRequestProperty('Accept', 'application/javascript,*/*;q=0.8')
+            connection.inputStream.withCloseable { input ->
+                tempFile.withOutputStream { output -> output << input }
+            }
+            if (!tempFile.isFile() || tempFile.length() < 100000L) {
+                def actualSize = tempFile.exists() ? tempFile.length() : 0L
+                tempFile.delete()
+                throw new GradleException("Supabase browser SDK download is incomplete: " + actualSize + " bytes")
+            }
+            def sourceText = tempFile.getText('UTF-8')
+            if (sourceText.toLowerCase(Locale.ROOT).contains('<!doctype html') || !sourceText.contains('createClient')) {
+                tempFile.delete()
+                throw new GradleException("Supabase browser SDK download is not a valid UMD bundle.")
+            }
+            if (libraryFile.exists()) libraryFile.delete()
+            if (!tempFile.renameTo(libraryFile)) {
+                tempFile.withInputStream { input -> libraryFile.withOutputStream { output -> output << input } }
+                tempFile.delete()
+            }
+        }
+        if (!libraryFile.isFile() || libraryFile.length() < 100000L || !libraryFile.getText('UTF-8').contains('createClient')) {
+            throw new GradleException("Supabase browser SDK failed packaged-asset verification.")
+        }
+        println("SUPABASE WEB SDK: bundled locally (" + libraryFile.length() + " bytes).")
+    }
+}
+
 def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
-    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime)
+    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadSupabaseBrowserLibrary)
     from(downloadHikariVoicePack) { into 'www/hikari' }
     from(downloadHikari3dRuntime) { into 'www' }
+    from(downloadSupabaseBrowserLibrary) { into 'www/vendor' }
     from('src/main/assets') {
         exclude 'www/music/*.zip'
         exclude 'www/music/*.mp3'
