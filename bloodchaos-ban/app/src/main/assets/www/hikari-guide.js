@@ -246,10 +246,12 @@
   if(/что (мне )?делать дальше|какая следующая цель|какое следующее задание|покажи прогресс|какие задания|статус миссий/.test(command)){
    const snap=liveSnapshot();
    const advice=state.section.id==='training'?'Начни с первого незакрытого испытания. На каждое даётся не более двух попыток; прочитай объяснение после ответа.':state.section.id==='weekly-exam'?'Ответь на текущий вопрос после анализа всех вариантов. Для сдачи нужно минимум четыре правильных ответа; не расходуй вторую попытку без разбора ошибок.':state.section.id==='project-blood'?'Смотри на текущую фазу PROJECT BLOOD и выполняй только её условие. Прогресс фазы должен обновиться в самой кампании.':state.section.id==='underground-bosses'?'Выбирай только доступного босса. В бою сверяй здоровье и энергию перед каждым ходом.':state.section.id==='underground-rooms'?'Открой доступную комнату и исследуй каждый объект; тайник появляется после полного осмотра сектора.':state.section.id.startsWith('command-center')?'Ориентируйся на ближайшую цель и фактические ресурсы базы. Перед улучшением или исследованием проверь требования и цену.':state.section.id.startsWith('underground')?'Открой первую доступную операцию и выполни её условие на выбранной сложности.':state.section.id==='bcoin-central'?'Сначала выполни незакрытое условие активной панели. Для COMMAND CENTER проверь ежедневные поставки и операции отделов; для UNDERGROUND — условие следующей операции. Не забирай одну и ту же награду повторно, пока не проверен её статус.':state.section.id==='games'?'Выбери один режим и заверши полноценную сессию. После неё проверь статус задания и серверное подтверждение.':'Начни с первого незавершённого задания, которое видно на открытом экране. После выполнения вернись и проверь обновление статуса.';
-   return {handled:true,answer:'Текущий статус:\n'+snap+'\n\nРекомендация: '+advice};
+   const coaching=window.HikariCoach?.getDiagnostics?.()||'';
+   return {handled:true,answer:'Текущий статус:\n'+snap+'\n\nРекомендация: '+advice+(coaching?'\n\nДействия и результаты этого сеанса:\n'+coaching:'')};
   }
   if(/покажи шаги|проведи меня|что делать|с чего начать|по шагам|обучи меня|научи меня/.test(command)){
-   return {handled:true,answer:state.section.label+' — пошагово:\n'+state.section.steps.map((step,i)=>(i+1)+'. '+step).join('\n')+'\n\nТекущий экран:\n'+liveSnapshot()};
+   const coaching=window.HikariCoach?.getDiagnostics?.()||'';
+   return {handled:true,answer:state.section.label+' — пошагово:\n'+state.section.steps.map((step,i)=>(i+1)+'. '+step).join('\n')+'\n\nТекущий экран:\n'+liveSnapshot()+(coaching?'\n\nЧто уже происходило в этом сеансе:\n'+coaching:'')};
   }
   const routes=[
    {target:'undergroundStory',aliases:['сюжет underground','сюжет бункера','историю бункера','сюжет']},
