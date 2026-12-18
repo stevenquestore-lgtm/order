@@ -32,7 +32,7 @@ test('BCOIN CENTRAL publishes only a fresh read-only snapshot for the active acc
  const accessor=central.slice(start,end);
  assert.match(central,/stateUserId!==uid/,'wallet state must match the authenticated account');
  assert.match(accessor,/Date\.now\(\)-stateLoadedAt>90000/,'wallet snapshot must expire instead of exposing stale balances');
- assert.match(central,/lastLoadedAt=0;lastLoadedUserId='';stateLoadedAt=0;\\s*const request=\\+\\+seq/,'any dashboard refresh must invalidate the previous wallet snapshot until fresh data returns');
+ assert.match(central,/lastLoadedAt=0;lastLoadedUserId='';stateLoadedAt=0;\s*const request=\+\+seq/,'any dashboard refresh must invalidate the previous wallet snapshot until fresh data returns');
  assert.match(accessor,/recentLedger/);
  assert.doesNotMatch(accessor,/BloodChaosCoinAPI|\.action\s*\(|\.rpc\s*\(/,'the snapshot must never trigger a request or mutation');
  assert.match(central,/window\.addEventListener\('bc:auth-identity'/,'account identity changes must invalidate the old wallet');
