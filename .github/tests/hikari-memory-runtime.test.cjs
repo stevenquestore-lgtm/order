@@ -56,7 +56,7 @@ test('memory UI and shared voice/text path are wired without replacing existing 
  const html=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/index.html'),'utf8');
  const ai=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/hikari-ai.js'),'utf8');
  const workflow=fs.readFileSync(path.join(root,'.github/workflows/bloodchaos-validation.yml'),'utf8');
- assert.ok(html.includes('hikari-memory.js"></script><script src="hikari-ai.js"'));
+ assert.ok(html.includes('hikari-memory.js"></script><script src="hikari-learning.js"></script><script src="hikari-ai.js"'));
  assert.match(html,/id="hikariMemoryPanel"/);
  assert.match(html,/id="hikariMemoryClear"/);
  assert.match(ai,/window\.HikariMemory\?\.handleRequest\?\.\(question\)/);
