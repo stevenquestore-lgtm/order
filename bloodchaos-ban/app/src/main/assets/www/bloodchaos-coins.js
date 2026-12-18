@@ -3,7 +3,7 @@ if(window.__BC_COIN_STORE__)return;window.__BC_COIN_STORE__=true;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
-let state=null,busy=false,toastTimer=null,casesState=null,caseBusy=false;
+let state=null,busy=false,toastTimer=null,casesState=null,caseBusy=false,loadedUserId=null,loadPromise=null,loadGeneration=0;
 const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
 function toast(message,error=false){
  const node=$('bcCoinToast');if(!node)return;node.textContent=message;node.classList.toggle('is-error',!!error);node.classList.add('visible');
