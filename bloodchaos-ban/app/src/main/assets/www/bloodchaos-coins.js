@@ -5,6 +5,24 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const uuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 let state=null,busy=false,toastTimer=null,casesState=null,caseBusy=false,loadedUserId=null,extrasLoadedUserId=null,loadPromise=null,loadGeneration=0;
 const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
+const ACTION_TIMEOUT_MS=15000;
+const pendingRequestIds=new Map();
+function actionWithTimeout(run,label){
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error(label+' · сервер не ответил за 15 секунд. Повтори действие — запрос будет безопасно повторён.'))}},ACTION_TIMEOUT_MS);
+  Promise.resolve().then(run).then(value=>{if(!settled){settled=true;clearTimeout(timer);resolve(value)}},error=>{if(!settled){settled=true;clearTimeout(timer);reject(error)}});
+ });
+}
+function pendingRequest(actionKey){
+ const uid=String(window.BloodChaosAuth?.userId||'unknown');
+ const key='bc_coin_pending_v1:'+uid+':'+actionKey;
+ let id=pendingRequestIds.get(key);
+ try{id=localStorage.getItem(key)||id||null}catch(e){}
+ if(!id){id=uuid();pendingRequestIds.set(key,id);try{localStorage.setItem(key,id)}catch(e){}}
+ return {id,clear(){pendingRequestIds.delete(key);try{localStorage.removeItem(key)}catch(e){}}};
+}
+
 function toast(message,error=false){
  const node=$('bcCoinToast');if(!node)return;node.textContent=message;node.classList.toggle('is-error',!!error);node.classList.add('visible');
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('visible'),3200);
@@ -46,10 +64,11 @@ async function openCase(id,button){
  caseBusy=true;button.disabled=true;
  const card=button.closest('.bc-case-card');card?.classList.add('is-opening');button.textContent='ОТКРЫВАЕМ…';
  try{
-  const requestId=uuid();
-  const result=await window.BloodChaosCoinCasesAPI.action('open',id,requestId);
+  const request=pendingRequest('case:'+id);
+  const result=await actionWithTimeout(()=>window.BloodChaosCoinCasesAPI.action('open',id,request.id),'Открытие кейса');
   if(result?.error)throw result.error;
   if(!result?.data?.opened)throw new Error('Сервер не подтвердил открытие кейса.');
+  request.clear();
   await new Promise(resolve=>setTimeout(resolve,950));
   showCaseResult(result.data);
   toast(result.data.duplicate?'Дубликат обменян на BCoin.':'Новая награда добавлена в коллекцию!');
@@ -162,7 +181,7 @@ async function load(force=false,includeExtras=isCoinPageActive()){
   try{
    let nextState=state;
    if(needsCore){
-    const result=await api.action('load',{},null);
+    const result=await actionWithTimeout(()=>api.action('load',{},null),'Загрузка BCoin');
     if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid||generation!==loadGeneration)return false;
     if(result?.error)throw result.error;
     nextState=result?.data?.state||null;
@@ -172,13 +191,13 @@ async function load(force=false,includeExtras=isCoinPageActive()){
    }
    if(includeExtras){
     const [caseResult,equipment]=await Promise.all([
-     window.BloodChaosCoinCasesAPI?.action('load')||Promise.resolve({data:null,error:{message:'Кейсы пока недоступны.'}}),
-     window.BloodChaosEquipmentAPI?.action('load')||Promise.resolve({data:null,error:{message:'Экипировка пока недоступна.'}})
+     actionWithTimeout(()=>window.BloodChaosCoinCasesAPI?.action('load')||Promise.resolve({data:null,error:{message:'Кейсы пока недоступны.'}}),'Загрузка кейсов').catch(error=>({data:null,error})),
+     actionWithTimeout(()=>window.BloodChaosEquipmentAPI?.action('load')||Promise.resolve({data:null,error:{message:'Экипировка пока недоступна.'}}),'Загрузка экипировки').catch(error=>({data:null,error}))
     ]);
     if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid||generation!==loadGeneration)return false;
     casesState=caseResult?.error?null:(caseResult?.data||null);
     if(!equipment?.error&&state)state.equippedFrame=equipment?.data?.equipped_frame||null;
-    extrasLoadedUserId=uid;
+    extrasLoadedUserId=caseResult?.error||equipment?.error?null:uid;
     if(casesState)paintCases(casesState);
    }
    if(state)render();
@@ -197,9 +216,12 @@ async function claimDaily(){
  if(busy||!state||state.dailyClaimed)return;
  busy=true;render();
  try{
-  const result=await window.BloodChaosCoinAPI.action('daily_claim',{},uuid());
+  const request=pendingRequest('daily:'+new Date().toISOString().slice(0,10));
+  const result=await actionWithTimeout(()=>window.BloodChaosCoinAPI.action('daily_claim',{},request.id),'Ежедневная награда');
   if(result?.error)throw result.error;
+  request.clear();
   toast(result?.data?.claimed?'Начислено +5 BCoin!':'Ежедневный бонус уже получен.');
+  busy=false;
   await load(true);
  }catch(error){toast(error?.message||'Не удалось получить бонус.',true)}
  finally{busy=false;if(state)render()}
@@ -214,9 +236,12 @@ function confirmPurchase(item){
  overlay.querySelector('.bc-coin-confirm').addEventListener('click',async()=>{
   if(busy)return;busy=true;overlay.querySelector('.bc-coin-confirm').disabled=true;overlay.querySelector('.bc-coin-confirm').textContent='ПОКУПАЕМ…';
   try{
-   const result=await window.BloodChaosCoinAPI.action('purchase',{item_id:item.id},uuid());
+   const request=pendingRequest('purchase:'+item.id);
+   const result=await actionWithTimeout(()=>window.BloodChaosCoinAPI.action('purchase',{item_id:item.id},request.id),'Покупка в витрине');
    if(result?.error)throw result.error;
+   request.clear();
    close();toast('Награда добавлена в твою коллекцию!');
+   busy=false;
    await load(true);
   }catch(error){overlay.querySelector('.bc-coin-confirm').disabled=false;overlay.querySelector('.bc-coin-confirm').textContent='ПОВТОРИТЬ';toast(error?.message||'Покупка не выполнена.',true)}
   finally{busy=false;if(state)render()}
