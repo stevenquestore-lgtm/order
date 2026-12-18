@@ -63,13 +63,14 @@ test('all BLOODCHAOS clients use the canonical Supabase project and release buil
 });
 
 
-test('external Supabase CDN cannot block the local application boot', () => {
+test('Supabase browser SDK is loaded from local APK assets without runtime CDN requests', () => {
   const index = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
-  assert.doesNotMatch(index, /<script[^>]+src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/);
+  assert.match(index, /<script src="vendor\/supabase\.js"><\/script>/);
   assert.match(online, /async function ensureSupabaseLibrary\(\)/);
-  assert.match(online, /script\.async=true/);
+  assert.match(online, /if\(window\.supabase\?\.createClient\)return window\.supabase/);
+  assert.match(online, /Встроенная библиотека Supabase не загрузилась из ресурсов приложения/);
+  assert.doesNotMatch(online, /cdn\.jsdelivr\.net|unpkg\.com|script\.async=true/);
   assert.match(online, /showApp\(\);\$\('authPanel'\)\.classList\.remove\('online-hidden'\)/);
-  assert.match(online, /Тайм-аут загрузки Supabase/);
 });
 
 test('AI identity is broadcast before optional cloud-backup migration completes', () => {
