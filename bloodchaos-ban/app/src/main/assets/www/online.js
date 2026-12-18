@@ -429,7 +429,7 @@ async function ensureSupabaseLibrary(){
   await new Promise((resolve,reject)=>{
    const script=document.createElement('script');let settled=false;
    const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=null;script.onerror=null;if(error){script.remove();reject(error)}else resolve()};
-   const timer=setTimeout(()=>finish(new Error('Локальная библиотека Supabase не загрузилась из APK.')),12000);
+   const timer=setTimeout(()=>finish(new Error('Тайм-аут загрузки Supabase: локальная библиотека не загрузилась из APK.')),12000);
    script.async=true;script.src=src;script.onload=()=>finish();script.onerror=()=>finish(new Error('Не найден локальный файл Supabase в APK: '+src));document.head.appendChild(script);
   });
   if(window.supabase?.createClient)return window.supabase;
