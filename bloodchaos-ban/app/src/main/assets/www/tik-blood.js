@@ -313,7 +313,12 @@
   }
   function next(direction = 1) {
     if (!videos.length) { fetchFeed(false); return; }
-    const target = (index + direction + videos.length) % videos.length;
+    if (direction > 0 && index >= videos.length - 1) {
+      setStatus("ЭТА ПОДБОРКА ЗАКОНЧИЛАСЬ · ИЩУ НЕПРОСМОТРЕННЫЕ ВИДЕО…");
+      fetchFeed(true);
+      return;
+    }
+    const target = direction < 0 ? Math.max(0, index - 1) : Math.min(videos.length - 1, index + 1);
     if (direction === 1 && swapToStandby(target)) {
       if (soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
       return;
@@ -381,6 +386,9 @@
           const key = videoKey(item);
           return key && !seen.has(key) && !currentKeys.has(key);
         });
+        if ((force || !videos.length) && !fresh.length) {
+          throw new Error("ПОКА НЕТ НОВЫХ НЕПРОСМОТРЕННЫХ РОЛИКОВ · ПОВТОРЯЮ ПОИСК…");
+        }
         if (force) {
           videos = shuffle(fresh);
           index = 0;
