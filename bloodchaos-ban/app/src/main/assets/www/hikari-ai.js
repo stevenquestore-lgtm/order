@@ -25,7 +25,7 @@
   try{
    const localGuide=window.HikariGuide?.handleRequest?.(question);
    if(localGuide&&localGuide.handled){
-    const answer=String(localGuide.answer||'').trim();if(!answer)throw new Error('Не удалось подготовить подсказку по разделу.');
+    const answer=String(localGuide.answer||'').trim();if(localGuide.stop){setReply(answer||'Озвучка остановлена.');setStatus('Озвучка остановлена · я слушаю');return;}if(!answer)throw new Error('Не удалось подготовить подсказку по разделу.');
     history.push({role:'assistant',content:answer});history=history.slice(-12);save();setReply(answer);
     if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
      lastSpokenAnswer=answer;lastSpokenEmotion='';retryVoiceButton.hidden=true;retryVoiceButton.style.display='none';
