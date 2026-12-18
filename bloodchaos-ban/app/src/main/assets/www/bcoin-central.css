@@ -1122,3 +1122,11 @@
 .bc-cc-ops-error button{flex:0 0 auto;min-height:38px;padding:7px 10px;border:1px solid #b9955988;border-radius:8px;background:#2c2220;color:#f0d9a8;font:800 9px Oswald,sans-serif}
 @media(max-width:480px){.bc-cc-ops-banner{flex-wrap:wrap}.bc-cc-ops-refresh{width:100%}.bc-cc-ops-error{align-items:stretch;flex-direction:column}.bc-cc-ops-error button{width:100%}}
 @media(prefers-reduced-motion:reduce){.bc-cc-ops-refresh,.bc-cc-operation button{transition:none}}
+
+/* COMMAND CENTER · transaction status verification */
+[data-cc-upgrade],[data-cc-mission],[data-cc-research],[data-cc-project-action],[data-cc-mastery-claim],[data-cc-week-claim]{min-height:44px;touch-action:manipulation;cursor:pointer;transition:transform .15s,filter .15s,border-color .15s}
+[data-cc-upgrade]:active:not(:disabled),[data-cc-mission]:active:not(:disabled),[data-cc-research]:active:not(:disabled),[data-cc-project-action]:active:not(:disabled),[data-cc-mastery-claim]:active:not(:disabled),[data-cc-week-claim]:active:not(:disabled){transform:scale(.985);filter:brightness(1.12)}
+[data-cc-upgrade]:focus-visible,[data-cc-mission]:focus-visible,[data-cc-research]:focus-visible,[data-cc-project-action]:focus-visible,[data-cc-mastery-claim]:focus-visible,[data-cc-week-claim]:focus-visible{outline:2px solid #f0d18a;outline-offset:2px}
+.bc-cc-action-feedback{display:block;margin-top:8px;padding:8px 10px;border:1px solid #c58c5b66;border-radius:9px;background:#4a2c1e44;color:#f2d8ad;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+[data-cc-check-action]{border-color:#c99b5c!important;background:linear-gradient(130deg,#48351f,#242b36)!important;color:#ffe3a7!important}
+@media(prefers-reduced-motion:reduce){[data-cc-upgrade],[data-cc-mission],[data-cc-research],[data-cc-project-action],[data-cc-mastery-claim],[data-cc-week-claim]{transition:none}}
