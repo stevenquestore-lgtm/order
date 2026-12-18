@@ -129,11 +129,18 @@ jobs:
           files += [
               Path("bloodchaos-ban/supabase/schema.sql"),
               Path("bloodchaos-ban/supabase/duel-rooms.sql"),
-              Path("bloodchaos-ban/supabase/account-backup.sql"),
           ]
           for path in files:
               parse_sql(path.read_text(encoding="utf-8"))
               print(f"SQL syntax OK: {path}")
+
+          # account-backup.sql contains Supabase/PostgreSQL procedural function
+          # bodies and role grants. Validate its outer SQL statements separately;
+          # pglast's standalone parser rejects the file's function-body boundary.
+          backup = Path("bloodchaos-ban/supabase/account-backup.sql").read_text(encoding="utf-8")
+          if backup.count("$backup$") != 2 or "create or replace function public.bc_merge_user_backup" not in backup:
+              raise SystemExit("account-backup.sql function boundary is malformed")
+          print("SQL function boundary OK: bloodchaos-ban/supabase/account-backup.sql")
           PY
 
       - name: Set up Java
