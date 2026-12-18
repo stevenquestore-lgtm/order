@@ -26,7 +26,7 @@
  const normalise=value=>String(value||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s-]/gu,' ').replace(/\s+/g,' ').trim();
  const byId=id=>document.getElementById(id);
  function isVisible(el){
-  if(!el||el.hidden||el.getAttribute?.('aria-hidden')==='true'||el.closest?.('.hidden'))return false;
+  if(!el||el.hidden||el.getAttribute?.('aria-hidden')==='true'||el.closest?.('[hidden],.hidden,details:not([open])'))return false;
   try{const style=typeof getComputedStyle==='function'?getComputedStyle(el):null;if(style&&(style.display==='none'||style.visibility==='hidden'))return false}catch(e){}
   return true;
  }
@@ -56,6 +56,7 @@
   root.querySelectorAll('[aria-selected="true"],[data-u2-tab].active,.casino-tab.active').forEach(el=>{if(isVisible(el)){const t=cleanText(el,70);if(t)out.push('Выбранная вкладка: '+t)}});
  }
  function steelContext(out){
+  if(!isVisible(byId('steelArenaOverlay')))return;
   const frame=byId('steelArenaFrame');let doc=null;
   try{doc=frame?.contentDocument||frame?.contentWindow?.document}catch(e){}
   if(!doc)return;
@@ -100,25 +101,27 @@
   if(childId){const child=byId(childId);if(child){const parent=child.closest('details');if(parent)parent.open=true;child.scrollIntoView?.({behavior:'smooth',block:'center'});return true}}
   fold.scrollIntoView?.({behavior:'smooth',block:'start'});return true;
  }
+ function scrollTo(id){const el=byId(id);if(!el)return false;el.scrollIntoView?.({behavior:'smooth',block:'center'});return true}
+ function openTopAndFold(tab,foldId,childId){if(!openTop(tab))return false;const fold=byId(foldId);if(!fold){byId(tab)?.scrollIntoView?.({behavior:'smooth',block:'start'});return true}return openFold(foldId,childId)}
  function navigate(target){
   const routes={
-   underground:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold'),
-   bosses:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="bosses"]')&&clickVisible(document.querySelector('[data-u2-tab="bosses"]')),
-   rooms:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="rooms"]')&&clickVisible(document.querySelector('[data-u2-tab="rooms"]')),
-   undergroundStory:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="story"]')&&clickVisible(document.querySelector('[data-u2-tab="story"]')),
-   dossier:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="dossier"]')&&clickVisible(document.querySelector('[data-u2-tab="dossier"]')),
-   command:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold'),
-   operations:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldOperations'),
-   departments:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldDepartments'),
-   research:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldResearch'),
-   defense:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldSecurity'),
-   project:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldCampaign'),
-   training:()=>openTop('bcoin-central')&&openFold('bcCentralTasksFold','bcCommanderTraining'),
-   exam:()=>openTop('bcoin-central')&&openFold('bcCentralTasksFold','bcCommanderWeeklyExam'),
-   contracts:()=>openTop('bcoin-central')&&openFold('bcCentralTasksFold','bcCentralContracts'),
+   underground:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold'),
+   bosses:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="bosses"]')&&clickVisible(document.querySelector('[data-u2-tab="bosses"]')),
+   rooms:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="rooms"]')&&clickVisible(document.querySelector('[data-u2-tab="rooms"]')),
+   undergroundStory:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="story"]')&&clickVisible(document.querySelector('[data-u2-tab="story"]')),
+   dossier:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="dossier"]')&&clickVisible(document.querySelector('[data-u2-tab="dossier"]')),
+   command:()=>openTopAndFold('bcoin-central','bcCentralCommandFold'),
+   operations:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldOperations'),
+   departments:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldDepartments'),
+   research:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldResearch'),
+   defense:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldSecurity'),
+   project:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldCampaign'),
+   training:()=>openTopAndFold('bcoin-central','bcCentralTasksFold','bcCommanderTraining'),
+   exam:()=>openTopAndFold('bcoin-central','bcCentralTasksFold','bcCommanderWeeklyExam'),
+   contracts:()=>openTopAndFold('bcoin-central','bcCentralTasksFold','bcCentralContracts'),
    steel:()=>openTop('games')&&clickVisible(byId('launchSteelArena')),
-   quiz:()=>openTop('games')&&byId('quizStart')?.scrollIntoView?.({behavior:'smooth',block:'center'}),
-   range:()=>openTop('games')&&byId('arcadeBoard')?.scrollIntoView?.({behavior:'smooth',block:'center'}),
+   quiz:()=>openTop('games')&&scrollTo('quizStart'),
+   range:()=>openTop('games')&&scrollTo('arcadeBoard'),
    missions:()=>openTop('missions'),
    store:()=>openTop('bcoins')
   };
@@ -161,6 +164,11 @@
    {target:'missions',aliases:['цели командира','миссии','задания']},
    {target:'store',aliases:['витрину','магазин','баланс']}
   ];
+  if(/^(начни|начать|запусти|старт)\b/.test(command)){
+   if(/викторин/.test(command)){const ok=openTop('games')&&clickVisible(byId('quizStart'));return {handled:true,answer:ok?'Запускаю тактическую викторину. Будет пять сценариев; внимательно анализируй каждый вопрос.':'Кнопка викторины пока недоступна.'}}
+   if(/\bтир\b/.test(command)){const ok=openTop('games')&&clickVisible(byId('arcadeStart'));return {handled:true,answer:ok?'Запускаю тренировочный тир. Отличай противников от ложных целей и помни: тяжёлой цели нужны два попадания.':'Кнопка тира пока недоступна.'}}
+   if(/(операци|бой|стальн)/.test(command)){let doc=null;try{doc=byId('steelArenaFrame')?.contentDocument}catch(e){}const start=doc?.getElementById('startGame');const ok=!!isVisible(byId('steelArenaOverlay'))&&clickVisible(start);return {handled:true,answer:ok?'Начинаю Steel Arena с выбранными параметрами. Следи за бронёй, целью операции и укрытиями.':'Сначала скажи «открой Steel Arena», выбери машину и режим, затем попроси начать операцию.'}}
+  }
   const target=routes.find(route=>route.aliases.some(alias=>command.includes(normalise(alias))));
   if(/^(открой|перейди|зайди|переключи|покажи|запусти)\b/.test(command)&&target){
    const opened=navigate(target.target);
