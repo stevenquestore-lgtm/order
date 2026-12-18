@@ -21,9 +21,9 @@ test('typed and spoken messages use the same HIKARI dialogue and saved history',
  assert.match(js,/chatForm\.addEventListener\('submit'/);
  assert.match(js,/askHikari\(message\)/);
  assert.match(js,/onNativeResult:handleNative/);
- assert.match(js,/history\.push\(\{role:'user',content:question\}\)/);
- assert.match(js,/BloodChaosOnline\.askBloodAI\(history\.slice\(-12\)/);
- assert.match(js,/localStorage\.setItem\(historyKey\(\)/);
+ assert.match(js,/requestHistory\.push\(\{role:'user',content:question\}\)/);
+ assert.match(js,/BloodChaosOnline\.askBloodAI\(requestHistory\.slice\(-12\)/);
+ assert.match(js,/localStorage\.setItem\(historyKey\(account\)/);
 });
 
 test('chat safely renders text, supports Enter and Shift+Enter, and retains failed messages',()=>{
