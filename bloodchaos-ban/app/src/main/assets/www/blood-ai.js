@@ -91,6 +91,7 @@ $('bloodAiInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey
 $('bloodAiClear').addEventListener('click',()=>{if(!authenticated)return;history=[];saveHistory();render()});
 $('bloodAiSuggestions').addEventListener('click',e=>{const b=e.target.closest('[data-ai-prompt]');if(!b)return;$('bloodAiInput').value=b.dataset.aiPrompt;send()});
 window.addEventListener('bc:auth-state',setAuth);
+ window.addEventListener('bc:auth-identity',setAuth);
 window.addEventListener('storage',e=>{if(e.key===historyKey()&&authenticated){history=readHistory();render()}});
 setAuth();
 })();
