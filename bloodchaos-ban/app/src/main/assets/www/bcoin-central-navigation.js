@@ -46,7 +46,7 @@
   const ask=event.target.closest('[data-bc-central-ask-hikari]');if(ask){window.HikariAI?.ask('Хикари, проанализируй мой подтверждённый игровой прогресс и подскажи следующую цель в BCOIN CENTRAL. Дай короткие шаги и используй только реальные названия кнопок.');return}
   const button=event.target.closest('[data-bc-central-jump]');if(!button)return;
   const target=document.getElementById(button.dataset.bcCentralJump);if(!target)return;
-  if(target.tagName==='DETAILS'){topFolds.forEach(other=>{if(other!==target)other.open=false});target.open=true}
+  if(target.tagName==='DETAILS'){topFolds.forEach(other=>{if(other!==target)other.open=false});target.open=true}else topFolds.forEach(fold=>fold.open=false);
   setActive(button);target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
  });
 })();
