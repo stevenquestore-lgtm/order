@@ -64,6 +64,13 @@ test('mobile and accessibility refinements cover compact screens and focus state
  assert.match(css,/touch-action:manipulation/);
 });
 
+
+test('UNDERGROUND navigation stays readable and swipeable on narrow phones',()=>{
+ assert.match(css,/@media\(max-width:520px\)\{[^}]*\.bc-u2-tabs\{[^}]*display:flex;[^}]*overflow-x:auto;[^}]*scroll-snap-type:x proximity/s);
+ assert.match(css,/\.bc-u2-tabs button\{[^}]*flex:0 0 72px;[^}]*min-height:48px/s);
+ assert.match(css,/\.bc-u2-tabs::-webkit-scrollbar\{display:none\}/);
+});
+
 test('unified layer does not own or rewrite progression, balances or rewards',()=>{
  assert.doesNotMatch(js,/\.innerHTML\s*=|\.textContent\s*=|\.remove\(|fetch\s*\(|supabase|\.rpc\s*\(/i);
  assert.doesNotMatch(js,/localStorage|sessionStorage|indexedDB|document\.cookie/);

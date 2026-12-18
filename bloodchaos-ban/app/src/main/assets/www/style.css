@@ -3898,3 +3898,11 @@ html,body{margin:0}
 .hikari-learning-footer button:last-child{color:#e5b4bd;border-color:rgba(206,128,145,.35)}
 .hikari-learning-footer button:focus-visible{outline:2px solid #b8d9ff;outline-offset:2px}
 @media(max-width:420px){.hikari-learning-row{align-items:flex-start;flex-direction:column}.hikari-learning-row>small{text-align:left}.hikari-learning-footer button{flex:1 1 100%}}
+
+
+/* Mobile BCOIN UNDERGROUND navigation: keep labels readable and swipeable. */
+@media(max-width:520px){
+ .bc-u2-tabs{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+ .bc-u2-tabs::-webkit-scrollbar{display:none}
+ .bc-u2-tabs button{flex:0 0 72px;min-height:48px;scroll-snap-align:start}
+}
