@@ -142,7 +142,7 @@ test('Department technology shortcut prioritizes active research and never prete
 });
 
 test('Command Center progression remains server-authoritative across refresh and account changes', () => {
-  assert.ok(commandCenter.includes("api.action('load')"), 'Base state must be reloaded from the server.');
+  assert.ok(commandCenter.includes("api.action('load',null,null,{signal:guard.controller.signal})"), 'Base state must be reloaded from the server with a bounded abort signal.');
   assert.ok(commandCenter.includes("window.addEventListener('bc:auth-state'"), 'Account changes must trigger the authenticated state flow.');
   assert.ok(commandCenter.includes("if(authenticated&&isCommandCenterActive())refresh()"), 'A newly authenticated account must load its own base state when BCOIN CENTRAL is active; otherwise it waits until the page is opened.');
   assert.ok(commandCenter.includes('departmentOpsData=null;defenseData=null'), 'Account-specific auxiliary state must be cleared on logout.');
