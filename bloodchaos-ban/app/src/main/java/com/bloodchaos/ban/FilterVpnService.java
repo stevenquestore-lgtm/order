@@ -13,6 +13,7 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.nio.ByteBuffer;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -35,7 +36,7 @@ public class FilterVpnService extends VpnService {
     private ParcelFileDescriptor tunnel;
     private Thread worker;
     private final AtomicBoolean running = new AtomicBoolean(false);
-    private final Set<String> blockedHosts = new HashSet<>();
+    private final Set<String> blockedHosts = Collections.synchronizedSet(new HashSet<>());
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || ACTION_STOP.equals(intent.getAction())) {
@@ -242,15 +243,15 @@ public class FilterVpnService extends VpnService {
         Thread activeWorker = worker;
         worker = null;
         if (activeWorker != null) activeWorker.interrupt();
+        boolean tunnelClosed = activeTunnel == null;
         if (activeTunnel != null) {
-            try { activeTunnel.close(); }
+            try { activeTunnel.close(); tunnelClosed = true; }
             catch (Exception error) { Log.w(TAG, "Could not close DNS VPN tunnel", error); }
         }
         blockedHosts.clear();
-        boolean descriptorClosed = activeTunnel == null || !activeTunnel.getFileDescriptor().valid();
         Log.i(TAG, "Cluster DNS tunnel released; wasRunning=" + wasRunning
                 + "; blockedHostsCleared=" + blockedHosts.isEmpty()
-                + "; tunnelClosed=" + descriptorClosed);
+                + "; tunnelClosed=" + tunnelClosed);
     }
 
     @Override public void onRevoke() {
