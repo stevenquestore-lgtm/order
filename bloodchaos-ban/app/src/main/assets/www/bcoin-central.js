@@ -9,34 +9,20 @@
   $('bcCentralLogin').classList.toggle('hidden',authenticated);
   $('bcCentralDashboard').classList.toggle('hidden',!authenticated);
   $('bcCentralError').classList.add('hidden');
-  const level=Math.min(30,Number(state.level)||0),xp=Math.max(0,Number(state.xp)||0),within=Number(state.xpIntoLevel)||0;
-  $('bcCentralLevel').innerHTML=level+' <i>/ 30</i>';
-  $('bcCentralXp').textContent=money(xp)+' / 3 000';
   $('bcCentralBalance').textContent=money(state.balance);
-  $('bcCentralProgressBar').style.width=(xp>=3000?100:within)+'%';
-  $('bcCentralNext').textContent=level>=30?'ВСЕ 30 УРОВНЕЙ ОТКРЫТЫ':('До следующего уровня: '+(100-within)+' XP');
-  $('bcCentralDaily').textContent=money(state.dailyXp)+' / '+money(state.dailyXpCap)+' XP сегодня';
-  const rewards=Array.isArray(state.rewards)?state.rewards:[];
-  const summary=$('bcSeasonTrackSummary'),track=$('bcCentralSeasonTrack'),historyCount=$('bcSeasonHistoryCount'),history=$('bcCentralRewardHistory');
-  if(summary)summary.textContent=level+' / 30 УРОВНЕЙ';
-  if(track)track.innerHTML=rewards.map(r=>{
-   const n=Number(r.level)||0,amount=Number(r.amount)||0,unlocked=!!r.unlocked,current=n===level+1;
-   const title=String(r.itemTitle||'').replace(/[&<>"]/g,'');
-   const stateLabel=unlocked?'ПОЛУЧЕНО':current?'ТЕКУЩИЙ РУБЕЖ':'ЗАКРЫТО';
-   return '<article class="bc-season-node '+(unlocked?'is-unlocked':'')+(current?' is-current':'')+'" aria-label="Уровень '+n+': '+stateLabel+'"><span class="bc-season-node-level">'+String(n).padStart(2,'0')+'</span><b>+'+money(amount)+' BC</b><small>'+money(r.xpRequired)+' XP</small>'+(title?'<em>'+title+'</em>':'')+'<i>'+stateLabel+'</i></article>';
-  }).join('');
-  const unlocked=rewards.filter(r=>!!r.unlocked);
-  if(historyCount)historyCount.textContent=unlocked.length+' / 30 ПОЛУЧЕНО';
-  if(history)history.innerHTML=unlocked.length?unlocked.map(r=>{
-   const n=Number(r.level)||0,amount=Number(r.amount)||0,title=String(r.itemTitle||'').replace(/[&<>"]/g,'');
-   return '<article class="bc-season-history-item"><span class="bc-season-history-check">✓</span><div><b>УРОВЕНЬ '+String(n).padStart(2,'0')+'</b><small>'+money(r.xpRequired)+' XP · НАГРАДА ОТКРЫТА</small>'+(title?'<em>🎁 '+title+'</em>':'')+'</div><strong>+'+money(amount)+' BC</strong></article>';
-  }).join(''):'<div class="bc-season-history-empty">ПОКА НЕТ ОТКРЫТЫХ НАГРАД. ПЕРВАЯ ПОЯВИТСЯ ПОСЛЕ ДОСТИЖЕНИЯ 100 XP.</div>';
-  $('bcCentralRewards').innerHTML=rewards.map(r=>{
-   const n=Number(r.level)||0,amount=Number(r.amount)||0,unlocked=!!r.unlocked,current=n===level+1;
-   const itemTitle=String(r.itemTitle||'').replace(/[&<>"]/g,'');return '<article class="bc-central-reward '+(unlocked?'is-unlocked':'')+(current?' is-current':'')+'"><span class="bc-central-level">УРОВЕНЬ '+String(n).padStart(2,'0')+'</span><div class="bc-central-coin">◈</div><b>+'+money(amount)+' BC</b>'+(itemTitle?'<small class="bc-central-item">🎁 '+itemTitle+'</small>':'')+'<small>'+money(r.xpRequired)+' XP</small><em>'+(unlocked?'НАГРАДА ПОЛУЧЕНА':current?'СЛЕДУЮЩАЯ НАГРАДА':'ЗАКРЫТО')+'</em></article>';
-  }).join('');
+  $('bcCentralEarned').textContent=money(state.earned);
+  $('bcCentralSpent').textContent=money(state.spent);
+  $('bcCentralDaily').textContent=money(state.dailyEarned)+' BC ЗАРАБОТАНО СЕГОДНЯ';
+  $('bcCentralInventoryCount').textContent=money(Array.isArray(state.inventory)?state.inventory.length:0)+' ПРЕДМЕТОВ';
+  const ledger=Array.isArray(state.ledger)?state.ledger:[];
+  const host=$('bcCentralLedger');
+  if(host)host.innerHTML=ledger.length?ledger.slice(0,10).map(item=>{
+   const amount=Number(item.amount)||0,positive=amount>0,description=escapeText(item.description||item.source||'Операция BCoin');
+   const date=item.createdAt?new Date(item.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+   return '<article class="bc-central-ledger-row"><div><b>'+description+'</b><small>'+date+'</small></div><strong class="'+(positive?'is-earn':'is-spend')+'">'+(positive?'+':'')+money(amount)+' BC</strong></article>';
+  }).join(''):'<div class="bc-central-loading">ОПЕРАЦИЙ ПОКА НЕТ</div>';
  }
- async function load(){
+async function load(){
   if(busy)return;
   if(!authenticated){locked();return}
   const request=++seq;busy=true;
@@ -68,7 +54,7 @@
    $('bcCentralLogin').classList.add('hidden');
    $('bcCentralError').classList.add('hidden');
    const panelJobs=[
-    ()=>loadPanel('Сезон',window.BloodChaosCoinSeasonAPI,['load'],data=>{state=data;paint()},true),
+    ()=>loadPanel('BCoin',window.BloodChaosCoinAPI,['load',{},null],data=>{state=data?.state||data;paint()},true),
     ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load'],data=>paintContracts(data)),
     ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;paintCommander(data)}),
     ()=>loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load'],data=>{undergroundState=data;paintUnderground(data)}),
