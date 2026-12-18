@@ -26,15 +26,16 @@ async function bcDiagFlush(){
  if(bcDiagFlushBusy||!client||!user||user.id!==BC_DIAG_OWNER_ID||!bcDiagQueue.length)return;
  bcDiagFlushBusy=true;
  const batch=bcDiagQueue.splice(0,30);
+ let saved=false;
  try{
   const rows=batch.map(item=>({user_id:user.id,event:item.event,details:item.details,created_at:item.created_at}));
   const {error}=await client.from('bc_admin_diagnostics').insert(rows);
-  if(error)bcDiagQueue.unshift(...batch);
+  if(error)bcDiagQueue.unshift(...batch);else saved=true;
  }catch(error){bcDiagQueue.unshift(...batch)}
  finally{
   bcDiagFlushBusy=false;
   if(bcDiagQueue.length>120)bcDiagQueue.splice(0,bcDiagQueue.length-120);
-  if(bcDiagQueue.length&&!bcDiagFlushTimer)bcDiagSchedule();
+  if(saved&&bcDiagQueue.length&&!bcDiagFlushTimer)bcDiagSchedule();
  }
 }
 function bcDiagLog(event,details={}){
