@@ -3829,3 +3829,36 @@ html,body{margin:0}
 .hikari-guide-actions button:active{transform:scale(.98);filter:brightness(1.18)}
 .hikari-guide-actions button:focus-visible{outline:2px solid #d6c5ff;outline-offset:2px}
 @media(max-width:420px){.hikari-guide-actions{grid-template-columns:1fr}.hikari-guide-actions button{min-height:42px}}
+
+
+/* HIKARI — unified text + voice conversation */
+.hikari-chat-box{margin:12px 0 4px;padding:12px;border:1px solid rgba(142,164,205,.35);border-radius:17px;background:linear-gradient(155deg,rgba(24,29,48,.98),rgba(12,17,29,.98));box-shadow:inset 0 1px rgba(255,255,255,.045),0 12px 28px rgba(0,0,0,.24)}
+.hikari-chat-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 9px;color:#dce5ff}
+.hikari-chat-topline>span{font:800 10px Oswald,Arial,sans-serif;letter-spacing:1.3px}
+.hikari-chat-topline>span:before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#8be0b4;box-shadow:0 0 10px #70dca7;vertical-align:1px}
+.hikari-chat-topline small{color:#8996b4;font-size:9px;text-align:right}
+.hikari-chat-log{display:flex;flex-direction:column;gap:8px;max-height:230px;min-height:76px;overflow:auto;padding:4px 3px 9px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#596b91 transparent}
+.hikari-chat-empty{display:grid;min-height:65px;place-items:center;padding:12px;color:#8995b2;text-align:center;font-size:11px;line-height:1.5}
+.hikari-chat-message{max-width:91%;padding:9px 11px;border:1px solid rgba(148,166,202,.18);border-radius:13px;background:linear-gradient(145deg,#202a40,#171f31);color:#e6ebfa;overflow-wrap:anywhere;animation:hikariReplyIn .16s ease-out both}
+.hikari-chat-message.from-user{align-self:flex-end;border-color:rgba(105,178,222,.32);border-bottom-right-radius:4px;background:linear-gradient(145deg,#1d4054,#172b40)}
+.hikari-chat-message.from-hikari{align-self:flex-start;border-bottom-left-radius:4px}
+.hikari-chat-author{display:block;margin-bottom:4px;color:#a9b9df;font:800 8px Oswald,Arial,sans-serif;letter-spacing:1px}
+.hikari-chat-message.from-user .hikari-chat-author{color:#91d5ef}
+.hikari-chat-message p{margin:0;white-space:pre-wrap;font-size:11px;line-height:1.5}
+.hikari-chat-compose{display:flex;align-items:stretch;gap:8px;margin-top:7px;padding-top:10px;border-top:1px solid rgba(147,163,199,.15)}
+.hikari-chat-input-wrap{display:flex;flex:1;flex-direction:column;min-width:0;padding:8px 10px 6px;border:1px solid rgba(133,157,201,.35);border-radius:12px;background:rgba(5,10,20,.62);transition:border-color .18s,box-shadow .18s}
+.hikari-chat-input-wrap:focus-within{border-color:#8bbce5;box-shadow:0 0 0 3px rgba(103,160,218,.13)}
+.hikari-chat-input-wrap textarea{width:100%;min-height:24px;max-height:132px;resize:none;overflow-y:auto;border:0;outline:0;background:transparent;color:#f2f5ff;font:500 12px/1.5 Arial,sans-serif}
+.hikari-chat-input-wrap textarea::placeholder{color:#73819e}
+.hikari-chat-input-wrap textarea:disabled{opacity:.55}
+.hikari-chat-input-wrap small{margin-top:4px;color:#7887a5;font-size:8px}
+.hikari-chat-compose>button{display:flex;flex:0 0 94px;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:7px;border:1px solid #86b9d9;border-radius:12px;background:linear-gradient(145deg,#b9e0f1,#699fca 65%,#426c9d);color:#0d1c31;box-shadow:inset 0 1px rgba(255,255,255,.55),0 5px 14px rgba(35,89,139,.2);font:800 9px Oswald,Arial,sans-serif;letter-spacing:.5px;cursor:pointer;touch-action:manipulation;transition:transform .15s,filter .15s,opacity .15s}
+.hikari-chat-compose>button span{font-size:18px;line-height:1}
+.hikari-chat-compose>button:active:not(:disabled){transform:scale(.96);filter:brightness(1.08)}
+.hikari-chat-compose>button:disabled{opacity:.35;filter:grayscale(.55);cursor:not-allowed}
+.hikari-dialogue-panel .hikari-dialogue-actions button,.hikari-guide-actions button,.hikari-voice-bar button{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease,border-color .16s ease}
+.hikari-dialogue-panel .hikari-dialogue-actions button:active:not(:disabled),.hikari-guide-actions button:active:not(:disabled),.hikari-voice-bar button:active:not(:disabled){transform:translateY(1px) scale(.975);filter:brightness(1.14)}
+.hikari-dialogue-panel .hikari-dialogue-actions button:focus-visible,.hikari-guide-actions button:focus-visible,.hikari-voice-bar button:focus-visible,.hikari-chat-compose>button:focus-visible{outline:2px solid #b8d9ff;outline-offset:3px}
+.hikari-dialogue-panel .hikari-dialogue-actions button:disabled,.hikari-guide-actions button:disabled{opacity:.45;cursor:wait}
+@media(max-width:520px){.hikari-chat-box{padding:10px;border-radius:14px}.hikari-chat-log{max-height:190px}.hikari-chat-compose{gap:6px}.hikari-chat-compose>button{flex-basis:76px;font-size:8px}.hikari-chat-input-wrap textarea{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.hikari-chat-message{animation:none}.hikari-chat-compose>button,.hikari-dialogue-panel .hikari-dialogue-actions button,.hikari-guide-actions button,.hikari-voice-bar button{transition:none}}
