@@ -1,8 +1,9 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id);
- const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech'),replyShell=$('hikariReplyShell'),stopButton=$('hikariStopSpeaking'),guideExplainButton=$('hikariGuideExplain'),guideStepsButton=$('hikariGuideSteps'),guideNextButton=$('hikariGuideNext'),guideErrorButton=$('hikariGuideError');
+ const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech'),replyShell=$('hikariReplyShell'),stopButton=$('hikariStopSpeaking'),guideExplainButton=$('hikariGuideExplain'),guideStepsButton=$('hikariGuideSteps'),guideNextButton=$('hikariGuideNext'),guideErrorButton=$('hikariGuideError'),chatForm=$('hikariChatForm'),chatInput=$('hikariChatInput'),chatLog=$('hikariChatLog'),chatSend=$('hikariChatSend');
  if(!button||!status||!bubble)return;
  const setReply=text=>{bubble.textContent=String(text||'');if(replyShell)replyShell.hidden=!bubble.textContent.trim();bubble.scrollTop=0};
+ const renderChat=()=>{if(!chatLog)return;const visible=history.slice(-10);if(visible.length&&visible[visible.length-1].role==='assistant')visible.pop();chatLog.replaceChildren();if(!visible.length){const empty=document.createElement('div');empty.className='hikari-chat-empty';empty.textContent='Начни разговор с Хикари. Можно спросить о чём угодно.';chatLog.appendChild(empty);return}visible.forEach(item=>{const row=document.createElement('div');row.className='hikari-chat-message '+(item.role==='user'?'from-user':'from-hikari');const who=document.createElement('span');who.className='hikari-chat-author';who.textContent=item.role==='user'?'ТЫ':'ХИКАРИ';const body=document.createElement('p');body.textContent=item.content;row.append(who,body);chatLog.appendChild(row)});chatLog.scrollTop=chatLog.scrollHeight};
  const setSpeaking=value=>{const active=!!value;if(replyShell)replyShell.classList.toggle('is-speaking',active);if(stopButton)stopButton.hidden=!active};
  window.HikariReplyUI={show:setReply,setSpeaking};
  if(stopButton)stopButton.addEventListener('click',()=>{voiceStopRequested=true;try{window.HikariVoice?.stop()}catch(e){}setSpeaking(false);setStatus('Озвучка Хикари остановлена. Текст ответа сохранён.')});
@@ -17,17 +18,17 @@
  const save=()=>{try{localStorage.setItem(historyKey(),JSON.stringify(history.slice(-12)))}catch(e){}};
  const setStatus=(text)=>{status.textContent=text};
  const setListening=value=>{listening=!!value;button.setAttribute('aria-pressed',String(listening));button.textContent=listening?'🎙 СЛУШАЮ ТЕБЯ…':'🎙 ГОВОРИТЬ С ХИКАРИ'};
- const setBusy=value=>{busy=!!value;button.disabled=busy;button.textContent=busy?'ХИКАРИ ДУМАЕТ…':(listening?'🎙 СЛУШАЮ ТЕБЯ…':'🎙 ГОВОРИТЬ С ХИКАРИ')};
+ const setBusy=value=>{busy=!!value;button.disabled=busy;if(chatInput)chatInput.disabled=busy;if(chatSend)chatSend.disabled=busy||!chatInput?.value.trim();button.textContent=busy?'ХИКАРИ ДУМАЕТ…':(listening?'🎙 СЛУШАЮ ТЕБЯ…':'🎙 ГОВОРИТЬ С ХИКАРИ')};
  async function askHikari(transcript){
   const question=String(transcript||'').trim();if(!question||busy)return;
   setListening(false);setBusy(true);setReply('Я услышала тебя, командир. Сейчас подумаю над ответом…');setStatus('Ты: '+question);
-  history.push({role:'user',content:question});history=history.slice(-12);save();
+  history.push({role:'user',content:question});history=history.slice(-12);save();renderChat();
   const wantsCoachAnalysis=/разбери ошибку|разбор ошибки|почему ошибка|что пошло не так|последн.*ошибк|диагностируй ошибку|разбери последнюю попытку|проанализируй мои действия|что я сделал не так|разбор моей попытки/i.test(question);
   try{
    const localGuide=wantsCoachAnalysis?null:window.HikariGuide?.handleRequest?.(question);
    if(localGuide&&localGuide.handled){
     const answer=String(localGuide.answer||'').trim();if(localGuide.stop){setReply(answer||'Озвучка остановлена.');setStatus('Озвучка остановлена · я слушаю');return;}if(!answer)throw new Error('Не удалось подготовить подсказку по разделу.');
-    history.push({role:'assistant',content:answer});history=history.slice(-12);save();setReply(answer);
+    history.push({role:'assistant',content:answer});history=history.slice(-12);save();renderChat();setReply(answer);
     if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
      lastSpokenAnswer=answer;lastSpokenEmotion='';retryVoiceButton.hidden=true;retryVoiceButton.style.display='none';
      setStatus('Хикари объясняет раздел…');voiceStopRequested=false;
@@ -39,14 +40,14 @@
    const liveContext=(window.HikariGuide?.getContext?.()||'')+'\n\n'+(window.HikariCoach?.getContext?.()||'');
    const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context+'\n\n'+teachingRules+'\n\n'+liveContext,'hikari');
    const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\[(laughs|whispers|sad)\]\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\[(laughs|whispers|sad)\]\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
-   history.push({role:'assistant',content:answer});history=history.slice(-12);save();
+   history.push({role:'assistant',content:answer});history=history.slice(-12);save();renderChat();
    setReply(answer);
    if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
     lastSpokenAnswer=answer;lastSpokenEmotion=emotion;retryVoiceButton.hidden=true;retryVoiceButton.style.display='none';
     setStatus('Хикари отвечает своим голосом…');
     voiceStopRequested=false;window.HikariVoice.speakDynamic(answer,bubble,emotion,setSpeaking).then(ok=>{if(voiceStopRequested)return;if(ok)setStatus('Хикари ответила · голос Хикари');else{setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}).catch(()=>{if(voiceStopRequested)return;setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'});
    }else setStatus('Хикари ответила текстом · голосовой модуль недоступен');
-  }catch(error){history.pop();save();const localFallback=wantsCoachAnalysis?window.HikariCoach?.explainLastError?.():'';setReply('Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.')+(localFallback?'\n\nЛокальный разбор того, что удалось зафиксировать:\n'+localFallback:''));setStatus('Нет соединения с BLOOD AI');}
+  }catch(error){history.pop();save();renderChat();const localFallback=wantsCoachAnalysis?window.HikariCoach?.explainLastError?.():'';setReply('Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.')+(localFallback?'\n\nЛокальный разбор того, что удалось зафиксировать:\n'+localFallback:''));setStatus('Нет соединения с BLOOD AI');}
   finally{setBusy(false)}
  }
  function handleNative(state,text){
@@ -91,8 +92,10 @@
    hikariFun:'Хикари, устрой мне мини-шоу без дополнительных указаний: выбери сама один формат — смешной стендап, дружеский подкол, абсурдную сценку из ангара, мини-квиз или неожиданную историю. Сделай это остроумно и доброжелательно, не проси меня придумывать тему. В конце добавь эффектную реплику.'
   };
   Object.entries(quickPrompts).forEach(([id,prompt])=>$(id)?.addEventListener('click',()=>askHikari(prompt+' Выполни это как самостоятельную инициативу Хикари: не пересказывай инструкцию и не говори, что получил промпт.')));
- window.addEventListener('bc:auth-state',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}});
- window.addEventListener('bc:auth-identity',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}});
+ window.addEventListener('bc:auth-state',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}renderChat()});
+ window.addEventListener('bc:auth-identity',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}renderChat()});
  if(history.length){const last=history.filter(x=>x.role==='assistant').slice(-1)[0];if(last)setReply(last.content)}
- setStatus('Голосовой ввод готов · BLOOD AI');
+ renderChat();
+ if(chatForm&&chatInput){chatForm.addEventListener('submit',event=>{event.preventDefault();const message=chatInput.value.trim();if(!message||busy)return;chatInput.value='';chatInput.style.height='auto';askHikari(message);});chatInput.addEventListener('input',()=>{chatInput.style.height='auto';chatInput.style.height=Math.min(chatInput.scrollHeight,132)+'px';if(chatSend)chatSend.disabled=busy||!chatInput.value.trim()});chatInput.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatForm.requestSubmit()}});if(chatSend)chatSend.disabled=true;}
+ setStatus('Голосовой ввод и текстовый чат готовы · BLOOD AI');
 })();
