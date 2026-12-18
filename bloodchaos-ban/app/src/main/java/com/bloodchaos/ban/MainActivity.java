@@ -72,6 +72,10 @@ public class MainActivity extends Activity {
     private static final String UPDATE_ATTEMPTS_PREF = "pending_update_attempts";
     private String pendingMode = "CUSTOM";
     private String pendingBlocked = "";
+    private boolean filterStartPending = false;
+    private boolean clusterFilterStarted = false;
+    private boolean clusterBanResetDone = false;
+    private final Object clusterBanResetLock = new Object();
     private WebView web;
     private boolean gameImmersiveMode = false;
     private int previousSystemUiVisibility = -1;
@@ -577,7 +581,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         // Recover cleanly from a stale cluster-filter service left by an interrupted session.
-        stopService(new Intent(this, FilterVpnService.class));
+        resetClusterBanState("startup_recovery");
         initPetSpeech();
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
@@ -668,6 +672,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 pendingMode = mode;
                 pendingBlocked = blockedCsv == null ? "" : blockedCsv;
+                filterStartPending = true;
                 Intent prepare = VpnService.prepare(MainActivity.this);
                 if (prepare != null) startActivityForResult(prepare, VPN_REQUEST);
                 else launchFilter();
@@ -675,9 +680,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void stop() {
             runOnUiThread(() -> {
-                // Stop the service directly: do not start a fresh VPN service just
-                // to deliver ACTION_STOP. onDestroy closes the tunnel immediately.
-                stopService(new Intent(MainActivity.this, FilterVpnService.class));
+                resetClusterBanState("user_stop");
                 notifyWeb("stopped", "VPN-фильтр выключен. Все 6 кластеров доступны; обычное подключение восстановлено.");
             });
         }
@@ -1320,12 +1323,66 @@ public class MainActivity extends Activity {
                 "window.BloodChaosUpdateStatus && window.BloodChaosUpdateStatus(" + org.json.JSONObject.quote(status) + ")", null));
     }
 
+    private boolean hasActiveVpnNetwork() {
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (manager == null) return false;
+            for (Network network : manager.getAllNetworks()) {
+                NetworkCapabilities capabilities = manager.getNetworkCapabilities(network);
+                if (capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+        } catch (Exception error) {
+            Log.w("BLOODCHAOS-CLUSTER", "Could not inspect active VPN state", error);
+        }
+        return false;
+    }
+
+    private void resetClusterBanState(String reason) {
+        synchronized (clusterBanResetLock) {
+            if (clusterBanResetDone) return;
+            clusterBanResetDone = true;
+        }
+        try {
+            filterStartPending = false;
+            clusterFilterStarted = false;
+            pendingMode = "CUSTOM";
+            pendingBlocked = "";
+            stopService(new Intent(this, FilterVpnService.class));
+            getPreferences(MODE_PRIVATE).edit()
+                    .remove("cluster_ban_active")
+                    .remove("cluster_ban_blocked")
+                    .remove("cluster_ban_server")
+                    .remove("cluster_ban_selected_server")
+                    .remove("cluster_ban_hosts")
+                    .remove("cluster_ban_temp_hosts")
+                    .remove("cluster_ban_temp_ips")
+                    .apply();
+            if (web != null) web.post(() -> web.evaluateJavascript(
+                    "window.BloodChaosResetClusterBan && window.BloodChaosResetClusterBan()", null));
+            Log.i("BLOODCHAOS-CLUSTER", "Reset requested: " + reason + "; service stop requested; flags cleared");
+        } catch (Exception error) {
+            Log.e("BLOODCHAOS-CLUSTER", "Reset failed: " + reason, error);
+        } finally {
+            Log.i("BLOODCHAOS-CLUSTER", "Reset finished: " + reason);
+        }
+    }
+
     private void launchFilter() {
+        filterStartPending = false;
+        if (!clusterFilterStarted && hasActiveVpnNetwork()) {
+            pendingMode = "CUSTOM";
+            pendingBlocked = "";
+            Log.w("BLOODCHAOS-CLUSTER", "Cluster filter not started: another VPN is already active");
+            notifyWeb("denied", "Сначала выключи другой VPN. Android не поддерживает два активных VPN-туннеля одновременно.");
+            return;
+        }
+        synchronized (clusterBanResetLock) { clusterBanResetDone = false; }
         Intent i = new Intent(this, FilterVpnService.class);
         i.setAction(FilterVpnService.ACTION_START);
         i.putExtra(FilterVpnService.EXTRA_MODE, pendingMode);
         i.putExtra(FilterVpnService.EXTRA_BLOCKED, pendingBlocked);
         startService(i);
+        clusterFilterStarted = true;
         notifyWeb("starting");
     }
 
@@ -1350,6 +1407,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if (!filterStartPending) resetClusterBanState("onPause");
         if (web != null) {
             // Stop Tik Blood requests and media before Android backgrounds the WebView.
             web.evaluateJavascript("if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}", null);
@@ -1357,6 +1415,11 @@ public class MainActivity extends Activity {
             web.pauseTimers();
         }
         super.onPause();
+    }
+
+    @Override protected void onStop() {
+        if (!filterStartPending) resetClusterBanState("onStop");
+        super.onStop();
     }
 
     @Override protected void onResume() {
@@ -1372,6 +1435,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        try { resetClusterBanState("onDestroy"); }
+        finally {
         if (web != null) {
             try { web.evaluateJavascript("if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}", null); } catch (Exception ignored) {}
             try { web.stopLoading(); } catch (Exception ignored) {}
@@ -1383,16 +1448,15 @@ public class MainActivity extends Activity {
         stopTrack(introAudioTrack); stopTrack(effectAudioTrack);
         if (hikariRecognizer != null) { try { hikariRecognizer.destroy(); } catch (Exception ignored) {} hikariRecognizer = null; }
         if (petSpeech != null) { petSpeech.stop(); petSpeech.shutdown(); petSpeech = null; petSpeechReady = false; }
-        // Closing the BLOODCHAOS activity must never leave its DNS VPN filter behind.
-        stopService(new Intent(this, FilterVpnService.class));
         super.onDestroy();
+        }
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == VPN_REQUEST) {
             if (result == RESULT_OK) launchFilter();
-            else { Toast.makeText(this, "Разрешение VPN не выдано", Toast.LENGTH_LONG).show(); notifyWeb("denied"); }
+            else { filterStartPending = false; resetClusterBanState("vpn_permission_denied"); Toast.makeText(this, "Разрешение VPN не выдано", Toast.LENGTH_LONG).show(); notifyWeb("denied"); }
         } else if (request == INSTALL_PERMISSION_REQUEST) {
             if (android.os.Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) installDownloadedUpdate();
             else Toast.makeText(this, "Разреши установку приложений для BLOODCHAOS в настройках Android", Toast.LENGTH_LONG).show();
