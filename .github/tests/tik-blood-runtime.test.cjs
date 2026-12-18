@@ -152,6 +152,7 @@ test('Both music players use the complete manifest and advance without immediate
   assert.match(gradle, /versionCode 393/);
   assert.match(gradle, /versionName '1\.7\.277'/);
   assert.match(gradle, /sourceTrackNames\.collect/);
+  assert.match(gradle, /sourceTrackNames = \(sourceTrackNames \+ requiredNewTracks \+ requiredTikBloodTracks\)\.unique\(\)/);
   assert.match(gradle, /sourceTrackNames\.toSet\(\)\.size\(\)/);
   assert.match(tik, /soundtrack\.loop = false/);
   assert.match(tik, /soundtrack\.addEventListener\("ended"/);
