@@ -4,7 +4,7 @@ const cfgKey='bc_supabase_config';
 let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
-const BC_DIAG_OWNER_ID='53de3136-09b4-4756-a42c-6d8184f74882';
+let bcDiagRole=null;
 const bcDiagQueue=[];
 let bcDiagFlushTimer=0,bcDiagFlushBusy=false,bcDiagLastTick=Date.now();
 function bcDiagCleanDetails(input){
@@ -18,12 +18,12 @@ function bcDiagCleanDetails(input){
  }
  return out;
 }
-function bcDiagSchedule(){
- if(bcDiagFlushTimer||!client||!user||user.id!==BC_DIAG_OWNER_ID)return;
- bcDiagFlushTimer=window.setTimeout(()=>{bcDiagFlushTimer=0;void bcDiagFlush()},1200);
+function bcDiagSchedule(delay=1200){
+ if(bcDiagFlushTimer||!client||!user||bcDiagRole!=='owner')return;
+ bcDiagFlushTimer=window.setTimeout(()=>{bcDiagFlushTimer=0;void bcDiagFlush()},delay);
 }
 async function bcDiagFlush(){
- if(bcDiagFlushBusy||!client||!user||user.id!==BC_DIAG_OWNER_ID||!bcDiagQueue.length)return;
+ if(bcDiagFlushBusy||!client||!user||bcDiagRole!=='owner'||!bcDiagQueue.length)return;
  bcDiagFlushBusy=true;
  const batch=bcDiagQueue.splice(0,30);
  let saved=false;
@@ -35,19 +35,22 @@ async function bcDiagFlush(){
  finally{
   bcDiagFlushBusy=false;
   if(bcDiagQueue.length>120)bcDiagQueue.splice(0,bcDiagQueue.length-120);
-  if(saved&&bcDiagQueue.length&&!bcDiagFlushTimer)bcDiagSchedule();
+  if(bcDiagQueue.length&&!bcDiagFlushTimer)bcDiagSchedule(saved?1200:5000);
  }
 }
 function bcDiagLog(event,details={}){
- if(user&&user.id!==BC_DIAG_OWNER_ID){bcDiagQueue.length=0;return}
+ if(user&&bcDiagRole!=='owner'){bcDiagQueue.length=0;return}
  bcDiagQueue.push({event:String(event||'unknown').slice(0,80),details:bcDiagCleanDetails(details),created_at:new Date().toISOString()});
  if(bcDiagQueue.length>120)bcDiagQueue.shift();
  bcDiagSchedule();
 }
-function bcDiagIdentityChanged(){
- if(user?.id===BC_DIAG_OWNER_ID){bcDiagLog('auth.identity_confirmed');void bcDiagFlush()}
+function bcDiagSetRole(role){
+ bcDiagRole=role==='owner'?'owner':null;
+ if(bcDiagRole==='owner'){bcDiagLog('auth.owner_role_confirmed');void bcDiagFlush()}
  else{bcDiagQueue.length=0;if(bcDiagFlushTimer)window.clearTimeout(bcDiagFlushTimer);bcDiagFlushTimer=0}
 }
+window.BloodChaosDiagnostics={log:(event,details={})=>bcDiagLog(event,details)};
+window.addEventListener('bc:diagnostic',event=>bcDiagLog(event.detail?.event||'app.diagnostic',event.detail?.details||{}));
 document.addEventListener('click',event=>{
  const element=event.target?.closest?.('button,a,[role="button"],[data-action]');
  if(!element)return;
@@ -528,7 +531,7 @@ async function init(){
   bcDiagLog('auth.session_lookup.started');
   const {data}=await client.auth.getSession();
   bcDiagLog('auth.session_lookup.finished',{has_session:!!data.session});
-  if(data.session){user=data.session.user;bcDiagIdentityChanged();await syncProfile()}
+  if(data.session){user=data.session.user;await bcAdminCheck();await syncProfile()}
   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
  }catch(e){
   bcDiagLog('app.init.failed',{name:e?.name||'Error',code:e?.code||''});
@@ -571,7 +574,7 @@ $('signIn').onclick=async()=>{
   if(error){bcDiagLog('auth.login.failed',{code:error.code||'',status:error.status||0});say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
   if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
   user=data.user;
-  bcDiagIdentityChanged();
+  await bcAdminCheck();
   bcDiagLog('auth.login.success');
   say('authStatus','ВХОД ПОДТВЕРЖДЁН · ЗАГРУЖАЮ ПРОФИЛЬ И ПРОВЕРЯЮ ДОСТУП…');
   const ready=await syncProfile();
@@ -584,7 +587,7 @@ $('signIn').onclick=async()=>{
   signInBusy=false;if(button)button.disabled=false;
  }
 }
-$('signOut').onclick=async()=>{bcDiagLog('auth.logout.started');void bcDiagFlush();if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
+$('signOut').onclick=async()=>{bcDiagLog('auth.logout.started');void bcDiagFlush();if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;bcDiagSetRole(null);setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
 document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
@@ -592,13 +595,13 @@ async function moderate(kind){const nick=prompt(kind==='report'?'Ник игро
 $('reportUser').onclick=()=>moderate('report');$('blockUser').onclick=()=>moderate('block');
 window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
  if(!client)throw Error('Сервис Хикари ещё подключается. Проверь интернет и повтори запрос.');
- let timer;
+ let timer;const startedAt=Date.now();bcDiagLog('hikari.text_request.started',{persona:String(persona||'blood-ai').slice(0,24)});
  try{
   const request=client.functions.invoke('blood-ai',{body:{messages,context,persona}});
   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Хикари не получила ответ от сервера за 25 секунд. Проверь соединение и нажми отправить ещё раз.')),25000)});
   const {data,error}=await Promise.race([request,timeout]);
-  if(error)throw error;if(!data?.reply)throw Error(data?.error||'Сервер не вернул ответ.');return String(data.reply);
- }finally{clearTimeout(timer)}
+  if(error){bcDiagLog('hikari.text_request.failed',{duration_ms:Date.now()-startedAt,status:error.status||0,code:error.code||''});throw error}if(!data?.reply){bcDiagLog('hikari.text_request.empty',{duration_ms:Date.now()-startedAt});throw Error(data?.error||'Сервер не вернул ответ.')}bcDiagLog('hikari.text_request.succeeded',{duration_ms:Date.now()-startedAt});return String(data.reply);
+ }catch(error){if(!error?.status&&!error?.code)bcDiagLog('hikari.text_request.exception',{duration_ms:Date.now()-startedAt,name:error?.name||'Error'});throw error}finally{clearTimeout(timer)}
  },async syncXp(){if(!client||!user)return;try{const {data,error}=await client.from('profiles').select('xp').eq('id',user.id).single();if(!error&&data){profile.xp=Number(data.xp)||0;say('myOnlineXp',profile.xp);loadRanking()}}catch(e){}}};
 window.addEventListener('bc:xp-awarded',()=>{if(window.BloodChaosOnline?.syncXp)window.BloodChaosOnline.syncXp()});
 window.addEventListener('online',()=>{if(client&&user){loadGlobal();loadCloudNotifications()}});
@@ -808,6 +811,7 @@ async function bcAdminCheck(){
  if(!client||!user){adminRole=null;entry?.classList.add('online-hidden');panel?.classList.add('online-hidden');return}
  const {data,error}=await client.rpc('bc_current_admin_role');
  adminRole=!error&&['owner','admin','moderator'].includes(data)?data:null;
+ bcDiagSetRole(adminRole);
  entry?.classList.toggle('online-hidden',!adminRole);
  if(adminRole){say('bcAdminRoleLabel',adminRole.toUpperCase());say('bcAdminRole',adminRole.toUpperCase())}
 }
