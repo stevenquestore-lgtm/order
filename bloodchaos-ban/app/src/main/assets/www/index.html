@@ -675,4 +675,55 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 
 <a class="telegram-bar" href="https://t.me/spsno">✈ TELEGRAM <b>@spsno</b> · BLOODCHAOS</a>
 <footer>BLOODCHAOS · INDEPENDENT PROJECT</footer>
-<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="vendor/supabase.js"></script><script src="supabase-config.js"></script><script src="hikari-voice.js"></script><script src="bloodchaos-snoop-finale.js"></script><script src="app.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="pet-brain.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="online.js"></script><script src="bloodchaos-coins.js"></script><script src="bcoin-central.js"></script><script src="bc-underground-2.js"></script><script src="bcoin-central-navigation.js"></script><script src="bc-command-center.js"></script><script src="bc-command-center-interiors.js"></script><script src="bc-command-center-expansion.js"></script><script src="bc-command-center-navigation.js"></script><script src="bc-project-blood-campaign.js"></script><script src="bc-project-blood-investigation.js"></script><script src="bc-project-blood-board.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-wonder-collection.js"></script><script>(()=>{setTimeout(()=>{const boot=document.getElementById('bootScreen');if(boot)boot.remove()},15000)})();</script><script src="bc-unified-design.js"></script></body></html>
+<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="vendor/supabase.js"></script><script src="supabase-config.js"></script><script src="hikari-voice.js"></script><script src="bloodchaos-snoop-finale.js"></script><script src="app.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="pet-brain.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="online.js"></script><script src="bloodchaos-coins.js"></script><script src="blood-ai.js"></script><script src="pet-expansion.js"></script><script src="pet-companion-os.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-wonder-collection.js"></script><script>(()=>{setTimeout(()=>{const boot=document.getElementById('bootScreen');if(boot)boot.remove()},15000)})();</script><script src="bc-unified-design.js"></script><script>
+(()=>{'use strict';
+const groups={
+ 'bcoin-central':[
+  'bcoin-central.js',
+  'bc-underground-2.js',
+  'bcoin-central-navigation.js',
+  'bc-command-center.js',
+  'bc-command-center-interiors.js',
+  'bc-command-center-expansion.js',
+  'bc-command-center-navigation.js',
+  'bc-project-blood-campaign.js',
+  'bc-project-blood-investigation.js',
+  'bc-project-blood-board.js'
+ ]
+};
+const loaded=new Set(),pending=new Map();
+function loadScript(src){
+ if(loaded.has(src))return Promise.resolve();
+ if(pending.has(src))return pending.get(src);
+ const task=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=src;script.async=false;
+  script.onload=()=>{loaded.add(src);resolve()};
+  script.onerror=()=>{script.remove();reject(new Error('Не удалось загрузить модуль '+src))};
+  document.body.appendChild(script);
+ });
+ pending.set(src,task);
+ task.then(()=>pending.delete(src),()=>pending.delete(src));
+ return task;
+}
+async function loadGroup(name){
+ const files=groups[name];if(!files)return;
+ for(const file of files)await loadScript(file);
+}
+let activeLoad=null;
+function ensureActiveSection(){
+ const section=document.getElementById('bcoin-central');
+ if(!section||section.classList.contains('hidden'))return;
+ if(activeLoad)return;
+ activeLoad=loadGroup('bcoin-central').catch(error=>{
+  console.warn('[BLOODCHAOS] Lazy module load failed; it can be retried on next visit.',error);
+ }).finally(()=>{activeLoad=null});
+}
+window.addEventListener('bc-view-changed',ensureActiveSection);
+document.addEventListener('click',event=>{
+ const tab=event.target.closest('[data-tab="bcoin-central"]');
+ if(!tab)return;
+ window.setTimeout(ensureActiveSection,120);
+});
+})();
+</script></body></html>

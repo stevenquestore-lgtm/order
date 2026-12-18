@@ -1,6 +1,7 @@
 (()=> {
  const root=document.getElementById('bcCommandCenter');if(!root)return;
  const $=id=>document.getElementById(id);
+ const isCommandCenterActive=()=>{const page=$('bcoin-central');return !!page&&!page.classList.contains('hidden')&&!root.classList.contains('hidden')};
  let authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,departmentOpsData=null,defenseData=null,busy=false,defenseBusy=false,selectedDepartment='intel';
  const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -218,7 +219,7 @@
    if(button){button.disabled=left>0;button.textContent=left?'ОЖИДАНИЕ ИССЛЕДОВАНИЯ':'ЗАБРАТЬ ТЕХНОЛОГИЮ'}
   });
  }
- setInterval(updateResearchTimers,1000);
+ setInterval(()=>{if(isCommandCenterActive())updateResearchTimers()},1000);
  async function refresh(){
   if(!authenticated||busy)return;
   const api=window.BloodChaosCommandCenterAPI;if(!api?.action)return;
@@ -235,8 +236,8 @@
   finally{busy=false}
  }
  root.addEventListener('click',e=>{const op=e.target.closest('[data-cc-operation]');if(op){claimDepartmentOperation(op.dataset.ccOperation,op);return}const deptSelect=e.target.closest('[data-cc-dept-select]');if(deptSelect){selectedDepartment=deptSelect.dataset.ccDeptSelect;if(state)render(state);return}const deptTech=e.target.closest('[data-cc-dept-tech]');if(deptTech){const card=root.querySelector('[data-cc-project-card="'+CSS.escape(deptTech.dataset.ccDeptTech)+'"]');if(card){const details=card.closest('details');if(details)details.open=true;card.scrollIntoView({behavior:'smooth',block:'center'});const actionButton=card.querySelector('[data-cc-research]');if(actionButton&&!actionButton.disabled)actionButton.focus({preventScroll:true});card.classList.remove('bc-room-target-pulse');void card.offsetWidth;card.classList.add('bc-room-target-pulse')}return}const advisor=e.target.closest('[data-cc-advisor-upgrade]');if(advisor){selectedDepartment=advisor.dataset.ccAdvisorUpgrade;if(state)render(state);const target=root.querySelector('[data-cc-upgrade=\"'+advisor.dataset.ccAdvisorUpgrade+'\"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true})}return}const dashboardAction=e.target.closest('[data-cc-dashboard-target]');if(dashboardAction){const target=$(dashboardAction.dataset.ccDashboardTarget);if(target){let p=target;while(p&&p!==root){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('bc-room-target-pulse');void target.offsetWidth;target.classList.add('bc-room-target-pulse')}return}const goal=e.target.closest('[data-cc-goal-target]');if(goal){const target=$(goal.dataset.ccGoalTarget);if(target){let p=target;while(p&&p!==root){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('bc-room-target-pulse');void target.offsetWidth;target.classList.add('bc-room-target-pulse')}return}const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p);const du=e.target.closest('[data-cc-defense-upgrade]');if(du){defenseAction('upgrade',du.dataset.ccDefenseUpgrade,du);return}const dd=e.target.closest('[data-cc-defense-deploy]');if(dd){defenseAction('deploy',null,dd);return}const k=e.target.closest('[data-cc-kit]');if(k){armoryAction('equip',k.dataset.ccKit,k);return}const un=e.target.closest('[data-cc-unequip]');if(un){armoryAction('unequip',null,un);return}});
- window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(!authenticated){departmentOpsData=null;defenseData=null} $('bcCcLogin').classList.toggle('hidden',authenticated);$('bcCcContent').classList.toggle('hidden',!authenticated);if(authenticated)refresh()});
- window.addEventListener('bc-view-changed',()=>{if(!root.classList.contains('hidden'))refresh()});
- window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))refresh()});
- if(authenticated){refresh();refreshArmory();refreshDefense()}else{$('bcCcLogin').classList.remove('hidden');$('bcCcContent').classList.add('hidden')}
+ window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(!authenticated){departmentOpsData=null;defenseData=null} $('bcCcLogin').classList.toggle('hidden',authenticated);$('bcCcContent').classList.toggle('hidden',!authenticated);if(authenticated&&isCommandCenterActive())refresh()});
+ window.addEventListener('bc-view-changed',()=>{if(isCommandCenterActive())refresh()});
+ window.addEventListener('focus',()=>{if(isCommandCenterActive())refresh()});
+ if(authenticated&&isCommandCenterActive()){refresh()}else{$('bcCcLogin').classList.remove('hidden');$('bcCcContent').classList.add('hidden')}
 })();

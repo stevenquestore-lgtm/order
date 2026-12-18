@@ -1,0 +1,123 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '../../bloodchaos-ban/app/src/main/assets/www');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+test('BCOIN command center modules load only after opening BCOIN CENTRAL', () => {
+  const deferred = [
+    'bcoin-central.js',
+    'bc-underground-2.js',
+    'bcoin-central-navigation.js',
+    'bc-command-center.js',
+    'bc-command-center-interiors.js',
+    'bc-command-center-expansion.js',
+    'bc-command-center-navigation.js',
+    'bc-project-blood-campaign.js',
+    'bc-project-blood-investigation.js',
+    'bc-project-blood-board.js'
+  ];
+  for (const name of deferred) {
+    assert.equal(html.includes('<script src="' + name + '"></script>'), false, name + ' must not be eagerly loaded');
+    assert.ok(html.includes("'" + name + "'"), name + ' must be registered in the lazy loader');
+  }
+  assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"));
+  assert.ok(html.includes("event.target.closest('[data-tab=\"bcoin-central\"]')"));
+});
+
+test('core auth, coin and Hikari voice modules remain eager', () => {
+  for (const name of ['online.js', 'bloodchaos-coins.js', 'hikari-voice.js']) {
+    assert.ok(html.includes('<script src="' + name + '"></script>'), name + ' must remain eager');
+  }
+});
+
+test('lazy loader keeps deterministic dependency order and retry after a failed request', () => {
+  const ordered = [
+    'bcoin-central.js',
+    'bc-underground-2.js',
+    'bcoin-central-navigation.js',
+    'bc-command-center.js',
+    'bc-command-center-interiors.js',
+    'bc-command-center-expansion.js',
+    'bc-command-center-navigation.js',
+    'bc-project-blood-campaign.js',
+    'bc-project-blood-investigation.js',
+    'bc-project-blood-board.js'
+  ];
+  let previous = -1;
+  for (const name of ordered) {
+    const position = html.indexOf("'" + name + "'");
+    assert.ok(position > previous, name + ' must preserve its dependency order');
+    previous = position;
+  }
+  assert.ok(html.includes('script.onerror=()=>{script.remove();reject('));
+  assert.ok(html.includes('task.then(()=>pending.delete(src),()=>pending.delete(src))'));
+  assert.ok(html.includes('activeLoad=null'));
+});
+
+
+test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () => {
+  const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
+  assert.match(central, /if\(!authenticated\)locked\(\);else if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
+  assert.match(central, /bc:coins-updated',[\s\S]*if\(authenticated&&!root\.classList\.contains\('hidden'\)\)load\(\)/);
+  assert.match(central, /bc-view-changed',[\s\S]*if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
+});
+
+
+test('command center network refreshes are gated by the actual BCOIN CENTRAL page visibility', () => {
+  const files = [
+    'bc-command-center.js',
+    'bc-command-center-expansion.js',
+    'bc-project-blood-campaign.js',
+    'bc-project-blood-investigation.js',
+    'bc-project-blood-board.js'
+  ];
+  for (const name of files) {
+    const source = fs.readFileSync(path.join(root, name), 'utf8');
+    assert.ok(source.includes("const page=$('bcoin-central')") || source.includes("const page=document.getElementById('bcoin-central')"), name + ' must resolve the parent page');
+    assert.ok(source.includes("!page.classList.contains('hidden')"), name + ' must check the parent page visibility, not only an always-visible child');
+  }
+  const center = fs.readFileSync(path.join(root, 'bc-command-center.js'), 'utf8');
+  assert.match(center, /if\(authenticated&&isCommandCenterActive\(\)\)\{refresh\(\)\}else/);
+  assert.doesNotMatch(center, /if\(authenticated\)\{refresh\(\);refreshArmory\(\);refreshDefense\(\)\}/, 'initial refresh must not launch armory and defense twice');
+  const expansion = fs.readFileSync(path.join(root, 'bc-command-center-expansion.js'), 'utf8');
+  assert.match(expansion, /if\(refreshPromise\)return refreshPromise/);
+});
+
+test('BCoin header balance stays current while cases and equipment load on demand', () => {
+  const coins = fs.readFileSync(path.join(root, 'bloodchaos-coins.js'), 'utf8');
+  assert.match(coins, /function isCoinPageActive\(\)/);
+  assert.match(coins, /if\(e\.detail\?\.authenticated\)\s*\{\s*loadedUserId=null;extrasLoadedUserId=null;load\(false,false\)\s*\}/);
+  assert.match(coins, /if\(includeExtras\)\{/);
+  assert.match(coins, /BloodChaosCoinCasesAPI\?\.action\('load'\)/);
+  assert.match(coins, /BloodChaosEquipmentAPI\?\.action\('load'\)/);
+  assert.match(coins, /bc-view-changed',[\s\S]*if\(isCoinPageActive\(\)\)load\(false,true\)/);
+  assert.match(coins, /bc:coins-updated',[\s\S]*if\(isCoinPageActive\(\)\)load\(true,true\);else load\(true,false\)/);
+  assert.match(coins, /if\(loadPromise\)\{/);
+  assert.match(coins, /if\(force\|\|\(includeExtras&&extrasLoadedUserId!==uid\)\)\{/);
+  assert.match(coins, /generation!==loadGeneration/);
+});
+
+test('Arcade dashboard reads wait for its page while pending sessions still recover after login', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /function isArcadePageActive\(\)/);
+  assert.match(app, /if\(pending&&pending\.userId===uid\)\{/);
+  assert.match(app, /const recovered=await api\.action\(action,\{session_id:pending\.sessionId\},requestId\)/);
+  assert.match(app, /if\(!isArcadePageActive\(\)\)return;[\s\S]*const loaded=await api\.action\('load',\{\},null\)/);
+  assert.match(app, /bc-view-changed',[\s\S]*if\(isArcadePageActive\(\)\)loadArcadeServer\(\)/);
+  assert.match(app, /if\(arcadeServerLoadBusy\)\{if\(isArcadePageActive\(\)\)arcadeServerLoadQueued=true;return\}/);
+  assert.match(app, /if\(arcadeServerLoadQueued&&isArcadePageActive\(\)\)/);
+});
+
+
+test('Project Blood investigation and board do not fetch while BCOIN CENTRAL is hidden', () => {
+  const investigation = fs.readFileSync(path.join(root, 'bc-project-blood-investigation.js'), 'utf8');
+  const board = fs.readFileSync(path.join(root, 'bc-project-blood-board.js'), 'utf8');
+  assert.match(investigation, /insertAdjacentHTML\('afterend',[\s\S]*if\(isCommandCenterActive\(\)\)load\(\)/);
+  assert.match(board, /render\(\);\s*if\(isCommandCenterActive\(\)&&!state&&!loading\)load\(\)/);
+  assert.match(investigation, /bc-view-changed',\(\)=>\{const h=host\(\);if\(isCommandCenterActive\(\)&&h\?\.querySelector\('\.bc-pbc-secret'\)\)load\(\)\}/);
+  assert.match(board, /bc-view-changed',\(\)=>\{if\(isCommandCenterActive\(\)&&host\(\)\?\.querySelector\('\.bc-pbc-secret'\)\)load\(\)\}/);
+});

@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const online = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/online.js'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/app.js'), 'utf8');
 
 test('temporary sanction verification failure preserves the authenticated session', () => {
   const check = online.slice(online.indexOf('async function checkAccountAccess'), online.indexOf('function renderCloudNotifications'));
@@ -22,7 +23,6 @@ test('only a confirmed active account lock signs out the commander', () => {
   assert.match(check, /await closeOnlineSession\('ДОСТУП ОГРАНИЧЕН'/);
 });
 
-
 test('password sign-in is single-flight and reports profile sync failures without clearing the session', () => {
   assert.match(online, /let signInBusy=false/);
   assert.ok(online.includes('if(signInBusy)return;'));
@@ -32,7 +32,6 @@ test('password sign-in is single-flight and reports profile sync failures withou
   assert.match(online, /ВХОД ПОДТВЕРЖДЁН, НО НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ/);
   assert.ok(online.includes('}finally{\n  signInBusy=false;if(button)button.disabled=false;'));
 });
-
 
 test('Hikari AI requests time out instead of leaving the companion thinking forever', () => {
   assert.match(online, /setTimeout\(\(\)=>reject\(new Error\('Хикари не получила ответ от сервера за 25 секунд/);
@@ -54,10 +53,11 @@ test('Supabase auth refresh and profile requests have shorter bounded timeouts',
 test('commander profile opens before optional backup and auth-state is always broadcast', () => {
   const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function init'));
   assert.ok(sync.indexOf('showApp();') < sync.indexOf('prepareLegacyBackupForImport()'));
-  assert.match(sync, /const legacyImportsReady=await bloodAuthChanged\(\)/);
+  assert.match(sync, /const legacyImportsPromise=bloodAuthChanged\(\)/);
+  assert.match(sync, /legacyMigrationReadyForBackup=!!legacyBackupReady/);
+  assert.doesNotMatch(sync, /legacyMigrationReadyForBackup=!!\(legacyBackupReady&&legacyImportsReady\)/);
   assert.doesNotMatch(sync, /legacyBackupReady&&await bloodAuthChanged/);
 });
-
 
 test('all BLOODCHAOS clients use the canonical Supabase project and release builds reject a wrong endpoint', () => {
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/bloodchaos-ban.yml'), 'utf8');
@@ -67,7 +67,6 @@ test('all BLOODCHAOS clients use the canonical Supabase project and release buil
   assert.match(workflow, /const expectedUrl = 'https:\/\/xqesmgtcxzafhsclwway\.supabase\.co'/);
   assert.doesNotMatch(workflow, /secrets\.SUPABASE_URL/);
 });
-
 
 test('Supabase browser SDK is loaded from local APK assets without runtime CDN requests', () => {
   const index = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
@@ -87,4 +86,96 @@ test('AI identity is broadcast before optional cloud-backup migration completes'
   const bloodAi = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/blood-ai.js'), 'utf8');
   assert.match(hikari, /bc:auth-identity/);
   assert.match(bloodAi, /bc:auth-identity/);
+});
+
+test('Supabase request timeout remains active until the response body is consumed or cancelled', () => {
+  const start = online.indexOf('function createBoundedSupabaseFetch');
+  const end = online.indexOf('const CANONICAL_SUPABASE_URL=', start);
+  const bounded = online.slice(start, end);
+  assert.match(bounded, /streamOwnsTimer/);
+  assert.match(bounded, /new ReadableStream/);
+  assert.match(bounded, /reader\.read\(\)/);
+  assert.match(bounded, /target\.close\(\)/);
+  assert.match(bounded, /streamController\.error\(makeTimeoutError\(\)\)/);
+  assert.match(bounded, /cancel\(reason\)/);
+  assert.match(bounded, /if\(!streamOwnsTimer\)cleanup\(\)/);
+});
+
+
+test('post-login cloud initialization is single-flight per account across reconnects', () => {
+  assert.ok(online.includes('let postLoginUserId=null,postLoginPromise=null,postLoginReadyUserId=null;'));
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.ok(sync.includes('if(postLoginReadyUserId===postLoginUid||postLoginPromise)return true;'));
+  assert.ok(sync.includes('postLoginPromise=(async()=>'));
+  assert.ok(sync.includes('postLoginReadyUserId=postLoginUid'));
+  assert.ok(sync.includes('postLoginPromise=null'));
+});
+
+test('Online chat, presence and ranking start only when the Online section is opened', () => {
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.doesNotMatch(sync, /await loadGlobal\(\)|await presence\(\)|await loadRanking\(\)/);
+  assert.match(online, /function isOnlinePageActive\(\)/);
+  assert.match(online, /async function ensureOnlineServices\(\)/);
+  assert.match(online, /window\.addEventListener\('bc-view-changed',[\s\S]*ensureOnlineServices\(\)/);
+  assert.match(online, /if\(id==='players'\)loadPlayers\(\);if\(id==='ranking'\)loadRanking\(\)/);
+  assert.match(online, /let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0/);
+  assert.match(online, /onlineServicesGeneration\+\+/);
+  assert.match(online, /const isCurrent=\(\)=>onlineServicesGeneration===generation&&!!user&&user\.id===uid/);
+  assert.match(online, /if\(!user\|\|user\.id!==uid\|\|activeRoom!==room\)return/);
+});
+
+test('cloud notification history loads on demand while login only refreshes unread count', () => {
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.doesNotMatch(sync, /await loadCloudNotifications\(/);
+  assert.match(sync, /void loadCloudNotificationCount\(\)/);
+  assert.match(online, /async function loadCloudNotificationCount\(\)/);
+  assert.match(online, /select\('id',\{count:'exact',head:true\}\)/);
+  assert.match(online, /async function loadCloudNotifications\(force=false\)/);
+  assert.match(online, /cloudNotificationsLoadedUserId===uid/);
+  assert.match(online, /if\(isSystemPageActive\(\)\)loadCloudNotifications\(true\);else loadCloudNotificationCount\(\)/);
+  assert.match(online, /if\(isSystemPageActive\(\)\)loadCloudNotifications\(\)\.catch/);
+  assert.match(online, /resetCloudNotificationState\(\)/);
+});
+
+test('sign-out resets per-account startup guards so the same account can initialize again', () => {
+  assert.match(online, /postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState\(\)/);
+});
+
+test('release candidate upgrade validation uses the current stable APK and derives artifact name from Gradle version', () => {
+  const workflow = fs.readFileSync(path.resolve(__dirname, '../workflows/bloodchaos-validation.yml'), 'utf8');
+  assert.match(workflow, /releases\/download\/v1\.7\.264\/BLOODCHAOS-1\.7\.264\.apk/);
+  assert.doesNotMatch(workflow, /BLOODCHAOS-1\.3\.48-signed/);
+  assert.match(workflow, /VERSION_NAME=.*versionName/);
+  assert.match(workflow, /BLOODCHAOS-\$\{\{ steps\.candidate_meta\.outputs\.version_name \}\}-signed-candidate/);
+});
+
+
+test('profile synchronization is single-flight per account and ignores stale account responses', () => {
+  assert.match(online, /const profileSyncByUser=new Map\(\)/);
+  assert.match(online, /async function syncProfile\(\)[\s\S]*const epoch=profileSyncEpoch,existing=profileSyncByUser\.get\(uid\);if\(existing\)return existing/);
+  assert.match(online, /async function syncProfileForUser\(requestedUserId,epoch\)[\s\S]*profileSyncEpoch!==epoch\|\|!user\|\|user\.id!==requestedUserId/);
+  assert.match(online, /\.eq\('id',requestedUserId\)\.single\(\)/);
+  assert.match(online, /profileSyncEpoch\+\+;profileSyncActiveUserId=null;profileSyncByUser\.clear\(\)/);
+  const postLogin = online.slice(online.indexOf('const postLoginUid=requestedUserId'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.match(postLogin, /if\(!user\|\|user\.id!==postLoginUid\)return false/);
+});
+
+
+test('optional casino legacy import cannot block unrelated cloud-save recovery and retries after reconnect', () => {
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.match(sync, /const legacyImportsPromise=bloodAuthChanged\(\)/);
+  assert.match(sync, /void legacyImportsPromise\.then\(ready=>/);
+  assert.match(sync, /legacyMigrationReadyForBackup=!!legacyBackupReady/);
+  assert.match(app, /window\.addEventListener\('online',\(\)=>\{if\(window\.BloodChaosAuth\?\.isAuthenticated\)void refreshServerState\(\)\}\)/);
+  assert.match(app, /bc_casino_v1/);
+});
+
+
+test('optional admin role lookup cannot delay save recovery and ignores stale account results', () => {
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.match(sync, /void bcAdminCheck\(\)\.catch/);
+  assert.doesNotMatch(sync, /await bcAdminCheck\(\)/);
+  const admin = online.slice(online.indexOf('async function bcAdminCheck'), online.indexOf('function bcAdminStatus'));
+  assert.match(admin, /const uid=user\.id/);
+  assert.match(admin, /if\(!user\|\|user\.id!==uid\)return/);
 });

@@ -146,3 +146,24 @@ test('Tik Blood navigation and sound controls remain in the page markup', () => 
   assert.match(css, /\.tb-controls\s*\{/);
   assert.match(css, /\.tb-action-row\s*\{/);
 });
+
+test('Tik Blood ignores stale feed responses and queued refreshes after leaving the page', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  assert.match(js, /let feedGeneration = 0/);
+  assert.match(js, /const queuedGeneration = feedGeneration/);
+  assert.match(js, /queuedGeneration === feedGeneration && refreshQueued && isPageActive\(\)/);
+  assert.match(js, /const generation = feedGeneration/);
+  assert.match(js, /generation !== feedGeneration \|\| !isPageActive\(\)/);
+  assert.match(js, /generation !== feedGeneration \|\| \(error && error\.name === "AbortError"\)/);
+  const deactivate = js.slice(js.indexOf('function deactivateFeed()'), js.indexOf('window.BCTikBloodCleanup'));
+  assert.match(deactivate, /feedGeneration\+\+/);
+  assert.match(deactivate, /refreshQueued = false/);
+  assert.match(deactivate, /clearTimeout\(feedRetryTimer\)/);
+});
+
+test('Tik Blood proxy aborts the Pixabay upstream stream when the player cancels playback', () => {
+  const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts');
+  assert.match(proxy, /signal: req\.signal/);
+  assert.match(proxy, /if \(req\.signal\.aborted\) return new Response\(null, \{ status: 499/);
+  assert.match(proxy, /upstream\.body, \{ status: upstream\.status/);
+});

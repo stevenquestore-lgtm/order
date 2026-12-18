@@ -658,3 +658,13 @@ test('Hikari autonomous brain is throttled and does not create an endless busy s
   assert.match(brain, /window\.setInterval\(update,18000\)/);
   assert.match(brain, /if\(!isOpen\(\)\|\|busy\(\)\)return/);
 });
+
+test('Hikari Stop aborts TTS requests, retry waits and pending audio playback immediately', () => {
+  const voice = read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
+  assert.match(voice, /dynamicRequestController\.abort\(\)/);
+  assert.match(voice, /dynamicWaitCancel/);
+  assert.match(voice, /dynamicPlaybackCancel/);
+  assert.match(voice, /signal:requestController\.signal/);
+  assert.match(voice, /if\(token!==dynamicToken\)return false/);
+  assert.match(voice, /cancelPlayback=\(\)=>finish\(null,true\)/);
+});
