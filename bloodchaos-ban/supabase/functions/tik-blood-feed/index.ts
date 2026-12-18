@@ -50,8 +50,8 @@ function selectVideo(hit: any) {
 }
 async function loadQuery(apiKey: string, term: string, order: string) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
-  const page = 1 + Math.floor(Math.random() * 3);
-  const key = term + "|" + page + "|" + order;
+  const page = 2 + Math.floor(Math.random() * 2);
+  const key = "fresh-v2|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;
