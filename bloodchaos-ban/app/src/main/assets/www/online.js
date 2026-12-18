@@ -480,10 +480,19 @@ async function markAllCloudNotificationsRead(){
  await loadCloudNotifications(true);
 }
 let postLoginUserId=null,postLoginPromise=null,postLoginReadyUserId=null;
+const profileSyncByUser=new Map();
 async function syncProfile(){
+ const uid=user?.id||null;if(!uid)return false;
+ const existing=profileSyncByUser.get(uid);if(existing)return existing;
+ const task=syncProfileForUser(uid);profileSyncByUser.set(uid,task);
+ try{return await task}finally{if(profileSyncByUser.get(uid)===task)profileSyncByUser.delete(uid)}
+}
+async function syncProfileForUser(requestedUserId){
  if(!await checkAccountAccess())return false;
- const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();
+ if(!user||user.id!==requestedUserId)return false;
+ const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',requestedUserId).single();
  if(error)throw error;
+ if(!user||user.id!==requestedUserId)return false;
  profile=data;
  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}));
  say('myNickname',profile.username);
@@ -492,28 +501,34 @@ async function syncProfile(){
  $('authPanel').classList.add('online-hidden');
  $('profilePanel').classList.remove('online-hidden');
  showApp();
- const postLoginUid=user.id;
+ const postLoginUid=requestedUserId;
  if(postLoginUserId!==postLoginUid){postLoginUserId=postLoginUid;postLoginPromise=null;postLoginReadyUserId=null}
  if(postLoginReadyUserId===postLoginUid||postLoginPromise)return true;
  postLoginPromise=(async()=>{
   legacyMigrationReadyForBackup=false;
   const legacyBackupReady=await prepareLegacyBackupForImport();
+  if(!user||user.id!==postLoginUid)return false;
   const legacyImportsReady=await bloodAuthChanged();
+  if(!user||user.id!==postLoginUid)return false;
   legacyMigrationReadyForBackup=!!(legacyBackupReady&&legacyImportsReady);
   if(!legacyBackupReady)say('authStatus','Профиль открыт. Перенос старых сохранений не подтверждён; старые данные не изменены.');
   await bcAdminCheck();
+  if(!user||user.id!==postLoginUid)return false;
   // Save recovery stays on the critical login path; chat, presence and ranking wait for the Online section.
   if(legacyMigrationReadyForBackup)await syncLocalBackup();
+  if(!user||user.id!==postLoginUid)return false;
   else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
   const notificationUid=user.id;
   void loadCloudNotificationCount().catch(error=>console.warn('BLOODCHAOS notification count failed:',error));
   if(!user||user.id!==notificationUid)return;
   if(notificationChannel)await client.removeChannel(notificationChannel);
+  if(!user||user.id!==notificationUid)return false;
   notificationChannel=client.channel('bc-notifications-'+notificationUid).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+notificationUid},payload=>{
    if(!user||user.id!==notificationUid)return;
    if(isSystemPageActive())loadCloudNotifications(true);else loadCloudNotificationCount();
    if(payload.eventType==='INSERT')checkAccountAccess();
   }).subscribe();
+  if(!user||user.id!==postLoginUid)return false;
   await duelTryResume();
  })();
  void postLoginPromise.then(()=>{if(postLoginUserId===postLoginUid)postLoginReadyUserId=postLoginUid;},error=>{
