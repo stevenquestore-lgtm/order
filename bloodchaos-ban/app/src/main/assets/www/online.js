@@ -109,11 +109,16 @@ function createBoundedSupabaseFetch(baseUrl){
    if(externalSignal.aborted)controller.abort();
    else{onExternalAbort=()=>controller.abort();externalSignal.addEventListener('abort',onExternalAbort,{once:true})}
   }
-  const timer=window.setTimeout(()=>controller.abort(),25000);
+  const isRefreshToken=/\/auth\/v1\/token(?:\?|$)/.test(requestUrl);
+  const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
+  const timeoutMs=isRefreshToken?12000:(isAuthProfile?15000:25000);
+  const timer=window.setTimeout(()=>controller.abort(),timeoutMs);
   try{return await nativeFetch(input,{...options,signal:controller.signal})}
   catch(error){
    if(controller.signal.aborted&&!(externalSignal&&externalSignal.aborted)){
-    const timeoutError=new Error('Сервер BLOODCHAOS не ответил за 25 секунд. Проверь соединение и повтори попытку.');
+    const timeoutError=new Error(isRefreshToken
+     ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь VPN и подключение.'
+     : 'Сервер BLOODCHAOS не ответил за '+Math.round(timeoutMs/1000)+' секунд. Сессия не сброшена; проверь соединение и повтори попытку.');
     timeoutError.name='TimeoutError';
     throw timeoutError;
    }
@@ -420,28 +425,9 @@ async function syncProfile(){
  });
  return true;
 }
-let supabaseLibraryPromise=null;
 async function ensureSupabaseLibrary(){
  if(window.supabase?.createClient)return window.supabase;
- if(supabaseLibraryPromise)return supabaseLibraryPromise;
- supabaseLibraryPromise=(async()=>{
-  const sources=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'];
-  let lastError=null;
-  for(const src of sources){
-   try{
-    await new Promise((resolve,reject)=>{
-     const script=document.createElement('script');let settled=false;
-     const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=null;script.onerror=null;if(error){script.remove();reject(error)}else resolve()};
-     const timer=setTimeout(()=>finish(new Error('Тайм-аут загрузки Supabase: '+src)),5000);
-     script.async=true;script.src=src;script.onload=()=>finish();script.onerror=()=>finish(new Error('Не удалось загрузить '+src));document.head.appendChild(script);
-    });
-    if(window.supabase?.createClient)return window.supabase;
-    lastError=new Error('Файл Supabase загрузился, но библиотека не инициализировалась.');
-   }catch(error){lastError=error}
-  }
-  throw lastError||new Error('Библиотека Supabase недоступна.');
- })();
- try{return await supabaseLibraryPromise}finally{supabaseLibraryPromise=null}
+ throw new Error('Встроенная библиотека Supabase не загрузилась из ресурсов приложения. Обнови BLOODCHAOS.');
 }
 async function init(){
  const c=config();if(!c){showSetup();return}
@@ -455,10 +441,22 @@ async function init(){
  }catch(e){
   console.error('BLOODCHAOS Supabase initialization failed:',e);
   say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
-  say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Локальные функции доступны; попробуй подключиться позже.');
+  say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Сессия и локальные данные не сброшены; после восстановления сети подключение будет повторено.');
   showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
  }
 }
+let authRecoveryInProgress=false;
+window.addEventListener('online',async()=>{
+ if(!client||authRecoveryInProgress)return;
+ authRecoveryInProgress=true;
+ try{
+  const {data,error}=await client.auth.getSession();
+  if(error)throw error;
+  if(data.session){user=data.session.user;await syncProfile()}
+ }catch(error){
+  console.warn('BLOODCHAOS auth recovery is waiting for network:',error);
+ }finally{authRecoveryInProgress=false}
+});
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
 let signInBusy=false;

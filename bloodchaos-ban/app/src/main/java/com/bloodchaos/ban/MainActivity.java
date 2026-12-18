@@ -673,6 +673,11 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 pendingMode = mode;
                 pendingBlocked = blockedCsv == null ? "" : blockedCsv;
+                if (!clusterFilterStarted && hasActiveVpnNetwork()) {
+                    filterStartPending = false;
+                    notifyWeb("denied", "Сначала выключи внешний VPN. Cluster Ban и другой VPN не могут работать одновременно.");
+                    return;
+                }
                 filterStartPending = true;
                 Intent prepare = VpnService.prepare(MainActivity.this);
                 if (prepare != null) startActivityForResult(prepare, VPN_REQUEST);
@@ -1372,9 +1377,10 @@ public class MainActivity extends Activity {
     private void launchFilter() {
         filterStartPending = false;
         if (!clusterFilterStarted && hasActiveVpnNetwork()) {
+            filterStartPending = false;
             resetClusterBanState("external_vpn_active");
             Log.w("BLOODCHAOS-CLUSTER", "Cluster filter not started: another VPN is already active");
-            notifyWeb("denied", "Другой VPN уже активен. Фильтр кластеров не запущен, чтобы не перехватывать пользовательское подключение.");
+            notifyWeb("denied", "Сначала выключи внешний VPN. Cluster Ban и другой VPN не могут работать одновременно.");
             return;
         }
         synchronized (clusterBanResetLock) { clusterBanResetDone = false; }
