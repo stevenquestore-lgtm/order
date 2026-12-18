@@ -66,7 +66,8 @@ test('HIKARI voice releases decoded audio and suspends competing Tik Blood playb
  assert.match(voice,/function releaseDynamicAudio\([\s\S]*?removeAttribute\('src'\)[\s\S]*?\.load\(\)/);
  assert.match(voice,/stop\(false\);try\{window\.BCTikBloodCleanup/);
  assert.match(voice,/resumeTikBloodIfVisible\(\)/);
- assert.match(voice,/if\(!played\)throw new Error/);
+ assert.match(voice,/if\(error\)reject\(error\);else resolve\(true\)/);
+ assert.match(voice,/audio\.onerror=\(\)=>finish\(new Error/);
 });
 
 test('HIKARI custom 3D renderer starts only while its page is visible',()=>{
