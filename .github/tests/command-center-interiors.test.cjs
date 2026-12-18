@@ -165,3 +165,10 @@ test('Blood Central and Command Center offer one-tap contextual HIKARI help', ()
   assert.match(css, /button\[data-bc-central-ask-hikari\]/);
   assert.match(css, /button\.bc-cc-nav-hikari/);
 });
+
+test('research cards expose contextual HIKARI guidance without starting or spending', () => {
+  assert.match(commandCenter, /data-cc-hikari-research=/);
+  assert.match(commandCenter, /window\.HikariAI\?\.ask/);
+  assert.match(commandCenter, /Не запускай исследование и не трать ресурсы/);
+  assert.match(css, /\.bc-cc-research-hikari\{/);
+});
