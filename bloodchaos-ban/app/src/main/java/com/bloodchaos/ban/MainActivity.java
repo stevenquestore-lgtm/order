@@ -1453,7 +1453,11 @@ public class MainActivity extends Activity {
         String safeStatus = status == null ? "" : status.replace("\\", "\\\\").replace("'", "\\'");
         String safeDetail = detail == null ? "" : detail.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
         if (web != null) web.post(() -> web.evaluateJavascript(
-                "window.setFilterStatus('" + safeStatus + "','" + safeDetail + "')", null));
+                "window.setFilterStatus('" + safeStatus + "','" + safeDetail + "');"
+                        + "window.dispatchEvent(new CustomEvent('bc:native-vpn',{detail:{status:"
+                        + org.json.JSONObject.quote(status == null ? "" : status)
+                        + ",detail:" + org.json.JSONObject.quote(detail == null ? "" : detail)
+                        + "}}));", null));
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -1468,7 +1472,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String getDiagnosticAppVersion() {
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return (info.versionName == null ? "" : info.versionName) + "+" + info.versionCode;
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private void dispatchDiagnosticLifecycle(String event) {
+        if (web == null) return;
+        String eventJson = org.json.JSONObject.quote(event == null ? "" : event);
+        String versionJson = org.json.JSONObject.quote(getDiagnosticAppVersion());
+        web.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('bc:native-lifecycle',{detail:{event:"
+                        + eventJson + ",version:" + versionJson + "}}))", null);
+    }
+
     @Override protected void onPause() {
+        dispatchDiagnosticLifecycle("activity.pause");
         // Do not stop Cluster Ban here: Android calls onPause when the user
         // switches from BLOODCHAOS to Tanks Blitz. The filter is a session service.
         if (web != null) {
@@ -1484,6 +1507,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) {
             web.resumeTimers();
+            dispatchDiagnosticLifecycle("activity.resume");
             web.onResume();
             web.evaluateJavascript("if(window.BCTikBloodResume){window.BCTikBloodResume();}", null);
         }
