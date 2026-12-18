@@ -108,7 +108,7 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         'gimn_yaponskoj_armii_tik_tok_remix_-_Battotai_-_Japanese_March_Drip_Remix_Extended_(Zvyki.com).m4a'
     ]
     def sourceTrackNames = new groovy.json.JsonSlurper().parse(sourceManifest)
-    if (!(sourceTrackNames instanceof List) || sourceTrackNames.size() < 100 || sourceTrackNames.any { !(it instanceof String) || !(it ==~ /(?i).+\\.(mp3|m4a)/) || it.contains('/') || it.indexOf('\\\\') >= 0 }) {
+    if (!(sourceTrackNames instanceof List) || sourceTrackNames.size() < 100 || sourceTrackNames.any { !(it instanceof String) || !(it ==~ /(?i).+\.(mp3|m4a)$/) || it.contains('/') || it.indexOf('\\') >= 0 }) {
         throw new GradleException('BLOODCHAOS music manifest must list the complete, flat MP3/M4A library.')
     }
     if (sourceTrackNames.toSet().size() != sourceTrackNames.size()) {
