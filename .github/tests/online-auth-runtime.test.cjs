@@ -145,3 +145,13 @@ test('release candidate upgrade validation uses the current stable APK and deriv
   assert.match(workflow, /VERSION_NAME=.*versionName/);
   assert.match(workflow, /BLOODCHAOS-\$\{\{ steps\.candidate_meta\.outputs\.version_name \}\}-signed-candidate/);
 });
+
+
+test('profile synchronization is single-flight per account and ignores stale account responses', () => {
+  assert.match(online, /const profileSyncByUser=new Map\(\)/);
+  assert.match(online, /async function syncProfile\(\)[\s\S]*const existing=profileSyncByUser\.get\(uid\);if\(existing\)return existing/);
+  assert.match(online, /async function syncProfileForUser\(requestedUserId\)[\s\S]*if\(!user\|\|user\.id!==requestedUserId\)return false/);
+  assert.match(online, /\.eq\('id',requestedUserId\)\.single\(\)/);
+  const postLogin = online.slice(online.indexOf('const postLoginUid=requestedUserId'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.match(postLogin, /if\(!user\|\|user\.id!==postLoginUid\)return false/);
+});
