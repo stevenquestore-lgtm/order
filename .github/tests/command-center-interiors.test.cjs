@@ -10,6 +10,7 @@ const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets
 const css = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bcoin-central.css'), 'utf8');
 const online = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/online.js'), 'utf8');
 const departmentSql = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/migrations/20261217170000_bc_command_center_department_operations_v1.sql'), 'utf8');
+const researchSql = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/migrations/20261217133000_bc_command_center_research_lab_v1.sql'), 'utf8');
 
 test('Logistics room devices route to live supplies, goals and resource stock', () => {
   for (const selector of ['#bcCcMissions', '#bcCcGoals', '#bcCcResources']) {
@@ -182,6 +183,7 @@ test('department upgrades and research actions verify server state before any re
   assert.match(actions, /data\?\.claimedMissions/);
   assert.match(actions, /data\?\.unlockedTechnologies/);
   assert.match(actions, /getActiveResearchId\(data\)/);
+  assert.match(researchSql, /perform 1 from public\.profiles p where p\.id=v_user for update/);
   assert.match(actions, /verifyCommandCenterAction\(action,id,before,accountId\)/);
   assert.match(actions, /ПРОВЕРИТЬ СТАТУС/);
   assert.match(actions, /Не повторяй действие/);
