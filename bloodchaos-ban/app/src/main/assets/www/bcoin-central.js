@@ -14,7 +14,6 @@
   if(!state)return;
   $('bcCentralLogin').classList.toggle('hidden',authenticated);
   $('bcCentralDashboard').classList.toggle('hidden',!authenticated);
-  $('bcCentralError').classList.add('hidden');
   const walletStatus=$('bcCentralWalletStatus');if(walletStatus){walletStatus.textContent='СЧЁТ ПОДКЛЮЧЁН · ДАННЫЕ СЕРВЕРА';walletStatus.className='bc-central-wallet-status is-online'}
   $('bcCentralBalance').textContent=money(state.balance);
   $('bcCentralEarned').textContent=money(state.earned);
@@ -93,8 +92,8 @@ async function load(force=false){
    }));
    if(request!==seq)return;
    const walletReady=!!state&&stateUserId===requestUserId;
-   if(walletReady){dashboard.classList.remove('hidden');login.classList.add('hidden')}else{dashboard.classList.add('hidden');login.classList.add('hidden')}
-   if(failures.length){lastLoadedAt=0;lastLoadedUserId='';showCentralLoadError('Не удалось загрузить некоторые блоки: '+failures.join(' · ')+'. Остальные разделы доступны; можно повторить загрузку.',true)}
+   if(walletReady&&(hasCurrentWallet||!failures.length)){dashboard.classList.remove('hidden');login.classList.add('hidden')}else{dashboard.classList.add('hidden');login.classList.add('hidden')}
+   if(failures.length){lastLoadedAt=walletReady?Date.now():0;lastLoadedUserId=walletReady?requestUserId:'';showCentralLoadError('Не удалось загрузить некоторые блоки: '+failures.join(' · ')+'. Остальные разделы доступны; можно повторить загрузку.',true)}
    else if(walletReady){lastLoadedAt=Date.now();lastLoadedUserId=requestUserId;error.classList.add('hidden')}
    else{lastLoadedAt=0;lastLoadedUserId='';showCentralLoadError('Не удалось подключить счёт BCoin. Повтори загрузку.',true)}
   }catch(error){
