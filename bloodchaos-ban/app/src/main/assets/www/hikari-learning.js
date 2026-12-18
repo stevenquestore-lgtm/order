@@ -5,7 +5,7 @@
 (()=>{'use strict';
  if(window.HikariLearning)return;
  const VERSION=1,MAX_VISITS=60,MAX_COMPLETED=80;
- const clean=s=>String(s??'').replace(/[\\u0000-\\u001f\\u007f]/g,' ').replace(/\\s+/g,' ').trim().slice(0,180);
+ const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,180);
  const authId=()=>{try{const a=window.BloodChaosAuth;return a?.isAuthenticated&&a.userId?String(a.userId):'guest'}catch(e){return 'guest'}};
  const key=id=>'bc_hikari_learning_v'+VERSION+':'+id;
  const sections=()=>Array.isArray(window.HikariGuide?.sections)?window.HikariGuide.sections:[];
