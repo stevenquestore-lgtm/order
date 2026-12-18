@@ -16,6 +16,7 @@
   let feedController = null, feedPromise = null, lastFeedAt = 0;
   let pointerStart = null, lastErrorUrl = "", soundEnabled = false, forcedExclusions = [];
   let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
+  let feedGeneration = 0;
   let standby = document.createElement("video");
   let currentSoundtrack = "", soundtrackFiles = [], soundtrackBag = [], soundtrackLoadPromise = null;
   const SOUND_VOLUME_KEY = "bc_tikblood_music_volume_v1";
@@ -292,12 +293,13 @@
   async function fetchFeed(force = false) {
     if (!isPageActive()) return null;
     if (feedPromise) {
+      const queuedGeneration = feedGeneration;
       if (force) {
         refreshQueued = true;
         try { feedController?.abort(); } catch (_) {}
       }
       return feedPromise.then(() => {
-        if (refreshQueued && isPageActive()) {
+        if (queuedGeneration === feedGeneration && refreshQueued && isPageActive()) {
           refreshQueued = false;
           return fetchFeed(true);
         }
@@ -310,6 +312,7 @@
     }
     feedController = new AbortController();
     const controller = feedController;
+    const generation = feedGeneration;
     const timeout = window.setTimeout(() => controller.abort(), 18000);
     const excluded = Array.from(new Set(forcedExclusions.concat(videos.slice(-45).map(item => String(item.id || "")).filter(Boolean)))).slice(0, 100);
     forcedExclusions = [];
@@ -328,6 +331,7 @@
           credentials: "omit"
         });
         const data = await response.json().catch(() => ({}));
+        if (generation !== feedGeneration || !isPageActive()) return null;
         if (!response.ok) throw new Error(data.error || "Не удалось получить видео.");
         const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
         const uniqueIncoming = Array.from(new Map(incoming.map(item => [String(item.id || item.url), item])).values());
@@ -362,7 +366,7 @@
         if (isPageActive()) setStatus("ЛЕНТА ОБНОВЛЕНА · " + videos.length + " ВИДЕО · АВТОПОДГРУЗКА ВКЛЮЧЕНА");
         return incoming;
       } catch (error) {
-        if (error && error.name === "AbortError") return null;
+        if (generation !== feedGeneration || (error && error.name === "AbortError")) return null;
         if (isPageActive()) {
           setStatus((error.message || "ОШИБКА ЗАГРУЗКИ ЛЕНТЫ") + " · ПОВТОРЯЮ ПОПЫТКУ…");
           if (feedRetryTimer) window.clearTimeout(feedRetryTimer);
@@ -421,6 +425,10 @@
 
   function deactivateFeed() {
     active = false;
+    feedGeneration++;
+    refreshQueued = false;
+    if (feedRetryTimer) window.clearTimeout(feedRetryTimer);
+    feedRetryTimer = 0;
     if (feedController) {
       try { feedController.abort(); } catch (_) {}
       feedController = null;
