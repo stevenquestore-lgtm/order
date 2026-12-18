@@ -50,9 +50,9 @@ test('HIKARI reads real account progress from the server snapshot and keeps it s
   commandCenter:{departmentLevels:{research:2,security:3},totalUpgrades:8,activeResearch:'hikari_core',unlockedTechnologies:['a','b']},
   research:{completedCount:3},departmentOperations:{claimed:['a','b'],commendationPoints:5},
   weeklyContracts:{claimed:['weekly-a']},commanderTraining:{solved:['one','two'],bonusClaimed:true},
-  weeklyExam:{completed:true,bestScore:4},projectBloodCampaign:{currentPhase:3,secretEndingUnlocked:true},
-  underground:{story:{currentStage:2},bosses:{battles:5,wins:2},rooms:[{roomId:'a'}],achievementCount:1},
-  steelArena:{completedRuns:6,wins:4,bestValidatedWave:8},arcade:{runner:4},defense:{turretLevel:2,shieldLevel:1,sensorLevel:3}
+  weeklyExam:{completed:true,bestScore:4},projectBloodCampaign:{currentPhase:3,secretEndingUnlocked:true,secretClueCount:4,archivedSceneCount:6},
+  underground:{profile:{difficulty:'hard'},story:{currentStage:2},bosses:{battles:5,wins:2,latestState:'won'},rooms:[{roomId:'a'}],achievementCount:1,endingCount:2},
+  steelArena:{completedRuns:6,wins:4,bestValidatedWave:8,bestValidatedKills:19},arcade:{runner:4},defense:{turretLevel:2,shieldLevel:1,sensorLevel:3,lastAlertSuccess:true}
  }})};
  const h=harness(snapshot);
  const context=await h.api.getContext();
@@ -60,6 +60,10 @@ test('HIKARI reads real account progress from the server snapshot and keeps it s
  assert.match(context,/Завершённые исследования: 3/);
  assert.match(context,/UNDERGROUND · битвы с боссами: 5, побед: 2/);
  assert.match(context,/STEEL ARENA · завершённые забеги: 6, победы: 4/);
+ assert.match(context,/PROJECT BLOOD · найдено секретных улик: 4/);
+ assert.match(context,/UNDERGROUND · выбранная сложность: hard/);
+ assert.match(context,/STEEL ARENA · лучшее подтверждённое число уничтожений: 19/);
+ assert.match(context,/Оборона базы · последняя тревога отражена успешно: да/);
  assert.doesNotMatch(context,/баланс BCoin:\s*\d|XP:\s*\d|покупки:\s*\d/i);
  const command=await h.api.handleRequest('Покажи мой игровой прогресс');
  assert.equal(command.handled,true);

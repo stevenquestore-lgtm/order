@@ -60,11 +60,14 @@
   return '';
  }
  function serverSnapshotSummary(data){
-  const lines=[],cc=data.commandCenter||{},research=data.research||{},ops=data.departmentOperations||{},weekly=data.weeklyContracts||{},training=data.commanderTraining||{},exam=data.weeklyExam||{},campaign=data.projectBloodCampaign||{},investigation=data.projectBloodInvestigation||{},board=data.projectBloodBoard||{},underground=data.underground||{},story=underground.story||{},bosses=underground.bosses||{},steel=data.steelArena||{},defense=data.defense||{};
+  const lines=[],cc=data.commandCenter||{},research=data.research||{},ops=data.departmentOperations||{},weekly=data.weeklyContracts||{},training=data.commanderTraining||{},exam=data.weeklyExam||{},campaign=data.projectBloodCampaign||{},investigation=data.projectBloodInvestigation||{},board=data.projectBloodBoard||{},underground=data.underground||{},profile=underground.profile||{},story=underground.story||{},bosses=underground.bosses||{},steel=data.steelArena||{},defense=data.defense||{};
   if(cc.totalUpgrades!=null)lines.push('Улучшения COMMAND CENTER: '+Number(cc.totalUpgrades||0));
   if(cc.departmentLevels&&Object.keys(cc.departmentLevels).length)lines.push('Уровни отделов: '+snapshotValue(cc.departmentLevels));
   if(cc.activeResearch)lines.push('Активное исследование: '+snapshotValue(cc.activeResearch));
   if(cc.unlockedTechnologies)lines.push('Открытые технологии: '+snapshotCount(cc.unlockedTechnologies));
+  if(cc.masteryClaimed!=null)lines.push('Мастерство пяти отделов забрано: '+(cc.masteryClaimed?'да':'нет'));
+  if(cc.projectBloodStartedAt)lines.push('PROJECT BLOOD начат: '+snapshotValue(cc.projectBloodStartedAt));
+  if(cc.projectBloodCompletedAt)lines.push('PROJECT BLOOD завершён по состоянию штаба');
   lines.push('Завершённые исследования: '+Number(research.completedCount||0));
   if(ops.claimed!=null)lines.push('Выполненные операции отделов: '+snapshotCount(ops.claimed));
   if(ops.commendationPoints!=null)lines.push('Очки поощрения: '+Number(ops.commendationPoints||0));
@@ -77,17 +80,29 @@
   if(campaign.completedAt)lines.push('PROJECT BLOOD · кампания завершена');
   if(campaign.secretIdentityRevealed)lines.push('PROJECT BLOOD · тайная личность раскрыта');
   if(campaign.secretEndingUnlocked)lines.push('PROJECT BLOOD · секретная концовка открыта');
+  if(campaign.secretClueCount!=null)lines.push('PROJECT BLOOD · найдено секретных улик: '+Number(campaign.secretClueCount||0));
+  if(campaign.archivedSceneCount!=null)lines.push('PROJECT BLOOD · архивировано сцен: '+Number(campaign.archivedSceneCount||0));
+  if(investigation.inspectedObjectCount!=null)lines.push('PROJECT BLOOD · осмотрено объектов: '+Number(investigation.inspectedObjectCount||0));
+  if(investigation.openedContainerCount!=null)lines.push('PROJECT BLOOD · открыто контейнеров: '+Number(investigation.openedContainerCount||0));
+  if(investigation.solvedTerminalCount!=null)lines.push('PROJECT BLOOD · решено терминалов: '+Number(investigation.solvedTerminalCount||0));
+  if(investigation.documentFragmentCount!=null)lines.push('PROJECT BLOOD · найдено фрагментов документа: '+Number(investigation.documentFragmentCount||0));
   if(investigation.documentAssembled!=null)lines.push('PROJECT BLOOD · документ собран: '+(investigation.documentAssembled?'да':'нет'));
   if(board.verifiedLinkCount!=null)lines.push('PROJECT BLOOD · подтверждённые связи: '+Number(board.verifiedLinkCount||0));
+  if(profile.difficulty)lines.push('UNDERGROUND · выбранная сложность: '+snapshotValue(profile.difficulty));
+  if(story.difficulty)lines.push('UNDERGROUND · сложность сюжета: '+snapshotValue(story.difficulty));
   if(story.currentStage!=null)lines.push('UNDERGROUND · этап сюжета: '+snapshotValue(story.currentStage));
   if(story.endingId)lines.push('UNDERGROUND · концовка: '+snapshotValue(story.endingId));
   if(Array.isArray(underground.rooms))lines.push('UNDERGROUND · комнаты с сохранённым прогрессом: '+underground.rooms.length);
   if(bosses.battles!=null)lines.push('UNDERGROUND · битвы с боссами: '+Number(bosses.battles||0)+', побед: '+Number(bosses.wins||0));
+  if(bosses.latestState)lines.push('UNDERGROUND · состояние последней битвы: '+snapshotValue(bosses.latestState));
   if(underground.achievementCount!=null)lines.push('UNDERGROUND · достижения: '+Number(underground.achievementCount||0));
+  if(underground.endingCount!=null)lines.push('UNDERGROUND · открытые концовки: '+Number(underground.endingCount||0));
   if(steel.completedRuns!=null)lines.push('STEEL ARENA · завершённые забеги: '+Number(steel.completedRuns||0)+', победы: '+Number(steel.wins||0));
   if(steel.bestValidatedWave!=null)lines.push('STEEL ARENA · лучшая подтверждённая волна: '+Number(steel.bestValidatedWave||0));
+  if(steel.bestValidatedKills!=null)lines.push('STEEL ARENA · лучшее подтверждённое число уничтожений: '+Number(steel.bestValidatedKills||0));
   if(data.arcade&&Object.keys(data.arcade).length)lines.push('Завершённые игровые сессии аркады: '+snapshotValue(data.arcade));
   if(defense.turretLevel!=null||defense.shieldLevel!=null||defense.sensorLevel!=null)lines.push('Оборона базы · турель: '+Number(defense.turretLevel||0)+', щит: '+Number(defense.shieldLevel||0)+', сенсор: '+Number(defense.sensorLevel||0));
+  if(defense.lastAlertSuccess!=null)lines.push('Оборона базы · последняя тревога отражена успешно: '+(defense.lastAlertSuccess?'да':'нет'));
   return lines.length?lines.join('\\n'):'Сервер пока не вернул сохранённые показатели игровых разделов.';
  }
  async function loadServerSnapshot(force=false){

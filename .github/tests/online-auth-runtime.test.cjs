@@ -143,7 +143,10 @@ test('sign-out resets per-account startup guards so the same account can initial
 
 test('release candidate upgrade validation uses the current stable APK and derives artifact name from Gradle version', () => {
   const workflow = fs.readFileSync(path.resolve(__dirname, '../workflows/bloodchaos-validation.yml'), 'utf8');
-  assert.match(workflow, /releases\/download\/v1\.7\.284\/BLOODCHAOS-1\.7\.284\.apk/);
+  assert.match(workflow, /releases\/assets\/902181681/);
+  assert.match(workflow, /Accept: application\/octet-stream/);
+  assert.match(workflow, /Authorization: Bearer \$GH_TOKEN/);
+  assert.match(workflow, /--retry-all-errors/);
   assert.doesNotMatch(workflow, /BLOODCHAOS-1\.3\.48-signed/);
   assert.match(workflow, /VERSION_NAME=.*versionName/);
   assert.match(workflow, /BLOODCHAOS-\$\{\{ steps\.candidate_meta\.outputs\.version_name \}\}-signed-candidate/);
