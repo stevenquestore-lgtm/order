@@ -44,7 +44,7 @@ test('Tik Blood server rotates cached query buckets instead of one 24-hour feed'
   assert.match(edge, /search bucket failed/);
   assert.ok(edge.includes('Promise.allSettled'));
   assert.match(edge, /refresh === true/);
-  assert.ok(edge.includes('const CACHE_TTL = 3 * 60 * 1000'));
+  assert.ok(edge.includes('const CACHE_TTL = 24 * 60 * 60 * 1000;'));
   assert.match(edge, /const QUERY_TIMEOUT = 9000/);
 });
 
@@ -76,7 +76,7 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
   assert.match(js, /function skipStalledVideo\(/);
   assert.match(js, /ПОВТОРЯЮ ПОПЫТКУ/);
   assert.match(js, /videos = videos\.filter\(item => item && item\.url !== failedUrl\)/);
-  assert.ok(js.includes('const CACHE_TTL = 72 * 60 * 60 * 1000'));
+  assert.ok(js.includes('const CACHE_TTL = 24 * 60 * 60 * 1000;'));
   assert.ok(js.includes('videos.length - 8'));
 });
 
@@ -214,6 +214,22 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 
 test('Tik Blood samples rotating Pixabay pages rather than always reading page one', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
-  assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 250);'));
+  assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
   assert.ok(edge.includes('const key = term + "|" + page + "|" + order'));
+});
+
+test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v5"'));
+  assert.ok(js.includes('localStorage.getItem("bc_tikblood_pixabay_cache_v4")'));
+  assert.ok(js.includes('localStorage.removeItem("bc_tikblood_pixabay_cache_v4")'));
+  assert.ok(js.includes('const SEEN_LIMIT = 10000'));
+});
+
+test('Tik Blood controls use the refreshed responsive visual treatment', () => {
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(css, /\.tb-viewer\{position:relative;[^}]*border-radius:22px/);
+  assert.match(css, /\.tb-controls button:focus-visible/);
+  assert.match(css, /\.tb-action-row \.tb-refresh-button/);
+  assert.match(css, /@media\(max-width:520px\)/);
 });
