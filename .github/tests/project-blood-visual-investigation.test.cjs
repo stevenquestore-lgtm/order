@@ -12,7 +12,7 @@ const sql=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/mig
 const readPolicy=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261218051000_bc_command_center_project_blood_visual_investigation_read_policy_v7.sql'),'utf8');
 const assembleFix=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261218053000_bc_command_center_project_blood_visual_investigation_assemble_gate_v9.sql'),'utf8');
 test('visual investigation is loaded after the existing campaign without replacing it',()=>{
- assert.match(index,/bc-project-blood-campaign\.js"><\/script><script src="bc-project-blood-investigation\.js"><\/script><script src="bc-project-blood-board\.js"/);
+ assert.ok(index.indexOf("'bc-project-blood-campaign.js'")<index.indexOf("'bc-project-blood-investigation.js'")&&index.indexOf("'bc-project-blood-investigation.js'")<index.indexOf("'bc-project-blood-board.js'"),'PROJECT BLOOD modules must preserve dependency order in the lazy loader');
  assert.match(js,/bc-pbc-secret/);
  assert.match(js,/MutationObserver/);
 });
