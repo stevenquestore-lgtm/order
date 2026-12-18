@@ -42,6 +42,10 @@
  function cleanText(el,max=500){
   return el?String(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,max):'';
  }
+ function inViewport(el){
+  if(!isVisible(el))return false;
+  try{const r=el.getBoundingClientRect(),height=Number(window.innerHeight)||900;return r.bottom>0&&r.top<height}catch(e){return true}
+ }
  function closestPanel(candidates){
   const visible=candidates.map(([id,sectionId])=>({el:byId(id),section:sections.find(x=>x.id===sectionId)})).filter(x=>x.el&&x.section&&isVisible(x.el));
   if(!visible.length)return null;
@@ -59,10 +63,10 @@
   let section=sections.find(x=>x.id===topId)||sections[0],panel=null;
   if(topId==='bcoin-central'){
    const boardPanel=root?.querySelector('.bc-pbb-panel'),investigationPanel=root?.querySelector('.bc-pbi-panel');
-   if(isVisible(boardPanel)){section=sections.find(x=>x.id==='investigation-board')||section;panel=boardPanel}
-   else if(isVisible(investigationPanel)){section=sections.find(x=>x.id==='investigation')||section;panel=investigationPanel}
+   if(inViewport(boardPanel)){section=sections.find(x=>x.id==='investigation-board')||section;panel=boardPanel}
+   else if(inViewport(investigationPanel)){section=sections.find(x=>x.id==='investigation')||section;panel=investigationPanel}
    const selectedU2=root?.querySelector('[data-u2-tab][aria-selected="true"]');
-   if(!panel&&selectedU2&&isVisible(selectedU2)){
+   if(!panel&&selectedU2&&inViewport(byId('bcUnderground'))){
     const id=selectedU2.getAttribute('data-u2-tab');
     const map={operations:'underground',bosses:'underground-bosses',rooms:'underground-rooms',story:'underground-story',dossier:'underground-dossier'};
     section=sections.find(x=>x.id===map[id])||section;panel=byId('bcUnderground');
