@@ -111,3 +111,13 @@ test('Arcade dashboard reads wait for its page while pending sessions still reco
   assert.match(app, /if\(arcadeServerLoadBusy\)\{if\(isArcadePageActive\(\)\)arcadeServerLoadQueued=true;return\}/);
   assert.match(app, /if\(arcadeServerLoadQueued&&isArcadePageActive\(\)\)/);
 });
+
+
+test('Project Blood investigation and board do not fetch while BCOIN CENTRAL is hidden', () => {
+  const investigation = fs.readFileSync(path.join(root, 'bc-project-blood-investigation.js'), 'utf8');
+  const board = fs.readFileSync(path.join(root, 'bc-project-blood-board.js'), 'utf8');
+  assert.match(investigation, /insertAdjacentHTML\('afterend',[\s\S]*if\(isCommandCenterActive\(\)\)load\(\)/);
+  assert.match(board, /render\(\);\s*if\(isCommandCenterActive\(\)&&!state&&!loading\)load\(\)/);
+  assert.match(investigation, /bc-view-changed',\(\)=>\{const h=host\(\);if\(isCommandCenterActive\(\)&&h\?\.querySelector\('\.bc-pbc-secret'\)\)load\(\)\}/);
+  assert.match(board, /bc-view-changed',\(\)=>\{if\(isCommandCenterActive\(\)&&host\(\)\?\.querySelector\('\.bc-pbc-secret'\)\)load\(\)\}/);
+});
