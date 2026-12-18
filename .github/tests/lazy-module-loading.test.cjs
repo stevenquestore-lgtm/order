@@ -86,3 +86,13 @@ test('command center network refreshes are gated by the actual BCOIN CENTRAL pag
   const expansion = fs.readFileSync(path.join(root, 'bc-command-center-expansion.js'), 'utf8');
   assert.match(expansion, /if\(refreshPromise\)return refreshPromise/);
 });
+
+test('BCoin shop, cases and equipment requests wait until the BCoin page is opened', () => {
+  const coins = fs.readFileSync(path.join(root, 'bloodchaos-coins.js'), 'utf8');
+  assert.match(coins, /function isCoinPageActive\(\)/);
+  assert.match(coins, /if\(e\.detail\?\.authenticated\)\{loadedUserId=null;if\(isCoinPageActive\(\)\)load\(\)\}/);
+  assert.match(coins, /bc:coins-updated',[\s\S]*if\(isCoinPageActive\(\)\)load\(true\);else loadedUserId=null/);
+  assert.match(coins, /bc-view-changed',[\s\S]*if\(isCoinPageActive\(\)\)load\(\)/);
+  assert.match(coins, /if\(loadPromise\)return loadPromise/);
+  assert.match(coins, /generation!==loadGeneration/);
+});
