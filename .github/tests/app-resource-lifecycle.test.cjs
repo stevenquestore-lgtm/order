@@ -48,3 +48,11 @@ test('BCOIN CENTRAL loads the actual wallet API instead of the retired season XP
  assert.doesNotMatch(central,/BloodChaosCoinSeasonAPI/);
  assert.match(central,/state\.ledger/);
 });
+
+test('Cloud notification Realtime uses the existing RLS policy instead of a failing column filter',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const block=online.slice(online.indexOf("notificationChannel=client.channel"),online.indexOf("if(!user||user.id!==postLoginUid)",online.indexOf("notificationChannel=client.channel")));
+ assert.match(block,/table:'bc_notifications'\},payload=>/);
+ assert.doesNotMatch(block,/filter:/);
+ assert.match(block,/notificationRow\?\.user_id&&notificationRow\.user_id!==notificationUid/);
+});
