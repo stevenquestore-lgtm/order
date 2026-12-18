@@ -64,9 +64,9 @@ test('network diagnostics classify requests without recording URL paths or respo
 test('HIKARI voice and Tik Blood report only bounded technical counters',()=>{
  assert.ok(voice.includes("BloodChaosDiagnostics?.log(event,details)"));
  assert.ok(tik.includes('BloodChaosDiagnostics?.log(event, details)'));
- assert.ok(tik.includes('"tik.feed.response"'));
- assert.ok(tik.includes('"tik.feed.failure"'));
- assert.ok(tik.includes('"tik.media.state"'));
+ assert.ok(tik.includes("'tik.feed.response'"));
+ assert.ok(tik.includes("'tik.feed.failure'"));
+ assert.ok(tik.includes("'tik.media.state'"));
 });
 test('validation workflow runs the owner diagnostics regression suite',()=>{
  assert.ok(workflow.includes('node --test .github/tests/owner-diagnostics-runtime.test.cjs'));
