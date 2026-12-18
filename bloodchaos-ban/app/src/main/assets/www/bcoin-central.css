@@ -1101,3 +1101,11 @@
  .bc-central-wallet-status.is-loading:before{animation:none}
  .bc-central-refresh,.bc-central-nav-links button{transition:none}
 }
+
+/* STAGE 2 · clear contract feedback and touch targets */
+.bc-contract-claim{min-height:44px;touch-action:manipulation;cursor:pointer;transition:transform .15s,filter .15s,border-color .15s}
+.bc-contract-claim:active:not(:disabled){transform:scale(.985);filter:brightness(1.14)}
+.bc-contract-claim:focus-visible{outline:2px solid #f0d18a;outline-offset:2px}
+.bc-contract-feedback{display:block;margin-top:8px;padding:8px 9px;border:1px solid #e2a0a755;border-radius:8px;background:#4b1d2a33;color:#ffc2ca;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.bc-contract-claim.is-claimed{cursor:default}
+@media(prefers-reduced-motion:reduce){.bc-contract-claim{transition:none}}
