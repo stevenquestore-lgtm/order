@@ -729,7 +729,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  const snow=$('snowToggle'),motion=$('motionToggle'),canvas=$('snow');
  let settings={snow:true,motion:false};try{settings=Object.assign(settings,JSON.parse(localStorage.getItem('bc_visual_settings')||'{}'))}catch(e){}
  snow.checked=settings.snow;motion.checked=settings.motion;
- function applyVisual(){canvas.style.display=snow.checked?'block':'none';document.body.classList.toggle('reduced-motion',motion.checked);settings={snow:snow.checked,motion:motion.checked};safeWrite('bc_visual_settings',settings)}
+ function applyVisual(){canvas.style.display=snow.checked?'block':'none';document.body.classList.toggle('reduced-motion',motion.checked);settings={snow:snow.checked,motion:motion.checked};safeWrite('bc_visual_settings',settings);window.dispatchEvent(new Event('bc:visual-settings-changed'))}
  snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
