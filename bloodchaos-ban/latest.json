@@ -1,12 +1,12 @@
 {
-  "versionName": "1.7.259",
-  "versionCode": 375,
-  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.259/BLOODCHAOS-1.7.259.apk",
+  "versionName": "1.7.260",
+  "versionCode": 376,
+  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.260/BLOODCHAOS-1.7.260.apk",
   "urls": [
-    "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.259/BLOODCHAOS-1.7.259.apk",
+    "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.260/BLOODCHAOS-1.7.260.apk",
     "https://github.com/stevenquestore-lgtm/order/releases/latest/download/BLOODCHAOS-latest.apk"
   ],
-  "sha256": "ce168ccbc0a8f4f4b6bbb865da49eb3f46660a602efffcd362d8b0e09350ac64",
-  "size": 287115030,
-  "releaseNotes": "Обновление BLOODCHAOS 1.7.259"
+  "sha256": "e63f40451cdb9ec0e0fff83b78936a543d17cc6e33e1556d155d5b1c0222467d",
+  "size": 287115526,
+  "releaseNotes": "Обновление BLOODCHAOS 1.7.260"
 }
