@@ -192,7 +192,7 @@ document.querySelectorAll('a.telegram-bar,.event a,.offer-cta,.telegram-service-
 const arcadeStore={read(){try{return JSON.parse(localStorage.getItem('bc_arcade')||'{"xp":0,"best":0,"played":0}')}catch(e){return{xp:0,best:0,played:0}}},write(v){try{localStorage.setItem('bc_arcade',JSON.stringify(v))}catch(e){}}};
 let arcadeData=arcadeStore.read(),arcadeTimer=null,arcadeLeft=30,arcadePoints=0,arcadeRunning=false,quizIndex=0,quizPoints=0,quizSet=[];
 const arcadeServerPendingKey='bc_arcade_pending_v1';
-let arcadeServerState={verifiedSessions:0,verifiedXp:0,dailySessions:0,dailyXp:0},arcadeServerPending=null,arcadeServerLoadBusy=false;
+let arcadeServerState={verifiedSessions:0,verifiedXp:0,dailySessions:0,dailyXp:0},arcadeServerPending=null,arcadeServerLoadBusy=false,arcadeServerLoadQueued=false;
 try{arcadeServerPending=JSON.parse(localStorage.getItem(arcadeServerPendingKey)||'null')}catch(e){}
 const arcadeServerUuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 function paintArcadeServer(){
@@ -204,15 +204,18 @@ function paintArcadeServer(){
  node.querySelector('small').textContent='Серверный XP: '+arcadeServerState.verifiedXp+' · сегодня '+arcadeServerState.dailySessions+' сессий / '+arcadeServerState.dailyXp+' XP. Сервер проверяет время, локальные очки отдельно.';
 }
 function applyArcadeServerState(state){if(!state||typeof state!=='object')return;arcadeServerState={verifiedSessions:Number(state.verifiedSessions)||0,verifiedXp:Number(state.verifiedXp)||0,dailySessions:Number(state.dailySessions)||0,dailyXp:Number(state.dailyXp)||0};paintArcadeServer()}
+function isArcadePageActive(){const page=document.getElementById('games');return !!page&&!page.classList.contains('hidden')}
 async function loadArcadeServer(){
  const uid=window.BloodChaosAuth?.userId||null,api=window.BloodChaosArcadeAPI;
  if(!uid||!api){paintArcadeServer();return}
- if(arcadeServerLoadBusy)return;arcadeServerLoadBusy=true;
+ if(arcadeServerLoadBusy){if(isArcadePageActive())arcadeServerLoadQueued=true;return}
+ arcadeServerLoadBusy=true;
  try{
   let pending=null;try{pending=JSON.parse(localStorage.getItem(arcadeServerPendingKey)||'null')}catch(e){}
   if(pending&&pending.userId===uid){
    if(!pending.sessionId&&pending.startRequestId){
     const recoveredStart=await api.action('start',{game:pending.game},pending.startRequestId);
+    if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid)return;
     if(recoveredStart&&!recoveredStart.error&&recoveredStart.data?.session_id){pending.sessionId=recoveredStart.data.session_id;arcadeServerPending=pending;localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}
     else if(recoveredStart?.error){localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;pending=null}
    }
@@ -220,13 +223,21 @@ async function loadArcadeServer(){
     const action=pending.finishing?'finish':'abandon',requestId=pending.finishing?(pending.finishRequestId||arcadeServerUuid()):arcadeServerUuid();
     if(pending.finishing&&!pending.finishRequestId){pending.finishRequestId=requestId;localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}
     const recovered=await api.action(action,{session_id:pending.sessionId},requestId);
+    if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid)return;
     if(recovered&&!recovered.error){if(recovered.data?.state)applyArcadeServerState(recovered.data.state);localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null}
    }
   }
+  // Pending start/finish recovery is always processed; the read-only dashboard refresh waits for the Arcade page.
+  if(!isArcadePageActive())return;
   const loaded=await api.action('load',{},null);
+  if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid)return;
   if(loaded&&!loaded.error&&loaded.data?.state)applyArcadeServerState(loaded.data.state);
  }catch(e){}
- finally{arcadeServerLoadBusy=false;paintArcadeServer()}
+ finally{
+  arcadeServerLoadBusy=false;paintArcadeServer();
+  if(arcadeServerLoadQueued&&isArcadePageActive()){arcadeServerLoadQueued=false;void loadArcadeServer()}
+  else arcadeServerLoadQueued=false;
+ }
 }
 async function startArcadeServerSession(game){
  const uid=window.BloodChaosAuth?.userId||null,api=window.BloodChaosArcadeAPI;
@@ -280,7 +291,8 @@ async function finishArcadeServerSession(game){
   paintArcadeServer();
  }catch(e){paintArcadeServer()}
 }
-window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcadeServer();else{arcadeServerState={verifiedSessions:0,verifiedXp:0,dailySessions:0,dailyXp:0};paintArcadeServer()}});
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcadeServer();else{arcadeServerState={verifiedSessions:0,verifiedXp:0,dailySessions:0,dailyXp:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
+window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())loadArcadeServer()});
 if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer();
 
 const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ ВЫПОЛНЕНО · +25 XP ПОЛУЧЕНО':'НАГРАДА ЖДЁТ ТЕБЯ'}paintDaily();
