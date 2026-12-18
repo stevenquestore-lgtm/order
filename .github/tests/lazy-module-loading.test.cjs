@@ -167,6 +167,12 @@ test('COMMAND CENTER daily plan aggregates existing tasks without new requests',
  assert.match(command,/window\.BloodChaosCentralDailySnapshot\?\.\(\)/);
  assert.match(command,/departmentOpsData\?\.operations/);
  assert.match(command,/data-cc-daily-target/);
+ assert.match(command,/promoteDailyDashboard\(\)/);
+ assert.match(command,/nav\.insertAdjacentElement\('afterend',dashboard\)/);
+ assert.match(command,/centralRoot\.addEventListener\('click'/);
+ const centralNav=fs.readFileSync(path.join(root,'bcoin-central-navigation.js'),'utf8');
+ assert.match(centralNav,/data-bc-central-jump="bcCcCommandDashboard"/);
+ assert.match(centralNav,/bc:central-navigation-ready/);
  assert.match(command,/bc:central-daily-ready/);
  const daily=command.slice(command.indexOf('function renderDailyPlan'),command.indexOf('function render(data)'));
  assert.doesNotMatch(daily,/\.action\(/,'The daily plan must reuse loaded state instead of adding Supabase requests.');
