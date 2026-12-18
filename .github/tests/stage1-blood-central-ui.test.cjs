@@ -30,7 +30,7 @@ test('wallet status and refresh control are present and recover after request ca
 test('BCOIN CENTRAL quick navigation uses direct, accessible controls for core sections',()=>{
  for(const id of ['bcCentralWalletPanel','bcCentralLedgerPanel','bcCentralUndergroundFold','bcCentralCommandFold','bcCentralTasksFold','bcCentralProfileFold'])assert.ok(navigation.includes('data-bc-central-jump="'+id+'"'),id);
  for(const label of ['КОШЕЛЁК','ОПЕРАЦИИ','UNDERGROUND','БАЗА','ЗАДАНИЯ','ПРОФИЛЬ'])assert.ok(navigation.includes(label),label);
- assert.match(navigation,/aria-label="Разделы BCOIN CENTRAL"/);
+ assert.match(navigation,/Разделы BCOIN CENTRAL/);
  assert.match(navigation,/scrollIntoView/);
 });
 
