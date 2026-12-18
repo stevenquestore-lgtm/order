@@ -1117,3 +1117,32 @@
 @media(prefers-reduced-motion:reduce){
  .bc-commander-progress i{transition:none}
 }
+
+/* STAGE 2 · clear contract feedback and touch targets */
+.bc-contract-claim{min-height:44px;touch-action:manipulation;cursor:pointer;transition:transform .15s,filter .15s,border-color .15s}
+.bc-contract-claim:active:not(:disabled){transform:scale(.985);filter:brightness(1.14)}
+.bc-contract-claim:focus-visible{outline:2px solid #f0d18a;outline-offset:2px}
+.bc-contract-feedback{display:block;margin-top:8px;padding:8px 9px;border:1px solid #e2a0a755;border-radius:8px;background:#4b1d2a33;color:#ffc2ca;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.bc-contract-claim.is-claimed{cursor:default}
+@media(prefers-reduced-motion:reduce){.bc-contract-claim{transition:none}}
+
+/* COMMAND CENTER · daily department operations recovery controls */
+.bc-cc-ops-refresh{flex:0 0 auto;min-height:40px;padding:8px 11px;border:1px solid #b9955988;border-radius:9px;background:linear-gradient(130deg,#3a2b1c,#18202a);color:#f0d9a8;font:900 9px Oswald,sans-serif;letter-spacing:.6px;cursor:pointer;touch-action:manipulation}
+.bc-cc-ops-refresh:active{transform:scale(.98);filter:brightness(1.12)}
+.bc-cc-ops-refresh:focus-visible,.bc-cc-operation button:focus-visible,.bc-cc-ops-error button:focus-visible{outline:2px solid #f0d18a;outline-offset:2px}
+.bc-cc-operation button{min-height:44px;touch-action:manipulation;cursor:pointer;transition:transform .15s,filter .15s,border-color .15s}
+.bc-cc-operation button:active:not(:disabled){transform:scale(.985);filter:brightness(1.12)}
+.bc-cc-operation-feedback{display:block;margin-top:2px;padding:8px 9px;border:1px solid #c66a7755;border-radius:8px;background:#4b1d2a33;color:#ffc2ca;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.bc-cc-ops-error{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bc-cc-ops-error span{min-width:0;overflow-wrap:anywhere}
+.bc-cc-ops-error button{flex:0 0 auto;min-height:38px;padding:7px 10px;border:1px solid #b9955988;border-radius:8px;background:#2c2220;color:#f0d9a8;font:800 9px Oswald,sans-serif}
+@media(max-width:480px){.bc-cc-ops-banner{flex-wrap:wrap}.bc-cc-ops-refresh{width:100%}.bc-cc-ops-error{align-items:stretch;flex-direction:column}.bc-cc-ops-error button{width:100%}}
+@media(prefers-reduced-motion:reduce){.bc-cc-ops-refresh,.bc-cc-operation button{transition:none}}
+
+/* COMMAND CENTER · transaction status verification */
+[data-cc-upgrade],[data-cc-mission],[data-cc-research],[data-cc-project-action],[data-cc-mastery-claim],[data-cc-week-claim]{min-height:44px;touch-action:manipulation;cursor:pointer;transition:transform .15s,filter .15s,border-color .15s}
+[data-cc-upgrade]:active:not(:disabled),[data-cc-mission]:active:not(:disabled),[data-cc-research]:active:not(:disabled),[data-cc-project-action]:active:not(:disabled),[data-cc-mastery-claim]:active:not(:disabled),[data-cc-week-claim]:active:not(:disabled){transform:scale(.985);filter:brightness(1.12)}
+[data-cc-upgrade]:focus-visible,[data-cc-mission]:focus-visible,[data-cc-research]:focus-visible,[data-cc-project-action]:focus-visible,[data-cc-mastery-claim]:focus-visible,[data-cc-week-claim]:focus-visible{outline:2px solid #f0d18a;outline-offset:2px}
+.bc-cc-action-feedback{display:block;margin-top:8px;padding:8px 10px;border:1px solid #c58c5b66;border-radius:9px;background:#4a2c1e44;color:#f2d8ad;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+[data-cc-check-action]{border-color:#c99b5c!important;background:linear-gradient(130deg,#48351f,#242b36)!important;color:#ffe3a7!important}
+@media(prefers-reduced-motion:reduce){[data-cc-upgrade],[data-cc-mission],[data-cc-research],[data-cc-project-action],[data-cc-mastery-claim],[data-cc-week-claim]{transition:none}}
