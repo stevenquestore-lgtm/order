@@ -145,3 +145,13 @@ test('Online config repairs the known mistyped saved Supabase URL and keeps auth
   assert.match(js, /Supabase initialization failed/);
   assert.match(js, /showApp\(\);\$\('authPanel'\)\.classList\.remove\('online-hidden'\)/);
 });
+ 
+test('Tik Blood navigation, refresh and sound controls remain visible in the feed UI', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  for (const id of ['tbPrev', 'tbNext', 'tbSound', 'tbRefresh', 'tbMusicVolume']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(css, /\.tb-controls\{display:grid!important/);
+  assert.match(css, /\.tb-action-row\{display:grid!important/);
+});
