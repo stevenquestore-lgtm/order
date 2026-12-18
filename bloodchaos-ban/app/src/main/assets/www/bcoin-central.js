@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='';
   const activePanelControllers=new Set();
-  function cancelPanelRequests(){seq++;for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;}
+  function cancelPanelRequests(){seq++;for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  function locked(){ $('bcCentralLogin').classList.remove('hidden');$('bcCentralDashboard').classList.add('hidden');$('bcCentralError').classList.add('hidden'); }
  function paint(){
