@@ -33,6 +33,7 @@ function createGuide(){
    }
    match=selector.match(/^\[data-u2-tab="([^"]+)"\]$/);
    if(match)return element('u2:'+match[1]);
+   if(selector==='.bc-ny-collection-button')return element('winter-collection-button');
    return null;
   },
   querySelectorAll(){return []},
@@ -64,6 +65,56 @@ test('spoken navigation opens top-level and nested BLOODCHAOS sections',()=>{
  assert.equal(result.handled,true);
  assert.ok(state.getClicks().includes('u2:bosses'));
  assert.doesNotMatch(guide,/BloodChaosCoinAPI|BloodChaosMasteryAPI|\.rpc\s*\(|\.invoke\s*\(/);
+});
+
+test('HIKARI understands the live BCoin wallet and safely guides Winter Wonder gift recovery',()=>{
+ const state=createGuide();
+ const wallet=state.api.handleRequest('Хикари, открой баланс');
+ assert.equal(wallet.handled,true);
+ assert.equal(state.getActive(),'bcoin-central');
+ assert.match(wallet.answer,/Баланс, история операций/);
+ assert.match(state.api.getContext(),/серверный кошелёк|серверный источник истины/i);
+ const gifts=state.api.handleRequest('Хикари, открой подарки');
+ assert.equal(gifts.handled,true);
+ assert.ok(state.getClicks().includes('winter-collection-button'));
+ const failure=state.api.handleRequest('Подарки не получаются, происходит сбой');
+ assert.match(failure.answer,/ПОВТОРИТЬ ПРОВЕРКУ/);
+ assert.match(failure.answer,/двойной выдачи/);
+ assert.match(guide,/bcCentralWalletStatus/);
+ assert.match(guide,/WINTER WONDER · ТЕКУЩИЙ СТАТУС/);
+});
+
+test('HIKARI understands daily and weekly contracts and opens the correct task panel',()=>{
+ const state=createGuide();
+ const opened=state.api.handleRequest('Хикари, открой контракты');
+ assert.equal(opened.handled,true);
+ assert.equal(state.getActive(),'bcoin-central');
+ assert.ok(state.getElement('bcCentralTasksFold').open);
+ assert.ok(state.getElement('bcCentralContracts'));
+ const how=state.api.handleRequest('Как забрать контракт?');
+ assert.match(how.answer,/серверного подтверждения/);
+ assert.match(how.answer,/баланс BCoin/);
+ const failure=state.api.handleRequest('Контракт не получается, произошёл сбой');
+ assert.match(failure.answer,/ПОВТОРИТЬ ПРОВЕРКУ/);
+ assert.match(failure.answer,/один раз/);
+ for(const detail of ['10 BC','25 BC','30 BC','already_claimed','bcCentralWalletStatus'])assert.ok(guide.includes(detail),'missing contract knowledge: '+detail);
+});
+
+test('HIKARI understands five daily department operations and guides safe reward recovery',()=>{
+ const state=createGuide();
+ const opened=state.api.handleRequest('Хикари, открой операции отделов');
+ assert.equal(opened.handled,true);
+ assert.equal(state.getActive(),'bcoin-central');
+ assert.ok(state.getElement('bcCentralCommandFold').open);
+ assert.match(guide,/operations:\(\)=>openTopAndFold\('bcoin-central','bcCentralCommandFold'\)&&openFold\('bcCcFoldOperations'\)/);
+ assert.match(opened.answer,/Пять ежедневных поручений/);
+ const how=state.api.handleRequest('Как получить операцию отдела?');
+ assert.match(how.answer,/прогресса 1\/1/);
+ assert.match(how.answer,/ресурсы базы/);
+ const failure=state.api.handleRequest('Операция отдела не получается, происходит сбой');
+ assert.match(failure.answer,/ПОВТОРИТЬ ПРОВЕРКУ/);
+ assert.match(failure.answer,/не начисляется/);
+ for(const detail of ['intel','laboratory','arsenal','logistics','security','+100 сплава','BCoin','claimed_operations'])assert.ok(guide.includes(detail),'missing department operation knowledge: '+detail);
 });
 
 test('teacher mode explains the current screen and gives ordered actionable steps',()=>{
