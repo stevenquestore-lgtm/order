@@ -60,6 +60,8 @@ jobs:
 
       - name: Test HIKARI 3.0 authenticated read-only server progress snapshot
         run: node --test .github/tests/hikari-learning-snapshot.test.cjs
+      - name: Test HIKARI read-only BCoin wallet context
+        run: node --test .github/tests/hikari-bcoin-snapshot.test.cjs
       - name: Test HIKARI UNDERGROUND story progression guidance
         run: node --test .github/tests/hikari-underground-story-guide.test.cjs
 
