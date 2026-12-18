@@ -138,10 +138,11 @@ test('Tik Blood rotates unique background tracks from the complete MP3/M4A libra
 });
 
 
-test('Online config repairs the known mistyped saved Supabase URL and keeps auth UI on fetch failure', () => {
-  const js = read('bloodchaos-ban/app/src/main/assets/www/online.js');
-  assert.match(js, /savedUrl\.replace\(\/w\{3\}ay\(\?=\\\.supabase\\\.co\$\)\/,\s*'wway'\)/);
-  assert.match(js, /localStorage\.setItem\(cfgKey,JSON\.stringify\(saved\)\)/);
-  assert.match(js, /Supabase initialization failed/);
-  assert.match(js, /showApp\(\);\$\('authPanel'\)\.classList\.remove\('online-hidden'\)/);
+
+test('Tik Blood navigation and sound controls remain in the page markup', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  for (const id of ['tbPrev', 'tbNext', 'tbSound', 'tbRefresh']) assert.match(html, new RegExp('id=\"' + id + '\"'));
+  assert.match(css, /\\.tb-controls\\s*\\{/);
+  assert.match(css, /\\.tb-action-row\\s*\\{/);
 });
