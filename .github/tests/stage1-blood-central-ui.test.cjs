@@ -16,7 +16,7 @@ test('BCOIN CENTRAL loads the authoritative wallet before optional game panels',
  const contracts=central.indexOf("const panelJobs=[",wallet);
  assert.ok(wallet>=0&&contracts>wallet,'wallet must finish loading before optional panels begin');
  assert.match(central,/required\)\{const walletStatus=/);
- assert.match(central,/bcCentralWalletStatus is-online/);
+ assert.match(central,/bc-central-wallet-status is-online/);
 });
 
 test('wallet status and refresh control are present and recover after request cancellation',()=>{
