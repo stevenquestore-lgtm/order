@@ -42,6 +42,8 @@ test('BCOIN CENTRAL limits concurrent server panels and lazy loader continues af
  assert.match(html,/Тайм-аут загрузки модуля/);
  assert.match(html,/catch\(error\)\{report\.failed\.push\(file\)/);
  assert.match(html,/bc:lazy-modules-loaded/);
+ assert.match(html,/bcCentralRetryModules/);
+ assert.match(html,/function retryCentralModules\(\)/);
 });
 
 test('BCOIN CENTRAL loads the actual wallet API instead of the retired season XP API',()=>{
