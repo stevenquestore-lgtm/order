@@ -90,6 +90,8 @@ test('BCOIN CENTRAL aborts Supabase RPCs when panels time out or the user leaves
  assert.match(central,/api\.action\(\.\.\.args,\{signal:controller\.signal\}\)/);
  assert.match(central,/controller\.abort\(\)/);
  assert.match(central,/cancelPanelRequests\(\)/);
+ assert.match(central,/while\(request===seq&&panelCursor<panelJobs\.length\)/);
+ assert.match(central,/if\(request!==seq\)return null/);
  assert.match(online,/const withAbortSignal=/);
  for(const api of ['bc_coin_action','bc_coin_contracts_action','bc_commander_progress_action','bc_underground_action','bc_underground_boss_action','bc_underground_room_action','bc_underground_story_action','bc_commander_training_action','bc_commander_weekly_exam_action']) {
   const line=online.split('\\n').find(value=>value.includes("rpc('"+api+"'"));
