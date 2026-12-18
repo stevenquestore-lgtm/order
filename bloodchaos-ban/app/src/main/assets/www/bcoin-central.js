@@ -34,7 +34,7 @@ async function load(force=false){
   if(!requestUserId||requestUserId!==activeUserId)return false;
   if(busy)return false;
   if(!force&&state&&stateUserId===requestUserId&&lastLoadedUserId===requestUserId&&lastLoadedAt&&Date.now()-lastLoadedAt<45000)return true;
-  if(force){lastLoadedAt=0;lastLoadedUserId='';stateLoadedAt=0}
+  lastLoadedAt=0;lastLoadedUserId='';stateLoadedAt=0;
   const request=++seq;
   const hasCurrentWallet=!!state&&stateUserId===requestUserId;
   const dashboard=$('bcCentralDashboard'),login=$('bcCentralLogin'),error=$('bcCentralError');
