@@ -60,7 +60,7 @@ test('HIKARI reads real account progress from the server snapshot and keeps it s
  assert.match(context,/Завершённые исследования: 3/);
  assert.match(context,/UNDERGROUND · битвы с боссами: 5, побед: 2/);
  assert.match(context,/STEEL ARENA · завершённые забеги: 6, победы: 4/);
- assert.doesNotMatch(context,/баланс BCoin:\\s*\\d|XP:\\s*\\d|покупки:\\s*\\d/i);
+ assert.doesNotMatch(context,/баланс BCoin:\s*\d|XP:\s*\d|покупки:\s*\d/i);
  const command=await h.api.handleRequest('Покажи мой игровой прогресс');
  assert.equal(command.handled,true);
  assert.match(command.answer,/АКТУАЛЬНЫЙ ИГРОВОЙ ПРОГРЕСС ИЗ СЕРВЕРА/);
