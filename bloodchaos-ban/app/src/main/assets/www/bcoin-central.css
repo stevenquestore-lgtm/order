@@ -769,15 +769,19 @@
 .bc-pbc-clue-found p{grid-column:1/-1;margin:5px 0 0;padding:7px;border-left:2px solid #7dc39a;background:#0a1712;color:#c6d7cb;font-size:9px;line-height:1.55}
 
 /* BCOIN CENTRAL · compact navigation and collapsible sections */
-.bc-central-nav{position:relative;margin:14px 0 18px;padding:13px;border:1px solid #b995594d;border-radius:14px;background:linear-gradient(125deg,#211c18,#111722 72%);box-shadow:0 10px 24px #0004}
-.bc-central-nav-title{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
-.bc-central-nav-title b{color:#f0d18a;font:900 10px Oswald,sans-serif;letter-spacing:1px}
-.bc-central-nav-title small{color:#9ba5b4;font-size:10px;line-height:1.4}
-.bc-central-nav-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.bc-central-nav-links button{min-height:39px;padding:8px 9px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff09;color:#e9dfcd;font:800 9px Oswald,sans-serif;letter-spacing:.55px}
-.bc-central-nav-links button:first-child{grid-column:1/-1;border-color:#b9955988;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f2d89c}
+.bc-central-nav{position:relative;margin:10px 0 14px;padding:10px 11px;border:1px solid #b995594d;border-radius:12px;background:linear-gradient(125deg,#211c18,#111722 72%);box-shadow:0 8px 18px #0004}
+.bc-central-nav-title{display:flex;align-items:center;margin-bottom:6px}
+.bc-central-nav-title b{color:#f0d18a;font:900 9px Oswald,sans-serif;letter-spacing:1px}
+.bc-central-nav-links{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:1px 0 3px;scrollbar-width:none;overscroll-behavior-x:contain}
+.bc-central-nav-links::-webkit-scrollbar{display:none}
+.bc-central-nav-links button{display:flex;flex:0 0 auto;align-items:center;gap:6px;min-width:82px;min-height:36px;padding:7px 9px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff09;color:#e9dfcd;font:800 8px Oswald,sans-serif;letter-spacing:.45px;white-space:nowrap}
+.bc-central-nav-links button span{font-size:13px;line-height:1}
+.bc-central-nav-links button small{display:none}
+.bc-central-nav-links button:first-child{border-color:#b9955988;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f2d89c}
 .bc-central-nav-links button.is-active{border-color:#e4c47d;background:#c59a4a22;color:#ffe7ae}
-.bc-central-nav-links button[data-bc-central-ask-hikari]{grid-column:1/-1;border-color:#7899d6;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff}
+.bc-central-nav-links button[aria-current="location"]{box-shadow:inset 0 -2px #e4c47d}
+.bc-central-nav-links button[data-bc-central-ask-hikari]{min-width:auto;border-color:#7899d6;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff}
+.bc-central-nav-links button:focus-visible,.bc-cc-nav-buttons button:focus-visible{outline:2px solid #e4c47d;outline-offset:2px}
 .bc-central-fold{margin:12px 0;border:1px solid #b995594d;border-radius:15px;background:linear-gradient(145deg,#191d27,#10141d);overflow:hidden;scroll-margin-top:14px}
 .bc-central-fold[open]{border-color:#b9955999;box-shadow:0 10px 24px #0004}
 .bc-central-fold-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:65px;padding:13px 14px;cursor:pointer;list-style:none}
@@ -803,7 +807,7 @@
 .bc-cc-nav-buttons button.is-active{border-color:#d6b36b;background:linear-gradient(120deg,#4b361d,#292016);color:#ffe5a8}
 .bc-cc-nav-buttons button.bc-cc-nav-hikari{border-color:#7899d6;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff}
 .bc-cc-start-guide{margin:9px 0 12px;padding:12px;border:1px solid #8e744755;border-left:3px solid #c39b58;border-radius:10px;background:linear-gradient(110deg,#211c17,#121720);color:#aab2c0}
-.bc-cc-start-guide p{margin:6px 0 0;font-size:10px;line-height:1.55}
+.bc-cc-start-guide span{display:block;margin-top:3px;color:#c5cbd5;font-size:10px;line-height:1.4}
 .bc-cc-fold{margin:9px 0;border:1px solid #ffffff1c;border-radius:13px;background:linear-gradient(145deg,#171c26,#10131b);overflow:hidden;scroll-margin-top:12px}
 .bc-cc-fold[open]{border-color:#b9955966;box-shadow:0 9px 22px #0004}
 .bc-cc-fold-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:10px 12px;cursor:pointer;list-style:none}
