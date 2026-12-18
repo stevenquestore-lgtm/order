@@ -124,7 +124,17 @@ function createBoundedSupabaseFetch(baseUrl){
   }
  };
 }
-const config=()=>{const bundled=window.BC_SUPABASE_CONFIG||null;try{const saved=JSON.parse(localStorage.getItem(cfgKey)||'null');if(saved&&typeof saved==='object'){const canonicalUrl=bundled?.url||'';const savedUrl=String(saved.url||'').trim().replace(/\/$/,'');const canonicalHost=canonicalUrl?new URL(canonicalUrl).hostname:'';if(canonicalHost&&savedUrl!==canonicalUrl&&savedUrl.replace(/w{3}ay(?=\.supabase\.co$)/,'wway')===canonicalUrl){saved.url=canonicalUrl;localStorage.setItem(cfgKey,JSON.stringify(saved));}return saved}return bundled}catch{return bundled}};
+const CANONICAL_SUPABASE_URL='https://xqesmgtcxzafhsclwway.supabase.co';
+const config=()=>{
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(cfgKey)||'null')}catch(e){}
+ const bundled=window.BC_SUPABASE_CONFIG&&typeof window.BC_SUPABASE_CONFIG==='object'?window.BC_SUPABASE_CONFIG:null;
+ const key=String(bundled?.key||saved?.key||'').trim();
+ if(!key)return null;
+ const resolved={url:CANONICAL_SUPABASE_URL,key};
+ try{if(!saved||saved.url!==resolved.url||saved.key!==resolved.key)localStorage.setItem(cfgKey,JSON.stringify(resolved))}catch(e){}
+ return resolved;
+};
 function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
 function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
 function formatTime(s){return new Date(s).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
