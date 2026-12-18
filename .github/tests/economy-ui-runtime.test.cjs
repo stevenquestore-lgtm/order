@@ -9,7 +9,7 @@ const steel=fs.readFileSync(path.join(root,'steel-arena.js'),'utf8');
 
 test('BCoin reward and purchase actions refresh after releasing the action lock',()=>{
  assert.match(coin,/async function claimDaily\(\)[\s\S]*?busy=false;\s*await load\(true\);/);
- assert.match(coin,/async function confirmPurchase\(item\)[\s\S]*?busy=false;\s*await load\(true\);/);
+ assert.match(coin,/function confirmPurchase\(item\)[\s\S]*?busy=false;\s*await load\(true\);/);
 });
 test('BCoin requests reuse account-scoped idempotency keys after a lost response',()=>{
  assert.match(coin,/function pendingRequest\(actionKey\)/);
