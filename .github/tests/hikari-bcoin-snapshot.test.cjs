@@ -9,6 +9,7 @@ const root=path.join(__dirname,'..','..');
 const www=path.join(root,'bloodchaos-ban/app/src/main/assets/www');
 const central=fs.readFileSync(path.join(www,'bcoin-central.js'),'utf8');
 const learning=fs.readFileSync(path.join(www,'hikari-learning.js'),'utf8');
+const ai=fs.readFileSync(path.join(www,'hikari-ai.js'),'utf8');
 
 function learningHarness(snapshot){
  const store=new Map(),listeners=new Map();
@@ -50,6 +51,7 @@ test('HIKARI receives balance, earned/spent totals, daily earnings, inventory an
  assert.match(context,/Предметов в инвентаре: 7/);
  assert.match(context,/Награда за контракт/);
  assert.match(context,/только чтение/);
+ assert.match(ai,/свежий снимок BCOIN CENTRAL/,'HIKARI instructions must recognize the separate wallet snapshot');
 });
 
 test('HIKARI never invents BCoin values when the central wallet is not loaded or fresh',async()=>{
