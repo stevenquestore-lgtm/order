@@ -140,10 +140,12 @@ test('BCOIN CENTRAL navigation stays compact and follows the section in view',()
  const commandNav=fs.readFileSync(path.join(root,'bc-command-center-navigation.js'),'utf8');
  const css=fs.readFileSync(path.join(root,'bcoin-central.css'),'utf8');
  assert.match(centralNav,/IntersectionObserver/);
+ assert.match(centralNav,/topFolds\.forEach/,'Top-level BCOIN CENTRAL sections should stay compact as an accordion.');
  assert.match(centralNav,/aria-current/);
  assert.match(centralNav,/prefers-reduced-motion/);
  assert.match(centralNav,/БЫСТРЫЙ ПЕРЕХОД/);
  assert.match(commandNav,/IntersectionObserver/);
+ assert.match(commandNav,/groups\.forEach\(other=>\{if\(other!==g\)other\.open=false\}\)/,'Only the selected command center section should stay expanded.');
  assert.match(commandNav,/navLabels=\['ОБЗОР','ОПЕРАЦИИ','ОТДЕЛЫ','ЛАБОРАТОРИЯ'/);
  assert.match(commandNav,/Поставки → операции → улучшения → новые рубежи/);
  assert.match(commandNav,/prefers-reduced-motion/);
