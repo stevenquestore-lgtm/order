@@ -19,8 +19,9 @@
   stop();playbackStateCallback=typeof onPlaybackState==='function'?onPlaybackState:null;const token=++dynamicToken;let lastError=null;
   for(let attempt=1;attempt<=3;attempt++){
    if(token!==dynamicToken)return false;
+   let requestStartedAt=0,responseStatus=0;
    try{
-    const requestStartedAt=Date.now();let responseStatus=0;
+    requestStartedAt=Date.now();responseStatus=0;
     diag('hikari.tts_request.started',{attempt});
     if(attempt>1)await wait(attempt===2?700:1600);
     const response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{
