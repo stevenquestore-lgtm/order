@@ -418,11 +418,11 @@ async function markAllCloudNotificationsRead(){
  if(error){say('bcCloudUnread','Ошибка: '+error.message);return}
  await loadCloudNotifications();
 }
+let postLoginUserId=null,postLoginPromise=null,postLoginReadyUserId=null;
 async function syncProfile(){
  if(!await checkAccountAccess())return false;
  const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();
  if(error)throw error;
-  let postLoginUserId=null,postLoginPromise=null,postLoginReadyUserId=null;
  profile=data;
  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}));
  say('myNickname',profile.username);
