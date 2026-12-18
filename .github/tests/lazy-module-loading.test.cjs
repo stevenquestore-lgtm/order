@@ -57,3 +57,11 @@ test('lazy loader keeps deterministic dependency order and retry after a failed 
   assert.ok(html.includes('task.then(()=>pending.delete(src),()=>pending.delete(src))'));
   assert.ok(html.includes('activeLoad=null'));
 });
+
+
+test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () => {
+  const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
+  assert.match(central, /if\(!authenticated\)locked\(\);else if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
+  assert.match(central, /bc:coins-updated',[\s\S]*if\(authenticated&&!root\.classList\.contains\('hidden'\)\)load\(\)/);
+  assert.match(central, /bc-view-changed',[\s\S]*if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
+});
