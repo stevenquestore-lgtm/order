@@ -77,14 +77,13 @@
     if(token!==dynamicToken||!played)return false;
     notifyPlaybackState(false);
     try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}
-    if(dynamicObjectUrl){URL.revokeObjectURL(dynamicObjectUrl);dynamicObjectUrl=null}
-    dynamicAudio=null;if(element)element.textContent=text;
+    releaseDynamicAudio();if(element)element.textContent=text;
+    resumeTikBloodIfVisible();
     return true;
    }catch(error){
     if(token!==dynamicToken)return false;
     lastError=error;
-    if(dynamicAudio){try{dynamicAudio.pause()}catch(e){}dynamicAudio=null}
-    if(dynamicObjectUrl){try{URL.revokeObjectURL(dynamicObjectUrl)}catch(e){}dynamicObjectUrl=null}
+    releaseDynamicAudio();
     try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}
     console.warn('[Hikari] Voice attempt '+attempt+'/3 failed:',error);
    }
