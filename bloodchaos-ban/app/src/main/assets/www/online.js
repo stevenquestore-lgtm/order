@@ -422,20 +422,21 @@ async function syncProfile(){
  if(!await checkAccountAccess())return false;
  const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();
  if(error)throw error;
+  let postLoginUserId=null,postLoginPromise=null,postLoginReadyUserId=null;
  profile=data;
  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}));
  say('myNickname',profile.username);
  say('myOnlineXp',profile.xp||0);
- // Do not hold the commander at the login screen while optional backup, chat,
- // presence, ranking or notification services initialize.
+ // Keep the profile screen responsive; account-scoped background startup is single-flight per user.
  $('authPanel').classList.add('online-hidden');
  $('profilePanel').classList.remove('online-hidden');
  showApp();
- void (async()=>{
+ const postLoginUid=user.id;
+ if(postLoginUserId!==postLoginUid){postLoginUserId=postLoginUid;postLoginPromise=null;postLoginReadyUserId=null}
+ if(postLoginReadyUserId===postLoginUid||postLoginPromise)return true;
+ postLoginPromise=(async()=>{
   legacyMigrationReadyForBackup=false;
   const legacyBackupReady=await prepareLegacyBackupForImport();
-  // Auth-state must be broadcast even when legacy backup verification fails;
-  // otherwise Hikari and account-scoped modules can remain stuck in guest mode.
   const legacyImportsReady=await bloodAuthChanged();
   legacyMigrationReadyForBackup=!!(legacyBackupReady&&legacyImportsReady);
   if(!legacyBackupReady)say('authStatus','Профиль открыт. Перенос старых сохранений не подтверждён; старые данные не изменены.');
@@ -451,10 +452,11 @@ async function syncProfile(){
   if(notificationChannel)await client.removeChannel(notificationChannel);
   notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},payload=>{loadCloudNotifications();if(payload.eventType==='INSERT')checkAccountAccess()}).subscribe();
   await duelTryResume();
- })().catch(error=>{
+ })();
+ void postLoginPromise.then(()=>{if(postLoginUserId===postLoginUid)postLoginReadyUserId=postLoginUid;},error=>{
   console.error('BLOODCHAOS post-login initialization failed:',error);
   say('authStatus','Командир вошёл. Некоторые онлайн-службы временно недоступны: '+(error?.message||'ошибка подключения'));
- });
+ }).finally(()=>{if(postLoginUserId===postLoginUid)postLoginPromise=null});
  return true;
 }
 async function ensureSupabaseLibrary(){
