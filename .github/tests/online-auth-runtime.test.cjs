@@ -107,3 +107,16 @@ test('post-login cloud initialization is single-flight per account across reconn
   assert.ok(sync.includes('postLoginReadyUserId=postLoginUid'));
   assert.ok(sync.includes('postLoginPromise=null'));
 });
+
+test('Online chat, presence and ranking start only when the Online section is opened', () => {
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.doesNotMatch(sync, /await loadGlobal\(\)|await presence\(\)|await loadRanking\(\)/);
+  assert.match(online, /function isOnlinePageActive\(\)/);
+  assert.match(online, /async function ensureOnlineServices\(\)/);
+  assert.match(online, /window\.addEventListener\('bc-view-changed',[\s\S]*ensureOnlineServices\(\)/);
+  assert.match(online, /if\(id==='players'\)loadPlayers\(\);if\(id==='ranking'\)loadRanking\(\)/);
+  assert.match(online, /let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0/);
+  assert.match(online, /onlineServicesGeneration\+\+/);
+  assert.match(online, /const isCurrent=\(\)=>onlineServicesGeneration===generation&&!!user&&user\.id===uid/);
+  assert.match(online, /if\(!user\|\|user\.id!==uid\|\|activeRoom!==room\)return/);
+});
