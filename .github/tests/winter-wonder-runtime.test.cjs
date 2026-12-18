@@ -35,6 +35,13 @@ test('pending gift claim survives reload, is isolated by account and clears only
   assert.ok(app.includes("String(window.BloodChaosAuth?.userId||'')!==claimUserId"));
 });
 
+test('gift RPC has a bounded wait so the same idempotent request can be retried after a network stall', () => {
+  assert.match(app, /setTimeout\(\(\)=>\{if\(!settled\)\{settled=true;reject\(new Error\('Сервер долго не отвечает/);
+  assert.match(app, /clearTimeout\(timer\)/);
+  assert.match(app, /getPendingGiftRequestId\(claimUserId\)/);
+  assert.match(app, /requestGiftClaim\(requestId\)/);
+});
+
 test('unauthenticated gift pickup explains account requirement and links directly to registration/login', () => {
   const gate = app.slice(app.indexOf('function openGiftAuthGate'), app.indexOf('async function openGift'));
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
