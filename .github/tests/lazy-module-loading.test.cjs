@@ -54,7 +54,10 @@ test('lazy loader keeps deterministic dependency order and retry after a failed 
     assert.ok(position > previous, name + ' must preserve its dependency order');
     previous = position;
   }
-  assert.ok(html.includes('script.onerror=()=>{script.remove();reject('));
+  assert.ok(html.includes('script.onerror=()=>finish(new Error('));
+  assert.ok(html.includes('Тайм-аут загрузки модуля'));
+  assert.ok(html.includes('catch(error){report.failed.push(file)'));
+  assert.ok(html.includes('bc:lazy-modules-loaded'));
   assert.ok(html.includes('task.then(()=>pending.delete(src),()=>pending.delete(src))'));
   assert.ok(html.includes('activeLoad=null'));
 });
@@ -128,7 +131,8 @@ test('BCOIN CENTRAL loads each panel independently with bounded waits', () => {
   assert.match(central, /const withTimeout=\(promise,label\)/);
   assert.match(central, /const loadPanel=async/);
   assert.match(central, /12000/);
-  assert.match(central, /await Promise\.all\(panels\)/);
+  assert.match(central, /Math\.min\(3,panelJobs\.length\)/);
+  assert.match(central, /await Promise\.all\(Array\.from/);
   assert.match(central, /Не удалось загрузить некоторые блоки/);
   assert.match(central, /if\(request===seq\)busy=false/);
 });
