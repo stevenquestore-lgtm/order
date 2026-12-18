@@ -76,7 +76,7 @@
   }
   if(section.id==='missions')['missionDailyState','missionList'].forEach(id=>addVisibleText(out,id,600));
   if(section.id==='bcoin-central'){
-   ['bcCentralError','bcUndergroundCompleted','bcUndergroundBosses','bcUndergroundKills','bcUndergroundMissions','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundRoomExplorer','bcCommanderTraining','bcCommanderWeeklyExam','bcCentralContracts','bcCcMissions','bcCcDepartmentOps','bcCcWeeklyContracts','bcCcResearch','bcCcDefense','bcCcProjectBloodCampaign','bcCcMilestones'].forEach(id=>addVisibleText(out,id,380));
+   ['bcCentralError','bcCcLevel','bcCcResources','bcCcCommandDashboard','bcCcAdvisor','bcCcGoals','bcUndergroundCompleted','bcUndergroundBosses','bcUndergroundKills','bcUndergroundMissions','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundRoomExplorer','bcCommanderTraining','bcCommanderWeeklyExam','bcCentralContracts','bcCcMissions','bcCcDepartmentOps','bcCcWeeklyContracts','bcCcResearch','bcCcDefense','bcCcProjectBloodCampaign','bcCcMilestones'].forEach(id=>addVisibleText(out,id,380));
    const battle=byId('bcUndergroundBattle');if(isVisible(battle))['bcUndergroundBattleTurn','bcUndergroundPlayerHpText','bcUndergroundBossHpText','bcUndergroundEnergy'].forEach(id=>addVisibleText(out,id,100));
   }
   if(section.id==='bcoins')['bcCoinBalance','bcCoinDailyStatus','bcCoinMissionStatus','bcCoinMissionCount','bcCoinErrorText','bcCoinLedger'].forEach(id=>addVisibleText(out,id,300));
@@ -109,13 +109,20 @@
  }
  function scrollTo(id){const el=byId(id);if(!el)return false;el.scrollIntoView?.({behavior:'smooth',block:'center'});return true}
  function openTopAndFold(tab,foldId,childId){if(!openTop(tab))return false;const fold=byId(foldId);if(!fold){byId(tab)?.scrollIntoView?.({behavior:'smooth',block:'start'});return true}return openFold(foldId,childId)}
+ function openUndergroundTab(id){
+  if(!openTopAndFold('bcoin-central','bcCentralUndergroundFold'))return false;
+  const button=document.querySelector('[data-u2-tab="'+id+'"]');
+  if(button)return clickVisible(button);
+  byId('bcUnderground')?.scrollIntoView?.({behavior:'smooth',block:'center'});
+  return true;
+ }
  function navigate(target){
   const routes={
    underground:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold'),
-   bosses:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="bosses"]')&&clickVisible(document.querySelector('[data-u2-tab="bosses"]')),
-   rooms:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="rooms"]')&&clickVisible(document.querySelector('[data-u2-tab="rooms"]')),
-   undergroundStory:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="story"]')&&clickVisible(document.querySelector('[data-u2-tab="story"]')),
-   dossier:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="dossier"]')&&clickVisible(document.querySelector('[data-u2-tab="dossier"]')),
+   bosses:()=>openUndergroundTab('bosses'),
+   rooms:()=>openUndergroundTab('rooms'),
+   undergroundStory:()=>openUndergroundTab('story'),
+   dossier:()=>openUndergroundTab('dossier'),
    command:()=>openTopAndFold('bcoin-central','bcCentralCommandFold'),
    operations:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldOperations'),
    departments:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldDepartments'),
