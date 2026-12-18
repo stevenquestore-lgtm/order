@@ -505,16 +505,33 @@ async function load(){
  }
  async function claimContract(id,button){
   if(!authenticated||!id||button.disabled)return;
+  const accountId=String(window.BloodChaosAuth?.userId||'');
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  const onAuthChange=()=>{if(String(window.BloodChaosAuth?.userId||'')!==accountId)controller.abort()};
+  window.addEventListener('bc:auth-state',onAuthChange);
+  window.addEventListener('bc:auth-identity',onAuthChange);
   button.disabled=true;button.textContent='ПРОВЕРЯЕМ…';
+  const oldFeedback=button.parentElement?.querySelector('.bc-contract-feedback');if(oldFeedback)oldFeedback.textContent='';
   try{
-   const result=await window.BloodChaosCoinContractsAPI.action('claim',id);
+   const result=await window.BloodChaosCoinContractsAPI.action('claim',id,{signal:controller.signal});
+   if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data?.claimed&&result?.data?.reason!=='already_claimed')throw new Error('Контракт пока нельзя забрать.');
    window.dispatchEvent(new Event('bc:coins-updated'));
    await load();
   }catch(error){
-   button.disabled=false;button.textContent='ПОВТОРИТЬ';
-   const host=$('bcCentralError');host.textContent=error?.message||'Не удалось получить награду.';host.classList.remove('hidden');
+   if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
+   button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
+   const message=controller.signal.aborted?'Сервер не ответил за 12 секунд. Повтори проверку — серверная запись не выдаст награду дважды.':String(error?.message||'Не удалось подтвердить награду.');
+   let feedback=button.parentElement?.querySelector('.bc-contract-feedback');
+   if(!feedback){feedback=document.createElement('small');feedback.className='bc-contract-feedback';button.insertAdjacentElement('afterend',feedback)}
+   feedback.textContent=message;
+   const host=$('bcCentralError');host.textContent='Не удалось подтвердить контракт: '+message;host.classList.remove('hidden');
+  }finally{
+   clearTimeout(timeout);
+   window.removeEventListener('bc:auth-state',onAuthChange);
+   window.removeEventListener('bc:auth-identity',onAuthChange);
   }
  }
  $('bcUndergroundBossSection')?.addEventListener('click',event=>{
