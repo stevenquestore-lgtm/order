@@ -67,7 +67,7 @@ test('voice assistant sends current section context to BLOOD AI and keeps HeyGen
  assert.match(html,/hikari-guide\.js"><\/script><script src="hikari-ai\.js"/);
  assert.match(html,/id="hikariGuideExplain"/);
  assert.match(html,/id="hikariGuideSteps"/);
- assert.match(ai,/window\..HikariVoice/);
+ assert.match(ai,/window\.HikariVoice/);
  assert.match(css,/\.hikari-guide-actions/);
 });
 
