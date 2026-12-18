@@ -160,3 +160,10 @@ test('Tik Blood ignores stale feed responses and queued refreshes after leaving 
   assert.match(deactivate, /refreshQueued = false/);
   assert.match(deactivate, /clearTimeout\(feedRetryTimer\)/);
 });
+
+test('Tik Blood proxy aborts the Pixabay upstream stream when the player cancels playback', () => {
+  const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts');
+  assert.match(proxy, /signal: req\.signal/);
+  assert.match(proxy, /if \(req\.signal\.aborted\) return new Response\(null, \{ status: 499/);
+  assert.match(proxy, /upstream\.body, \{ status: upstream\.status/);
+});
