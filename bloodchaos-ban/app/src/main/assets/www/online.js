@@ -394,7 +394,7 @@ async function closeOnlineSession(message){
  }
  globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
  try{await client.auth.signOut()}catch(e){console.warn('Sign-out after access denial:',e)}
- user=null;profile=null;adminRole=null;onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;resetCloudNotificationState();setChatMuted(false);
+ user=null;profile=null;adminRole=null;profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;resetCloudNotificationState();setChatMuted(false);
  bloodAuthChanged();
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
@@ -480,19 +480,20 @@ async function markAllCloudNotificationsRead(){
  await loadCloudNotifications(true);
 }
 let postLoginUserId=null,postLoginPromise=null,postLoginReadyUserId=null;
-const profileSyncByUser=new Map();
+const profileSyncByUser=new Map();let profileSyncActiveUserId=null,profileSyncEpoch=0;
 async function syncProfile(){
  const uid=user?.id||null;if(!uid)return false;
- const existing=profileSyncByUser.get(uid);if(existing)return existing;
- const task=syncProfileForUser(uid);profileSyncByUser.set(uid,task);
+ if(profileSyncActiveUserId!==uid){profileSyncActiveUserId=uid;profileSyncEpoch++;profileSyncByUser.clear()}
+ const epoch=profileSyncEpoch,existing=profileSyncByUser.get(uid);if(existing)return existing;
+ const task=syncProfileForUser(uid,epoch);profileSyncByUser.set(uid,task);
  try{return await task}finally{if(profileSyncByUser.get(uid)===task)profileSyncByUser.delete(uid)}
 }
-async function syncProfileForUser(requestedUserId){
+async function syncProfileForUser(requestedUserId,epoch){
  if(!await checkAccountAccess())return false;
- if(!user||user.id!==requestedUserId)return false;
+ if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
  const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',requestedUserId).single();
  if(error)throw error;
- if(!user||user.id!==requestedUserId)return false;
+ if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
  profile=data;
  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}));
  say('myNickname',profile.username);
@@ -599,7 +600,7 @@ $('signIn').onclick=async()=>{
   signInBusy=false;if(button)button.disabled=false;
  }
 }
-$('signOut').onclick=async()=>{if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState();setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
+$('signOut').onclick=async()=>{if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState();setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
 document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
