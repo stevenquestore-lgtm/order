@@ -79,6 +79,12 @@ document.getElementById('clusterRefresh')?.addEventListener('click',()=>{
  if(window.BloodChaos&&typeof BloodChaos.checkForUpdates==='function')BloodChaos.checkForUpdates();
  requestClusterPings();
 });
+window.BloodChaosResetClusterBan=()=>{
+ blocked.clear();
+ saveBlockedClusters();
+ render();
+ setFilterStatus('stopped','Все 6 кластеров доступны. VPN-фильтр выключен.');
+};
 render();
 const treeLooks=[
  {id:'emerald',cls:'look-emerald',name:'ИЗУМРУД',unlock:0,desc:'Классическая ель'},

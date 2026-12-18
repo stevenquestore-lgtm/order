@@ -13,6 +13,7 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.nio.ByteBuffer;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -35,7 +36,7 @@ public class FilterVpnService extends VpnService {
     private ParcelFileDescriptor tunnel;
     private Thread worker;
     private final AtomicBoolean running = new AtomicBoolean(false);
-    private final Set<String> blockedHosts = new HashSet<>();
+    private final Set<String> blockedHosts = Collections.synchronizedSet(new HashSet<>());
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || ACTION_STOP.equals(intent.getAction())) {
@@ -78,6 +79,9 @@ public class FilterVpnService extends VpnService {
             // Android sends UDP/53 requests to this local VPN DNS address. Selected cluster
             // names receive NXDOMAIN; every other DNS query is forwarded to the upstream resolver.
             Builder builder = new Builder()
+                // Only Tanks Blitz is routed through this DNS filter. Other apps keep
+                // their normal network and DNS configuration.
+                .addAllowedApplication("com.tanksblitz")
                 .setSession("BLOODCHAOS BAN · " + mode)
                 .addAddress("10.0.0.1", 32)
                 .addDnsServer("10.0.0.2")
@@ -232,20 +236,51 @@ public class FilterVpnService extends VpnService {
     private void sendStatus(String status) { sendStatus(status, ""); }
     private void sendStatus(String status, String detail) { Intent i = new Intent(ACTION_STATUS); i.setPackage(getPackageName()); i.putExtra("status", status); i.putExtra("detail", detail); sendBroadcast(i); }
 
-    private void stopTunnel() {
-        running.set(false);
-        if (tunnel != null) try { tunnel.close(); } catch (Exception ignored) {}
+    private synchronized void stopTunnel() {
+        boolean wasRunning = running.getAndSet(false);
+        ParcelFileDescriptor activeTunnel = tunnel;
         tunnel = null;
-        if (worker != null) { worker.interrupt(); worker = null; }
-    }
-    @Override public void onTaskRemoved(Intent rootIntent) {
-        // If the user swipes BLOODCHAOS away from Recents, release the VPN immediately.
-        stopTunnel();
-        sendStatus("stopped", "Приложение закрыто: все кластеры снова доступны.");
-        stopSelf();
-        super.onTaskRemoved(rootIntent);
+        Thread activeWorker = worker;
+        worker = null;
+        if (activeWorker != null) activeWorker.interrupt();
+        boolean tunnelClosed = activeTunnel == null;
+        if (activeTunnel != null) {
+            try { activeTunnel.close(); tunnelClosed = true; }
+            catch (Exception error) { Log.w(TAG, "Could not close DNS VPN tunnel", error); }
+        }
+        blockedHosts.clear();
+        Log.i(TAG, "Cluster DNS tunnel released; wasRunning=" + wasRunning
+                + "; blockedHostsCleared=" + blockedHosts.isEmpty()
+                + "; tunnelClosed=" + tunnelClosed);
     }
 
-    @Override public void onDestroy() { stopTunnel(); sendStatus("stopped", "VPN-фильтр выключен. Обычное подключение восстановлено."); super.onDestroy(); }
+    @Override public void onRevoke() {
+        try {
+            stopTunnel();
+            sendStatus("stopped", "VPN-разрешение отозвано. DNS-фильтр выключен.");
+        } finally {
+            stopSelf();
+            super.onRevoke();
+        }
+    }
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        // If the user swipes BLOODCHAOS away from Recents, release only our VPN tunnel.
+        try {
+            stopTunnel();
+            sendStatus("stopped", "Приложение закрыто: все кластеры снова доступны.");
+        } finally {
+            stopSelf();
+            super.onTaskRemoved(rootIntent);
+        }
+    }
+
+    @Override public void onDestroy() {
+        try {
+            stopTunnel();
+            sendStatus("stopped", "VPN-фильтр выключен. Обычное подключение восстановлено.");
+        } finally {
+            super.onDestroy();
+        }
+    }
     @Override public IBinder onBind(Intent intent) { return super.onBind(intent); }
 }
