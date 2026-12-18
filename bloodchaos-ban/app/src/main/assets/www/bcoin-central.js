@@ -1,7 +1,7 @@
 (()=> {
  const root=document.getElementById('bcoin-central');if(!root)return;
  const $=id=>document.getElementById(id);
- let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='';
+ let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='',contractSnapshot=null;
   const activePanelControllers=new Set();
   function cancelPanelRequests(){seq++;for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
@@ -499,6 +499,7 @@
   const weekStart=Date.parse(String(data.weekStarts||'')+'T00:00:00Z');
   const weeklyReset=Number.isFinite(weekStart)?weekStart+7*86400000:serverNow+7*86400000;
   const dailyReset=Date.UTC(new Date(serverNow).getUTCFullYear(),new Date(serverNow).getUTCMonth(),new Date(serverNow).getUTCDate()+1);
+  contractSnapshot={serverTime:new Date(serverNow).toISOString(),dailyResetAt:dailyReset,weeklyResetAt:weeklyReset,activeCount:items.filter(x=>!x.claimed).length,readyCount:items.filter(x=>x.available&&!x.claimed).length,claimedCount:items.filter(x=>x.claimed).length,contracts:items.slice(0,30).map(x=>({id:String(x.id||'').slice(0,80),title:String(x.title||'Контракт').replace(/[<>]/g,'').slice(0,100),description:String(x.description||'').replace(/[<>]/g,'').slice(0,180),period:String(x.period||'').slice(0,40),progress:Math.max(0,Number(x.progress)||0),target:Math.max(1,Number(x.target)||1),reward:Math.max(0,Number(x.reward)||0),claimed:!!x.claimed,available:!!x.available}))};
   contractResetAt=items.some(c=>String(c.id).startsWith('weekly_'))?weeklyReset:dailyReset;
   if(contractClockTimer)clearInterval(contractClockTimer);
   const daily=items.filter(c=>String(c.id).startsWith('daily_')),weekly=items.filter(c=>String(c.id).startsWith('weekly_'));
@@ -515,6 +516,20 @@
   const updateClocks=()=>{const now=Date.now()+contractServerOffset;if(dailyNode)dailyNode.textContent=contractClock(dailyReset-now);if(weeklyNode)weeklyNode.textContent=contractClock(weeklyReset-now)};
   updateClocks();contractClockTimer=setInterval(updateClocks,60000);
  }
+ // HIKARI receives only the contract state already loaded by this screen.
+ // This getter is read-only and never calls the contracts RPC.
+ window.BloodChaosContractsSnapshot=()=>{
+  if(!authenticated||!window.BloodChaosAuth?.isAuthenticated||!contractSnapshot)return null;
+  return {
+   serverTime:contractSnapshot.serverTime,
+   dailyResetAt:contractSnapshot.dailyResetAt,
+   weeklyResetAt:contractSnapshot.weeklyResetAt,
+   activeCount:contractSnapshot.activeCount,
+   readyCount:contractSnapshot.readyCount,
+   claimedCount:contractSnapshot.claimedCount,
+   contracts:contractSnapshot.contracts.map(item=>({...item}))
+  };
+ };
  async function claimContract(id,button){
   if(!authenticated||!id||button.disabled)return;
   button.disabled=true;button.textContent='ПРОВЕРЯЕМ…';
@@ -575,7 +590,7 @@
  });
  $('bcCentralOpenOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
  $('bcCentralOpenStore')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
- window.addEventListener('bc:auth-state',e=>{cancelPanelRequests();authenticated=!!e.detail?.authenticated;state=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
+ window.addEventListener('bc:auth-state',e=>{cancelPanelRequests();authenticated=!!e.detail?.authenticated;state=null;contractSnapshot=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
   window.addEventListener('bc:coins-updated',()=>{if(authenticated&&!root.classList.contains('hidden')){cancelPanelRequests();load()}});
   window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden'))cancelPanelRequests();else load()});
   window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))load()});
