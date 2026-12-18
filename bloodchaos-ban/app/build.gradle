@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 378
-        versionName '1.7.262'
+        versionCode 379
+        versionName '1.7.263'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
@@ -300,10 +300,55 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
     }
 }
 
+def downloadSupabaseLibrary = tasks.register('downloadSupabaseLibrary') {
+    // Ship Supabase JS inside the APK: runtime auth must not depend on jsDelivr/unpkg.
+    def libraryFile = file("$buildDir/generated/supabase/www/vendor/supabase.min.js")
+    outputs.file(libraryFile)
+    doLast {
+        if (!libraryFile.isFile() || libraryFile.length() < 100000L) {
+            libraryFile.parentFile.mkdirs()
+            def temp = new File(libraryFile.parentFile, libraryFile.name + '.download')
+            temp.delete()
+            def sourceUrl = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.88.0/dist/umd/supabase.min.js'
+            def connection = new URL(sourceUrl).openConnection()
+            connection.connectTimeout = 30000
+            connection.readTimeout = 90000
+            connection.setRequestProperty('User-Agent', 'BLOODCHAOS-Android-Build/1.7.263')
+            connection.setRequestProperty('Accept', 'application/javascript,*/*;q=0.8')
+            if (connection instanceof java.net.HttpURLConnection) {
+                connection.instanceFollowRedirects = true
+                def code = connection.responseCode
+                if (code != 200) throw new GradleException('Supabase JS download failed (' + code + '): ' + sourceUrl)
+            }
+            connection.inputStream.withCloseable { input -> temp.withOutputStream { output -> output << input } }
+            if (!temp.isFile() || temp.length() < 100000L) {
+                def size = temp.exists() ? temp.length() : 0L
+                temp.delete()
+                throw new GradleException('Supabase JS download is incomplete: ' + size + ' bytes')
+            }
+            def source = temp.getText('UTF-8')
+            if (source.toLowerCase(Locale.ROOT).contains('<!doctype html') || !source.contains('createClient')) {
+                temp.delete()
+                throw new GradleException('Supabase JS download is not a valid UMD library.')
+            }
+            if (libraryFile.exists()) libraryFile.delete()
+            if (!temp.renameTo(libraryFile)) {
+                temp.withInputStream { input -> libraryFile.withOutputStream { output -> output << input } }
+                temp.delete()
+            }
+        }
+        if (!libraryFile.isFile() || libraryFile.length() < 100000L) {
+            throw new GradleException('Packaged Supabase JS library failed verification.')
+        }
+        println('SUPABASE JS: bundled locally in APK (' + libraryFile.length() + ' bytes).')
+    }
+}
+
 def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
-    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime)
+    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadSupabaseLibrary)
     from(downloadHikariVoicePack) { into 'www/hikari' }
     from(downloadHikari3dRuntime) { into 'www' }
+    from(downloadSupabaseLibrary) { into 'www/vendor' }
     from('src/main/assets') {
         exclude 'www/music/*.zip'
         exclude 'www/music/*.mp3'

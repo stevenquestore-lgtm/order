@@ -5,6 +5,7 @@ on:
     branches:
       - security/season-pass-server-authority-v5
       - 'feature/**'
+      - 'fix/**'
       - main
     paths:
       - 'bloodchaos-ban/**'
