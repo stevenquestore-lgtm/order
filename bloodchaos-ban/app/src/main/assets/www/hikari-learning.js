@@ -67,7 +67,7 @@
   const q=clean(question).toLocaleLowerCase('ru-RU');
   if(/^(?:хикари[,! ]*)?(?:что я изучил|что я уже изучил|мой прогресс обучения|покажи учебный прогресс|мои уроки|что пройдено)[?! .]*$/i.test(q))return {handled:true,answer:summary()};
   if(/^(?:хикари[,! ]*)?(?:что повторить|что мне повторить|что учить дальше|какой урок дальше|что изучать дальше)[?! .]*$/i.test(q))return {handled:true,answer:recommendation()};
-  if(/^(?:хикари[,! ]*)?(?:сколько у меня бкоин|сколько у меня bcoin|мой баланс|покажи баланс|сколько у меня bc|сколько bc)[?! .]*$/i.test(q)){
+  if(/(?:сколько.{0,30}(?:бкоин|bcoin|bc)|мой баланс|покажи баланс)/i.test(q)){
    let wallet=null;try{wallet=window.BloodChaosCentralSnapshot?.()||null}catch(e){}
    if(!wallet)return {handled:true,answer:'Кошелёк Blood Central ещё не загрузился. Открой Blood Central, дождись появления баланса и повтори вопрос. Я не буду угадывать сумму.'};
    const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
