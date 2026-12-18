@@ -100,6 +100,22 @@ test('HIKARI understands daily and weekly contracts and opens the correct task p
  for(const detail of ['10 BC','25 BC','30 BC','already_claimed','bcCentralWalletStatus'])assert.ok(guide.includes(detail),'missing contract knowledge: '+detail);
 });
 
+test('HIKARI understands five daily department operations and guides safe reward recovery',()=>{
+ const state=createGuide();
+ const opened=state.api.handleRequest('Хикари, открой операции отделов');
+ assert.equal(opened.handled,true);
+ assert.equal(state.getActive(),'bcoin-central');
+ assert.ok(state.getElement('bcCentralCommandFold').open);
+ assert.ok(state.getElement('bcCcFoldOperations').open);
+ const how=state.api.handleRequest('Как получить операцию отдела?');
+ assert.match(how.answer,/прогресса 1\/1/);
+ assert.match(how.answer,/ресурсы базы/);
+ const failure=state.api.handleRequest('Операция отдела не получается, происходит сбой');
+ assert.match(failure.answer,/ПОВТОРИТЬ ПРОВЕРКУ/);
+ assert.match(failure.answer,/не начисляется/);
+ for(const detail of ['intel','laboratory','arsenal','logistics','security','+100 сплава','BCoin','claimed_operations'])assert.ok(guide.includes(detail),'missing department operation knowledge: '+detail);
+});
+
 test('teacher mode explains the current screen and gives ordered actionable steps',()=>{
  const state=createGuide();
  state.api.handleRequest('Хикари, открой витрину');
