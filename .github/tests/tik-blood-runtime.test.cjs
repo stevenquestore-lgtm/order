@@ -149,6 +149,8 @@ test('Both music players use the complete manifest and advance without immediate
     assert.ok(fs.existsSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/music', name)), 'missing source track: ' + name);
   }
   assert.match(gradle, /sourceManifest = new File\(musicDir, 'manifest\.json'\)/);
+  assert.match(gradle, /versionCode 393/);
+  assert.match(gradle, /versionName '1\.7\.277'/);
   assert.match(gradle, /sourceTrackNames\.collect/);
   assert.match(gradle, /sourceTrackNames\.toSet\(\)\.size\(\)/);
   assert.match(tik, /soundtrack\.loop = false/);
