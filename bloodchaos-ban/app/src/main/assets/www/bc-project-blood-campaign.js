@@ -125,8 +125,9 @@ async function run(action,choice=null,combat=null){
 }
 async function refresh(){authenticated=!!window.BloodChaosAuth?.isAuthenticated;if(!authenticated)return;const host=$('bcCcProjectBloodCampaign');if(!host)return;try{const r=await window.BloodChaosProjectBloodCampaignAPI.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Секретная операция недоступна.');data=r.data;render()}catch(e){host.innerHTML='<div class="bc-cc-exp-error">'+esc(e?.message||'Ошибка загрузки PROJECT BLOOD.')+'</div>'}}
 document.addEventListener('click',e=>{const replay=e.target.closest('[data-pbc-replay]');if(replay){playSceneAudio(data?.sceneArchive?.[Number(replay.dataset.pbcReplay)],replay);return}const audio=e.target.closest('[data-pbc-audio]');if(audio){playSceneAudio(data?.pendingScene,audio);return}const clue=e.target.closest('[data-pbc-clue]');if(clue){run('inspect_clue',clue.dataset.pbcClue,clue.dataset.pbcRoom);return}const reveal=e.target.closest('[data-pbc-reveal]');if(reveal){run('reveal_identity');return}const c=e.target.closest('[data-pbc-choice]');if(c){run('choose',c.dataset.pbcChoice);return}const a=e.target.closest('[data-pbc-action]');if(a){run(a.dataset.pbcAction);return}const b=e.target.closest('[data-pbc-combat]');if(b)run('combat',null,b.dataset.pbcCombat)});
-window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated)refresh()});
-window.addEventListener('bc-view-changed',()=>{if(!$('bcCommandCenter')?.classList.contains('hidden'))refresh()});
-window.addEventListener('focus',()=>{if(!$('bcCommandCenter')?.classList.contains('hidden'))refresh()});
-if(authenticated)refresh();
+const isCommandCenterActive=()=>{const page=$('bcoin-central');return !!page&&!page.classList.contains('hidden')};
+window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated&&isCommandCenterActive())refresh()});
+window.addEventListener('bc-view-changed',()=>{if(isCommandCenterActive())refresh()});
+window.addEventListener('focus',()=>{if(isCommandCenterActive())refresh()});
+if(authenticated&&isCommandCenterActive())refresh();
 })();
