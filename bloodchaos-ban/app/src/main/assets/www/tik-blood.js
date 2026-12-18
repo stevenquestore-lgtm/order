@@ -15,7 +15,7 @@
   const CACHE_TTL = 24 * 60 * 60 * 1000;
   const REFRESH_GAP = 12000;
   let videos = [], index = 0, active = false, feedStarted = false;
-  let feedController = null, feedPromise = null, lastFeedAt = 0;
+  let feedController = null, feedPromise = null, lastFeedAt = 0, feedRetryDelay = 8000;
   let pointerStart = null, lastErrorUrl = "", soundEnabled = false, forcedExclusions = [];
   let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
   let feedGeneration = 0;
@@ -238,6 +238,7 @@
     element.removeAttribute("src");
     element.removeAttribute("poster");
     element.dataset.tbUrl = "";
+    if (element === standby) element.preload = "metadata";
     try { element.load(); } catch (_) {}
   }
   function setActiveElement(element) {
@@ -253,6 +254,7 @@
     if (mediaUrl(standby) === nextItem.url && !standby.error) return;
     if (mediaUrl(video) === nextItem.url) return;
     clearMedia(standby);
+    standby.preload = "auto";
     standby.dataset.tbUrl = nextItem.url;
     standby.poster = nextItem.thumbnail || "";
     standby.src = playbackUrl(nextItem.url);
@@ -393,7 +395,11 @@
         });
         const data = await response.json().catch(() => ({}));
         if (generation !== feedGeneration || !isPageActive()) return null;
-        if (!response.ok) throw new Error(data.error || "Не удалось получить видео.");
+        if (!response.ok) {
+          const retryAfter = Number(response.headers.get("Retry-After") || 0);
+          if (retryAfter > 0) feedRetryDelay = Math.max(8000, Math.min(60000, retryAfter * 1000));
+          throw new Error(data.error || "Не удалось получить видео.");
+        }
         const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
         const uniqueIncoming = Array.from(new Map(incoming.map(item => [String(item.id || item.url), item])).values());
         if (!uniqueIncoming.length) throw new Error("Сервер пока не вернул новые ролики.");
@@ -437,8 +443,9 @@
           if (feedRetryTimer) window.clearTimeout(feedRetryTimer);
           feedRetryTimer = window.setTimeout(() => {
             feedRetryTimer = 0;
+            feedRetryDelay = 8000;
             if (isPageActive() && !feedPromise) fetchFeed(false);
-          }, 8000);
+          }, feedRetryDelay);
         }
         return null;
       } finally {
