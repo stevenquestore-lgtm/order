@@ -8,11 +8,11 @@
 
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v4";
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v5";
   const SEEN_KEY = "bc_tikblood_seen_v1";
-  const SEEN_LIMIT = 2500;
+  const SEEN_LIMIT = 10000;
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
-  const CACHE_TTL = 72 * 60 * 60 * 1000;
+  const CACHE_TTL = 24 * 60 * 60 * 1000;
   const REFRESH_GAP = 12000;
   let videos = [], index = 0, active = false, feedStarted = false;
   let feedController = null, feedPromise = null, lastFeedAt = 0;
@@ -75,10 +75,28 @@
     return copy;
   }
   function videoKey(item) { return String(item && (item.id || item.url) || ""); }
+  let legacyCacheMigrated = false;
   function readSeenHistory() {
     try {
       const value = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]");
-      return Array.isArray(value) ? value.filter(item => typeof item === "string" && item).slice(-SEEN_LIMIT) : [];
+      const history = Array.isArray(value) ? value.filter(item => typeof item === "string" && item).slice(-SEEN_LIMIT) : [];
+      if (!legacyCacheMigrated) {
+        legacyCacheMigrated = true;
+        try {
+          const legacy = JSON.parse(localStorage.getItem("bc_tikblood_pixabay_cache_v4") || "null");
+          if (legacy && Array.isArray(legacy.videos)) {
+            for (const item of legacy.videos) {
+              const key = videoKey(item);
+              if (key && !history.includes(key)) history.push(key);
+            }
+          }
+          localStorage.removeItem("bc_tikblood_pixabay_cache_v4");
+        } catch (_) {}
+        const compact = history.slice(-SEEN_LIMIT);
+        try { localStorage.setItem(SEEN_KEY, JSON.stringify(compact)); } catch (_) {}
+        return compact;
+      }
+      return history;
     } catch (_) { return []; }
   }
   function markVideoSeen(item) {
