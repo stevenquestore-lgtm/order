@@ -22,6 +22,18 @@ test('gift reward is claimed from the authenticated server and retries reuse a s
   assert.doesNotMatch(open, /pickReward\s*\(/);
 });
 
+test('gift claim reuses a durable per-account request id until the server confirms it', () => {
+  assert.match(app, /function pendingWinterRequestId\(userId\)/);
+  assert.match(app, /bc:winter-wonder:pending:/);
+  assert.match(app, /localStorage\.setItem\(key,id\)/);
+  assert.match(app, /function clearPendingWinterRequestId\(userId,requestId\)/);
+  const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
+  assert.match(open, /const giftUserId=String\(auth\.userId\)/);
+  assert.match(open, /requestId=pendingWinterRequestId\(giftUserId\)/);
+  assert.match(open, /clearPendingWinterRequestId\(giftUserId,requestId\)/);
+  assert.match(open, /BloodChaosWinterWonderAPI\.action\('claim',requestId\)[\s\S]*?BloodChaosWinterWonderAPI\.action\('claim',requestId\)/);
+  assert.match(open, /СТАТУС НЕИЗВЕСТЕН/);
+});
 test('unauthenticated gift pickup explains account requirement and links directly to registration/login', () => {
   const gate = app.slice(app.indexOf('function openGiftAuthGate'), app.indexOf('async function openGift'));
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
