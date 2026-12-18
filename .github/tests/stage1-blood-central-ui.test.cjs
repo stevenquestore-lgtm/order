@@ -44,6 +44,6 @@ test('quick navigation is thumb-friendly, horizontally scrollable and respects r
 
 test('candidate version strictly advances beyond the prior signed candidate',()=>{
  const gradle=read('bloodchaos-ban/app/build.gradle');
- assert.match(gradle,/versionCode 405/);
- assert.match(gradle,/versionName '1\.7\.289'/);
+ assert.match(gradle,/versionCode 406/);
+ assert.match(gradle,/versionName '1\.7\.290'/);
 });

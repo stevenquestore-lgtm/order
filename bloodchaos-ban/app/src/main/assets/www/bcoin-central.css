@@ -1109,3 +1109,16 @@
 .bc-contract-feedback{display:block;margin-top:8px;padding:8px 9px;border:1px solid #e2a0a755;border-radius:8px;background:#4b1d2a33;color:#ffc2ca;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
 .bc-contract-claim.is-claimed{cursor:default}
 @media(prefers-reduced-motion:reduce){.bc-contract-claim{transition:none}}
+
+/* COMMAND CENTER · daily department operations recovery controls */
+.bc-cc-ops-refresh{flex:0 0 auto;min-height:40px;padding:8px 11px;border:1px solid #b9955988;border-radius:9px;background:linear-gradient(130deg,#3a2b1c,#18202a);color:#f0d9a8;font:900 9px Oswald,sans-serif;letter-spacing:.6px;cursor:pointer;touch-action:manipulation}
+.bc-cc-ops-refresh:active{transform:scale(.98);filter:brightness(1.12)}
+.bc-cc-ops-refresh:focus-visible,.bc-cc-operation button:focus-visible,.bc-cc-ops-error button:focus-visible{outline:2px solid #f0d18a;outline-offset:2px}
+.bc-cc-operation button{min-height:44px;touch-action:manipulation;cursor:pointer;transition:transform .15s,filter .15s,border-color .15s}
+.bc-cc-operation button:active:not(:disabled){transform:scale(.985);filter:brightness(1.12)}
+.bc-cc-operation-feedback{display:block;margin-top:2px;padding:8px 9px;border:1px solid #c66a7755;border-radius:8px;background:#4b1d2a33;color:#ffc2ca;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.bc-cc-ops-error{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bc-cc-ops-error span{min-width:0;overflow-wrap:anywhere}
+.bc-cc-ops-error button{flex:0 0 auto;min-height:38px;padding:7px 10px;border:1px solid #b9955988;border-radius:8px;background:#2c2220;color:#f0d9a8;font:800 9px Oswald,sans-serif}
+@media(max-width:480px){.bc-cc-ops-banner{flex-wrap:wrap}.bc-cc-ops-refresh{width:100%}.bc-cc-ops-error{align-items:stretch;flex-direction:column}.bc-cc-ops-error button{width:100%}}
+@media(prefers-reduced-motion:reduce){.bc-cc-ops-refresh,.bc-cc-operation button{transition:none}}
