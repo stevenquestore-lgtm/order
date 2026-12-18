@@ -73,6 +73,7 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 function scheduleResize() {
+  if (!isStageVisible()) return;
   if (resizeRaf) cancelAnimationFrame(resizeRaf);
   if (resizeTimer) clearTimeout(resizeTimer);
   resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; resize(); if (loaded) fitCamera(); });
@@ -208,6 +209,7 @@ function setupGestures() {
 }
 function disposeRenderer() {
   if (frameId) cancelAnimationFrame(frameId);
+  frameId = 0;
   if (modelObjectUrl) { try { URL.revokeObjectURL(modelObjectUrl); } catch (_) {} modelObjectUrl = null; }
   if (resizeObserver) resizeObserver.disconnect();
   if (stageObserver) stageObserver.disconnect();
@@ -386,7 +388,7 @@ async function boot() {
     hideStatus();
     stage.classList.add('is-loaded');
     if (window.ResizeObserver) {
-      resizeObserver = new ResizeObserver(() => { resize(); fitCamera(); });
+      resizeObserver = new ResizeObserver(() => { if (isStageVisible()) { resize(); fitCamera(); } });
       resizeObserver.observe(stage);
     }
     stageObserver = window.IntersectionObserver ? new IntersectionObserver(entries => {
