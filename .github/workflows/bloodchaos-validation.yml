@@ -58,6 +58,8 @@ jobs:
 
       - name: Test HIKARI 3.0 authenticated read-only server progress snapshot
         run: node --test .github/tests/hikari-learning-snapshot.test.cjs
+      - name: Test HIKARI UNDERGROUND story progression guidance
+        run: node --test .github/tests/hikari-underground-story-guide.test.cjs
 
       - name: Test online account access verification recovery
         run: node --test .github/tests/online-auth-runtime.test.cjs
