@@ -41,6 +41,17 @@ test('contract cards explain task location, progress, reward and claim state', (
   assert.match(central, /data-contract-id=/);
 });
 
+test('Blood Central exposes a sanitized read-only snapshot of loaded daily and weekly contracts',()=>{
+  assert.match(central,/contractSnapshot=\{/);
+  assert.match(central,/window\.BloodChaosContractsSnapshot=\(\)=>/);
+  assert.match(central,/if\(!authenticated\|\|!window\.BloodChaosAuth\?\.isAuthenticated\|\|!contractSnapshot\)return null/);
+  assert.match(central,/readyCount:items\.filter\(x=>x\.available&&!x\.claimed\)\.length/);
+  assert.match(central,/dailyResetAt:dailyReset,weeklyResetAt:weeklyReset/);
+  assert.match(central,/contracts:items\.slice\(0,30\)\.map/);
+  assert.match(central,/contractSnapshot=null;if\(!authenticated\)/);
+  assert.doesNotMatch(central,/BloodChaosContractsSnapshot[\s\S]{0,300}BloodChaosCoinContractsAPI\.action/);
+});
+
 test('contracts redesign is responsive and preserves existing server reward ledger', () => {
   assert.match(css, /\.bc-contracts-grid\{display:grid;grid-template-columns:repeat\(2/);
   assert.match(css, /@media\(max-width:560px\)/);
