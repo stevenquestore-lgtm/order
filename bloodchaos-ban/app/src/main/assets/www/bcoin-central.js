@@ -1,7 +1,7 @@
 (()=> {
  const root=document.getElementById('bcoin-central');if(!root)return;
  const $=id=>document.getElementById(id);
- let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='';
+ let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',stateLoadedAt=0;
   const activePanelControllers=new Set();
   function cancelPanelRequests(){seq++;for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
@@ -32,7 +32,9 @@
 async function load(){
   if(busy)return;
   if(!authenticated){locked();return}
-  const request=++seq;busy=true;
+  const request=++seq,requestUserId=String(window.BloodChaosAuth?.userId||'');
+  if(!requestUserId||requestUserId!==activeUserId){busy=false;return}
+  busy=true;
   const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=true;
   const walletStatus=$('bcCentralWalletStatus');if(walletStatus){walletStatus.textContent='ПОДКЛЮЧАЕМ СЧЁТ…';walletStatus.className='bc-central-wallet-status is-loading'}
   const failures=[];
@@ -47,7 +49,7 @@ async function load(){
    try{
     if(!api?.action)throw new Error('Сервис пока недоступен');
     const result=await withTimeout(Promise.resolve().then(()=>api.action(...args,{signal:controller.signal})),label,controller);
-    if(request!==seq)return null;
+    if(request!==seq||String(window.BloodChaosAuth?.userId||'')!==requestUserId||activeUserId!==requestUserId)return null;
     if(result?.error)throw result.error;
     if(!result?.data)throw new Error('Сервер не вернул данные');
     apply(result.data);
@@ -65,7 +67,7 @@ async function load(){
    $('bcCentralDashboard').classList.remove('hidden');
    $('bcCentralLogin').classList.add('hidden');
    $('bcCentralError').classList.add('hidden');
-   await loadPanel('BCoin',window.BloodChaosCoinAPI,['load',{},null],data=>{state=data?.state||data;paint()},true);
+   await loadPanel('BCoin',window.BloodChaosCoinAPI,['load',{},null],data=>{state=data?.state||data;stateUserId=requestUserId;stateLoadedAt=Date.now();paint()},true);
    if(request!==seq)return;
    const panelJobs=[
     ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load',null],data=>paintContracts(data)),
@@ -99,6 +101,19 @@ async function load(){
   }finally{if(request===seq)busy=false;if(request===seq){const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false}}
  }
  window.BloodChaosCentralReload=load;
+ // HIKARI receives a short-lived, read-only view of the wallet already loaded by BCOIN CENTRAL.
+ // This accessor never performs RPC calls and never exposes mutable references to live state.
+ window.BloodChaosCentralSnapshot=()=>{
+  const uid=String(window.BloodChaosAuth?.userId||'');
+  if(!authenticated||!window.BloodChaosAuth?.isAuthenticated||!uid||uid!==activeUserId||stateUserId!==uid||!state||!stateLoadedAt||Date.now()-stateLoadedAt>90000)return null;
+  const inventory=Array.isArray(state.inventory)?state.inventory.length:Math.max(0,Number(state.inventoryCount)||0);
+  const ledger=Array.isArray(state.ledger)?state.ledger.slice(0,5).map(item=>({
+   amount:Number(item?.amount)||0,
+   description:String(item?.description||item?.source||'Операция BCoin').replace(/[\\u0000-\\u001f\\u007f]/g,' ').replace(/\\s+/g,' ').trim().slice(0,100),
+   createdAt:String(item?.createdAt||'').slice(0,40)
+  })):[];
+  return {balance:Math.max(0,Number(state.balance)||0),earned:Math.max(0,Number(state.earned)||0),spent:Math.max(0,Number(state.spent)||0),dailyEarned:Math.max(0,Number(state.dailyEarned)||0),inventoryCount:inventory,recentLedger:ledger,generatedAt:stateLoadedAt};
+ };
  function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  function commanderRank(xp){
   let rank=1;for(let i=1;i<commanderRankThresholds.length;i++)if(xp>=commanderRankThresholds[i])rank=i+1;
@@ -608,7 +623,8 @@ async function load(){
  $('bcCentralRefresh')?.addEventListener('click',()=>load());
  $('bcCentralOpenOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
  $('bcCentralOpenStore')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
- window.addEventListener('bc:auth-state',e=>{cancelPanelRequests();authenticated=!!e.detail?.authenticated;state=null;commanderState=null;commanderStateUserId='';trainingState=null;examState=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
+ window.addEventListener('bc:auth-state',e=>{cancelPanelRequests();authenticated=!!e.detail?.authenticated;activeUserId=authenticated?String(window.BloodChaosAuth?.userId||e.detail?.userId||''):'';state=null;stateUserId='';stateLoadedAt=0;commanderState=null;commanderStateUserId='';trainingState=null;examState=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
+  window.addEventListener('bc:auth-identity',e=>{const next=String(window.BloodChaosAuth?.userId||e.detail?.userId||'');if(next===activeUserId)return;cancelPanelRequests();activeUserId=next;authenticated=!!window.BloodChaosAuth?.isAuthenticated&&!!next;state=null;stateUserId='';stateLoadedAt=0;commanderState=null;commanderStateUserId='';trainingState=null;examState=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
   window.addEventListener('bc:coins-updated',()=>{if(authenticated&&!root.classList.contains('hidden')){cancelPanelRequests();load()}});
   window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden'))cancelPanelRequests();else load()});
   window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))load()});
