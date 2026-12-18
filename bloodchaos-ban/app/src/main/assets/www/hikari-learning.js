@@ -89,10 +89,25 @@
   if(investigation.documentAssembled!=null)lines.push('PROJECT BLOOD · документ собран: '+(investigation.documentAssembled?'да':'нет'));
   if(board.verifiedLinkCount!=null)lines.push('PROJECT BLOOD · подтверждённые связи: '+Number(board.verifiedLinkCount||0));
   if(profile.difficulty)lines.push('UNDERGROUND · выбранная сложность: '+snapshotValue(profile.difficulty));
-  if(story.difficulty)lines.push('UNDERGROUND · сложность сюжета: '+snapshotValue(story.difficulty));
-  if(story.currentStage!=null)lines.push('UNDERGROUND · этап сюжета: '+snapshotValue(story.currentStage));
-  if(story.endingId)lines.push('UNDERGROUND · концовка: '+snapshotValue(story.endingId));
-  if(Array.isArray(underground.rooms))lines.push('UNDERGROUND · комнаты с сохранённым прогрессом: '+underground.rooms.length);
+  const storyDifficulty=String(story.difficulty||profile.difficulty||'');
+  if(storyDifficulty)lines.push('UNDERGROUND · сложность сюжета: '+snapshotValue(storyDifficulty));
+  if(story.currentStage!=null){
+   const stage=Math.max(1,Math.min(4,Number(story.currentStage)||1));
+   const stageNames={1:'ГОЛОС ИЗ СИСТЕМЫ',2:'ПОСЛЕДНИЙ АРХИВАРИУС',3:'СЕРДЦЕ КОМПЛЕКСА',4:'ПРИКАЗ ОСНОВАТЕЛЯ'};
+   lines.push('UNDERGROUND · сюжетная глава: '+stage+' / 4 — '+stageNames[stage]+'.');
+   const roomRows=Array.isArray(underground.rooms)?underground.rooms:[];
+   const claimedRooms=roomRows.filter(room=>!!room.rewardClaimed&&(!storyDifficulty||room.difficulty===storyDifficulty)).length;
+   const requiredRooms=stage-1;
+   if(story.endingId||story.completedAt)lines.push('UNDERGROUND · сюжетная кампания завершена; концовка: '+snapshotValue(story.endingId||'завершена')+'.');
+   else if(requiredRooms===0)lines.push('UNDERGROUND · первое сюжетное решение доступно без предварительного прохождения секретных комнат.');
+   else lines.push('UNDERGROUND · чтобы выбрать решение в главе '+stage+', нужно забрать награды за '+requiredRooms+' секретных комнат(ы) на этой сложности. Подтверждено сервером: '+Math.min(claimedRooms,requiredRooms)+' / '+requiredRooms+'. Сначала открой раздел «Комнаты», заверши исследование и забери награду; затем вернись в «Сюжет».');
+  }
+  if(story.endingId&&!story.completedAt)lines.push('UNDERGROUND · выбранная концовка: '+snapshotValue(story.endingId));
+  if(Array.isArray(underground.rooms)){
+   lines.push('UNDERGROUND · комнаты с сохранённым прогрессом: '+underground.rooms.length);
+   const claimed=underground.rooms.filter(room=>!!room.rewardClaimed).length;
+   lines.push('UNDERGROUND · награды за секретные комнаты получены: '+claimed+' / '+underground.rooms.length+'.');
+  }
   if(bosses.battles!=null)lines.push('UNDERGROUND · битвы с боссами: '+Number(bosses.battles||0)+', побед: '+Number(bosses.wins||0));
   if(bosses.latestState)lines.push('UNDERGROUND · состояние последней битвы: '+snapshotValue(bosses.latestState));
   if(underground.achievementCount!=null)lines.push('UNDERGROUND · достижения: '+Number(underground.achievementCount||0));
