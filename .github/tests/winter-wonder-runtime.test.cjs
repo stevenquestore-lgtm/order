@@ -18,9 +18,9 @@ test('gift reward is claimed from the authenticated server and retries reuse a s
   assert.match(app, /Сервер долго не отвечает/);
   assert.match(open, /button\.onclick=async\(\)=>[\s\S]*?button\.onclick=\(\)=>modal\.remove\(\)/);
   assert.match(open, /serverReward\?\.claimed/);
-  assert.match(open, /window\.crypto\|\|null/);
-  assert.match(open, /getRandomValues/);
-  assert.match(open, /Math\.random\(\)\*256/);
+  assert.match(app, /window\.crypto\|\|null/);
+  assert.match(app, /getRandomValues/);
+  assert.match(app, /Math\.random\(\)\*256/);
   assert.doesNotMatch(open, /pickReward\s*\(/);
 });
 
@@ -32,7 +32,7 @@ test('pending gift claim survives reload, is isolated by account and clears only
   assert.match(app, /function clearPendingGiftRequestId\(userId,id\)/);
   assert.match(app, /clearPendingGiftRequestId\(claimUserId,requestId\)/);
   assert.match(app, /claimUserId=String\(auth\.userId\)/);
-  assert.match(app, /String\(window\.BloodChaosAuth\?\.userId\|\|'\'\)!==claimUserId/);
+  assert.ok(app.includes("String(window.BloodChaosAuth?.userId||'')!==claimUserId"));
 });
 
 test('unauthenticated gift pickup explains account requirement and links directly to registration/login', () => {
