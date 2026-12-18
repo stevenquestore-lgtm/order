@@ -3862,3 +3862,22 @@ html,body{margin:0}
 .hikari-dialogue-panel .hikari-dialogue-actions button:disabled,.hikari-guide-actions button:disabled{opacity:.45;cursor:wait}
 @media(max-width:520px){.hikari-chat-box{padding:10px;border-radius:14px}.hikari-chat-log{max-height:190px}.hikari-chat-compose{gap:6px}.hikari-chat-compose>button{flex-basis:76px;font-size:8px}.hikari-chat-input-wrap textarea{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.hikari-chat-message{animation:none}.hikari-chat-compose>button,.hikari-dialogue-panel .hikari-dialogue-actions button,.hikari-guide-actions button,.hikari-voice-bar button{transition:none}}
+
+
+/* HIKARI 3.0 · private memory panel */
+.hikari-memory-panel{margin-top:10px;padding:10px 11px;border:1px solid rgba(142,164,205,.24);border-radius:12px;background:rgba(8,13,24,.52)}
+.hikari-memory-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#dce5ff;font:800 10px Oswald,Arial,sans-serif;letter-spacing:.8px;cursor:pointer;list-style:none}
+.hikari-memory-heading small{margin-left:auto;color:#91a3c5;font:700 9px Arial,sans-serif;letter-spacing:0}
+.hikari-memory-description{margin:8px 0;color:#8e9dbb;font-size:9px;line-height:1.5}
+.hikari-memory-list{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto}
+.hikari-memory-empty{margin:0;padding:12px 8px;color:#8392b0;text-align:center;font-size:10px;line-height:1.5}
+.hikari-memory-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px 9px;border:1px solid rgba(135,157,195,.16);border-radius:9px;background:rgba(24,32,49,.66)}
+.hikari-memory-copy{grid-column:1/-1;color:#e2e9fa;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.hikari-memory-item>small{align-self:center;color:#8998b8;font-size:8px}
+.hikari-memory-delete,.hikari-memory-footer button{border:1px solid rgba(155,177,215,.3);border-radius:7px;background:rgba(42,54,77,.6);color:#c6d7f3;font:700 8px Oswald,Arial,sans-serif;letter-spacing:.4px;cursor:pointer}
+.hikari-memory-delete{padding:4px 7px}
+.hikari-memory-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.hikari-memory-footer>small{color:#7f8dab;font-size:8px;line-height:1.4}
+.hikari-memory-footer button{flex:0 0 auto;padding:7px 9px;color:#e5b4bd;border-color:rgba(206,128,145,.35)}
+.hikari-memory-delete:focus-visible,.hikari-memory-footer button:focus-visible{outline:2px solid #b8d9ff;outline-offset:2px}
+@media(max-width:420px){.hikari-memory-footer{align-items:flex-start;flex-direction:column}.hikari-memory-footer button{align-self:flex-end}}
