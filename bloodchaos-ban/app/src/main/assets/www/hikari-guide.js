@@ -132,7 +132,7 @@
   const text=normalise(input);if(!text)return null;
   const command=text.replace(/^хикари\s*/,'');
   const state=current();
-  if(/^(стоп|остановись|замолчи|хватит говорить)$/.test(command)){const stopped=clickVisible(byId('hikariStopSpeaking'));return {handled:true,answer:stopped?'Остановила озвучку. Я слушаю тебя.':'Сейчас я не говорю. Можешь задать следующий вопрос.'}}
+  if(/^(стоп|остановись|замолчи|хватит говорить)$/.test(command)){const stopped=clickVisible(byId('hikariStopSpeaking'));return {handled:true,stop:true,answer:stopped?'Озвучка остановлена. Я слушаю тебя.':'Сейчас я не говорю. Можешь задать следующий вопрос.'}}
   if(/объясни|расскажи|поясни/.test(command)&&/(этот|текущ|здесь|данный).*(раздел|экран|вкладк)|раздел.*сейчас/.test(command)){
    return {handled:true,answer:state.section.label+'. '+state.section.explain+'\n\nЧто сейчас открыто:\n'+liveSnapshot()};
   }
