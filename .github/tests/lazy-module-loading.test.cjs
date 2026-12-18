@@ -161,6 +161,7 @@ test('COMMAND CENTER daily plan aggregates existing tasks without new requests',
  assert.match(central,/window\.BloodChaosCentralDailySnapshot=\(\)=>/);
  assert.match(central,/contractsUserId===uid[\s\S]*trainingUserId===uid/);
  assert.match(central,/stateUserId!==uid/);
+ assert.match(central,/stateLoadedAt=0;contractsLoadedAt=0;trainingLoadedAt=0/,'Daily task snapshots must not mix fresh wallet data with stale contract or training data.');
  assert.match(central,/bc:central-daily-ready/);
  assert.match(command,/function renderDailyPlan\(\)/);
  assert.match(command,/window\.BloodChaosCentralDailySnapshot\?\.\(\)/);
