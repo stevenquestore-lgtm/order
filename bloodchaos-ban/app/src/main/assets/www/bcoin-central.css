@@ -774,6 +774,7 @@
 .bc-central-nav-links button{min-height:39px;padding:8px 9px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff09;color:#e9dfcd;font:800 9px Oswald,sans-serif;letter-spacing:.55px}
 .bc-central-nav-links button:first-child{grid-column:1/-1;border-color:#b9955988;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f2d89c}
 .bc-central-nav-links button.is-active{border-color:#e4c47d;background:#c59a4a22;color:#ffe7ae}
+.bc-central-nav-links button[data-bc-central-ask-hikari]{grid-column:1/-1;border-color:#7899d6;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff}
 .bc-central-fold{margin:12px 0;border:1px solid #b995594d;border-radius:15px;background:linear-gradient(145deg,#191d27,#10141d);overflow:hidden;scroll-margin-top:14px}
 .bc-central-fold[open]{border-color:#b9955999;box-shadow:0 10px 24px #0004}
 .bc-central-fold-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:65px;padding:13px 14px;cursor:pointer;list-style:none}
@@ -797,6 +798,7 @@
 .bc-cc-nav-buttons{display:flex;gap:6px;overflow-x:auto;padding:9px 0 1px;scrollbar-width:thin}
 .bc-cc-nav-buttons button{flex:0 0 auto;min-height:32px;padding:0 10px;border:1px solid #ffffff20;border-radius:8px;background:#1a202b;color:#b8c0ce;font:800 8px Oswald,sans-serif;letter-spacing:.5px}
 .bc-cc-nav-buttons button.is-active{border-color:#d6b36b;background:linear-gradient(120deg,#4b361d,#292016);color:#ffe5a8}
+.bc-cc-nav-buttons button.bc-cc-nav-hikari{border-color:#7899d6;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff}
 .bc-cc-start-guide{margin:9px 0 12px;padding:12px;border:1px solid #8e744755;border-left:3px solid #c39b58;border-radius:10px;background:linear-gradient(110deg,#211c17,#121720);color:#aab2c0}
 .bc-cc-start-guide p{margin:6px 0 0;font-size:10px;line-height:1.55}
 .bc-cc-fold{margin:9px 0;border:1px solid #ffffff1c;border-radius:13px;background:linear-gradient(145deg,#171c26,#10131b);overflow:hidden;scroll-margin-top:12px}
