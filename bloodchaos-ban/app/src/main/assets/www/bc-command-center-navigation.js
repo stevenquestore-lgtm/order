@@ -28,11 +28,14 @@ const groups=[
 ].filter(Boolean);
 if(!groups.length)return;
 const nav=document.createElement('nav');nav.className='bc-cc-nav';nav.setAttribute('aria-label','Разделы командного центра');
-nav.innerHTML='<div class="bc-cc-nav-head"><b>НАВИГАЦИЯ ПО ШТАБУ</b><small>Открой только нужный раздел — остальные блоки свёрнуты</small></div><div class="bc-cc-nav-buttons"></div>';
+nav.innerHTML='<div class="bc-cc-nav-head"><b>РАЗДЕЛЫ БАЗЫ</b></div><div class="bc-cc-nav-buttons"></div>';
 const buttons=nav.querySelector('.bc-cc-nav-buttons');
-groups.forEach((g,i)=>{const b=document.createElement('button');b.type='button';b.textContent=g.querySelector('summary b')?.textContent||'РАЗДЕЛ';b.dataset.target=g.id;b.addEventListener('click',()=>{g.open=true;g.scrollIntoView({behavior:'smooth',block:'start'});buttons.querySelectorAll('button').forEach(x=>x.classList.toggle('is-active',x===b));});buttons.append(b);});
+const navLabels=['ОБЗОР','ОПЕРАЦИИ','ОТДЕЛЫ','ЛАБОРАТОРИЯ','ОБОРОНА','PROJECT BLOOD','МАСТЕРСТВО','РУБЕЖИ'];
+const setActive=button=>buttons.querySelectorAll('[data-target]').forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);if(active)item.setAttribute('aria-current','location');else item.removeAttribute('aria-current')});
+groups.forEach((g,i)=>{const b=document.createElement('button');b.type='button';b.textContent=navLabels[i]||g.querySelector('summary b')?.textContent||'РАЗДЕЛ';b.dataset.target=g.id;b.setAttribute('aria-controls',g.id);b.setAttribute('aria-expanded',g.open?'true':'false');g.addEventListener('toggle',()=>b.setAttribute('aria-expanded',g.open?'true':'false'));b.addEventListener('click',()=>{g.open=true;setActive(b);g.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});buttons.append(b);});
+if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];if(!visible)return;const button=[...buttons.querySelectorAll('[data-target]')].find(item=>item.dataset.target===visible.target.id);if(button)setActive(button)},{rootMargin:'-18% 0px -65% 0px',threshold:[0,.2,.5]});groups.forEach(group=>observer.observe(group))}
 const hikariButton=document.createElement('button');hikariButton.type='button';hikariButton.className='bc-cc-nav-hikari';hikariButton.textContent='СПРОСИТЬ ХИКАРИ';hikariButton.addEventListener('click',()=>window.HikariAI?.ask('Хикари, изучи мой подтверждённый прогресс COMMAND CENTER и подскажи ближайшую полезную цель. Объясни короткими шагами и назови только существующие кнопки.'));buttons.append(hikariButton);
-const guide=document.createElement('div');guide.className='bc-cc-start-guide';guide.innerHTML='<b>КАК РАЗВИВАТЬ БАЗУ</b><p>1. Забирай ежедневные поставки. 2. Выполняй операции в игровых режимах и закрывай недельные контракты. 3. Трать сплав, данные и энергоячейки на улучшение отделов и исследования. 4. Открывай оборону, снаряжение и секретные проекты по мере развития.</p>';
+const guide=document.createElement('div');guide.className='bc-cc-start-guide';guide.innerHTML='<b>СТАРТ</b><span>Поставки → операции → улучшения → новые рубежи</span>';
 content.insertBefore(nav,groups[0]);content.insertBefore(guide,nav.nextSibling);
 groups.forEach(g=>{g.open=g.id==='bcCcFoldOverview';});
 })();
