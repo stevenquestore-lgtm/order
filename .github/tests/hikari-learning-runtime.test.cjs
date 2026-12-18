@@ -10,7 +10,7 @@ function harness(){
  const store=new Map(),listeners={};let current='home';
  const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
  const sections=[{id:'home',label:'Главная'},{id:'command-center',label:'COMMAND CENTER'},{id:'training',label:'Командирская тренировка'},{id:'steel',label:'Steel Arena'}];
- const window={BloodChaosAuth:{isAuthenticated:true,userId:'account-A'},HikariGuide:{sections,getCurrentSection:()=>current},BloodChaosCentralSnapshot:()=>({balance:1250,earned:2400,spent:1150,dailyEarned:200,inventoryCount:7,ledger:[{description:'Контракт',amount:200}]}),addEventListener:(n,fn)=>{(listeners[n]??=[]).push(fn)},confirm:()=>true};
+ const window={BloodChaosAuth:{isAuthenticated:true,userId:'account-A'},HikariGuide:{sections,getCurrentSection:()=>current},BloodChaosCentralSnapshot:()=>({balance:1250,earned:2400,spent:1150,dailyEarned:200,inventoryCount:7,ledger:[{description:'Контракт',amount:200}]}),BloodChaosContractsSnapshot:()=>({readyCount:1,activeCount:1,claimedCount:1,contracts:[{id:'daily_two_modes',title:'Два режима',description:'Сыграй в два режима',progress:1,target:2,reward:150,available:false,claimed:false},{id:'weekly_duel_wins',title:'Победы в дуэли',description:'Выиграй дуэль',progress:3,target:3,reward:300,available:true,claimed:false},{id:'weekly_steel_ops',title:'Стальная арена',description:'Получено',progress:5,target:5,reward:500,available:false,claimed:true}]}),addEventListener:(n,fn)=>{(listeners[n]??=[]).push(fn)},confirm:()=>true};
  const document={readyState:'complete',getElementById:()=>null,addEventListener(){}};
  vm.runInNewContext(source,{window,document,localStorage,Date,Math,JSON,String,Array,Object,Set,RegExp});
  return {api:window.HikariLearning,store,window,listeners,setCurrent:v=>current=v};
@@ -53,6 +53,22 @@ test('HIKARI reads the already-loaded BCoin Central snapshot without performing 
  assert.equal(result.handled,true);
  assert.match(result.answer,/1\s?250 BCoin/);
  assert.match(result.answer,/7 предметов/);
+});
+test('HIKARI explains active and claimable contracts from the loaded Blood Central snapshot',()=>{
+ const h=harness();
+ const result=h.api.handleRequest('Какие у меня контракты?');
+ assert.equal(result.handled,true);
+ assert.match(result.answer,/1 готовы к получению/);
+ assert.match(result.answer,/Победы в дуэли/);
+ assert.match(result.answer,/Два режима/);
+ assert.match(result.answer,/кнопкой в Blood Central/);
+ assert.match(h.api.getContext(),/АКТУАЛЬНЫЕ КОНТРАКТЫ BLOOD CENTRAL/);
+});
+test('HIKARI does not invent contract status when Blood Central has not loaded contracts',()=>{
+ const h=harness();h.window.BloodChaosContractsSnapshot=()=>null;
+ const result=h.api.handleRequest('Что по контрактам?');
+ assert.equal(result.handled,true);
+ assert.match(result.answer,/ещё не загрузились/);
 });
 test('HIKARI reports wallet as not loaded instead of guessing when no snapshot exists',()=>{
  const h=harness();h.window.BloodChaosCentralSnapshot=()=>null;
