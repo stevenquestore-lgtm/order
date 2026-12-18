@@ -67,19 +67,23 @@
    $('bcCentralDashboard').classList.remove('hidden');
    $('bcCentralLogin').classList.add('hidden');
    $('bcCentralError').classList.add('hidden');
-   const panels=[
-    loadPanel('Сезон',window.BloodChaosCoinSeasonAPI,['load'],data=>{state=data;paint()},true),
-    loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load'],data=>paintContracts(data)),
-    loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;paintCommander(data)}),
-    loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load'],data=>{undergroundState=data;paintUnderground(data)}),
-    loadPanel('Боссы',window.BloodChaosUndergroundBossAPI,['load'],data=>paintBosses(data)),
-    loadPanel('Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load'],data=>{roomState=data;paintSecretRooms(data)}),
-    loadPanel('Досье',window.BloodChaosUndergroundCodexAPI,[],data=>paintSecretCodex(data)),
-    loadPanel('Сюжет',window.BloodChaosUndergroundStoryAPI,['load'],data=>paintUndergroundStory(data)),
-    loadPanel('Тренировка',window.BloodChaosCommanderTrainingAPI,['load'],data=>{trainingState=data;paintCommanderTraining(data)}),
-    loadPanel('Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load'],data=>{examState=data;paintCommanderWeeklyExam(data)})
+   const panelJobs=[
+    ()=>loadPanel('Сезон',window.BloodChaosCoinSeasonAPI,['load'],data=>{state=data;paint()},true),
+    ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load'],data=>paintContracts(data)),
+    ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;paintCommander(data)}),
+    ()=>loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load'],data=>{undergroundState=data;paintUnderground(data)}),
+    ()=>loadPanel('Боссы',window.BloodChaosUndergroundBossAPI,['load'],data=>paintBosses(data)),
+    ()=>loadPanel('Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load'],data=>{roomState=data;paintSecretRooms(data)}),
+    ()=>loadPanel('Досье',window.BloodChaosUndergroundCodexAPI,[],data=>paintSecretCodex(data)),
+    ()=>loadPanel('Сюжет',window.BloodChaosUndergroundStoryAPI,['load'],data=>paintUndergroundStory(data)),
+    ()=>loadPanel('Тренировка',window.BloodChaosCommanderTrainingAPI,['load'],data=>{trainingState=data;paintCommanderTraining(data)}),
+    ()=>loadPanel('Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load'],data=>{examState=data;paintCommanderWeeklyExam(data)})
    ];
-   await Promise.all(panels);
+   // Keep only three Supabase panels in flight to avoid flooding the WebView connection pool.
+   let panelCursor=0;
+   await Promise.all(Array.from({length:Math.min(3,panelJobs.length)},async()=>{
+    while(panelCursor<panelJobs.length){const job=panelJobs[panelCursor++];await job()}
+   }));
    if(request!==seq)return;
    const error=$('bcCentralError');
    if(failures.length){
