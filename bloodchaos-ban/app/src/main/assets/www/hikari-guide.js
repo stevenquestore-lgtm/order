@@ -48,8 +48,8 @@
   if(/покажи шаги|проведи меня|что делать дальше|с чего начать|по шагам/.test(text)){
    return {handled:true,answer:state.section.label+' — пошагово:\n'+state.section.steps.map((step,i)=>(i+1)+'. '+step).join('\n')};
   }
-  if(/^(открой|перейди|зайди|переключи|покажи)\b/.test(text)){
-   const target=sections.find(section=>section.aliases.some(alias=>text.includes(normalise(alias))));
+  if(/^(открой|перейди|зайди|переключи|покажи)\b/.test(command)){
+   const target=sections.find(section=>section.aliases.some(alias=>command.includes(normalise(alias))));
    if(target){
     if(navigate(target.id))return {handled:true,answer:'Открыла раздел «'+target.label+'». '+target.summary+' Если хочешь, объясню его по шагам.'};
     return {handled:true,answer:'Я нашла раздел «'+target.label+'», но его кнопка сейчас недоступна. Открой его через основную навигацию.'};
