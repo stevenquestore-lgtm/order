@@ -67,6 +67,20 @@
   const q=clean(question).toLocaleLowerCase('ru-RU');
   if(/^(?:хикари[,! ]*)?(?:что я изучил|что я уже изучил|мой прогресс обучения|покажи учебный прогресс|мои уроки|что пройдено)[?! .]*$/i.test(q))return {handled:true,answer:summary()};
   if(/^(?:хикари[,! ]*)?(?:что повторить|что мне повторить|что учить дальше|какой урок дальше|что изучать дальше)[?! .]*$/i.test(q))return {handled:true,answer:recommendation()};
+  if(/^(?:хикари[,! ]*)?(?:какие у меня контракты|что по контрактам|покажи контракты|что делать по контрактам|что мне делать сегодня|какие задания активны|что осталось выполнить)[?! .]*$/i.test(q)){
+   let snapshot=null;try{snapshot=window.BloodChaosContractsSnapshot?.()||null}catch(e){}
+   if(!snapshot)return {handled:true,answer:'Контракты Blood Central ещё не загрузились. Открой раздел «Контракты» в Blood Central и дождись карточек заданий — тогда я смогу разобрать их по фактическому прогрессу.'};
+   const items=Array.isArray(snapshot.contracts)?snapshot.contracts:[];
+   const ready=items.filter(x=>x.available&&!x.claimed);
+   const active=items.filter(x=>!x.available&&!x.claimed);
+   const claimed=items.filter(x=>x.claimed);
+   const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
+   const lines=[];
+   ready.slice(0,4).forEach(x=>lines.push('ГОТОВ К ПОЛУЧЕНИЮ: '+x.title+' — награда '+fmt(x.reward)+' BC. Забрать можно кнопкой в карточке контракта.'));
+   active.slice(0,4).forEach(x=>lines.push('В ПРОЦЕССЕ: '+x.title+' — '+fmt(x.progress)+' из '+fmt(x.target)+', осталось '+fmt(Math.max(0,Number(x.target)-Number(x.progress)))+'. '+(x.description||'')));
+   if(!lines.length)lines.push(claimed.length?'Все загруженные контракты уже отмечены полученными.':'Сейчас нет активных контрактов в загруженном списке.');
+   return {handled:true,answer:'По данным последней загрузки Blood Central: '+ready.length+' готовы к получению, '+active.length+' выполняются, '+claimed.length+' получены.\\n'+lines.join('\\n')+'\\nЯ могу подсказать маршрут и условия, но получение награды подтверждай кнопкой в Blood Central.'};
+  }
   if(/^(?:хикари[,! ]*)?(?:сколько у меня бкоин|сколько у меня bcoin|мой баланс|покажи баланс|сколько у меня bc|сколько bc)[?! .]*$/i.test(q)){
    let wallet=null;try{wallet=window.BloodChaosCentralSnapshot?.()||null}catch(e){}
    if(!wallet)return {handled:true,answer:'Кошелёк Blood Central ещё не загрузился. Открой Blood Central, дождись появления баланса и повтори вопрос. Я не буду угадывать сумму.'};
@@ -88,6 +102,8 @@
    'Рекомендуемое повторение: '+recommendation());
   let wallet=null;try{wallet=window.BloodChaosCentralSnapshot?.()||null}catch(e){}
   if(wallet)parts.push('АКТУАЛЬНЫЙ СНИМОК BCOIN CENTRAL (только чтение; получен из уже загруженного экрана, не инициируй операции): баланс '+Number(wallet.balance||0)+' BC; заработано всего '+Number(wallet.earned||0)+' BC; потрачено '+Number(wallet.spent||0)+' BC; заработано сегодня '+Number(wallet.dailyEarned||0)+' BC; предметов в инвентаре '+Number(wallet.inventoryCount||0)+'. Последние операции: '+(Array.isArray(wallet.ledger)?wallet.ledger.map(x=>(x.description||'Операция')+' '+(Number(x.amount)>0?'+':'')+Number(x.amount||0)+' BC').join('; '):'нет данных')+'.');
+  let contracts=null;try{contracts=window.BloodChaosContractsSnapshot?.()||null}catch(e){}
+  if(contracts)parts.push('АКТУАЛЬНЫЕ КОНТРАКТЫ BLOOD CENTRAL (серверный снимок только для чтения): '+Number(contracts.readyCount||0)+' готовы к получению; '+Number(contracts.activeCount||0)+' выполняются; '+Number(contracts.claimedCount||0)+' получены. Список: '+(Array.isArray(contracts.contracts)?contracts.contracts.map(x=>x.title+': '+(x.claimed?'получено':x.available?'готово к получению':'прогресс '+Number(x.progress||0)+' из '+Number(x.target||1))+'; награда '+Number(x.reward||0)+' BC; '+(x.description||'')).join(' | '):'нет данных')+'. Не объявляй контракт завершённым и не получай награду самостоятельно; для награды нужна кнопка игрока в Blood Central.');
   if(!parts.length)return '';
   return parts.join('\\n\\n')+'\\nНе утверждай, что серверная миссия, награда или исследование завершены, если этого нет в актуальном видимом/серверном контексте. Не совершай покупки, переводы или получение наград по данным этого снимка.';
  }
