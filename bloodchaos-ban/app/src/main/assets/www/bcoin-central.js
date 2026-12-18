@@ -45,7 +45,7 @@ async function load(){
     apply(result.data);
     return null;
    }catch(error){
-    if(request===seq&&!controller.signal.aborted){
+    if(request===seq){
      failures.push(label+': '+(error?.message||'ошибка загрузки'));
      console.warn('[BCOIN CENTRAL] panel load failed:',label,error);
     }
