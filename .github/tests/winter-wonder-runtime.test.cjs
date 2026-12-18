@@ -16,9 +16,9 @@ test('gift reward is claimed from the authenticated server and retries reuse a s
   assert.match(open, /BloodChaosWinterWonderAPI\.action\('claim',requestId\)[\s\S]*?const confirmed=retry\?\.data/);
   assert.match(open, /button\.onclick=async\(\)=>[\s\S]*?button\.onclick=\(\)=>modal\.remove\(\)/);
   assert.match(open, /serverReward\?\.claimed/);
-  assert.match(open, /window\.crypto\|\|null/);
-  assert.match(open, /getRandomValues/);
-  assert.match(open, /Math\.random\(\)\*256/);
+  assert.match(app, /window\.crypto\|\|null/);
+  assert.match(app, /getRandomValues/);
+  assert.match(app, /Math\.random\(\)\*256/);
   assert.doesNotMatch(open, /pickReward\s*\(/);
 });
 
