@@ -136,3 +136,12 @@ test('Tik Blood rotates unique background tracks from the complete MP3/M4A libra
   assert.match(app, /audioFiles=files\.filter/);
   assert.match(gradle, /endsWith\('\.m4a'\)/);
 });
+
+
+test('Online config repairs the known mistyped saved Supabase URL and keeps auth UI on fetch failure', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/online.js');
+  assert.match(js, /savedUrl\.replace\(\/w\{3\}ay\(\?=\\\.supabase\\\.co\$\)\/,\s*'wway'\)/);
+  assert.match(js, /localStorage\.setItem\(cfgKey,JSON\.stringify\(saved\)\)/);
+  assert.match(js, /Supabase initialization failed/);
+  assert.match(js, /showApp\(\);\$\('authPanel'\)\.classList\.remove\('online-hidden'\)/);
+});
