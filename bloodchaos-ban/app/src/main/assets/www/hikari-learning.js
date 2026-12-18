@@ -207,7 +207,26 @@
   }
   return null;
  }
+ function bcoinWalletContext(account){
+  if(!account||account==='guest'||authId()!==account)return '';
+  let snapshot=null;try{snapshot=window.BloodChaosCentralSnapshot?.()||null}catch(e){}
+  if(!snapshot)return 'BCOIN CENTRAL · свежий снимок кошелька сейчас недоступен. Не называй баланс, заработок или траты наугад. Попроси командира открыть BCOIN CENTRAL и дождаться загрузки счёта; после этого можно повторить вопрос.';
+  const money=value=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(value)||0));
+  const lines=[
+   'BCOIN CENTRAL · подтверждённый локальный снимок уже загруженных серверных данных (только чтение):',
+   'Текущий баланс: '+money(snapshot.balance)+' BC.',
+   'Всего заработано: '+money(snapshot.earned)+' BC.',
+   'Всего потрачено: '+money(snapshot.spent)+' BC.',
+   'Заработано сегодня: '+money(snapshot.dailyEarned)+' BC.',
+   'Предметов в инвентаре: '+Math.max(0,Number(snapshot.inventoryCount)||0)+'.'
+  ];
+  const ledger=Array.isArray(snapshot.recentLedger)?snapshot.recentLedger:[];
+  if(ledger.length)lines.push('Последние операции: '+ledger.slice(0,5).map(item=>(Number(item.amount)>0?'+':'')+money(Math.abs(Number(item.amount)||0))+' BC — '+clean(item.description||'Операция')+(item.createdAt?' ('+clean(item.createdAt)+')':'')).join('; ')+'.');
+  lines.push('Эти сведения получены только из уже загруженного BCOIN CENTRAL; не вызывай покупку, списание, получение награды или обновление кошелька от имени пользователя.');
+  return lines.join('\\n');
+ }
  async function getContext(){
+  const contextUid=uid,contextGeneration=serverSnapshotGeneration;
   track();
   const p=progress(),local=p.visitedCount||p.completedCount?('УЧЕБНЫЙ ПРОФИЛЬ ХИКАРИ (локальные данные; изучено — только подтверждение пользователя):\\n'+
    'Посещённые разделы: '+p.visited.map(x=>x.label+' ('+x.count+' посещ.)').join('; ')+'\\n'+
@@ -215,8 +234,10 @@
    'Рекомендуемое повторение: '+recommendation()):'';
   const commander=commanderProfileSummary();
   const data=await loadServerSnapshot(false);
+  if(contextUid!==uid||contextUid!==authId()||contextGeneration!==serverSnapshotGeneration)return '';
+  const wallet=bcoinWalletContext(contextUid);
   const remote=data?('ПОДТВЕРЖДЁННЫЙ ИГРОВОЙ ПРОГРЕСС ИЗ СЕРВЕРА (только чтение, аккаунт '+uid+'):\\n'+serverSnapshotSummary(data)+'\\nИспользуй этот снимок как фактическое состояние игрового аккаунта, а механику объясняй по руководству HIKARI. Не смешивай локальные учебные отметки с игровым прогрессом. Снимок не содержит BCoin, покупки или данные наград. Не выполняй игровые действия.'):'СЕРВЕРНЫЙ ИГРОВОЙ СНИМОК СЕЙЧАС НЕДОСТУПЕН. Не выдумывай прогресс, завершённые задания или награды; используй только доступные инструкции и спроси игрока, если состояние экрана важно.';
-  return [local,commander,remote].filter(Boolean).join('\\n\\n');
+  return [local,commander,remote,wallet].filter(Boolean).join('\\n\\n');
  }
  function render(){
   if(count)count.textContent=state.completed.length+' изучено · '+state.visits.length+' посещено';
