@@ -330,23 +330,26 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 </div>
 </section>
 <section id="bcoin-central" class="store hidden bc-central">
- <div class="store-head"><small>FREE SEASON · BLOODCHAOS ECONOMY</small><h2>BCOIN <em>CENTRAL</em></h2><p>Единый центр экономики. Бесплатный сезон на 30 уровней — играй, зарабатывай BCoin и открывай награды.</p></div>
- <div id="bcCentralLogin" class="bc-central-login hidden"><b>ВОЙДИ В АККАУНТ КОМАНДИРА</b><p>Сезонный прогресс и награды сохраняются на сервере и доступны на любом устройстве.</p><button type="button" id="bcCentralOpenOnline">ОТКРЫТЬ ONLINE</button></div>
+ <div class="store-head"><small>BLOODCHAOS ECONOMY · SERVER ACCOUNT</small><h2>BCOIN <em>CENTRAL</em></h2><p>Единый центр баланса, операций, контрактов и игровых систем. BCoin — единственная валюта приложения.</p></div>
+ <div id="bcCentralLogin" class="bc-central-login hidden"><b>ВОЙДИ В АККАУНТ КОМАНДИРА</b><p>Баланс BCoin, история операций и инвентарь привязаны к аккаунту и доступны на устройствах после входа.</p><button type="button" id="bcCentralOpenOnline">ОТКРЫТЬ ONLINE</button></div>
  <div id="bcCentralDashboard">
-  <div class="bc-central-hero"><div class="bc-central-kicker"><span>● СЕЗОН ОТКРЫТ ДЛЯ ВСЕХ</span><span>FREE · 30 LEVELS</span></div><div class="bc-central-season-title">WINTER <b>2027</b></div><p>Никаких платных уровней. Все награды доступны за игровую активность.</p>
-   <div class="bc-central-stats"><div><small>ТВОЙ УРОВЕНЬ</small><b id="bcCentralLevel">0 <i>/ 30</i></b></div><div><small>ОПЫТ СЕЗОНА</small><b id="bcCentralXp">0 / 3 000</b></div><div><small>БАЛАНС BCOIN</small><b id="bcCentralBalance">—</b></div></div>
-   <div class="bc-central-progress"><i id="bcCentralProgressBar"></i></div><div class="bc-central-progress-foot"><span id="bcCentralNext">До следующего уровня: 100 XP</span><span id="bcCentralDaily">0 / 300 XP сегодня</span></div>
-  </div>
-  <div class="bc-central-info"><span>◈</span><div><b>КАК НАЧИСЛЯЕТСЯ ОПЫТ</b><small>За каждые заработанные 1 BC начисляется 2 XP. За одну операцию можно получить до 60 XP. Дневной лимит — 300 XP. Сезонные награды не дают повторный XP.</small></div></div>
-  <section class="bc-season-journey" aria-label="Путь сезонного пропуска">
-   <div class="bc-season-section-head"><div><small>WINTER 2027 · FREE TRACK</small><b>ПУТЬ СЕЗОНА</b></div><span id="bcSeasonTrackSummary">0 / 30 УРОВНЕЙ</span></div>
-   <div id="bcCentralSeasonTrack" class="bc-season-track"><div class="bc-central-loading">СТРОИМ ПУТЬ НАГРАД…</div></div>
-   <div class="bc-season-xp-note"><b>КАК ПОЛУЧАТЬ XP</b><span>Играй и зарабатывай BCoin в игровых режимах и заданиях. Сервер начисляет сезонный опыт автоматически, только за подтверждённые заработки. Максимум — 300 XP в сутки, всего для полного сезона нужно 3 000 XP.</span></div>
-   <div class="bc-season-section-head bc-season-history-head"><div><small>ТВОИ ОТКРЫТЫЕ НАГРАДЫ</small><b>ИСТОРИЯ СЕЗОНА</b></div><span id="bcSeasonHistoryCount">0 ПОЛУЧЕНО</span></div>
-   <div id="bcCentralRewardHistory" class="bc-season-history"><div class="bc-central-loading">ЗАГРУЖАЕМ ИСТОРИЮ…</div></div>
-  </section>
+  <div class="bc-central-hero">
+    <div class="bc-central-kicker"><span>● СЕРВЕРНЫЙ СЧЁТ КОМАНДИРА</span><span>BCOIN · LIVE</span></div>
+    <div class="bc-central-season-title">BCOIN <b>WALLET</b></div>
+    <p>Единый баланс BLOODCHAOS. Покупки, награды и операции учитываются в одной валюте — BCoin.</p>
+    <div class="bc-central-stats">
+     <div><small>ТЕКУЩИЙ БАЛАНС</small><b id="bcCentralBalance">—</b></div>
+     <div><small>ВСЕГО ЗАРАБОТАНО</small><b id="bcCentralEarned">—</b></div>
+     <div><small>ВСЕГО ПОТРАЧЕНО</small><b id="bcCentralSpent">—</b></div>
+    </div>
+    <div class="bc-central-progress-foot"><span id="bcCentralDaily">ЗАГРУЖАЕМ ДНЕВНУЮ СТАТИСТИКУ…</span><span id="bcCentralInventoryCount">— ПРЕДМЕТОВ</span></div>
+   </div>
+   <section class="bc-central-ledger-panel" aria-label="Последние операции BCoin">
+    <div class="bc-central-heading"><b>ПОСЛЕДНИЕ ОПЕРАЦИИ</b><small>СЕРВЕРНЫЙ ЖУРНАЛ · 10 ЗАПИСЕЙ</small></div>
+    <div id="bcCentralLedger"><div class="bc-central-loading">ЗАГРУЖАЕМ ИСТОРИЮ BCOIN…</div></div>
+   </section>
 
-  <section class="bc-underground" id="bcUnderground" aria-label="BCOIN UNDERGROUND">
+   <section class="bc-underground" id="bcUnderground" aria-label="BCOIN UNDERGROUND">
    <div class="bc-underground-hero">
     <div class="bc-underground-kicker"><span>CLASSIFIED · SOLO CAMPAIGN</span><span>10 OPERATIONS</span></div>
     <div class="bc-underground-title">BCOIN <em>UNDERGROUND</em></div>
