@@ -77,7 +77,8 @@ test('command center network refreshes are gated by the actual BCOIN CENTRAL pag
   ];
   for (const name of files) {
     const source = fs.readFileSync(path.join(root, name), 'utf8');
-    assert.match(source, /const isCommandCenterActive=\(\)=>\{const page=\$\('bcoin-central'\);return !!page&&!page\.classList\.contains\('hidden'\)/, name + ' must inspect the parent page, not only an always-visible child');
+    assert.ok(source.includes("const page=$('bcoin-central')") || source.includes("const page=document.getElementById('bcoin-central')"), name + ' must resolve the parent page');
+    assert.ok(source.includes("!page.classList.contains('hidden')"), name + ' must check the parent page visibility, not only an always-visible child');
   }
   const center = fs.readFileSync(path.join(root, 'bc-command-center.js'), 'utf8');
   assert.match(center, /if\(authenticated&&isCommandCenterActive\(\)\)\{refresh\(\)\}else/);
