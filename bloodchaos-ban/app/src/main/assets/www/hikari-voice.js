@@ -13,21 +13,29 @@
    dynamicWaitCancel=finish;
   });
  }
- function stop(){
+ function releaseDynamicAudio(){
+  if(dynamicAudio){
+   try{dynamicAudio.pause();dynamicAudio.onplay=null;dynamicAudio.onended=null;dynamicAudio.onerror=null;dynamicAudio.removeAttribute('src');dynamicAudio.load()}catch(e){}
+   dynamicAudio=null;
+  }
+  if(dynamicObjectUrl){try{URL.revokeObjectURL(dynamicObjectUrl)}catch(e){}dynamicObjectUrl=null}
+ }
+ function resumeTikBloodIfVisible(){try{window.BCTikBloodResume&&window.BCTikBloodResume()}catch(e){}}
+ function stop(resumeFeed=true){
   dynamicToken++;
   if(dynamicRequestController){try{dynamicRequestController.abort()}catch(e){}dynamicRequestController=null}
   if(dynamicWaitCancel){const cancel=dynamicWaitCancel;dynamicWaitCancel=null;cancel()}
   if(dynamicPlaybackCancel){const cancel=dynamicPlaybackCancel;dynamicPlaybackCancel=null;cancel()}
   notifyPlaybackState(false);
   try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}
-  if(dynamicAudio){try{dynamicAudio.pause();dynamicAudio.onended=null;dynamicAudio.onerror=null}catch(e){}dynamicAudio=null}
-  if(dynamicObjectUrl){try{URL.revokeObjectURL(dynamicObjectUrl)}catch(e){}dynamicObjectUrl=null}
+  releaseDynamicAudio();
+  if(resumeFeed)resumeTikBloodIfVisible();
  }
  async function speakDynamic(line,element,emotion,onPlaybackState){
   const text=String(line||'').trim().slice(0,3000);if(!text||!voiceEnabled())return false;
   const cfg=window.BC_SUPABASE_CONFIG;
   if(!cfg||!cfg.url||!cfg.key){console.warn('[Hikari] TTS configuration is missing');return false}
-  stop();playbackStateCallback=typeof onPlaybackState==='function'?onPlaybackState:null;const token=++dynamicToken;let lastError=null;
+  stop(false);try{window.BCTikBloodCleanup&&window.BCTikBloodCleanup()}catch(e){}playbackStateCallback=typeof onPlaybackState==='function'?onPlaybackState:null;const token=++dynamicToken;let lastError=null;
   for(let attempt=1;attempt<=3;attempt++){
    if(token!==dynamicToken)return false;
    try{
@@ -82,7 +90,7 @@
    }
   }
   if(token!==dynamicToken)return false;
-  console.warn('[Hikari] HeyGen TTS unavailable after 3 attempts:',lastError);notifyPlaybackState(false);playbackStateCallback=null;
+  console.warn('[Hikari] HeyGen TTS unavailable after 3 attempts:',lastError);notifyPlaybackState(false);playbackStateCallback=null;resumeTikBloodIfVisible();
   return false;
  }
  function speak(){return false}
