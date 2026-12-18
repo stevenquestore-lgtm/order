@@ -5,13 +5,14 @@
 (()=>{'use strict';
  if(window.HikariLearning)return;
  const VERSION=1,MAX_VISITS=60,MAX_COMPLETED=80;
- const clean=s=>String(s??'').replace(/[\\u0000-\\u001f\\u007f]/g,' ').replace(/\\s+/g,' ').trim().slice(0,180);
+ const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,180);
  const authId=()=>{try{const a=window.BloodChaosAuth;return a?.isAuthenticated&&a.userId?String(a.userId):'guest'}catch(e){return 'guest'}};
  const key=id=>'bc_hikari_learning_v'+VERSION+':'+id;
  const sections=()=>Array.isArray(window.HikariGuide?.sections)?window.HikariGuide.sections:[];
  const sectionById=id=>sections().find(x=>x.id===id)||null;
  const fresh=()=>({version:VERSION,visits:[],completed:[]});
  let uid=authId(),state=load(uid),list=null,count=null,status=null;
+ let serverSnapshot=null,serverSnapshotAt=0,serverSnapshotAttemptAt=0,serverSnapshotPromise=null,serverSnapshotAccount=uid,serverSnapshotGeneration=0;
  function load(id){
   try{const x=JSON.parse(localStorage.getItem(key(id))||'null');if(!x||x.version!==VERSION)return fresh();
    const visits=Array.isArray(x.visits)?x.visits.filter(v=>v&&typeof v.id==='string'&&sectionById(v.id)).slice(0,MAX_VISITS).map(v=>({id:v.id,count:Math.max(1,Number(v.count)||1),lastAt:Number(v.lastAt)||Date.now()})):[];
@@ -44,6 +45,73 @@
    totalSections:sections().length,visitedCount:state.visits.length,completedCount:state.completed.length,
    unvisited:sections().filter(s=>!state.visits.some(v=>v.id===s.id)).map(s=>({id:s.id,label:s.label}))};
  }
+ function resetServerSnapshot(){
+  serverSnapshot=null;serverSnapshotAt=0;serverSnapshotAttemptAt=0;serverSnapshotPromise=null;serverSnapshotAccount=uid;serverSnapshotGeneration++;
+ }
+ function snapshotCount(value){
+  if(Array.isArray(value))return value.length;
+  if(value&&typeof value==='object')return Object.keys(value).length;
+  return Math.max(0,Number(value)||0);
+ }
+ function snapshotValue(value){
+  if(typeof value==='string'||typeof value==='number'||typeof value==='boolean')return clean(value);
+  if(Array.isArray(value))return value.slice(0,8).map(x=>clean(x&&typeof x==='object'?(x.technologyId||x.id||x.name||'элемент'):x)).join(', ');
+  if(value&&typeof value==='object')return Object.entries(value).slice(0,8).map(([k,v])=>clean(k)+': '+clean(v)).join(', ');
+  return '';
+ }
+ function serverSnapshotSummary(data){
+  const lines=[],cc=data.commandCenter||{},research=data.research||{},ops=data.departmentOperations||{},weekly=data.weeklyContracts||{},training=data.commanderTraining||{},exam=data.weeklyExam||{},campaign=data.projectBloodCampaign||{},investigation=data.projectBloodInvestigation||{},board=data.projectBloodBoard||{},underground=data.underground||{},story=underground.story||{},bosses=underground.bosses||{},steel=data.steelArena||{},defense=data.defense||{};
+  if(cc.totalUpgrades!=null)lines.push('Улучшения COMMAND CENTER: '+Number(cc.totalUpgrades||0));
+  if(cc.departmentLevels&&Object.keys(cc.departmentLevels).length)lines.push('Уровни отделов: '+snapshotValue(cc.departmentLevels));
+  if(cc.activeResearch)lines.push('Активное исследование: '+snapshotValue(cc.activeResearch));
+  if(cc.unlockedTechnologies)lines.push('Открытые технологии: '+snapshotCount(cc.unlockedTechnologies));
+  lines.push('Завершённые исследования: '+Number(research.completedCount||0));
+  if(ops.claimed!=null)lines.push('Выполненные операции отделов: '+snapshotCount(ops.claimed));
+  if(ops.commendationPoints!=null)lines.push('Очки поощрения: '+Number(ops.commendationPoints||0));
+  if(weekly.claimed!=null)lines.push('Забранные недельные контракты: '+snapshotCount(weekly.claimed));
+  if(training.solved!=null)lines.push('Решённые тренировки: '+snapshotCount(training.solved));
+  if(training.bonusClaimed!=null)lines.push('Бонус тренировки забран: '+(training.bonusClaimed?'да':'нет'));
+  if(exam.completed!=null)lines.push('Недельный экзамен завершён: '+(exam.completed?'да':'нет'));
+  if(exam.bestScore!=null)lines.push('Лучший результат экзамена: '+Number(exam.bestScore||0));
+  if(campaign.currentPhase!=null)lines.push('PROJECT BLOOD · текущая фаза: '+snapshotValue(campaign.currentPhase));
+  if(campaign.completedAt)lines.push('PROJECT BLOOD · кампания завершена');
+  if(campaign.secretIdentityRevealed)lines.push('PROJECT BLOOD · тайная личность раскрыта');
+  if(campaign.secretEndingUnlocked)lines.push('PROJECT BLOOD · секретная концовка открыта');
+  if(investigation.documentAssembled!=null)lines.push('PROJECT BLOOD · документ собран: '+(investigation.documentAssembled?'да':'нет'));
+  if(board.verifiedLinkCount!=null)lines.push('PROJECT BLOOD · подтверждённые связи: '+Number(board.verifiedLinkCount||0));
+  if(story.currentStage!=null)lines.push('UNDERGROUND · этап сюжета: '+snapshotValue(story.currentStage));
+  if(story.endingId)lines.push('UNDERGROUND · концовка: '+snapshotValue(story.endingId));
+  if(Array.isArray(underground.rooms))lines.push('UNDERGROUND · комнаты с сохранённым прогрессом: '+underground.rooms.length);
+  if(bosses.battles!=null)lines.push('UNDERGROUND · битвы с боссами: '+Number(bosses.battles||0)+', побед: '+Number(bosses.wins||0));
+  if(underground.achievementCount!=null)lines.push('UNDERGROUND · достижения: '+Number(underground.achievementCount||0));
+  if(steel.completedRuns!=null)lines.push('STEEL ARENA · завершённые забеги: '+Number(steel.completedRuns||0)+', победы: '+Number(steel.wins||0));
+  if(steel.bestValidatedWave!=null)lines.push('STEEL ARENA · лучшая подтверждённая волна: '+Number(steel.bestValidatedWave||0));
+  if(data.arcade&&Object.keys(data.arcade).length)lines.push('Завершённые игровые сессии аркады: '+snapshotValue(data.arcade));
+  if(defense.turretLevel!=null||defense.shieldLevel!=null||defense.sensorLevel!=null)lines.push('Оборона базы · турель: '+Number(defense.turretLevel||0)+', щит: '+Number(defense.shieldLevel||0)+', сенсор: '+Number(defense.sensorLevel||0));
+  return lines.length?lines.join('\\n'):'Сервер пока не вернул сохранённые показатели игровых разделов.';
+ }
+ async function loadServerSnapshot(force=false){
+  const account=authId();
+  if(account==='guest')return null;
+  if(account!==serverSnapshotAccount){serverSnapshot=null;serverSnapshotAt=0;serverSnapshotAttemptAt=0;serverSnapshotPromise=null;serverSnapshotAccount=account;serverSnapshotGeneration++}
+  if(!force&&serverSnapshot&&Date.now()-serverSnapshotAt<45000)return serverSnapshot;
+  if(!force&&serverSnapshotAttemptAt&&Date.now()-serverSnapshotAttemptAt<60000)return serverSnapshot;
+  if(serverSnapshotPromise)return serverSnapshotPromise;
+  const api=window.BloodChaosHikariLearningSnapshotAPI;
+  serverSnapshotAttemptAt=Date.now();
+  if(!api||typeof api.load!=='function')return serverSnapshot;
+  const generation=serverSnapshotGeneration,controller=typeof AbortController==='function'?new AbortController():null;
+  let timeout=null;
+  const timeoutPromise=new Promise((resolve,reject)=>{timeout=setTimeout(()=>{try{controller?.abort()}catch(e){}reject(new Error('HIKARI snapshot timeout'))},7000)});
+  serverSnapshotPromise=Promise.race([Promise.resolve().then(()=>api.load(controller?{signal:controller.signal}:{})),timeoutPromise]).then(result=>{
+   if(result?.error)throw result.error;
+   const data=result?.data;
+   if(!data||typeof data!=='object')throw new Error('Empty HIKARI snapshot');
+   if(generation!==serverSnapshotGeneration||authId()!==account)return null;
+   serverSnapshot=data;serverSnapshotAt=Date.now();return data;
+  }).catch(()=>serverSnapshot).finally(()=>{if(timeout!==null)clearTimeout(timeout);if(generation===serverSnapshotGeneration)serverSnapshotPromise=null});
+  return serverSnapshotPromise;
+ }
  function summary(){
   const p=progress();
   if(!p.visitedCount&&!p.completedCount)return 'Учебный профиль пока пуст. Когда ты откроешь игровые разделы, я начну отмечать посещения. Пройденный урок можно отдельно подтвердить кнопкой «Отметить изученным».';
@@ -63,8 +131,16 @@
     if(p.completedCount)return 'Ты отметил изученными все разделы, которые сейчас известны Хикари. Можем повторить любой из них или пройти практику.';
     return 'Открой любой раздел BLOODCHAOS, и я помогу разобраться с ним.';
   }
-  function handleRequest(question){
+  async function handleRequest(question){
   const q=clean(question).toLocaleLowerCase('ru-RU');
+  if(/^(?:хикари[,! ]*)?(?:покажи мой игровой прогресс|что у меня в игре|сводка игрового прогресса|что уже открыто в игре)[?! .]*$/i.test(q)){
+   const data=await loadServerSnapshot(false);
+   return {handled:true,answer:data?'АКТУАЛЬНЫЙ ИГРОВОЙ ПРОГРЕСС ИЗ СЕРВЕРА\\n'+serverSnapshotSummary(data):'Серверный игровой прогресс пока недоступен. Я не буду придумывать состояние аккаунта. Открой нужный раздел BCOIN CENTRAL и повтори запрос позже.'};
+  }
+  if(/^(?:хикари[,! ]*)?(?:обнови игровой прогресс|синхронизируй игровой прогресс|обнови мои игровые данные)[?! .]*$/i.test(q)){
+   const data=await loadServerSnapshot(true);
+   return {handled:true,answer:data?'Игровой прогресс обновлён по серверным данным.\\n'+serverSnapshotSummary(data):'Не удалось получить серверный снимок. Ничего в игровом аккаунте не изменялось; попробуй позже.'};
+  }
   if(/^(?:хикари[,! ]*)?(?:что я изучил|что я уже изучил|мой прогресс обучения|покажи учебный прогресс|мои уроки|что пройдено)[?! .]*$/i.test(q))return {handled:true,answer:summary()};
   if(/^(?:хикари[,! ]*)?(?:что повторить|что мне повторить|что учить дальше|какой урок дальше|что изучать дальше)[?! .]*$/i.test(q))return {handled:true,answer:recommendation()};
   if(/^(?:хикари[,! ]*)?(?:отметь|запиши) (?:этот )?(?:урок|раздел) как (?:пройденный|изученный)[.! ]*$/i.test(q)){
@@ -72,13 +148,15 @@
   }
   return null;
  }
- function getContext(){
+ async function getContext(){
   track();
-  const p=progress();if(!p.visitedCount&&!p.completedCount)return '';
-  return 'УЧЕБНЫЙ ПРОФИЛЬ ХИКАРИ (данные локальны; изучено — только подтверждение пользователя, не серверная игровая статистика):\\n'+
+  const p=progress(),local=p.visitedCount||p.completedCount?('УЧЕБНЫЙ ПРОФИЛЬ ХИКАРИ (локальные данные; изучено — только подтверждение пользователя):\\n'+
    'Посещённые разделы: '+p.visited.map(x=>x.label+' ('+x.count+' посещ.)').join('; ')+'\\n'+
    'Пользователь отметил изученными: '+p.completed.map(x=>x.label).join('; ')+'\\n'+
-   'Рекомендуемое повторение: '+recommendation()+'\\nНе утверждай, что серверная миссия, награда или исследование завершены, если этого нет в актуальном видимом/серверном контексте.';
+   'Рекомендуемое повторение: '+recommendation()):'';
+  const data=await loadServerSnapshot(false);
+  const remote=data?('ПОДТВЕРЖДЁННЫЙ ИГРОВОЙ ПРОГРЕСС ИЗ СЕРВЕРА (только чтение, аккаунт '+uid+'):\\n'+serverSnapshotSummary(data)+'\\nИспользуй этот снимок как фактическое состояние игрового аккаунта, а механику объясняй по руководству HIKARI. Не смешивай локальные учебные отметки с игровым прогрессом. Снимок не содержит BCoin, покупки или данные наград. Не выполняй игровые действия.'):'СЕРВЕРНЫЙ ИГРОВОЙ СНИМОК СЕЙЧАС НЕДОСТУПЕН. Не выдумывай прогресс, завершённые задания или награды; используй только доступные инструкции и спроси игрока, если состояние экрана важно.';
+  return [local,remote].filter(Boolean).join('\\n\\n');
  }
  function render(){
   if(count)count.textContent=state.completed.length+' изучено · '+state.visits.length+' посещено';
@@ -88,10 +166,10 @@
   rows.forEach(item=>{const row=document.createElement('div');row.className='hikari-learning-row';const label=document.createElement('span');label.textContent=item.label;const meta=document.createElement('small');meta.textContent=state.completed.some(x=>x.id===item.id)?'ИЗУЧЕНО · подтверждено тобой':'ПОСЕЩЕНО · '+item.count+' раз';row.append(label,meta);list.append(row)});
  }
  function setStatus(value){if(status)status.textContent=value}
- function changeAccount(){const next=authId();if(next===uid)return;uid=next;state=load(uid);render();setStatus(uid==='guest'?'Гостевой учебный профиль':'Учебный профиль текущего аккаунта')}
- function mount(){list=document.getElementById('hikariLearningList');count=document.getElementById('hikariLearningCount');status=document.getElementById('hikariLearningStatus');document.getElementById('hikariLearningMark')?.addEventListener('click',()=>{const result=markComplete();setStatus(result.ok?'Отмечено как изученное по твоему подтверждению.':'Сначала открой поддерживаемый раздел.')});document.getElementById('hikariLearningClear')?.addEventListener('click',()=>{if(window.confirm('Очистить только учебный профиль Хикари для текущего аккаунта на этом устройстве? Игровой прогресс и сохранения не затрагиваются.'))clear()});track();render()}
+ function changeAccount(){const next=authId();if(next===uid)return;uid=next;state=load(uid);resetServerSnapshot();render();setStatus(uid==='guest'?'Гостевой учебный профиль':'Учебный профиль текущего аккаунта')}
+ function mount(){list=document.getElementById('hikariLearningList');count=document.getElementById('hikariLearningCount');status=document.getElementById('hikariLearningStatus');document.getElementById('hikariLearningSync')?.addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;button.textContent='СИНХРОНИЗИРУЮ…';const data=await loadServerSnapshot(true);button.disabled=false;button.textContent='СИНХРОНИЗИРОВАТЬ ИГРУ';setStatus(data?'Игровой прогресс синхронизирован с сервером.':'Серверный снимок пока недоступен. Игровые данные не изменялись.')});document.getElementById('hikariLearningMark')?.addEventListener('click',()=>{const result=markComplete();setStatus(result.ok?'Отмечено как изученное по твоему подтверждению.':'Сначала открой поддерживаемый раздел.')});document.getElementById('hikariLearningClear')?.addEventListener('click',()=>{if(window.confirm('Очистить только учебный профиль Хикари для текущего аккаунта на этом устройстве? Игровой прогресс и сохранения не затрагиваются.'))clear()});track();render()}
  window.addEventListener('bc-view-changed',()=>track());
  document.addEventListener('click',event=>{if(event.target?.closest?.('#hikari-dialogue,[data-hikari-private]'))return;if(typeof window.setTimeout==='function')window.setTimeout(()=>track(),140)},true);window.addEventListener('bc:auth-state',changeAccount);window.addEventListener('bc:auth-identity',changeAccount);window.addEventListener('focus',()=>{changeAccount();track()});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
- window.HikariLearning=Object.freeze({handleRequest,track,markComplete,progress,summary,recommendation,getContext,clear});
+ window.HikariLearning=Object.freeze({handleRequest,track,markComplete,progress,summary,recommendation,getContext,refreshServerSnapshot:()=>loadServerSnapshot(true),clear});
 })();
