@@ -4,6 +4,66 @@ const cfgKey='bc_supabase_config';
 let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
+const BC_DIAG_OWNER_ID='53de3136-09b4-4756-a42c-6d8184f74882';
+const bcDiagQueue=[];
+let bcDiagFlushTimer=0,bcDiagFlushBusy=false,bcDiagLastTick=Date.now();
+function bcDiagCleanDetails(input){
+ const out={};
+ if(!input||typeof input!=='object')return out;
+ for(const [key,value] of Object.entries(input).slice(0,8)){
+  if(!/^[a-zA-Z0-9_]{1,40}$/.test(key))continue;
+  if(typeof value==='string')out[key]=value.slice(0,120);
+  else if(typeof value==='number'&&Number.isFinite(value))out[key]=value;
+  else if(typeof value==='boolean')out[key]=value;
+ }
+ return out;
+}
+function bcDiagSchedule(){
+ if(bcDiagFlushTimer||!client||!user||user.id!==BC_DIAG_OWNER_ID)return;
+ bcDiagFlushTimer=window.setTimeout(()=>{bcDiagFlushTimer=0;void bcDiagFlush()},1200);
+}
+async function bcDiagFlush(){
+ if(bcDiagFlushBusy||!client||!user||user.id!==BC_DIAG_OWNER_ID||!bcDiagQueue.length)return;
+ bcDiagFlushBusy=true;
+ const batch=bcDiagQueue.splice(0,30);
+ try{
+  const rows=batch.map(item=>({user_id:user.id,event:item.event,details:item.details,created_at:item.created_at}));
+  const {error}=await client.from('bc_admin_diagnostics').insert(rows);
+  if(error)bcDiagQueue.unshift(...batch);
+ }catch(error){bcDiagQueue.unshift(...batch)}
+ finally{
+  bcDiagFlushBusy=false;
+  if(bcDiagQueue.length>120)bcDiagQueue.splice(0,bcDiagQueue.length-120);
+  if(bcDiagQueue.length&&!bcDiagFlushTimer)bcDiagSchedule();
+ }
+}
+function bcDiagLog(event,details={}){
+ if(user&&user.id!==BC_DIAG_OWNER_ID){bcDiagQueue.length=0;return}
+ bcDiagQueue.push({event:String(event||'unknown').slice(0,80),details:bcDiagCleanDetails(details),created_at:new Date().toISOString()});
+ if(bcDiagQueue.length>120)bcDiagQueue.shift();
+ bcDiagSchedule();
+}
+function bcDiagIdentityChanged(){
+ if(user?.id===BC_DIAG_OWNER_ID){bcDiagLog('auth.identity_confirmed');void bcDiagFlush()}
+ else{bcDiagQueue.length=0;if(bcDiagFlushTimer)window.clearTimeout(bcDiagFlushTimer);bcDiagFlushTimer=0}
+}
+document.addEventListener('click',event=>{
+ const element=event.target?.closest?.('button,a,[role="button"],[data-action]');
+ if(!element)return;
+ bcDiagLog('ui.click',{id:element.id||'',tag:element.tagName||'',action:element.dataset?.action||element.dataset?.onlineTab||element.dataset?.room||''});
+},true);
+window.addEventListener('error',event=>bcDiagLog('js.error',{name:event.error?.name||'Error',source:String(event.filename||'').split('/').pop()||'',line:Number(event.lineno)||0}));
+window.addEventListener('unhandledrejection',event=>bcDiagLog('js.unhandled_rejection',{name:event.reason?.name||'Error'}));
+window.addEventListener('online',()=>bcDiagLog('network.online'));
+window.addEventListener('offline',()=>bcDiagLog('network.offline'));
+document.addEventListener('visibilitychange',()=>bcDiagLog('app.visibility',{state:document.visibilityState}));
+window.addEventListener('bc:native-vpn',event=>bcDiagLog('vpn.cluster_status',{status:event.detail?.status||'',detail:event.detail?.detail||''}));
+window.addEventListener('bc:native-lifecycle',event=>bcDiagLog('app.native_lifecycle',{event:event.detail?.event||''}));
+window.setInterval(()=>{
+ const now=Date.now(),drift=now-bcDiagLastTick-2000;bcDiagLastTick=now;
+ if(drift>1500)bcDiagLog('ui.main_thread_stall',{delay_ms:drift});
+},2000);
+
 window.BloodChaosAuth={get isAuthenticated(){return !!user},get username(){return profile?.username||'КОМАНДИР'},get userId(){return user?.id||null}};
 window.BloodChaosCasinoAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного казино.'}});return client.rpc('bc_casino_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса казино.'}});return client.rpc('bc_casino_import_legacy',{p_state:state})}};
 window.BloodChaosPetAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять прогресс питомца.'}});return client.rpc('bc_pet_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса питомца.'}});return client.rpc('bc_pet_import_legacy',{p_state:state})}};
@@ -113,16 +173,27 @@ function createBoundedSupabaseFetch(baseUrl){
   const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
   const timeoutMs=isRefreshToken?12000:(isAuthProfile?15000:25000);
   const timer=window.setTimeout(()=>controller.abort(),timeoutMs);
-  try{return await nativeFetch(input,{...options,signal:controller.signal})}
+  const startedAt=Date.now();
+  let path='';try{path=new URL(requestUrl).pathname}catch(e){}
+  const method=String(options.method||(typeof Request!=='undefined'&&input instanceof Request?input.method:'GET')).toUpperCase();
+  try{
+   const response=await nativeFetch(input,{...options,signal:controller.signal});
+   const durationMs=Date.now()-startedAt;
+   if(path!=='/rest/v1/bc_admin_diagnostics'&&(response.status>=400||durationMs>=1200||isAuthProfile||isRefreshToken))
+    bcDiagLog('network.response',{path,method,status:response.status,duration_ms:durationMs});
+   return response;
+  }
   catch(error){
+   let reportedError=error;
    if(controller.signal.aborted&&!(externalSignal&&externalSignal.aborted)){
     const timeoutError=new Error(isRefreshToken
      ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь VPN и подключение.'
      : 'Сервер BLOODCHAOS не ответил за '+Math.round(timeoutMs/1000)+' секунд. Сессия не сброшена; проверь соединение и повтори попытку.');
     timeoutError.name='TimeoutError';
-    throw timeoutError;
+    reportedError=timeoutError;
    }
-   throw error;
+   if(path!=='/rest/v1/bc_admin_diagnostics')bcDiagLog('network.error',{path,method,error_name:reportedError?.name||'Error',timeout:controller.signal.aborted&&!(externalSignal&&externalSignal.aborted)});
+   throw reportedError;
   }finally{
    window.clearTimeout(timer);
    if(externalSignal&&onExternalAbort)externalSignal.removeEventListener('abort',onExternalAbort);
@@ -387,10 +458,13 @@ async function markAllCloudNotificationsRead(){
  await loadCloudNotifications();
 }
 async function syncProfile(){
- if(!await checkAccountAccess())return false;
+ bcDiagLog('profile.sync.started');
+ if(!await checkAccountAccess()){bcDiagLog('profile.sync.access_denied');return false}
+ bcDiagLog('profile.sync.profile_request');
  const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();
- if(error)throw error;
+ if(error){bcDiagLog('profile.sync.profile_error',{code:error.code||'',status:error.status||0});throw error}
  profile=data;
+ bcDiagLog('profile.sync.profile_loaded');
  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}));
  say('myNickname',profile.username);
  say('myOnlineXp',profile.xp||0);
@@ -399,27 +473,39 @@ async function syncProfile(){
  $('authPanel').classList.add('online-hidden');
  $('profilePanel').classList.remove('online-hidden');
  showApp();
+ bcDiagLog('profile.sync.ui_ready');
  void (async()=>{
+  bcDiagLog('post_login.started');
   legacyMigrationReadyForBackup=false;
+  bcDiagLog('post_login.legacy_backup.started');
   const legacyBackupReady=await prepareLegacyBackupForImport();
+  bcDiagLog('post_login.legacy_backup.finished',{ready:!!legacyBackupReady});
   // Auth-state must be broadcast even when legacy backup verification fails;
   // otherwise Hikari and account-scoped modules can remain stuck in guest mode.
   const legacyImportsReady=await bloodAuthChanged();
+  bcDiagLog('post_login.auth_state_broadcast',{ready:!!legacyImportsReady});
   legacyMigrationReadyForBackup=!!(legacyBackupReady&&legacyImportsReady);
   if(!legacyBackupReady)say('authStatus','Профиль открыт. Перенос старых сохранений не подтверждён; старые данные не изменены.');
   await bcAdminCheck();
+  bcDiagLog('post_login.admin_check.finished');
   await loadGlobal();
+  bcDiagLog('post_login.chat_loaded');
   await presence();
+  bcDiagLog('post_login.presence_finished');
   if(globalChannel)await client.removeChannel(globalChannel);
   globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
   await loadRanking();
+  bcDiagLog('post_login.ranking_loaded');
   if(legacyMigrationReadyForBackup)await syncLocalBackup();
   else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
   await loadCloudNotifications();
+  bcDiagLog('post_login.notifications_loaded');
   if(notificationChannel)await client.removeChannel(notificationChannel);
   notificationChannel=client.channel('bc-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+user.id},payload=>{loadCloudNotifications();if(payload.eventType==='INSERT')checkAccountAccess()}).subscribe();
   await duelTryResume();
+  bcDiagLog('post_login.finished');
  })().catch(error=>{
+  bcDiagLog('post_login.failed',{name:error?.name||'Error',code:error?.code||''});
   console.error('BLOODCHAOS post-login initialization failed:',error);
   say('authStatus','Командир вошёл. Некоторые онлайн-службы временно недоступны: '+(error?.message||'ошибка подключения'));
  });
@@ -430,15 +516,21 @@ async function ensureSupabaseLibrary(){
  throw new Error('Встроенная библиотека Supabase не загрузилась из ресурсов приложения. Обнови BLOODCHAOS.');
 }
 async function init(){
- const c=config();if(!c){showSetup();return}
+ bcDiagLog('app.init.started');
+ const c=config();if(!c){bcDiagLog('app.init.missing_config');showSetup();return}
  showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
  try{
   await ensureSupabaseLibrary();
+  bcDiagLog('supabase.library.ready');
   client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
+  bcDiagLog('supabase.client.ready');
+  bcDiagLog('auth.session_lookup.started');
   const {data}=await client.auth.getSession();
-  if(data.session){user=data.session.user;await syncProfile()}
+  bcDiagLog('auth.session_lookup.finished',{has_session:!!data.session});
+  if(data.session){user=data.session.user;bcDiagIdentityChanged();await syncProfile()}
   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
  }catch(e){
+  bcDiagLog('app.init.failed',{name:e?.name||'Error',code:e?.code||''});
   console.error('BLOODCHAOS Supabase initialization failed:',e);
   say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
   say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Сессия и локальные данные не сброшены; после восстановления сети подключение будет повторено.');
@@ -466,6 +558,7 @@ $('signIn').onclick=async()=>{
  const email=$('authEmail').value.trim(),password=$('authPassword').value,button=$('signIn');
  if(!email||!password){say('authStatus','ВВЕДИ EMAIL И ПАРОЛЬ.');return}
  signInBusy=true;if(button)button.disabled=true;
+ bcDiagLog('auth.login.started');
  say('authStatus','ПРОВЕРЯЮ ДАННЫЕ…');
  try{
   let authTimeout=0;
@@ -474,20 +567,23 @@ $('signIn').onclick=async()=>{
    new Promise((_,reject)=>{authTimeout=window.setTimeout(()=>reject(new Error('Сервер авторизации не ответил за 25 секунд. Проверь соединение и повтори вход.')),25000)})
   ]).finally(()=>window.clearTimeout(authTimeout));
   const {data,error}=authResult;
-  if(error){say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
+  if(error){bcDiagLog('auth.login.failed',{code:error.code||'',status:error.status||0});say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
   if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
   user=data.user;
+  bcDiagIdentityChanged();
+  bcDiagLog('auth.login.success');
   say('authStatus','ВХОД ПОДТВЕРЖДЁН · ЗАГРУЖАЮ ПРОФИЛЬ И ПРОВЕРЯЮ ДОСТУП…');
   const ready=await syncProfile();
   if(!ready)say('authStatus','СЕССИЯ СОХРАНЕНА. ПРОВЕРКА ДОСТУПА НЕ ЗАВЕРШЕНА — ПОВТОРИ ПОПЫТКУ ЧЕРЕЗ НЕСКОЛЬКО СЕКУНД. ПРОГРЕСС НЕ СБРОШЕН.');
  }catch(error){
+  bcDiagLog('auth.login.exception',{name:error?.name||'Error',code:error?.code||''});
   console.error('BLOODCHAOS sign-in flow failed:',error);
   say('authStatus','ВХОД ПОДТВЕРЖДЁН, НО НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ: '+(error?.message||'НЕИЗВЕСТНАЯ ОШИБКА')+'. СЕССИЯ СОХРАНЕНА.');
  }finally{
   signInBusy=false;if(button)button.disabled=false;
  }
 }
-$('signOut').onclick=async()=>{if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
+$('signOut').onclick=async()=>{bcDiagLog('auth.logout.started');void bcDiagFlush();if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;await client.auth.signOut();user=null;profile=null;adminRole=null;setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
 document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
