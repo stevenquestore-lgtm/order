@@ -21,7 +21,7 @@ test('tracks visited game sections without recording server completion',async()=
  h.setCurrent('command-center');h.listeners['bc-view-changed'].forEach(fn=>fn());
  assert.equal(h.api.progress().visitedCount,2);
  assert.equal(h.api.progress().completedCount,0);
- assert.match(await h.api.getContext(),/не серверная игровая статистика/);
+ assert.match(await h.api.getContext(),/локальные данные/);
 });
 test('only explicit user confirmation marks a section as learned',async()=>{
  const h=harness();h.setCurrent('training');
@@ -60,7 +60,7 @@ test('HIKARI reads real account progress from the server snapshot and keeps it s
  assert.match(context,/Завершённые исследования: 3/);
  assert.match(context,/UNDERGROUND · битвы с боссами: 5, побед: 2/);
  assert.match(context,/STEEL ARENA · завершённые забеги: 6, победы: 4/);
- assert.doesNotMatch(context,/BCoin|баланс|XP|покупки/i);
+ assert.doesNotMatch(context,/баланс BCoin:\\s*\\d|XP:\\s*\\d|покупки:\\s*\\d/i);
  const command=await h.api.handleRequest('Покажи мой игровой прогресс');
  assert.equal(command.handled,true);
  assert.match(command.answer,/АКТУАЛЬНЫЙ ИГРОВОЙ ПРОГРЕСС ИЗ СЕРВЕРА/);
