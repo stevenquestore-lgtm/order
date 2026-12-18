@@ -3,7 +3,7 @@ if(window.__BC_COIN_STORE__)return;window.__BC_COIN_STORE__=true;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
-let state=null,busy=false,toastTimer=null,casesState=null,caseBusy=false,loadedUserId=null,loadPromise=null,loadGeneration=0;
+let state=null,busy=false,toastTimer=null,casesState=null,caseBusy=false,loadedUserId=null,extrasLoadedUserId=null,loadPromise=null,loadGeneration=0;
 const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
 function toast(message,error=false){
  const node=$('bcCoinToast');if(!node)return;node.textContent=message;node.classList.toggle('is-error',!!error);node.classList.add('visible');
@@ -139,26 +139,45 @@ async function setEquipment(action,itemId=null){
  finally{busy=false;if(state)render();if(casesState)paintCases(casesState)}
 }
 function isCoinPageActive(){const page=$('bcoins');return !!page&&!page.classList.contains('hidden')}
-async function load(force=false){
+async function load(force=false,includeExtras=isCoinPageActive()){
  const api=window.BloodChaosCoinAPI;
  const uid=window.BloodChaosAuth?.userId;
  if(!window.BloodChaosAuth?.isAuthenticated||!uid||!api){renderLocked();return false}
- if(!force&&loadedUserId===uid&&state)return true;
- if(loadPromise)return loadPromise;
+ if(loadPromise){
+  const pending=loadPromise;
+  const result=await pending;
+  if(!result)return false;
+  return includeExtras&&extrasLoadedUserId!==uid?load(false,true):true;
+ }
+ const needsCore=force||loadedUserId!==uid||!state;
+ if(!needsCore&&(!includeExtras||extrasLoadedUserId===uid))return true;
  if(busy)return false;
  const generation=++loadGeneration;
  busy=true;
  const task=(async()=>{
   try{
-   const [result,caseResult]=await Promise.all([api.action('load',{},null),window.BloodChaosCoinCasesAPI?.action('load')||Promise.resolve({data:null,error:{message:'Кейсы пока недоступны.'}})]);
-   if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid||generation!==loadGeneration)return false;
-   if(result?.error)throw result.error;
-   const nextState=result?.data?.state||null;
-   const nextCases=caseResult?.error?null:(caseResult?.data||null);
-   if(!nextState)throw new Error('Сервер не вернул баланс BCoin.');
-   try{const equipment=await window.BloodChaosEquipmentAPI?.action('load');if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid||generation!==loadGeneration)return false;if(!equipment?.error)nextState.equippedFrame=equipment?.data?.equipped_frame||null;}catch(e){console.warn('BCoin equipment load failed',e)}
-   state=nextState;casesState=nextCases;loadedUserId=uid;
-   render();if(casesState)paintCases(casesState);
+   let nextState=state;
+   if(needsCore){
+    const result=await api.action('load',{},null);
+    if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid||generation!==loadGeneration)return false;
+    if(result?.error)throw result.error;
+    nextState=result?.data?.state||null;
+    if(!nextState)throw new Error('Сервер не вернул баланс BCoin.');
+    state=nextState;loadedUserId=uid;
+    render();
+   }
+   if(includeExtras){
+    const [caseResult,equipment]=await Promise.all([
+     window.BloodChaosCoinCasesAPI?.action('load')||Promise.resolve({data:null,error:{message:'Кейсы пока недоступны.'}}),
+     window.BloodChaosEquipmentAPI?.action('load')||Promise.resolve({data:null,error:{message:'Экипировка пока недоступна.'}})
+    ]);
+    if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid||generation!==loadGeneration)return false;
+    casesState=caseResult?.error?null:(caseResult?.data||null);
+    if(!equipment?.error&&state)state.equippedFrame=equipment?.data?.equipped_frame||null;
+    extrasLoadedUserId=uid;
+    if(casesState)paintCases(casesState);
+   }
+   if(state)render();
    return true;
   }catch(error){
    if(window.BloodChaosAuth?.userId!==uid||generation!==loadGeneration)return false;
@@ -205,10 +224,10 @@ $('bcCoinDaily')?.addEventListener('click',claimDaily);
 $('bcCoinCases')?.addEventListener('click',event=>{const button=event.target.closest('[data-case-open]');if(button)openCase(button.getAttribute('data-case-open'),button)});
 $('bcCoinHeader')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
 window.addEventListener('bc:auth-state',e=>{
- if(e.detail?.authenticated){loadedUserId=null;if(isCoinPageActive())load()}
- else{loadGeneration++;loadedUserId=null;loadPromise=null;busy=false;state=null;casesState=null;renderLocked()}
+ if(e.detail?.authenticated){loadedUserId=null;extrasLoadedUserId=null;load(false,false)}
+ else{loadGeneration++;loadedUserId=null;extrasLoadedUserId=null;loadPromise=null;busy=false;state=null;casesState=null;renderLocked()}
 });
-window.addEventListener('bc:coins-updated',()=>{if(isCoinPageActive())load(true);else loadedUserId=null});
-window.addEventListener('bc-view-changed',()=>{if(isCoinPageActive())load()});
-if(window.BloodChaosAuth?.isAuthenticated){if(isCoinPageActive())load();else render()}else renderLocked();
+window.addEventListener('bc:coins-updated',()=>{if(isCoinPageActive())load(true,true);else load(true,false)});
+window.addEventListener('bc-view-changed',()=>{if(isCoinPageActive())load(false,true)});
+if(window.BloodChaosAuth?.isAuthenticated)load(false,isCoinPageActive());else renderLocked();
 })();
