@@ -425,21 +425,15 @@ async function ensureSupabaseLibrary(){
  if(window.supabase?.createClient)return window.supabase;
  if(supabaseLibraryPromise)return supabaseLibraryPromise;
  supabaseLibraryPromise=(async()=>{
-  const sources=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'];
-  let lastError=null;
-  for(const src of sources){
-   try{
-    await new Promise((resolve,reject)=>{
-     const script=document.createElement('script');let settled=false;
-     const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=null;script.onerror=null;if(error){script.remove();reject(error)}else resolve()};
-     const timer=setTimeout(()=>finish(new Error('Тайм-аут загрузки Supabase: '+src)),5000);
-     script.async=true;script.src=src;script.onload=()=>finish();script.onerror=()=>finish(new Error('Не удалось загрузить '+src));document.head.appendChild(script);
-    });
-    if(window.supabase?.createClient)return window.supabase;
-    lastError=new Error('Файл Supabase загрузился, но библиотека не инициализировалась.');
-   }catch(error){lastError=error}
-  }
-  throw lastError||new Error('Библиотека Supabase недоступна.');
+  const src=new URL('vendor/supabase.min.js',document.baseURI).href;
+  await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');let settled=false;
+   const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=null;script.onerror=null;if(error){script.remove();reject(error)}else resolve()};
+   const timer=setTimeout(()=>finish(new Error('Локальная библиотека Supabase не загрузилась из APK.')),12000);
+   script.async=true;script.src=src;script.onload=()=>finish();script.onerror=()=>finish(new Error('Не найден локальный файл Supabase в APK: '+src));document.head.appendChild(script);
+  });
+  if(window.supabase?.createClient)return window.supabase;
+  throw new Error('Локальная библиотека Supabase загружена, но createClient недоступен.');
  })();
  try{return await supabaseLibraryPromise}finally{supabaseLibraryPromise=null}
 }
