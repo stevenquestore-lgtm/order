@@ -77,10 +77,13 @@ public class FilterVpnService extends VpnService {
             stopSelf();
             return START_NOT_STICKY;
         }
+        boolean replacingOwnTunnel = tunnel != null || running.get();
         stopTunnel();
         // Re-check immediately before establish(): an external VPN may have
         // become active while Android's VPN-consent dialog was on screen.
-        if (hasCompetingVpn()) {
+        // When updating our own filter, do not mistake its just-released VPN
+        // network for a competing third-party tunnel.
+        if (!replacingOwnTunnel && hasCompetingVpn()) {
             sendStatus("denied", "Другой VPN уже активен. Сначала выключи его, затем включай Cluster Ban.");
             Log.w(TAG, "Refusing to establish Cluster Ban while another VPN transport is active");
             stopSelf(startId);
