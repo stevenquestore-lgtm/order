@@ -10,7 +10,7 @@ function harness(){
  const store=new Map(),listeners={};let current='home';
  const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
  const sections=[{id:'home',label:'Главная'},{id:'command-center',label:'COMMAND CENTER'},{id:'training',label:'Командирская тренировка'},{id:'steel',label:'Steel Arena'}];
- const window={BloodChaosAuth:{isAuthenticated:true,userId:'account-A'},HikariGuide:{sections,getCurrentSection:()=>current},addEventListener:(n,fn)=>{(listeners[n]??=[]).push(fn)},confirm:()=>true};
+ const window={BloodChaosAuth:{isAuthenticated:true,userId:'account-A'},HikariGuide:{sections,getCurrentSection:()=>current},BloodChaosCentralSnapshot:()=>({balance:1250,earned:2400,spent:1150,dailyEarned:200,inventoryCount:7,ledger:[{description:'Контракт',amount:200}]}),addEventListener:(n,fn)=>{(listeners[n]??=[]).push(fn)},confirm:()=>true};
  const document={readyState:'complete',getElementById:()=>null,addEventListener(){}};
  vm.runInNewContext(source,{window,document,localStorage,Date,Math,JSON,String,Array,Object,Set,RegExp});
  return {api:window.HikariLearning,store,window,listeners,setCurrent:v=>current=v};
@@ -44,6 +44,27 @@ test('recommendations use visited and explicitly learned sections',()=>{
  assert.match(h.api.recommendation(),/COMMAND CENTER/);
  h.api.markComplete();
  assert.match(h.api.recommendation(),/незнакомый раздел/);
+});
+test('HIKARI reads the already-loaded BCoin Central snapshot without performing wallet actions',()=>{
+ const h=harness();
+ assert.match(h.api.getContext(),/АКТУАЛЬНЫЙ СНИМОК BCOIN CENTRAL/);
+ assert.match(h.api.getContext(),/1250 BC/);
+ const result=h.api.handleRequest('Сколько у меня BC?');
+ assert.equal(result.handled,true);
+ assert.match(result.answer,/1\s?250 BCoin/);
+ assert.match(result.answer,/7 предметов/);
+});
+test('HIKARI reports wallet as not loaded instead of guessing when no snapshot exists',()=>{
+ const h=harness();h.window.BloodChaosCentralSnapshot=()=>null;
+ const result=h.api.handleRequest('Покажи баланс');
+ assert.equal(result.handled,true);
+ assert.match(result.answer,/не загрузился/);
+});
+test('Blood Central exposes a read-only wallet snapshot and never triggers a new RPC for HIKARI',()=>{
+ const central=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/bcoin-central.js'),'utf8');
+ assert.match(central,/window\.BloodChaosCentralSnapshot=\(\)=>/);
+ assert.match(central,/if\(!authenticated\|\|!window\.BloodChaosAuth\?\.isAuthenticated\|\|!state\)return null/);
+ assert.match(central,/inventoryCount:Array\.isArray\(state\.inventory\)\?state\.inventory\.length:0/);
 });
 test('does not call game economy, pet, reward, or save APIs',()=>{
  assert.doesNotMatch(source,/BloodChaosCoinAPI|BloodChaosPetAPI|claimReward|deleteSave|clearGameSave/i);
