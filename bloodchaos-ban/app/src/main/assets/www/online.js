@@ -509,9 +509,11 @@ async function syncProfileForUser(requestedUserId,epoch){
   legacyMigrationReadyForBackup=false;
   const legacyBackupReady=await prepareLegacyBackupForImport();
   if(!user||user.id!==postLoginUid)return false;
-  const legacyImportsReady=await bloodAuthChanged();
-  if(!user||user.id!==postLoginUid)return false;
-  legacyMigrationReadyForBackup=!!(legacyBackupReady&&legacyImportsReady);
+  // The casino legacy import has its own server-authoritative storage and is excluded from the general account backup.
+  // Do not let an optional/slow casino migration hold unrelated commander-save recovery hostage.
+  legacyMigrationReadyForBackup=!!legacyBackupReady;
+  const legacyImportsPromise=bloodAuthChanged();
+  void legacyImportsPromise.then(ready=>{if(!ready&&user?.id===postLoginUid)say('authStatus','Профиль открыт. Перенос старых данных казино ожидает связи; старый архив сохранён отдельно.')}).catch(error=>console.warn('BLOODCHAOS legacy feature import is waiting for network:',error));
   if(!legacyBackupReady)say('authStatus','Профиль открыт. Перенос старых сохранений не подтверждён; старые данные не изменены.');
   await bcAdminCheck();
   if(!user||user.id!==postLoginUid)return false;
