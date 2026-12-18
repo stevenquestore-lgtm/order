@@ -45,7 +45,7 @@ function createGuide(){
 }
 
 test('HIKARI 2.0 covers the app sections and the actual progression systems',()=>{
- for(const id of ['home','games','missions','bcoin-central','command-center','underground','training','weekly-exam','project-blood','investigation','investigation-board','bcoins','online','system','music','tikblood','pet','cluster-ban'])assert.ok(guide.includes("id:'"+id+"'"),'missing guide section '+id);
+ for(const id of ['home','games','missions','bcoin-central','command-center','underground','weekly-contracts','training','weekly-exam','project-blood','investigation','investigation-board','bcoins','online','system','music','tikblood','pet','cluster-ban'])assert.ok(guide.includes("id:'"+id+"'"),'missing guide section '+id);
  for(const phrase of ['пять фаз','три уникальных фрагмента сигнала','пяти отделов','шесть секретных улик','четыре правильных ответа','двух попыток'])assert.ok(guide.toLowerCase().includes(phrase),'missing mechanic: '+phrase);
  assert.match(guide,/getContext:buildContext/);
  assert.match(guide,/getLiveSnapshot:liveSnapshot/);
@@ -82,6 +82,22 @@ test('HIKARI understands the live BCoin wallet and safely guides Winter Wonder g
  assert.match(failure.answer,/двойной выдачи/);
  assert.match(guide,/bcCentralWalletStatus/);
  assert.match(guide,/WINTER WONDER · ТЕКУЩИЙ СТАТУС/);
+});
+
+test('HIKARI understands daily and weekly contracts and opens the correct task panel',()=>{
+ const state=createGuide();
+ const opened=state.api.handleRequest('Хикари, открой контракты');
+ assert.equal(opened.handled,true);
+ assert.equal(state.getActive(),'bcoin-central');
+ assert.ok(state.getElement('bcCentralTasksFold').open);
+ assert.ok(state.getElement('bcCentralContracts'));
+ const how=state.api.handleRequest('Как забрать контракт?');
+ assert.match(how.answer,/серверного подтверждения/);
+ assert.match(how.answer,/баланс BCoin/);
+ const failure=state.api.handleRequest('Контракт не получается, произошёл сбой');
+ assert.match(failure.answer,/ПОВТОРИТЬ ПРОВЕРКУ/);
+ assert.match(failure.answer,/один раз/);
+ for(const detail of ['10 BC','25 BC','30 BC','already_claimed','bcCentralWalletStatus'])assert.ok(guide.includes(detail),'missing contract knowledge: '+detail);
 });
 
 test('teacher mode explains the current screen and gives ordered actionable steps',()=>{
