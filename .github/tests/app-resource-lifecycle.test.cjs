@@ -96,7 +96,7 @@ test('BCOIN CENTRAL aborts Supabase RPCs when panels time out or the user leaves
  assert.match(central,/if\(request!==seq\)return null/);
  assert.match(online,/const withAbortSignal=/);
  for(const api of ['bc_coin_action','bc_coin_contracts_action','bc_commander_progress_action','bc_underground_action','bc_underground_boss_action','bc_underground_room_action','bc_underground_story_action','bc_commander_training_action','bc_commander_weekly_exam_action']) {
-  const line=online.split('\\n').find(value=>value.includes("rpc('"+api+"'"));
+  const line=online.split('\n').find(value=>value.includes("rpc('"+api+"'"));
   assert.ok(line,'missing API '+api);
   assert.ok(line.includes('withAbortSignal'),api+' does not accept abort signals');
  }
