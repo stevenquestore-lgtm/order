@@ -1370,10 +1370,9 @@ public class MainActivity extends Activity {
     private void launchFilter() {
         filterStartPending = false;
         if (!clusterFilterStarted && hasActiveVpnNetwork()) {
-            pendingMode = "CUSTOM";
-            pendingBlocked = "";
+            resetClusterBanState("external_vpn_active");
             Log.w("BLOODCHAOS-CLUSTER", "Cluster filter not started: another VPN is already active");
-            notifyWeb("denied", "Сначала выключи другой VPN. Android не поддерживает два активных VPN-туннеля одновременно.");
+            notifyWeb("denied", "Другой VPN уже активен. Фильтр кластеров не запущен, чтобы не перехватывать пользовательское подключение.");
             return;
         }
         synchronized (clusterBanResetLock) { clusterBanResetDone = false; }
