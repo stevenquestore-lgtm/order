@@ -40,7 +40,7 @@
  }
  function handleRequest(input){
   const text=normalise(input);if(!text)return null;
-  const command=text.replace(/^хикари\\s*/,'');
+  const command=text.replace(/^хикари\s*/,'');
   const state=current();
   if(/объясни|расскажи|поясни/.test(text)&&/(этот|текущ|здесь|данный).*(раздел|экран|вкладк)|раздел.*сейчас/.test(text)){
    return {handled:true,answer:state.section.label+'. '+state.section.explain};
