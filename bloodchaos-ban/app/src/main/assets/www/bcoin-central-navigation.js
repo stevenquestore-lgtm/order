@@ -37,14 +37,16 @@
  const info=dashboard.querySelector('.bc-central-info');
  if(info)info.insertAdjacentElement('afterend',nav);else dashboard.insertBefore(nav,dashboard.firstChild);
  const navButtons=[...nav.querySelectorAll('[data-bc-central-jump]')];
+ const topFolds=['bcCentralUndergroundFold','bcCentralCommandFold','bcCentralTasksFold','bcCentralProfileFold'].map(id=>document.getElementById(id)).filter(Boolean);
  const setActive=button=>navButtons.forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);if(active)item.setAttribute('aria-current','location');else item.removeAttribute('aria-current')});
  navButtons.forEach(button=>{const target=document.getElementById(button.dataset.bcCentralJump);if(!target)return;if(target.tagName==='DETAILS'){button.setAttribute('aria-expanded',target.open?'true':'false');target.addEventListener('toggle',()=>button.setAttribute('aria-expanded',target.open?'true':'false'))}});
+ topFolds.forEach(fold=>fold.addEventListener('toggle',()=>{if(!fold.open)return;topFolds.forEach(other=>{if(other!==fold)other.open=false});const button=navButtons.find(item=>item.dataset.bcCentralJump===fold.id);if(button)setActive(button)}));
  if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];if(!visible)return;const button=navButtons.find(item=>item.dataset.bcCentralJump===visible.target.id);if(button)setActive(button)},{rootMargin:'-18% 0px -65% 0px',threshold:[0,.2,.5]});navButtons.forEach(button=>{const target=document.getElementById(button.dataset.bcCentralJump);if(target)observer.observe(target)})}
  nav.addEventListener('click',event=>{
   const ask=event.target.closest('[data-bc-central-ask-hikari]');if(ask){window.HikariAI?.ask('Хикари, проанализируй мой подтверждённый игровой прогресс и подскажи следующую цель в BCOIN CENTRAL. Дай короткие шаги и используй только реальные названия кнопок.');return}
   const button=event.target.closest('[data-bc-central-jump]');if(!button)return;
   const target=document.getElementById(button.dataset.bcCentralJump);if(!target)return;
-  if(target.tagName==='DETAILS')target.open=true;
+  if(target.tagName==='DETAILS'){topFolds.forEach(other=>{if(other!==target)other.open=false});target.open=true}
   setActive(button);target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
  });
 })();
