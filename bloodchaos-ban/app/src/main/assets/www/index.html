@@ -55,6 +55,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <button class="tab" data-tab="music"><span>♫</span>BLOODCHAOS MUSIC</button>
   <button class="tab" data-tab="tikblood"><span>▶</span>TIK BLOOD</button>
   <button class="tab" data-tab="pet"><span>✦</span>ХИКАРИ</button>
+  <button class="tab" data-tab="clusterban"><span>⌘</span>КЛАСТЕРНЫЙ БАН</button>
  </div>
 </nav>
 
@@ -178,7 +179,12 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
  <small class="tree-view-hint">Перетаскивай ёлку пальцем или мышью, чтобы повернуть.</small>
 </div>
 <div class="tree-unlock-toast" id="treeUnlockToast" role="status" aria-live="polite">✦ ОТКРЫТА РЕДКАЯ НАГРАДА</div><div class="tree-toolbar"><div class="tree-look" id="treeLook">НАРЯД: ИЗУМРУДНЫЙ</div><button type="button" class="tree-workshop-toggle" id="treeWorkshopToggle">✦ КОЛЛЕКЦИЯ</button></div><div class="tree-theme-picker" id="treeThemePicker" aria-label="Темы оформления ёлки"></div><div class="tree-workshop hidden" id="treeWorkshop"><div class="workshop-head"><div><small>WINTER GARAGE · COLLECTION</small><b>ГАРАЖ УКРАШЕНИЙ</b></div><span id="treeSlots">0 / 5</span></div><p>Открывай декор за игровой прогресс и собирай свою ёлку.</p><div class="tree-wardrobe" id="treeWardrobe"></div><div class="tree-preview-panel" id="treePreviewPanel" hidden><div><small>ПРЕДПРОСМОТР</small><b id="treePreviewName">Выбери украшение</b><small id="treePreviewState">НЕ УСТАНОВЛЕНО</small></div><div class="tree-preview-actions"><button type="button" id="treePreviewCancel">ЗАКРЫТЬ</button><button type="button" id="treePreviewApply">УСТАНОВИТЬ</button></div></div><div class="workshop-foot"><span id="treeUnlockHint">Украшения сохраняются на устройстве</span><button type="button" id="treeClearDecor">СБРОСИТЬ</button></div></div><div class="countdown"><span>ДО НОВОГО ГОДА</span><b id="days">19 ДНЕЙ</b><span class="countdown-spark">✦</span></div></section>
-<section class="status"><span class="pulse"></span><div><b id="statusTitle">КЛАСТЕРНЫЙ ФИЛЬТР · ГОТОВ</b><small id="statusText">Все 6 кластеров доступны. Выбери серверы для блокировки и включи фильтр.</small></div></section>
+
+</div>
+
+<section id="clusterban" class="store cluster-ban-page hidden">
+ <div class="store-head"><small>NETWORK CONTROL · ANDROID VPN</small><h2>КЛАСТЕРНЫЙ <em>БАН</em></h2><p>Выбери кластеры для блокировки и включи встроенный VPN-фильтр. При каждом новом запуске приложения фильтр выключен.</p></div>
+ <section class="status"><span class="pulse"></span><div><b id="statusTitle">КЛАСТЕРНЫЙ ФИЛЬТР · ГОТОВ</b><small id="statusText">Все 6 кластеров доступны. Выбери серверы для блокировки и включи фильтр.</small></div></section>
 <section class="cluster-manager" aria-label="Управление кластерами">
  <button type="button" class="cluster-manager-toggle" id="clusterManagerToggle" aria-expanded="false" aria-controls="clusterManagerDetails">
   <span class="cluster-manager-icon">⌘</span><span class="cluster-manager-copy"><b>КЛАСТЕРНЫЙ БАН</b><small id="clusterManagerSummary">Все 6 кластеров доступны · фильтр выключен</small></span><span class="cluster-manager-action" id="clusterManagerAction">РАСКРЫТЬ <i>⌄</i></span>
@@ -188,7 +194,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <section class="clusters" id="clusters"></section>
  </div>
 </section>
-</div>
+</section>
 
 <section id="pet" class="store pet-page hidden">
  <div class="store-head hikari-page-head"><small>HIKARI · YOUR AI COMPANION</small><h2>ЗНАКОМЬСЯ, <em>ХИКАРИ</em></h2><p>Живая напарница с характером, голосом, памятью и собственными историями.</p></div>
