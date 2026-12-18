@@ -44,3 +44,21 @@ test('cluster blocks are session-only and never restored after app restart', () 
   assert.doesNotMatch(clusterLogic, /if\(blocked\.size>0\)window\.setTimeout\(\(\)=>applyCurrentFilter\(\),0\)/);
   assert.match(app, /active=s==='starting'\|\|s==='active'/);
 });
+
+
+test('cluster VPN cleanup is idempotent across Activity and service lifecycle', () => {
+  const activity = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
+  assert.match(activity, /resetClusterBanState\("onPause"\)/);
+  assert.match(activity, /resetClusterBanState\("onStop"\)/);
+  assert.match(activity, /resetClusterBanState\("onDestroy"\)/);
+  assert.match(activity, /clusterBanResetDone/);
+  assert.match(activity, /cluster_ban_active/);
+  assert.match(activity, /hasActiveVpnNetwork/);
+  assert.match(activity, /another VPN is already active/);
+  assert.match(service, /@Override public void onRevoke\(\)/);
+  assert.match(service, /@Override public void onTaskRemoved\(Intent rootIntent\)/);
+  assert.match(service, /private synchronized void stopTunnel\(\)/);
+  assert.match(service, /blockedHosts\.clear\(\)/);
+  assert.match(activity, /BloodChaosResetClusterBan/);
+});
