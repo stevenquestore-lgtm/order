@@ -51,3 +51,11 @@ test('commander profile opens before optional backup and auth-state is always br
   assert.match(sync, /const legacyImportsReady=await bloodAuthChanged\(\)/);
   assert.doesNotMatch(sync, /legacyBackupReady&&await bloodAuthChanged/);
 });
+ 
+test('Android builds always use the canonical Supabase project URL and cannot inherit a mistyped URL secret', () => {
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/bloodchaos-ban.yml'), 'utf8');
+  assert.match(workflow, /const url = 'https:\\/\\/xqesmgtcxzafhsclwway\\.supabase\\.co'/);
+  assert.doesNotMatch(workflow, /const url = process\\.env\\.SUPABASE_URL/);
+  assert.match(workflow, /trackedKey/);
+  assert.match(workflow, /refusing to build a disconnected APK/);
+});
