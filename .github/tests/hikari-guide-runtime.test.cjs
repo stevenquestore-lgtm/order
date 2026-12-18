@@ -12,54 +12,104 @@ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
 const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
 
 function createGuide(){
- let activeId='home';
- const tabs=new Map();
+ let activeId='home',clicks=[];
+ const tabs=new Map(),elements=new Map();
+ const element=id=>{
+  if(!elements.has(id))elements.set(id,{
+   id,hidden:false,disabled:false,open:false,dataset:{},textContent:'',innerText:'',
+   getAttribute(){return null},closest(){return null},querySelectorAll(){return []},
+   querySelector(){return null},scrollIntoView(){},click(){clicks.push(id);if(id==='bcoin-central'||id==='games'||id==='missions'||id==='bcoins'||id==='online'||id==='profile'||id==='system'||id==='music'||id==='tikblood')activeId=id}
+  });
+  return elements.get(id);
+ };
  const document={
   querySelector(selector){
    if(selector==='.tab.active[data-tab]')return {dataset:{tab:activeId}};
-   const match=selector.match(/^\.tab\[data-tab="([^"]+)"\]$/);
+   let match=selector.match(/^\.tab\[data-tab="([^"]+)"\]$/);
    if(match){
     const id=match[1];
-    if(!tabs.has(id))tabs.set(id,{dataset:{tab:id},click(){activeId=id}});
+    if(!tabs.has(id))tabs.set(id,{dataset:{tab:id},hidden:false,disabled:false,getAttribute(){return null},closest(){return null},click(){activeId=id;clicks.push('tab:'+id)}});
     return tabs.get(id);
    }
+   match=selector.match(/^\[data-u2-tab="([^"]+)"\]$/);
+   if(match)return element('u2:'+match[1]);
    return null;
   },
-  getElementById(){return {querySelectorAll(){return []}}}
+  querySelectorAll(){return []},
+  getElementById(id){return element(id)}
  };
  const window={};
  vm.runInNewContext(guide,{window,document,getComputedStyle:()=>({display:'block',visibility:'visible'})});
- return {api:window.HikariGuide,getActive:()=>activeId};
+ return {api:window.HikariGuide,getActive:()=>activeId,getElement:element,getClicks:()=>clicks};
 }
 
-test('HIKARI 2.0 exposes contextual guide for the main BLOODCHAOS sections',()=>{
- for(const id of ['home','games','bcoin-central','bcoins','online','system','music','tikblood','pet','cluster-ban'])assert.ok(guide.includes("id:'"+id+"'"),'missing guide section '+id);
+test('HIKARI 2.0 covers the app sections and the actual progression systems',()=>{
+ for(const id of ['home','games','missions','bcoin-central','command-center','underground','training','weekly-exam','project-blood','investigation','investigation-board','bcoins','online','system','music','tikblood','pet','cluster-ban'])assert.ok(guide.includes("id:'"+id+"'"),'missing guide section '+id);
+ for(const phrase of ['три фазы','три уникальных фрагмента сигнала','пяти отделов','шесть секретных улик','четыре правильных ответа','двух попыток'])assert.ok(guide.toLowerCase().includes(phrase),'missing mechanic: '+phrase);
  assert.match(guide,/getContext:buildContext/);
- assert.match(guide,/getCurrentSection/);
+ assert.match(guide,/getLiveSnapshot:liveSnapshot/);
+ assert.match(guide,/steelContext/);
 });
 
-test('spoken navigation opens a section without invoking purchases or reward actions',()=>{
+test('spoken navigation opens top-level and nested BLOODCHAOS sections',()=>{
  const state=createGuide();
- const result=state.api.handleRequest('Хикари, открой BCOIN CENTRAL');
+ let result=state.api.handleRequest('Хикари, открой BCOIN CENTRAL');
  assert.equal(result.handled,true);
  assert.equal(state.getActive(),'bcoin-central');
- assert.match(result.answer,/BCOIN CENTRAL/);
+ result=state.api.handleRequest('Хикари, открой тренировку');
+ assert.equal(result.handled,true);
+ assert.ok(state.getElement('bcCentralTasksFold').open);
+ assert.ok(state.getElement('bcCommanderTraining'));
+ result=state.api.handleRequest('Хикари, открой боссы');
+ assert.equal(result.handled,true);
+ assert.ok(state.getClicks().includes('u2:bosses'));
  assert.doesNotMatch(guide,/BloodChaosCoinAPI|BloodChaosMasteryAPI|\.rpc\s*\(|\.invoke\s*\(/);
 });
 
-test('teacher mode explains the active section and provides ordered steps',()=>{
+test('teacher mode explains the current screen and gives ordered actionable steps',()=>{
  const state=createGuide();
- state.api.handleRequest('Хикари, открой витрина');
+ state.api.handleRequest('Хикари, открой витрину');
  const explanation=state.api.handleRequest('Хикари, объясни текущий раздел простыми словами');
  const steps=state.api.handleRequest('Хикари, проведи меня по шагам');
  assert.equal(explanation.handled,true);
  assert.match(explanation.answer,/Витрина/);
- assert.equal(steps.handled,true);
  assert.match(steps.answer,/1\./);
  assert.match(steps.answer,/баланс BCoin/);
+ assert.match(state.api.handleRequest('Что делать дальше?').answer,/Текущий статус/);
 });
 
-test('voice assistant sends current section context to BLOOD AI and keeps HeyGen voice path',()=>{
+test('HIKARI teaches real Steel Arena, shooting-range and quiz mechanics',()=>{
+ const state=createGuide();
+ const controls=state.api.handleRequest('Как управлять танком?');
+ assert.match(controls.answer,/W \/ S/);
+ assert.match(controls.answer,/виртуальный стик/);
+ const modes=state.api.handleRequest('Чем отличаются режимы Steel Arena?');
+ assert.match(modes.answer,/Захват сектора/);
+ assert.match(modes.answer,/90 секунд/);
+ const range=state.api.handleRequest('Как пройти тир?');
+ assert.match(range.answer,/30 секунд/);
+ assert.match(range.answer,/два попадания/);
+ const quiz=state.api.handleRequest('Как пройти викторину?');
+ assert.match(quiz.answer,/пяти боевых сценариев/);
+});
+
+test('explicit spoken launch commands only start the requested game mode',()=>{
+ const state=createGuide();
+ const result=state.api.handleRequest('Хикари, запусти викторину');
+ assert.equal(result.handled,true);
+ assert.equal(state.getActive(),'games');
+ assert.ok(state.getClicks().includes('quizStart'));
+});
+
+test('voice stop command stops playback without triggering another spoken reply',()=>{
+ const state=createGuide();
+ const result=state.api.handleRequest('Хикари, стоп');
+ assert.equal(result.stop,true);
+ assert.match(result.answer,/Озвучка остановлена/);
+ assert.match(ai,/if\(localGuide\.stop\)/);
+});
+
+test('voice assistant sends live section context to BLOOD AI and keeps the existing HeyGen voice path',()=>{
  assert.match(ai,/window\.HikariGuide\?\.getContext\?\.\(\)/);
  assert.match(ai,/window\.HikariGuide\?\.handleRequest\?\.\(question\)/);
  assert.match(ai,/hikariGuideExplain/);
@@ -71,9 +121,10 @@ test('voice assistant sends current section context to BLOOD AI and keeps HeyGen
  assert.match(css,/\.hikari-guide-actions/);
 });
 
-test('unrecognized or transactional requests are not executed by the local guide',()=>{
+test('transactional requests are not executed by the local guide',()=>{
  const state=createGuide();
  assert.equal(state.api.handleRequest('Потрать 100 BCoin на покупку'),null);
  assert.equal(state.api.handleRequest('Получи мне награду'),null);
+ assert.equal(state.api.handleRequest('Удалить сохранения'),null);
  assert.equal(state.getActive(),'home');
 });
