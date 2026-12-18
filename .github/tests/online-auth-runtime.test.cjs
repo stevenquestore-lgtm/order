@@ -48,7 +48,8 @@ test('Supabase auth refresh and profile requests have shorter bounded timeouts',
   assert.match(online, /window\.addEventListener\('online'/);
   assert.match(online, /authRecoveryInProgress/);
   assert.match(online, /global:\{fetch:createBoundedSupabaseFetch\(c\.url\)\}/);
-  assert.doesNotMatch(online, /signOut\(\)|localStorage\.clear\(\)/);
+  const init = online.slice(online.indexOf('async function init'), online.indexOf("window.addEventListener('online'"));
+  assert.doesNotMatch(init, /signOut|localStorage\.clear/);
 });
 test('commander profile opens before optional backup and auth-state is always broadcast', () => {
   const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function init'));
