@@ -103,10 +103,27 @@ test('command center network refreshes are gated by the actual BCOIN CENTRAL pag
     assert.ok(source.includes("!page.classList.contains('hidden')"), name + ' must check the parent page visibility, not only an always-visible child');
   }
   const center = fs.readFileSync(path.join(root, 'bc-command-center.js'), 'utf8');
-  assert.match(center, /if\(authenticated&&isCommandCenterActive\(\)\)\{refresh\(\)\}else/);
+  assert.match(center, /if\(authenticated&&isCommandCenterActive\(\)\)\{startResearchTimer\(\);refresh\(true\)\}else/);
   assert.doesNotMatch(center, /if\(authenticated\)\{refresh\(\);refreshArmory\(\);refreshDefense\(\)\}/, 'initial refresh must not launch armory and defense twice');
   const expansion = fs.readFileSync(path.join(root, 'bc-command-center-expansion.js'), 'utf8');
-  assert.match(expansion, /if\(refreshPromise\)return refreshPromise/);
+  assert.match(expansion, /if\(refreshPromise&&!force\)return refreshPromise/);
+});
+
+test('COMMAND CENTER panels cache account data and stop background timers',()=>{
+ const center=fs.readFileSync(path.join(root,'bc-command-center.js'),'utf8');
+ assert.match(center,/Date\.now\(\)-lastRefreshAt<45000/);
+ assert.match(center,/bc:command-center-updated',[\s\S]*refresh\(true\)/);
+ assert.match(center,/resetCommandCenterAccount=\(\)=>\{refreshGeneration\+\+;busy=false;defenseBusy=false;opsBusy=false;selectedDepartment='intel';state=null/);
+ assert.match(center,/function startResearchTimer\(\)[\s\S]*function stopResearchTimer\(\)/);
+ const expansion=fs.readFileSync(path.join(root,'bc-command-center-expansion.js'),'utf8');
+ assert.match(expansion,/Date\.now\(\)-lastLoadedAt<45000/);
+ assert.match(expansion,/function makeRpcGuard/);
+ assert.match(expansion,/function startProjectTimer\(\)[\s\S]*function stopProjectTimer\(\)/);
+ const campaign=fs.readFileSync(path.join(root,'bc-project-blood-campaign.js'),'utf8');
+ assert.match(campaign,/Date\.now\(\)-lastLoadedAt<45000/);
+ assert.match(campaign,/generation!==refreshGeneration/);
+ assert.match(campaign,/function resetCampaignAccount\(\)/);
+ assert.match(campaign,/bc:command-center-updated/);
 });
 
 test('BCoin header balance stays current while cases and equipment load on demand', () => {
