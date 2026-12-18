@@ -1,0 +1,30 @@
+name: BLOODCHAOS ORDER validation
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "index.html"
+      - "package.json"
+      - ".github/workflows/**"
+  push:
+    branches:
+      - feature/rush-animated-player
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Download animated player model
+        run: |
+          mkdir -p public/models
+          curl -fL --retry 3 --retry-delay 2 https://raw.githubusercontent.com/mrdoob/three.js/r182/examples/models/gltf/Soldier.glb -o public/models/Soldier.glb
+          test "$(stat -c%s public/models/Soldier.glb)" -gt 1000000
+      - run: npm run build
+      - name: Verify bundled character asset
+        run: test -s dist/models/Soldier.glb
