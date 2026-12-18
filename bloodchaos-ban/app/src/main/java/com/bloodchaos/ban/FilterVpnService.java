@@ -1,6 +1,9 @@
 package com.bloodchaos.ban;
 
 import android.net.VpnService;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.content.Intent;
 import android.os.ParcelFileDescriptor;
 import android.os.IBinder;
@@ -38,6 +41,22 @@ public class FilterVpnService extends VpnService {
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final Set<String> blockedHosts = Collections.synchronizedSet(new HashSet<>());
 
+    private boolean hasCompetingVpn() {
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (manager == null) return false;
+            for (Network network : manager.getAllNetworks()) {
+                NetworkCapabilities capabilities = manager.getNetworkCapabilities(network);
+                if (capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                    return true;
+                }
+            }
+        } catch (Exception error) {
+            Log.w(TAG, "Unable to inspect VPN ownership before tunnel creation", error);
+        }
+        return false;
+    }
+
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || ACTION_STOP.equals(intent.getAction())) {
             stopTunnel();
@@ -59,6 +78,14 @@ public class FilterVpnService extends VpnService {
             return START_NOT_STICKY;
         }
         stopTunnel();
+        // Re-check immediately before establish(): an external VPN may have
+        // become active while Android's VPN-consent dialog was on screen.
+        if (hasCompetingVpn()) {
+            sendStatus("denied", "Другой VPN уже активен. Сначала выключи его, затем включай Cluster Ban.");
+            Log.w(TAG, "Refusing to establish Cluster Ban while another VPN transport is active");
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         try {
             blockedHosts.clear();
             Set<Integer> blockedIndexes = new HashSet<>();
