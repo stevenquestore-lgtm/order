@@ -74,7 +74,8 @@
      const p=audio.play();if(p&&typeof p.then==='function')p.catch(finish);
     });
     const played=await playback;
-    if(token!==dynamicToken||!played)return false;
+    if(token!==dynamicToken)return false;
+    if(!played)throw new Error('Hikari audio playback did not finish before timeout');
     notifyPlaybackState(false);
     try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}
     releaseDynamicAudio();if(element)element.textContent=text;
