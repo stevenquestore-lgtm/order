@@ -627,7 +627,7 @@ public class MainActivity extends Activity {
         }
 
         // Never leave an old cluster DNS tunnel running when the user reopens the app.
-        stopService(new Intent(this, FilterVpnService.class));
+        stopService(new Intent(MainActivity.this, FilterVpnService.class));
 
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
@@ -1340,7 +1340,8 @@ public class MainActivity extends Activity {
 
     private void resetClusterBanState(String reason) {
         synchronized (clusterBanResetLock) {
-            if (clusterBanResetDone) return;
+            // Mark the session inactive, but always repeat cleanup operations:
+            // stopService/remove prefs are safe to call more than once.
             clusterBanResetDone = true;
         }
         try {
