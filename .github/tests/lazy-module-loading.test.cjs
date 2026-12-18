@@ -65,11 +65,29 @@ test('lazy loader keeps deterministic dependency order and retry after a failed 
 
 test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () => {
   const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
-  assert.match(central, /if\(!authenticated\)locked\(\);else if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
-  assert.match(central, /bc:coins-updated',[\s\S]*cancelPanelRequests\(\);load\(\)/);
+  assert.match(central, /if\(!authenticated\)locked\(\);else if\(!root\.classList\.contains\('hidden'\)\)load\(true\)/);
+  assert.match(central, /bc:coins-updated',[\s\S]*cancelPanelRequests\(\);load\(true\)/);
   assert.match(central, /bc-view-changed',[\s\S]*if\(root\.classList\.contains\('hidden'\)\)cancelPanelRequests\(\);else load\(\)/);
 });
 
+
+test('BCOIN CENTRAL reuses a fresh same-account dashboard and refreshes only on explicit invalidation',()=>{
+ const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
+ assert.match(central,/Date\.now\(\)-lastLoadedAt<45000/);
+ assert.match(central,/if\(!force&&state&&stateUserId===requestUserId&&lastLoadedUserId===requestUserId/);
+ assert.match(central,/bcCentralRefresh'\)\?\.addEventListener\('click',\(\)=>load\(true\)\)/);
+ assert.match(central,/bc:coins-updated',[\s\S]*lastLoadedAt=0;lastLoadedUserId='';[\s\S]*load\(true\)/);
+ assert.match(central,/bc-view-changed',[\s\S]*else\{startContractClock\(\);load\(\)\}/);
+ assert.match(central,/visibilitychange',[\s\S]*stopContractClock\(\)/);
+});
+
+test('BCOIN CENTRAL hides the previous account dashboard until the new account data is loaded',()=>{
+ const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
+ assert.match(central,/function resetAccountState\(\)[\s\S]*undergroundState=null;roomState=null;trainingState=null;examState=null/);
+ assert.match(central,/if\(hasCurrentWallet\)\{dashboard\.classList\.remove\('hidden'\)/);
+ assert.match(central,/if\(walletReady&&\(hasCurrentWallet\|\|!failures\.length\)\)/);
+ assert.match(central,/bcCentralRetryWallet/);
+});
 
 test('command center network refreshes are gated by the actual BCOIN CENTRAL page visibility', () => {
   const files = [
