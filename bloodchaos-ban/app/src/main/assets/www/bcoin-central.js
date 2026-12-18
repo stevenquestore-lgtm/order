@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='';
   const activePanelControllers=new Set();
-  function cancelPanelRequests(){seq++;for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;}
+  function cancelPanelRequests(){seq++;for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const commanderRankThresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
  const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
@@ -15,6 +15,7 @@
   $('bcCentralLogin').classList.toggle('hidden',authenticated);
   $('bcCentralDashboard').classList.toggle('hidden',!authenticated);
   $('bcCentralError').classList.add('hidden');
+  const walletStatus=$('bcCentralWalletStatus');if(walletStatus){walletStatus.textContent='СЧЁТ ПОДКЛЮЧЁН · ДАННЫЕ СЕРВЕРА';walletStatus.className='bc-central-wallet-status is-online'}
   $('bcCentralBalance').textContent=money(state.balance);
   $('bcCentralEarned').textContent=money(state.earned);
   $('bcCentralSpent').textContent=money(state.spent);
@@ -32,6 +33,8 @@ async function load(){
   if(busy)return;
   if(!authenticated){locked();return}
   const request=++seq;busy=true;
+  const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=true;
+  const walletStatus=$('bcCentralWalletStatus');if(walletStatus){walletStatus.textContent='ПОДКЛЮЧАЕМ СЧЁТ…';walletStatus.className='bc-central-wallet-status is-loading'}
   const failures=[];
   const withTimeout=(promise,label,controller)=>new Promise((resolve,reject)=>{
    let settled=false;
@@ -51,6 +54,7 @@ async function load(){
     return null;
    }catch(error){
     if(request===seq){
+     if(required){const walletStatus=$('bcCentralWalletStatus');if(walletStatus){walletStatus.textContent='СЧЁТ НЕ ОБНОВИЛСЯ · '+String(error?.message||'ПОВТОРИ ЗАГРУЗКУ').slice(0,70);walletStatus.className='bc-central-wallet-status is-error'}}
      failures.push(label+': '+(error?.message||'ошибка загрузки'));
      console.warn('[BCOIN CENTRAL] panel load failed:',label,error);
     }
@@ -61,8 +65,9 @@ async function load(){
    $('bcCentralDashboard').classList.remove('hidden');
    $('bcCentralLogin').classList.add('hidden');
    $('bcCentralError').classList.add('hidden');
+   await loadPanel('BCoin',window.BloodChaosCoinAPI,['load',{},null],data=>{state=data?.state||data;paint()},true);
+   if(request!==seq)return;
    const panelJobs=[
-    ()=>loadPanel('BCoin',window.BloodChaosCoinAPI,['load',{},null],data=>{state=data?.state||data;paint()},true),
     ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load',null],data=>paintContracts(data)),
     ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)}),
     ()=>loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load',null,null],data=>{undergroundState=data;paintUnderground(data)}),
@@ -91,8 +96,9 @@ async function load(){
     $('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';
     $('bcCentralError').classList.remove('hidden');
    }
-  }finally{if(request===seq)busy=false}
+  }finally{if(request===seq)busy=false;if(request===seq){const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false}}
  }
+ window.BloodChaosCentralReload=load;
  function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  function commanderRank(xp){
   let rank=1;for(let i=1;i<commanderRankThresholds.length;i++)if(xp>=commanderRankThresholds[i])rank=i+1;
@@ -599,6 +605,7 @@ async function load(){
   }
   const button=event.target.closest('[data-contract-claim]');if(button)claimContract(button.getAttribute('data-contract-claim'),button);
  });
+ $('bcCentralRefresh')?.addEventListener('click',()=>load());
  $('bcCentralOpenOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
  $('bcCentralOpenStore')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
  window.addEventListener('bc:auth-state',e=>{cancelPanelRequests();authenticated=!!e.detail?.authenticated;state=null;commanderState=null;commanderStateUserId='';trainingState=null;examState=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
