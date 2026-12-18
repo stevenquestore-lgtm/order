@@ -16,7 +16,7 @@ function harness(){
 }
 test('HIKARI memory is account-scoped and does not mix guest or other accounts',()=>{
  const h=harness();
- assert.equal(h.api.add('Предпочитаю короткие пошаговые инструкции','preference'),true);
+ assert.equal(h.api.add('Предпочитаю короткие пошаговые инструкции','preference').ok,true);
  assert.ok(h.store.has('bc_hikari_memory_v1:account-A'));
  h.window.BloodChaosAuth.userId='account-B';h.listeners['bc:auth-identity']();
  assert.equal(h.api.count,0);
@@ -50,4 +50,17 @@ test('memory context is available to the shared HIKARI dialogue and never change
  h.api.add('Проект BLOODCHAOS — мой главный проект','project');
  assert.match(h.api.context(),/Проект BLOODCHAOS/);
  assert.equal(/BloodChaosPetAPI|BloodChaosCoinAPI|\.rpc\s*\(|xp\s*=|bcoin\s*=/.test(source),false);
+});
+
+test('memory UI and shared voice/text path are wired without replacing existing pet memories',()=>{
+ const html=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/index.html'),'utf8');
+ const ai=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/hikari-ai.js'),'utf8');
+ const workflow=fs.readFileSync(path.join(root,'.github/workflows/bloodchaos-validation.yml'),'utf8');
+ assert.match(html,/hikari-memory\.js"><\\/script><script src="hikari-ai\.js"/);
+ assert.match(html,/id="hikariMemoryPanel"/);
+ assert.match(html,/id="hikariMemoryClear"/);
+ assert.match(ai,/window\.HikariMemory\?\.handleRequest\?\.\(question\)/);
+ assert.match(ai,/window\.HikariMemory\?\.context\?\.\(\)/);
+ assert.match(workflow,/hikari-memory-runtime\.test\.cjs/);
+ assert.match(html,/hikari-personality\.js/);
 });
