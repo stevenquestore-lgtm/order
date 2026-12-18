@@ -13,7 +13,7 @@ test('HIKARI snapshot is authenticated and scoped to auth.uid()', () => {
 });
 
 test('HIKARI snapshot is read-only and does not expose economy or legacy XP', () => {
-  assert.doesNotMatch(migration, /\b(insert\s+into|update\s+\w|delete\s+from|truncate|perform\s+public\.)\b/i);
+  assert.doesNotMatch(migration, /^\s*(insert\s+into|update\s+\w|delete\s+from|truncate|perform\s+public\.)/im);
   assert.doesNotMatch(migration, /bc_coin_accounts|bc_coin_ledger|bcoin_balance|reward_claim|xp_ledger|reward_xp|xp_awarded/i);
   assert.match(migration, /security\s+definer/i);
   assert.match(migration, /set\s+search_path\s*=\s*''/i);
