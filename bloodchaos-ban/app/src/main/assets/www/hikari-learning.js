@@ -81,7 +81,7 @@
    if(!lines.length)lines.push(claimed.length?'Все загруженные контракты уже отмечены полученными.':'Сейчас нет активных контрактов в загруженном списке.');
    return {handled:true,answer:'По данным последней загрузки Blood Central: '+ready.length+' готовы к получению, '+active.length+' выполняются, '+claimed.length+' получены.\\n'+lines.join('\\n')+'\\nЯ могу подсказать маршрут и условия, но получение награды подтверждай кнопкой в Blood Central.'};
   }
-  if(/^(?:хикари[,! ]*)?(?:сколько у меня бкоин|сколько у меня bcoin|мой баланс|покажи баланс|сколько у меня bc|сколько bc)[?! .]*$/i.test(q)){
+  if(/(?:сколько.{0,30}(?:бкоин|bcoin|bc)|мой баланс|покажи баланс)/i.test(q)){
    let wallet=null;try{wallet=window.BloodChaosCentralSnapshot?.()||null}catch(e){}
    if(!wallet)return {handled:true,answer:'Кошелёк Blood Central ещё не загрузился. Открой Blood Central, дождись появления баланса и повтори вопрос. Я не буду угадывать сумму.'};
    const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
