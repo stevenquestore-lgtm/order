@@ -45,7 +45,7 @@ function createGuide(){
 
 test('HIKARI 2.0 covers the app sections and the actual progression systems',()=>{
  for(const id of ['home','games','missions','bcoin-central','command-center','underground','training','weekly-exam','project-blood','investigation','investigation-board','bcoins','online','system','music','tikblood','pet','cluster-ban'])assert.ok(guide.includes("id:'"+id+"'"),'missing guide section '+id);
- for(const phrase of ['три фазы','три уникальных фрагмента сигнала','пяти отделов','шесть секретных улик','четыре правильных ответа','двух попыток'])assert.ok(guide.toLowerCase().includes(phrase),'missing mechanic: '+phrase);
+ for(const phrase of ['пять фаз','три уникальных фрагмента сигнала','пяти отделов','шесть секретных улик','четыре правильных ответа','двух попыток'])assert.ok(guide.toLowerCase().includes(phrase),'missing mechanic: '+phrase);
  assert.match(guide,/getContext:buildContext/);
  assert.match(guide,/getLiveSnapshot:liveSnapshot/);
  assert.match(guide,/steelContext/);
