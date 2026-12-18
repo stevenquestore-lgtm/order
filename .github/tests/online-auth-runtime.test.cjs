@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const online = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/online.js'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/app.js'), 'utf8');
 
 test('temporary sanction verification failure preserves the authenticated session', () => {
   const check = online.slice(online.indexOf('async function checkAccountAccess'), online.indexOf('function renderCloudNotifications'));
@@ -52,7 +53,9 @@ test('Supabase auth refresh and profile requests have shorter bounded timeouts',
 test('commander profile opens before optional backup and auth-state is always broadcast', () => {
   const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function init'));
   assert.ok(sync.indexOf('showApp();') < sync.indexOf('prepareLegacyBackupForImport()'));
-  assert.match(sync, /const legacyImportsReady=await bloodAuthChanged\(\)/);
+  assert.match(sync, /const legacyImportsPromise=bloodAuthChanged\(\)/);
+  assert.match(sync, /legacyMigrationReadyForBackup=!!legacyBackupReady/);
+  assert.doesNotMatch(sync, /legacyMigrationReadyForBackup=!!\(legacyBackupReady&&legacyImportsReady\)/);
   assert.doesNotMatch(sync, /legacyBackupReady&&await bloodAuthChanged/);
 });
 
@@ -155,4 +158,14 @@ test('profile synchronization is single-flight per account and ignores stale acc
   assert.match(online, /profileSyncEpoch\+\+;profileSyncActiveUserId=null;profileSyncByUser\.clear\(\)/);
   const postLogin = online.slice(online.indexOf('const postLoginUid=requestedUserId'), online.indexOf('async function ensureSupabaseLibrary'));
   assert.match(postLogin, /if\(!user\|\|user\.id!==postLoginUid\)return false/);
+});
+
+
+test('optional casino legacy import cannot block unrelated cloud-save recovery and retries after reconnect', () => {
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.match(sync, /const legacyImportsPromise=bloodAuthChanged\(\)/);
+  assert.match(sync, /void legacyImportsPromise\.then\(ready=>/);
+  assert.match(sync, /legacyMigrationReadyForBackup=!!legacyBackupReady/);
+  assert.match(app, /window\.addEventListener\('online',\(\)=>\{if\(window\.BloodChaosAuth\?\.isAuthenticated\)void refreshServerState\(\)\}\)/);
+  assert.match(app, /bc_casino_v1/);
 });
