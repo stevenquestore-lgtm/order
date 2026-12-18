@@ -122,7 +122,7 @@
   out.push('Экран: '+section.label+(subheading?' · '+subheading:''));
   nestedContext(root,out);
   if(section.id==='games'){
-   ['arcadeVerifiedStatus','dailyMission','dailyChallenges','dailyChallengeList','arcadeReady','arcadeTime','arcadeScore','quizQuestion','quizFeedback','casinoLobbyProgressLabel','casinoLobbyDaily'].forEach(id=>addVisibleText(out,id,260));
+   ['arcadeVerifiedStatus','dailyMission','dailyChallenges','dailyChallengeList','arcadeReady','arcadeTime','arcadeScore','arcadeHits','arcadeCombo','arcadeThreat','quizQuestion','quizAnswers','quizFeedback','casinoLobbyProgressLabel','casinoLobbyDaily'].forEach(id=>addVisibleText(out,id,260));
    const casinoTab=root?.querySelector('.casino-tab.active');if(casinoTab)out.push('Режим BLOOD CASINO: '+cleanText(casinoTab,60));
    steelContext(out);
   }
@@ -130,7 +130,7 @@
   if(topId==='bcoin-central'){
    const panels={
     'underground':['bcUndergroundCompleted','bcUndergroundMissions'],
-    'underground-bosses':['bcUndergroundBosses','bcUndergroundKills','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundBattleTurn','bcUndergroundPlayerHpText','bcUndergroundBossHpText','bcUndergroundEnergy'],
+    'underground-bosses':['bcUndergroundBosses','bcUndergroundKills','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundBattleActions','bcUndergroundBattleTurn','bcUndergroundPlayerHpText','bcUndergroundBossHpText','bcUndergroundEnergy'],
     'underground-rooms':['bcUndergroundRooms','bcUndergroundRoomExplorer'],
     'underground-story':['bcUndergroundStory'],
     'underground-dossier':['bcUndergroundSecretCodex','bcUndergroundDossier'],
@@ -188,6 +188,7 @@
   byId('bcUnderground')?.scrollIntoView?.({behavior:'smooth',block:'center'});
   return true;
  }
+ function scrollProjectPanel(selector){const host=byId('bcCcProjectBloodCampaign');if(!host)return false;const target=host.querySelector(selector)||host;target.scrollIntoView?.({behavior:'smooth',block:'center'});return true}
  function navigate(target){
   const routes={
    underground:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold'),
@@ -201,6 +202,8 @@
    research:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldResearch'),
    defense:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldSecurity'),
    project:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldCampaign'),
+   investigation:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldCampaign')&&scrollProjectPanel('.bc-pbi-panel'),
+   investigationBoard:()=>openTopAndFold('bcoin-central','bcCentralCommandFold')&&openFold('bcCcFoldCampaign')&&scrollProjectPanel('.bc-pbb-panel'),
    training:()=>openTopAndFold('bcoin-central','bcCentralTasksFold','bcCommanderTraining'),
    exam:()=>openTopAndFold('bcoin-central','bcCentralTasksFold','bcCommanderWeeklyExam'),
    contracts:()=>openTopAndFold('bcoin-central','bcCentralTasksFold','bcCentralContracts'),
@@ -247,6 +250,8 @@
    {target:'bosses',aliases:['боссов','боссы','босс']},
    {target:'rooms',aliases:['комнаты','комнату','секретные комнаты']},
    {target:'underground',aliases:['underground','андеграунд','бункер','подземелье']},
+   {target:'investigationBoard',aliases:['доска расследования','доску расследования','доска улик']},
+   {target:'investigation',aliases:['расследование','комнаты расследования']},
    {target:'project',aliases:['project blood','проект блуд','проект blood','секретную кампанию']},
    {target:'research',aliases:['исследования','лабораторию','лаборатория']},
    {target:'defense',aliases:['оборону','оборона','снаряжение']},
