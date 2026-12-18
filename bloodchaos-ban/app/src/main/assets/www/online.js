@@ -526,8 +526,10 @@ async function syncProfileForUser(requestedUserId,epoch){
   if(!user||user.id!==notificationUid)return;
   if(notificationChannel)await client.removeChannel(notificationChannel);
   if(!user||user.id!==notificationUid)return false;
-  notificationChannel=client.channel('bc-notifications-'+notificationUid).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+notificationUid},payload=>{
+  notificationChannel=client.channel('bc-notifications-'+notificationUid).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications'},payload=>{
    if(!user||user.id!==notificationUid)return;
+   const notificationRow=payload.new||payload.old;
+   if(notificationRow?.user_id&&notificationRow.user_id!==notificationUid)return;
    if(isSystemPageActive())loadCloudNotifications(true);else loadCloudNotificationCount();
    if(payload.eventType==='INSERT')checkAccountAccess();
   }).subscribe();
