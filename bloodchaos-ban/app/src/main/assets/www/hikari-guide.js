@@ -42,18 +42,54 @@
  function cleanText(el,max=500){
   return el?String(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,max):'';
  }
+ function closestPanel(candidates){
+  const visible=candidates.map(([id,sectionId])=>({el:byId(id),section:sections.find(x=>x.id===sectionId)})).filter(x=>x.el&&x.section&&isVisible(x.el));
+  if(!visible.length)return null;
+  const active=document.activeElement;
+  const focused=visible.find(x=>x.el.contains?.(active));if(focused)return focused;
+  const height=Number(window.innerHeight)||900;
+  const inView=visible.map(x=>{let top=0,bottom=height;try{const r=x.el.getBoundingClientRect();top=r.top;bottom=r.bottom}catch(e){}return {...x,top,bottom}}).filter(x=>x.bottom>0&&x.top<height);
+  if(!inView.length)return visible[0];
+  return inView.sort((a,b)=>Math.abs(a.top-110)-Math.abs(b.top-110))[0];
+ }
  function current(){
   const tab=document.querySelector('.tab.active[data-tab]');
-  const id=tab?.dataset.tab||'home';
-  const section=sections.find(x=>x.id===id)||sections[0];
-  const root=id==='home'?byId('homeDashboard'):byId(id);
+  const topId=tab?.dataset.tab||'home';
+  const root=topId==='home'?byId('homeDashboard'):byId(topId);
+  let section=sections.find(x=>x.id===topId)||sections[0],panel=null;
+  if(topId==='bcoin-central'){
+   const selectedU2=root?.querySelector('[data-u2-tab][aria-selected="true"]');
+   if(selectedU2&&isVisible(selectedU2)){
+    const id=selectedU2.getAttribute('data-u2-tab');
+    const map={operations:'underground',bosses:'underground-bosses',rooms:'underground-rooms',story:'underground-story',dossier:'underground-dossier'};
+    section=sections.find(x=>x.id===map[id])||section;panel=byId('bcUnderground');
+   }else{
+    const chosen=closestPanel([
+     ['bcCommanderTraining','training'],
+     ['bcCommanderWeeklyExam','weekly-exam'],
+     ['bcCentralContracts','weekly-contracts'],
+     ['bcCcProjectBloodCampaign','project-blood'],
+     ['bcCcResearch','command-center-research'],
+     ['bcCcDefense','command-center-defense'],
+     ['bcCcDepartmentOps','command-center-operations'],
+     ['bcCcDepartments','command-center-departments'],
+     ['bcCcMilestones','command-center'],
+     ['bcCcCommandDashboard','command-center'],
+     ['bcUnderground','underground']
+    ]);
+    if(chosen){section=chosen.section;panel=chosen.el}
+    else if(isVisible(byId('bcCentralUndergroundFold'))&&byId('bcCentralUndergroundFold')?.open)section=sections.find(x=>x.id==='underground')||section;
+    else if(isVisible(byId('bcCentralCommandFold'))&&byId('bcCentralCommandFold')?.open)section=sections.find(x=>x.id==='command-center')||section;
+   }
+  }
   let subheading='';
-  if(root){
-   const headings=[...root.querySelectorAll('h1,h2,h3,h4')];
+  const source=panel||root;
+  if(source){
+   const headings=[...source.querySelectorAll('h1,h2,h3,h4')];
    const visible=headings.find(isVisible);
    if(visible)subheading=cleanText(visible,110);
   }
-  return {section,root,subheading};
+  return {section,root,topId,subheading,panel};
  }
  function addVisibleText(out,id,max=420){
   const el=byId(id);if(!isVisible(el))return;
@@ -75,7 +111,7 @@
   for(const [label,el] of [['Режим',mode],['Карта',map],['Погода',weather],['Машина',tank]])if(el)out.push('STEEL ARENA · '+label+': '+cleanText(el,55));
  }
  function liveSnapshot(){
-  const {section,root,subheading}=current(),out=[];
+  const {section,root,topId,subheading}=current(),out=[];
   out.push('Экран: '+section.label+(subheading?' · '+subheading:''));
   nestedContext(root,out);
   if(section.id==='games'){
@@ -84,7 +120,7 @@
    steelContext(out);
   }
   if(section.id==='missions')['missionDailyState','missionList'].forEach(id=>addVisibleText(out,id,600));
-  if(section.id==='bcoin-central'){
+  if(topId==='bcoin-central'){
    ['bcCentralLogin','bcCcLogin','bcCentralError','bcCcLevel','bcCcResources','bcCcCommandDashboard','bcCcAdvisor','bcCcGoals','bcUndergroundCompleted','bcUndergroundBosses','bcUndergroundKills','bcUndergroundMissions','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundRoomExplorer','bcCommanderTraining','bcCommanderWeeklyExam','bcCentralContracts','bcCcMissions','bcCcDepartmentOps','bcCcWeeklyContracts','bcCcResearch','bcCcDefense','bcCcProjectBloodCampaign','bcCcMilestones'].forEach(id=>addVisibleText(out,id,380));
    const battle=byId('bcUndergroundBattle');if(isVisible(battle))['bcUndergroundBattleTurn','bcUndergroundPlayerHpText','bcUndergroundBossHpText','bcUndergroundEnergy'].forEach(id=>addVisibleText(out,id,100));
   }
