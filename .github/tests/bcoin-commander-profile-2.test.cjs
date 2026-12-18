@@ -44,3 +44,14 @@ test('update does not replace server XP, achievement or medal state with local v
   assert.match(central, /loadPanel\('Командир',window\.BloodChaosCommanderAPI,\['load'\]/);
   assert.match(central, /loadPanel\('Недельный экзамен',window\.BloodChaosCommanderWeeklyExamAPI,\['load',null\]/);
 });
+
+
+test('commander profile keeps rank, achievements, medals and stats readable on narrow screens', () => {
+  assert.match(css, /@media\(max-width:560px\)\{[\s\S]*?\.bc-commander-card\{padding:14px/);
+  assert.match(css, /\.bc-commander-xp\{align-items:flex-start;flex-direction:column/);
+  assert.match(css, /\.bc-rank-tree-summary\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.bc-achievement\{grid-template-columns:30px minmax\(0,1fr\)/);
+  assert.match(css, /\.bc-medal-card\{gap:7px;padding:9px\}/);
+  assert.match(css, /@media\(max-width:380px\)\{[\s\S]*?\.bc-rank-tree-grid\{grid-template-columns:1fr\}/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{[\s\S]*?\.bc-commander-progress i\{transition:none\}/);
+});

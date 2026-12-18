@@ -1066,3 +1066,54 @@
 .bc-central-ledger-row strong.is-earn{color:#86d7a9}
 .bc-central-ledger-row strong.is-spend{color:#e6a5ad}
 @media(max-width:420px){.bc-central-ledger-panel{padding:10px}.bc-central-ledger-row{align-items:flex-start;flex-direction:column;gap:5px}}
+
+
+/* COMMANDER PROFILE 2.0 · compact mobile hierarchy and readable status */
+@media(max-width:560px){
+ .bc-commander-card{padding:14px;margin:8px 0 13px;border-radius:14px}
+ .bc-commander-rank-top{align-items:flex-start;flex-wrap:wrap;font-size:8px}
+ .bc-commander-rank-name{margin:11px 0 6px;font-size:clamp(23px,7vw,31px);overflow-wrap:anywhere}
+ .bc-commander-xp{align-items:flex-start;flex-direction:column;gap:4px}
+ .bc-commander-xp span{text-align:left;font-size:9px}
+ .bc-commander-stats{gap:5px}
+ .bc-commander-stats>div{padding:8px 5px}
+ .bc-commander-stats small{font-size:7px;line-height:1.3;letter-spacing:.25px}
+ .bc-commander-stats b{font-size:15px}
+ .bc-commander-rank-tree{padding:10px;margin:7px 0 14px}
+ .bc-rank-tree-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .bc-rank-tree-summary b{font-size:10px}
+ .bc-rank-tree-grid{gap:6px}
+ .bc-rank-node{padding:8px;gap:2px 6px}
+ .bc-rank-node b{font-size:8px}
+ .bc-rank-node small{font-size:7px}
+ .bc-rank-node em{font-size:6px;letter-spacing:.25px}
+ .bc-commander-achievements{gap:6px}
+ .bc-achievement{grid-template-columns:30px minmax(0,1fr);gap:7px;padding:9px}
+ .bc-achievement-icon{width:29px;height:29px;font-size:16px}
+ .bc-achievement em{grid-column:2;font-size:7px}
+ .bc-achievement b{font-size:9px;line-height:1.3}
+ .bc-achievement small{font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+ .bc-commander-medals{gap:6px;margin:7px 0 13px}
+ .bc-medal-card{gap:7px;padding:9px}
+ .bc-medal-card>span{flex-basis:25px;height:25px;font-size:14px}
+ .bc-medal-card b{font-size:8px;line-height:1.35}
+ .bc-medal-card small{font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+ .bc-medal-card em{font-size:7px}
+ .bc-leader-row{grid-template-columns:23px minmax(0,1fr) auto;gap:7px;padding:8px}
+ .bc-leader-row b{font-size:9px;overflow-wrap:anywhere}
+ .bc-leader-row strong{font-size:9px}
+}
+@media(max-width:380px){
+ .bc-commander-card{padding:11px}
+ .bc-commander-stats{gap:4px}
+ .bc-commander-stats>div{padding:7px 3px}
+ .bc-commander-stats small{font-size:6px}
+ .bc-commander-stats b{font-size:14px}
+ .bc-rank-tree-summary{grid-template-columns:1fr}
+ .bc-rank-tree-grid{grid-template-columns:1fr}
+ .bc-commander-medals{grid-template-columns:1fr}
+ .bc-leader-row{grid-template-columns:21px minmax(0,1fr) auto}
+}
+@media(prefers-reduced-motion:reduce){
+ .bc-commander-progress i{transition:none}
+}
