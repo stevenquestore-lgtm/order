@@ -2,11 +2,23 @@
 (function(){
  'use strict';
  let dynamicAudio=null,dynamicObjectUrl=null,dynamicToken=0,playbackStateCallback=null;
+ let dynamicRequestController=null,dynamicPlaybackCancel=null,dynamicWaitCancel=null;
  function notifyPlaybackState(value){try{if(typeof playbackStateCallback==='function')playbackStateCallback(!!value)}catch(e){}}
  const voiceEnabled=()=>{try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}};
- const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ function wait(ms){
+  return new Promise(resolve=>{
+   let settled=false;
+   const finish=()=>{if(settled)return;settled=true;if(dynamicWaitCancel===finish)dynamicWaitCancel=null;clearTimeout(timer);resolve()};
+   const timer=setTimeout(finish,ms);
+   dynamicWaitCancel=finish;
+  });
+ }
  function stop(){
-  dynamicToken++;notifyPlaybackState(false);
+  dynamicToken++;
+  if(dynamicRequestController){try{dynamicRequestController.abort()}catch(e){}dynamicRequestController=null}
+  if(dynamicWaitCancel){const cancel=dynamicWaitCancel;dynamicWaitCancel=null;cancel()}
+  if(dynamicPlaybackCancel){const cancel=dynamicPlaybackCancel;dynamicPlaybackCancel=null;cancel()}
+  notifyPlaybackState(false);
   try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}
   if(dynamicAudio){try{dynamicAudio.pause();dynamicAudio.onended=null;dynamicAudio.onerror=null}catch(e){}dynamicAudio=null}
   if(dynamicObjectUrl){try{URL.revokeObjectURL(dynamicObjectUrl)}catch(e){}dynamicObjectUrl=null}
@@ -19,33 +31,49 @@
   for(let attempt=1;attempt<=3;attempt++){
    if(token!==dynamicToken)return false;
    try{
-    if(attempt>1)await wait(attempt===2?700:1600);
-    const response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{
-     method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},
-     body:JSON.stringify({text,mood:emotion||''}),cache:'no-store'
-    });
-    if(!response.ok){let detail='';try{const payload=await response.json();detail=payload.error||''}catch(e){}throw new Error(detail||('TTS HTTP '+response.status))}
-    const blob=await response.blob();
-    if(!blob||blob.size<1000||!String(blob.type||'').toLowerCase().startsWith('audio/'))throw new Error('TTS вернул некорректный аудиофайл');
+    if(attempt>1){await wait(attempt===2?700:1600);if(token!==dynamicToken)return false}
+    const requestController=new AbortController();dynamicRequestController=requestController;
+    const requestTimer=setTimeout(()=>requestController.abort(),25000);
+    let response,blob;
+    try{
+     response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{
+      method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},
+      body:JSON.stringify({text,mood:emotion||''}),cache:'no-store',signal:requestController.signal
+     });
+     if(!response.ok){let detail='';try{const payload=await response.json();detail=payload.error||''}catch(e){}throw new Error(detail||('TTS HTTP '+response.status))}
+     blob=await response.blob();
+    }finally{
+     clearTimeout(requestTimer);
+     if(dynamicRequestController===requestController)dynamicRequestController=null;
+    }
     if(token!==dynamicToken)return false;
+    if(!blob||blob.size<1000||!String(blob.type||'').toLowerCase().startsWith('audio/'))throw new Error('TTS вернул некорректный аудиофайл');
     dynamicObjectUrl=URL.createObjectURL(blob);
     const audio=new Audio(dynamicObjectUrl);dynamicAudio=audio;audio.preload='auto';
     const playback=new Promise((resolve,reject)=>{
-     let settled=false;const finish=(error)=>{if(settled)return;settled=true;notifyPlaybackState(false);clearTimeout(playbackTimer);error?reject(error):resolve(true)};
+     let settled=false;
+     const finish=(error,cancelled=false)=>{
+      if(settled)return;settled=true;notifyPlaybackState(false);clearTimeout(playbackTimer);
+      if(dynamicPlaybackCancel===cancelPlayback)dynamicPlaybackCancel=null;
+      if(cancelled)resolve(false);else if(error)reject(error);else resolve(true);
+     };
+     const cancelPlayback=()=>finish(null,true);
+     dynamicPlaybackCancel=cancelPlayback;
      audio.onplay=()=>{notifyPlaybackState(true);try{window.HikariVRM&&window.HikariVRM.speak(Math.max(1200,Math.min(30000,text.length*58)))}catch(e){}};
      audio.onended=()=>finish();
      audio.onerror=()=>finish(new Error('Не удалось воспроизвести голос Хикари'));
      const playbackTimer=setTimeout(()=>finish(new Error('Воспроизведение голоса зависло')),Math.max(15000,text.length*180));
      const p=audio.play();if(p&&typeof p.then==='function')p.catch(finish);
     });
-    await playback;
-    if(token!==dynamicToken)return false;
+    const played=await playback;
+    if(token!==dynamicToken||!played)return false;
     notifyPlaybackState(false);
     try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}
     if(dynamicObjectUrl){URL.revokeObjectURL(dynamicObjectUrl);dynamicObjectUrl=null}
     dynamicAudio=null;if(element)element.textContent=text;
     return true;
    }catch(error){
+    if(token!==dynamicToken)return false;
     lastError=error;
     if(dynamicAudio){try{dynamicAudio.pause()}catch(e){}dynamicAudio=null}
     if(dynamicObjectUrl){try{URL.revokeObjectURL(dynamicObjectUrl)}catch(e){}dynamicObjectUrl=null}
@@ -53,6 +81,7 @@
     console.warn('[Hikari] Voice attempt '+attempt+'/3 failed:',error);
    }
   }
+  if(token!==dynamicToken)return false;
   console.warn('[Hikari] HeyGen TTS unavailable after 3 attempts:',lastError);notifyPlaybackState(false);playbackStateCallback=null;
   return false;
  }
