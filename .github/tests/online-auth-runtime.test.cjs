@@ -169,3 +169,13 @@ test('optional casino legacy import cannot block unrelated cloud-save recovery a
   assert.match(app, /window\.addEventListener\('online',\(\)=>\{if\(window\.BloodChaosAuth\?\.isAuthenticated\)void refreshServerState\(\)\}\)/);
   assert.match(app, /bc_casino_v1/);
 });
+
+
+test('optional admin role lookup cannot delay save recovery and ignores stale account results', () => {
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.match(sync, /void bcAdminCheck\(\)\.catch/);
+  assert.doesNotMatch(sync, /await bcAdminCheck\(\)/);
+  const admin = online.slice(online.indexOf('async function bcAdminCheck'), online.indexOf('function bcAdminStatus'));
+  assert.match(admin, /const uid=user\.id/);
+  assert.match(admin, /if\(!user\|\|user\.id!==uid\)return/);
+});
