@@ -132,6 +132,7 @@
   const text=normalise(input);if(!text)return null;
   const command=text.replace(/^хикари\s*/,'');
   const state=current();
+  if(/^(стоп|остановись|замолчи|хватит говорить)$/.test(command)){const stopped=clickVisible(byId('hikariStopSpeaking'));return {handled:true,answer:stopped?'Остановила озвучку. Я слушаю тебя.':'Сейчас я не говорю. Можешь задать следующий вопрос.'}}
   if(/объясни|расскажи|поясни/.test(command)&&/(этот|текущ|здесь|данный).*(раздел|экран|вкладк)|раздел.*сейчас/.test(command)){
    return {handled:true,answer:state.section.label+'. '+state.section.explain+'\n\nЧто сейчас открыто:\n'+liveSnapshot()};
   }
@@ -179,7 +180,7 @@
   if(/^(начни|начать|запусти|старт)(?:\s|$)/.test(command)){
    if(/викторин/.test(command)){const ok=openTop('games')&&clickVisible(byId('quizStart'));return {handled:true,answer:ok?'Запускаю тактическую викторину. Будет пять сценариев; внимательно анализируй каждый вопрос.':'Кнопка викторины пока недоступна.'}}
    if(/(?:^|\s)тир(?:\s|$)/.test(command)){const ok=openTop('games')&&clickVisible(byId('arcadeStart'));return {handled:true,answer:ok?'Запускаю тренировочный тир. Отличай противников от ложных целей и помни: тяжёлой цели нужны два попадания.':'Кнопка тира пока недоступна.'}}
-   if(/(операци|бой|стальн)/.test(command)){let doc=null;try{doc=byId('steelArenaFrame')?.contentDocument}catch(e){}const start=doc?.getElementById('startGame');const ok=!!isVisible(byId('steelArenaOverlay'))&&clickVisible(start);return {handled:true,answer:ok?'Начинаю Steel Arena с выбранными параметрами. Следи за бронёй, целью операции и укрытиями.':'Сначала скажи «открой Steel Arena», выбери машину и режим, затем попроси начать операцию.'}}
+   if(/(операци|бой|стальн)/.test(command)){let doc=null;try{doc=byId('steelArenaFrame')?.contentDocument}catch(e){}const overlay=byId('steelArenaOverlay');if(!isVisible(overlay)){const opened=openTop('games')&&clickVisible(byId('launchSteelArena'));return {handled:true,answer:opened?'Открываю меню Steel Arena. Выбери машину, режим, карту и погоду; затем скажи «начни операцию».':'Не удалось открыть меню Steel Arena.'}}const start=doc?.getElementById('startGame');const ok=clickVisible(start);return {handled:true,answer:ok?'Начинаю Steel Arena с выбранными параметрами. Следи за бронёй, целью операции и укрытиями.':'Кнопка старта пока недоступна. Проверь, завершилась ли загрузка арены.'}}
   }
   const target=routes.find(route=>route.aliases.some(alias=>command.includes(normalise(alias))));
   if(/^(открой|перейди|зайди|переключи|покажи|запусти)(?:\s|$)/.test(command)&&target){
