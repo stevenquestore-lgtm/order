@@ -6,10 +6,11 @@ const root = path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www'
 const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+const centralCss = fs.readFileSync(path.join(root, 'bcoin-central.css'), 'utf8');
 const sql = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/supabase/migrations/20261217060000_bc_coin_contracts_v1.sql'), 'utf8');
 
 test('contracts remain loaded from the authenticated server API', () => {
-  assert.match(central, /loadPanel\('Контракты',window\.BloodChaosCoinContractsAPI,\['load'\]/);
+  assert.match(central, /loadPanel\('Контракты',window\.BloodChaosCoinContractsAPI,\['load',null\]/);
   assert.match(central, /BloodChaosCoinContractsAPI\.action\('claim',id\)/);
   assert.match(sql, /create or replace function public\.bc_coin_contracts_action/);
   assert.match(sql, /grant execute on function public\.bc_coin_contracts_action\(text,text\) to authenticated/);
@@ -47,4 +48,12 @@ test('contracts redesign is responsive and preserves existing server reward ledg
   assert.match(sql, /insert into public\.bc_coin_contract_claims/);
   assert.match(sql, /on conflict\(user_id,contract_id,period_key\) do nothing/);
   assert.doesNotMatch(central, /localStorage\.setItem\([^\n]*contract/i);
+});
+
+test('each contract offers contextual HIKARI guidance without claiming the reward', () => {
+  assert.match(central, /data-contract-hikari=/);
+  assert.match(central, /window\.HikariAI\?\.ask/);
+  assert.match(central, /Не забирай награду вместо меня/);
+  assert.match(central, /bc-contract-hikari/);
+  assert.match(centralCss, /\.bc-contract-hikari\{/);
 });

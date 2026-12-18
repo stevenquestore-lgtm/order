@@ -55,6 +55,7 @@
 .bc-contract-progress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#8c652f,#e8c77e);transition:width .25s}
 .bc-contract-bottom{display:flex;justify-content:space-between;gap:8px;color:#8792a3;font-size:9px}
 .bc-contract-bottom strong{color:#e8c77e;font:700 11px Oswald,sans-serif}
+.bc-contract-hikari{width:100%;min-height:34px;margin-top:8px;border:1px solid #7899d6;border-radius:8px;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff;font:800 9px Oswald,sans-serif;letter-spacing:.65px}
 .bc-contract-claim{width:100%;min-height:37px;margin-top:10px;border:1px solid #b99559;border-radius:8px;background:linear-gradient(120deg,#4a361d,#292016);color:#f4dfa9;font:800 10px Oswald,sans-serif;letter-spacing:.7px}
 .bc-contract-claim:disabled{border-color:#ffffff18;background:#ffffff08;color:#7f8998}
 .bc-contract-claim.is-claimed{color:#9ed6bb}
@@ -419,6 +420,8 @@
 .bc-cc-project-effect span{color:#e4d3b1;font-size:9px}
 .bc-cc-project-meta{display:flex;flex-wrap:wrap;gap:7px;color:#cbb681;font:800 8px Oswald,sans-serif}
 .bc-cc-research-timer{color:#f0d18b;font:900 9px Oswald,sans-serif;letter-spacing:.8px}
+.bc-cc-research-hikari{width:100%;min-height:33px;margin-top:8px;border:1px solid #7899d6;border-radius:8px;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff;font:800 9px Oswald,sans-serif;letter-spacing:.65px}
+.bc-cc-operation-hikari{min-height:32px;padding:0 10px;border:1px solid #7899d6;border-radius:8px;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff;font:800 9px Oswald,sans-serif;letter-spacing:.6px}
 .bc-cc-project button{width:100%;min-height:34px;border:1px solid #b78d4d88;border-radius:8px;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f0d9a8;font:900 9px Oswald,sans-serif;letter-spacing:.7px}
 .bc-cc-project button:disabled{opacity:.48}
 
@@ -774,6 +777,7 @@
 .bc-central-nav-links button{min-height:39px;padding:8px 9px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff09;color:#e9dfcd;font:800 9px Oswald,sans-serif;letter-spacing:.55px}
 .bc-central-nav-links button:first-child{grid-column:1/-1;border-color:#b9955988;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f2d89c}
 .bc-central-nav-links button.is-active{border-color:#e4c47d;background:#c59a4a22;color:#ffe7ae}
+.bc-central-nav-links button[data-bc-central-ask-hikari]{grid-column:1/-1;border-color:#7899d6;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff}
 .bc-central-fold{margin:12px 0;border:1px solid #b995594d;border-radius:15px;background:linear-gradient(145deg,#191d27,#10141d);overflow:hidden;scroll-margin-top:14px}
 .bc-central-fold[open]{border-color:#b9955999;box-shadow:0 10px 24px #0004}
 .bc-central-fold-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:65px;padding:13px 14px;cursor:pointer;list-style:none}
@@ -797,6 +801,7 @@
 .bc-cc-nav-buttons{display:flex;gap:6px;overflow-x:auto;padding:9px 0 1px;scrollbar-width:thin}
 .bc-cc-nav-buttons button{flex:0 0 auto;min-height:32px;padding:0 10px;border:1px solid #ffffff20;border-radius:8px;background:#1a202b;color:#b8c0ce;font:800 8px Oswald,sans-serif;letter-spacing:.5px}
 .bc-cc-nav-buttons button.is-active{border-color:#d6b36b;background:linear-gradient(120deg,#4b361d,#292016);color:#ffe5a8}
+.bc-cc-nav-buttons button.bc-cc-nav-hikari{border-color:#7899d6;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff}
 .bc-cc-start-guide{margin:9px 0 12px;padding:12px;border:1px solid #8e744755;border-left:3px solid #c39b58;border-radius:10px;background:linear-gradient(110deg,#211c17,#121720);color:#aab2c0}
 .bc-cc-start-guide p{margin:6px 0 0;font-size:10px;line-height:1.55}
 .bc-cc-fold{margin:9px 0;border:1px solid #ffffff1c;border-radius:13px;background:linear-gradient(145deg,#171c26,#10131b);overflow:hidden;scroll-margin-top:12px}
@@ -1048,3 +1053,67 @@
 .bc-rank-node.is-next{border-style:dashed;border-color:#7899bd77}
 .bc-rank-node.is-next b{color:#b6d5f1}
 @media(max-width:380px){.profile-commander-record{align-items:flex-start;flex-direction:column}.profile-commander-record button{width:100%}.bc-rank-tree-grid{grid-template-columns:1fr}}
+
+
+/* BCoin wallet replaces the retired season-XP track. */
+.bc-central-ledger-panel{margin:12px 0;padding:14px;border:1px solid rgba(137,163,207,.2);border-radius:16px;background:linear-gradient(145deg,rgba(18,28,46,.92),rgba(8,13,24,.92))}
+.bc-central-ledger-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid rgba(137,163,207,.12)}
+.bc-central-ledger-row:last-child{border-bottom:0}
+.bc-central-ledger-row>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.bc-central-ledger-row b{color:#e7edfa;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.bc-central-ledger-row small{color:#8190ad;font-size:9px}
+.bc-central-ledger-row strong{flex:0 0 auto;font-size:12px;white-space:nowrap}
+.bc-central-ledger-row strong.is-earn{color:#86d7a9}
+.bc-central-ledger-row strong.is-spend{color:#e6a5ad}
+@media(max-width:420px){.bc-central-ledger-panel{padding:10px}.bc-central-ledger-row{align-items:flex-start;flex-direction:column;gap:5px}}
+
+
+/* COMMANDER PROFILE 2.0 · compact mobile hierarchy and readable status */
+@media(max-width:560px){
+ .bc-commander-card{padding:14px;margin:8px 0 13px;border-radius:14px}
+ .bc-commander-rank-top{align-items:flex-start;flex-wrap:wrap;font-size:8px}
+ .bc-commander-rank-name{margin:11px 0 6px;font-size:clamp(23px,7vw,31px);overflow-wrap:anywhere}
+ .bc-commander-xp{align-items:flex-start;flex-direction:column;gap:4px}
+ .bc-commander-xp span{text-align:left;font-size:9px}
+ .bc-commander-stats{gap:5px}
+ .bc-commander-stats>div{padding:8px 5px}
+ .bc-commander-stats small{font-size:7px;line-height:1.3;letter-spacing:.25px}
+ .bc-commander-stats b{font-size:15px}
+ .bc-commander-rank-tree{padding:10px;margin:7px 0 14px}
+ .bc-rank-tree-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .bc-rank-tree-summary b{font-size:10px}
+ .bc-rank-tree-grid{gap:6px}
+ .bc-rank-node{padding:8px;gap:2px 6px}
+ .bc-rank-node b{font-size:8px}
+ .bc-rank-node small{font-size:7px}
+ .bc-rank-node em{font-size:6px;letter-spacing:.25px}
+ .bc-commander-achievements{gap:6px}
+ .bc-achievement{grid-template-columns:30px minmax(0,1fr);gap:7px;padding:9px}
+ .bc-achievement-icon{width:29px;height:29px;font-size:16px}
+ .bc-achievement em{grid-column:2;font-size:7px}
+ .bc-achievement b{font-size:9px;line-height:1.3}
+ .bc-achievement small{font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+ .bc-commander-medals{gap:6px;margin:7px 0 13px}
+ .bc-medal-card{gap:7px;padding:9px}
+ .bc-medal-card>span{flex-basis:25px;height:25px;font-size:14px}
+ .bc-medal-card b{font-size:8px;line-height:1.35}
+ .bc-medal-card small{font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+ .bc-medal-card em{font-size:7px}
+ .bc-leader-row{grid-template-columns:23px minmax(0,1fr) auto;gap:7px;padding:8px}
+ .bc-leader-row b{font-size:9px;overflow-wrap:anywhere}
+ .bc-leader-row strong{font-size:9px}
+}
+@media(max-width:380px){
+ .bc-commander-card{padding:11px}
+ .bc-commander-stats{gap:4px}
+ .bc-commander-stats>div{padding:7px 3px}
+ .bc-commander-stats small{font-size:6px}
+ .bc-commander-stats b{font-size:14px}
+ .bc-rank-tree-summary{grid-template-columns:1fr}
+ .bc-rank-tree-grid{grid-template-columns:1fr}
+ .bc-commander-medals{grid-template-columns:1fr}
+ .bc-leader-row{grid-template-columns:21px minmax(0,1fr) auto}
+}
+@media(prefers-reduced-motion:reduce){
+ .bc-commander-progress i{transition:none}
+}

@@ -150,3 +150,32 @@ test('Command Center progression remains server-authoritative across refresh and
 test('Command Center dashboard counts goals after department and defense goals are appended', () => {
   assert.ok(commandCenter.includes("fmt(goalsHost.querySelectorAll('.bc-cc-goal').length)"), 'Dashboard goal count must include dynamically appended department and defense goals.');
 });
+
+test('Blood Central and Command Center offer one-tap contextual HIKARI help', () => {
+  const assets = path.join(__dirname, '..', '..', 'bloodchaos-ban', 'app', 'src', 'main', 'assets', 'www');
+  const hikari = fs.readFileSync(path.join(assets, 'hikari-ai.js'), 'utf8');
+  const centralNav = fs.readFileSync(path.join(assets, 'bcoin-central-navigation.js'), 'utf8');
+  const commandNav = fs.readFileSync(path.join(assets, 'bc-command-center-navigation.js'), 'utf8');
+  const css = fs.readFileSync(path.join(assets, 'bcoin-central.css'), 'utf8');
+  assert.match(hikari, /window\.HikariAI=Object\.freeze\(\{ask:askHikari\}\)/);
+  assert.match(centralNav, /data-bc-central-ask-hikari/);
+  assert.match(centralNav, /window\.HikariAI\?\.ask/);
+  assert.match(commandNav, /bc-cc-nav-hikari/);
+  assert.match(commandNav, /window\.HikariAI\?\.ask/);
+  assert.match(css, /button\[data-bc-central-ask-hikari\]/);
+  assert.match(css, /button\.bc-cc-nav-hikari/);
+});
+
+test('research cards expose contextual HIKARI guidance without starting or spending', () => {
+  assert.match(commandCenter, /data-cc-hikari-research=/);
+  assert.match(commandCenter, /window\.HikariAI\?\.ask/);
+  assert.match(commandCenter, /Не запускай исследование и не трать ресурсы/);
+  assert.match(css, /\.bc-cc-research-hikari\{/);
+});
+
+test('department operations provide HIKARI guidance without claiming rewards', () => {
+  assert.match(commandCenter, /data-cc-operation-hikari=/);
+  assert.match(commandCenter, /window\.HikariAI\?\.ask/);
+  assert.match(commandCenter, /Не забирай награду вместо меня/);
+  assert.match(css, /\.bc-cc-operation-hikari\{/);
+});

@@ -9,6 +9,7 @@ const TERMS = [
   "nature","animals","cars","travel","sports","ocean","city","food","dance","technology","space","funny","music","people","mountains","flowers","architecture","wildlife","motorcycle","extreme sports","night city","street food","adventure","waterfall","snow",
   "fitness","skateboarding","surfing","basketball","football","soccer","tennis","gaming","robots","drones","aviation","trains","boats","underwater","camping","hiking","forest","desert","beach","sunset","sunrise","rain","storm","city traffic","supercars","fashion","painting","cooking","coffee","pets","dogs","cats","birds","horses","aquarium","macro","abstract","neon","cyberpunk","science","laboratory","planets","stars","construction","factory","machinery","interior design","winter","spring","autumn","summer","landscapes","river","lake","mountain biking","snowboarding","skiing","parkour","boxing","yoga","swimming","running","cycling","car racing","animation","timelapse","slow motion","aerial footage","street photography","urban life","wild animals","ocean waves","space exploration","architecture","technology gadgets","street dance","concert","festival","travel city","island","water sports","wildlife safari","motor sports","drifting","skate park","fitness workout","cooking food","art studio","home design","night sky","northern lights","waterfall nature"
 ];
+const MIN_VIDEO_DURATION_SECONDS = 20;
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 const QUERY_TIMEOUT = 9000;
 const cache = new Map<string, { until: number; videos: any[] }>();
@@ -51,7 +52,7 @@ function selectVideo(hit: any) {
 async function loadQuery(apiKey: string, term: string, order: string) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
   const page = 2 + Math.floor(Math.random() * 2);
-  const key = "fresh-v2|" + term + "|" + page + "|" + order;
+  const key = "fresh-v3-min20|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;
@@ -73,7 +74,7 @@ async function loadQuery(apiKey: string, term: string, order: string) {
         throw new Error(upstream.status === 429 ? "Pixabay rate limit reached" : "Pixabay request failed");
       }
       const data = await upstream.json();
-      const videos = (Array.isArray(data.hits) ? data.hits : []).map(selectVideo).filter(Boolean);
+      const videos = (Array.isArray(data.hits) ? data.hits : []).map(selectVideo).filter((video: any) => video && video.duration >= MIN_VIDEO_DURATION_SECONDS);
       const vertical = videos.filter((v: any) => v.portrait);
       const result = vertical.length >= 5 ? vertical : videos;
       if (!result.length) return { videos: [], cached: false };

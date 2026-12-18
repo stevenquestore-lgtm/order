@@ -41,6 +41,26 @@ jobs:
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
 
+      - name: Test HIKARI 2.0 contextual guide and teacher
+        run: node --test .github/tests/hikari-guide-runtime.test.cjs
+
+      - name: Test HIKARI 2.0 session-aware error coach
+        run: node --test .github/tests/hikari-coach-runtime.test.cjs
+
+      - name: Test HIKARI 2.0 text chat and shared dialogue
+        run: node --test .github/tests/hikari-chat-runtime.test.cjs
+
+      - name: Test HIKARI 3.0 account-scoped memory
+        run: node --test .github/tests/hikari-memory-runtime.test.cjs
+
+      - name: Test HIKARI 3.0 learning profile and progress
+        run: node --test .github/tests/hikari-learning-runtime.test.cjs
+
+      - name: Test HIKARI 3.0 authenticated read-only server progress snapshot
+        run: node --test .github/tests/hikari-learning-snapshot.test.cjs
+      - name: Test HIKARI UNDERGROUND story progression guidance
+        run: node --test .github/tests/hikari-underground-story-guide.test.cjs
+
       - name: Test online account access verification recovery
         run: node --test .github/tests/online-auth-runtime.test.cjs
 
@@ -71,6 +91,9 @@ jobs:
 
       - name: Test Tik Blood video playback and feed lifecycle
         run: node --test .github/tests/tik-blood-runtime.test.cjs
+
+      - name: Test app resource lifecycle, transient logs and BCOIN CENTRAL isolation
+        run: node --test .github/tests/app-resource-lifecycle.test.cjs
 
       - name: Test BCoin reward refresh, idempotency and Steel Arena timeouts
         run: node --test .github/tests/economy-ui-runtime.test.cjs
@@ -157,7 +180,8 @@ jobs:
 
           files = sorted(Path("supabase/migrations").glob("202612*.sql"))
           files += [
-              Path("bloodchaos-ban/supabase/schema.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql"),
+          Path("bloodchaos-ban/supabase/schema.sql"),
               Path("bloodchaos-ban/supabase/duel-rooms.sql"),
               Path("bloodchaos-ban/supabase/account-backup.sql"),
           ]
@@ -248,13 +272,17 @@ jobs:
 
       - name: Download current stable APK for upgrade test
         if: steps.signing.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/bloodchaos-previous"
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.264/BLOODCHAOS-1.7.264.apk" \
-            --output "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.264.apk"
-          test -s "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.264.apk"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 240 \
+            -H "Accept: application/octet-stream" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/902181681" \
+            --output "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.284.apk"
+          test -s "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.284.apk"
 
       - name: Verify old-to-new APK update compatibility
         if: steps.signing.outputs.ready == 'true'

@@ -18,7 +18,7 @@ test('unified layer keeps roadmap modules in the lazy loader dependency order',(
 });
 
 test('all roadmap surfaces remain present in the original app shell',()=>{
- for(const id of ['bcoin-central','bcUnderground','bcCommandCenter','bcCcCommandDashboard','bcCentralContracts','bcSeasonTrackSummary','bcCentralRewardHistory','bcCommanderTraining','bcCommanderWeeklyExam','profile','pass']){
+ for(const id of ['bcoin-central','bcUnderground','bcCommandCenter','bcCcCommandDashboard','bcCentralContracts','bcCentralLedger','bcCentralEarned','bcCentralSpent','bcCommanderTraining','bcCommanderWeeklyExam','profile','pass']){
   assert.match(html,new RegExp('id="'+id+'"'),'missing roadmap surface: '+id);
  }
 });
@@ -62,6 +62,23 @@ test('mobile and accessibility refinements cover compact screens and focus state
  assert.match(css,/@media\(max-width:360px\)/);
  assert.match(css,/focus-visible/);
  assert.match(css,/touch-action:manipulation/);
+});
+
+
+test('UNDERGROUND navigation stays readable and swipeable on narrow phones',()=>{
+ assert.match(css,/@media\(max-width:520px\)\{[^}]*\.bc-u2-tabs\{[^}]*display:flex;[^}]*overflow-x:auto;[^}]*scroll-snap-type:x proximity/s);
+ assert.match(css,/\.bc-u2-tabs button\{[^}]*flex:0 0 72px;[^}]*min-height:48px/s);
+ assert.match(css,/\.bc-u2-tabs::-webkit-scrollbar\{display:none\}/);
+});
+
+
+test('BCOIN roadmap cards are compact on mobile and actions keep consistent touch targets',()=>{
+ assert.match(css,/@media\(max-width:560px\)\{[^}]*\.bc-ud-root \.bc-contract-card\.bc-contract-v2\{[^}]*padding:11px/s);
+ assert.match(css,/\.bc-ud-root \.bc-contract-routes button\{[^}]*min-width:0;[^}]*min-height:42px/s);
+ assert.match(css,/\.bc-ud-root \.bc-contract-v2 \.bc-contract-claim\{min-height:42px\}/);
+ assert.match(css,/\.bc-ud-root \.bc-season-node\{[^}]*min-height:80px/s);
+ assert.match(css,/\.bc-ud-root :is\(\.bc-contract-routes button,\.bc-contract-claim,\.bc-u2-tabs button\):focus-visible/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*\.bc-ud-root \.bc-u2-panel\{animation:none\}/s);
 });
 
 test('unified layer does not own or rewrite progression, balances or rewards',()=>{

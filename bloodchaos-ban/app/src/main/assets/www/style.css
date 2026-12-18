@@ -235,7 +235,7 @@ footer{letter-spacing:1.5px}
 .profile-stats>div{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px 7px;border:1px solid #2c5065;border-radius:11px;background:#102638;text-align:center}
 .profile-stats small{color:#80a8bc;font:700 7px Oswald;letter-spacing:.5px}
 .profile-stats b{color:#f2fbff;font:800 18px Oswald}
-.achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .achievement{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px;border:1px solid #30475a;border-radius:11px;background:#0b1926;opacity:.72}
 .achievement.unlocked{border-color:#3e8b83;background:linear-gradient(145deg,#123b3b,#102332);opacity:1}
 .achievement>span{font-size:21px}.achievement b{color:#eaf8ff;font:700 10px Oswald}.achievement small{color:#8faabd;font-size:9px}.achievement em{color:#d8bf8c;font:700 8px Oswald;font-style:normal;letter-spacing:1px}
@@ -3818,4 +3818,126 @@ html,body{margin:0}
  .tb-action-row{gap:7px}
  .tb-action-row button{min-height:39px;padding:0 8px;font-size:8px}
  .tb-foot{max-width:390px}
+}
+
+
+/* HIKARI 2.0 · contextual teacher and guide controls */
+.hikari-guide-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.hikari-guide-actions button{min-width:0;min-height:44px;padding:10px 12px;border:1px solid #6b7896;border-radius:12px;background:linear-gradient(145deg,#202a40,#101827);color:#e8eaff;font:800 11px Oswald,Arial,sans-serif;letter-spacing:.55px;cursor:pointer;touch-action:manipulation}
+.hikari-guide-actions button:first-child{border-color:#9c8bd0}
+.hikari-guide-actions button:last-child{border-color:#6eaa9b}
+.hikari-guide-actions button:active{transform:scale(.98);filter:brightness(1.18)}
+.hikari-guide-actions button:focus-visible{outline:2px solid #d6c5ff;outline-offset:2px}
+@media(max-width:420px){.hikari-guide-actions{grid-template-columns:1fr}.hikari-guide-actions button{min-height:42px}}
+
+
+/* HIKARI — unified text + voice conversation */
+.hikari-chat-box{margin:12px 0 4px;padding:12px;border:1px solid rgba(142,164,205,.35);border-radius:17px;background:linear-gradient(155deg,rgba(24,29,48,.98),rgba(12,17,29,.98));box-shadow:inset 0 1px rgba(255,255,255,.045),0 12px 28px rgba(0,0,0,.24)}
+.hikari-chat-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 9px;color:#dce5ff}
+.hikari-chat-topline>span{font:800 10px Oswald,Arial,sans-serif;letter-spacing:1.3px}
+.hikari-chat-topline>span:before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#8be0b4;box-shadow:0 0 10px #70dca7;vertical-align:1px}
+.hikari-chat-topline small{color:#8996b4;font-size:9px;text-align:right}
+.hikari-chat-log{display:flex;flex-direction:column;gap:8px;max-height:230px;min-height:76px;overflow:auto;padding:4px 3px 9px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#596b91 transparent}
+.hikari-chat-empty{display:grid;min-height:65px;place-items:center;padding:12px;color:#8995b2;text-align:center;font-size:11px;line-height:1.5}
+.hikari-chat-message{max-width:91%;padding:9px 11px;border:1px solid rgba(148,166,202,.18);border-radius:13px;background:linear-gradient(145deg,#202a40,#171f31);color:#e6ebfa;overflow-wrap:anywhere;animation:hikariReplyIn .16s ease-out both}
+.hikari-chat-message.from-user{align-self:flex-end;border-color:rgba(105,178,222,.32);border-bottom-right-radius:4px;background:linear-gradient(145deg,#1d4054,#172b40)}
+.hikari-chat-message.from-hikari{align-self:flex-start;border-bottom-left-radius:4px}
+.hikari-chat-author{display:block;margin-bottom:4px;color:#a9b9df;font:800 8px Oswald,Arial,sans-serif;letter-spacing:1px}
+.hikari-chat-message.from-user .hikari-chat-author{color:#91d5ef}
+.hikari-chat-message p{margin:0;white-space:pre-wrap;font-size:11px;line-height:1.5}
+.hikari-chat-compose{display:flex;align-items:stretch;gap:8px;margin-top:7px;padding-top:10px;border-top:1px solid rgba(147,163,199,.15)}
+.hikari-chat-input-wrap{display:flex;flex:1;flex-direction:column;min-width:0;padding:8px 10px 6px;border:1px solid rgba(133,157,201,.35);border-radius:12px;background:rgba(5,10,20,.62);transition:border-color .18s,box-shadow .18s}
+.hikari-chat-input-wrap:focus-within{border-color:#8bbce5;box-shadow:0 0 0 3px rgba(103,160,218,.13)}
+.hikari-chat-input-wrap textarea{width:100%;min-height:24px;max-height:132px;resize:none;overflow-y:auto;border:0;outline:0;background:transparent;color:#f2f5ff;font:500 12px/1.5 Arial,sans-serif}
+.hikari-chat-input-wrap textarea::placeholder{color:#73819e}
+.hikari-chat-input-wrap textarea:disabled{opacity:.55}
+.hikari-chat-input-wrap small{margin-top:4px;color:#7887a5;font-size:8px}
+.hikari-chat-compose>button{display:flex;flex:0 0 94px;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:7px;border:1px solid #86b9d9;border-radius:12px;background:linear-gradient(145deg,#b9e0f1,#699fca 65%,#426c9d);color:#0d1c31;box-shadow:inset 0 1px rgba(255,255,255,.55),0 5px 14px rgba(35,89,139,.2);font:800 9px Oswald,Arial,sans-serif;letter-spacing:.5px;cursor:pointer;touch-action:manipulation;transition:transform .15s,filter .15s,opacity .15s}
+.hikari-chat-compose>button span{font-size:18px;line-height:1}
+.hikari-chat-compose>button:active:not(:disabled){transform:scale(.96);filter:brightness(1.08)}
+.hikari-chat-compose>button:disabled{opacity:.35;filter:grayscale(.55);cursor:not-allowed}
+.hikari-dialogue-panel .hikari-dialogue-actions button,.hikari-guide-actions button,.hikari-voice-bar button{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease,border-color .16s ease}
+.hikari-dialogue-panel .hikari-dialogue-actions button:active:not(:disabled),.hikari-guide-actions button:active:not(:disabled),.hikari-voice-bar button:active:not(:disabled){transform:translateY(1px) scale(.975);filter:brightness(1.14)}
+.hikari-dialogue-panel .hikari-dialogue-actions button:focus-visible,.hikari-guide-actions button:focus-visible,.hikari-voice-bar button:focus-visible,.hikari-chat-compose>button:focus-visible{outline:2px solid #b8d9ff;outline-offset:3px}
+.hikari-dialogue-panel .hikari-dialogue-actions button:disabled,.hikari-guide-actions button:disabled{opacity:.45;cursor:wait}
+@media(max-width:520px){.hikari-chat-box{padding:10px;border-radius:14px}.hikari-chat-log{max-height:190px}.hikari-chat-compose{gap:6px}.hikari-chat-compose>button{flex-basis:76px;font-size:8px}.hikari-chat-input-wrap textarea{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.hikari-chat-message{animation:none}.hikari-chat-compose>button,.hikari-dialogue-panel .hikari-dialogue-actions button,.hikari-guide-actions button,.hikari-voice-bar button{transition:none}}
+
+
+/* HIKARI 3.0 · private memory panel */
+.hikari-memory-panel{margin-top:10px;padding:10px 11px;border:1px solid rgba(142,164,205,.24);border-radius:12px;background:rgba(8,13,24,.52)}
+.hikari-memory-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#dce5ff;font:800 10px Oswald,Arial,sans-serif;letter-spacing:.8px;cursor:pointer;list-style:none}
+.hikari-memory-heading small{margin-left:auto;color:#91a3c5;font:700 9px Arial,sans-serif;letter-spacing:0}
+.hikari-memory-description{margin:8px 0;color:#8e9dbb;font-size:9px;line-height:1.5}
+.hikari-memory-list{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto}
+.hikari-memory-empty{margin:0;padding:12px 8px;color:#8392b0;text-align:center;font-size:10px;line-height:1.5}
+.hikari-memory-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px 9px;border:1px solid rgba(135,157,195,.16);border-radius:9px;background:rgba(24,32,49,.66)}
+.hikari-memory-copy{grid-column:1/-1;color:#e2e9fa;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.hikari-memory-item>small{align-self:center;color:#8998b8;font-size:8px}
+.hikari-memory-delete,.hikari-memory-footer button{border:1px solid rgba(155,177,215,.3);border-radius:7px;background:rgba(42,54,77,.6);color:#c6d7f3;font:700 8px Oswald,Arial,sans-serif;letter-spacing:.4px;cursor:pointer}
+.hikari-memory-delete{padding:4px 7px}
+.hikari-memory-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.hikari-memory-footer>small{color:#7f8dab;font-size:8px;line-height:1.4}
+.hikari-memory-footer button{flex:0 0 auto;padding:7px 9px;color:#e5b4bd;border-color:rgba(206,128,145,.35)}
+.hikari-memory-delete:focus-visible,.hikari-memory-footer button:focus-visible{outline:2px solid #b8d9ff;outline-offset:2px}
+@media(max-width:420px){.hikari-memory-footer{align-items:flex-start;flex-direction:column}.hikari-memory-footer button{align-self:flex-end}}
+
+/* HIKARI 3.0 · learning profile */
+.hikari-learning-panel{margin-top:10px;padding:10px 11px;border:1px solid rgba(142,164,205,.24);border-radius:12px;background:rgba(8,13,24,.52)}
+.hikari-learning-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#dce5ff;font:800 10px Oswald,Arial,sans-serif;letter-spacing:.8px}
+.hikari-learning-heading small{color:#91a3c5;font:700 9px Arial,sans-serif;letter-spacing:0}
+.hikari-learning-description{margin:8px 0;color:#8e9dbb;font-size:9px;line-height:1.5}
+.hikari-learning-list{display:flex;flex-direction:column;gap:5px;max-height:150px;overflow:auto}
+.hikari-learning-empty{margin:0;padding:12px 8px;color:#8392b0;text-align:center;font-size:10px;line-height:1.5}
+.hikari-learning-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border:1px solid rgba(135,157,195,.16);border-radius:8px;background:rgba(24,32,49,.66)}
+.hikari-learning-row>span{color:#e2e9fa;font-size:10px;line-height:1.4}
+.hikari-learning-row>small{flex:0 0 auto;color:#91b8a5;font-size:8px;text-align:right}
+.hikari-learning-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;margin-top:9px}
+.hikari-learning-footer>small{flex:1 1 100%;color:#7f8dab;font-size:8px;line-height:1.4}
+.hikari-learning-footer button{padding:7px 9px;border:1px solid rgba(155,177,215,.3);border-radius:7px;background:rgba(42,54,77,.6);color:#c6d7f3;font:700 8px Oswald,Arial,sans-serif;letter-spacing:.4px;cursor:pointer}
+.hikari-learning-footer button:last-child{color:#e5b4bd;border-color:rgba(206,128,145,.35)}
+.hikari-learning-footer button:focus-visible{outline:2px solid #b8d9ff;outline-offset:2px}
+@media(max-width:420px){.hikari-learning-row{align-items:flex-start;flex-direction:column}.hikari-learning-row>small{text-align:left}.hikari-learning-footer button{flex:1 1 100%}}
+
+
+/* Mobile BCOIN UNDERGROUND navigation: keep labels readable and swipeable. */
+@media(max-width:520px){
+ .bc-u2-tabs{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+ .bc-u2-tabs::-webkit-scrollbar{display:none}
+ .bc-u2-tabs button{flex:0 0 72px;min-height:48px;scroll-snap-align:start}
+}
+
+
+/* BCOIN CENTRAL · compact roadmap cards and consistent touch targets */
+@media(max-width:560px){
+ .bc-ud-root .bc-contract-card.bc-contract-v2{padding:11px;border-radius:12px}
+ .bc-ud-root .bc-contract-v2 h4{margin:8px 0 4px;font-size:14px;line-height:1.2}
+ .bc-ud-root .bc-contract-v2 p{margin-bottom:9px;font-size:10px;line-height:1.4}
+ .bc-ud-root .bc-contract-v2 .bc-contract-bottom{margin:7px 0 9px}
+ .bc-ud-root .bc-contract-where{padding:8px}
+ .bc-ud-root .bc-contract-routes{gap:6px;margin:7px 0}
+ .bc-ud-root .bc-contract-routes button{flex:1 1 125px;min-width:0;min-height:42px;padding:8px}
+ .bc-ud-root .bc-contract-v2 .bc-contract-claim{min-height:42px}
+ .bc-ud-root .bc-u2-operation{padding:11px;border-radius:12px}
+ .bc-ud-root .bc-u2-guide{margin:8px 0;padding:9px}
+ .bc-ud-root .bc-u2-guide p{margin:5px 0;font-size:10px;line-height:1.4}
+ .bc-ud-root .bc-u2-state{margin:4px 0 7px}
+ .bc-ud-root .bc-season-journey{padding:10px;border-radius:13px}
+ .bc-ud-root .bc-season-track{gap:6px}
+ .bc-ud-root .bc-season-node{min-height:80px;padding:7px 3px;border-radius:9px}
+ .bc-ud-root .bc-season-node-level{width:23px;height:23px}
+ .bc-ud-root .bc-season-node>b{font-size:9px}
+ .bc-ud-root .bc-season-node>small{font-size:7px}
+ .bc-ud-root :is(.bc-contract-routes button,.bc-contract-claim,.bc-u2-tabs button){touch-action:manipulation}
+}
+.bc-ud-root :is(.bc-contract-routes button,.bc-contract-claim,.bc-u2-tabs button):focus-visible{
+ outline:2px solid rgba(139,207,244,.95);
+ outline-offset:3px;
+}
+.bc-ud-root :is(.bc-contract-routes button,.bc-contract-claim,.bc-u2-tabs button):active:not(:disabled){
+ transform:translateY(1px) scale(.985);
+}
+@media(prefers-reduced-motion:reduce){
+ .bc-ud-root .bc-u2-panel{animation:none}
+ .bc-ud-root :is(.bc-contract-routes button,.bc-contract-claim,.bc-u2-tabs button){transition:none}
 }

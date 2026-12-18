@@ -8,7 +8,8 @@
 
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v5";
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v6";
+  const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5"];
   const SEEN_KEY = "bc_tikblood_seen_v1";
   const SEEN_LIMIT = 10000;
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
@@ -24,7 +25,8 @@
   const SOUND_VOLUME_KEY = "bc_tikblood_music_volume_v1";
   const SOUNDTRACK_LAST_KEY = "bc_tikblood_last_track_v1";
   const soundtrack = new Audio();
-  soundtrack.preload = "auto";
+  // Audio remains unloaded until the player explicitly requests it.
+  soundtrack.preload = "none";
   soundtrack.loop = false;
   soundtrack.addEventListener("ended", () => {
     if (!soundEnabled || !isPageActive()) return;
@@ -75,6 +77,18 @@
     return copy;
   }
   function videoKey(item) { return String(item && (item.id || item.url) || ""); }
+  function soundtrackTrackKey(name) {
+    return String(name || "").trim().replace(/\s*\(\d+\)(?=\.(?:mp3|m4a)$)/i, "").toLowerCase();
+  }
+  function uniqueSoundtrackNames(names) {
+    const seen = new Set();
+    return names.filter(name => {
+      const key = soundtrackTrackKey(name);
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
   let legacyCacheMigrated = false;
   function readSeenHistory() {
     try {
@@ -83,14 +97,16 @@
       if (!legacyCacheMigrated) {
         legacyCacheMigrated = true;
         try {
-          const legacy = JSON.parse(localStorage.getItem("bc_tikblood_pixabay_cache_v4") || "null");
-          if (legacy && Array.isArray(legacy.videos)) {
-            for (const item of legacy.videos) {
-              const key = videoKey(item);
-              if (key && !history.includes(key)) history.push(key);
+          for (const legacyKey of LEGACY_CACHE_KEYS) {
+            const legacy = JSON.parse(localStorage.getItem(legacyKey) || "null");
+            if (legacy && Array.isArray(legacy.videos)) {
+              for (const item of legacy.videos) {
+                const key = videoKey(item);
+                if (key && !history.includes(key)) history.push(key);
+              }
             }
+            localStorage.removeItem(legacyKey);
           }
-          localStorage.removeItem("bc_tikblood_pixabay_cache_v4");
         } catch (_) {}
         const compact = history.slice(-SEEN_LIMIT);
         try { localStorage.setItem(SEEN_KEY, JSON.stringify(compact)); } catch (_) {}
@@ -129,7 +145,7 @@
         if (!response.ok) throw new Error("HTTP " + response.status);
         const names = await response.json();
         if (!Array.isArray(names)) throw new Error("Некорректный музыкальный manifest");
-        soundtrackFiles = Array.from(new Set(names.filter(name => typeof name === "string" && /\.(mp3|m4a)$/i.test(name)).map(name => name.trim()).filter(Boolean)));
+        soundtrackFiles = uniqueSoundtrackNames(names.filter(name => typeof name === "string" && /\.(mp3|m4a)$/i.test(name)).map(name => name.trim()).filter(Boolean));
         if (!soundtrackFiles.length) throw new Error("В музыкальной библиотеке нет MP3/M4A");
         let previousTrack = "";
         try { previousTrack = localStorage.getItem(SOUNDTRACK_LAST_KEY) || ""; } catch (_) {}
@@ -170,11 +186,7 @@
       return Promise.reject(error);
     }
   }
-  // Fetch the playlist as soon as the app loads, before the user opens Tik Blood.
-  // This leaves the sound-button tap free to call audio.play() without waiting for network I/O.
-  loadSoundtrackLibrary().then(() => {
-    if (!currentSoundtrack) prepareSoundtrack(false);
-  }).catch(() => {});
+  // The soundtrack manifest is loaded only while Tik Blood is active.
   const soundButton = $("tbSound");
   const volumeControl = $("tbMusicVolume");
   const volumeValue = $("tbMusicVolumeValue");
@@ -469,9 +481,7 @@
       soundEnabled = false;
       try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
       syncSoundUI();
-      loadSoundtrackLibrary().then(() => {
-        if (!currentSoundtrack) prepareSoundtrack(false);
-      }).catch(() => {
+      loadSoundtrackLibrary().catch(() => {
         if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ МУЗЫКУ · ПРОВЕРЯЮ БИБЛИОТЕКУ");
       });
     }
@@ -515,6 +525,9 @@
     clearMedia(standby);
     soundtrack.pause();
     try { soundtrack.currentTime = 0; } catch (_) {}
+    // Release the media resource/decoder when leaving Tik Blood.
+    try { soundtrack.removeAttribute("src"); soundtrack.load(); } catch (_) {}
+    currentSoundtrack = "";
     pointerStart = null;
     setStatus("ЛЕНТА ОСТАНОВЛЕНА · ЗАГРУЗКИ ЗАКРЫТЫ");
   }
@@ -730,8 +743,6 @@
   window.addEventListener("pagehide", deactivateFeed);
   window.addEventListener("beforeunload", deactivateFeed);
   syncSoundUI();
-  // Warm the tiny local manifest before the user presses the music button (mobile autoplay gesture).
-  loadSoundtrackLibrary().catch(error => console.warn("[Tik Blood] soundtrack manifest will retry on demand:", error));
   const tikTab = document.querySelector('.tab[data-tab="tikblood"]');
   if (tikTab) tikTab.addEventListener("click", () => window.setTimeout(activateFeed, 420));
 })();
