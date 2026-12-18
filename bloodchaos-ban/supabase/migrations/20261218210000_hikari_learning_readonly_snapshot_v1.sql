@@ -17,7 +17,7 @@ begin
   end if;
 
   select jsonb_build_object(
-    'generatedAt', clock_timestamp(),
+    'generatedAt', statement_timestamp(),
     'commandCenter', coalesce((
       select jsonb_build_object(
         'departmentLevels', s.department_levels,
