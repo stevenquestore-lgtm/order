@@ -135,6 +135,22 @@ test('BLOOD CENTRAL feature APIs accept abort signals for account-safe cancellat
  assert.match(online,/BloodChaosProjectBloodCampaignAPI=\{action:\(action='load',choice=null,combatAction=null,options=\{\}\)=>[\s\S]*withAbortSignal\(client\.rpc\('bc_command_center_project_blood_campaign_action'/);
 });
 
+test('BCOIN CENTRAL navigation stays compact and follows the section in view',()=>{
+ const centralNav=fs.readFileSync(path.join(root,'bcoin-central-navigation.js'),'utf8');
+ const commandNav=fs.readFileSync(path.join(root,'bc-command-center-navigation.js'),'utf8');
+ const css=fs.readFileSync(path.join(root,'bcoin-central.css'),'utf8');
+ assert.match(centralNav,/IntersectionObserver/);
+ assert.match(centralNav,/aria-current/);
+ assert.match(centralNav,/prefers-reduced-motion/);
+ assert.match(centralNav,/БЫСТРЫЙ ПЕРЕХОД/);
+ assert.match(commandNav,/IntersectionObserver/);
+ assert.match(commandNav,/navLabels=\['ОБЗОР','ОПЕРАЦИИ','ОТДЕЛЫ','ЛАБОРАТОРИЯ'/);
+ assert.match(commandNav,/Поставки → операции → улучшения → новые рубежи/);
+ assert.match(commandNav,/prefers-reduced-motion/);
+ assert.match(css,/\.bc-central-nav-links\{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto/);
+ assert.match(css,/\.bc-cc-start-guide span\{display:block/);
+});
+
 test('BCoin header balance stays current while cases and equipment load on demand', () => {
   const coins = fs.readFileSync(path.join(root, 'bloodchaos-coins.js'), 'utf8');
   assert.match(coins, /function isCoinPageActive\(\)/);
