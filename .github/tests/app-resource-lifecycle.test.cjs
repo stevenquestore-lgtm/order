@@ -1,0 +1,50 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+
+test('Tik Blood does not preload audio at app startup and releases the track on exit',()=>{
+ const js=read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+ assert.match(js,/soundtrack\.preload\s*=\s*"none"/);
+ assert.match(js,/function activateFeed\([\s\S]*?loadSoundtrackLibrary\(\)/);
+ assert.match(js,/soundtrack\.removeAttribute\("src"\)[\s\S]*?soundtrack\.load\(\)/);
+ const eager=js.slice(js.indexOf('function startSoundtrack'),js.indexOf('const soundButton'));
+ assert.doesNotMatch(eager,/loadSoundtrackLibrary\(\)\.then/);
+});
+
+test('System event history is memory-only and bounded; old local event storage is cleared',()=>{
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ const section=app.slice(app.indexOf('/* Temporary event inbox'),app.indexOf('/* Winter garage:'));
+ assert.match(section,/localStorage\.removeItem\('bc_notifications'\)/);
+ assert.doesNotMatch(section,/localStorage\.getItem\('bc_notifications'\)|localStorage\.setItem\('bc_notifications'/);
+ assert.match(section,/items=items\.slice\(0,8\)/);
+ assert.match(section,/bc:temporary-notice/);
+});
+
+test('Snow animation stops when hidden or disabled and uses a smaller particle budget',()=>{
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ assert.match(app,/Math\.min\(36,Math\.floor\(innerWidth\/9\)\)/);
+ assert.match(app,/document\.addEventListener\('visibilitychange',syncSnowLoop\)/);
+ assert.match(app,/canvas\.style\.display==='none'/);
+ assert.match(app,/cancelAnimationFrame\(snowFrame\)/);
+ assert.match(app,/bc:visual-settings-changed/);
+});
+
+test('BCOIN CENTRAL limits concurrent server panels and lazy loader continues after an optional failure',()=>{
+ const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ assert.match(central,/Math\.min\(3,panelJobs\.length\)/);
+ assert.match(html,/Тайм-аут загрузки модуля/);
+ assert.match(html,/catch\(error\)\{report\.failed\.push\(file\)/);
+ assert.match(html,/bc:lazy-modules-loaded/);
+});
+
+test('BCOIN CENTRAL loads the actual wallet API instead of the retired season XP API',()=>{
+ const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
+ assert.match(central,/BloodChaosCoinAPI/);
+ assert.doesNotMatch(central,/BloodChaosCoinSeasonAPI/);
+ assert.match(central,/state\.ledger/);
+});
