@@ -59,7 +59,7 @@ window.addEventListener('online',()=>bcDiagLog('network.online'));
 window.addEventListener('offline',()=>bcDiagLog('network.offline'));
 document.addEventListener('visibilitychange',()=>bcDiagLog('app.visibility',{state:document.visibilityState}));
 window.addEventListener('bc:native-vpn',event=>bcDiagLog('vpn.cluster_status',{status:event.detail?.status||'',detail:event.detail?.detail||''}));
-window.addEventListener('bc:native-lifecycle',event=>bcDiagLog('app.native_lifecycle',{event:event.detail?.event||''}));
+window.addEventListener('bc:native-lifecycle',event=>bcDiagLog('app.native_lifecycle',{event:event.detail?.event||'',version:event.detail?.version||''}));
 window.setInterval(()=>{
  const now=Date.now(),drift=now-bcDiagLastTick-2000;bcDiagLastTick=now;
  if(drift>1500)bcDiagLog('ui.main_thread_stall',{delay_ms:drift});
