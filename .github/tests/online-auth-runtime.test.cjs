@@ -97,3 +97,13 @@ test('Supabase request timeout remains active until the response body is consume
   assert.match(bounded, /cancel\(reason\)/);
   assert.match(bounded, /if\(!streamOwnsTimer\)cleanup\(\)/);
 });
+
+
+test('post-login cloud initialization is single-flight per account across reconnects', () => {
+  assert.match(online, /let postLoginUserId=null,postLoginPromise=null,postLoginReadyUserId=null;\\s*async function syncProfile\\(\\)/);
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.match(sync, /if\\(postLoginReadyUserId===postLoginUid\\|\\|postLoginPromise\\)return true/);
+  assert.match(sync, /postLoginPromise=\\(async\\(\\)=>/);
+  assert.match(sync, /postLoginReadyUserId=postLoginUid/);
+  assert.match(sync, /postLoginPromise=null/);
+});
