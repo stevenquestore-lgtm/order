@@ -8,12 +8,13 @@ const js=fs.readFileSync(path.join(root,'bc-unified-design.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 
-test('unified layer loads after all existing roadmap modules',()=>{
+test('unified layer keeps roadmap modules in the lazy loader dependency order',()=>{
  const modules=['bcoin-central.js','bc-underground-2.js','bcoin-central-navigation.js','bc-command-center.js','bc-command-center-interiors.js','bc-command-center-expansion.js','bc-command-center-navigation.js'];
- const positions=modules.map(name=>html.indexOf('src="'+name+'"'));
- assert.ok(positions.every(n=>n>=0),'all existing roadmap modules must remain loaded');
- const unified=html.indexOf('src="bc-unified-design.js"');
- assert.ok(unified>Math.max(...positions),'unified design must load after the roadmap modules');
+ const positions=modules.map(name=>html.indexOf("'"+name+"'"));
+ assert.ok(positions.every(n=>n>=0),'all roadmap modules must remain registered in the lazy loader');
+ assert.ok(positions.every((n,i)=>i===0||n>positions[i-1]),'roadmap module dependency order must remain stable');
+ assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"),'opening BCOIN CENTRAL must trigger lazy loading');
+ assert.ok(html.indexOf('src="bc-unified-design.js"')>=0,'unified design remains eager');
 });
 
 test('all roadmap surfaces remain present in the original app shell',()=>{
@@ -27,7 +28,7 @@ test('roadmap shell has no duplicate IDs or repeated module script tags',()=>{
  assert.equal(ids.length,new Set(ids).size,'static HTML IDs must be unique');
  const scriptRefs=[...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(match=>match[1]);
  const modules=['bcoin-central.js','bc-underground-2.js','bcoin-central-navigation.js','bc-command-center.js','bc-command-center-interiors.js','bc-command-center-expansion.js','bc-command-center-navigation.js','bc-unified-design.js'];
- for(const module of modules)assert.equal(scriptRefs.filter(src=>src===module).length,1,module+' must load exactly once');
+ for(const module of modules.slice(0,-1))assert.equal((html.match(new RegExp(\"'\"+module+\"'\",'g'))||[]).length,1,module+' must be registered exactly once in the lazy loader');\n assert.equal(scriptRefs.filter(src=>src==='bc-unified-design.js').length,1,'unified design must load exactly once');
 });
 
 test('shared layer decorates only existing cards and action buttons',()=>{
