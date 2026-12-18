@@ -132,3 +132,9 @@ test('BCOIN CENTRAL loads each panel independently with bounded waits', () => {
   assert.match(central, /Не удалось загрузить некоторые блоки/);
   assert.match(central, /if\(request===seq\)busy=false/);
 });
+
+test('BCOIN CENTRAL invalidates in-flight panel responses on account changes', () => {
+  const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
+  assert.match(central, /bc:auth-state',e=>\{seq\+\+;busy=false;authenticated=/);
+  assert.match(central, /if\(request!==seq\)return/);
+});
