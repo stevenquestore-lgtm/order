@@ -59,6 +59,7 @@ test('cluster VPN cleanup is idempotent across Activity and service lifecycle', 
   assert.match(service, /@Override public void onRevoke\(\)/);
   assert.match(service, /@Override public void onTaskRemoved\(Intent rootIntent\)/);
   assert.match(service, /private synchronized void stopTunnel\(\)/);
+  assert.match(service, /addAllowedApplication\("com\\.tanksblitz"\)/);
   assert.match(service, /blockedHosts\.clear\(\)/);
   assert.match(activity, /BloodChaosResetClusterBan/);
 });
