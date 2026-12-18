@@ -48,3 +48,11 @@ test('contracts redesign is responsive and preserves existing server reward ledg
   assert.match(sql, /on conflict\(user_id,contract_id,period_key\) do nothing/);
   assert.doesNotMatch(central, /localStorage\.setItem\([^\n]*contract/i);
 });
+
+test('each contract offers contextual HIKARI guidance without claiming the reward', () => {
+  assert.match(central, /data-contract-hikari=/);
+  assert.match(central, /window\.HikariAI\?\.ask/);
+  assert.match(central, /Не забирай награду вместо меня/);
+  assert.match(central, /bc-contract-hikari/);
+  assert.match(css, /\.bc-contract-hikari\{/);
+});
