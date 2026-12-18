@@ -66,8 +66,8 @@ test('lazy loader keeps deterministic dependency order and retry after a failed 
 test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () => {
   const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
   assert.match(central, /if\(!authenticated\)locked\(\);else if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
-  assert.match(central, /bc:coins-updated',[\s\S]*if\(authenticated&&!root\.classList\.contains\('hidden'\)\)load\(\)/);
-  assert.match(central, /bc-view-changed',[\s\S]*if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
+  assert.match(central, /bc:coins-updated',[\s\S]*cancelPanelRequests\(\);load\(\)/);
+  assert.match(central, /bc-view-changed',[\s\S]*if\(root\.classList\.contains\('hidden'\)\)cancelPanelRequests\(\);else load\(\)/);
 });
 
 
@@ -128,7 +128,7 @@ test('Project Blood investigation and board do not fetch while BCOIN CENTRAL is 
 
 test('BCOIN CENTRAL loads each panel independently with bounded waits', () => {
   const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
-  assert.match(central, /const withTimeout=\(promise,label\)/);
+  assert.match(central, /const withTimeout=\(promise,label,controller\)/);
   assert.match(central, /const loadPanel=async/);
   assert.match(central, /12000/);
   assert.match(central, /Math\.min\(3,panelJobs\.length\)/);
@@ -139,6 +139,8 @@ test('BCOIN CENTRAL loads each panel independently with bounded waits', () => {
 
 test('BCOIN CENTRAL invalidates in-flight panel responses on account changes', () => {
   const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
-  assert.match(central, /bc:auth-state',e=>\{seq\+\+;busy=false;authenticated=/);
-  assert.match(central, /if\(request!==seq\)return/);
+  assert.match(central, /bc:auth-state',e=>\{cancelPanelRequests\(\);authenticated=/);
+  assert.match(central, /if\(request!==seq\)return null/);
+  assert.match(central, /api\.action\(\.\.\.args,\{signal:controller\.signal\}\)/);
+  assert.match(central, /while\(request===seq&&panelCursor<panelJobs\.length\)/);
 });
