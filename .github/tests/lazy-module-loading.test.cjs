@@ -153,6 +153,27 @@ test('BCOIN CENTRAL navigation stays compact and follows the section in view',()
  assert.match(css,/\.bc-cc-start-guide span\{display:block/);
 });
 
+test('COMMAND CENTER daily plan aggregates existing tasks without new requests',()=>{
+ const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
+ const command=fs.readFileSync(path.join(root,'bc-command-center.js'),'utf8');
+ const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const css=fs.readFileSync(path.join(root,'bcoin-central.css'),'utf8');
+ assert.match(central,/window\.BloodChaosCentralDailySnapshot=\(\)=>/);
+ assert.match(central,/contractsUserId===uid[\s\S]*trainingUserId===uid/);
+ assert.match(central,/stateUserId!==uid/);
+ assert.match(central,/bc:central-daily-ready/);
+ assert.match(command,/function renderDailyPlan\(\)/);
+ assert.match(command,/window\.BloodChaosCentralDailySnapshot\?\.\(\)/);
+ assert.match(command,/departmentOpsData\?\.operations/);
+ assert.match(command,/data-cc-daily-target/);
+ assert.match(command,/bc:central-daily-ready/);
+ const daily=command.slice(command.indexOf('function renderDailyPlan'),command.indexOf('function render(data)'));
+ assert.doesNotMatch(daily,/\.action\(/,'The daily plan must reuse loaded state instead of adding Supabase requests.');
+ for(const id of ['bcCcMissions','bcCcDepartmentOps','bcCentralContracts','bcCommanderTraining'])assert.ok(index.includes('id="'+id+'"'),'Missing existing daily action target '+id);
+ assert.match(css,/\.bc-cc-day-tasks\{display:grid/);
+ assert.match(css,/\.bc-cc-day-progress\{height:6px/);
+});
+
 test('BCoin header balance stays current while cases and equipment load on demand', () => {
   const coins = fs.readFileSync(path.join(root, 'bloodchaos-coins.js'), 'utf8');
   assert.match(coins, /function isCoinPageActive\(\)/);
