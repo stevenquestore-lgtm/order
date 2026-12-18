@@ -90,6 +90,9 @@ jobs:
       - name: Test Tik Blood video playback and feed lifecycle
         run: node --test .github/tests/tik-blood-runtime.test.cjs
 
+      - name: Test app resource lifecycle, transient logs and BCOIN CENTRAL isolation
+        run: node --test .github/tests/app-resource-lifecycle.test.cjs
+
       - name: Test BCoin reward refresh, idempotency and Steel Arena timeouts
         run: node --test .github/tests/economy-ui-runtime.test.cjs
 
