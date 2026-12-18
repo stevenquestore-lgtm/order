@@ -90,7 +90,7 @@ test('command center network refreshes are gated by the actual BCOIN CENTRAL pag
 test('BCoin header balance stays current while cases and equipment load on demand', () => {
   const coins = fs.readFileSync(path.join(root, 'bloodchaos-coins.js'), 'utf8');
   assert.match(coins, /function isCoinPageActive\(\)/);
-  assert.match(coins, /if\(e\.detail\?\.authenticated\)\{loadedUserId=null;extrasLoadedUserId=null;load\(false,false\)\}/);
+  assert.match(coins, /if\(e\.detail\?\.authenticated\)\s*\{\s*loadedUserId=null;extrasLoadedUserId=null;load\(false,false\)\s*\}/);
   assert.match(coins, /if\(includeExtras\)\{/);
   assert.match(coins, /BloodChaosCoinCasesAPI\?\.action\('load'\)/);
   assert.match(coins, /BloodChaosEquipmentAPI\?\.action\('load'\)/);
