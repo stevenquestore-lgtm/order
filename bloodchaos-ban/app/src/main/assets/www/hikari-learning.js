@@ -67,6 +67,12 @@
   const q=clean(question).toLocaleLowerCase('ru-RU');
   if(/^(?:хикари[,! ]*)?(?:что я изучил|что я уже изучил|мой прогресс обучения|покажи учебный прогресс|мои уроки|что пройдено)[?! .]*$/i.test(q))return {handled:true,answer:summary()};
   if(/^(?:хикари[,! ]*)?(?:что повторить|что мне повторить|что учить дальше|какой урок дальше|что изучать дальше)[?! .]*$/i.test(q))return {handled:true,answer:recommendation()};
+  if(/^(?:хикари[,! ]*)?(?:сколько у меня бкоин|сколько у меня bcoin|мой баланс|покажи баланс|сколько у меня bc|сколько bc)[?! .]*$/i.test(q)){
+   let wallet=null;try{wallet=window.BloodChaosCentralSnapshot?.()||null}catch(e){}
+   if(!wallet)return {handled:true,answer:'Кошелёк Blood Central ещё не загрузился. Открой Blood Central, дождись появления баланса и повтори вопрос. Я не буду угадывать сумму.'};
+   const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
+   return {handled:true,answer:'Сейчас в твоём кошельке '+fmt(wallet.balance)+' BCoin. Всего заработано: '+fmt(wallet.earned)+' BC, потрачено: '+fmt(wallet.spent)+' BC. Сегодня заработано: '+fmt(wallet.dailyEarned)+' BC. В инвентаре '+fmt(wallet.inventoryCount)+' предметов. Это данные последней загрузки Blood Central.'};
+  }
   if(/^(?:хикари[,! ]*)?(?:отметь|запиши) (?:этот )?(?:урок|раздел) как (?:пройденный|изученный)[.! ]*$/i.test(q)){
    const result=markComplete();return {handled:true,answer:result.ok?'Записала «'+result.label+'» как изученное по твоему подтверждению. Это учебная отметка Хикари, не серверная награда или завершение миссии.':'Не удалось определить открытый раздел. Сначала открой нужный урок.'};
   }
@@ -74,11 +80,16 @@
  }
  function getContext(){
   track();
-  const p=progress();if(!p.visitedCount&&!p.completedCount)return '';
-  return 'УЧЕБНЫЙ ПРОФИЛЬ ХИКАРИ (данные локальны; изучено — только подтверждение пользователя, не серверная игровая статистика):\\n'+
+  const p=progress();
+  const parts=[];
+  if(p.visitedCount||p.completedCount)parts.push('УЧЕБНЫЙ ПРОФИЛЬ ХИКАРИ (данные локальны; изучено — только подтверждение пользователя, не серверная игровая статистика):\\n'+
    'Посещённые разделы: '+p.visited.map(x=>x.label+' ('+x.count+' посещ.)').join('; ')+'\\n'+
    'Пользователь отметил изученными: '+p.completed.map(x=>x.label).join('; ')+'\\n'+
-   'Рекомендуемое повторение: '+recommendation()+'\\nНе утверждай, что серверная миссия, награда или исследование завершены, если этого нет в актуальном видимом/серверном контексте.';
+   'Рекомендуемое повторение: '+recommendation());
+  let wallet=null;try{wallet=window.BloodChaosCentralSnapshot?.()||null}catch(e){}
+  if(wallet)parts.push('АКТУАЛЬНЫЙ СНИМОК BCOIN CENTRAL (только чтение; получен из уже загруженного экрана, не инициируй операции): баланс '+Number(wallet.balance||0)+' BC; заработано всего '+Number(wallet.earned||0)+' BC; потрачено '+Number(wallet.spent||0)+' BC; заработано сегодня '+Number(wallet.dailyEarned||0)+' BC; предметов в инвентаре '+Number(wallet.inventoryCount||0)+'. Последние операции: '+(Array.isArray(wallet.ledger)?wallet.ledger.map(x=>(x.description||'Операция')+' '+(Number(x.amount)>0?'+':'')+Number(x.amount||0)+' BC').join('; '):'нет данных')+'.');
+  if(!parts.length)return '';
+  return parts.join('\\n\\n')+'\\nНе утверждай, что серверная миссия, награда или исследование завершены, если этого нет в актуальном видимом/серверном контексте. Не совершай покупки, переводы или получение наград по данным этого снимка.';
  }
  function render(){
   if(count)count.textContent=state.completed.length+' изучено · '+state.visits.length+' посещено';
