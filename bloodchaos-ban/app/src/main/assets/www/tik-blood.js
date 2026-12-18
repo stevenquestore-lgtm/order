@@ -9,6 +9,8 @@
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
   const CACHE_KEY = "bc_tikblood_pixabay_cache_v4";
+  const SEEN_KEY = "bc_tikblood_seen_v1";
+  const SEEN_LIMIT = 2500;
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
   const CACHE_TTL = 72 * 60 * 60 * 1000;
   const REFRESH_GAP = 12000;
@@ -72,6 +74,21 @@
     }
     return copy;
   }
+  function videoKey(item) { return String(item && (item.id || item.url) || ""); }
+  function readSeenHistory() {
+    try {
+      const value = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]");
+      return Array.isArray(value) ? value.filter(item => typeof item === "string" && item).slice(-SEEN_LIMIT) : [];
+    } catch (_) { return []; }
+  }
+  function markVideoSeen(item) {
+    const key = videoKey(item);
+    if (!key) return;
+    const history = readSeenHistory();
+    if (history.includes(key)) return;
+    history.push(key);
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(history.slice(-SEEN_LIMIT))); } catch (_) {}
+  }
   function saveCache() {
     try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), videos })); } catch (_) {}
   }
@@ -79,7 +96,10 @@
     try {
       const data = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
       if (data && data.savedAt && Date.now() - data.savedAt < CACHE_TTL &&
-          Array.isArray(data.videos) && data.videos.length) return data.videos;
+          Array.isArray(data.videos) && data.videos.length) {
+        const seen = new Set(readSeenHistory());
+        return data.videos.filter(item => item && !seen.has(videoKey(item)));
+      }
     } catch (_) {}
     return null;
   }
@@ -258,6 +278,7 @@
     if (!videos.length || !isPageActive()) return;
     const item = videos[index];
     if (!item || !item.url) return;
+    markVideoSeen(item);
     if (mediaUrl(video) !== item.url) {
       clearMedia(video);
       video.dataset.tbUrl = item.url;
@@ -327,7 +348,11 @@
     const controller = feedController;
     const generation = feedGeneration;
     const timeout = window.setTimeout(() => controller.abort(), 18000);
-    const excluded = Array.from(new Set(forcedExclusions.concat(videos.slice(-45).map(item => String(item.id || "")).filter(Boolean)))).slice(0, 100);
+    const persistentSeen = readSeenHistory();
+    const excluded = Array.from(new Set(forcedExclusions.concat(
+      persistentSeen.slice(-100),
+      videos.slice(-45).map(videoKey).filter(Boolean)
+    ))).slice(-100);
     forcedExclusions = [];
     const task = (async () => {
       if (!videos.length) setStatus("ПОЛУЧАЮ НОВЫЕ ВИДЕО…");
@@ -350,13 +375,17 @@
         const uniqueIncoming = Array.from(new Map(incoming.map(item => [String(item.id || item.url), item])).values());
         if (!uniqueIncoming.length) throw new Error("Сервер пока не вернул новые ролики.");
         if (!isPageActive()) return null;
-        const seen = new Set(videos.map(item => String(item.id || item.url)));
-        const fresh = uniqueIncoming.filter(item => !seen.has(String(item.id || item.url)));
+        const seen = new Set(readSeenHistory());
+        const currentKeys = new Set(videos.map(videoKey));
+        const fresh = uniqueIncoming.filter(item => {
+          const key = videoKey(item);
+          return key && !seen.has(key) && !currentKeys.has(key);
+        });
         if (force) {
-          videos = shuffle(uniqueIncoming);
+          videos = shuffle(fresh);
           index = 0;
         } else if (!videos.length) {
-          videos = shuffle(uniqueIncoming);
+          videos = shuffle(fresh);
           index = 0;
         } else if (fresh.length) {
           videos = videos.concat(shuffle(fresh));
@@ -365,9 +394,6 @@
             videos = videos.slice(drop);
             index = Math.max(0, index - drop);
           }
-        } else if (videos.length < 3) {
-          videos = shuffle(uniqueIncoming);
-          index = 0;
         }
         lastFeedAt = Date.now();
         saveCache();
@@ -418,7 +444,7 @@
     if (!feedStarted) {
       feedStarted = true;
       const cached = readCache();
-      if (cached) {
+      if (cached && cached.length) {
         videos = shuffle(cached);
         index = 0;
         showCurrent();
