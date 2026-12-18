@@ -49,8 +49,10 @@ test('cluster blocks are session-only and never restored after app restart', () 
 test('cluster VPN cleanup is idempotent across Activity and service lifecycle', () => {
   const activity = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
-  assert.match(activity, /resetClusterBanState\("onPause"\)/);
-  assert.match(activity, /resetClusterBanState\("onStop"\)/);
+  const manifest = read('bloodchaos-ban/app/src/main/AndroidManifest.xml');
+  assert.doesNotMatch(activity, /resetClusterBanState\("onPause"\)/);
+  assert.doesNotMatch(activity, /resetClusterBanState\("onStop"\)/);
+  assert.match(manifest, /android:stopWithTask="true"/);
   assert.match(activity, /resetClusterBanState\("onDestroy"\)/);
   assert.match(activity, /clusterBanResetDone/);
   assert.match(activity, /cluster_ban_active/);
