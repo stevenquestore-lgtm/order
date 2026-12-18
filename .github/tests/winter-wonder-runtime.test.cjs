@@ -14,6 +14,8 @@ const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
 test('gift reward is claimed from the authenticated server and retries reuse a stable request id', () => {
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
   assert.match(open, /claimWinterGift\(requestId\)/);
+  assert.equal((open.match(/claimWinterGift\(requestId\)/g)||[]).length,2);
+  assert.doesNotMatch(open, /BloodChaosWinterWonderAPI\.action\('claim'/);
   assert.match(open, /claimWinterGift\(requestId\)[\s\S]*?const confirmed=retry\?\.data/);
   assert.match(open, /button\.onclick=async\(\)=>[\s\S]*?button\.onclick=\(\)=>modal\.remove\(\)/);
   assert.match(open, /serverReward\?\.claimed/);
