@@ -23,7 +23,6 @@
   setListening(false);setBusy(true);setReply('Я услышала тебя, командир. Сейчас подумаю над ответом…');setStatus('Ты: '+question);
   history.push({role:'user',content:question});history=history.slice(-12);save();
   try{
-   if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
    const localGuide=window.HikariGuide?.handleRequest?.(question);
    if(localGuide&&localGuide.handled){
     const answer=String(localGuide.answer||'').trim();if(!answer)throw new Error('Не удалось подготовить подсказку по разделу.');
@@ -35,6 +34,7 @@
     }else setStatus('Хикари ответила текстом · голосовой модуль недоступен');
     return;
    }
+   if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
    const liveContext=window.HikariGuide?.getContext?.()||'';
    const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context+'\n\n'+teachingRules+'\n\n'+liveContext,'hikari');
    const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\[(laughs|whispers|sad)\]\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\[(laughs|whispers|sad)\]\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
