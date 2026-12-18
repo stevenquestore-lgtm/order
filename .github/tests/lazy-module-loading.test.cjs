@@ -126,6 +126,13 @@ test('COMMAND CENTER panels cache account data and stop background timers',()=>{
  assert.match(campaign,/bc:command-center-updated/);
 });
 
+test('BLOOD CENTRAL feature APIs accept abort signals for account-safe cancellation',()=>{
+ const online=fs.readFileSync(path.join(root,'online.js'),'utf8');
+ assert.match(online,/BloodChaosWeeklyContractsAPI=\{action:\(action='load',contractId=null,options=\{\}\)=>[\s\S]*withAbortSignal\(client\.rpc\('bc_command_center_weekly_action'/);
+ assert.match(online,/BloodChaosMasteryAPI=\{action:\(action='load',options=\{\}\)=>[\s\S]*withAbortSignal\(client\.rpc\('bc_command_center_mastery_action'/);
+ assert.match(online,/BloodChaosProjectBloodCampaignAPI=\{action:\(action='load',choice=null,combatAction=null,options=\{\}\)=>[\s\S]*withAbortSignal\(client\.rpc\('bc_command_center_project_blood_campaign_action'/);
+});
+
 test('BCoin header balance stays current while cases and equipment load on demand', () => {
   const coins = fs.readFileSync(path.join(root, 'bloodchaos-coins.js'), 'utf8');
   assert.match(coins, /function isCoinPageActive\(\)/);
