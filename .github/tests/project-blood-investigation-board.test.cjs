@@ -11,7 +11,7 @@ const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
 const sql=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261218060000_bc_command_center_project_blood_investigation_board_v10.sql'),'utf8');
 const gate=fs.readFileSync(path.join(__dirname,'../../bloodchaos-ban/supabase/migrations/20261218061000_bc_command_center_project_blood_board_identity_gate_v11.sql'),'utf8');
 test('the deduction board loads after the existing campaign and visual investigation',()=>{
- assert.match(index,/bc-project-blood-investigation\.js"><\/script><script src="bc-project-blood-board\.js"><\/script>/);
+ assert.ok(index.indexOf("'bc-project-blood-investigation.js'")<index.indexOf("'bc-project-blood-board.js'"),'investigation must load before the board');
  assert.match(js,/bc-pbc-secret/);
  assert.match(js,/MutationObserver/);
 });
