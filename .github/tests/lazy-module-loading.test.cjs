@@ -67,7 +67,7 @@ test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () =
   const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
   assert.match(central, /if\(!authenticated\)locked\(\);else if\(!root\.classList\.contains\('hidden'\)\)load\(true\)/);
   assert.match(central, /bc:coins-updated',[\s\S]*cancelPanelRequests\(\);load\(true\)/);
-  assert.match(central, /bc-view-changed',[\s\S]*if\(root\.classList\.contains\('hidden'\)\)cancelPanelRequests\(\);else load\(\)/);
+  assert.match(central, /bc-view-changed',[\s\S]*if\(root\.classList\.contains\('hidden'\)\)\{cancelPanelRequests\(\);stopContractClock\(\)\}else\{startContractClock\(\);load\(\)\}/);
 });
 
 
