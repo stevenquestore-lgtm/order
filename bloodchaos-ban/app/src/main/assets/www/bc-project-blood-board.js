@@ -81,8 +81,9 @@ function watch(){
  observer=new MutationObserver(()=>{if(h.querySelector('.bc-pbc-secret')&&!getPanel())ensure()});
  observer.observe(h,{childList:true,subtree:true});
 }
-window.addEventListener('bc:auth-state',()=>{state=null;selected.clear();if(window.BloodChaosAuth?.isAuthenticated)load()});
-window.addEventListener('bc-view-changed',()=>{if(host()?.querySelector('.bc-pbc-secret'))load()});
+const isCommandCenterActive=()=>{const page=$('bcoin-central');return !!page&&!page.classList.contains('hidden')};
+window.addEventListener('bc:auth-state',()=>{state=null;selected.clear();if(isCommandCenterActive()&&window.BloodChaosAuth?.isAuthenticated)load()});
+window.addEventListener('bc-view-changed',()=>{if(isCommandCenterActive()&&host()?.querySelector('.bc-pbc-secret'))load()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();
 setTimeout(watch,1200);
 })();
