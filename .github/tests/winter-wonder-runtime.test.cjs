@@ -43,7 +43,8 @@ test('gift claim reuses a durable per-account request id until the server confir
   assert.match(open, /const giftUserId=String\(auth\.userId\)/);
   assert.match(open, /requestId=pendingWinterRequestId\(giftUserId\)/);
   assert.match(open, /clearPendingWinterRequestId\(giftUserId,requestId\)/);
-  assert.match(open, /BloodChaosWinterWonderAPI\.action\('claim',requestId\)[\s\S]*?BloodChaosWinterWonderAPI\.action\('claim',requestId\)/);
+  assert.equal((open.match(/claimWinterGift\(requestId\)/g)||[]).length,2);
+  assert.doesNotMatch(open, /BloodChaosWinterWonderAPI\.action\('claim'/);
   assert.match(open, /СТАТУС НЕИЗВЕСТЕН/);
 });
 test('unauthenticated gift pickup explains account requirement and links directly to registration/login', () => {
