@@ -49,7 +49,7 @@ jobs:
 
       - name: Test HIKARI 2.0 text chat and shared dialogue
         run: node --test .github/tests/hikari-chat-runtime.test.cjs
-
+\n      - name: Test HIKARI 3.0 account-scoped memory\n        run: node --test .github/tests/hikari-memory-runtime.test.cjs\n
       - name: Test online account access verification recovery
         run: node --test .github/tests/online-auth-runtime.test.cjs
 
