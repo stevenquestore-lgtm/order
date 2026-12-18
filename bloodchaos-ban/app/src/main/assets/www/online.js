@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const cfgKey='bc_supabase_config';
 let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
-let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null;
+let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
 window.BloodChaosAuth={get isAuthenticated(){return !!user},get username(){return profile?.username||'КОМАНДИР'},get userId(){return user?.id||null}};
@@ -177,7 +177,7 @@ function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onli
 function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
 function formatTime(s){return new Date(s).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
 function messageHtml(m){const mine=m.user_id===user?.id;return '<div class="chat-msg '+(mine?'mine':'')+'"><b>'+esc(m.username||'Командир')+'</b><p>'+esc(m.content)+'</p><small>'+formatTime(m.created_at)+'</small></div>'}
-async function loadGlobal(){const {data,error}=await client.from('chat_messages').select('id,user_id,username,content,created_at').eq('room_id',activeRoom).order('created_at',{ascending:false}).limit(60);if(error){say('chatConnection','Ошибка загрузки');return} $('globalMessages').innerHTML=(data||[]).reverse().map(messageHtml).join('');$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
+async function loadGlobal(){if(!client||!user)return;const uid=user.id;const room=activeRoom;const {data,error}=await client.from('chat_messages').select('id,user_id,username,content,created_at').eq('room_id',room).order('created_at',{ascending:false}).limit(60);if(!user||user.id!==uid||activeRoom!==room)return;if(error){say('chatConnection','Ошибка загрузки');return} $('globalMessages').innerHTML=(data||[]).reverse().map(messageHtml).join('');$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
 async function sendGlobal(){if(chatMuted)return say('chatConnection','Отправка сообщений ограничена для этого аккаунта.');const content=$('globalInput').value.trim();if(!content||!user)return; if(content.length>1000)return;const {error}=await client.from('chat_messages').insert({room_id:activeRoom,user_id:user.id,username:profile.username,content});if(error){say('chatConnection','Не отправлено: '+error.message);return}$('globalInput').value=''}
 async function loadDm(){if(!dmUser||!user)return;const {data,error}=await client.from('direct_messages').select('id,sender_id,recipient_id,content,created_at').or('and(sender_id.eq.'+user.id+',recipient_id.eq.'+dmUser.id+'),and(sender_id.eq.'+dmUser.id+',recipient_id.eq.'+user.id+')').order('created_at',{ascending:true}).limit(100);if(error){say('dmStatus','Не удалось загрузить диалог: '+error.message);return}$('directMessages').innerHTML=(data||[]).map(m=>messageHtml({...m,user_id:m.sender_id,username:m.sender_id===user.id?profile.username:dmUser.username})).join('');$('directMessages').scrollTop=$('directMessages').scrollHeight}
 async function openDm(){const nick=$('dmTarget').value.trim();if(!nick)return say('dmStatus','Введи ник игрока.');const {data,error}=await client.from('profiles').select('id,username').eq('username',nick).limit(2);if(error)return say('dmStatus','Ошибка поиска игрока.');if(!data?.length)return say('dmStatus','Игрок не найден.');if(data.length>1)return say('dmStatus','Найдено несколько совпадений — уточни ник.');if(data[0].id===user.id)return say('dmStatus','Нельзя написать самому себе.');dmUser=data[0];say('dmStatus','Диалог с '+dmUser.username);if(dmChannel)await client.removeChannel(dmChannel);dmChannel=client.channel('dm-'+[user.id,dmUser.id].sort().join('-')).on('postgres_changes',{event:'*',schema:'public',table:'direct_messages'},()=>loadDm()).subscribe();await loadDm()}
@@ -190,21 +190,24 @@ function isOnlinePageActive(){const page=$('online');return !!page&&!page.classL
 async function ensureOnlineServices(){
  if(!client||!user||!isOnlinePageActive())return false;
  const uid=user.id;
- if(onlineServicesUserId!==uid){onlineServicesUserId=uid;onlineServicesReadyUserId=null;onlineServicesPromise=null}
+ if(onlineServicesUserId!==uid){onlineServicesGeneration++;onlineServicesUserId=uid;onlineServicesReadyUserId=null;onlineServicesPromise=null}
  if(onlineServicesReadyUserId===uid)return true;
  if(onlineServicesPromise)return onlineServicesPromise;
+ const generation=onlineServicesGeneration;
+ const isCurrent=()=>onlineServicesGeneration===generation&&!!user&&user.id===uid;
  const task=(async()=>{
   await loadGlobal();
-  if(!user||user.id!==uid)return false;
+  if(!isCurrent())return false;
   if(presenceChannel)await client.removeChannel(presenceChannel);
   presenceChannel=null;
   await presence();
-  if(!user||user.id!==uid)return false;
+  if(!isCurrent())return false;
   if(globalChannel)await client.removeChannel(globalChannel);
   globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{
    if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}
    if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
   }).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
+  if(!isCurrent())return false;
   onlineServicesReadyUserId=uid;
   return true;
  })();
@@ -390,7 +393,7 @@ async function closeOnlineSession(message){
  }
  globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
  try{await client.auth.signOut()}catch(e){console.warn('Sign-out after access denial:',e)}
- user=null;profile=null;adminRole=null;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;setChatMuted(false);
+ user=null;profile=null;adminRole=null;onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;setChatMuted(false);
  bloodAuthChanged();
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
