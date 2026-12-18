@@ -25,6 +25,16 @@
   history.push({role:'user',content:question});history=history.slice(-12);save();renderChat();
   const wantsCoachAnalysis=/разбери ошибку|разбор ошибки|почему ошибка|что пошло не так|последн.*ошибк|диагностируй ошибку|разбери последнюю попытку|проанализируй мои действия|что я сделал не так|разбор моей попытки/i.test(question);
   try{
+   const learningCommand=window.HikariLearning?.handleRequest?.(question);
+   if(learningCommand?.handled){
+    const answer=String(learningCommand.answer||'').trim();if(!answer)throw new Error('Не удалось обработать учебный профиль.');
+    history.push({role:'assistant',content:answer});history=history.slice(-12);save();renderChat();setReply(answer);
+    if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
+     lastSpokenAnswer=answer;lastSpokenEmotion='';retryVoiceButton.hidden=true;retryVoiceButton.style.display='none';voiceStopRequested=false;
+     setStatus('Хикари отвечает…');window.HikariVoice.speakDynamic(answer,bubble,'',setSpeaking).then(ok=>{if(voiceStopRequested)return;if(ok)setStatus('Хикари ответила · голос Хикари');else{setStatus('Ответ сохранён текстом · озвучку можно повторить.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}).catch(()=>{if(voiceStopRequested)return;setStatus('Ответ сохранён текстом · озвучку можно повторить.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'});
+    }else setStatus('Хикари ответила текстом · голосовой модуль недоступен');
+    return;
+   }
    const memoryCommand=window.HikariMemory?.handleRequest?.(question);
    if(memoryCommand?.handled){
     const answer=String(memoryCommand.answer||'').trim();if(!answer)throw new Error('Не удалось обработать команду памяти.');
@@ -48,7 +58,7 @@
    }
    if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
    const memoryContext=window.HikariMemory?.context?.()||'';
-   const liveContext=(window.HikariGuide?.getContext?.()||'')+'\n\n'+(window.HikariCoach?.getContext?.()||'');
+   const liveContext=(window.HikariGuide?.getContext?.()||'')+'\n\n'+(window.HikariCoach?.getContext?.()||'')+'\n\n'+(window.HikariLearning?.getContext?.()||'');
    const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context+'\n\n'+teachingRules+'\n\n'+memoryContext+'\n\n'+liveContext,'hikari');
    const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\[(laughs|whispers|sad)\]\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\[(laughs|whispers|sad)\]\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
    history.push({role:'assistant',content:answer});history=history.slice(-12);save();renderChat();

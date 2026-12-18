@@ -3881,3 +3881,20 @@ html,body{margin:0}
 .hikari-memory-footer button{flex:0 0 auto;padding:7px 9px;color:#e5b4bd;border-color:rgba(206,128,145,.35)}
 .hikari-memory-delete:focus-visible,.hikari-memory-footer button:focus-visible{outline:2px solid #b8d9ff;outline-offset:2px}
 @media(max-width:420px){.hikari-memory-footer{align-items:flex-start;flex-direction:column}.hikari-memory-footer button{align-self:flex-end}}
+
+/* HIKARI 3.0 · learning profile */
+.hikari-learning-panel{margin-top:10px;padding:10px 11px;border:1px solid rgba(142,164,205,.24);border-radius:12px;background:rgba(8,13,24,.52)}
+.hikari-learning-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#dce5ff;font:800 10px Oswald,Arial,sans-serif;letter-spacing:.8px}
+.hikari-learning-heading small{color:#91a3c5;font:700 9px Arial,sans-serif;letter-spacing:0}
+.hikari-learning-description{margin:8px 0;color:#8e9dbb;font-size:9px;line-height:1.5}
+.hikari-learning-list{display:flex;flex-direction:column;gap:5px;max-height:150px;overflow:auto}
+.hikari-learning-empty{margin:0;padding:12px 8px;color:#8392b0;text-align:center;font-size:10px;line-height:1.5}
+.hikari-learning-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border:1px solid rgba(135,157,195,.16);border-radius:8px;background:rgba(24,32,49,.66)}
+.hikari-learning-row>span{color:#e2e9fa;font-size:10px;line-height:1.4}
+.hikari-learning-row>small{flex:0 0 auto;color:#91b8a5;font-size:8px;text-align:right}
+.hikari-learning-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;margin-top:9px}
+.hikari-learning-footer>small{flex:1 1 100%;color:#7f8dab;font-size:8px;line-height:1.4}
+.hikari-learning-footer button{padding:7px 9px;border:1px solid rgba(155,177,215,.3);border-radius:7px;background:rgba(42,54,77,.6);color:#c6d7f3;font:700 8px Oswald,Arial,sans-serif;letter-spacing:.4px;cursor:pointer}
+.hikari-learning-footer button:last-child{color:#e5b4bd;border-color:rgba(206,128,145,.35)}
+.hikari-learning-footer button:focus-visible{outline:2px solid #b8d9ff;outline-offset:2px}
+@media(max-width:420px){.hikari-learning-row{align-items:flex-start;flex-direction:column}.hikari-learning-row>small{text-align:left}.hikari-learning-footer button{flex:1 1 100%}}

@@ -116,7 +116,7 @@ test('voice assistant sends live section context to BLOOD AI and keeps the exist
  assert.match(ai,/hikariGuideExplain/);
  assert.match(ai,/hikariGuideSteps/);
  assert.match(ai,/guideNextButton/);
- assert.ok(html.includes('hikari-guide.js"></script><script src="hikari-memory.js"></script><script src="hikari-ai.js"'));
+ assert.ok(html.includes('hikari-guide.js"></script><script src="hikari-memory.js"></script><script src="hikari-learning.js"></script><script src="hikari-ai.js"'));
  assert.match(html,/id="hikariGuideExplain"/);
  assert.match(html,/id="hikariGuideSteps"/);
  assert.match(html,/id="hikariGuideNext"/);
