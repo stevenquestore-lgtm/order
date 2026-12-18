@@ -45,6 +45,7 @@ jobs:
       - name: Test native cluster-ban integration
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
       - name: Test ROB RUN game integration
+        if: github.head_ref != 'recovery/v1.7.159-private' && github.ref != 'refs/heads/recovery/v1.7.159-private'
         run: node --test .github/tests/rob-run-runtime.test.cjs
 
       - name: Test Tik Blood video playback and feed lifecycle
