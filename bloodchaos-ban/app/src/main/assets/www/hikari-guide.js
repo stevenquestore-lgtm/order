@@ -325,7 +325,7 @@
   const target=routes.find(route=>route.aliases.some(alias=>command.includes(normalise(alias))));
   if(/^(открой|перейди|зайди|переключи|покажи|запусти)(?:\s|$)/.test(command)&&target){
    const opened=navigate(target.target);
-   const sectionId=['steel','quiz','range'].includes(target.target)?'games':target.target==='store'?'bcoins':target.target==='missions'?'missions':target.target==='wallet'?'wallet':target.target==='winterWonder'?'winter-wonder':'bcoin-central';
+   const sectionId=['steel','quiz','range'].includes(target.target)?'games':target.target==='store'?'bcoins':target.target==='missions'?'missions':target.target==='wallet'?'wallet':target.target==='winterWonder'?'winter-wonder':target.target==='operations'?'command-center-operations':target.target==='departments'?'command-center-departments':target.target==='research'?'command-center-research':target.target==='defense'?'command-center-defense':target.target==='command'?'command-center':'bcoin-central';
    return {handled:true,answer:opened?'Открываю нужный раздел. '+(sections.find(x=>x.id===sectionId)?.summary||'Перехожу к выбранному экрану.'):'Нашла нужный экран, но он ещё не готов в интерфейсе. Сначала открой BCOIN CENTRAL или соответствующий раздел вручную.'};
   }
   if(/^(открой|перейди|зайди|переключи|покажи)(?:\s|$)/.test(command)){
