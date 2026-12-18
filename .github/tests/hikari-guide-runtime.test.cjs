@@ -76,6 +76,7 @@ test('teacher mode explains the current screen and gives ordered actionable step
  assert.match(steps.answer,/1\./);
  assert.match(steps.answer,/баланс BCoin/);
  assert.match(state.api.handleRequest('Что делать дальше?').answer,/Текущий статус/);
+ assert.match(state.api.getContext(),/ОБЪЯСНЕНИЕ И АЛГОРИТМ РАЗДЕЛА/);
 });
 
 test('HIKARI teaches real Steel Arena, shooting-range and quiz mechanics',()=>{
@@ -114,9 +115,11 @@ test('voice assistant sends live section context to BLOOD AI and keeps the exist
  assert.match(ai,/window\.HikariGuide\?\.handleRequest\?\.\(question\)/);
  assert.match(ai,/hikariGuideExplain/);
  assert.match(ai,/hikariGuideSteps/);
+ assert.match(ai,/guideNextButton/);
  assert.match(html,/hikari-guide\.js"><\/script><script src="hikari-ai\.js"/);
  assert.match(html,/id="hikariGuideExplain"/);
  assert.match(html,/id="hikariGuideSteps"/);
+ assert.match(html,/id="hikariGuideNext"/);
  assert.match(ai,/window\.HikariVoice/);
  assert.match(css,/\.hikari-guide-actions/);
 });
