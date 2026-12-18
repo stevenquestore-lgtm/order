@@ -3,6 +3,12 @@
  const $=id=>document.getElementById(id);
  const isCommandCenterActive=()=>{const page=$('bcoin-central');return !!page&&!page.classList.contains('hidden')&&!root.classList.contains('hidden')};
  let authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,departmentOpsData=null,defenseData=null,busy=false,defenseBusy=false,selectedDepartment='intel';
+ function makeRpcGuard(ms=12000){
+  const accountId=String(window.BloodChaosAuth?.userId||''),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),ms);
+  const onAuthChange=()=>{if(String(window.BloodChaosAuth?.userId||'')!==accountId)controller.abort()};
+  window.addEventListener('bc:auth-state',onAuthChange);window.addEventListener('bc:auth-identity',onAuthChange);
+  return {controller,accountId,accountChanged:()=>String(window.BloodChaosAuth?.userId||'')!==accountId,finish:()=>{clearTimeout(timeout);window.removeEventListener('bc:auth-state',onAuthChange);window.removeEventListener('bc:auth-identity',onAuthChange)}};
+ }
  const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function cost(level,data){const c=data?.upgradeCosts||{};return {alloy:Math.max(10,Number(c.alloy??35)+level*20),data:Math.max(8,Number(c.data??20)+level*15),energy:Math.max(6,Number(c.energy??15)+level*12)}}
@@ -124,9 +130,31 @@
  let opsBusy=false;
  async function refreshDepartmentOps(){
   const api=window.BloodChaosDepartmentOperationsAPI,host=$('bcCcDepartmentOps');
-  if(!authenticated||!api?.action||!host)return;
-  try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Отделы не вернули данные.');renderDepartmentOps(r.data)}
-  catch(e){host.innerHTML='<div class="bc-cc-ops-error">'+esc(e?.message||'Не удалось загрузить операции отделов.')+'</div>'}
+  if(!authenticated||!api?.action||!host||opsBusy)return;
+  const guard=makeRpcGuard();
+  try{
+   const r=await api.action('load',null,{signal:guard.controller.signal});
+   if(guard.accountChanged())return;
+   if(r?.error)throw r.error;if(!r?.data)throw new Error('Отделы не вернули данные.');
+   renderDepartmentOps(r.data);
+  }catch(e){
+   if(guard.accountChanged())return;
+   const message=guard.controller.signal.aborted?'Сервер не ответил за 12 секунд. Проверь соединение и повтори загрузку.':String(e?.message||'Не удалось загрузить операции отделов.');
+   host.innerHTML='<div class="bc-cc-ops-error"><span>'+esc(message)+'</span><button type="button" data-cc-ops-refresh>ПОВТОРИТЬ</button></div>';
+  }finally{guard.finish()}
+ }
+ async function verifyDepartmentOperation(id,expectedAccountId){
+  if(String(window.BloodChaosAuth?.userId||'')!==expectedAccountId)return false;
+  const api=window.BloodChaosDepartmentOperationsAPI;if(!api?.action)return false;
+  const guard=makeRpcGuard(8000);
+  if(guard.accountId!==expectedAccountId){guard.finish();return false}
+  try{
+   const r=await api.action('load',null,{signal:guard.controller.signal});
+   if(guard.accountChanged()||r?.error||!r?.data)return false;
+   const operation=(r.data.operations||[]).find(item=>String(item.id)===String(id));
+   if(operation?.claimed){renderDepartmentOps(r.data);return true}
+   return false;
+  }catch(e){return false}finally{guard.finish()}
  }
  function renderDepartmentOps(data){
   const host=$('bcCcDepartmentOps');if(!host||!data)return;
@@ -145,7 +173,7 @@
    return '<article class="bc-cc-operation '+(claimed?'is-claimed':done?'is-complete':'')+'"><div class="bc-cc-operation-head"><span>'+icons[op.id]+'</span><div><small>'+esc(op.department)+'</small><b>'+esc(op.title)+'</b></div><strong>'+(claimed?'ЗАБРАНО':done?'ГОТОВО':'В ПРОЦЕССЕ')+'</strong></div><p>'+esc(op.description)+'</p><div class="bc-cc-operation-guide"><div><small>КУДА ИДТИ</small><b>'+esc(g.where||'Смотри описание задания')+'</b></div><div><small>ЧТО НУЖНО СДЕЛАТЬ</small><p>'+esc(g.steps||op.description)+'</p></div></div><div class="bc-cc-operation-progress"><i style="width:'+pct+'%"></i></div><div class="bc-cc-operation-meta"><span>'+esc(g.progress||'ПРОГРЕСС')+': '+fmt(Math.min(Number(op.progress)||0,Math.max(1,Number(op.target)||1)))+' / '+fmt(Math.max(1,Number(op.target)||1))+'</span><span>▰ '+fmt(r.alloy)+' · ⌘ '+fmt(r.data)+' · ϟ '+fmt(r.energy)+'</span></div>'+(op.bonusPreview?'<div class="bc-cc-operation-bonus">БОНУС ЗА 5-Е ПОРУЧЕНИЕ: +100 СПЛАВА · +50 ДАННЫХ · +50 ЭНЕРГИИ</div>':'')+'<div class="bc-cc-operation-footer"><small>'+status+(claimed?' · Следующий сброс — новый игровой день.':done?' · Награда выдаётся только после проверки сервера.':' · Выполнение засчитывается автоматически.')+'</small><button type="button" data-cc-operation="'+esc(op.id)+'" '+(!done||claimed?'disabled':'')+'>'+(claimed?'НАГРАДА ПОЛУЧЕНА ✓':done?'ПОЛУЧИТЬ НАГРАДУ':'СНАЧАЛА ВЫПОЛНИ ЗАДАНИЕ')+'</button></div></article>'
   }).join('');
   const points=Number(data.commendationPoints)||0,next=Number(data.nextCommendation)||5;
-  host.innerHTML='<div class="bc-cc-ops-banner"><div><small>COMMANDER COMMENDATIONS · ЕЖЕДНЕВНЫЕ ПОРУЧЕНИЯ</small><b>'+fmt(points)+' <i>/</i> '+fmt(points+next)+' ОЧКОВ</b><span>До следующего бонусного снабжения: '+fmt(next)+' очк. · каждые 5 выполненных поручений</span></div><div class="bc-cc-ops-medal">✦ '+Math.floor(points/5)+'</div></div><div class="bc-cc-ops-note">Это пять независимых поручений, а не одна сюжетная цепочка. Можно выполнять в любом порядке. Прогресс обновляется автоматически после действия в соответствующем режиме; забрать награду можно здесь.</div><div class="bc-cc-operations-grid">'+cards+'</div>';
+  host.innerHTML='<div class="bc-cc-ops-banner"><div><small>COMMANDER COMMENDATIONS · ЕЖЕДНЕВНЫЕ ПОРУЧЕНИЯ</small><b>'+fmt(points)+' <i>/</i> '+fmt(points+next)+' ОЧКОВ</b><span>До следующего бонусного снабжения: '+fmt(next)+' очк. · каждые 5 выполненных поручений</span></div><div class="bc-cc-ops-medal">✦ '+Math.floor(points/5)+'</div><button type="button" class="bc-cc-ops-refresh" data-cc-ops-refresh>↻ ОБНОВИТЬ</button></div><div class="bc-cc-ops-note">Это пять независимых поручений, а не одна сюжетная цепочка. Можно выполнять в любом порядке. Прогресс обновляется автоматически после действия в соответствующем режиме; забрать награду можно здесь.</div><div class="bc-cc-operations-grid">'+cards+'</div>';
  }
 
 
@@ -181,16 +209,36 @@
  }
  async function claimDepartmentOperation(id,button){
   if(!authenticated||opsBusy||!button||button.disabled)return;
-  opsBusy=true;button.disabled=true;const label=button.textContent;button.textContent='ПРОВЕРКА СЕРВЕРОМ…';
-  try{const r=await window.BloodChaosDepartmentOperationsAPI.action('claim',id);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил награду.');renderDepartmentOps(r.data);await refresh()}
-  catch(e){$('bcCcError').textContent=e?.message||'Операция не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
-  finally{opsBusy=false}
+  const guard=makeRpcGuard(),accountId=guard.accountId;
+  opsBusy=true;button.disabled=true;button.textContent='ПРОВЕРЯЕМ…';
+  const card=button.closest('.bc-cc-operation'),oldFeedback=card?.querySelector('.bc-cc-operation-feedback');if(oldFeedback)oldFeedback.remove();
+  try{
+   const r=await window.BloodChaosDepartmentOperationsAPI.action('claim',id,{signal:guard.controller.signal});
+   if(guard.accountChanged())return;
+   if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил награду.');
+   renderDepartmentOps(r.data);await refresh();
+  }catch(e){
+   if(guard.accountChanged())return;
+   const errorText=String(e?.message||'Не удалось подтвердить награду.');
+   const timedOut=guard.controller.signal.aborted;
+   if(timedOut||/уже получена сегодня|already_claimed/i.test(errorText)){
+    const confirmed=await verifyDepartmentOperation(id,accountId);
+    if(guard.accountChanged())return;
+    if(confirmed){await refresh();return}
+   }
+   const message=timedOut?'Ответ сервера не получен за 12 секунд. Статус награды неизвестен. Нажми «ПОВТОРИТЬ ПРОВЕРКУ» один раз.':errorText;
+   button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
+   const hostCard=button.closest('.bc-cc-operation');
+   if(hostCard){let feedback=hostCard.querySelector('.bc-cc-operation-feedback');if(!feedback){feedback=document.createElement('small');feedback.className='bc-cc-operation-feedback';hostCard.appendChild(feedback)}feedback.textContent=message}
+   const error=$('bcCcError');if(error){error.textContent=message;error.classList.remove('hidden')}
+  }finally{guard.finish();opsBusy=false}
  }
  async function refreshArmory(){
-  const api=window.BloodChaosArmoryAPI;if(!authenticated||!api?.action)return;
-  const host=$('bcCcArmory');if(!host)return;
-  try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Архив не вернул данные.');renderArmory(r.data)}
-  catch(e){host.innerHTML='<div class="bc-cc-armory-error">'+esc(e?.message||'Не удалось загрузить архив.')+'</div>'}
+  const api=window.BloodChaosArmoryAPI,host=$('bcCcArmory');if(!authenticated||!api?.action||!host)return;
+  const guard=makeRpcGuard();
+  try{const r=await api.action('load',null,{signal:guard.controller.signal});if(guard.accountChanged())return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Архив не вернул данные.');renderArmory(r.data)}
+  catch(e){if(guard.accountChanged())return;host.innerHTML='<div class="bc-cc-armory-error">'+esc(guard.controller.signal.aborted?'Сервер не ответил за 12 секунд. Повтори загрузку.':e?.message||'Не удалось загрузить архив.')+'</div>'}
+  finally{guard.finish()}
  }
  function renderArmory(data){
   const host=$('bcCcArmory');if(!host||!data)return;
@@ -206,7 +254,13 @@
   try{const r=await window.BloodChaosArmoryAPI.action(action,kitId||null);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');renderArmory(r.data)}
   catch(e){$('bcCcError').textContent=e?.message||'Не удалось изменить комплект.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
  }
- async function refreshDefense(){const api=window.BloodChaosDefenseAPI,host=$('bcCcDefense');if(!authenticated||!api?.action||!host)return;try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Оборонный контур не вернул данные.');renderDefense(r.data)}catch(e){host.innerHTML='<div class="bc-cc-armory-error">'+esc(e?.message||'Не удалось загрузить оборону.')+'</div>'}}
+ async function refreshDefense(){
+  const api=window.BloodChaosDefenseAPI,host=$('bcCcDefense');if(!authenticated||!api?.action||!host)return;
+  const guard=makeRpcGuard();
+  try{const r=await api.action('load',null,{signal:guard.controller.signal});if(guard.accountChanged())return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Оборонный контур не вернул данные.');renderDefense(r.data)}
+  catch(e){if(guard.accountChanged())return;host.innerHTML='<div class="bc-cc-armory-error">'+esc(guard.controller.signal.aborted?'Сервер не ответил за 12 секунд. Повтори загрузку.':e?.message||'Не удалось загрузить оборону.')+'</div>'}
+  finally{guard.finish()}
+ }
  function renderDefense(d){const host=$('bcCcDefense');if(!host||!d)return;defenseData=d;const names={turret:['АВТОМАТИЧЕСКИЕ ТУРЕЛИ','TURRET GRID','⌖'],shield:['ЭНЕРГОЩИТ','SHIELD ARRAY','⬡'],sensor:['СЕНСОРНАЯ СЕТЬ','EARLY WARNING','⌁']};const cards=Object.entries(names).map(([id,n])=>{const lv=Number(d.modules?.[id])||0,c=d.moduleCosts?.[id]||{},locked=Number(d.securityLevel||0)<Math.max(1,lv+1);return '<article class="bc-cc-defense-module"><div class="bc-cc-defense-module-top"><span>'+n[2]+'</span><div><small>'+n[1]+'</small><b>'+n[0]+'</b></div><strong>LVL '+lv+'/5</strong></div><div class="bc-cc-levelbar"><i style="width:'+lv*20+'%"></i></div><small>▰ '+fmt(c.alloy)+' · ⌘ '+fmt(c.data)+' · ϟ '+fmt(c.energy)+'</small><button type="button" data-cc-defense-upgrade="'+id+'" '+(lv>=5||locked?'disabled':'')+'>'+(lv>=5?'МАКСИМУМ':locked?'НУЖЕН SECURITY LVL '+Math.max(1,lv+1):'УСИЛИТЬ МОДУЛЬ')+'</button></article>'}).join('');const a=d.lastAlert,status=a?(a.success?'ТРЕВОГА ОТБИТА':'ПЕРИМЕТР УДЕРЖАН ЧАСТИЧНО'):'СИГНАЛ НЕ ОБРАБОТАН';host.innerHTML='<div class="bc-cc-defense-overview"><div><small>БОЕВАЯ МОЩЬ / УРОВЕНЬ УГРОЗЫ</small><b>'+fmt(d.defensePower)+' <i>/</i> '+fmt(d.threatPower)+'</b></div><span class="'+(d.defensePower>=d.threatPower?'is-strong':'')+'">'+(d.defensePower>=d.threatPower?'ПРЕВОСХОДСТВО':'УГРОЗА ОБНАРУЖЕНА')+'</span></div><div class="bc-cc-defense-modules">'+cards+'</div><div class="bc-cc-alert"><div><small>ЕЖЕДНЕВНОЕ СОБЫТИЕ · ПЕРИМЕТР</small><b>'+status+'</b><p>'+(a?'Мощность обороны: '+fmt(a.power)+' · Угроза: '+fmt(a.threat):'Разверни защитные протоколы и отрази ежедневную атаку на штаб.')+'</p>'+(a?'<span>НАГРАДА: ▰ '+fmt(a.reward?.alloy)+' · ⌘ '+fmt(a.reward?.data)+' · ϟ '+fmt(a.reward?.energy)+'</span>':'')+'</div><button type="button" data-cc-defense-deploy="1" '+(!d.alertAvailable?'disabled':'')+'>'+(!d.alertAvailable?'ТРЕВОГА УЖЕ ОТРАЖЕНА':'РАЗВЕРНУТЬ ОБОРОНУ')+'</button></div>';appendDefenseGoal($('bcCcGoals'))}
  async function defenseAction(action,module,button){if(!authenticated||!button||button.disabled||defenseBusy)return;defenseBusy=true;button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';try{const r=await window.BloodChaosDefenseAPI.action(action,module||null);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие обороны.');renderDefense(r.data);const cc=await window.BloodChaosCommandCenterAPI.action('load');if(cc?.data)render(cc.data)}catch(e){$('bcCcError').textContent=e?.message||'Операция обороны не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}finally{defenseBusy=false}}
  function updateResearchTimers(){
@@ -223,10 +277,17 @@
  async function refresh(){
   if(!authenticated||busy)return;
   const api=window.BloodChaosCommandCenterAPI;if(!api?.action)return;
-  busy=true;
-  try{const r=await api.action('load');if(r?.error)throw r.error;if(!r?.data)throw new Error('Штаб не вернул данные.');render(r.data);await refreshArmory();await refreshDefense();await refreshDepartmentOps()}
-  catch(e){$('bcCcError').textContent=e?.message||'Не удалось загрузить командный центр.';$('bcCcError').classList.remove('hidden')}
-  finally{busy=false}
+  const guard=makeRpcGuard();busy=true;
+  try{
+   const r=await api.action('load',null,null,{signal:guard.controller.signal});
+   if(guard.accountChanged())return;
+   if(r?.error)throw r.error;if(!r?.data)throw new Error('Штаб не вернул данные.');
+   render(r.data);
+   await Promise.allSettled([refreshArmory(),refreshDefense(),refreshDepartmentOps()]);
+  }catch(e){
+   if(guard.accountChanged())return;
+   const error=$('bcCcError');if(error){error.textContent=guard.controller.signal.aborted?'Сервер штаба не ответил за 12 секунд. Нажми «ОБНОВИТЬ ДАННЫЕ» и повтори проверку.':e?.message||'Не удалось загрузить командный центр.';error.classList.remove('hidden')}
+  }finally{guard.finish();busy=false}
  }
  async function act(action,id,button){
   if(!authenticated||!button||button.disabled||busy)return;
@@ -235,7 +296,7 @@
   catch(e){$('bcCcError').textContent=e?.message||'Операция не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
   finally{busy=false}
  }
- root.addEventListener('click',e=>{const op=e.target.closest('[data-cc-operation]');if(op){claimDepartmentOperation(op.dataset.ccOperation,op);return}const deptSelect=e.target.closest('[data-cc-dept-select]');if(deptSelect){selectedDepartment=deptSelect.dataset.ccDeptSelect;if(state)render(state);return}const deptTech=e.target.closest('[data-cc-dept-tech]');if(deptTech){const card=root.querySelector('[data-cc-project-card="'+CSS.escape(deptTech.dataset.ccDeptTech)+'"]');if(card){const details=card.closest('details');if(details)details.open=true;card.scrollIntoView({behavior:'smooth',block:'center'});const actionButton=card.querySelector('[data-cc-research]');if(actionButton&&!actionButton.disabled)actionButton.focus({preventScroll:true});card.classList.remove('bc-room-target-pulse');void card.offsetWidth;card.classList.add('bc-room-target-pulse')}return}const advisor=e.target.closest('[data-cc-advisor-upgrade]');if(advisor){selectedDepartment=advisor.dataset.ccAdvisorUpgrade;if(state)render(state);const target=root.querySelector('[data-cc-upgrade=\"'+advisor.dataset.ccAdvisorUpgrade+'\"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true})}return}const dashboardAction=e.target.closest('[data-cc-dashboard-target]');if(dashboardAction){const target=$(dashboardAction.dataset.ccDashboardTarget);if(target){let p=target;while(p&&p!==root){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('bc-room-target-pulse');void target.offsetWidth;target.classList.add('bc-room-target-pulse')}return}const goal=e.target.closest('[data-cc-goal-target]');if(goal){const target=$(goal.dataset.ccGoalTarget);if(target){let p=target;while(p&&p!==root){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('bc-room-target-pulse');void target.offsetWidth;target.classList.add('bc-room-target-pulse')}return}const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p);const du=e.target.closest('[data-cc-defense-upgrade]');if(du){defenseAction('upgrade',du.dataset.ccDefenseUpgrade,du);return}const dd=e.target.closest('[data-cc-defense-deploy]');if(dd){defenseAction('deploy',null,dd);return}const k=e.target.closest('[data-cc-kit]');if(k){armoryAction('equip',k.dataset.ccKit,k);return}const un=e.target.closest('[data-cc-unequip]');if(un){armoryAction('unequip',null,un);return}});
+ root.addEventListener('click',e=>{const opsRefresh=e.target.closest('[data-cc-ops-refresh]');if(opsRefresh){refreshDepartmentOps();return}const op=e.target.closest('[data-cc-operation]');if(op){claimDepartmentOperation(op.dataset.ccOperation,op);return}const deptSelect=e.target.closest('[data-cc-dept-select]');if(deptSelect){selectedDepartment=deptSelect.dataset.ccDeptSelect;if(state)render(state);return}const deptTech=e.target.closest('[data-cc-dept-tech]');if(deptTech){const card=root.querySelector('[data-cc-project-card="'+CSS.escape(deptTech.dataset.ccDeptTech)+'"]');if(card){const details=card.closest('details');if(details)details.open=true;card.scrollIntoView({behavior:'smooth',block:'center'});const actionButton=card.querySelector('[data-cc-research]');if(actionButton&&!actionButton.disabled)actionButton.focus({preventScroll:true});card.classList.remove('bc-room-target-pulse');void card.offsetWidth;card.classList.add('bc-room-target-pulse')}return}const advisor=e.target.closest('[data-cc-advisor-upgrade]');if(advisor){selectedDepartment=advisor.dataset.ccAdvisorUpgrade;if(state)render(state);const target=root.querySelector('[data-cc-upgrade=\"'+advisor.dataset.ccAdvisorUpgrade+'\"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true})}return}const dashboardAction=e.target.closest('[data-cc-dashboard-target]');if(dashboardAction){const target=$(dashboardAction.dataset.ccDashboardTarget);if(target){let p=target;while(p&&p!==root){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('bc-room-target-pulse');void target.offsetWidth;target.classList.add('bc-room-target-pulse')}return}const goal=e.target.closest('[data-cc-goal-target]');if(goal){const target=$(goal.dataset.ccGoalTarget);if(target){let p=target;while(p&&p!==root){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('bc-room-target-pulse');void target.offsetWidth;target.classList.add('bc-room-target-pulse')}return}const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p);const du=e.target.closest('[data-cc-defense-upgrade]');if(du){defenseAction('upgrade',du.dataset.ccDefenseUpgrade,du);return}const dd=e.target.closest('[data-cc-defense-deploy]');if(dd){defenseAction('deploy',null,dd);return}const k=e.target.closest('[data-cc-kit]');if(k){armoryAction('equip',k.dataset.ccKit,k);return}const un=e.target.closest('[data-cc-unequip]');if(un){armoryAction('unequip',null,un);return}});
  window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(!authenticated){departmentOpsData=null;defenseData=null} $('bcCcLogin').classList.toggle('hidden',authenticated);$('bcCcContent').classList.toggle('hidden',!authenticated);if(authenticated&&isCommandCenterActive())refresh()});
  window.addEventListener('bc-view-changed',()=>{if(isCommandCenterActive())refresh()});
  window.addEventListener('focus',()=>{if(isCommandCenterActive())refresh()});
