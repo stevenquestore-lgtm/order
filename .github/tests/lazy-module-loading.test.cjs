@@ -25,6 +25,7 @@ test('BCOIN command center modules load only after opening BCOIN CENTRAL', () =>
     assert.ok(html.includes("'" + name + "'"), name + ' must be registered in the lazy loader');
   }
   assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"));
+  assert.ok(html.indexOf("'bcoin-central.js'") > html.indexOf("'bc-project-blood-board.js'"), 'the controller must load after all API providers');
   assert.ok(html.includes("event.target.closest('[data-tab=\"bcoin-central\"]')"));
 });
 
@@ -36,7 +37,6 @@ test('core auth, coin and Hikari voice modules remain eager', () => {
 
 test('lazy loader keeps deterministic dependency order and retry after a failed request', () => {
   const ordered = [
-    'bcoin-central.js',
     'bc-underground-2.js',
     'bcoin-central-navigation.js',
     'bc-command-center.js',
@@ -45,7 +45,8 @@ test('lazy loader keeps deterministic dependency order and retry after a failed 
     'bc-command-center-navigation.js',
     'bc-project-blood-campaign.js',
     'bc-project-blood-investigation.js',
-    'bc-project-blood-board.js'
+    'bc-project-blood-board.js',
+    'bcoin-central.js'
   ];
   let previous = -1;
   for (const name of ordered) {
