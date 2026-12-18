@@ -13,6 +13,36 @@
  const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function cost(level,data){const c=data?.upgradeCosts||{};return {alloy:Math.max(10,Number(c.alloy??35)+level*20),data:Math.max(8,Number(c.data??20)+level*15),energy:Math.max(6,Number(c.energy??15)+level*12)}}
+ function renderDailyPlan(){
+  const host=$('bcCcDailyPlan');if(!host)return;
+  if(!state){host.innerHTML='<div class="bc-cc-day-empty">ЗАГРУЖАЕМ ПЛАН КОМАНДИРА…</div>';return}
+  const missions=Array.isArray(state.missions)?state.missions:[],operations=Array.isArray(departmentOpsData?.operations)?departmentOpsData.operations:[];
+  const central=window.BloodChaosCentralDailySnapshot?.()||null;
+  const contracts=Array.isArray(central?.dailyContracts)?central.dailyContracts:[];
+  const training=Array.isArray(central?.training?.challenges)?central.training.challenges:[];
+  const groups=[
+   {name:'ПОСТАВКИ',items:missions,done:item=>!!item.claimed},
+   {name:'ОПЕРАЦИИ',items:operations,done:item=>!!item.claimed},
+   {name:'КОНТРАКТЫ',items:contracts,done:item=>!!item.claimed},
+   {name:'ТРЕНИРОВКА',items:training,done:item=>!!item.solved}
+  ].filter(group=>group.items.length);
+  const total=groups.reduce((sum,group)=>sum+group.items.length,0),done=groups.reduce((sum,group)=>sum+group.items.filter(group.done).length,0),pct=total?Math.round(done/total*100):0;
+  const categories=groups.map(group=>group.name+' '+group.items.filter(group.done).length+'/'+group.items.length).join(' · ');
+  const tasks=[];
+  const mission=missions.find(item=>!item.claimed);
+  if(mission)tasks.push({priority:1,kind:'ПОСТАВКА',title:mission.title||'Ежедневная поставка',detail:mission.description||'Забери доступное снабжение штаба.',progress:0,target:1,status:'ГОТОВО К ПОЛУЧЕНИЮ',reward:'▰ '+fmt(mission.reward?.alloy)+' · ⌘ '+fmt(mission.reward?.data)+' · ϟ '+fmt(mission.reward?.energy),targetId:'bcCcMissions',button:'ЗАБРАТЬ ПОСТАВКУ'});
+  const operation=operations.find(item=>!item.claimed);
+  if(operation){const progress=Math.max(0,Number(operation.progress)||0),target=Math.max(1,Number(operation.target)||1),ready=progress>=target;const reward=operation.reward||{};tasks.push({priority:ready?0:3,kind:'ПОРУЧЕНИЕ ОТДЕЛА',title:operation.title||'Поручение штаба',detail:operation.description||'Продолжай выполнение поручения.',progress,target,status:ready?'НАГРАДА ГОТОВА':'В РАБОТЕ',reward:'▰ '+fmt(reward.alloy)+' · ⌘ '+fmt(reward.data)+' · ϟ '+fmt(reward.energy),targetId:'bcCcDepartmentOps',button:ready?'ЗАБРАТЬ НАГРАДУ':'К ПОРУЧЕНИЮ'})}
+  const contract=contracts.find(item=>!item.claimed);
+  if(contract)tasks.push({priority:contract.available?0:2,kind:'ЕЖЕДНЕВНЫЙ КОНТРАКТ',title:contract.title||'Контракт BCoin',detail:contract.description||'Продолжай выполнять условие контракта.',progress:contract.progress,target:contract.target,status:contract.available?'ГОТОВ К ПОЛУЧЕНИЮ':'В ПРОЦЕССЕ',reward:'+'+fmt(contract.reward)+' BC',targetId:'bcCentralContracts',button:contract.available?'ЗАБРАТЬ BC':'К КОНТРАКТУ'});
+  const challenge=training.find(item=>!item.solved&&item.attempts<2);
+  if(challenge)tasks.push({priority:4,kind:'ТРЕНИРОВКА',title:challenge.title||'Командирское испытание',detail:'Ежедневное испытание · использовано попыток: '+fmt(challenge.attempts)+'/2.',progress:0,target:1,status:'ДОСТУПНО',reward:'+'+fmt(challenge.reward)+' BC',targetId:'bcCommanderTraining',button:'ПРОЙТИ ИСПЫТАНИЕ'});
+  tasks.sort((a,b)=>a.priority-b.priority);
+  const cards=tasks.slice(0,3).map(task=>{const progress=Math.max(0,Number(task.progress)||0),target=Math.max(1,Number(task.target)||1),bar=Math.min(100,Math.round(progress/target*100));return '<article class="bc-cc-day-task '+(task.status.includes('ГОТОВ')||task.status.includes('ПОЛУЧЕНИЮ')||task.status.includes('НАГРАДА')?'is-ready':'')+'"><div class="bc-cc-day-task-top"><small>'+esc(task.kind)+'</small><span>'+esc(task.status)+'</span></div><b>'+esc(task.title)+'</b><p>'+esc(task.detail)+'</p><div class="bc-cc-day-task-bar"><i style="width:'+bar+'%"></i></div><div class="bc-cc-day-task-meta"><span>'+fmt(progress)+' / '+fmt(target)+'</span><strong>'+esc(task.reward)+'</strong></div><button type="button" data-cc-daily-target="'+esc(task.targetId)+'">'+esc(task.button)+'</button></article>'}).join('');
+  const dailyEarned=fmt(central?.dailyEarned||0);
+  host.innerHTML='<div class="bc-cc-day-overview"><div><small>ЗАКРЫТО ЗАДАНИЙ</small><b>'+fmt(done)+' / '+fmt(total)+'</b></div><div><small>ЗАРАБОТАНО BC СЕГОДНЯ</small><b>+'+dailyEarned+'</b></div></div><div class="bc-cc-day-progress"><i style="width:'+pct+'%"></i></div><div class="bc-cc-day-categories">'+esc(categories||'ПЛАН ОБНОВЛЯЕТСЯ')+'</div><div class="bc-cc-day-tasks">'+(cards||'<div class="bc-cc-day-empty">'+(total?'ВСЕ ДОСТУПНЫЕ ДЕЙСТВИЯ НА СЕГОДНЯ ЗАКРЫТЫ':'ПЛАН НА СЕГОДНЯ ЗАГРУЖАЕТСЯ')+'</div>')+'</div>';
+ }
+
  function render(data){
   if(!data)return;state=data;stateUserId=String(window.BloodChaosAuth?.userId||'');lastRefreshAt=0;lastRefreshUserId='';
   const level=Number(data.baseLevel)||1;
@@ -93,13 +123,9 @@
   appendDefenseGoal(goalsHost);
   const dashboard=$('bcCcCommandDashboard');
   if(dashboard){
-   const primaryGoal=goals.slice().sort((a,b)=>a.priority-b.priority)[0];
-   const pendingDaily=missions.filter(m=>!m.claimed).length;
-   const focusTitle=primaryGoal?.title||'Проверь операции пяти отделов';
-   const focusDetail=primaryGoal?.detail||'Открой поручения отделов и выбери доступное действие. Прогресс и награды подтверждаются сервером.';
-   const focusTarget=primaryGoal?.target||'bcCcDepartmentOps';
-   const focusTag=primaryGoal?.tag||'СЛЕДУЮЩИЙ ШАГ ШТАБА';
-   dashboard.innerHTML='<div class="bc-cc-dashboard-top"><div><small>COMMAND CENTER · ЛИЧНЫЙ ПЛАН</small><b>ТВОЯ ГЛАВНАЯ ЦЕЛЬ</b></div><span>LVL '+fmt(level)+' / 50</span></div><div class="bc-cc-dashboard-focus"><small>'+esc(focusTag)+'</small><b>'+esc(focusTitle)+'</b><p>'+esc(focusDetail)+'</p><button type="button" data-cc-dashboard-target="'+esc(focusTarget)+'">ОТКРЫТЬ СЛЕДУЮЩИЙ ШАГ</button></div><div class="bc-cc-dashboard-stats"><div><b>'+fmt(Math.max(0,50-level))+'</b><span>уровней до максимума</span></div><div><b>'+fmt(pendingDaily)+'</b><span>поставок ожидают получения</span></div><div><b>'+fmt(goalsHost.querySelectorAll('.bc-cc-goal').length)+'</b><span>актуальных целей штаба</span></div></div>';
+   const primaryGoal=goals.slice().sort((a,b)=>a.priority-b.priority).find(goal=>goal.kind!=='mission')||goals[0];
+   dashboard.innerHTML='<div class="bc-cc-dashboard-top"><div><small>COMMAND CENTER · СЕГОДНЯ</small><b>ДЕНЬ КОМАНДИРА</b></div><span>LVL '+fmt(level)+' / 50</span></div><div id="bcCcDailyPlan"></div>'+(primaryGoal?'<div class="bc-cc-day-next"><small>ЦЕЛЬ БАЗЫ</small><b>'+esc(primaryGoal.title)+'</b><p>'+esc(primaryGoal.detail)+'</p><button type="button" data-cc-dashboard-target="'+esc(primaryGoal.target)+'">К ЦЕЛИ</button></div>':'');
+   renderDailyPlan();
   }
   const departmentList=data.departments||[],deptLevels=Object.fromEntries(departmentList.map(d=>[d.id,Number(d.level)||0])),deptTechs=Array.isArray(data.unlockedTechnologies)?data.unlockedTechnologies:[],deptResources=data.resources||{};
   const actualDeptCost=id=>{const lv=deptLevels[id]||0;return {alloy:Math.max(10,35+lv*20-(deptLevels.arsenal||0)*2-(deptTechs.includes('arsenal_blueprint')?5:0)-(deptTechs.includes('recycling_matrix')?10:0)),data:Math.max(8,20+lv*15-(deptLevels.laboratory||0)*2-(deptTechs.includes('lab_optimization')?5:0)),energy:Math.max(6,15+lv*12-(deptLevels.security||0)*2-(deptTechs.includes('fortress_grid')?5:0)-(deptTechs.includes('thermal_regulator')?10:0))}};
