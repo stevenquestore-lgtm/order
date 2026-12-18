@@ -2,6 +2,8 @@
  const root=document.getElementById('bcoin-central');if(!root)return;
  const $=id=>document.getElementById(id);
  let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='';
+  const activePanelControllers=new Set();
+  function cancelPanelRequests(){seq++;for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  function locked(){ $('bcCentralLogin').classList.remove('hidden');$('bcCentralDashboard').classList.add('hidden');$('bcCentralError').classList.add('hidden'); }
  function paint(){
@@ -27,27 +29,28 @@ async function load(){
   if(!authenticated){locked();return}
   const request=++seq;busy=true;
   const failures=[];
-  const withTimeout=(promise,label)=>new Promise((resolve,reject)=>{
+  const withTimeout=(promise,label,controller)=>new Promise((resolve,reject)=>{
    let settled=false;
-   const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error(label+' · превышено время ожидания'))}},12000);
+   const timer=setTimeout(()=>{if(!settled){settled=true;try{controller.abort()}catch(e){}reject(new Error(label+' · превышено время ожидания'))}},12000);
    Promise.resolve(promise).then(value=>{if(!settled){settled=true;clearTimeout(timer);resolve(value)}},error=>{if(!settled){settled=true;clearTimeout(timer);reject(error)}});
   });
   const loadPanel=async(label,api,args,apply,required=false)=>{
+   const controller=new AbortController();activePanelControllers.add(controller);
    try{
     if(!api?.action)throw new Error('Сервис пока недоступен');
-    const result=await withTimeout(Promise.resolve().then(()=>api.action(...args)),label);
-    if(request!==seq)return;
+    const result=await withTimeout(Promise.resolve().then(()=>api.action(...args,{signal:controller.signal})),label,controller);
+    if(request!==seq)return null;
     if(result?.error)throw result.error;
     if(!result?.data)throw new Error('Сервер не вернул данные');
     apply(result.data);
     return null;
    }catch(error){
-    if(request===seq){
+    if(request===seq&&!controller.signal.aborted){
      failures.push(label+': '+(error?.message||'ошибка загрузки'));
      console.warn('[BCOIN CENTRAL] panel load failed:',label,error);
     }
     return null;
-   }
+   }finally{activePanelControllers.delete(controller)}
   };
   try{
    $('bcCentralDashboard').classList.remove('hidden');
@@ -55,15 +58,15 @@ async function load(){
    $('bcCentralError').classList.add('hidden');
    const panelJobs=[
     ()=>loadPanel('BCoin',window.BloodChaosCoinAPI,['load',{},null],data=>{state=data?.state||data;paint()},true),
-    ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load'],data=>paintContracts(data)),
+    ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load',null],data=>paintContracts(data)),
     ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;paintCommander(data)}),
-    ()=>loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load'],data=>{undergroundState=data;paintUnderground(data)}),
-    ()=>loadPanel('Боссы',window.BloodChaosUndergroundBossAPI,['load'],data=>paintBosses(data)),
-    ()=>loadPanel('Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load'],data=>{roomState=data;paintSecretRooms(data)}),
+    ()=>loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load',null,null],data=>{undergroundState=data;paintUnderground(data)}),
+    ()=>loadPanel('Боссы',window.BloodChaosUndergroundBossAPI,['load',null,null,null],data=>paintBosses(data)),
+    ()=>loadPanel('Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load',null,null],data=>{roomState=data;paintSecretRooms(data)}),
     ()=>loadPanel('Досье',window.BloodChaosUndergroundCodexAPI,[],data=>paintSecretCodex(data)),
-    ()=>loadPanel('Сюжет',window.BloodChaosUndergroundStoryAPI,['load'],data=>paintUndergroundStory(data)),
-    ()=>loadPanel('Тренировка',window.BloodChaosCommanderTrainingAPI,['load'],data=>{trainingState=data;paintCommanderTraining(data)}),
-    ()=>loadPanel('Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load'],data=>{examState=data;paintCommanderWeeklyExam(data)})
+    ()=>loadPanel('Сюжет',window.BloodChaosUndergroundStoryAPI,['load',null],data=>paintUndergroundStory(data)),
+    ()=>loadPanel('Тренировка',window.BloodChaosCommanderTrainingAPI,['load',null,null],data=>{trainingState=data;paintCommanderTraining(data)}),
+    ()=>loadPanel('Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load',null],data=>{examState=data;paintCommanderWeeklyExam(data)})
    ];
    // Keep only three Supabase panels in flight to avoid flooding the WebView connection pool.
    let panelCursor=0;
@@ -553,9 +556,9 @@ async function load(){
  });
  $('bcCentralOpenOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
  $('bcCentralOpenStore')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
- window.addEventListener('bc:auth-state',e=>{seq++;busy=false;authenticated=!!e.detail?.authenticated;state=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
- window.addEventListener('bc:coins-updated',()=>{if(authenticated&&!root.classList.contains('hidden'))load()});
- window.addEventListener('bc-view-changed',()=>{if(!root.classList.contains('hidden'))load()});
- window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))load()});
+ window.addEventListener('bc:auth-state',e=>{cancelPanelRequests();authenticated=!!e.detail?.authenticated;state=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
+  window.addEventListener('bc:coins-updated',()=>{if(authenticated&&!root.classList.contains('hidden')){cancelPanelRequests();load()}});
+  window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden'))cancelPanelRequests();else load()});
+  window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))load()});
  if(authenticated)load();else locked();
 })();
