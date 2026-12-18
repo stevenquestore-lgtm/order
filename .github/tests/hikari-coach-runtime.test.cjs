@@ -52,7 +52,8 @@ test('session coach does not record text fields, passwords, email addresses or f
  const report=h.api.getDiagnostics();
  assert.match(report,/Войти/);
  assert.doesNotMatch(report,/password|email|@/i);
- assert.doesNotMatch(coachSource,/localStorage|BloodChaos.*API|\\.rpc\\s*\\(/);
+ assert.equal(/localStorage|BloodChaos.*API/.test(coachSource),false);
+ assert.equal(coachSource.includes('.rpc('),false);
 });
 
 test('HIKARI explains errors and reviews recent actions using session context',()=>{
