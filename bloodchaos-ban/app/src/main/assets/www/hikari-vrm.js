@@ -46,8 +46,24 @@ function clearMouth() {
   ['aa','ih','ou','ee','oh'].forEach(name => setExpression(name, 0));
 }
 let resizeRaf = 0, resizeTimer = 0;
+function isStageVisible() {
+  const petPage = document.getElementById('pet');
+  return !document.hidden && !!stage && stage.clientWidth >= 2 && !!stage.offsetParent && !!petPage && !petPage.classList.contains('hidden');
+}
+function startFrameLoop() {
+  if (frameId || !loaded || !isStageVisible()) return;
+  frameId = requestAnimationFrame(frame);
+}
+function stopFrameLoop() {
+  if (frameId) cancelAnimationFrame(frameId);
+  frameId = 0;
+}
+function syncFrameLoop() {
+  if (isStageVisible()) { scheduleResize(); startFrameLoop(); }
+  else stopFrameLoop();
+}
 function resize() {
-  if (!renderer || !stage || !camera) return;
+  if (!renderer || !stage || !camera || !isStageVisible()) return;
   const rect = stage.getBoundingClientRect();
   const w = Math.max(1, Math.round(rect.width || window.innerWidth));
   const h = Math.max(1, Math.round(rect.height || window.innerHeight));
@@ -112,8 +128,9 @@ function applyAccessory(name) {
   if (overlay) overlay.textContent = icons[name] || '';
 }
 function frame(now) {
+  frameId = 0;
+  if (!renderer || !vrm || !isStageVisible()) return;
   frameId = requestAnimationFrame(frame);
-  if (!renderer || !vrm || document.hidden || !stage || stage.clientWidth < 2 || !stage.offsetParent) return;
   const delta = Math.min(.05, Math.max(.001, (now - (lastFrame || now)) / 1000));
   lastFrame = now;
   const t = now / 1000;
@@ -373,13 +390,14 @@ async function boot() {
       resizeObserver.observe(stage);
     }
     stageObserver = window.IntersectionObserver ? new IntersectionObserver(entries => {
-      if (entries[0] && entries[0].isIntersecting) { resize(); fitCamera(); }
+      if (entries[0] && entries[0].isIntersecting) { resize(); fitCamera(); startFrameLoop(); } else stopFrameLoop();
     }) : null;
     if (stageObserver) stageObserver.observe(stage);
     window.addEventListener('resize', scheduleResize, { passive:true });
     window.addEventListener('orientationchange', scheduleResize, { passive:true });
     document.addEventListener('fullscreenchange', scheduleResize);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleResize(); });
+    document.addEventListener('visibilitychange', syncFrameLoop);
+    window.addEventListener('bc-view-changed', syncFrameLoop);
     setupGestures();
     const cardObserver = window.MutationObserver && stageCard ? new MutationObserver(() => {
       applySkin(stageCard.dataset.skin || 'standard');
@@ -388,7 +406,7 @@ async function boot() {
     if (cardObserver) cardObserver.observe(stageCard, { attributes:true, attributeFilter:['data-skin','data-accessory'] });
     applySkin(stageCard && stageCard.dataset.skin || 'standard');
     applyAccessory(stageCard && stageCard.dataset.accessory || 'none');
-    frameId = requestAnimationFrame(frame);
+    // Start rendering only after the model is ready and the HIKARI page is visible.
     window.HikariVRM = {
       setMood(mood) {
         ['joy','angry','sorrow','fun'].forEach(k => setExpression(k, 0));
@@ -425,6 +443,7 @@ async function boot() {
     status('ХИКАРИ ГОТОВА', (loadedCustomModel ? 'ТВОЯ VRM-МОДЕЛЬ · ' : 'ЛИЦЕНЗИОННАЯ VRM-БАЗА · ') + 'поворот, мимика и гардероб активны');
     if (statusNode) { statusNode.classList.add('is-ready'); window.setTimeout(hideStatus, 1700); }
     loaded = true;
+    startFrameLoop();
   } catch (error) {
     console.error('[Hikari VRM]', error);
     disposeRenderer();
@@ -472,4 +491,6 @@ if (modelResetButton) modelResetButton.addEventListener('click', async () => {
   }
 });
 if (retryButton) retryButton.addEventListener('click', () => { disposeRenderer(); boot(); });
-boot();
+window.addEventListener('bc-view-changed', () => { if (isStageVisible() && !loaded && !booting) boot(); });
+document.addEventListener('visibilitychange', () => { if (isStageVisible() && !loaded && !booting) boot(); });
+if (isStageVisible()) boot();
