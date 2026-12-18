@@ -44,6 +44,9 @@ jobs:
       - name: Test HIKARI 2.0 contextual guide and teacher
         run: node --test .github/tests/hikari-guide-runtime.test.cjs
 
+      - name: Test HIKARI 2.0 session-aware error coach
+        run: node --test .github/tests/hikari-coach-runtime.test.cjs
+
       - name: Test online account access verification recovery
         run: node --test .github/tests/online-auth-runtime.test.cjs
 
