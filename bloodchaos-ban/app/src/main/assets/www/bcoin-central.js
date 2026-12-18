@@ -558,8 +558,8 @@
  });
  $('bcCentralOpenOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
  $('bcCentralOpenStore')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
- window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;state=null;if(authenticated)load();else locked()});
- window.addEventListener('bc:coins-updated',load);
+ window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;state=null;if(!authenticated)locked();else if(!root.classList.contains('hidden'))load()});
+ window.addEventListener('bc:coins-updated',()=>{if(authenticated&&!root.classList.contains('hidden'))load()});
  window.addEventListener('bc-view-changed',()=>{if(!root.classList.contains('hidden'))load()});
  window.addEventListener('focus',()=>{if(!root.classList.contains('hidden'))load()});
  if(authenticated)load();else locked();
