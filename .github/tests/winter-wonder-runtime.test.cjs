@@ -46,8 +46,8 @@ test('unauthenticated gift pickup explains account requirement and links directl
   const gate = app.slice(app.indexOf('function openGiftAuthGate'), app.indexOf('async function openGift'));
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
   assert.match(open, /if\(!auth\?\.isAuthenticated\|\|!auth\?\.userId\)\{openGiftAuthGate\(\);return\}/);
-  assert.match(open, /authNow\?\.userId/);
-  assert.match(open, /retryAuth\?\.userId/);
+  assert.match(open, /String\(authNow\.userId\|\|''\)!==claimUserId/);
+  assert.match(open, /String\(retryAuth\.userId\|\|''\)!==claimUserId/);
   assert.match(open, /modal\.remove\(\);openGiftAuthGate\(\);return/);
   assert.match(open, /auth session\|not authenticated/);
   assert.match(open, /modal\.remove\(\);openGiftAuthGate\(\);return/);
