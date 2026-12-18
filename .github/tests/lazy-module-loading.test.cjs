@@ -119,6 +119,8 @@ test('COMMAND CENTER panels cache account data and stop background timers',()=>{
  assert.match(expansion,/Date\.now\(\)-lastLoadedAt<45000/);
  assert.match(expansion,/function makeRpcGuard/);
  assert.match(expansion,/function startProjectTimer\(\)[\s\S]*function stopProjectTimer\(\)/);
+ assert.match(expansion,/data-project-deadline/);
+ assert.match(expansion,/Math\.ceil\(\(deadline-Date\.now\(\)\)\/1000\)/,'Project timer must use an absolute deadline after the page resumes.');
  const campaign=fs.readFileSync(path.join(root,'bc-project-blood-campaign.js'),'utf8');
  assert.match(campaign,/Date\.now\(\)-lastLoadedAt<45000/);
  assert.match(campaign,/generation!==refreshGeneration/);
