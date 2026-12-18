@@ -122,3 +122,13 @@ test('Project Blood investigation and board do not fetch while BCOIN CENTRAL is 
   assert.match(investigation, /bc-view-changed',\(\)=>\{const h=host\(\);if\(isCommandCenterActive\(\)&&h\?\.querySelector\('\.bc-pbc-secret'\)\)load\(\)\}/);
   assert.match(board, /bc-view-changed',\(\)=>\{if\(isCommandCenterActive\(\)&&host\(\)\?\.querySelector\('\.bc-pbc-secret'\)\)load\(\)\}/);
 });
+
+test('BCOIN CENTRAL loads each panel independently with bounded waits', () => {
+  const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
+  assert.match(central, /const withTimeout=\(promise,label\)/);
+  assert.match(central, /const loadPanel=async/);
+  assert.match(central, /12000/);
+  assert.match(central, /await Promise\.all\(panels\)/);
+  assert.match(central, /Не удалось загрузить некоторые блоки/);
+  assert.match(central, /if\(request===seq\)busy=false/);
+});
