@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 403
-        versionName '1.7.287'
+        versionCode 406
+        versionName '1.7.290'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
@@ -90,7 +90,6 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         'Tik_Tok_Mix_-_Minuty_Procshaniya_Tik_Tok_remix_(Zvyki.com).mp3',
         'Tik_Tok_Mix_-_Na_uverennom_Tik_Tok_remix_(Zvyki.com).mp3',
         'Best_Tik_Tok_Music_Chinese_EDM_2018_-_Chinese_Instrumental_Tik_Tok_Remix_2018_-_Remix_Squad_Official_(Zvyki.com).mp3',
-        'Remix_-_Ej_Dora_gotova_Tik_Tok_Remix_(Zvyki.com) (1).m4a',
         'Remix_-_Ej_Dora_gotova_Tik_Tok_Remix_(Zvyki.com).m4a',
         'Remixes_-_Tik_Tok_remix_Bezos_I_(Zvyki.com).m4a',
         'Tik_Tok_Remix_-_All_around_there_are_so_Many_races_(Zvyki.com).m4a',

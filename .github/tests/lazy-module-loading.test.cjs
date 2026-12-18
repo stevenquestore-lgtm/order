@@ -54,7 +54,10 @@ test('lazy loader keeps deterministic dependency order and retry after a failed 
     assert.ok(position > previous, name + ' must preserve its dependency order');
     previous = position;
   }
-  assert.ok(html.includes('script.onerror=()=>{script.remove();reject('));
+  assert.ok(html.includes('script.onerror=()=>finish(new Error('));
+  assert.ok(html.includes('Тайм-аут загрузки модуля'));
+  assert.ok(html.includes('catch(error){report.failed.push(file)'));
+  assert.ok(html.includes('bc:lazy-modules-loaded'));
   assert.ok(html.includes('task.then(()=>pending.delete(src),()=>pending.delete(src))'));
   assert.ok(html.includes('activeLoad=null'));
 });
@@ -63,8 +66,8 @@ test('lazy loader keeps deterministic dependency order and retry after a failed 
 test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () => {
   const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
   assert.match(central, /if\(!authenticated\)locked\(\);else if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
-  assert.match(central, /bc:coins-updated',[\s\S]*if\(authenticated&&!root\.classList\.contains\('hidden'\)\)load\(\)/);
-  assert.match(central, /bc-view-changed',[\s\S]*if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
+  assert.match(central, /bc:coins-updated',[\s\S]*cancelPanelRequests\(\);load\(\)/);
+  assert.match(central, /bc-view-changed',[\s\S]*if\(root\.classList\.contains\('hidden'\)\)cancelPanelRequests\(\);else load\(\)/);
 });
 
 
@@ -125,16 +128,19 @@ test('Project Blood investigation and board do not fetch while BCOIN CENTRAL is 
 
 test('BCOIN CENTRAL loads each panel independently with bounded waits', () => {
   const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
-  assert.match(central, /const withTimeout=\(promise,label\)/);
+  assert.match(central, /const withTimeout=\(promise,label,controller\)/);
   assert.match(central, /const loadPanel=async/);
   assert.match(central, /12000/);
-  assert.match(central, /await Promise\.all\(panels\)/);
+  assert.match(central, /Math\.min\(3,panelJobs\.length\)/);
+  assert.match(central, /await Promise\.all\(Array\.from/);
   assert.match(central, /Не удалось загрузить некоторые блоки/);
   assert.match(central, /if\(request===seq\)busy=false/);
 });
 
 test('BCOIN CENTRAL invalidates in-flight panel responses on account changes', () => {
   const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
-  assert.match(central, /bc:auth-state',e=>\{seq\+\+;busy=false;authenticated=/);
-  assert.match(central, /if\(request!==seq\)return/);
+  assert.match(central, /bc:auth-state',e=>\{cancelPanelRequests\(\);authenticated=/);
+  assert.match(central, /if\(request!==seq\)return null/);
+  assert.match(central, /api\.action\(\.\.\.args,\{signal:controller\.signal\}\)/);
+  assert.match(central, /while\(request===seq&&panelCursor<panelJobs\.length\)/);
 });

@@ -146,7 +146,7 @@ const treeTankerTips=[
 let treeTipIndex=Math.floor(Math.random()*treeTankerTips.length);
 function paintTreeTip(){const node=document.getElementById('treeMemeText');if(!node)return;node.classList.remove('meme-pop');void node.offsetWidth;node.textContent=treeTankerTips[treeTipIndex%treeTankerTips.length];treeTipIndex++;node.classList.add('meme-pop')}
 paintTreeTip();window.setInterval(paintTreeTip,6200);
-const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);flakes=Array.from({length:Math.min(90,Math.floor(innerWidth/4))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+.5,v:Math.random()*1.1+.3,w:Math.random()*1.2-.6}))}function snow(){ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}requestAnimationFrame(snow)}addEventListener('resize',resize);resize();snow();
+const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');let flakes=[],snowFrame=0,snowRunning=false;function resize(){const dpr=Math.min(1.5,window.devicePixelRatio||1);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);flakes=Array.from({length:Math.min(36,Math.floor(innerWidth/9))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.7+.4,v:Math.random()*.9+.25,w:Math.random()*.9-.45}))}function drawSnow(){if(!snowRunning||document.hidden||canvas.style.display==='none'||document.body.classList.contains('reduced-motion')){snowRunning=false;snowFrame=0;return}ctx.clearRect(0,0,innerWidth,innerHeight);ctx.fillStyle='#d9ecffbb';for(const f of flakes){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.w;if(f.y>innerHeight+4){f.y=-4;f.x=Math.random()*innerWidth}if(f.x<0||f.x>innerWidth)f.w*=-1}snowFrame=requestAnimationFrame(drawSnow)}function syncSnowLoop(){if(document.hidden||canvas.style.display==='none'||document.body.classList.contains('reduced-motion')){snowRunning=false;if(snowFrame)cancelAnimationFrame(snowFrame);snowFrame=0;ctx.clearRect(0,0,innerWidth,innerHeight);return}if(!snowRunning){snowRunning=true;snowFrame=requestAnimationFrame(drawSnow)}}addEventListener('resize',resize);document.addEventListener('visibilitychange',syncSnowLoop);window.addEventListener('bc:visual-settings-changed',syncSnowLoop);resize();syncSnowLoop();
 
 const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
 function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
@@ -729,7 +729,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const snow=$('snowToggle'),motion=$('motionToggle'),canvas=$('snow');
  let settings={snow:true,motion:false};try{settings=Object.assign(settings,JSON.parse(localStorage.getItem('bc_visual_settings')||'{}'))}catch(e){}
  snow.checked=settings.snow;motion.checked=settings.motion;
- function applyVisual(){canvas.style.display=snow.checked?'block':'none';document.body.classList.toggle('reduced-motion',motion.checked);settings={snow:snow.checked,motion:motion.checked};safeWrite('bc_visual_settings',settings)}
+ function applyVisual(){canvas.style.display=snow.checked?'block':'none';document.body.classList.toggle('reduced-motion',motion.checked);settings={snow:snow.checked,motion:motion.checked};safeWrite('bc_visual_settings',settings);window.dispatchEvent(new Event('bc:visual-settings-changed'))}
  snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
@@ -738,19 +738,19 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 })();
 
 
-/* Local notification center — only real on-device events, no fake push status */
+/* Temporary event inbox: memory-only, bounded, never restored from local storage */
 (()=> {
- const list=document.getElementById('systemNotifications');if(!list)return;
- const key='bc_notifications';
- const read=()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return[]}};
- const write=v=>{try{localStorage.setItem(key,JSON.stringify(v.slice(0,20)))}catch(e){}};
- const time=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
- function add(title,detail,kind='info'){const items=read();items.unshift({title,detail,kind,time:time(),id:Date.now()});write(items);paint()}
- function paint(){const items=read();list.innerHTML=items.length?items.map(n=>'<article class="notification-item '+(n.kind==='reward'?'reward':'')+'"><span class="notification-icon">'+(n.kind==='reward'?'✦':'◈')+'</span><div><b>'+String(n.title).replace(/[<>]/g,'')+'</b><p>'+String(n.detail).replace(/[<>]/g,'')+'</p><small>'+n.time+'</small></div></article>').join(''):'<div class="notifications-empty">Пока нет новых событий. Прогресс и награды появятся здесь.</div>'}
- document.getElementById('clearNotifications').addEventListener('click',()=>{write([]);paint()});
- window.addEventListener('bc:xp-awarded',e=>{const d=e.detail||{};add('ОПЫТ ПОЛУЧЕН','Начислено '+d.total+' XP'+(d.bonus?' · бонус задания дня +'+d.bonus+' XP':''), 'reward')});
- add('BLOODCHAOS','Локальный журнал событий готов к работе.');
- paint();
+  const list=document.getElementById('systemNotifications');if(!list)return;
+  const clearButton=document.getElementById('clearNotifications');
+  let items=[];
+  // Remove the old persistent event list once. It is not game progress or a save.
+  try{localStorage.removeItem('bc_notifications')}catch(e){}
+  const time=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  function add(title,detail,kind='info'){items.unshift({title,detail,kind,time:time(),id:Date.now()});items=items.slice(0,8);paint()}
+  function paint(){list.innerHTML=items.length?items.map(n=>'<article class="notification-item '+(n.kind==='reward'?'reward':'')+'"><span class="notification-icon">'+(n.kind==='reward'?'✦':'◈')+'</span><div><b>'+String(n.title).replace(/[<>]/g,'')+'</b><p>'+String(n.detail).replace(/[<>]/g,'')+'</p><small>'+n.time+'</small></div></article>').join(''):'<div class="notifications-empty">История не сохраняется на устройстве. Новые события отображаются временно и исчезают после закрытия приложения.</div>'}
+  if(clearButton)clearButton.addEventListener('click',()=>{items=[];paint()});
+  window.addEventListener('bc:temporary-notice',event=>{const d=event.detail||{};if(d.title&&d.detail)add(String(d.title).slice(0,80),String(d.detail).slice(0,240),d.kind==='reward'?'reward':'info')});
+  paint();
 })();
 
 
