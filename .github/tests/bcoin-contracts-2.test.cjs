@@ -8,9 +8,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 const centralCss = fs.readFileSync(path.join(root, 'bcoin-central.css'), 'utf8');
 const sql = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/supabase/migrations/20261217060000_bc_coin_contracts_v1.sql'), 'utf8');
-const centralCss = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www/bcoin-central.css'), 'utf8');
 const navigation = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www/bcoin-central-navigation.js'), 'utf8');
-const html = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
 
 test('contracts remain loaded from the authenticated server API', () => {
   assert.match(central, /loadPanel\('Контракты',window\.BloodChaosCoinContractsAPI,\['load',null\]/);
