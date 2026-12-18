@@ -160,11 +160,11 @@ function legacyGarageStateForUser(uid){
 function resetGarageLocal(){garageSave.credits=0;garageSave.unlocked={medium:true,scout:false,heavy:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
 function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
 async function steelAction(action,payload={},requestId=null){
+ let timer;
  try{
   const api=window.parent&&window.parent.BloodChaosSteelAPI;
   if(!api||typeof api.action!=='function')return{data:null,error:{message:'Сервер ангара недоступен.'}};
   const expectedUser=currentSteelUserId();
-  let timer;
   const res=await Promise.race([
    Promise.resolve().then(()=>api.action(action,payload,requestId)),
    new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Сервер ангара не ответил за 15 секунд. Операция могла завершиться на сервере; проверь состояние ангара перед повтором.')),15000)})
