@@ -515,7 +515,7 @@ async function syncProfileForUser(requestedUserId,epoch){
   const legacyImportsPromise=bloodAuthChanged();
   void legacyImportsPromise.then(ready=>{if(!ready&&user?.id===postLoginUid)say('authStatus','Профиль открыт. Перенос старых данных казино ожидает связи; старый архив сохранён отдельно.')}).catch(error=>console.warn('BLOODCHAOS legacy feature import is waiting for network:',error));
   if(!legacyBackupReady)say('authStatus','Профиль открыт. Перенос старых сохранений не подтверждён; старые данные не изменены.');
-  await bcAdminCheck();
+  void bcAdminCheck().catch(error=>console.warn('BLOODCHAOS admin role check is waiting for network:',error));
   if(!user||user.id!==postLoginUid)return false;
   // Save recovery stays on the critical login path; chat, presence and ranking wait for the Online section.
   if(legacyMigrationReadyForBackup)await syncLocalBackup();
@@ -825,7 +825,9 @@ document.querySelectorAll('[data-duel-key]').forEach(b=>{const k=b.dataset.duelK
 async function bcAdminCheck(){
  const entry=$('bcAdminEntry'),panel=$('bcAdminPanel');
  if(!client||!user){adminRole=null;entry?.classList.add('online-hidden');panel?.classList.add('online-hidden');return}
+ const uid=user.id;
  const {data,error}=await client.rpc('bc_current_admin_role');
+ if(!user||user.id!==uid)return;
  adminRole=!error&&['owner','admin','moderator'].includes(data)?data:null;
  entry?.classList.toggle('online-hidden',!adminRole);
  if(adminRole){say('bcAdminRoleLabel',adminRole.toUpperCase());say('bcAdminRole',adminRole.toUpperCase())}
