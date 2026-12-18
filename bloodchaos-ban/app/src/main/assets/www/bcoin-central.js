@@ -109,7 +109,7 @@ async function load(){
   const inventory=Array.isArray(state.inventory)?state.inventory.length:Math.max(0,Number(state.inventoryCount)||0);
   const ledger=Array.isArray(state.ledger)?state.ledger.slice(0,5).map(item=>({
    amount:Number(item?.amount)||0,
-   description:String(item?.description||item?.source||'Операция BCoin').replace(/[\\u0000-\\u001f\\u007f]/g,' ').replace(/\\s+/g,' ').trim().slice(0,100),
+   description:String(item?.description||item?.source||'Операция BCoin').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,100),
    createdAt:String(item?.createdAt||'').slice(0,40)
   })):[];
   return {balance:Math.max(0,Number(state.balance)||0),earned:Math.max(0,Number(state.earned)||0),spent:Math.max(0,Number(state.spent)||0),dailyEarned:Math.max(0,Number(state.dailyEarned)||0),inventoryCount:inventory,recentLedger:ledger,generatedAt:stateLoadedAt};
