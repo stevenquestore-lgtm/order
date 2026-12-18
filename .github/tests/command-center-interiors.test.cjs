@@ -169,6 +169,33 @@ test('department operations use bounded, account-scoped RPCs and safe status ver
   assert.match(departmentSql, /if v_state\.claimed_operations \? v_id then raise exception/);
 });
 
+test('department upgrades and research actions verify server state before any retry', () => {
+  const start = commandCenter.indexOf('function getActiveResearchId');
+  const end = commandCenter.indexOf("root.addEventListener('click'", start);
+  const actions = commandCenter.slice(start, end);
+  assert.match(commandCenter, /const pendingActionChecks=new WeakMap\(\)/);
+  assert.match(commandCenter, /function makeRpcGuard\(ms=12000\)/);
+  assert.match(commandCenter, /setTimeout\(\(\)=>controller\.abort\(\),ms\)/);
+  assert.match(actions, /api\.action\(action,action==='upgrade'\?id:null,\['claim_mission','start_research'\]\.includes\(action\)\?id:null,\{signal:guard\.controller\.signal\}\)/);
+  assert.match(actions, /function commandActionCommitted/);
+  assert.match(actions, /data\?\.departments/);
+  assert.match(actions, /data\?\.claimedMissions/);
+  assert.match(actions, /data\?\.unlockedTechnologies/);
+  assert.match(actions, /getActiveResearchId\(data\)/);
+  assert.match(actions, /verifyCommandCenterAction\(action,id,before,accountId\)/);
+  assert.match(actions, /ПРОВЕРИТЬ СТАТУС/);
+  assert.match(actions, /Не повторяй действие/);
+  assert.match(online, /BloodChaosCommandCenterAPI=\{action:\(action='load',department=null,missionId=null,options=\{\}\).*withAbortSignal/);
+});
+
+test('transaction status controls have visible feedback and accessible touch targets', () => {
+  assert.match(commandCenter, /data-cc-check-action/);
+  assert.match(css, /\[data-cc-check-action\]/);
+  assert.match(css, /\.bc-cc-action-feedback/);
+  assert.match(css, /\[data-cc-upgrade\].*min-height:44px/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
+
 test('department operations show visible retry and thumb-friendly action controls', () => {
   assert.match(commandCenter, /data-cc-ops-refresh/);
   assert.match(commandCenter, /bc-cc-operation-feedback/);
