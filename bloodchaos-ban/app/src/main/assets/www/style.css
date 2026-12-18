@@ -3866,10 +3866,8 @@ html,body{margin:0}
 
 /* HIKARI 3.0 · private memory panel */
 .hikari-memory-panel{margin-top:10px;padding:10px 11px;border:1px solid rgba(142,164,205,.24);border-radius:12px;background:rgba(8,13,24,.52)}
-.hikari-memory-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#dce5ff;font:800 10px Oswald,Arial,sans-serif;letter-spacing:.8px;cursor:pointer;list-style:none}
-.hikari-memory-panel>summary::-webkit-details-marker{display:none}
-.hikari-memory-panel>summary:after{content:"⌄";color:#9db8df;font-size:15px}
-.hikari-memory-panel>summary small{margin-left:auto;color:#91a3c5;font:700 9px Arial,sans-serif;letter-spacing:0}
+.hikari-memory-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#dce5ff;font:800 10px Oswald,Arial,sans-serif;letter-spacing:.8px;cursor:pointer;list-style:none}
+.hikari-memory-heading small{margin-left:auto;color:#91a3c5;font:700 9px Arial,sans-serif;letter-spacing:0}
 .hikari-memory-description{margin:8px 0;color:#8e9dbb;font-size:9px;line-height:1.5}
 .hikari-memory-list{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto}
 .hikari-memory-empty{margin:0;padding:12px 8px;color:#8392b0;text-align:center;font-size:10px;line-height:1.5}
