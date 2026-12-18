@@ -1,7 +1,7 @@
 (()=> {
  const root=document.getElementById('bcoin-central');if(!root)return;
  const $=id=>document.getElementById(id);
- let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',stateLoadedAt=0,lastLoadedAt=0,lastLoadedUserId='';
+ let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,contractsState=null,contractsLoadedAt=0,contractsUserId='',trainingLoadedAt=0,trainingUserId='',activeRoomId='room01',roomNotice='',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',stateLoadedAt=0,lastLoadedAt=0,lastLoadedUserId='';
   const activePanelControllers=new Set();
   function cancelPanelRequests(){seq++;if(busy){lastLoadedAt=0;lastLoadedUserId=''}for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
@@ -83,7 +83,7 @@ async function load(force=false){
     ()=>loadPanel('Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load',null,null],data=>{roomState=data;paintSecretRooms(data)}),
     ()=>loadPanel('Досье',window.BloodChaosUndergroundCodexAPI,[],data=>paintSecretCodex(data)),
     ()=>loadPanel('Сюжет',window.BloodChaosUndergroundStoryAPI,['load',null],data=>paintUndergroundStory(data)),
-    ()=>loadPanel('Тренировка',window.BloodChaosCommanderTrainingAPI,['load',null,null],data=>{trainingState=data;paintCommanderTraining(data)}),
+    ()=>loadPanel('Тренировка',window.BloodChaosCommanderTrainingAPI,['load',null,null],data=>{trainingState=data;trainingLoadedAt=Date.now();trainingUserId=requestUserId;paintCommanderTraining(data)}),
     ()=>loadPanel('Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load',null],data=>{examState=data;paintCommanderWeeklyExam(data)})
    ];
    // Keep only three Supabase panels in flight to avoid flooding the WebView connection pool.
@@ -92,6 +92,7 @@ async function load(force=false){
     while(request===seq&&panelCursor<panelJobs.length){const job=panelJobs[panelCursor++];await job()}
    }));
    if(request!==seq)return;
+   window.dispatchEvent(new Event('bc:central-daily-ready'));
    const walletReady=!!state&&stateUserId===requestUserId;
    if(walletReady&&(hasCurrentWallet||!failures.length)){dashboard.classList.remove('hidden');login.classList.add('hidden')}else{dashboard.classList.add('hidden');login.classList.add('hidden')}
    if(failures.length){lastLoadedAt=walletReady?Date.now():0;lastLoadedUserId=walletReady?requestUserId:'';showCentralLoadError('Не удалось загрузить некоторые блоки: '+failures.join(' · ')+'. Остальные разделы доступны; можно повторить загрузку.',true)}
@@ -126,6 +127,16 @@ async function load(force=false){
    createdAt:String(item?.createdAt||'').slice(0,40)
   })):[];
   return {balance:Math.max(0,Number(state.balance)||0),earned:Math.max(0,Number(state.earned)||0),spent:Math.max(0,Number(state.spent)||0),dailyEarned:Math.max(0,Number(state.dailyEarned)||0),inventoryCount:inventory,recentLedger:ledger,generatedAt:stateLoadedAt};
+ };
+ // Read-only daily activity data; it reuses already loaded panels and never makes RPC calls.
+ window.BloodChaosCentralDailySnapshot=()=>{
+  const uid=String(window.BloodChaosAuth?.userId||''),now=Date.now();
+  if(!authenticated||!window.BloodChaosAuth?.isAuthenticated||!uid||uid!==activeUserId||stateUserId!==uid||!state||!stateLoadedAt||now-stateLoadedAt>90000)return null;
+  const contractsFresh=contractsUserId===uid&&contractsLoadedAt&&now-contractsLoadedAt<=90000;
+  const trainingFresh=trainingUserId===uid&&trainingLoadedAt&&now-trainingLoadedAt<=90000;
+  const dailyContracts=contractsFresh&&Array.isArray(contractsState?.contracts)?contractsState.contracts.filter(c=>String(c.id||'').startsWith('daily_')).map(c=>({id:String(c.id||''),title:String(c.title||'Ежедневный контракт').slice(0,90),description:String(c.description||'').slice(0,160),progress:Math.max(0,Number(c.progress)||0),target:Math.max(1,Number(c.target)||1),claimed:!!c.claimed,available:!!c.available,reward:Math.max(0,Number(c.reward)||0)})):null;
+  const challenges=trainingFresh&&Array.isArray(trainingState?.challenges)?trainingState.challenges.map(ch=>({id:String(ch.id||''),title:String(ch.title||'Ежедневное испытание').slice(0,90),solved:!!ch.solved||(Array.isArray(trainingState.solved)&&trainingState.solved.includes(ch.id)),attempts:Math.max(0,Number(ch.attempts)||0),reward:Math.max(0,Number(ch.reward)||0)})):null;
+  return {dailyEarned:Math.max(0,Number(state.dailyEarned)||0),dailyContracts,training:challenges?{date:String(trainingState.date||''),completed:!!trainingState.completed,solvedCount:Array.isArray(trainingState.solved)?trainingState.solved.length:challenges.filter(c=>c.solved).length,challenges}:null,generatedAt:Math.min(stateLoadedAt,contractsFresh?contractsLoadedAt:stateLoadedAt,trainingFresh?trainingLoadedAt:stateLoadedAt)};
  };
  function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  function commanderRank(xp){
@@ -530,12 +541,13 @@ async function load(force=false){
  let contractResetAt=0,contractClockTimer=0,contractServerOffset=0,contractClockUpdate=null;
  function startContractClock(){if(!contractClockUpdate)return;if(contractClockTimer)clearInterval(contractClockTimer);contractClockUpdate();contractClockTimer=setInterval(contractClockUpdate,60000)}
  function stopContractClock(){if(contractClockTimer)clearInterval(contractClockTimer);contractClockTimer=0}
- function resetAccountState(){state=null;stateUserId='';stateLoadedAt=0;lastLoadedAt=0;lastLoadedUserId='';commanderState=null;commanderStateUserId='';undergroundState=null;roomState=null;trainingState=null;examState=null;activeRoomId='room01';roomNotice='';contractResetAt=0;contractServerOffset=0;contractClockUpdate=null;stopContractClock()}
+ function resetAccountState(){state=null;stateUserId='';stateLoadedAt=0;lastLoadedAt=0;lastLoadedUserId='';commanderState=null;commanderStateUserId='';undergroundState=null;roomState=null;trainingState=null;examState=null;contractsState=null;contractsLoadedAt=0;contractsUserId='';trainingLoadedAt=0;trainingUserId='';activeRoomId='room01';roomNotice='';contractResetAt=0;contractServerOffset=0;contractClockUpdate=null;stopContractClock()}
  function paintContractClock(){
   const node=$('bcContractsReset');if(!node||!contractResetAt)return;
   node.textContent=contractClock(contractResetAt-(Date.now()+contractServerOffset));
  }
  function paintContracts(data){
+  contractsState=data;contractsLoadedAt=Date.now();contractsUserId=String(window.BloodChaosAuth?.userId||'');
   const host=$('bcCentralContracts');if(!host)return;
   const items=Array.isArray(data.contracts)?data.contracts:[];
   const serverNow=Date.parse(data.serverTime||'')||Date.now();contractServerOffset=serverNow-Date.now();
