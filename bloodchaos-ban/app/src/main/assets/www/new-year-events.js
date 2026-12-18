@@ -101,6 +101,16 @@ function clearPendingWinterRequestId(userId,requestId){
  try{if(localStorage.getItem(key)===requestId)localStorage.removeItem(key)}catch(e){}
  if(pendingWinterIds.get(String(userId||''))===requestId)pendingWinterIds.delete(String(userId||''));
 }
+async function claimWinterGift(requestId){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),12000);
+ try{
+  return await window.BloodChaosWinterWonderAPI.action('claim',requestId,{signal:controller.signal});
+ }catch(error){
+  if(controller.signal.aborted)throw new Error('Сервер не ответил за 12 секунд. Нажми «ПОВТОРИТЬ ПРОВЕРКУ» — запрос защищён от двойной награды.');
+  throw error;
+ }finally{clearTimeout(timeout)}
+}
 async function openGift(ctx){
  const auth=window.BloodChaosAuth;
  if(!auth?.isAuthenticated||!auth?.userId){openGiftAuthGate();return}
@@ -117,7 +127,7 @@ async function openGift(ctx){
   if(String(window.BloodChaosAuth?.userId||'')!==giftUserId)throw new Error('Аккаунт изменился. Открой подарок ещё раз.');
   requestId=pendingWinterRequestId(giftUserId);
   if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
-  const response=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
+  const response=await claimWinterGift(requestId);
   if(response?.error)throw response.error;
   serverReward=response?.data;
   if(!serverReward?.claimed)throw new Error('Сервер не подтвердил награду.');
