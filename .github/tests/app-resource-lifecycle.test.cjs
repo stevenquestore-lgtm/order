@@ -82,3 +82,18 @@ test('HIKARI portrait asset is lazy-loaded instead of occupying startup memory',
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  assert.match(html,/hikari-snow-goddess\.webp[^>]*loading="lazy"/);
 });
+
+test('BCOIN CENTRAL aborts Supabase RPCs when panels time out or the user leaves the screen',()=>{
+ const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ assert.match(central,/new AbortController\(\)/);
+ assert.match(central,/api\.action\(\.\.\.args,\{signal:controller\.signal\}\)/);
+ assert.match(central,/controller\.abort\(\)/);
+ assert.match(central,/cancelPanelRequests\(\)/);
+ assert.match(online,/const withAbortSignal=/);
+ for(const api of ['bc_coin_action','bc_coin_contracts_action','bc_commander_progress_action','bc_underground_action','bc_underground_boss_action','bc_underground_room_action','bc_underground_story_action','bc_commander_training_action','bc_commander_weekly_exam_action']) {
+  const at=online.indexOf("rpc('"+api+"'");
+  assert.ok(at>=0,'missing API '+api);
+  assert.ok(online.slice(Math.max(0,at-180),at+260).includes('withAbortSignal'),api+' does not accept abort signals');
+ }
+});
