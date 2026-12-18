@@ -273,7 +273,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/bloodchaos-previous"
-          curl --fail --location --retry 3 --retry-delay 2 \
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 240 \
             "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.284/BLOODCHAOS-1.7.284.apk" \
             --output "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.284.apk"
           test -s "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.284.apk"
