@@ -194,3 +194,22 @@ test('Tik Blood proxy aborts the Pixabay upstream stream when the player cancels
   assert.match(proxy, /if \(req\.signal\.aborted\) return new Response\(null, \{ status: 499/);
   assert.match(proxy, /upstream\.body, \{ status: upstream\.status/);
 });
+
+test('Tik Blood remembers viewed videos across restarts and never replays seen items on refresh', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  assert.match(js, /const SEEN_KEY = "bc_tikblood_seen_v1"/);
+  assert.match(js, /const SEEN_LIMIT = 2500/);
+  assert.match(js, /function readSeenHistory\\(/);
+  assert.match(js, /function markVideoSeen\\(/);
+  assert.match(js, /markVideoSeen\\(item\\)/);
+  assert.match(js, /const seen = new Set\\(readSeenHistory\\(\\)\\)/);
+  assert.match(js, /videos = shuffle\\(fresh\\)/);
+  assert.doesNotMatch(js, /videos = shuffle\\(uniqueIncoming\\)/);
+  assert.match(js, /persistentSeen\\.slice\\(-100\\)/);
+});
+
+test('Tik Blood samples rotating Pixabay pages rather than always reading page one', () => {
+  const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  assert.match(edge, /page = 1 \\+ Math\\.floor\\(Math\\.random\\(\\) \\* 250\\)/);
+  assert.match(edge, /const key = term \\+ "\\|" \\+ page \\+ "\\|" \\+ order/);
+});
