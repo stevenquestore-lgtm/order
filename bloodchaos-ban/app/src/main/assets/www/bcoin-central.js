@@ -34,7 +34,7 @@ async function load(force=false){
   if(!requestUserId||requestUserId!==activeUserId)return false;
   if(busy)return false;
   if(!force&&state&&stateUserId===requestUserId&&lastLoadedUserId===requestUserId&&lastLoadedAt&&Date.now()-lastLoadedAt<45000)return true;
-  if(force){lastLoadedAt=0;lastLoadedUserId=''}
+  if(force){lastLoadedAt=0;lastLoadedUserId='';stateLoadedAt=0}
   const request=++seq;
   const hasCurrentWallet=!!state&&stateUserId===requestUserId;
   const dashboard=$('bcCentralDashboard'),login=$('bcCentralLogin'),error=$('bcCentralError');
@@ -642,7 +642,7 @@ async function load(force=false){
  $('bcCentralOpenStore')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
  window.addEventListener('bc:auth-state',e=>{cancelPanelRequests();authenticated=!!e.detail?.authenticated;activeUserId=authenticated?String(window.BloodChaosAuth?.userId||e.detail?.userId||''):'';resetAccountState();if(!authenticated)locked();else if(!root.classList.contains('hidden'))load(true)});
   window.addEventListener('bc:auth-identity',e=>{const next=String(window.BloodChaosAuth?.userId||e.detail?.userId||'');if(next===activeUserId)return;cancelPanelRequests();activeUserId=next;authenticated=!!window.BloodChaosAuth?.isAuthenticated&&!!next;resetAccountState();if(!authenticated)locked();else if(!root.classList.contains('hidden'))load(true)});
-  window.addEventListener('bc:coins-updated',()=>{lastLoadedAt=0;lastLoadedUserId='';if(authenticated&&!root.classList.contains('hidden')&&document.visibilityState!=='hidden'){cancelPanelRequests();load(true)}});
+  window.addEventListener('bc:coins-updated',()=>{lastLoadedAt=0;lastLoadedUserId='';stateLoadedAt=0;if(authenticated&&!root.classList.contains('hidden')&&document.visibilityState!=='hidden'){cancelPanelRequests();load(true)}});
   window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden')){cancelPanelRequests();stopContractClock()}else{startContractClock();load()}});
   window.addEventListener('focus',()=>{if(!root.classList.contains('hidden')&&document.visibilityState!=='hidden'){startContractClock();load()}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopContractClock();else if(!root.classList.contains('hidden')){startContractClock();load()}});
