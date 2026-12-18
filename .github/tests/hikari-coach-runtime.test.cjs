@@ -56,6 +56,13 @@ test('session coach does not record text fields, passwords, email addresses or f
  assert.equal(coachSource.includes('.rpc('),false);
 });
 
+test('Steel Arena session coach observes in-game controls and objective outcomes',()=>{
+ assert.match(coachSource,/attachSteelFrame/);
+ assert.match(coachSource,/objectiveValue/);
+ assert.match(coachSource,/waveTimerValue/);
+ assert.match(coachSource,/doc\.addEventListener\('click'/);
+});
+
 test('HIKARI explains errors and reviews recent actions using session context',()=>{
  assert.match(guideSource,/разбери ошибку\|разбор ошибки\|почему ошибка/);
  assert.match(guideSource,/разбери последнюю попытку/);
