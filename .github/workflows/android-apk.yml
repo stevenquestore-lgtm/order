@@ -3,7 +3,7 @@ name: Build BLOODCHAOS ORDER Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, recovery/v1.7.159-private]
 
 permissions:
   contents: read
