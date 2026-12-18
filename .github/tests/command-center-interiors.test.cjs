@@ -95,15 +95,18 @@ test('Command Center 2.0 overview exposes goals, resources, advisor and five dep
   assert.ok(css.includes('.bc-cc-map-grid{grid-template-columns:1fr}'), 'Narrow phones must use a readable single-column base map.');
 });
 
-test('Command Center home dashboard shows the live next objective and navigates to its real destination', () => {
-  assert.ok(html.includes('id="bcCcCommandDashboard"'), 'Home dashboard mount point must be present directly below the base hero.');
-  for (const required of ['ТВОЯ ГЛАВНАЯ ЦЕЛЬ', 'data-cc-dashboard-target', 'pendingDaily', 'focusTitle', 'focusDetail', 'focusTarget', 'goals.length']) {
-    assert.ok(commandCenter.includes(required), 'Dashboard must derive live commander guidance from current state: ' + required);
+test('Command Center home dashboard aggregates daily tasks and routes to existing activities', () => {
+  assert.ok(html.includes('id="bcCcCommandDashboard"'), 'Daily dashboard mount point must remain in the app markup.');
+  for (const required of ['ДЕНЬ КОМАНДИРА', 'bcCcDailyPlan', 'function renderDailyPlan', 'data-cc-daily-target', 'data-cc-dashboard-target', 'ЗАРАБОТАНО BC СЕГОДНЯ', 'ЦЕЛЬ БАЗЫ', 'BloodChaosCentralDailySnapshot']) {
+    assert.ok(commandCenter.includes(required), 'Daily dashboard must use live commander data: ' + required);
   }
-  assert.ok(commandCenter.includes("const dashboardAction=e.target.closest('[data-cc-dashboard-target]')"), 'Dashboard action must route to the matching live section.');
-  assert.ok(commandCenter.includes("target.scrollIntoView({behavior:'smooth',block:'center'})"), 'Dashboard navigation must reveal its destination.');
-  for (const required of ['.bc-cc-dashboard{', '.bc-cc-dashboard-focus', '.bc-cc-dashboard-stats', '@media(max-width:360px)']) {
-    assert.ok(css.includes(required), 'Missing responsive dashboard style: ' + required);
+  assert.ok(commandCenter.includes("const dailyAction=e.target.closest('[data-cc-daily-target]')"), 'Daily actions must route to their real existing sections.');
+  assert.ok(commandCenter.includes("const dashboardAction=e.target.closest('[data-cc-dashboard-target]')"), 'The strategic goal must retain its live destination.');
+  assert.ok(commandCenter.includes("target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'"), 'Daily navigation must respect reduced-motion settings.');
+  assert.ok(commandCenter.includes("nav.insertAdjacentElement('afterend',dashboard)"), 'The daily dashboard must be promoted to the BCOIN CENTRAL home.');
+  assert.ok(commandCenter.includes("centralRoot.addEventListener('click'"), 'Promoted dashboard actions must remain delegated from the central page.');
+  for (const required of ['.bc-cc-day-tasks{', '.bc-cc-day-progress{', '.bc-cc-day-task', '@media(max-width:360px)']) {
+    assert.ok(css.includes(required), 'Missing responsive daily dashboard style: ' + required);
   }
 });
 
@@ -150,8 +153,10 @@ test('Command Center progression remains server-authoritative across refresh and
   assert.ok(!commandCenter.includes('localStorage.setItem') && !commandCenter.includes('sessionStorage.setItem'), 'Progress and rewards must not be persisted in browser-only storage.');
 });
 
-test('Command Center dashboard counts goals after department and defense goals are appended', () => {
-  assert.ok(commandCenter.includes("fmt(goalsHost.querySelectorAll('.bc-cc-goal').length)"), 'Dashboard goal count must include dynamically appended department and defense goals.');
+test('Command Center strategic goals retain department and defense objectives beside the daily plan', () => {
+  assert.ok(commandCenter.includes('appendDepartmentOpsGoal(goalsHost);'), 'Department operations must remain in the live strategic goal list.');
+  assert.ok(commandCenter.includes('appendDefenseGoal(goalsHost);'), 'Defense objectives must remain in the live strategic goal list.');
+  assert.ok(commandCenter.includes("find(goal=>goal.kind!=='mission')||goals[0]"), 'The home panel must keep a non-daily strategic objective separate from daily actions.');
 });
 
 test('Blood Central and Command Center offer one-tap contextual HIKARI help', () => {
@@ -210,7 +215,7 @@ test('department operations show visible retry and thumb-friendly action control
 
 test('department upgrades and research actions verify server state before any retry', () => {
   const start = commandCenter.indexOf('function getActiveResearchId');
-  const end = commandCenter.indexOf("root.addEventListener('click'", start);
+  const end = commandCenter.indexOf("centralRoot.addEventListener('click'", start);
   const actions = commandCenter.slice(start, end);
   assert.match(commandCenter, /const pendingActionChecks=new WeakMap\(\)/);
   assert.match(commandCenter, /function makeRpcGuard\(ms=12000\)/);
