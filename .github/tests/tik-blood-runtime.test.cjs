@@ -217,14 +217,15 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
-  assert.ok(edge.includes('const key = "fresh-v2|" + term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "fresh-v3-min20|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v5"'));
-  assert.ok(js.includes('localStorage.getItem("bc_tikblood_pixabay_cache_v4")'));
-  assert.ok(js.includes('localStorage.removeItem("bc_tikblood_pixabay_cache_v4")'));
+  assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v6"'));
+  assert.ok(js.includes('const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5"]'));
+  assert.ok(js.includes('localStorage.getItem(legacyKey)'));
+  assert.ok(js.includes('localStorage.removeItem(legacyKey)'));
   assert.ok(js.includes('const SEEN_LIMIT = 10000'));
 });
 
@@ -246,6 +247,26 @@ test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After 
 test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous page-one catalog', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
-  assert.ok(edge.includes('const key = "fresh-v2|" + term + "|" + page + "|" + order;'));
+  assert.ok(edge.includes('const key = "fresh-v3-min20|" + term + "|" + page + "|" + order;'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
+});
+
+
+test('Tik Blood feed excludes clips shorter than 20 seconds and uses a fresh cache namespace', () => {
+  const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 20'));
+  assert.ok(edge.includes('video.duration >= MIN_VIDEO_DURATION_SECONDS'));
+  assert.ok(edge.includes('fresh-v3-min20|'));
+});
+
+test('Tik Blood music excludes the duplicate Dora upload and normalizes numbered copies before shuffle', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const gradle = read('bloodchaos-ban/app/build.gradle');
+  const manifest = JSON.parse(read('bloodchaos-ban/app/src/main/assets/www/music/manifest.json'));
+  assert.ok(manifest.some(name => /^Remix_-_Ej_Dora_gotova.*\.m4a$/i.test(name)));
+  assert.ok(!gradle.includes('Remix_-_Ej_Dora_gotova_Tik_Tok_Remix_(Zvyki.com) (1).m4a'));
+  assert.match(js, /function soundtrackTrackKey\(name\)/);
+  assert.match(js, /function uniqueSoundtrackNames\(names\)/);
+  assert.ok(js.includes('soundtrackFiles = uniqueSoundtrackNames('));
+  assert.ok(js.includes('soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))'));
 });
