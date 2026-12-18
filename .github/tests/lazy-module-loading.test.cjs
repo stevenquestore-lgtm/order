@@ -65,3 +65,23 @@ test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () =
   assert.match(central, /bc:coins-updated',[\s\S]*if\(authenticated&&!root\.classList\.contains\('hidden'\)\)load\(\)/);
   assert.match(central, /bc-view-changed',[\s\S]*if\(!root\.classList\.contains\('hidden'\)\)load\(\)/);
 });
+
+
+test('command center network refreshes are gated by the actual BCOIN CENTRAL page visibility', () => {
+  const files = [
+    'bc-command-center.js',
+    'bc-command-center-expansion.js',
+    'bc-project-blood-campaign.js',
+    'bc-project-blood-investigation.js',
+    'bc-project-blood-board.js'
+  ];
+  for (const name of files) {
+    const source = fs.readFileSync(path.join(root, name), 'utf8');
+    assert.match(source, /const isCommandCenterActive=\(\)=>\{const page=\$\('bcoin-central'\);return !!page&&!page\.classList\.contains\('hidden'\)/, name + ' must inspect the parent page, not only an always-visible child');
+  }
+  const center = fs.readFileSync(path.join(root, 'bc-command-center.js'), 'utf8');
+  assert.match(center, /if\(authenticated&&isCommandCenterActive\(\)\)\{refresh\(\)\}else/);
+  assert.doesNotMatch(center, /if\(authenticated\)\{refresh\(\);refreshArmory\(\);refreshDefense\(\)\}/, 'initial refresh must not launch armory and defense twice');
+  const expansion = fs.readFileSync(path.join(root, 'bc-command-center-expansion.js'), 'utf8');
+  assert.match(expansion, /if\(refreshPromise\)return refreshPromise/);
+});
