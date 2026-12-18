@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
   if (range) headers.set("Range", range);
   if (ifRange) headers.set("If-Range", ifRange);
   try {
-    const upstream = await fetch(upstreamUrl, { method: req.method, headers, redirect: "follow" });
+    const upstream = await fetch(upstreamUrl, { method: req.method, headers, redirect: "follow", signal: req.signal });
     const finalUrl = upstream.url ? new URL(upstream.url) : upstreamUrl;
     if (finalUrl.protocol !== "https:" || finalUrl.hostname !== "cdn.pixabay.com") {
       await upstream.body?.cancel();
@@ -50,6 +50,7 @@ Deno.serve(async (req: Request) => {
     responseHeaders.set("Content-Disposition", "inline");
     return new Response(req.method === "HEAD" ? null : upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
+    if (req.signal.aborted) return new Response(null, { status: 499, headers: corsHeaders });
     console.error("Tik Blood video proxy failed", String(error));
     return new Response("Video stream temporarily unavailable", {
       status: 502, headers: { ...corsHeaders, "Cache-Control": "no-store" },
