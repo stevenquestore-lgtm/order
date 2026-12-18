@@ -420,6 +420,7 @@
 .bc-cc-project-effect span{color:#e4d3b1;font-size:9px}
 .bc-cc-project-meta{display:flex;flex-wrap:wrap;gap:7px;color:#cbb681;font:800 8px Oswald,sans-serif}
 .bc-cc-research-timer{color:#f0d18b;font:900 9px Oswald,sans-serif;letter-spacing:.8px}
+.bc-cc-research-hikari{width:100%;min-height:33px;margin-top:8px;border:1px solid #7899d6;border-radius:8px;background:linear-gradient(110deg,#1d2b45,#18202d);color:#dce8ff;font:800 9px Oswald,sans-serif;letter-spacing:.65px}
 .bc-cc-project button{width:100%;min-height:34px;border:1px solid #b78d4d88;border-radius:8px;background:linear-gradient(110deg,#3b2b1d,#1b202b);color:#f0d9a8;font:900 9px Oswald,sans-serif;letter-spacing:.7px}
 .bc-cc-project button:disabled{opacity:.48}
 
