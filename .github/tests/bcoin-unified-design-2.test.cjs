@@ -71,6 +71,16 @@ test('UNDERGROUND navigation stays readable and swipeable on narrow phones',()=>
  assert.match(css,/\.bc-u2-tabs::-webkit-scrollbar\{display:none\}/);
 });
 
+
+test('BCOIN roadmap cards are compact on mobile and actions keep consistent touch targets',()=>{
+ assert.match(css,/@media\(max-width:560px\)\{[^}]*\.bc-ud-root \.bc-contract-card\.bc-contract-v2\{[^}]*padding:11px/s);
+ assert.match(css,/\.bc-ud-root \.bc-contract-routes button\{[^}]*min-width:0;[^}]*min-height:42px/s);
+ assert.match(css,/\.bc-ud-root \.bc-contract-v2 \.bc-contract-claim\{min-height:42px\}/);
+ assert.match(css,/\.bc-ud-root \.bc-season-node\{[^}]*min-height:80px/s);
+ assert.match(css,/\.bc-ud-root :is\(\.bc-contract-routes button,\.bc-contract-claim,\.bc-u2-tabs button\):focus-visible/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*\.bc-ud-root \.bc-u2-panel\{animation:none\}/s);
+});
+
 test('unified layer does not own or rewrite progression, balances or rewards',()=>{
  assert.doesNotMatch(js,/\.innerHTML\s*=|\.textContent\s*=|\.remove\(|fetch\s*\(|supabase|\.rpc\s*\(/i);
  assert.doesNotMatch(js,/localStorage|sessionStorage|indexedDB|document\.cookie/);

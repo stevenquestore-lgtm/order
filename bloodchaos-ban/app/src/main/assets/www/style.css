@@ -3906,3 +3906,38 @@ html,body{margin:0}
  .bc-u2-tabs::-webkit-scrollbar{display:none}
  .bc-u2-tabs button{flex:0 0 72px;min-height:48px;scroll-snap-align:start}
 }
+
+
+/* BCOIN CENTRAL · compact roadmap cards and consistent touch targets */
+@media(max-width:560px){
+ .bc-ud-root .bc-contract-card.bc-contract-v2{padding:11px;border-radius:12px}
+ .bc-ud-root .bc-contract-v2 h4{margin:8px 0 4px;font-size:14px;line-height:1.2}
+ .bc-ud-root .bc-contract-v2 p{margin-bottom:9px;font-size:10px;line-height:1.4}
+ .bc-ud-root .bc-contract-v2 .bc-contract-bottom{margin:7px 0 9px}
+ .bc-ud-root .bc-contract-where{padding:8px}
+ .bc-ud-root .bc-contract-routes{gap:6px;margin:7px 0}
+ .bc-ud-root .bc-contract-routes button{flex:1 1 125px;min-width:0;min-height:42px;padding:8px}
+ .bc-ud-root .bc-contract-v2 .bc-contract-claim{min-height:42px}
+ .bc-ud-root .bc-u2-operation{padding:11px;border-radius:12px}
+ .bc-ud-root .bc-u2-guide{margin:8px 0;padding:9px}
+ .bc-ud-root .bc-u2-guide p{margin:5px 0;font-size:10px;line-height:1.4}
+ .bc-ud-root .bc-u2-state{margin:4px 0 7px}
+ .bc-ud-root .bc-season-journey{padding:10px;border-radius:13px}
+ .bc-ud-root .bc-season-track{gap:6px}
+ .bc-ud-root .bc-season-node{min-height:80px;padding:7px 3px;border-radius:9px}
+ .bc-ud-root .bc-season-node-level{width:23px;height:23px}
+ .bc-ud-root .bc-season-node>b{font-size:9px}
+ .bc-ud-root .bc-season-node>small{font-size:7px}
+ .bc-ud-root :is(.bc-contract-routes button,.bc-contract-claim,.bc-u2-tabs button){touch-action:manipulation}
+}
+.bc-ud-root :is(.bc-contract-routes button,.bc-contract-claim,.bc-u2-tabs button):focus-visible{
+ outline:2px solid rgba(139,207,244,.95);
+ outline-offset:3px;
+}
+.bc-ud-root :is(.bc-contract-routes button,.bc-contract-claim,.bc-u2-tabs button):active:not(:disabled){
+ transform:translateY(1px) scale(.985);
+}
+@media(prefers-reduced-motion:reduce){
+ .bc-ud-root .bc-u2-panel{animation:none}
+ .bc-ud-root :is(.bc-contract-routes button,.bc-contract-claim,.bc-u2-tabs button){transition:none}
+}
