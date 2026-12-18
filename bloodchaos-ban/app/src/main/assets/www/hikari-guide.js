@@ -220,6 +220,13 @@
   const text=normalise(input);if(!text)return null;
   const command=text.replace(/^хикари\s*/,'');
   const state=current();
+  if(/разбери ошибку|разбор ошибки|почему ошибка|что пошло не так|последн.*ошибк|диагностируй ошибку/.test(command)){
+   return {handled:true,answer:window.HikariCoach?.explainLastError?.()||'Модуль разбора ошибок ещё подключается.'};
+  }
+  if(/разбери последнюю попытку|проанализируй мои действия|что я сделал не так|разбор моей попытки/.test(command)){
+   const history=window.HikariCoach?.getDiagnostics?.()||'История действий в этом сеансе пока недоступна.';
+   return {handled:true,answer:'РАЗБОР ТВОЕЙ ПОСЛЕДНЕЙ ПОПЫТКИ:\n'+history+'\n\nТекущий экран:\n'+liveSnapshot()+'\n\nЯ отделяю зафиксированные события от предположений. Если не хватает данных, уточню один конкретный момент.'};
+  }
   if(/^(стоп|остановись|замолчи|хватит говорить)$/.test(command)){const stopped=clickVisible(byId('hikariStopSpeaking'));return {handled:true,stop:true,answer:stopped?'Озвучка остановлена. Я слушаю тебя.':'Сейчас я не говорю. Можешь задать следующий вопрос.'}}
   if(/объясни|расскажи|поясни/.test(command)&&/(этот|текущ|здесь|данный).*(раздел|экран|вкладк)|раздел.*сейчас/.test(command)){
    return {handled:true,answer:state.section.label+'. '+state.section.explain+'\n\nЧто сейчас открыто:\n'+liveSnapshot()};
