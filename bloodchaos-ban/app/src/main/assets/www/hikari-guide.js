@@ -1,61 +1,176 @@
-/* HIKARI 2.0 · contextual guide and teacher */
+/* HIKARI 2.0 · contextual guide, mission tutor and safe voice navigation */
 (()=>{'use strict';
  const sections=[
-  {id:'home',label:'Главная',aliases:['главная','главную','домой','штаб'],summary:'Главный экран штаба: быстрый доступ к разделам, событиям, музыке и сетевым инструментам.',explain:'Это главный экран штаба BLOODCHAOS. Здесь собраны входы в основные разделы и отдельные панели. Сам экран не является магазином: для BCoin и покупок переходи в соответствующие разделы.',steps:['Выбери нужную вкладку в нижней или боковой навигации.','Для игровых режимов открой «Игры».','Для баланса и покупок открой «Витрина» или «BCOIN CENTRAL».','Для сетевых инструментов открой «Кластерный бан».']},
-  {id:'games',label:'Игры',aliases:['игры','игру','игровой раздел','аркада','steel arena','стальная арена'],summary:'Игровые режимы и Steel Arena.',explain:'В разделе «Игры» находятся игровые режимы BLOODCHAOS. У каждого режима свои правила и экран управления. Перед началом посмотри описание режима и подсказки управления.',steps:['Открой карточку нужного режима.','Прочитай краткое описание и управление.','Запусти режим кнопкой на его карточке.','Если игра не загрузилась, вернись в раздел и повтори запуск один раз; при повторе ошибки запиши её текст.']},
-  {id:'market',label:'Маркет',aliases:['маркет','магазин','предложения'],summary:'Каталог предложений проекта.',explain:'Маркет показывает доступные предложения и их условия. Перед любой оплатой проверь название, цену и состав предложения. Хикари не совершает покупки от твоего имени.',steps:['Открой карточку предложения.','Проверь цену и что именно входит в набор.','Если всё верно, подтверди покупку сам.','После покупки обнови раздел и проверь результат.']},
-  {id:'bcoin-central',label:'BCOIN CENTRAL',aliases:['bcoin central','blood central','блад централ','блуд централ','би коин централ','центр bcoin'],summary:'Центр игровых систем, прогресса и отдельных панелей.',explain:'BCOIN CENTRAL состоит из независимых панелей: сезон, контракты, командир, UNDERGROUND, боссы, комнаты, кодекс, сюжет, тренировка и недельный экзамен. Если одна панель не загрузилась, остальные не должны из-за неё зависать.',steps:['Открой нужную панель внутри BCOIN CENTRAL.','Дождись её собственного статуса загрузки.','Если видишь ошибку, повтори загрузку только этой панели.','Не обновляй награду или покупку повторно, пока не проверишь баланс и результат первой попытки.']},
-  {id:'bcoins',label:'Витрина',aliases:['витрина','витрину','bcoin','бкоин','монеты','баланс','кейсы','инвентарь'],summary:'Баланс BCoin, предложения и игровые покупки.',explain:'Витрина связана с серверным балансом BCoin и игровыми покупками. BCoin — основная валюта проекта. После награды или покупки баланс должен обновляться по серверному ответу; локальная надпись может кратковременно отставать.',steps:['Сначала проверь отображаемый баланс BCoin.','Выбери нужный товар или действие и внимательно проверь стоимость.','Подтверждай покупку один раз.','Если запрос завис или истёк тайм-аут, не нажимай повторно сразу: дождись обновления баланса и проверь инвентарь.']},
-  {id:'online',label:'ONLINE',aliases:['online','онлайн','чат','дуэль','аккаунт','личные сообщения'],summary:'Вход в аккаунт, игроки, чаты и сетевые дуэли.',explain:'ONLINE отвечает за аккаунт и сетевые функции: профиль игрока, общий чат, личные сообщения и дуэли. Для облачного прогресса нужен вход в аккаунт и доступ к серверу.',steps:['Открой блок аккаунта и проверь, что вход выполнен.','Если вход не выполнен, используй форму авторизации.','Для чата выбери комнату; для личного сообщения выбери игрока.','Для дуэли создай комнату или найди соперника.']},
-  {id:'profile',label:'Профиль',aliases:['профиль','мой профиль','эмблема','ник','позывной'],summary:'Данные командира и достижения.',explain:'Профиль показывает данные командира, позывной, эмблему и доступные достижения. Перед выходом из аккаунта убедись, что облачное сохранение завершилось.',steps:['Проверь позывной и эмблему.','Открой нужный блок достижений.','После изменения дождись подтверждения сохранения.']},
-  {id:'system',label:'Система',aliases:['система','систему','настройки','диагностика','уведомления','ошибка приложения'],summary:'Настройки приложения и диагностика.',explain:'В системном разделе находятся настройки интерфейса, локальные уведомления и диагностика. Диагностика помогает собрать сведения о сети, хранилище и доступности функций, но сама по себе не исправляет серверные ограничения.',steps:['Открой «Система».','Для проверки запусти диагностику.','Сохрани точный текст ошибок и отметь, при каком подключении они появляются.','Не очищай данные приложения и хранилище ради обычной диагностики.']},
-  {id:'music',label:'BLOODCHAOS MUSIC',aliases:['музыка','музыку','bloodchaos music','плеер','трек','песня'],summary:'Музыкальная библиотека и управление воспроизведением.',explain:'В музыкальном разделе можно выбрать трек, управлять воспроизведением и громкостью. Если трек не запускается, проверь соединение и попробуй другой трек, не очищая данные приложения.',steps:['Выбери трек из списка.','Нажми воспроизведение.','Используй паузу, следующий трек и громкость.','Если один файл не играет, проверь другой трек.']},
-  {id:'tikblood',label:'TIK BLOOD',aliases:['tik blood','тик блуд','тикблуд','лента видео','видео'],summary:'Лента коротких видеороликов.',explain:'TIK BLOOD подгружает видео партиями и запоминает просмотренные ролики на устройстве. Новые ролики появляются по мере обновления ленты; это не архив из тысяч видео, заранее загруженный в APK.',steps:['Открой TIK BLOOD и дождись первого ролика.','Используй кнопки плеера для управления.','Если видео зависло, дождись сообщения о повторной попытке.','Если проблема повторяется, запиши, включён ли внешний VPN и на каком ролике возник сбой.']},
-  {id:'pet',label:'ХИКАРИ',aliases:['хикари','hikari','голосовой помощник','проводник'],summary:'AI-напарница с голосовым вводом и озвучкой.',explain:'Хикари — голосовая AI-напарница BLOODCHAOS. Нажми кнопку микрофона, произнеси вопрос и дождись ответа. Ответ показывается текстом и озвучивается постоянным голосом Хикари, если голос включён и доступен.',steps:['Нажми «Говорить с Хикари».','Разреши микрофон, если Android спросит разрешение.','Сформулируй один вопрос или попроси объяснить текущий раздел.','Если текст появился, но голоса нет, нажми повтор озвучки; кнопка «Стоп» остановит только звук.']},
-  {id:'cluster-ban',label:'Кластерный бан',aliases:['кластерный бан','cluster ban','vpn','фильтр','кластеры'],summary:'Отдельный VPN-фильтр для сетевого трафика Tanks Blitz.',explain:'Кластерный бан — отдельный сетевой инструмент для Tanks Blitz, а не обязательная часть входа в BLOODCHAOS. Android обычно разрешает только один активный VPN-интерфейс. Приложение не может самостоятельно выключать или перенастраивать твой внешний VPN.',steps:['Проверь, какой VPN сейчас активен в Android.','Если используешь внешний VPN, не запускай второй VPN-туннель одновременно.','Проверяй обычный вход в BLOODCHAOS отдельно от фильтра.','Для проблем с сетью запиши состояние VPN и точный текст ошибки.']},
-  {id:'ai',label:'BLOOD AI',aliases:['blood ai','блад аи','искусственный интеллект'],summary:'Текстовый AI-раздел.',explain:'BLOOD AI — отдельный AI-раздел. Хикари использует его серверный ответ, но дополняет его контекстом текущего раздела приложения.',steps:['Открой BLOOD AI.','Задай вопрос коротко и конкретно.','Не отправляй пароли, коды подтверждения или приватные ключи.']}
+  {id:'home',label:'Главная',aliases:['главная','главную','домой','штаб'],summary:'Главный экран штаба и быстрый доступ к разделам.',explain:'Главная — стартовый экран BLOODCHAOS. Отсюда переходи в «Игры», BCOIN CENTRAL, витрину, профиль, ONLINE, музыку и системные инструменты.',steps:['Выбери раздел в основной навигации.','Для игровых режимов открой «Игры».','Для BCoin и серверных игровых систем открой BCOIN CENTRAL.','Для аккаунта и сетевых функций открой ONLINE.']},
+  {id:'games',label:'Игры',aliases:['игры','игру','аркада','тир','викторина','steel arena','стальная арена','казино'],summary:'Аркадные мини-игры, тактическая викторина и Steel Arena.',explain:'В аркаде есть тир, тактическая викторина, трёхмерная Steel Arena и BLOOD CASINO с виртуальными жетонами. Тир проверяет меткость и распознавание целей; викторина — тактику; Steel Arena — управление танком и выполнение боевых задач.',steps:['Для быстрой тренировки открой «Тир: приоритетные цели».','Для проверки знаний открой «Классы и тактика» и начни викторину.','Для 3D-боя нажми «Запустить Стальную арену», выбери машину, режим, карту и погоду.','Перед началом операции проверь управление и цель миссии.']},
+  {id:'missions',label:'Цели командира',aliases:['цели командира','миссии','миссию','задания','задание','ежедневные задания','ежедневные миссии'],summary:'Локальные цели и статистика выполнения мини-игр.',explain:'«Цели командира» показывает задания, связанные со статистикой мини-игр на устройстве. Это отдельный экран от серверных заданий BCOIN CENTRAL. Сверяй статус на самой карточке; не считай локальный результат подтверждённой серверной наградой.',steps:['Открой карточку нужного задания и прочитай условие.','Перейди в указанный игровой режим.','Заверши полноценную сессию, а не просто открой игру.','Вернись к целям и проверь, обновился ли статус.']},
+  {id:'market',label:'Маркет',aliases:['маркет','магазин','предложения'],summary:'Каталог предложений проекта.',explain:'Маркет показывает предложения и условия получения. Перед оплатой проверь название, стоимость, состав и способ выдачи. Хикари не совершает покупки от твоего имени.',steps:['Открой карточку предложения.','Проверь цену и что входит в набор.','Подтверждай покупку только сам.','После операции проверь инвентарь и историю.']},
+  {id:'bcoin-central',label:'BCOIN CENTRAL',aliases:['bcoin central','blood central','блад централ','блуд централ','би коин централ','центр bcoin'],summary:'Единый центр BCoin, заданий, базы, UNDERGROUND и сюжетных систем.',explain:'BCOIN CENTRAL объединяет сезонные награды, ежедневные и недельные задания, COMMAND CENTER, BCOIN UNDERGROUND, командирскую тренировку, недельный экзамен и историю наград. BCoin — основная валюта проекта; сплав, данные и энергоячейки в COMMAND CENTER — отдельные ресурсы развития базы.',steps:['Открой BCOIN CENTRAL и дождись загрузки нужной панели.','Для базы выбери COMMAND CENTER.','Для секретных операций, комнат и боссов открой UNDERGROUND.','Для ежедневных логических заданий открой «Задания командира» → «Тренировка».','Перед повторной попыткой получения награды проверь её статус и баланс.']},
+  {id:'command-center',label:'COMMAND CENTER',aliases:['command center','командный центр','командный центр базы','база','штаб базы'],summary:'Развитие личной базы, пять отделов, исследования и PROJECT BLOOD.',explain:'COMMAND CENTER — отдельная система развития базы. В ней есть ежедневные поставки, операции пяти отделов, недельные контракты, пять отделов, исследования, оборона и снаряжение, PROJECT BLOOD, мастерство и рубежи базы. Ресурсы базы: сплав, данные и энергоячейки.',steps:['Забери доступные ежедневные поставки, если условия выполнены.','Посмотри операции отделов и недельные контракты.','Выбери отдел по текущей цели: разведка усиливает научные отчёты; лаборатория снижает расход данных; арсенал — сплава; логистика повышает ежедневную поставку сплава; безопасность снижает расход энергии и открывает оборонные технологии.','Проверяй требования и цену исследования до запуска.','Продвигайся по рубежам и открывай PROJECT BLOOD по условиям кампании.']},
+  {id:'underground',label:'BCOIN UNDERGROUND',aliases:['underground','андеграунд','подземелье','бункер','операции бункера','секретные операции'],summary:'Десять секретных операций, боссы, комнаты, сюжет и досье.',explain:'UNDERGROUND — одиночная кампания из десяти операций. Здесь выбирается сложность: нормально, сложно или кошмар. Отдельные вкладки ведут к операциям, пошаговым боям с боссами, запечатанным комнатам, сюжету и секретному досье. Комнаты открываются по требованиям, затем нужно исследовать все объекты.',steps:['Выбери сложность кампании.','Открой вкладку «Операции» и посмотри условие следующей операции.','Для босса перейди во вкладку «Боссы», выбери доступного противника и начни бой.','В бою следи за здоровьем, энергией и журналом ходов; используй доступные действия по ситуации.','В «Комнатах» открой доступный сектор и обыщи каждый объект.','После сбора улик изучай сюжет и досье.']},
+  {id:'training',label:'Командирская тренировка',aliases:['тренировка','командирская тренировка','логика','криптография','тактика','ежедневная тренировка'],summary:'Три ежедневных интеллектуальных испытания.',explain:'Тренировка состоит из трёх испытаний: логика, криптография и тактика. На каждое даётся до двух попыток. За правильные ответы начисляется BCoin; закрытие всех трёх даёт дополнительный бонус. Перед ответом внимательно прочитай вопрос и объяснение.',steps:['Открой BCOIN CENTRAL → «Задания командира» → «Тренировка».','Прочитай условие первого испытания.','Выбери один вариант ответа и дождись серверного подтверждения.','Если ответ неверный, используй оставшуюся попытку после повторного анализа.','Повтори для остальных двух испытаний и проверь общий статус.']},
+  {id:'weekly-exam',label:'Недельный экзамен',aliases:['недельный экзамен','экзамен','экзамен командира'],summary:'Пять вопросов на логику, криптографию и тактику.',explain:'Недельный экзамен содержит пять вопросов. Для успешного результата требуется минимум четыре правильных ответа. Предусмотрено не более двух попыток за неделю; статус и доступность повтора показывает сама карточка экзамена.',steps:['Открой BCOIN CENTRAL → «Задания командира» → «Недельный экзамен».','Читайте каждый вопрос и все варианты целиком.','Выбирай ответ после анализа, а не наугад.','После завершения проверь итог и доступность второй попытки.']},
+  {id:'project-blood',label:'PROJECT BLOOD',aliases:['project blood','проект блуд','проект blood','секретная кампания','кампания'],summary:'Сюжетная кампания из пяти фаз и расследование происхождения сигнала.',explain:'PROJECT BLOOD проходит пять фаз: собрать три уникальных фрагмента сигнала в UNDERGROUND; завершить три исследования COMMAND CENTER; выполнить операции всех пяти отделов; победить трёх боссов UNDERGROUND; завершить финальную операцию и разобраться с источником сигнала. В фазах встречаются сюжетные выборы — внимательно читай последствия каждого решения.',steps:['Открой COMMAND CENTER → PROJECT BLOOD.','Посмотри текущую фазу и точное условие прогресса.','Выполняй требуемые действия в соответствующих системах: UNDERGROUND, исследованиях, отделах или боях с боссами.','Вернись в кампанию и проверь, засчитана ли фаза.','В финале прочитай описание двух вариантов решения до подтверждения выбора.']},
+  {id:'investigation',label:'Расследование PROJECT BLOOD',aliases:['расследование','комнаты расследования','отсек обслуживания','наблюдательный архив','камера истоков'],summary:'Три исследовательские комнаты и поиск объектов.',explain:'Расследование открывает комнаты по мере продвижения кампании. В отсеке обслуживания, наблюдательном архиве и камере истоков нужно изучать терминалы, карты, блоки и контейнеры. Выбирай объект, читай описание и выполняй действие поиска или ввода кода, когда оно доступно.',steps:['Открой PROJECT BLOOD и перейди к расследованию.','Выбери доступную комнату.','Осмотри все три объекта в секторе.','Если терминал просит код, сначала найди подсказки в комнате и досье.','Собери все улики и проверь статус открытия доски расследования.']},
+  {id:'investigation-board',label:'Доска расследования',aliases:['доска расследования','доска улик','улики','подозреваемые'],summary:'Связи между фотографиями, документами и подозреваемыми.',explain:'Доска расследования открывается после прохождения кампании и сбора шести секретных улик. На ней сопоставляются фотографии, документы и подозреваемые. Нужно выбирать подходящие карточки и подтверждать логические связи, а не просто собирать все карточки подряд.',steps:['Заверши PROJECT BLOOD и собери шесть секретных улик.','Открой доску расследования.','Прочитай описание каждой фотографии, документа и подозреваемого.','Для каждого вопроса выбери доказательства, которые подтверждают связь.','Проверь подтверждённые связи и заверши раскрытие материалов.']},
+  {id:'bcoins',label:'Витрина',aliases:['витрина','витрину','bcoin','бкоин','монеты','баланс','кейсы','инвентарь'],summary:'Баланс BCoin, предложения, предметы и история операций.',explain:'Витрина показывает баланс BCoin, каталог и доступные игровые предметы. После покупки или получения награды сервер должен подтвердить операцию. Если экран завис, не повторяй трату вслепую: сначала проверь баланс, историю и инвентарь.',steps:['Сначала проверь баланс BCoin.','Открой карточку предмета и внимательно прочитай стоимость и условия.','Подтверждай операцию один раз.','После ответа сервера проверь историю и инвентарь.','Если был тайм-аут, обнови данные и проверь, завершилась ли первая операция.']},
+  {id:'online',label:'ONLINE',aliases:['online','онлайн','чат','дуэль','аккаунт','личные сообщения'],summary:'Вход в аккаунт, игроки, чаты и сетевые дуэли.',explain:'ONLINE отвечает за аккаунт и сетевые функции: профиль, общий чат, личные сообщения и дуэли. Для серверного прогресса нужен вход и доступ к сети.',steps:['Проверь, что вход выполнен.','Для общего чата выбери комнату.','Для личного сообщения выбери игрока.','Для дуэли создай комнату или подключись к сопернику.']},
+  {id:'profile',label:'Профиль',aliases:['профиль','мой профиль','эмблема','ник','позывной'],summary:'Данные командира, эмблема и достижения.',explain:'Профиль показывает данные командира и его коллекции. После изменения дождись подтверждения сохранения; не очищай данные приложения для исправления обычной ошибки отображения.',steps:['Проверь позывной и эмблему.','Открой блок достижений или сезонных предметов.','После изменения дождись статуса сохранения.']},
+  {id:'system',label:'Система',aliases:['система','систему','настройки','диагностика','уведомления','ошибка приложения'],summary:'Настройки приложения и диагностика.',explain:'Системный раздел содержит настройки и диагностические сведения. Для разбора сбоя сохрани точный текст ошибки и отметь, включён ли внешний VPN. Не очищай данные и не переустанавливай приложение ради первичной диагностики.',steps:['Открой «Система».','Запусти диагностику, если она доступна.','Сохрани точный текст ошибки и состояние VPN.','Не очищай хранилище и не удаляй приложение без отдельной причины.']},
+  {id:'music',label:'BLOODCHAOS MUSIC',aliases:['музыка','музыку','bloodchaos music','плеер','трек','песня'],summary:'Музыкальная библиотека и управление воспроизведением.',explain:'В музыкальном разделе выбирай треки, управляй воспроизведением и громкостью. Если один трек не запускается, проверь другой и сохрани текст ошибки.',steps:['Выбери трек из списка.','Нажми воспроизведение.','Используй паузу, следующий трек и громкость.','Если файл не играет, попробуй другой трек.']},
+  {id:'tikblood',label:'TIK BLOOD',aliases:['tik blood','тик блуд','тикблуд','лента видео','видео'],summary:'Лента коротких видеороликов с подгрузкой новых партий.',explain:'TIK BLOOD загружает ролики партиями и запоминает просмотренные видео на устройстве. Это не архив из тысяч MP4 внутри APK: новые клипы подгружаются по мере просмотра.',steps:['Открой TIK BLOOD и дождись первого ролика.','Используй кнопки плеера для управления.','Если ролик завис, дождись автоматической повторной попытки.','При повторном сбое запиши, включён ли внешний VPN и какой текст ошибки появился.']},
+  {id:'pet',label:'ХИКАРИ',aliases:['хикари','hikari','голосовой помощник','проводник'],summary:'Голосовой помощник, учитель и проводник по BLOODCHAOS.',explain:'Хикари понимает текущий раздел, может объяснить его, показать последовательность действий и перейти к поддерживаемым экранам по голосовой команде. Она не тратит BCoin, не забирает награды и не меняет настройки без твоего действия.',steps:['Нажми «Говорить с Хикари» и произнеси команду или вопрос.','Скажи «объясни этот раздел» или «проведи меня по шагам».','Для перехода скажи, например, «открой BCOIN CENTRAL», «открой бункер» или «открой Steel Arena».','Для игрового действия сначала попроси объяснить условия; подтверждение остаётся за тобой.']},
+  {id:'cluster-ban',label:'Кластерный бан',aliases:['кластерный бан','cluster ban','vpn','фильтр','кластеры'],summary:'Отдельный VPN-фильтр для сетевого трафика Tanks Blitz.',explain:'Кластерный бан — отдельный сетевой инструмент для Tanks Blitz, а не обязательная часть входа в BLOODCHAOS. Android обычно разрешает только один активный VPN-интерфейс. Не запускай два VPN-туннеля одновременно.',steps:['Проверь, какой VPN активен в Android.','Если используешь внешний VPN, не запускай второй VPN-туннель одновременно.','Проверяй вход в BLOODCHAOS отдельно от фильтра.','Для сбоя запиши состояние VPN и точный текст ошибки.']},
+  {id:'ai',label:'BLOOD AI',aliases:['blood ai','блад аи','искусственный интеллект'],summary:'Текстовый AI-раздел.',explain:'BLOOD AI — отдельный AI-раздел. Хикари может передавать ему контекст текущего экрана, чтобы ответы были связаны с открытым разделом.',steps:['Открой BLOOD AI.','Задай вопрос конкретно.','Не отправляй пароли, коды подтверждения или приватные ключи.']}
  ];
  const normalise=value=>String(value||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s-]/gu,' ').replace(/\s+/g,' ').trim();
+ const byId=id=>document.getElementById(id);
+ function isVisible(el){
+  if(!el||el.hidden||el.getAttribute?.('aria-hidden')==='true'||el.closest?.('.hidden'))return false;
+  try{const style=typeof getComputedStyle==='function'?getComputedStyle(el):null;if(style&&(style.display==='none'||style.visibility==='hidden'))return false}catch(e){}
+  return true;
+ }
+ function cleanText(el,max=500){
+  return el?String(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,max):'';
+ }
  function current(){
   const tab=document.querySelector('.tab.active[data-tab]');
   const id=tab?.dataset.tab||'home';
   const section=sections.find(x=>x.id===id)||sections[0];
-  const root=id==='home'?document.getElementById('homeDashboard'):document.getElementById(id);
+  const root=id==='home'?byId('homeDashboard'):byId(id);
   let subheading='';
   if(root){
-   const headings=[...root.querySelectorAll('h1,h2,h3')];
-   const visible=headings.find(el=>!el.hidden&&!el.closest('.hidden')&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden');
-   if(visible)subheading=String(visible.textContent||'').replace(/\s+/g,' ').trim().slice(0,100);
+   const headings=[...root.querySelectorAll('h1,h2,h3,h4')];
+   const visible=headings.find(isVisible);
+   if(visible)subheading=cleanText(visible,110);
   }
-  return {section,subheading};
+  return {section,root,subheading};
+ }
+ function addVisibleText(out,id,max=420){
+  const el=byId(id);if(!isVisible(el))return;
+  const value=cleanText(el,max);if(value)out.push(value);
+ }
+ function nestedContext(root,out){
+  if(!root)return;
+  root.querySelectorAll('details[open]').forEach(el=>{if(isVisible(el)){const t=cleanText(el.querySelector('summary')||el,90);if(t)out.push('Открытый подраздел: '+t)}});
+  root.querySelectorAll('[aria-selected="true"],[data-u2-tab].active,.casino-tab.active').forEach(el=>{if(isVisible(el)){const t=cleanText(el,70);if(t)out.push('Выбранная вкладка: '+t)}});
+ }
+ function steelContext(out){
+  const frame=byId('steelArenaFrame');let doc=null;
+  try{doc=frame?.contentDocument||frame?.contentWindow?.document}catch(e){}
+  if(!doc)return;
+  const ids=['menuScreen','loadingScreen','resultScreen','waveValue','waveTimerValue','objectiveValue','objectiveHint','hpValue','killsValue','radarThreat','resultText'];
+  for(const id of ids){const el=doc.getElementById(id);if(el&&isVisible(el)){const t=cleanText(el,160);if(t)out.push('STEEL ARENA · '+t)}}
+  const mode=doc.querySelector('[data-mode].selected'),map=doc.querySelector('[data-map].selected'),weather=doc.querySelector('[data-weather].selected'),tank=doc.querySelector('[data-class].selected');
+  for(const [label,el] of [['Режим',mode],['Карта',map],['Погода',weather],['Машина',tank]])if(el)out.push('STEEL ARENA · '+label+': '+cleanText(el,55));
+ }
+ function liveSnapshot(){
+  const {section,root,subheading}=current(),out=[];
+  out.push('Экран: '+section.label+(subheading?' · '+subheading:''));
+  nestedContext(root,out);
+  if(section.id==='games'){
+   ['dailyMission','dailyChallenges','dailyChallengeList','arcadeReady','arcadeTime','arcadeScore','quizQuestion','quizFeedback','casinoLobbyProgressLabel','casinoLobbyDaily'].forEach(id=>addVisibleText(out,id,260));
+   const casinoTab=root?.querySelector('.casino-tab.active');if(casinoTab)out.push('Режим BLOOD CASINO: '+cleanText(casinoTab,60));
+   steelContext(out);
+  }
+  if(section.id==='missions')['missionDailyState','missionList'].forEach(id=>addVisibleText(out,id,600));
+  if(section.id==='bcoin-central'){
+   ['bcCentralError','bcUndergroundCompleted','bcUndergroundBosses','bcUndergroundKills','bcUndergroundMissions','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundRoomExplorer','bcCommanderTraining','bcCommanderWeeklyExam','bcCentralContracts','bcCcMissions','bcCcDepartmentOps','bcCcWeeklyContracts','bcCcResearch','bcCcDefense','bcCcProjectBloodCampaign','bcCcMilestones'].forEach(id=>addVisibleText(out,id,380));
+   const battle=byId('bcUndergroundBattle');if(isVisible(battle))['bcUndergroundBattleTurn','bcUndergroundPlayerHpText','bcUndergroundBossHpText','bcUndergroundEnergy'].forEach(id=>addVisibleText(out,id,100));
+  }
+  if(section.id==='bcoins')['bcCoinBalance','bcCoinDailyStatus','bcCoinMissionStatus','bcCoinMissionCount','bcCoinErrorText','bcCoinLedger'].forEach(id=>addVisibleText(out,id,300));
+  if(section.id==='online')['duelRoomStatus','roomTitle'].forEach(id=>addVisibleText(out,id,200));
+  if(section.id==='profile')['commanderName','commanderRank','commanderLevel','commanderFrameStatus','profileSaveStatus'].forEach(id=>addVisibleText(out,id,180));
+  if(section.id==='tikblood')['tikBloodStatus','tikBloodNowPlaying'].forEach(id=>addVisibleText(out,id,160));
+  return out.join('\n').slice(0,2300);
  }
  function buildContext(){
-  const state=current();
-  return 'КОНТЕКСТ HIKARI 2.0: текущий раздел приложения — '+state.section.label+'. '+state.section.summary+(state.subheading?' Видимый заголовок внутри раздела: '+state.subheading+'.':'')+' Если вопрос касается приложения, сначала объясни действия именно для этого раздела. Используй названия кнопок только если они подтверждены контекстом или известной инструкцией. Если не уверен — задай один уточняющий вопрос. Не утверждай, что нажал кнопку, изменил настройки, совершил покупку или получил награду.';
+  const {section}=current();
+  return 'КОНТЕКСТ HIKARI 2.0: текущий раздел — '+section.label+'. '+section.summary+'\nАКТУАЛЬНЫЙ ЭКРАН И СТАТУСЫ ИЗ ИНТЕРФЕЙСА:\n'+liveSnapshot()+'\nЕсли вопрос касается приложения, сначала учитывай текущий экран и фактические статусы. Давай короткие нумерованные шаги с точными названиями кнопок, только если они подтверждены интерфейсом или базой знаний. Не выдумывай данные, не обещай изменения, не считай локальный статус серверным подтверждением. Не выполняй покупки, траты BCoin, получение наград, удаление данных, смену аккаунта или изменение VPN.';
  }
- function navigate(id){
-  const section=sections.find(x=>x.id===id);if(!section)return false;
-  const button=document.querySelector('.tab[data-tab="'+id+'"]');if(!button)return false;
-  button.click();return true;
+ function clickVisible(el){if(!el||el.disabled||!isVisible(el))return false;el.click();return true}
+ function openTop(id){
+  const button=document.querySelector('.tab[data-tab="'+id+'"]');
+  if(!clickVisible(button))return false;
+  return true;
+ }
+ function openFold(id,childId){
+  const fold=byId(id);if(!fold)return false;
+  fold.open=true;
+  if(childId){const child=byId(childId);if(child){const parent=child.closest('details');if(parent)parent.open=true;child.scrollIntoView?.({behavior:'smooth',block:'center'});return true}}
+  fold.scrollIntoView?.({behavior:'smooth',block:'start'});return true;
+ }
+ function navigate(target){
+  const routes={
+   underground:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold'),
+   bosses:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="bosses"]')&&clickVisible(document.querySelector('[data-u2-tab="bosses"]')),
+   rooms:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="rooms"]')&&clickVisible(document.querySelector('[data-u2-tab="rooms"]')),
+   undergroundStory:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="story"]')&&clickVisible(document.querySelector('[data-u2-tab="story"]')),
+   dossier:()=>openTop('bcoin-central')&&openFold('bcCentralUndergroundFold')&&!!document.querySelector('[data-u2-tab="dossier"]')&&clickVisible(document.querySelector('[data-u2-tab="dossier"]')),
+   command:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold'),
+   operations:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldOperations'),
+   departments:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldDepartments'),
+   research:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldResearch'),
+   defense:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldSecurity'),
+   project:()=>openTop('bcoin-central')&&openFold('bcCentralCommandFold')&&openFold('bcCcFoldCampaign'),
+   training:()=>openTop('bcoin-central')&&openFold('bcCentralTasksFold','bcCommanderTraining'),
+   exam:()=>openTop('bcoin-central')&&openFold('bcCentralTasksFold','bcCommanderWeeklyExam'),
+   contracts:()=>openTop('bcoin-central')&&openFold('bcCentralTasksFold','bcCentralContracts'),
+   steel:()=>openTop('games')&&clickVisible(byId('launchSteelArena')),
+   quiz:()=>openTop('games')&&byId('quizStart')?.scrollIntoView?.({behavior:'smooth',block:'center'}),
+   range:()=>openTop('games')&&byId('arcadeBoard')?.scrollIntoView?.({behavior:'smooth',block:'center'}),
+   missions:()=>openTop('missions'),
+   store:()=>openTop('bcoins')
+  };
+  if(routes[target])return !!routes[target]();
+  const section=sections.find(x=>x.id===target);return section?openTop(section.id):false;
  }
  function handleRequest(input){
   const text=normalise(input);if(!text)return null;
   const command=text.replace(/^хикари\s*/,'');
   const state=current();
-  if(/объясни|расскажи|поясни/.test(text)&&/(этот|текущ|здесь|данный).*(раздел|экран|вкладк)|раздел.*сейчас/.test(text)){
-   return {handled:true,answer:state.section.label+'. '+state.section.explain};
+  if(/объясни|расскажи|поясни/.test(command)&&/(этот|текущ|здесь|данный).*(раздел|экран|вкладк)|раздел.*сейчас/.test(command)){
+   return {handled:true,answer:state.section.label+'. '+state.section.explain+'\n\nЧто сейчас открыто:\n'+liveSnapshot()};
   }
-  if(/покажи шаги|проведи меня|что делать дальше|с чего начать|по шагам/.test(text)){
-   return {handled:true,answer:state.section.label+' — пошагово:\n'+state.section.steps.map((step,i)=>(i+1)+'. '+step).join('\n')};
+  if(/что (мне )?делать дальше|какая следующая цель|какое следующее задание|покажи прогресс|какие задания|статус миссий/.test(command)){
+   const snap=liveSnapshot();
+   const advice=state.section.id==='bcoin-central'?'Сначала выполни незакрытое условие активной панели. Для COMMAND CENTER проверь ежедневные поставки и операции отделов; для UNDERGROUND — условие следующей операции. Не забирай одну и ту же награду повторно, пока не проверен её статус.':state.section.id==='games'?'Выбери один режим и заверши полноценную сессию. После неё проверь статус задания и серверное подтверждение.':'Начни с первого незавершённого задания, которое видно на открытом экране. После выполнения вернись и проверь обновление статуса.';
+   return {handled:true,answer:'Текущий статус:\n'+snap+'\n\nРекомендация: '+advice};
   }
-  if(/^(открой|перейди|зайди|переключи|покажи)(?:\s|$)/.test(command)){
-   const target=sections.find(section=>section.aliases.some(alias=>command.includes(normalise(alias))));
-   if(target){
-    if(navigate(target.id))return {handled:true,answer:'Открыла раздел «'+target.label+'». '+target.summary+' Если хочешь, объясню его по шагам.'};
-    return {handled:true,answer:'Я нашла раздел «'+target.label+'», но его кнопка сейчас недоступна. Открой его через основную навигацию.'};
-   }
+  if(/покажи шаги|проведи меня|что делать|с чего начать|по шагам|обучи меня|научи меня/.test(command)){
+   return {handled:true,answer:state.section.label+' — пошагово:\n'+state.section.steps.map((step,i)=>(i+1)+'. '+step).join('\n')+'\n\nТекущий экран:\n'+liveSnapshot()};
+  }
+  const routes=[
+   {target:'undergroundStory',aliases:['сюжет underground','сюжет бункера','историю бункера']},
+   {target:'dossier',aliases:['досье','секретное досье']},
+   {target:'bosses',aliases:['боссов','боссы','босс']},
+   {target:'rooms',aliases:['комнаты','комнату','секретные комнаты']},
+   {target:'underground',aliases:['underground','андеграунд','бункер','подземелье']},
+   {target:'project',aliases:['project blood','проект блуд','проект blood','секретную кампанию']},
+   {target:'research',aliases:['исследования','лабораторию','лаборатория']},
+   {target:'defense',aliases:['оборону','оборона','снаряжение']},
+   {target:'departments',aliases:['отделы','отделов','развитие отделов']},
+   {target:'operations',aliases:['операции отделов','операции пяти отделов']},
+   {target:'training',aliases:['тренировку','тренировка','ежедневную тренировку']},
+   {target:'exam',aliases:['недельный экзамен','экзамен']},
+   {target:'contracts',aliases:['контракты','недельные контракты']},
+   {target:'command',aliases:['command center','командный центр','базу','база']},
+   {target:'steel',aliases:['steel arena','стальную арену','стальная арена']},
+   {target:'quiz',aliases:['викторину','викторина','тактику']},
+   {target:'range',aliases:['тир','боевой тир']},
+   {target:'missions',aliases:['цели командира','миссии','задания']},
+   {target:'store',aliases:['витрину','магазин','баланс']}
+  ];
+  const target=routes.find(route=>route.aliases.some(alias=>command.includes(normalise(alias))));
+  if(/^(открой|перейди|зайди|переключи|покажи|запусти)\b/.test(command)&&target){
+   const opened=navigate(target.target);
+   return {handled:true,answer:opened?'Открываю нужный раздел. '+sections.find(x=>x.id=== (target.target==='steel'||target.target==='quiz'||target.target==='range'||target.target==='missions'?'games':target.target==='store'?'bcoins':'bcoin-central'))?.summary||'Перехожу к выбранному экрану.':'Нашла нужный экран, но он ещё не готов в интерфейсе. Сначала открой BCOIN CENTRAL или соответствующий раздел вручную.'};
+  }
+  if(/^(открой|перейди|зайди|переключи|покажи)\b/.test(command)){
+   const section=sections.find(x=>x.aliases.some(alias=>command.includes(normalise(alias))));
+   if(section){const opened=navigate(section.id);return {handled:true,answer:opened?'Открываю раздел «'+section.label+'». '+section.summary:'Кнопка раздела сейчас недоступна. Открой его через основную навигацию.'}}
   }
   return null;
  }
- window.HikariGuide=Object.freeze({version:'2.0.0-alpha.1',sections:sections.map(({id,label,summary})=>({id,label,summary})),getContext:buildContext,getCurrentSection:()=>current().section.id,handleRequest});
+ window.HikariGuide=Object.freeze({version:'2.0.0-alpha.2',sections:sections.map(({id,label,summary})=>({id,label,summary})),getContext:buildContext,getLiveSnapshot:liveSnapshot,getCurrentSection:()=>current().section.id,handleRequest});
 })();
