@@ -103,7 +103,7 @@
   const generation=serverSnapshotGeneration,controller=typeof AbortController==='function'?new AbortController():null;
   let timeout=null;
   const timeoutPromise=new Promise((resolve,reject)=>{timeout=setTimeout(()=>{try{controller?.abort()}catch(e){}reject(new Error('HIKARI snapshot timeout'))},7000)});
-  serverSnapshotPromise=Promise.race([Promise.resolve(api.load(controller?{signal:controller.signal}:{})),timeoutPromise]).then(result=>{
+  serverSnapshotPromise=Promise.race([Promise.resolve().then(()=>api.load(controller?{signal:controller.signal}:{})),timeoutPromise]).then(result=>{
    if(result?.error)throw result.error;
    const data=result?.data;
    if(!data||typeof data!=='object')throw new Error('Empty HIKARI snapshot');
