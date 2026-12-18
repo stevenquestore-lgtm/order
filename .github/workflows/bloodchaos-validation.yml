@@ -75,6 +75,9 @@ jobs:
       - name: Test BCoin reward refresh, idempotency and Steel Arena timeouts
         run: node --test .github/tests/economy-ui-runtime.test.cjs
 
+      - name: Test PROJECT BLOOD mastery JSONB migration
+        run: node --test .github/tests/command-center-mastery-json.test.cjs
+
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban
         run: |
