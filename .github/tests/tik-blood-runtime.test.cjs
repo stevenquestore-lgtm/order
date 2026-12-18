@@ -139,6 +139,33 @@ test('Tik Blood rotates unique background tracks from the complete MP3/M4A libra
 
 
 
+test('Both music players use the complete manifest and advance without immediate repeats', () => {
+  const tik = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const gradle = read('bloodchaos-ban/app/build.gradle');
+  const manifest = JSON.parse(read('bloodchaos-ban/app/src/main/assets/www/music/manifest.json'));
+  assert.ok(manifest.length >= 100, 'the source music library should include all uploaded tracks');
+  for (const name of manifest) {
+    assert.ok(fs.existsSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/music', name)), 'missing source track: ' + name);
+  }
+  assert.match(gradle, /sourceManifest = new File\(musicDir, 'manifest\.json'\)/);
+  assert.match(gradle, /versionCode 393/);
+  assert.match(gradle, /versionName '1\.7\.277'/);
+  assert.match(gradle, /sourceTrackNames\.collect/);
+  assert.match(gradle, /sourceTrackNames = \(sourceTrackNames \+ requiredNewTracks \+ requiredTikBloodTracks\)\.unique\(\)/);
+  assert.match(gradle, /sourceTrackNames\.toSet\(\)\.size\(\)/);
+  assert.match(tik, /soundtrack\.loop = false/);
+  assert.match(tik, /soundtrack\.addEventListener\("ended"/);
+  assert.match(tik, /startSoundtrack\(true\)/);
+  assert.match(tik, /SOUNDTRACK_LAST_KEY/);
+  assert.match(app, /function randomInitialIndex\(\)/);
+  assert.match(app, /persist\('lastTrackName',t\.name\)/);
+  assert.match(app, /function refillBag\(exclude\)/);
+  assert.match(app, /filter\(i=>i!==exclude\)/);
+  assert.match(app, /audio\.addEventListener\('ended'/);
+  assert.match(app, /audio\.addEventListener\('error'/);
+});
+
 test('Tik Blood navigation and sound controls remain in the page markup', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');

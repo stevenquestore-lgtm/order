@@ -1422,6 +1422,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const saved=key=>{try{return localStorage.getItem('bc_music_'+key)}catch(e){return null}};
  const persist=(key,value)=>{try{localStorage.setItem('bc_music_'+key,String(value))}catch(e){}};
  const fmt=n=>{if(!Number.isFinite(n)||n<0)n=0;return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')};
+ function randomInitialIndex(){
+  const previous=saved('lastTrackName');
+  const pool=tracks.map((_,i)=>i).filter(i=>tracks[i].name!==previous);
+  return pool[Math.floor(Math.random()*pool.length)]??0;
+ }
  function refillBag(exclude){
   bag=tracks.map((_,i)=>i).filter(i=>i!==exclude);
   for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
@@ -1451,7 +1456,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   audio.load();
   $('bcTrackTitle').textContent='СЛУЧАЙНЫЙ МИКС';
   $('bcTrackArtist').textContent='BLOODCHAOS · OFFLINE MIX';
-  persist('trackName','hidden-random-mix');persist('trackIndex',current);render();
+  persist('trackName','hidden-random-mix');persist('trackIndex',current);persist('lastTrackName',t.name);render();
   if(autoplay)audio.play().catch(()=>{$('bcTrackArtist').textContent='Нажми PLAY, чтобы включить случайный микс'});
  }
  function play(){
@@ -1490,6 +1495,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  });
  audio.addEventListener('play',()=>{$('bcPlayTrack').textContent='Ⅱ';ensureVisualizer();render()});
  audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime);stopVisualizer()});
+ audio.addEventListener('error',()=>{if(giftPlayback||!tracks.length)return;bag=bag.filter(i=>i!==current);next()});
  audio.addEventListener('ended',()=>{if(giftPlayback){giftPlayback=false;const prev=window.__bcGiftPrevious;if(prev){audio.pause();audio.src=prev.src;audio.load();audio.addEventListener('loadedmetadata',()=>{try{audio.currentTime=prev.time||0}catch(e){}audio.pause();audio.loop=repeat;$('bcTrackTitle').textContent='СЛУЧАЙНЫЙ МИКС';$('bcTrackArtist').textContent='BLOODCHAOS · OFFLINE MIX';$('bcPlayTrack').textContent='▶'},{once:true});window.__bcGiftPrevious=null}return}if(!repeat)next()});
  window.BloodChaosPlayGiftTrack=async(name)=>{
   if(!name||typeof name!=='string')return false;
@@ -1510,7 +1516,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const audioFiles=files.filter(name=>typeof name==='string'&&/\.(mp3|m4a)$/i.test(name));
   if(!audioFiles.length)throw new Error('В сборке нет MP3/M4A');
   tracks=audioFiles.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
-  current=Math.floor(Math.random()*tracks.length);refillBag(current);render();loadCurrent(false);
+  current=randomInitialIndex();refillBag(current);render();loadCurrent(false);
   $('bcTrackArtist').textContent='BLOODCHAOS · '+tracks.length+' ТРЕКОВ ОФЛАЙН';
  })().catch(error=>{
   console.error('[BLOODCHAOS Music] library load failed',error);

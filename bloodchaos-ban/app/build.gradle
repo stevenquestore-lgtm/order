@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 392
-        versionName '1.7.276'
+        versionCode 393
+        versionName '1.7.277'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
@@ -45,12 +45,13 @@ android {
 
 // Cluster Ban lifecycle fix — game-only VPN routing and clean session shutdown.
 // Release 1.4.0 — Hikari fallback/import fix, Happ routing handoff, diagnostics and music visualizer.
-// Package the 14 established standalone tracks, all 31 new Tik Blood uploads,
-// the four original archive tracks, and three extra archive entries (two duplicates).
+// Package every unique MP3/M4A in the 104-entry source manifest, plus the
+// original archive tracks and extra archive entries (duplicate names are merged).
 def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
     def musicDir = file('src/main/assets/www/music')
     def baseArchive = file('src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip')
     def extraArchive = file('src/main/assets/www/music/BLOODCHAOS_MUSIC_EXTRA_3_TRACKS.zip')
+    def sourceManifest = new File(musicDir, 'manifest.json')
     def targetDir = file('src/main/assets/www/music/tracks')
     def requiredNewTracks = [
         'Marlboro - MiyaGi.mp3',
@@ -106,7 +107,17 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         'TikTok_remix_-_eat_your_veggetables_Tik_Tok_Remix_(Zvyki.com).m4a',
         'gimn_yaponskoj_armii_tik_tok_remix_-_Battotai_-_Japanese_March_Drip_Remix_Extended_(Zvyki.com).m4a'
     ]
-    def sourceAudioFiles = (requiredNewTracks + requiredTikBloodTracks).collect { new File(musicDir, it) }
+    def sourceTrackNames = new groovy.json.JsonSlurper().parse(sourceManifest)
+    if (!(sourceTrackNames instanceof List) || sourceTrackNames.size() < 100 || sourceTrackNames.any { !(it instanceof String) || !(it ==~ /(?i).+\.(mp3|m4a)$/) || it.contains('/') || it.indexOf('\\') >= 0 }) {
+        throw new GradleException('BLOODCHAOS music manifest must list the complete, flat MP3/M4A library.')
+    }
+    if (sourceTrackNames.toSet().size() != sourceTrackNames.size()) {
+        throw new GradleException('BLOODCHAOS music manifest contains duplicate track entries.')
+    }
+    // Retain every explicitly required upload even if an older source manifest omitted it.
+    sourceTrackNames = (sourceTrackNames + requiredNewTracks + requiredTikBloodTracks).unique()
+    def sourceAudioFiles = sourceTrackNames.collect { new File(musicDir, it) }
+    inputs.file(sourceManifest)
     inputs.file(baseArchive)
     inputs.file(extraArchive)
     inputs.files(sourceAudioFiles)
@@ -117,6 +128,9 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         }
         if (!extraArchive.exists()) {
             throw new GradleException("BLOODCHAOS three-track archive is missing: ${extraArchive}")
+        }
+        if (!(requiredNewTracks as Set).every { sourceTrackNames.contains(it) } || !(requiredTikBloodTracks as Set).every { sourceTrackNames.contains(it) }) {
+            throw new GradleException('BLOODCHAOS music manifest is missing one or more required new tracks.')
         }
         def missingFiles = sourceAudioFiles.findAll { !it.isFile() }
         if (!missingFiles.isEmpty()) {
@@ -162,7 +176,7 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
             entry.isFile() && (entry.name.toLowerCase(Locale.ROOT).endsWith('.mp3') || entry.name.toLowerCase(Locale.ROOT).endsWith('.m4a'))
         } ?: []
         def packagedNames = packaged.collect { it.name } as Set
-        def expectedNames = (sourceAudioFiles.collect { it.name } + baseMp3Entries.collect { it.name } + requiredArchiveTracks).toSet()
+        def expectedNames = (sourceTrackNames + baseMp3Entries.collect { it.name } + requiredArchiveTracks).toSet()
         if (packagedNames != expectedNames || !(requiredNewTracks as Set).every { packagedNames.contains(it) } || !(requiredArchiveTracks as Set).every { packagedNames.contains(it) }) {
             throw new GradleException("BLOODCHAOS MUSIC copy verification failed: expected ${expectedNames.size()} unique MP3/M4A tracks from the complete music folder and archives, found ${packaged.size()}.")
         }

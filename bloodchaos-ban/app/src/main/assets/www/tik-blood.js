@@ -20,9 +20,18 @@
   let standby = document.createElement("video");
   let currentSoundtrack = "", soundtrackFiles = [], soundtrackBag = [], soundtrackLoadPromise = null;
   const SOUND_VOLUME_KEY = "bc_tikblood_music_volume_v1";
+  const SOUNDTRACK_LAST_KEY = "bc_tikblood_last_track_v1";
   const soundtrack = new Audio();
   soundtrack.preload = "auto";
-  soundtrack.loop = true;
+  soundtrack.loop = false;
+  soundtrack.addEventListener("ended", () => {
+    if (!soundEnabled || !isPageActive()) return;
+    startSoundtrack(true).catch(error => {
+      soundEnabled = false;
+      syncSoundUI();
+      setStatus("НЕ УДАЛОСЬ ПЕРЕКЛЮЧИТЬ МУЗЫКУ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА"));
+    });
+  });
   let soundtrackVolume = 0.68;
   try {
     const savedVolume = Number(localStorage.getItem(SOUND_VOLUME_KEY));
@@ -84,7 +93,9 @@
         if (!Array.isArray(names)) throw new Error("Некорректный музыкальный manifest");
         soundtrackFiles = Array.from(new Set(names.filter(name => typeof name === "string" && /\.(mp3|m4a)$/i.test(name)).map(name => name.trim()).filter(Boolean)));
         if (!soundtrackFiles.length) throw new Error("В музыкальной библиотеке нет MP3/M4A");
-        soundtrackBag = shuffle(soundtrackFiles);
+        let previousTrack = "";
+        try { previousTrack = localStorage.getItem(SOUNDTRACK_LAST_KEY) || ""; } catch (_) {}
+        soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack));
         return soundtrackFiles;
       })().catch(error => {
         soundtrackLoadPromise = null;
@@ -95,7 +106,9 @@
   }
   function chooseSoundtrack() {
     if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack));
-    return soundtrackBag.pop() || soundtrackFiles.find(name => name !== currentSoundtrack) || soundtrackFiles[0] || "";
+    const picked = soundtrackBag.pop() || soundtrackFiles.find(name => name !== currentSoundtrack) || soundtrackFiles[0] || "";
+    if (picked) { try { localStorage.setItem(SOUNDTRACK_LAST_KEY, picked); } catch (_) {} }
+    return picked;
   }
   function prepareSoundtrack(forceNext = false) {
     if (!soundtrackFiles.length) throw new Error("МУЗЫКАЛЬНАЯ БИБЛИОТЕКА ЕЩЁ ЗАГРУЖАЕТСЯ");
