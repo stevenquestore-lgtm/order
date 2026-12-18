@@ -510,6 +510,7 @@ async function load(){
   const timeout=setTimeout(()=>controller.abort(),12000);
   const onAuthChange=()=>{if(String(window.BloodChaosAuth?.userId||'')!==accountId)controller.abort()};
   window.addEventListener('bc:auth-state',onAuthChange);
+  window.addEventListener('bc:auth-identity',onAuthChange);
   button.disabled=true;button.textContent='ПРОВЕРЯЕМ…';
   const oldFeedback=button.parentElement?.querySelector('.bc-contract-feedback');if(oldFeedback)oldFeedback.textContent='';
   try{
@@ -530,6 +531,7 @@ async function load(){
   }finally{
    clearTimeout(timeout);
    window.removeEventListener('bc:auth-state',onAuthChange);
+   window.removeEventListener('bc:auth-identity',onAuthChange);
   }
  }
  $('bcUndergroundBossSection')?.addEventListener('click',event=>{
