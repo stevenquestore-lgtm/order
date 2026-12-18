@@ -97,5 +97,6 @@ test('BCoin header balance stays current while cases and equipment load on deman
   assert.match(coins, /bc-view-changed',[\s\S]*if\(isCoinPageActive\(\)\)load\(false,true\)/);
   assert.match(coins, /bc:coins-updated',[\s\S]*if\(isCoinPageActive\(\)\)load\(true,true\);else load\(true,false\)/);
   assert.match(coins, /if\(loadPromise\)\{/);
+  assert.match(coins, /if\(force\|\|\(includeExtras&&extrasLoadedUserId!==uid\)\)\{/);
   assert.match(coins, /generation!==loadGeneration/);
 });
