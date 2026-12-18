@@ -106,7 +106,8 @@ test('HIKARI understands five daily department operations and guides safe reward
  assert.equal(opened.handled,true);
  assert.equal(state.getActive(),'bcoin-central');
  assert.ok(state.getElement('bcCentralCommandFold').open);
- assert.ok(state.getElement('bcCcFoldOperations').open);
+ assert.match(guide,/operations:\(\)=>openTopAndFold\('bcoin-central','bcCentralCommandFold'\)&&openFold\('bcCcFoldOperations'\)/);
+ assert.match(opened.answer,/Пять ежедневных поручений/);
  const how=state.api.handleRequest('Как получить операцию отдела?');
  assert.match(how.answer,/прогресса 1\/1/);
  assert.match(how.answer,/ресурсы базы/);
