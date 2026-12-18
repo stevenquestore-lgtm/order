@@ -531,7 +531,7 @@ async function init(){
   bcDiagLog('auth.session_lookup.started');
   const {data}=await client.auth.getSession();
   bcDiagLog('auth.session_lookup.finished',{has_session:!!data.session});
-  if(data.session){user=data.session.user;await bcAdminCheck();await syncProfile()}
+  if(data.session){user=data.session.user;await bcDiagConfirmOwnerRole();await syncProfile()}
   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
  }catch(e){
   bcDiagLog('app.init.failed',{name:e?.name||'Error',code:e?.code||''});
@@ -574,7 +574,7 @@ $('signIn').onclick=async()=>{
   if(error){bcDiagLog('auth.login.failed',{code:error.code||'',status:error.status||0});say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
   if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
   user=data.user;
-  await bcAdminCheck();
+  await bcDiagConfirmOwnerRole();
   bcDiagLog('auth.login.success');
   say('authStatus','ВХОД ПОДТВЕРЖДЁН · ЗАГРУЖАЮ ПРОФИЛЬ И ПРОВЕРЯЮ ДОСТУП…');
   const ready=await syncProfile();
@@ -814,6 +814,9 @@ async function bcAdminCheck(){
  bcDiagSetRole(adminRole);
  entry?.classList.toggle('online-hidden',!adminRole);
  if(adminRole){say('bcAdminRoleLabel',adminRole.toUpperCase());say('bcAdminRole',adminRole.toUpperCase())}
+}
+async function bcDiagConfirmOwnerRole(){
+ try{await bcAdminCheck()}catch(error){adminRole=null;bcDiagSetRole(null);bcDiagLog('auth.owner_role_check_failed',{name:error?.name||'Error'});}
 }
 function bcAdminStatus(message){say('bcAdminStatus',message)}
 const bcAdminCanManage=()=>['owner','admin'].includes(adminRole);
