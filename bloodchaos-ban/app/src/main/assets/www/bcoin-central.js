@@ -24,7 +24,25 @@
    return '<article class="bc-central-ledger-row"><div><b>'+description+'</b><small>'+date+'</small></div><strong class="'+(positive?'is-earn':'is-spend')+'">'+(positive?'+':'')+money(amount)+' BC</strong></article>';
   }).join(''):'<div class="bc-central-loading">ОПЕРАЦИЙ ПОКА НЕТ</div>';
  }
-async function load(){
+// Read-only snapshot for HIKARI: it exposes only data already loaded by this screen.
+ // It never triggers a network request or mutates wallet/inventory state.
+ window.BloodChaosCentralSnapshot=()=>{
+  if(!authenticated||!window.BloodChaosAuth?.isAuthenticated||!state)return null;
+  const number=value=>Math.max(0,Number(value)||0);
+  const ledger=Array.isArray(state.ledger)?state.ledger.slice(0,5).map(item=>({
+   description:String(item?.description||item?.source||'Операция BCoin').replace(/[<>]/g,'').slice(0,100),
+   amount:Number(item?.amount)||0,
+   createdAt:item?.createdAt||null
+  })):[];
+  return {
+   balance:number(state.balance),earned:number(state.earned),spent:number(state.spent),
+   dailyEarned:number(state.dailyEarned),
+   inventoryCount:Array.isArray(state.inventory)?state.inventory.length:0,
+   ledger,loadedAt:Date.now()
+  };
+ };
+ window.addEventListener('bc:auth-state',()=>{if(!authenticated)state=null});
+ async function load(){
   if(busy)return;
   if(!authenticated){locked();return}
   const request=++seq;busy=true;
