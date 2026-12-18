@@ -70,16 +70,16 @@
   out.push('Экран: '+section.label+(subheading?' · '+subheading:''));
   nestedContext(root,out);
   if(section.id==='games'){
-   ['dailyMission','dailyChallenges','dailyChallengeList','arcadeReady','arcadeTime','arcadeScore','quizQuestion','quizFeedback','casinoLobbyProgressLabel','casinoLobbyDaily'].forEach(id=>addVisibleText(out,id,260));
+   ['arcadeVerifiedStatus','dailyMission','dailyChallenges','dailyChallengeList','arcadeReady','arcadeTime','arcadeScore','quizQuestion','quizFeedback','casinoLobbyProgressLabel','casinoLobbyDaily'].forEach(id=>addVisibleText(out,id,260));
    const casinoTab=root?.querySelector('.casino-tab.active');if(casinoTab)out.push('Режим BLOOD CASINO: '+cleanText(casinoTab,60));
    steelContext(out);
   }
   if(section.id==='missions')['missionDailyState','missionList'].forEach(id=>addVisibleText(out,id,600));
   if(section.id==='bcoin-central'){
-   ['bcCentralError','bcCcLevel','bcCcResources','bcCcCommandDashboard','bcCcAdvisor','bcCcGoals','bcUndergroundCompleted','bcUndergroundBosses','bcUndergroundKills','bcUndergroundMissions','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundRoomExplorer','bcCommanderTraining','bcCommanderWeeklyExam','bcCentralContracts','bcCcMissions','bcCcDepartmentOps','bcCcWeeklyContracts','bcCcResearch','bcCcDefense','bcCcProjectBloodCampaign','bcCcMilestones'].forEach(id=>addVisibleText(out,id,380));
+   ['bcCentralLogin','bcCcLogin','bcCentralError','bcCcLevel','bcCcResources','bcCcCommandDashboard','bcCcAdvisor','bcCcGoals','bcUndergroundCompleted','bcUndergroundBosses','bcUndergroundKills','bcUndergroundMissions','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundRoomExplorer','bcCommanderTraining','bcCommanderWeeklyExam','bcCentralContracts','bcCcMissions','bcCcDepartmentOps','bcCcWeeklyContracts','bcCcResearch','bcCcDefense','bcCcProjectBloodCampaign','bcCcMilestones'].forEach(id=>addVisibleText(out,id,380));
    const battle=byId('bcUndergroundBattle');if(isVisible(battle))['bcUndergroundBattleTurn','bcUndergroundPlayerHpText','bcUndergroundBossHpText','bcUndergroundEnergy'].forEach(id=>addVisibleText(out,id,100));
   }
-  if(section.id==='bcoins')['bcCoinBalance','bcCoinDailyStatus','bcCoinMissionStatus','bcCoinMissionCount','bcCoinErrorText','bcCoinLedger'].forEach(id=>addVisibleText(out,id,300));
+  if(section.id==='bcoins')['bcCoinLogin','bcCoinBalance','bcCoinDailyStatus','bcCoinMissionStatus','bcCoinMissionCount','bcCoinErrorText','bcCoinLedger'].forEach(id=>addVisibleText(out,id,300));
   if(section.id==='online')['duelRoomStatus','roomTitle'].forEach(id=>addVisibleText(out,id,200));
   if(section.id==='profile')['commanderName','commanderRank','commanderLevel','commanderFrameStatus','profileSaveStatus'].forEach(id=>addVisibleText(out,id,180));
   if(section.id==='tikblood')['tikBloodStatus','tikBloodNowPlaying'].forEach(id=>addVisibleText(out,id,160));
@@ -170,7 +170,7 @@
    return {handled:true,answer:state.section.label+' — пошагово:\n'+state.section.steps.map((step,i)=>(i+1)+'. '+step).join('\n')+'\n\nТекущий экран:\n'+liveSnapshot()};
   }
   const routes=[
-   {target:'undergroundStory',aliases:['сюжет underground','сюжет бункера','историю бункера']},
+   {target:'undergroundStory',aliases:['сюжет underground','сюжет бункера','историю бункера','сюжет']},
    {target:'dossier',aliases:['досье','секретное досье']},
    {target:'bosses',aliases:['боссов','боссы','босс']},
    {target:'rooms',aliases:['комнаты','комнату','секретные комнаты']},
@@ -198,7 +198,8 @@
   const target=routes.find(route=>route.aliases.some(alias=>command.includes(normalise(alias))));
   if(/^(открой|перейди|зайди|переключи|покажи|запусти)(?:\s|$)/.test(command)&&target){
    const opened=navigate(target.target);
-   return {handled:true,answer:opened?'Открываю нужный раздел. '+sections.find(x=>x.id=== (target.target==='steel'||target.target==='quiz'||target.target==='range'||target.target==='missions'?'games':target.target==='store'?'bcoins':'bcoin-central'))?.summary||'Перехожу к выбранному экрану.':'Нашла нужный экран, но он ещё не готов в интерфейсе. Сначала открой BCOIN CENTRAL или соответствующий раздел вручную.'};
+   const sectionId=['steel','quiz','range'].includes(target.target)?'games':target.target==='store'?'bcoins':target.target==='missions'?'missions':'bcoin-central';
+   return {handled:true,answer:opened?'Открываю нужный раздел. '+(sections.find(x=>x.id===sectionId)?.summary||'Перехожу к выбранному экрану.'):'Нашла нужный экран, но он ещё не готов в интерфейсе. Сначала открой BCOIN CENTRAL или соответствующий раздел вручную.'};
   }
   if(/^(открой|перейди|зайди|переключи|покажи)(?:\s|$)/.test(command)){
    const section=sections.find(x=>x.aliases.some(alias=>command.includes(normalise(alias))));
