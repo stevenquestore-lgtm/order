@@ -232,20 +232,51 @@ public class FilterVpnService extends VpnService {
     private void sendStatus(String status) { sendStatus(status, ""); }
     private void sendStatus(String status, String detail) { Intent i = new Intent(ACTION_STATUS); i.setPackage(getPackageName()); i.putExtra("status", status); i.putExtra("detail", detail); sendBroadcast(i); }
 
-    private void stopTunnel() {
-        running.set(false);
-        if (tunnel != null) try { tunnel.close(); } catch (Exception ignored) {}
+    private synchronized void stopTunnel() {
+        boolean wasRunning = running.getAndSet(false);
+        ParcelFileDescriptor activeTunnel = tunnel;
         tunnel = null;
-        if (worker != null) { worker.interrupt(); worker = null; }
-    }
-    @Override public void onTaskRemoved(Intent rootIntent) {
-        // If the user swipes BLOODCHAOS away from Recents, release the VPN immediately.
-        stopTunnel();
-        sendStatus("stopped", "Приложение закрыто: все кластеры снова доступны.");
-        stopSelf();
-        super.onTaskRemoved(rootIntent);
+        Thread activeWorker = worker;
+        worker = null;
+        if (activeWorker != null) activeWorker.interrupt();
+        if (activeTunnel != null) {
+            try { activeTunnel.close(); }
+            catch (Exception error) { Log.w(TAG, "Could not close DNS VPN tunnel", error); }
+        }
+        blockedHosts.clear();
+        boolean descriptorClosed = activeTunnel == null || !activeTunnel.getFileDescriptor().valid();
+        Log.i(TAG, "Cluster DNS tunnel released; wasRunning=" + wasRunning
+                + "; blockedHostsCleared=" + blockedHosts.isEmpty()
+                + "; tunnelClosed=" + descriptorClosed);
     }
 
-    @Override public void onDestroy() { stopTunnel(); sendStatus("stopped", "VPN-фильтр выключен. Обычное подключение восстановлено."); super.onDestroy(); }
+    @Override public void onRevoke() {
+        try {
+            stopTunnel();
+            sendStatus("stopped", "VPN-разрешение отозвано. DNS-фильтр выключен.");
+        } finally {
+            stopSelf();
+            super.onRevoke();
+        }
+    }
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        // If the user swipes BLOODCHAOS away from Recents, release only our VPN tunnel.
+        try {
+            stopTunnel();
+            sendStatus("stopped", "Приложение закрыто: все кластеры снова доступны.");
+        } finally {
+            stopSelf();
+            super.onTaskRemoved(rootIntent);
+        }
+    }
+
+    @Override public void onDestroy() {
+        try {
+            stopTunnel();
+            sendStatus("stopped", "VPN-фильтр выключен. Обычное подключение восстановлено.");
+        } finally {
+            super.onDestroy();
+        }
+    }
     @Override public IBinder onBind(Intent intent) { return super.onBind(intent); }
 }
