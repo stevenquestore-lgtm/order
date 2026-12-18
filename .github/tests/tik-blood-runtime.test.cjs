@@ -233,3 +233,10 @@ test('Tik Blood controls use the refreshed responsive visual treatment', () => {
   assert.match(css, /\.tb-action-row \.tb-refresh-button/);
   assert.match(css, /@media\(max-width:520px\)/);
 });
+
+test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After backoff', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  assert.match(js, /standby\.preload = "auto"/);
+  assert.match(js, /feedRetryDelay = Math\.max\(8000, Math\.min\(60000, retryAfter \* 1000\)\)/);
+  assert.match(js, /\}, feedRetryDelay\)/);
+});
