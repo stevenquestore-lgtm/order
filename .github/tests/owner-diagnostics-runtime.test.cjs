@@ -58,7 +58,7 @@ test('module loads before online auth and diagnostics reset on auth transitions'
 test('network diagnostics classify requests without recording URL paths or response bodies',()=>{
  assert.ok(online.includes("BloodChaosDiagnostics?.log('network.response'"));
  assert.ok(online.includes("BloodChaosDiagnostics?.log('network.error'"));
- assert.ok(online.includes('category,method,status,duration_ms'));
+ assert.ok(online.includes('category,method,status:response.status,duration_ms:durationMs'));
  assert.doesNotMatch(online,/bcDiagQueue|ui\.click/);
 });
 test('HIKARI voice and Tik Blood report only bounded technical counters',()=>{
