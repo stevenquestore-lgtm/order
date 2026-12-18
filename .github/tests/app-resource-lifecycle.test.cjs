@@ -58,3 +58,20 @@ test('Cloud notification Realtime uses the existing RLS policy instead of a fail
  assert.doesNotMatch(block,/filter:/);
  assert.match(block,/notificationRow\?\.user_id&&notificationRow\.user_id!==notificationUid/);
 });
+
+test('HIKARI voice releases decoded audio and suspends competing Tik Blood playback',()=>{
+ const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
+ assert.match(voice,/function releaseDynamicAudio\([\s\S]*?removeAttribute\('src'\)[\s\S]*?\.load\(\)/);
+ assert.match(voice,/stop\(false\);try\{window\.BCTikBloodCleanup/);
+ assert.match(voice,/resumeTikBloodIfVisible\(\)/);
+});
+
+test('HIKARI custom 3D renderer starts only while its page is visible',()=>{
+ const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
+ assert.match(vrm,/function isStageVisible\(\)/);
+ assert.match(vrm,/function startFrameLoop\(\)/);
+ assert.match(vrm,/function stopFrameLoop\(\)/);
+ assert.match(vrm,/if \(!renderer \|\| !vrm \|\| !isStageVisible\(\)\) return/);
+ assert.match(vrm,/window\.addEventListener\('bc-view-changed', syncFrameLoop\)/);
+ assert.match(vrm,/if \(isStageVisible\(\)\) boot\(\)/);
+});
