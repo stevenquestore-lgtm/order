@@ -481,6 +481,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    e.detail.waitUntil?.(task);
   }else{serverReady=false;serverBusy=false;casinoLoadedUserId=null;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint()}
  });
+ // Retry the isolated legacy casino import after connectivity returns; its archive stays local until server confirmation.
+ window.addEventListener('online',()=>{if(window.BloodChaosAuth?.isAuthenticated)void refreshServerState()});
  const achievements=[
   {id:'spin1',name:'ПЕРВЫЙ ЗАПУСК',desc:'Сделай первое вращение слотов',reward:15,ok:()=>state.totalSpins>=1,icon:'▶'},
   {id:'spin5',name:'НА РАЗГОНЕ',desc:'Сделай 5 вращений слотов',reward:25,ok:()=>state.totalSpins>=5,icon:'✦'},
