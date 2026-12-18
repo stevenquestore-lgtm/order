@@ -53,6 +53,13 @@
   });
 
   function setStatus(message) { if (status) status.textContent = String(message || ""); }
+  function diag(event, details = {}) { try { window.dispatchEvent(new CustomEvent("bc:diagnostic", { detail: { event, details } })); } catch (_) {} }
+  function mediaDiagnostic(element, eventName) {
+    const source = mediaUrl(element); let host = "", path = "";
+    try { const parsed = new URL(source); host = parsed.hostname; path = parsed.pathname.slice(0, 180); } catch (_) {}
+    const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+    diag("tik.media." + eventName, { slot: element === video ? "active" : "standby", index: index + 1, host, path, ready_state: number(element.readyState), network_state: number(element.networkState), current_time: number(element.currentTime), duration: number(element.duration), media_error: number(element.error && element.error.code) });
+  }
   function isPageActive() { return active && !document.hidden && !page.classList.contains("hidden"); }
   function shuffle(list) {
     const copy = list.slice();
@@ -314,6 +321,8 @@
     const excluded = Array.from(new Set(forcedExclusions.concat(videos.slice(-45).map(item => String(item.id || "")).filter(Boolean)))).slice(0, 100);
     forcedExclusions = [];
     const task = (async () => {
+      const requestStartedAt = Date.now();
+      diag("tik.feed_request.started", { force: !!force, excluded_count: excluded.length });
       if (!videos.length) setStatus("ПОЛУЧАЮ НОВЫЕ ВИДЕО…");
       try {
         const feedRequestUrl = new URL(FEED_URL);
@@ -327,9 +336,11 @@
           cache: "no-store",
           credentials: "omit"
         });
+        diag("tik.feed_request.response", { status: response.status, duration_ms: Date.now() - requestStartedAt });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Не удалось получить видео.");
         const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
+        diag("tik.feed_request.succeeded", { status: response.status, duration_ms: Date.now() - requestStartedAt, received_count: incoming.length });
         const uniqueIncoming = Array.from(new Map(incoming.map(item => [String(item.id || item.url), item])).values());
         if (!uniqueIncoming.length) throw new Error("Сервер пока не вернул новые ролики.");
         if (!isPageActive()) return null;
@@ -362,6 +373,7 @@
         if (isPageActive()) setStatus("ЛЕНТА ОБНОВЛЕНА · " + videos.length + " ВИДЕО · АВТОПОДГРУЗКА ВКЛЮЧЕНА");
         return incoming;
       } catch (error) {
+        diag(error && error.name === "AbortError" ? "tik.feed_request.aborted" : "tik.feed_request.failed", { duration_ms: Date.now() - requestStartedAt, name: error && error.name || "Error" });
         if (error && error.name === "AbortError") return null;
         if (isPageActive()) {
           setStatus((error.message || "ОШИБКА ЗАГРУЗКИ ЛЕНТЫ") + " · ПОВТОРЯЮ ПОПЫТКУ…");
@@ -494,9 +506,11 @@
       }
     };
     element.addEventListener("loadstart", () => {
+      mediaDiagnostic(element, "loadstart");
       if (isPageActive()) armRecovery();
     });
     element.addEventListener("canplay", () => {
+      mediaDiagnostic(element, "canplay");
       if (element === video) {
         if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
         bufferRecoveryTimer = 0;
@@ -508,16 +522,19 @@
       }
     });
     element.addEventListener("waiting", () => {
+      mediaDiagnostic(element, "waiting");
       if (!isPageActive()) return;
       if (element === video) setStatus("БУФЕРИЗАЦИЯ · ПОДТЯГИВАЮ ДАННЫЕ…");
       armRecovery();
     });
     element.addEventListener("stalled", () => {
+      mediaDiagnostic(element, "stalled");
       if (!isPageActive()) return;
       if (element === video) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · ПРОВЕРЯЮ РЕЗЕРВНЫЙ РОЛИК…");
       armRecovery();
     });
     element.addEventListener("playing", () => {
+      mediaDiagnostic(element, "playing");
       if (element !== video || !isPageActive()) return;
       if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
       bufferRecoveryTimer = 0;
@@ -525,9 +542,11 @@
       setStatus("ВОСПРОИЗВЕДЕНИЕ · 1× · СЛЕДУЮЩИЙ РОЛИК ГОТОВИТСЯ");
     });
     element.addEventListener("ended", () => {
+      mediaDiagnostic(element, "ended");
       if (element === video && isPageActive()) next(1);
     });
     element.addEventListener("error", () => {
+      mediaDiagnostic(element, "error");
       if (!isPageActive()) return;
       if (element !== video) {
         if (element === standby) retireStandby(element);
