@@ -54,7 +54,7 @@
     if (soundtrackFiles.length) return soundtrackFiles;
     if (!soundtrackLoadPromise) {
       soundtrackLoadPromise = (async () => {
-        const response = await fetch(new URL("music/manifest.json", document.baseURI).href, { cache: "no-store" });
+        const response = await fetch(new URL("music/tracks/manifest.json", document.baseURI).href, { cache: "no-store" });
         if (!response.ok) throw new Error("HTTP " + response.status);
         const names = await response.json();
         if (!Array.isArray(names)) throw new Error("Некорректный музыкальный manifest");
@@ -81,7 +81,7 @@
       currentSoundtrack = chooseSoundtrack();
       if (!currentSoundtrack) throw new Error("Нет доступных музыкальных треков");
       soundtrack.pause();
-      soundtrack.src = new URL("music/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
+      soundtrack.src = new URL("music/tracks/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
       soundtrack.load();
     }
     await soundtrack.play();
