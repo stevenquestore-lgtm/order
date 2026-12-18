@@ -54,6 +54,8 @@ import java.util.ArrayList;
 import android.speech.tts.TextToSpeech;
 
 public class MainActivity extends Activity {
+    // Diagnostic build only: keep Cluster Ban code intact but prevent its VPN from starting.
+    private static final boolean CLUSTER_BAN_ENABLED = false;
     private static final int VPN_REQUEST = 41;
     private static final int INSTALL_PERMISSION_REQUEST = 42;
     private static final String RELEASE_DOWNLOAD_PREFIX = "https://github.com/stevenquestore-lgtm/order/releases/download/";
@@ -680,6 +682,11 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public void start(String mode, String blockedCsv) {
             runOnUiThread(() -> {
+                if (!CLUSTER_BAN_ENABLED) {
+                    resetClusterBanState("diagnostic_build_disabled");
+                    notifyWeb("stopped", "Cluster Ban временно отключён в диагностической сборке.");
+                    return;
+                }
                 pendingMode = mode;
                 pendingBlocked = blockedCsv == null ? "" : blockedCsv;
                 if (!clusterFilterStarted && hasActiveVpnNetwork()) {
@@ -1420,6 +1427,11 @@ public class MainActivity extends Activity {
     }
 
     private void requestClusterBanVpnPermission() {
+        if (!CLUSTER_BAN_ENABLED) {
+            resetClusterBanState("diagnostic_build_disabled");
+            notifyWeb("stopped", "Cluster Ban временно отключён в диагностической сборке.");
+            return;
+        }
         if (!clusterFilterStarted && hasActiveVpnNetwork()) {
             showExternalVpnSwitchPrompt();
             return;
@@ -1432,6 +1444,11 @@ public class MainActivity extends Activity {
 
     private void launchFilter() {
         filterStartPending = false;
+        if (!CLUSTER_BAN_ENABLED) {
+            resetClusterBanState("diagnostic_build_disabled");
+            notifyWeb("stopped", "Cluster Ban временно отключён в диагностической сборке.");
+            return;
+        }
         if (!clusterFilterStarted && hasActiveVpnNetwork()) {
             filterStartPending = false;
             Log.w("BLOODCHAOS-CLUSTER", "Cluster filter not started: another VPN is already active");
