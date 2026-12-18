@@ -84,6 +84,9 @@ jobs:
       - name: Test BCOIN unified roadmap design and mobile consistency
         run: node --test .github/tests/bcoin-unified-design-2.test.cjs
 
+      - name: Test Stage 1 Blood Central wallet and touch navigation
+        run: node --test .github/tests/stage1-blood-central-ui.test.cjs
+
       - name: Test COMMANDER PROFILE 2.0 ranks, achievements and medals
         run: node --test .github/tests/bcoin-commander-profile-2.test.cjs
 

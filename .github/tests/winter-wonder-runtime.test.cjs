@@ -9,19 +9,44 @@ const app = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
 const migration = read('bloodchaos-ban/supabase/migrations/20261218020000_bc_winter_wonder_events_collection_v2.sql');
 const cooldownMigration = read('bloodchaos-ban/supabase/migrations/20261218030000_bc_winter_wonder_server_cooldown_v3.sql');
 const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
 
 test('gift reward is claimed from the authenticated server and retries reuse a stable request id', () => {
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
-  assert.match(open, /BloodChaosWinterWonderAPI\.action\('claim',requestId\)/);
-  assert.match(open, /BloodChaosWinterWonderAPI\.action\('claim',requestId\)[\s\S]*?const confirmed=retry\?\.data/);
+  assert.match(open, /claimWinterGift\(requestId\)/);
+  assert.equal((open.match(/claimWinterGift\(requestId\)/g)||[]).length,2);
+  assert.doesNotMatch(open, /BloodChaosWinterWonderAPI\.action\('claim'/);
+  assert.match(open, /claimWinterGift\(requestId\)[\s\S]*?const confirmed=retry\?\.data/);
   assert.match(open, /button\.onclick=async\(\)=>[\s\S]*?button\.onclick=\(\)=>modal\.remove\(\)/);
   assert.match(open, /serverReward\?\.claimed/);
-  assert.match(open, /window\.crypto\|\|null/);
-  assert.match(open, /getRandomValues/);
-  assert.match(open, /Math\.random\(\)\*256/);
+  assert.match(app, /window\.crypto\|\|null/);
+  assert.match(app, /getRandomValues/);
+  assert.match(app, /Math\.random\(\)\*256/);
   assert.doesNotMatch(open, /pickReward\s*\(/);
 });
 
+test('gift claim RPC has a 12-second abort watchdog and retries with the same idempotency key', () => {
+  const wrapper = online.slice(online.indexOf('window.BloodChaosWinterWonderAPI='), online.indexOf('window.BloodChaosWinterCollectionAPI='));
+  assert.match(wrapper, /options=\{\}/);
+  assert.match(wrapper, /withAbortSignal/);
+  assert.match(app, /async function claimWinterGift\(requestId\)/);
+  assert.match(app, /setTimeout\(\(\)=>controller\.abort\(\),12000\)/);
+  assert.match(app, /claimWinterGift\(requestId\)/);
+  assert.match(app, /clearPendingWinterRequestId\(giftUserId,requestId\)/);
+});
+test('gift claim reuses a durable per-account request id until the server confirms it', () => {
+  assert.match(app, /function pendingWinterRequestId\(userId\)/);
+  assert.match(app, /bc:winter-wonder:pending:/);
+  assert.match(app, /localStorage\.setItem\(key,id\)/);
+  assert.match(app, /function clearPendingWinterRequestId\(userId,requestId\)/);
+  const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
+  assert.match(open, /const giftUserId=String\(auth\.userId\)/);
+  assert.match(open, /requestId=pendingWinterRequestId\(giftUserId\)/);
+  assert.match(open, /clearPendingWinterRequestId\(giftUserId,requestId\)/);
+  assert.equal((open.match(/claimWinterGift\(requestId\)/g)||[]).length,2);
+  assert.doesNotMatch(open, /BloodChaosWinterWonderAPI\.action\('claim'/);
+  assert.match(open, /СТАТУС НЕИЗВЕСТЕН/);
+});
 test('unauthenticated gift pickup explains account requirement and links directly to registration/login', () => {
   const gate = app.slice(app.indexOf('function openGiftAuthGate'), app.indexOf('async function openGift'));
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));

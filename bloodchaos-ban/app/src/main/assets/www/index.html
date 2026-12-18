@@ -333,8 +333,9 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
  <div class="store-head"><small>BLOODCHAOS ECONOMY · SERVER ACCOUNT</small><h2>BCOIN <em>CENTRAL</em></h2><p>Единый центр баланса, операций, контрактов и игровых систем. BCoin — единственная валюта приложения.</p></div>
  <div id="bcCentralLogin" class="bc-central-login hidden"><b>ВОЙДИ В АККАУНТ КОМАНДИРА</b><p>Баланс BCoin, история операций и инвентарь привязаны к аккаунту и доступны на устройствах после входа.</p><button type="button" id="bcCentralOpenOnline">ОТКРЫТЬ ONLINE</button></div>
  <div id="bcCentralDashboard">
-  <div class="bc-central-hero">
+  <div class="bc-central-hero" id="bcCentralWalletPanel">
     <div class="bc-central-kicker"><span>● СЕРВЕРНЫЙ СЧЁТ КОМАНДИРА</span><span>BCOIN · LIVE</span></div>
+    <div class="bc-central-wallet-controls"><span class="bc-central-wallet-status is-loading" id="bcCentralWalletStatus" role="status">ПОДКЛЮЧАЕМ СЧЁТ…</span><button type="button" id="bcCentralRefresh" class="bc-central-refresh">↻ ОБНОВИТЬ ДАННЫЕ</button></div>
     <div class="bc-central-season-title">BCOIN <b>WALLET</b></div>
     <p>Единый баланс BLOODCHAOS. Покупки, награды и операции учитываются в одной валюте — BCoin.</p>
     <div class="bc-central-stats">

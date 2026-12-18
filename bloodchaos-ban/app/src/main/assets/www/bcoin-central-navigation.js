@@ -33,13 +33,14 @@
  foldRange(heading('РАНГ КОМАНДИРА'),dashboard.querySelector('#bcCommanderLeaderboard'),'bcCentralProfileFold','ПРОФИЛЬ КОМАНДИРА','Ранг · достижения · медали · рейтинг');
 
  const nav=document.createElement('nav');nav.className='bc-central-nav';nav.setAttribute('aria-label','Разделы BCOIN CENTRAL');
- nav.innerHTML='<div class="bc-central-nav-title"><b>БЫСТРЫЙ ПЕРЕХОД</b><small>Выбери раздел — длинно листать больше не нужно</small></div><div class="bc-central-nav-links"><button type="button" data-bc-central-jump="bcCentralUndergroundFold">UNDERGROUND</button><button type="button" data-bc-central-jump="bcCentralCommandFold">БАЗА</button><button type="button" data-bc-central-jump="bcCentralTasksFold">ЗАДАНИЯ</button><button type="button" data-bc-central-jump="bcCentralProfileFold">ПРОФИЛЬ</button><button type="button" data-bc-central-jump="bcCentralLedgerPanel">ОПЕРАЦИИ</button></div>';
+ nav.innerHTML='<div class="bc-central-nav-title"><span><b>ШТАБ КОМАНДИРА</b><small>Быстрый переход по игровым системам</small></span></div><div class="bc-central-nav-links"><button type="button" data-bc-central-jump="bcCentralWalletPanel" aria-label="Перейти к кошельку"><span aria-hidden="true">◈</span><b>КОШЕЛЁК</b><small>Баланс BC</small></button><button type="button" data-bc-central-jump="bcCentralLedgerPanel" aria-label="Перейти к операциям"><span aria-hidden="true">↕</span><b>ОПЕРАЦИИ</b><small>История BC</small></button><button type="button" data-bc-central-jump="bcCentralUndergroundFold" aria-label="Перейти в Underground"><span aria-hidden="true">▣</span><b>UNDERGROUND</b><small>Кампания</small></button><button type="button" data-bc-central-jump="bcCentralCommandFold" aria-label="Перейти в Command Center"><span aria-hidden="true">⌂</span><b>БАЗА</b><small>Развитие</small></button><button type="button" data-bc-central-jump="bcCentralTasksFold" aria-label="Перейти к заданиям"><span aria-hidden="true">✓</span><b>ЗАДАНИЯ</b><small>Контракты</small></button><button type="button" data-bc-central-jump="bcCentralProfileFold" aria-label="Перейти к профилю"><span aria-hidden="true">◉</span><b>ПРОФИЛЬ</b><small>Ранг и медали</small></button></div>';
  const info=dashboard.querySelector('.bc-central-info');
  if(info)info.insertAdjacentElement('afterend',nav);else dashboard.insertBefore(nav,dashboard.firstChild);
  nav.addEventListener('click',event=>{
   const button=event.target.closest('[data-bc-central-jump]');if(!button)return;
-  const fold=document.getElementById(button.dataset.bcCentralJump);if(!fold)return;
-  if(fold.tagName==='DETAILS')fold.open=true;fold.scrollIntoView({behavior:'smooth',block:'start'});
-  nav.querySelectorAll('button').forEach(item=>item.classList.toggle('is-active',item===button));
+  const target=document.getElementById(button.dataset.bcCentralJump);if(!target)return;
+  if(target.tagName==='DETAILS')target.open=true;
+  target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  nav.querySelectorAll('[data-bc-central-jump]').forEach(item=>item.classList.toggle('is-active',item===button));
  });
 })();
