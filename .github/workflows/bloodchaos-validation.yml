@@ -53,6 +53,9 @@ jobs:
       - name: Test HIKARI 3.0 account-scoped memory
         run: node --test .github/tests/hikari-memory-runtime.test.cjs
 
+      - name: Test HIKARI 3.0 learning profile and progress
+        run: node --test .github/tests/hikari-learning-runtime.test.cjs
+
       - name: Test online account access verification recovery
         run: node --test .github/tests/online-auth-runtime.test.cjs
 
