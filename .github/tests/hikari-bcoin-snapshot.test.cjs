@@ -35,7 +35,7 @@ test('BCOIN CENTRAL publishes only a fresh read-only snapshot for the active acc
  assert.match(accessor,/recentLedger/);
  assert.doesNotMatch(accessor,/BloodChaosCoinAPI|\.action\s*\(|\.rpc\s*\(/,'the snapshot must never trigger a request or mutation');
  assert.match(central,/window\.addEventListener\('bc:auth-identity'/,'account identity changes must invalidate the old wallet');
- assert.match(central,/bc:coins-updated',[\\s\\S]*stateLoadedAt=0/,'coin changes must invalidate the old wallet snapshot even while the panel is hidden');
+ assert.match(central,/bc:coins-updated',[\s\S]*stateLoadedAt=0/,'coin changes must invalidate the old wallet snapshot even while the panel is hidden');
  assert.match(central,/request!==seq\|\|String\(window\.BloodChaosAuth\?\.userId\|\|''\)!==requestUserId/,'late wallet responses must be discarded after an account switch');
 });
 
