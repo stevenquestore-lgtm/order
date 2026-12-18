@@ -6,6 +6,8 @@
   {id:'missions',label:'Цели командира',aliases:['цели командира','миссии','миссию','задания','задание','ежедневные задания','ежедневные миссии'],summary:'Локальные цели и статистика выполнения мини-игр.',explain:'«Цели командира» показывает задания, связанные со статистикой мини-игр на устройстве. Это отдельный экран от серверных заданий BCOIN CENTRAL. Сверяй статус на самой карточке; не считай локальный результат подтверждённой серверной наградой.',steps:['Открой карточку нужного задания и прочитай условие.','Перейди в указанный игровой режим.','Заверши полноценную сессию, а не просто открой игру.','Вернись к целям и проверь, обновился ли статус.']},
   {id:'market',label:'Маркет',aliases:['маркет','магазин','предложения'],summary:'Каталог предложений проекта.',explain:'Маркет показывает предложения и условия получения. Перед оплатой проверь название, стоимость, состав и способ выдачи. Хикари не совершает покупки от твоего имени.',steps:['Открой карточку предложения.','Проверь цену и что входит в набор.','Подтверждай покупку только сам.','После операции проверь инвентарь и историю.']},
   {id:'bcoin-central',label:'BCOIN CENTRAL',aliases:['bcoin central','blood central','блад централ','блуд централ','би коин централ','центр bcoin'],summary:'Единый центр BCoin, заданий, базы, UNDERGROUND и сюжетных систем.',explain:'BCOIN CENTRAL объединяет сезонные награды, ежедневные и недельные задания, COMMAND CENTER, BCOIN UNDERGROUND, командирскую тренировку, недельный экзамен и историю наград. BCoin — основная валюта проекта; сплав, данные и энергоячейки в COMMAND CENTER — отдельные ресурсы развития базы.',steps:['Открой BCOIN CENTRAL и дождись загрузки нужной панели.','Для базы выбери COMMAND CENTER.','Для секретных операций, комнат и боссов открой UNDERGROUND.','Для ежедневных логических заданий открой «Задания командира» → «Тренировка».','Перед повторной попыткой получения награды проверь её статус и баланс.']},
+  {id:'wallet',label:'Кошелёк BCoin',aliases:['кошелёк','баланс','баланс bcoin','операции bcoin','история операций'],summary:'Баланс, история операций и инвентарь командира в едином серверном кошельке.',explain:'Кошелёк BCOIN CENTRAL показывает подтверждённый сервером баланс BCoin, сколько всего заработано и потрачено, дневные начисления, количество предметов и последние операции. Если данные не обновились, сначала используй кнопку «ОБНОВИТЬ ДАННЫЕ».',steps:['Открой BCOIN CENTRAL → «КОШЕЛЁК».','Проверь статус подключения счёта и текущий баланс.','Для подробной истории нажми «ОПЕРАЦИИ».','Если данные устарели, нажми «ОБНОВИТЬ ДАННЫЕ» и дождись статуса подключения.','Не повторяй покупку или получение награды, пока не сверил баланс и историю.']},
+  {id:'winter-wonder',label:'WINTER WONDER · ПОДАРКИ',aliases:['winter wonder','новогодние подарки','зимняя коллекция','коллекция подарков','подарки'],summary:'Новогодние подарки, коллекция из десяти коробок и подтверждение серверных наград.',explain:'WINTER WONDER выдаёт подарки только после подтверждения сервером. Если связь оборвалась, статус может быть неизвестен: кнопка «ПОВТОРИТЬ ПРОВЕРКУ» повторяет тот же запрос, а не создаёт новую выдачу. После подтверждения проверь коллекцию, кошелёк и историю операций.',steps:['Открой кнопку «КОЛЛЕКЦИЯ» в зимнем блоке.','Посмотри найденные коробки и расписание событий.','После открытия подарка дождись сообщения «ПОДАРОК ПОДТВЕРЖДЁН СЕРВЕРОМ».','Если появилось «ПОВТОРИТЬ ПРОВЕРКУ», нажми один раз и дождись ответа.','После подтверждения проверь коллекцию и операции BCoin.']},
   {id:'command-center',label:'COMMAND CENTER',aliases:['command center','командный центр','командный центр базы','база','штаб базы'],summary:'Развитие личной базы, пять отделов, исследования и PROJECT BLOOD.',explain:'COMMAND CENTER — отдельная система развития базы. В ней есть ежедневные поставки, операции пяти отделов, недельные контракты, пять отделов, исследования, оборона и снаряжение, PROJECT BLOOD, мастерство и рубежи базы. Ресурсы базы: сплав, данные и энергоячейки.',steps:['Забери доступные ежедневные поставки, если условия выполнены.','Посмотри операции отделов и недельные контракты.','Выбери отдел по текущей цели: разведка усиливает научные отчёты; лаборатория снижает расход данных; арсенал — сплава; логистика повышает ежедневную поставку сплава; безопасность снижает расход энергии и открывает оборонные технологии.','Проверяй требования и цену исследования до запуска.','Продвигайся по рубежам и открывай PROJECT BLOOD по условиям кампании.']},
   {id:'command-center-operations',label:'Операции COMMAND CENTER',aliases:['операции отделов','операции пяти отделов'],summary:'Ежедневные поручения и недельные операции пяти отделов.',explain:'Операции отделов засчитываются по реальным действиям и серверной проверке. Выполняй условия в указанных режимах, затем возвращайся в COMMAND CENTER и проверяй прогресс. Недельные контракты обновляются по расписанию.',steps:['Открой COMMAND CENTER → «Операции».','Прочитай цель, прогресс и указанный игровой режим.','Выполни условие в соответствующем разделе приложения.','Вернись и проверь серверный прогресс.','Если контракт готов, проверь его статус перед получением награды.']},
   {id:'command-center-departments',label:'Отделы COMMAND CENTER',aliases:['отделы штаба','пять отделов','развитие отделов'],summary:'Пять подразделений базы и их постоянные эффекты.',explain:'Разведка увеличивает данные в ежедневном научном отчёте; лаборатория снижает стоимость улучшений по данным; арсенал снижает стоимость по сплаву; логистика повышает ежедневную поставку сплава; безопасность снижает расход энергоячеек и открывает оборонные технологии. Каждый отдел развивается отдельно.',steps:['Открой COMMAND CENTER → «Отделы штаба».','Сравни уровень и эффект каждого отдела.','Выбери улучшение, учитывая нехватку ресурсов и долгосрочную цель.','Перед подтверждением проверь стоимость сплава, данных и энергоячеек.']},
@@ -72,6 +74,8 @@
     section=sections.find(x=>x.id===map[id])||section;panel=byId('bcUnderground');
    }else if(!panel){
     const chosen=closestPanel([
+     ['bcCentralWalletPanel','wallet'],
+     ['bcCentralLedgerPanel','wallet'],
      ['bcCommanderTraining','training'],
      ['bcCommanderWeeklyExam','weekly-exam'],
      ['bcCentralContracts','weekly-contracts'],
@@ -89,6 +93,10 @@
     else if(isVisible(byId('bcCentralCommandFold'))&&byId('bcCentralCommandFold')?.open)section=sections.find(x=>x.id==='command-center')||section;
    }
   }
+  const winterCollectionCard=byId('bcWinterCollectionUI')?.querySelector('.bc-ny-collection-card');
+  const winterGiftCard=document.querySelector('.bc-ny-modal .bc-ny-card:not(.bc-ny-collection-card)');
+  const winterPanel=isVisible(winterCollectionCard)?winterCollectionCard:isVisible(winterGiftCard)?winterGiftCard:null;
+  if(winterPanel){section=sections.find(x=>x.id==='winter-wonder')||section;panel=winterPanel;}
   let subheading='';
   const source=panel||root;
   if(source){
@@ -127,8 +135,16 @@
    steelContext(out);
   }
   if(section.id==='missions')['missionDailyState','missionList'].forEach(id=>addVisibleText(out,id,600));
+  if(section.id==='wallet'){
+   ['bcCentralWalletStatus','bcCentralBalance','bcCentralEarned','bcCentralSpent','bcCentralDaily','bcCentralInventoryCount','bcCentralLedger'].forEach(id=>addVisibleText(out,id,520));
+  }
+  if(section.id==='winter-wonder'){
+   const winterCard=document.querySelector('.bc-ny-modal .bc-ny-card');
+   if(isVisible(winterCard)){const details=cleanText(winterCard,1300);if(details)out.push('WINTER WONDER · ТЕКУЩИЙ СТАТУС: '+details)}
+  }
   if(topId==='bcoin-central'){
    const panels={
+    'wallet':['bcCentralWalletStatus','bcCentralBalance','bcCentralEarned','bcCentralSpent','bcCentralDaily','bcCentralInventoryCount','bcCentralLedger'],
     'underground':['bcUndergroundCompleted','bcUndergroundMissions'],
     'underground-bosses':['bcUndergroundBosses','bcUndergroundKills','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundBattleActions','bcUndergroundBattleTurn','bcUndergroundPlayerHpText','bcUndergroundBossHpText','bcUndergroundEnergy'],
     'underground-rooms':['bcUndergroundRooms','bcUndergroundRoomExplorer'],
@@ -161,6 +177,8 @@
    games:'ТИР: раунд 30 секунд; до пяти целей; тяжёлая цель требует двух попаданий; ложные и союзные цели нельзя путать с противниками. ТАКТИЧЕСКАЯ ВИКТОРИНА: пять сценариев; читай объяснение после ответа. STEEL ARENA: три режима — выживание (волны), захват сектора (удерживай центральную зону, прогресс растёт без врагов рядом), оборона (выдержи 90 секунд); карты Депо, Каньон, Арктика; погода ясная, дождь, снег, пыль. Машины: средняя 100 HP, разведчик 75 HP, тяжёлая 145 HP. ПК: W/S движение, A/D поворот, мышь обзор и наведение, ЛКМ огонь, Shift рывок. Android: виртуальный стик, кнопки «Огонь» и «Рывок». Укрытия блокируют снаряды; между волнами выбери одно улучшение.',
    'investigation':'PROJECT BLOOD INVESTIGATION: осмотри три комнаты, три объекта в каждой, собирай фрагменты, вскрывай контейнеры и решай терминалы по найденным подсказкам. Терминальные коды проверяются сервером.',
    'investigation-board':'ДОСКА РАССЛЕДОВАНИЯ: нужна завершённая кампания и шесть секретных улик; выбери три–четыре карточки, соедини доказательства, подтверди три логические цепочки и заверши расследование.',
+   'wallet':'КОШЕЛЁК BCOIN CENTRAL: серверный источник истины для баланса, начислений, расходов, дневной статистики, инвентаря и журнала. Кнопка «ОБНОВИТЬ ДАННЫЕ» повторно загружает данные. Не предлагай повторять покупку или награду вслепую; сначала проверь баланс и журнал.',
+   'winter-wonder':'WINTER WONDER: подарок считается полученным только после серверного подтверждения. При тайм-ауте используй «ПОВТОРИТЬ ПРОВЕРКУ» — повторяется тот же idempotency ID, чтобы не выдать награду дважды. После подтверждения проверь зимнюю коллекцию и операции BCoin. Не обещай награду до серверного ответа.',
    'bcoin-central':'COMMAND CENTER: ежедневные поставки; операции пяти отделов; недельные контракты; отделы разведка, лаборатория, арсенал, логистика и безопасность; исследования; оборона; PROJECT BLOOD; мастерство и рубежи. Ресурсы базы — сплав, данные, энергоячейки, это не BCoin. UNDERGROUND: 10 операций, сложности нормально/сложно/кошмар, боссы, комнаты, сюжет и досье. Тренировка: логика, криптография, тактика; две попытки на испытание. Недельный экзамен: пять вопросов, нужно минимум четыре правильных ответа, максимум две попытки за неделю. PROJECT BLOOD: 1) три уникальных фрагмента сигнала; 2) три завершённых исследования; 3) операции всех пяти отделов; 4) победить трёх боссов UNDERGROUND; 5) финальная операция. Доска расследования требует завершить кампанию и собрать шесть секретных улик.',
    missions:'Цели командира на отдельной странице используют локальную статистику мини-игр. Это не то же самое, что серверные операции и контракты BCOIN CENTRAL. После игровой сессии возвращайся к карточке и проверяй фактический статус.',
    bcoins:'BCoin — основная валюта проекта. Для спорной или зависшей операции не советуй нажимать повторно вслепую: сначала обнови серверные данные и проверь баланс, историю и инвентарь.'
@@ -191,6 +209,9 @@
  function scrollProjectPanel(selector){const host=byId('bcCcProjectBloodCampaign');if(!host)return false;const target=host.querySelector(selector)||host;target.scrollIntoView?.({behavior:'smooth',block:'center'});return true}
  function navigate(target){
   const routes={
+   wallet:()=>openTop('bcoin-central')&&scrollTo('bcCentralWalletPanel'),
+   walletOperations:()=>openTop('bcoin-central')&&scrollTo('bcCentralLedgerPanel'),
+   winterWonder:()=>{let button=document.querySelector('.bc-ny-collection-button');if(!isVisible(button)){openTop('home');button=document.querySelector('.bc-ny-collection-button')}return clickVisible(button)},
    underground:()=>openTopAndFold('bcoin-central','bcCentralUndergroundFold'),
    bosses:()=>openUndergroundTab('bosses'),
    rooms:()=>openUndergroundTab('rooms'),
@@ -220,6 +241,9 @@
   const text=normalise(input);if(!text)return null;
   const command=text.replace(/^хикари\s*/,'');
   const state=current();
+  if(/подар|winter wonder|зимн/.test(command)&&/сбой|ошиб|не получ|не подтверж|завис|не работает/.test(command)){
+   return {handled:true,answer:'Не нажимай открытие подарка много раз подряд. Если видишь «ПОВТОРИТЬ ПРОВЕРКУ», нажми один раз: проверка использует тот же ID запроса и защищает от двойной выдачи. После подтверждения проверь коллекцию и операции BCoin. Если ошибка остаётся, пришли её точный текст — я не буду считать награду полученной без ответа сервера.'};
+  }
   if(/разбери ошибку|разбор ошибки|почему ошибка|что пошло не так|последн.*ошибк|диагностируй ошибку/.test(command)){
    return {handled:true,answer:window.HikariCoach?.explainLastError?.()||'Модуль разбора ошибок ещё подключается.'};
   }
@@ -245,7 +269,7 @@
   }
   if(/что (мне )?делать дальше|какая следующая цель|какое следующее задание|покажи прогресс|какие задания|статус миссий/.test(command)){
    const snap=liveSnapshot();
-   const advice=state.section.id==='training'?'Начни с первого незакрытого испытания. На каждое даётся не более двух попыток; прочитай объяснение после ответа.':state.section.id==='weekly-exam'?'Ответь на текущий вопрос после анализа всех вариантов. Для сдачи нужно минимум четыре правильных ответа; не расходуй вторую попытку без разбора ошибок.':state.section.id==='project-blood'?'Смотри на текущую фазу PROJECT BLOOD и выполняй только её условие. Прогресс фазы должен обновиться в самой кампании.':state.section.id==='underground-bosses'?'Выбирай только доступного босса. В бою сверяй здоровье и энергию перед каждым ходом.':state.section.id==='underground-rooms'?'Открой доступную комнату и исследуй каждый объект; тайник появляется после полного осмотра сектора.':state.section.id.startsWith('command-center')?'Ориентируйся на ближайшую цель и фактические ресурсы базы. Перед улучшением или исследованием проверь требования и цену.':state.section.id.startsWith('underground')?'Открой первую доступную операцию и выполни её условие на выбранной сложности.':state.section.id==='bcoin-central'?'Сначала выполни незакрытое условие активной панели. Для COMMAND CENTER проверь ежедневные поставки и операции отделов; для UNDERGROUND — условие следующей операции. Не забирай одну и ту же награду повторно, пока не проверен её статус.':state.section.id==='games'?'Выбери один режим и заверши полноценную сессию. После неё проверь статус задания и серверное подтверждение.':'Начни с первого незавершённого задания, которое видно на открытом экране. После выполнения вернись и проверь обновление статуса.';
+   const advice=state.section.id==='wallet'?'Сначала обнови кошелёк и проверь баланс, последние операции и количество предметов. Если статус счёта не подключён, не повторяй награды вслепую.':state.section.id==='winter-wonder'?'Дождись серверного подтверждения подарка. При неизвестном статусе используй «ПОВТОРИТЬ ПРОВЕРКУ», затем проверь коллекцию и журнал BCoin.':state.section.id==='training'?'Начни с первого незакрытого испытания. На каждое даётся не более двух попыток; прочитай объяснение после ответа.':state.section.id==='weekly-exam'?'Ответь на текущий вопрос после анализа всех вариантов. Для сдачи нужно минимум четыре правильных ответа; не расходуй вторую попытку без разбора ошибок.':state.section.id==='project-blood'?'Смотри на текущую фазу PROJECT BLOOD и выполняй только её условие. Прогресс фазы должен обновиться в самой кампании.':state.section.id==='underground-bosses'?'Выбирай только доступного босса. В бою сверяй здоровье и энергию перед каждым ходом.':state.section.id==='underground-rooms'?'Открой доступную комнату и исследуй каждый объект; тайник появляется после полного осмотра сектора.':state.section.id.startsWith('command-center')?'Ориентируйся на ближайшую цель и фактические ресурсы базы. Перед улучшением или исследованием проверь требования и цену.':state.section.id.startsWith('underground')?'Открой первую доступную операцию и выполни её условие на выбранной сложности.':state.section.id==='bcoin-central'?'Сначала выполни незакрытое условие активной панели. Для COMMAND CENTER проверь ежедневные поставки и операции отделов; для UNDERGROUND — условие следующей операции. Не забирай одну и ту же награду повторно, пока не проверен её статус.':state.section.id==='games'?'Выбери один режим и заверши полноценную сессию. После неё проверь статус задания и серверное подтверждение.':'Начни с первого незавершённого задания, которое видно на открытом экране. После выполнения вернись и проверь обновление статуса.';
    const coaching=window.HikariCoach?.getDiagnostics?.()||'';
    return {handled:true,answer:'Текущий статус:\n'+snap+'\n\nРекомендация: '+advice+(coaching?'\n\nДействия и результаты этого сеанса:\n'+coaching:'')};
   }
@@ -254,6 +278,8 @@
    return {handled:true,answer:state.section.label+' — пошагово:\n'+state.section.steps.map((step,i)=>(i+1)+'. '+step).join('\n')+'\n\nТекущий экран:\n'+liveSnapshot()+(coaching?'\n\nЧто уже происходило в этом сеансе:\n'+coaching:'')};
   }
   const routes=[
+   {target:'wallet',aliases:['кошелёк','баланс bcoin','баланс','операции bcoin','историю операций']},
+   {target:'winterWonder',aliases:['зимнюю коллекцию','новогодние подарки','коллекцию подарков','подарки','winter wonder']},
    {target:'undergroundStory',aliases:['сюжет underground','сюжет бункера','историю бункера','сюжет']},
    {target:'dossier',aliases:['досье','секретное досье']},
    {target:'bosses',aliases:['боссов','боссы','босс']},
@@ -274,7 +300,7 @@
    {target:'quiz',aliases:['викторину','викторина','тактику']},
    {target:'range',aliases:['тир','боевой тир']},
    {target:'missions',aliases:['цели командира','миссии','задания']},
-   {target:'store',aliases:['витрину','магазин','баланс']}
+   {target:'store',aliases:['витрину','магазин','магазин предложений']}
   ];
   if(/^(начни|начать|запусти|старт)(?:\s|$)/.test(command)){
    if(/викторин/.test(command)){const ok=openTop('games')&&clickVisible(byId('quizStart'));return {handled:true,answer:ok?'Запускаю тактическую викторину. Будет пять сценариев; внимательно анализируй каждый вопрос.':'Кнопка викторины пока недоступна.'}}
@@ -284,7 +310,7 @@
   const target=routes.find(route=>route.aliases.some(alias=>command.includes(normalise(alias))));
   if(/^(открой|перейди|зайди|переключи|покажи|запусти)(?:\s|$)/.test(command)&&target){
    const opened=navigate(target.target);
-   const sectionId=['steel','quiz','range'].includes(target.target)?'games':target.target==='store'?'bcoins':target.target==='missions'?'missions':'bcoin-central';
+   const sectionId=['steel','quiz','range'].includes(target.target)?'games':target.target==='store'?'bcoins':target.target==='missions'?'missions':target.target==='wallet'?'wallet':target.target==='winterWonder'?'winter-wonder':'bcoin-central';
    return {handled:true,answer:opened?'Открываю нужный раздел. '+(sections.find(x=>x.id===sectionId)?.summary||'Перехожу к выбранному экрану.'):'Нашла нужный экран, но он ещё не готов в интерфейсе. Сначала открой BCOIN CENTRAL или соответствующий раздел вручную.'};
   }
   if(/^(открой|перейди|зайди|переключи|покажи)(?:\s|$)/.test(command)){
