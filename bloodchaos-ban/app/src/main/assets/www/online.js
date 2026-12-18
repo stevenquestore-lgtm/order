@@ -506,7 +506,7 @@ async function syncProfile(){
   if(legacyMigrationReadyForBackup)await syncLocalBackup();
   else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
   const notificationUid=user.id;
-  await loadCloudNotificationCount();
+  void loadCloudNotificationCount().catch(error=>console.warn('BLOODCHAOS notification count failed:',error));
   if(!user||user.id!==notificationUid)return;
   if(notificationChannel)await client.removeChannel(notificationChannel);
   notificationChannel=client.channel('bc-notifications-'+notificationUid).on('postgres_changes',{event:'*',schema:'public',table:'bc_notifications',filter:'user_id=eq.'+notificationUid},payload=>{
