@@ -54,6 +54,8 @@ import java.util.ArrayList;
 import android.speech.tts.TextToSpeech;
 
 public class MainActivity extends Activity {
+    // Diagnostic build only: keep Cluster Ban code intact but prevent its VPN from starting.
+    private static final boolean CLUSTER_BAN_ENABLED = false;
     private static final int VPN_REQUEST = 41;
     private static final int INSTALL_PERMISSION_REQUEST = 42;
     private static final String RELEASE_DOWNLOAD_PREFIX = "https://github.com/stevenquestore-lgtm/order/releases/download/";
@@ -680,6 +682,11 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public void start(String mode, String blockedCsv) {
             runOnUiThread(() -> {
+                if (!CLUSTER_BAN_ENABLED) {
+                    resetClusterBanState("diagnostic_build_disabled");
+                    notifyWeb("stopped", "Cluster Ban временно отключён в диагностической сборке.");
+                    return;
+                }
                 pendingMode = mode;
                 pendingBlocked = blockedCsv == null ? "" : blockedCsv;
                 if (!clusterFilterStarted && hasActiveVpnNetwork()) {
@@ -1420,6 +1427,11 @@ public class MainActivity extends Activity {
     }
 
     private void requestClusterBanVpnPermission() {
+        if (!CLUSTER_BAN_ENABLED) {
+            resetClusterBanState("diagnostic_build_disabled");
+            notifyWeb("stopped", "Cluster Ban временно отключён в диагностической сборке.");
+            return;
+        }
         if (!clusterFilterStarted && hasActiveVpnNetwork()) {
             showExternalVpnSwitchPrompt();
             return;
@@ -1432,6 +1444,11 @@ public class MainActivity extends Activity {
 
     private void launchFilter() {
         filterStartPending = false;
+        if (!CLUSTER_BAN_ENABLED) {
+            resetClusterBanState("diagnostic_build_disabled");
+            notifyWeb("stopped", "Cluster Ban временно отключён в диагностической сборке.");
+            return;
+        }
         if (!clusterFilterStarted && hasActiveVpnNetwork()) {
             filterStartPending = false;
             Log.w("BLOODCHAOS-CLUSTER", "Cluster filter not started: another VPN is already active");
@@ -1453,7 +1470,11 @@ public class MainActivity extends Activity {
         String safeStatus = status == null ? "" : status.replace("\\", "\\\\").replace("'", "\\'");
         String safeDetail = detail == null ? "" : detail.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
         if (web != null) web.post(() -> web.evaluateJavascript(
-                "window.setFilterStatus('" + safeStatus + "','" + safeDetail + "')", null));
+                "window.setFilterStatus('" + safeStatus + "','" + safeDetail + "');"
+                        + "window.dispatchEvent(new CustomEvent('bc:native-vpn',{detail:{status:"
+                        + org.json.JSONObject.quote(status == null ? "" : status)
+                        + ",detail:" + org.json.JSONObject.quote(detail == null ? "" : detail)
+                        + "}}));", null));
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -1468,7 +1489,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String getDiagnosticAppVersion() {
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return (info.versionName == null ? "" : info.versionName) + "+" + info.versionCode;
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private void dispatchDiagnosticLifecycle(String event) {
+        if (web == null) return;
+        String eventJson = org.json.JSONObject.quote(event == null ? "" : event);
+        String versionJson = org.json.JSONObject.quote(getDiagnosticAppVersion());
+        web.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('bc:native-lifecycle',{detail:{event:"
+                        + eventJson + ",version:" + versionJson + "}}))", null);
+    }
+
     @Override protected void onPause() {
+        dispatchDiagnosticLifecycle("activity.pause");
         // Do not stop Cluster Ban here: Android calls onPause when the user
         // switches from BLOODCHAOS to Tanks Blitz. The filter is a session service.
         if (web != null) {
@@ -1484,6 +1524,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) {
             web.resumeTimers();
+            dispatchDiagnosticLifecycle("activity.resume");
             web.onResume();
             web.evaluateJavascript("if(window.BCTikBloodResume){window.BCTikBloodResume();}", null);
         }
