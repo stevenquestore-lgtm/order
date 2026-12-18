@@ -12,14 +12,27 @@ const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
 
 test('gift reward is claimed from the authenticated server and retries reuse a stable request id', () => {
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
-  assert.match(open, /BloodChaosWinterWonderAPI\.action\('claim',requestId\)/);
-  assert.match(open, /BloodChaosWinterWonderAPI\.action\('claim',requestId\)[\s\S]*?const confirmed=retry\?\.data/);
+  assert.match(open, /requestGiftClaim\(requestId\)/);
+  assert.match(open, /requestGiftClaim\(requestId\)[\s\S]*?const confirmed=retry\?\.data/);
+  assert.match(app, /function requestGiftClaim\(requestId\)/);
+  assert.match(app, /Сервер долго не отвечает/);
   assert.match(open, /button\.onclick=async\(\)=>[\s\S]*?button\.onclick=\(\)=>modal\.remove\(\)/);
   assert.match(open, /serverReward\?\.claimed/);
   assert.match(open, /window\.crypto\|\|null/);
   assert.match(open, /getRandomValues/);
   assert.match(open, /Math\.random\(\)\*256/);
   assert.doesNotMatch(open, /pickReward\s*\(/);
+});
+
+test('pending gift claim survives reload, is isolated by account and clears only after server confirmation', () => {
+  assert.match(app, /function getPendingGiftRequestId\(userId\)/);
+  assert.match(app, /bc_winter_wonder_pending_claim:/);
+  assert.match(app, /localStorage\.getItem\(key\)/);
+  assert.match(app, /localStorage\.setItem\(key,id\)/);
+  assert.match(app, /function clearPendingGiftRequestId\(userId,id\)/);
+  assert.match(app, /clearPendingGiftRequestId\(claimUserId,requestId\)/);
+  assert.match(app, /claimUserId=String\(auth\.userId\)/);
+  assert.match(app, /String\(window\.BloodChaosAuth\?\.userId\|\|'\'\)!==claimUserId/);
 });
 
 test('unauthenticated gift pickup explains account requirement and links directly to registration/login', () => {
