@@ -48,3 +48,15 @@ test('recommendations use visited and explicitly learned sections',()=>{
 test('does not call game economy, pet, reward, or save APIs',()=>{
  assert.doesNotMatch(source,/BloodChaosCoinAPI|BloodChaosPetAPI|\.rpc\\s*\\(|claimReward|deleteSave|clearGameSave/i);
 });
+
+test('learning profile is loaded after the guide and before the shared AI dialogue',()=>{
+ const html=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/index.html'),'utf8');
+ const ai=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/hikari-ai.js'),'utf8');
+ const workflow=fs.readFileSync(path.join(root,'.github/workflows/bloodchaos-validation.yml'),'utf8');
+ assert.match(html,/hikari-guide\.js"><\/script><script src="hikari-memory\.js"><\/script><script src="hikari-learning\.js"><\/script><script src="hikari-ai\.js/);
+ assert.match(html,/id="hikariLearningList"/);
+ assert.match(html,/id="hikariLearningMark"/);
+ assert.match(ai,/window\.HikariLearning\?\.handleRequest\?\.\(question\)/);
+ assert.match(ai,/window\.HikariLearning\?\.getContext\?\.\(\)/);
+ assert.match(workflow,/hikari-learning-runtime\.test\.cjs/);
+});
