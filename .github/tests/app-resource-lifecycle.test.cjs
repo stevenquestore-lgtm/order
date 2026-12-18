@@ -75,3 +75,8 @@ test('HIKARI custom 3D renderer starts only while its page is visible',()=>{
  assert.match(vrm,/window\.addEventListener\('bc-view-changed', syncFrameLoop\)/);
  assert.match(vrm,/if \(isStageVisible\(\)\) boot\(\)/);
 });
+
+test('HIKARI portrait asset is lazy-loaded instead of occupying startup memory',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ assert.match(html,/hikari-snow-goddess\.webp[^>]*loading="lazy"/);
+});
