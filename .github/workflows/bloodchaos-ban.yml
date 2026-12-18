@@ -100,13 +100,24 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Inject Supabase public client configuration
+      - name: Inject canonical Supabase public client configuration
         working-directory: bloodchaos-ban
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          node -e "const fs=require('fs'); const url=process.env.SUPABASE_URL||''; const key=process.env.SUPABASE_ANON_KEY||''; const cfg=url&&key?{url,key}:null; fs.writeFileSync('app/src/main/assets/www/supabase-config.js','window.BC_SUPABASE_CONFIG = '+JSON.stringify(cfg)+';');"
+          node <<'NODE'
+          const fs = require('fs');
+          const configPath = 'app/src/main/assets/www/supabase-config.js';
+          const existing = fs.readFileSync(configPath, 'utf8');
+          const trackedKey = existing.match(/key\\s*:\\s*["']([^"']+)["']/)?.[1] || '';
+          const key = process.env.SUPABASE_ANON_KEY || trackedKey;
+          if (!key) throw new Error('Supabase public key is missing; refusing to build a disconnected APK.');
+          // Never inject SUPABASE_URL from a mutable secret: a typo there breaks
+          // auth, HIKARI, Tik Blood and every other shared Supabase-backed feature.
+          const url = 'https://xqesmgtcxzafhsclwway.supabase.co';
+          fs.writeFileSync(configPath, 'window.BC_SUPABASE_CONFIG = ' + JSON.stringify({ url, key }) + ';');
+          console.log('Supabase project URL pinned to the canonical BLOODCHAOS project.');
+          NODE
 
       - name: Build signed release APK
         if: steps.signing.outputs.ready == 'true'
