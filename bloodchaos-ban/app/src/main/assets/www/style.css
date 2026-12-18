@@ -3781,3 +3781,41 @@ html,body{margin:0}
 }
 
 .bc-ud-root .bc-ud-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;line-height:1;vertical-align:middle;text-align:center}
+
+
+/* TIK BLOOD · polished compact controls and player chrome */
+.bc-tikblood-page .store-head h2{letter-spacing:2px;text-shadow:0 0 24px #e3295a55}
+.tb-status{max-width:430px;min-height:34px;display:flex;align-items:center;justify-content:center;padding:7px 12px;margin:0 auto 12px;border:1px solid #ffffff12;border-radius:999px;background:linear-gradient(110deg,#111923dd,#24101add);color:#c8d1dc;font:600 10px/1.35 Arial,sans-serif;letter-spacing:.45px;box-shadow:0 5px 18px #0005}
+.tb-viewer{position:relative;border:1px solid #9d425b88;border-radius:22px;padding:10px;background:linear-gradient(145deg,#171e29 0%,#0b1018 55%,#1d0d17 100%);box-shadow:0 18px 55px #000a,0 0 0 1px #ffffff08 inset}
+.tb-player-wrap{border-radius:15px;box-shadow:0 8px 26px #0009;background:radial-gradient(ellipse at center,#171b23,#000 70%)}
+.tb-controls{display:grid;grid-template-columns:1fr minmax(88px,auto) 1fr;align-items:center;gap:10px;padding:12px 2px 2px}
+.tb-controls button,.tb-action-row button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border:1px solid #ffffff1b;border-radius:13px;background:linear-gradient(145deg,#283241,#151b26);color:#f5f7fb;padding:0 15px;font:700 10px/1 Arial,sans-serif;letter-spacing:1px;box-shadow:0 5px 14px #0005,inset 0 1px #ffffff12;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
+.tb-controls .tb-back-button{justify-self:start}
+.tb-controls .tb-next-button{justify-self:end;background:linear-gradient(135deg,#852a48,#43182d);border-color:#e05b7c88}
+.tb-controls button span{font-size:22px;line-height:.7;font-weight:400}
+.tb-controls button:active,.tb-action-row button:active{transform:translateY(1px) scale(.98)}
+.tb-controls button:focus-visible,.tb-action-row button:focus-visible{outline:2px solid #ff7b9b;outline-offset:3px}
+.tb-controls>span{min-width:88px;padding:9px 10px;border:1px solid #ffffff12;border-radius:999px;background:#070b11aa;color:#e3c2cc;font:700 9px/1 Arial,sans-serif;letter-spacing:.8px;text-align:center}
+.tb-action-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 2px 2px}
+.tb-action-row button{min-height:40px;font-size:9px;letter-spacing:.75px}
+.tb-action-row .tb-sound-button{background:linear-gradient(135deg,#26394a,#172433);border-color:#75a7c455}
+.tb-action-row .tb-refresh-button{background:linear-gradient(135deg,#72243e,#351526);border-color:#e05b7c77}
+.tb-music-volume{margin:10px 2px 1px;padding:10px 12px;border:1px solid #ffffff12;border-radius:13px;background:#070b11aa}
+.tb-music-volume label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#aeb9c8;font:700 9px/1 Arial,sans-serif;letter-spacing:.8px}
+.tb-music-volume label b{color:#f0b4c5;font-size:10px}
+.tb-music-volume input{width:100%;margin:10px 0 0;accent-color:#e34c76}
+.tb-foot{max-width:430px;margin:12px auto 0;color:#8794a5;font-size:9px}
+.tb-foot a{color:#ef9db4;font-weight:800;letter-spacing:1px}
+@media(hover:hover){
+ .tb-controls button:hover,.tb-action-row button:hover{transform:translateY(-1px);border-color:#f17a9a88;box-shadow:0 8px 20px #0007,0 0 18px #e3295a1f}
+}
+@media(max-width:520px){
+ .tb-viewer{width:min(100%,390px);padding:8px;border-radius:18px}
+ .tb-player-wrap{max-height:64vh;border-radius:13px}
+ .tb-controls{gap:6px}
+ .tb-controls button{min-height:40px;padding:0 10px;font-size:9px}
+ .tb-controls>span{min-width:78px;padding:8px 5px;font-size:8px}
+ .tb-action-row{gap:7px}
+ .tb-action-row button{min-height:39px;padding:0 8px;font-size:8px}
+ .tb-foot{max-width:390px}
+}

@@ -5,8 +5,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
-const TERMS = ["nature","animals","cars","travel","sports","ocean","city","food","dance","technology","space","funny","music","people","mountains","flowers","architecture","wildlife","motorcycle","extreme sports","night city","street food","adventure","waterfall","snow"];
-const CACHE_TTL = 3 * 60 * 1000;
+const TERMS = [
+  "nature","animals","cars","travel","sports","ocean","city","food","dance","technology","space","funny","music","people","mountains","flowers","architecture","wildlife","motorcycle","extreme sports","night city","street food","adventure","waterfall","snow",
+  "fitness","skateboarding","surfing","basketball","football","soccer","tennis","gaming","robots","drones","aviation","trains","boats","underwater","camping","hiking","forest","desert","beach","sunset","sunrise","rain","storm","city traffic","supercars","fashion","painting","cooking","coffee","pets","dogs","cats","birds","horses","aquarium","macro","abstract","neon","cyberpunk","science","laboratory","planets","stars","construction","factory","machinery","interior design","winter","spring","autumn","summer","landscapes","river","lake","mountain biking","snowboarding","skiing","parkour","boxing","yoga","swimming","running","cycling","car racing","animation","timelapse","slow motion","aerial footage","street photography","urban life","wild animals","ocean waves","space exploration","architecture","technology gadgets","street dance","concert","festival","travel city","island","water sports","wildlife safari","motor sports","drifting","skate park","fitness workout","cooking food","art studio","home design","night sky","northern lights","waterfall nature"
+];
+const CACHE_TTL = 24 * 60 * 60 * 1000;
 const QUERY_TIMEOUT = 9000;
 const cache = new Map<string, { until: number; videos: any[] }>();
 const inFlight = new Map<string, Promise<{ videos: any[]; cached: boolean; stale?: boolean }>>();
@@ -45,19 +48,20 @@ function selectVideo(hit: any) {
     source: String(hit.pageURL || "https://pixabay.com/videos/"), portrait: Boolean(portrait.length),
   };
 }
-async function loadQuery(apiKey: string, term: string, order: string, refresh: boolean) {
-  const page = 1;
-  const key = term + "|" + page + "|" + order;
+async function loadQuery(apiKey: string, term: string, order: string) {
+  // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
+  const page = 2 + Math.floor(Math.random() * 2);
+  const key = "fresh-v2|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
-  if (!refresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
-  const flightKey = key + (refresh ? "|refresh" : "");
+  if (saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
+  const flightKey = key;
   const pending = inFlight.get(flightKey);
   if (pending) return pending;
   const task = (async () => {
     const url = new URL("https://pixabay.com/api/videos/");
     url.searchParams.set("key", apiKey); url.searchParams.set("q", term);
     url.searchParams.set("lang", "en"); url.searchParams.set("safesearch", "true");
-    url.searchParams.set("per_page", "80"); url.searchParams.set("page", String(page));
+    url.searchParams.set("per_page", "200"); url.searchParams.set("page", String(page));
     url.searchParams.set("order", order);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), QUERY_TIMEOUT);
@@ -111,10 +115,10 @@ Deno.serve(async (req: Request) => {
       } catch (_) {}
     }
 
-    // A bounded fan-out avoids waiting through seven serial upstream timeouts.
+    // A bounded fan-out samples five independent query buckets in parallel.
     const terms = shuffle(TERMS).slice(0, 5);
     const settled = await Promise.allSettled(terms.map((term, index) =>
-      loadQuery(apiKey, term, index < 3 ? "latest" : "popular", refresh)
+      loadQuery(apiKey, term, index < 3 ? "latest" : "popular")
     ));
     const selected: any[] = [];
     let successfulBuckets = 0, cachedBuckets = 0;
@@ -133,9 +137,9 @@ Deno.serve(async (req: Request) => {
         503, { "Retry-After": "8" });
     }
     return json({
-      videos: shuffle(unique).slice(0, 80),
+      videos: shuffle(unique).slice(0, 120),
       cached: successfulBuckets > 0 && cachedBuckets === successfulBuckets,
-      count: Math.min(unique.length, 80),
+      count: Math.min(unique.length, 120),
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {

@@ -8,12 +8,14 @@
 
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v4";
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v5";
+  const SEEN_KEY = "bc_tikblood_seen_v1";
+  const SEEN_LIMIT = 10000;
   const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
-  const CACHE_TTL = 72 * 60 * 60 * 1000;
+  const CACHE_TTL = 24 * 60 * 60 * 1000;
   const REFRESH_GAP = 12000;
   let videos = [], index = 0, active = false, feedStarted = false;
-  let feedController = null, feedPromise = null, lastFeedAt = 0;
+  let feedController = null, feedPromise = null, lastFeedAt = 0, feedRetryDelay = 8000;
   let pointerStart = null, lastErrorUrl = "", soundEnabled = false, forcedExclusions = [];
   let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
   let feedGeneration = 0;
@@ -72,6 +74,39 @@
     }
     return copy;
   }
+  function videoKey(item) { return String(item && (item.id || item.url) || ""); }
+  let legacyCacheMigrated = false;
+  function readSeenHistory() {
+    try {
+      const value = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]");
+      const history = Array.isArray(value) ? value.filter(item => typeof item === "string" && item).slice(-SEEN_LIMIT) : [];
+      if (!legacyCacheMigrated) {
+        legacyCacheMigrated = true;
+        try {
+          const legacy = JSON.parse(localStorage.getItem("bc_tikblood_pixabay_cache_v4") || "null");
+          if (legacy && Array.isArray(legacy.videos)) {
+            for (const item of legacy.videos) {
+              const key = videoKey(item);
+              if (key && !history.includes(key)) history.push(key);
+            }
+          }
+          localStorage.removeItem("bc_tikblood_pixabay_cache_v4");
+        } catch (_) {}
+        const compact = history.slice(-SEEN_LIMIT);
+        try { localStorage.setItem(SEEN_KEY, JSON.stringify(compact)); } catch (_) {}
+        return compact;
+      }
+      return history;
+    } catch (_) { return []; }
+  }
+  function markVideoSeen(item) {
+    const key = videoKey(item);
+    if (!key) return;
+    const history = readSeenHistory();
+    if (history.includes(key)) return;
+    history.push(key);
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(history.slice(-SEEN_LIMIT))); } catch (_) {}
+  }
   function saveCache() {
     try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), videos })); } catch (_) {}
   }
@@ -79,7 +114,10 @@
     try {
       const data = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
       if (data && data.savedAt && Date.now() - data.savedAt < CACHE_TTL &&
-          Array.isArray(data.videos) && data.videos.length) return data.videos;
+          Array.isArray(data.videos) && data.videos.length) {
+        const seen = new Set(readSeenHistory());
+        return data.videos.filter(item => item && !seen.has(videoKey(item)));
+      }
     } catch (_) {}
     return null;
   }
@@ -200,6 +238,7 @@
     element.removeAttribute("src");
     element.removeAttribute("poster");
     element.dataset.tbUrl = "";
+    if (element === standby) element.preload = "metadata";
     try { element.load(); } catch (_) {}
   }
   function setActiveElement(element) {
@@ -215,6 +254,7 @@
     if (mediaUrl(standby) === nextItem.url && !standby.error) return;
     if (mediaUrl(video) === nextItem.url) return;
     clearMedia(standby);
+    standby.preload = "auto";
     standby.dataset.tbUrl = nextItem.url;
     standby.poster = nextItem.thumbnail || "";
     standby.src = playbackUrl(nextItem.url);
@@ -258,6 +298,7 @@
     if (!videos.length || !isPageActive()) return;
     const item = videos[index];
     if (!item || !item.url) return;
+    markVideoSeen(item);
     if (mediaUrl(video) !== item.url) {
       clearMedia(video);
       video.dataset.tbUrl = item.url;
@@ -292,7 +333,12 @@
   }
   function next(direction = 1) {
     if (!videos.length) { fetchFeed(false); return; }
-    const target = (index + direction + videos.length) % videos.length;
+    if (direction > 0 && index >= videos.length - 1) {
+      setStatus("ЭТА ПОДБОРКА ЗАКОНЧИЛАСЬ · ИЩУ НЕПРОСМОТРЕННЫЕ ВИДЕО…");
+      fetchFeed(true);
+      return;
+    }
+    const target = direction < 0 ? Math.max(0, index - 1) : Math.min(videos.length - 1, index + 1);
     if (direction === 1 && swapToStandby(target)) {
       if (soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
       return;
@@ -327,7 +373,11 @@
     const controller = feedController;
     const generation = feedGeneration;
     const timeout = window.setTimeout(() => controller.abort(), 18000);
-    const excluded = Array.from(new Set(forcedExclusions.concat(videos.slice(-45).map(item => String(item.id || "")).filter(Boolean)))).slice(0, 100);
+    const persistentSeen = readSeenHistory();
+    const excluded = Array.from(new Set(forcedExclusions.concat(
+      persistentSeen.slice(-100),
+      videos.slice(-45).map(videoKey).filter(Boolean)
+    ))).slice(-100);
     forcedExclusions = [];
     const task = (async () => {
       if (!videos.length) setStatus("ПОЛУЧАЮ НОВЫЕ ВИДЕО…");
@@ -345,18 +395,30 @@
         });
         const data = await response.json().catch(() => ({}));
         if (generation !== feedGeneration || !isPageActive()) return null;
-        if (!response.ok) throw new Error(data.error || "Не удалось получить видео.");
+        if (!response.ok) {
+          const retryAfter = Number(response.headers.get("Retry-After") || 0);
+          if (retryAfter > 0) feedRetryDelay = Math.max(8000, Math.min(60000, retryAfter * 1000));
+          throw new Error(data.error || "Не удалось получить видео.");
+        }
+        feedRetryDelay = 8000;
         const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
         const uniqueIncoming = Array.from(new Map(incoming.map(item => [String(item.id || item.url), item])).values());
         if (!uniqueIncoming.length) throw new Error("Сервер пока не вернул новые ролики.");
         if (!isPageActive()) return null;
-        const seen = new Set(videos.map(item => String(item.id || item.url)));
-        const fresh = uniqueIncoming.filter(item => !seen.has(String(item.id || item.url)));
+        const seen = new Set(readSeenHistory());
+        const currentKeys = new Set(videos.map(videoKey));
+        const fresh = uniqueIncoming.filter(item => {
+          const key = videoKey(item);
+          return key && !seen.has(key) && !currentKeys.has(key);
+        });
+        if ((force || !videos.length) && !fresh.length) {
+          throw new Error("ПОКА НЕТ НОВЫХ НЕПРОСМОТРЕННЫХ РОЛИКОВ · ПОВТОРЯЮ ПОИСК…");
+        }
         if (force) {
-          videos = shuffle(uniqueIncoming);
+          videos = shuffle(fresh);
           index = 0;
         } else if (!videos.length) {
-          videos = shuffle(uniqueIncoming);
+          videos = shuffle(fresh);
           index = 0;
         } else if (fresh.length) {
           videos = videos.concat(shuffle(fresh));
@@ -365,9 +427,6 @@
             videos = videos.slice(drop);
             index = Math.max(0, index - drop);
           }
-        } else if (videos.length < 3) {
-          videos = shuffle(uniqueIncoming);
-          index = 0;
         }
         lastFeedAt = Date.now();
         saveCache();
@@ -385,8 +444,9 @@
           if (feedRetryTimer) window.clearTimeout(feedRetryTimer);
           feedRetryTimer = window.setTimeout(() => {
             feedRetryTimer = 0;
+            feedRetryDelay = 8000;
             if (isPageActive() && !feedPromise) fetchFeed(false);
-          }, 8000);
+          }, feedRetryDelay);
         }
         return null;
       } finally {
@@ -418,7 +478,7 @@
     if (!feedStarted) {
       feedStarted = true;
       const cached = readCache();
-      if (cached) {
+      if (cached && cached.length) {
         videos = shuffle(cached);
         index = 0;
         showCurrent();
