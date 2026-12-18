@@ -133,3 +133,7 @@ test('cloud notification history loads on demand while login only refreshes unre
   assert.match(online, /if\(isSystemPageActive\(\)\)loadCloudNotifications\(\)\.catch/);
   assert.match(online, /resetCloudNotificationState\(\)/);
 });
+
+test('sign-out resets per-account startup guards so the same account can initialize again', () => {
+  assert.match(online, /postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState\(\)/);
+});
