@@ -168,7 +168,7 @@ async function load(force=false){
   }
  })();
  loadPromise=task;
- try{return await task}finally{if(loadPromise===task)loadPromise=null;busy=false;if(state)render()}
+ try{return await task}finally{if(loadPromise===task){loadPromise=null;busy=false;if(state)render()}}
 }
 async function claimDaily(){
  if(busy||!state||state.dailyClaimed)return;
@@ -206,7 +206,7 @@ $('bcCoinCases')?.addEventListener('click',event=>{const button=event.target.clo
 $('bcCoinHeader')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
 window.addEventListener('bc:auth-state',e=>{
  if(e.detail?.authenticated){loadedUserId=null;if(isCoinPageActive())load()}
- else{loadGeneration++;loadedUserId=null;loadPromise=null;state=null;casesState=null;renderLocked()}
+ else{loadGeneration++;loadedUserId=null;loadPromise=null;busy=false;state=null;casesState=null;renderLocked()}
 });
 window.addEventListener('bc:coins-updated',()=>{if(isCoinPageActive())load(true);else loadedUserId=null});
 window.addEventListener('bc-view-changed',()=>{if(isCoinPageActive())load()});
