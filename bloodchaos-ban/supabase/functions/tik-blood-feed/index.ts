@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
       } catch (_) {}
     }
 
-    // A bounded fan-out avoids waiting through seven serial upstream timeouts.
+    // A bounded fan-out samples five independent query buckets in parallel.
     const terms = shuffle(TERMS).slice(0, 5);
     const settled = await Promise.allSettled(terms.map((term, index) =>
       loadQuery(apiKey, term, index < 3 ? "latest" : "popular")
