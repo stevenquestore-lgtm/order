@@ -78,6 +78,9 @@ public class FilterVpnService extends VpnService {
             // Android sends UDP/53 requests to this local VPN DNS address. Selected cluster
             // names receive NXDOMAIN; every other DNS query is forwarded to the upstream resolver.
             Builder builder = new Builder()
+                // Only Tanks Blitz is routed through this DNS filter. Other apps keep
+                // their normal network and DNS configuration.
+                .addAllowedApplication("com.tanksblitz")
                 .setSession("BLOODCHAOS BAN · " + mode)
                 .addAddress("10.0.0.1", 32)
                 .addDnsServer("10.0.0.2")
