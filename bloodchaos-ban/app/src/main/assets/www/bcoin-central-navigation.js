@@ -33,10 +33,11 @@
  foldRange(heading('РАНГ КОМАНДИРА'),dashboard.querySelector('#bcCommanderLeaderboard'),'bcCentralProfileFold','ПРОФИЛЬ КОМАНДИРА','Ранг · достижения · медали · рейтинг');
 
  const nav=document.createElement('nav');nav.className='bc-central-nav';nav.setAttribute('aria-label','Разделы BCOIN CENTRAL');
- nav.innerHTML='<div class="bc-central-nav-title"><b>БЫСТРЫЙ ПЕРЕХОД</b><small>Выбери раздел — длинно листать больше не нужно</small></div><div class="bc-central-nav-links"><button type="button" data-bc-central-jump="bcCentralUndergroundFold">UNDERGROUND</button><button type="button" data-bc-central-jump="bcCentralCommandFold">БАЗА</button><button type="button" data-bc-central-jump="bcCentralTasksFold">ЗАДАНИЯ</button><button type="button" data-bc-central-jump="bcCentralProfileFold">ПРОФИЛЬ</button><button type="button" data-bc-central-jump="bcCentralLedgerPanel">ОПЕРАЦИИ</button></div>';
+ nav.innerHTML='<div class="bc-central-nav-title"><b>БЫСТРЫЙ ПЕРЕХОД</b><small>Выбери раздел — длинно листать больше не нужно</small></div><div class="bc-central-nav-links"><button type="button" data-bc-central-jump="bcCentralUndergroundFold">UNDERGROUND</button><button type="button" data-bc-central-jump="bcCentralCommandFold">БАЗА</button><button type="button" data-bc-central-jump="bcCentralTasksFold">ЗАДАНИЯ</button><button type="button" data-bc-central-jump="bcCentralProfileFold">ПРОФИЛЬ</button><button type="button" data-bc-central-jump="bcCentralLedgerPanel">ОПЕРАЦИИ</button><button type="button" data-bc-central-ask-hikari="progress">СПРОСИТЬ ХИКАРИ</button></div>';
  const info=dashboard.querySelector('.bc-central-info');
  if(info)info.insertAdjacentElement('afterend',nav);else dashboard.insertBefore(nav,dashboard.firstChild);
  nav.addEventListener('click',event=>{
+  const ask=event.target.closest('[data-bc-central-ask-hikari]');if(ask){window.HikariAI?.ask('Хикари, проанализируй мой подтверждённый игровой прогресс и подскажи следующую цель в BCOIN CENTRAL. Дай короткие шаги и используй только реальные названия кнопок.');return}
   const button=event.target.closest('[data-bc-central-jump]');if(!button)return;
   const fold=document.getElementById(button.dataset.bcCentralJump);if(!fold)return;
   if(fold.tagName==='DETAILS')fold.open=true;fold.scrollIntoView({behavior:'smooth',block:'start'});
