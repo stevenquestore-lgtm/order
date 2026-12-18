@@ -35,6 +35,17 @@ test('cluster controls match the standalone APK workflow', () => {
   assert.match(service, /forwardDnsToUpstream\(dnsQuery\)/);
 });
 
+test('Supabase browser SDK is bundled locally with no runtime CDN dependency', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
+  const gradle = read('bloodchaos-ban/app/build.gradle');
+  assert.match(html, /vendor\/supabase\.js/);
+  assert.doesNotMatch(online, /cdn\.jsdelivr\.net|unpkg\.com/);
+  assert.match(gradle, /downloadSupabaseBrowserLibrary/);
+  assert.match(gradle, /into 'www\/vendor'/);
+  assert.match(gradle, /dist\/umd\/supabase\.js/);
+});
+
 test('cluster blocks are session-only and never restored after app restart', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const clusterLogic = app.slice(0, app.indexOf('const treeLooks=['));
