@@ -121,8 +121,24 @@
   }
   if(section.id==='missions')['missionDailyState','missionList'].forEach(id=>addVisibleText(out,id,600));
   if(topId==='bcoin-central'){
-   ['bcCentralLogin','bcCcLogin','bcCentralError','bcCcLevel','bcCcResources','bcCcCommandDashboard','bcCcAdvisor','bcCcGoals','bcUndergroundCompleted','bcUndergroundBosses','bcUndergroundKills','bcUndergroundMissions','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundRoomExplorer','bcCommanderTraining','bcCommanderWeeklyExam','bcCentralContracts','bcCcMissions','bcCcDepartmentOps','bcCcWeeklyContracts','bcCcResearch','bcCcDefense','bcCcProjectBloodCampaign','bcCcMilestones'].forEach(id=>addVisibleText(out,id,380));
-   const battle=byId('bcUndergroundBattle');if(isVisible(battle))['bcUndergroundBattleTurn','bcUndergroundPlayerHpText','bcUndergroundBossHpText','bcUndergroundEnergy'].forEach(id=>addVisibleText(out,id,100));
+   const panels={
+    'underground':['bcUndergroundCompleted','bcUndergroundMissions'],
+    'underground-bosses':['bcUndergroundBosses','bcUndergroundKills','bcUndergroundBossList','bcUndergroundBattleTitle','bcUndergroundBattleLog','bcUndergroundBattleTurn','bcUndergroundPlayerHpText','bcUndergroundBossHpText','bcUndergroundEnergy'],
+    'underground-rooms':['bcUndergroundRooms','bcUndergroundRoomExplorer'],
+    'underground-story':['bcUndergroundStory'],
+    'underground-dossier':['bcUndergroundSecretCodex','bcUndergroundDossier'],
+    'command-center':['bcCcLevel','bcCcResources','bcCcCommandDashboard','bcCcMissions','bcCcMilestones'],
+    'command-center-operations':['bcCcDepartmentOps','bcCcWeeklyContracts','bcCcMissions'],
+    'command-center-departments':['bcCcDepartments','bcCcAdvisor'],
+    'command-center-research':['bcCcResearch'],
+    'command-center-defense':['bcCcDefense','bcCcArmory'],
+    'project-blood':['bcCcProjectBloodCampaign','bcCcCampaignError'],
+    'training':['bcCommanderTraining'],
+    'weekly-exam':['bcCommanderWeeklyExam'],
+    'weekly-contracts':['bcCentralContracts','bcCcWeeklyContracts']
+   };
+   ['bcCentralLogin','bcCcLogin','bcCentralError','bcCcError'].forEach(id=>addVisibleText(out,id,180));
+   (panels[section.id]||['bcCcLevel','bcCcResources','bcCcCommandDashboard','bcCcMissions','bcUndergroundCompleted','bcUndergroundMissions','bcCentralContracts']).forEach(id=>addVisibleText(out,id,520));
   }
   if(section.id==='bcoins')['bcCoinLogin','bcCoinBalance','bcCoinDailyStatus','bcCoinMissionStatus','bcCoinMissionCount','bcCoinErrorText','bcCoinLedger'].forEach(id=>addVisibleText(out,id,300));
   if(section.id==='online')['duelRoomStatus','roomTitle'].forEach(id=>addVisibleText(out,id,200));
@@ -208,7 +224,7 @@
   }
   if(/что (мне )?делать дальше|какая следующая цель|какое следующее задание|покажи прогресс|какие задания|статус миссий/.test(command)){
    const snap=liveSnapshot();
-   const advice=state.section.id==='bcoin-central'?'Сначала выполни незакрытое условие активной панели. Для COMMAND CENTER проверь ежедневные поставки и операции отделов; для UNDERGROUND — условие следующей операции. Не забирай одну и ту же награду повторно, пока не проверен её статус.':state.section.id==='games'?'Выбери один режим и заверши полноценную сессию. После неё проверь статус задания и серверное подтверждение.':'Начни с первого незавершённого задания, которое видно на открытом экране. После выполнения вернись и проверь обновление статуса.';
+   const advice=state.section.id==='training'?'Начни с первого незакрытого испытания. На каждое даётся не более двух попыток; прочитай объяснение после ответа.':state.section.id==='weekly-exam'?'Ответь на текущий вопрос после анализа всех вариантов. Для сдачи нужно минимум четыре правильных ответа; не расходуй вторую попытку без разбора ошибок.':state.section.id==='project-blood'?'Смотри на текущую фазу PROJECT BLOOD и выполняй только её условие. Прогресс фазы должен обновиться в самой кампании.':state.section.id==='underground-bosses'?'Выбирай только доступного босса. В бою сверяй здоровье и энергию перед каждым ходом.':state.section.id==='underground-rooms'?'Открой доступную комнату и исследуй каждый объект; тайник появляется после полного осмотра сектора.':state.section.id.startsWith('command-center')?'Ориентируйся на ближайшую цель и фактические ресурсы базы. Перед улучшением или исследованием проверь требования и цену.':state.section.id.startsWith('underground')?'Открой первую доступную операцию и выполни её условие на выбранной сложности.':state.section.id==='bcoin-central'?'Сначала выполни незакрытое условие активной панели. Для COMMAND CENTER проверь ежедневные поставки и операции отделов; для UNDERGROUND — условие следующей операции. Не забирай одну и ту же награду повторно, пока не проверен её статус.':state.section.id==='games'?'Выбери один режим и заверши полноценную сессию. После неё проверь статус задания и серверное подтверждение.':'Начни с первого незавершённого задания, которое видно на открытом экране. После выполнения вернись и проверь обновление статуса.';
    return {handled:true,answer:'Текущий статус:\n'+snap+'\n\nРекомендация: '+advice};
   }
   if(/покажи шаги|проведи меня|что делать|с чего начать|по шагам|обучи меня|научи меня/.test(command)){
