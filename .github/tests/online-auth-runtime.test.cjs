@@ -88,3 +88,16 @@ test('AI identity is broadcast before optional cloud-backup migration completes'
   assert.match(hikari, /bc:auth-identity/);
   assert.match(bloodAi, /bc:auth-identity/);
 });
+
+test('Supabase request timeout remains active until the response body is consumed or cancelled', () => {
+  const start = online.indexOf('function createBoundedSupabaseFetch');
+  const end = online.indexOf('const CANONICAL_SUPABASE_URL=', start);
+  const bounded = online.slice(start, end);
+  assert.match(bounded, /streamOwnsTimer/);
+  assert.match(bounded, /new ReadableStream/);
+  assert.match(bounded, /reader\.read\(\)/);
+  assert.match(bounded, /target\.close\(\)/);
+  assert.match(bounded, /target\.error\(makeTimeoutError\(\)\)/);
+  assert.match(bounded, /cancel\(reason\)/);
+  assert.match(bounded, /if\(!streamOwnsTimer\)cleanup\(\)/);
+});
