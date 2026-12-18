@@ -17,8 +17,8 @@ test('profile entry routes to the authoritative commander dossier', () => {
 
 test('rank tree covers all 20 existing ranks and their exact XP thresholds', () => {
   assert.match(html, /id="bcCommanderRankTree"/);
-  assert.match(central, /const thresholds=\[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000\]/);
-  assert.match(central, /const names=\['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'\]/);
+  assert.match(central, /const commanderRankThresholds=\[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000\]/);
+  assert.match(central, /const commanderRankNames=\['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'\]/);
   assert.match(central, /ТЕКУЩИЙ РАНГ/);
   assert.match(central, /ОТКРЫТО/);
   assert.match(central, /ЗАКРЫТО/);
