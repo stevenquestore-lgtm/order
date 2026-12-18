@@ -9,6 +9,7 @@ const app = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
 const migration = read('bloodchaos-ban/supabase/migrations/20261218020000_bc_winter_wonder_events_collection_v2.sql');
 const cooldownMigration = read('bloodchaos-ban/supabase/migrations/20261218030000_bc_winter_wonder_server_cooldown_v3.sql');
 const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
 
 test('gift reward is claimed from the authenticated server and retries reuse a stable request id', () => {
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
@@ -22,6 +23,15 @@ test('gift reward is claimed from the authenticated server and retries reuse a s
   assert.doesNotMatch(open, /pickReward\s*\(/);
 });
 
+test('gift claim RPC has a 12-second abort watchdog and retries with the same idempotency key', () => {
+  const wrapper = online.slice(online.indexOf('window.BloodChaosWinterWonderAPI='), online.indexOf('window.BloodChaosWinterCollectionAPI='));
+  assert.match(wrapper, /options=\{\}/);
+  assert.match(wrapper, /withAbortSignal/);
+  assert.match(app, /async function claimWinterGift\(requestId\)/);
+  assert.match(app, /setTimeout\(\(\)=>controller\.abort\(\),12000\)/);
+  assert.match(app, /claimWinterGift\(requestId\)/);
+  assert.match(app, /clearPendingWinterRequestId\(giftUserId,requestId\)/);
+});
 test('gift claim reuses a durable per-account request id until the server confirms it', () => {
   assert.match(app, /function pendingWinterRequestId\(userId\)/);
   assert.match(app, /bc:winter-wonder:pending:/);
