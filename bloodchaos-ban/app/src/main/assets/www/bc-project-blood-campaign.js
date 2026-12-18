@@ -120,7 +120,7 @@ function renderBattle(){
 }
 async function run(action,choice=null,combat=null){
  if(busy||!authenticated)return;const generation=++actionGeneration,guard=makeRpcGuard(),host=$('bcCcProjectBloodCampaign');busy=true;if(host)host.classList.add('is-busy');
- try{if(action==='ack_scene')stopSceneAudio();const r=await window.BloodChaosProjectBloodCampaignAPI.action(action,choice,combat,{signal:guard.controller.signal});if(guard.accountChanged()||generation!==actionGeneration)return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие.');data=r.data;lastLoadedAt=Date.now();lastLoadedUserId=guard.accountId;const err=$('bcCcCampaignError');if(err)err.hidden=true;render();window.dispatchEvent(new CustomEvent('bc:command-center-updated',{detail:{source:'campaign'}}))}
+ try{if(action==='ack_scene')stopSceneAudio();const r=await window.BloodChaosProjectBloodCampaignAPI.action(action,choice,combat,{signal:guard.controller.signal});if(guard.accountChanged()||generation!==actionGeneration)return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие.');refreshGeneration++;refreshPromise=null;data=r.data;lastLoadedAt=Date.now();lastLoadedUserId=guard.accountId;const err=$('bcCcCampaignError');if(err)err.hidden=true;render();window.dispatchEvent(new CustomEvent('bc:command-center-updated',{detail:{source:'campaign'}}))}
  catch(e){if(guard.accountChanged()||generation!==actionGeneration)return;error(guard.controller.signal.aborted?'Сервер не ответил за 12 секунд. Проверь статус операции перед повтором.':e?.message||'Операция не выполнена.')}
  finally{guard.finish();if(generation===actionGeneration){busy=false;if(host)host.classList.remove('is-busy');if(data)render()}}
 }
