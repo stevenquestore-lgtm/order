@@ -11,7 +11,7 @@ android {
         minSdk 26
         targetSdk 35
         versionCode 377
-        versionName '1.7.261'
+        versionName '1.7.159'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
@@ -303,11 +303,15 @@ def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
     dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime)
     from(downloadHikariVoicePack) { into 'www/hikari' }
     from(downloadHikari3dRuntime) { into 'www' }
+    // Publish the generated, verified music library at www/music so BLOOD MUSIC
+    // and Tik Blood share the same complete manifest and offline audio files.
+    from(unpackBloodChaosMusic) { into 'www/music' }
     from('src/main/assets') {
         exclude 'www/music/*.zip'
         exclude 'www/music/*.mp3'
         exclude 'www/music/*.m4a'
         exclude 'www/music/README.txt'
+        exclude 'www/music/manifest.json'
     }
     into("$buildDir/generated/packagedAssets")
 }
