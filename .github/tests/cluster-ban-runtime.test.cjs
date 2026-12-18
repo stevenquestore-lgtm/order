@@ -72,7 +72,7 @@ test('cluster VPN cleanup is idempotent across Activity and service lifecycle', 
   assert.match(activity, /cluster_ban_active/);
   assert.match(activity, /hasActiveVpnNetwork/);
   assert.match(activity, /another VPN is already active/);
-  assert.match(activity, /Сначала выключи внешний VPN/);
+  assert.match(activity, /Отключи внешний VPN/);
   assert.match(activity, /showExternalVpnSwitchPrompt\(\)/);
   assert.match(activity, /setPositiveButton\("Проверить снова"/);
   assert.match(activity, /showClusterBanLaunchConfirmation\(\)/);
