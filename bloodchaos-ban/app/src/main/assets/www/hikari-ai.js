@@ -33,6 +33,7 @@
   const wantsCoachAnalysis=/разбери ошибку|разбор ошибки|почему ошибка|что пошло не так|последн.*ошибк|диагностируй ошибку|разбери последнюю попытку|проанализируй мои действия|что я сделал не так|разбор моей попытки/i.test(question);
   try{
    const learningCommand=await window.HikariLearning?.handleRequest?.(question);
+   if(!isCurrent())return;
    if(learningCommand?.handled){
     const answer=String(learningCommand.answer||'').trim();if(!answer)throw new Error('Не удалось обработать учебный профиль.');
     if(!isCurrent())return;requestHistory.push({role:'assistant',content:answer});while(requestHistory.length>12)requestHistory.shift();save(requestAccount,requestHistory);renderChat(requestHistory);setReply(answer);
