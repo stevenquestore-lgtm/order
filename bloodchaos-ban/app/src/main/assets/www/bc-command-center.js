@@ -2,7 +2,7 @@
  const root=document.getElementById('bcCommandCenter');if(!root)return;
  const $=id=>document.getElementById(id);
  const isCommandCenterActive=()=>{const page=$('bcoin-central');return !!page&&!page.classList.contains('hidden')&&!root.classList.contains('hidden')};
- let authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,departmentOpsData=null,defenseData=null,busy=false,defenseBusy=false,selectedDepartment='intel';
+ let authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,departmentOpsData=null,defenseData=null,busy=false,defenseBusy=false,selectedDepartment='intel',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',lastRefreshAt=0,lastRefreshUserId='',refreshGeneration=0,researchTimer=0;
  const pendingActionChecks=new WeakMap();
  function makeRpcGuard(ms=12000){
   const accountId=String(window.BloodChaosAuth?.userId||''),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),ms);
@@ -14,7 +14,7 @@
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function cost(level,data){const c=data?.upgradeCosts||{};return {alloy:Math.max(10,Number(c.alloy??35)+level*20),data:Math.max(8,Number(c.data??20)+level*15),energy:Math.max(6,Number(c.energy??15)+level*12)}}
  function render(data){
-  if(!data)return;state=data;
+  if(!data)return;state=data;stateUserId=String(window.BloodChaosAuth?.userId||'');
   const level=Number(data.baseLevel)||1;
   $('bcCcLevel').textContent='УРОВЕНЬ '+String(level).padStart(2,'0')+' / 50';
   $('bcCcXp').textContent=fmt(data.totalUpgrades)+' / 49 улучшений базы';
@@ -217,7 +217,7 @@
    const r=await window.BloodChaosDepartmentOperationsAPI.action('claim',id,{signal:guard.controller.signal});
    if(guard.accountChanged())return;
    if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил награду.');
-   renderDepartmentOps(r.data);await refresh();
+   renderDepartmentOps(r.data);await refresh(true);
   }catch(e){
    if(guard.accountChanged())return;
    const errorText=String(e?.message||'Не удалось подтвердить награду.');
@@ -225,7 +225,7 @@
    if(timedOut||/уже получена сегодня|already_claimed/i.test(errorText)){
     const confirmed=await verifyDepartmentOperation(id,accountId);
     if(guard.accountChanged())return;
-    if(confirmed){await refresh();return}
+    if(confirmed){await refresh(true);return}
    }
    const message=timedOut?'Ответ сервера не получен за 12 секунд. Статус награды неизвестен. Нажми «ПОВТОРИТЬ ПРОВЕРКУ» один раз.':errorText;
    button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
@@ -274,21 +274,33 @@
    if(button){button.disabled=left>0;button.textContent=left?'ОЖИДАНИЕ ИССЛЕДОВАНИЯ':'ЗАБРАТЬ ТЕХНОЛОГИЮ'}
   });
  }
- setInterval(()=>{if(isCommandCenterActive())updateResearchTimers()},1000);
- async function refresh(){
-  if(!authenticated||busy)return;
-  const api=window.BloodChaosCommandCenterAPI;if(!api?.action)return;
-  const guard=makeRpcGuard();busy=true;
+ function startResearchTimer(){if(researchTimer)return;updateResearchTimers();researchTimer=setInterval(()=>{if(isCommandCenterActive())updateResearchTimers()},1000)}
+ function stopResearchTimer(){if(researchTimer){clearInterval(researchTimer);researchTimer=0}}
+ async function refresh(force=false){
+  if(!authenticated||!isCommandCenterActive())return false;
+  const requestUserId=String(window.BloodChaosAuth?.userId||'');if(!requestUserId||requestUserId!==activeUserId)return false;
+  if(busy)return false;
+  if(!force&&state&&stateUserId===requestUserId&&lastRefreshUserId===requestUserId&&lastRefreshAt&&Date.now()-lastRefreshAt<45000)return true;
+  if(force){lastRefreshAt=0;lastRefreshUserId=''}
+  const generation=++refreshGeneration,guard=makeRpcGuard();busy=true;
+  const needsBootstrap=stateUserId!==requestUserId;
+  if(needsBootstrap){$('bcCcContent').classList.add('hidden');const error=$('bcCcError');if(error){error.textContent='ПОДКЛЮЧАЕМ ДАННЫЕ КОМАНДНОГО ЦЕНТРА…';error.classList.remove('hidden')}}
   try{
-   const r=await api.action('load',null,null,{signal:guard.controller.signal});
-   if(guard.accountChanged())return;
+   const r=await window.BloodChaosCommandCenterAPI.action('load',null,null,{signal:guard.controller.signal});
+   if(guard.accountChanged()||generation!==refreshGeneration)return false;
    if(r?.error)throw r.error;if(!r?.data)throw new Error('Штаб не вернул данные.');
    render(r.data);
    await Promise.allSettled([refreshArmory(),refreshDefense(),refreshDepartmentOps()]);
+   if(guard.accountChanged()||generation!==refreshGeneration)return false;
+   $('bcCcContent').classList.remove('hidden');$('bcCcLogin').classList.add('hidden');
+   const error=$('bcCcError');if(error)error.classList.add('hidden');
+   lastRefreshAt=Date.now();lastRefreshUserId=requestUserId;return true;
   }catch(e){
-   if(guard.accountChanged())return;
+   if(guard.accountChanged()||generation!==refreshGeneration)return false;
    const error=$('bcCcError');if(error){error.textContent=guard.controller.signal.aborted?'Сервер штаба не ответил за 12 секунд. Нажми «ОБНОВИТЬ ДАННЫЕ» и повтори проверку.':e?.message||'Не удалось загрузить командный центр.';error.classList.remove('hidden')}
-  }finally{guard.finish();busy=false}
+   if(stateUserId!==requestUserId)$('bcCcContent').classList.add('hidden');
+   lastRefreshAt=0;lastRefreshUserId='';return false;
+  }finally{guard.finish();if(generation===refreshGeneration)busy=false}
  }
  function getActiveResearchId(data){
   const active=data?.activeResearch;
@@ -442,8 +454,11 @@
   }finally{guard.finish();busy=false}
  }
  root.addEventListener('click',e=>{const checkAction=e.target.closest('[data-cc-check-action]');if(checkAction){verifyPendingCommandAction(checkAction);return}const opsRefresh=e.target.closest('[data-cc-ops-refresh]');if(opsRefresh){refreshDepartmentOps();return}const operationAsk=e.target.closest('[data-cc-operation-hikari]');if(operationAsk){const card=operationAsk.closest('.bc-cc-operation'),title=card?.querySelector('.bc-cc-operation-head b')?.textContent||'поручение',description=card?.querySelector(':scope > p')?.textContent||'',guide=card?.querySelector('.bc-cc-operation-guide')?.textContent||'',progress=card?.querySelector('.bc-cc-operation-meta')?.textContent||'';if(window.HikariAI?.ask)window.HikariAI.ask('Хикари, помоги выполнить поручение «'+title+'». Описание: '+description+'. Инструкция: '+guide+'. Прогресс и награды: '+progress+'. Сверь с подтверждённым прогрессом аккаунта и объясни следующие шаги с точными названиями кнопок. Не забирай награду вместо меня.');else{const error=$('bcCcError');if(error){error.textContent='Хикари ещё подключается. Попробуй через секунду.';error.classList.remove('hidden')}}return}const ask=e.target.closest('[data-cc-hikari-research]');if(ask){const card=ask.closest('[data-cc-project-card]'),title=card?.querySelector('.bc-cc-project-head b')?.textContent||'технология',description=card?.querySelector(':scope > p')?.textContent||'',effect=card?.querySelector('.bc-cc-project-effect span')?.textContent||'',meta=card?.querySelector('.bc-cc-project-meta')?.textContent||'',status=card?.querySelector('.bc-cc-project-head > span')?.textContent||'';if(window.HikariAI?.ask)window.HikariAI.ask('Хикари, объясни технологию «'+title+'». Описание: '+description+'. Эффект: '+effect+'. Условия и цена: '+meta+'. Статус: '+status+'. Сверь с подтверждённым прогрессом моего COMMAND CENTER, подскажи ближайшие шаги и точные названия кнопок. Не запускай исследование и не трать ресурсы.');else{const error=$('bcCcError');if(error){error.textContent='Хикари ещё подключается. Попробуй через секунду.';error.classList.remove('hidden')}}return}const op=e.target.closest('[data-cc-operation]');if(op){claimDepartmentOperation(op.dataset.ccOperation,op);return}const deptSelect=e.target.closest('[data-cc-dept-select]');if(deptSelect){selectedDepartment=deptSelect.dataset.ccDeptSelect;if(state)render(state);return}const deptTech=e.target.closest('[data-cc-dept-tech]');if(deptTech){const card=root.querySelector('[data-cc-project-card="'+CSS.escape(deptTech.dataset.ccDeptTech)+'"]');if(card){const details=card.closest('details');if(details)details.open=true;card.scrollIntoView({behavior:'smooth',block:'center'});const actionButton=card.querySelector('[data-cc-research]');if(actionButton&&!actionButton.disabled)actionButton.focus({preventScroll:true});card.classList.remove('bc-room-target-pulse');void card.offsetWidth;card.classList.add('bc-room-target-pulse')}return}const advisor=e.target.closest('[data-cc-advisor-upgrade]');if(advisor){selectedDepartment=advisor.dataset.ccAdvisorUpgrade;if(state)render(state);const target=root.querySelector('[data-cc-upgrade=\"'+advisor.dataset.ccAdvisorUpgrade+'\"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true})}return}const dashboardAction=e.target.closest('[data-cc-dashboard-target]');if(dashboardAction){const target=$(dashboardAction.dataset.ccDashboardTarget);if(target){let p=target;while(p&&p!==root){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('bc-room-target-pulse');void target.offsetWidth;target.classList.add('bc-room-target-pulse')}return}const goal=e.target.closest('[data-cc-goal-target]');if(goal){const target=$(goal.dataset.ccGoalTarget);if(target){let p=target;while(p&&p!==root){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('bc-room-target-pulse');void target.offsetWidth;target.classList.add('bc-room-target-pulse')}return}const u=e.target.closest('[data-cc-upgrade]');if(u){act('upgrade',u.dataset.ccUpgrade,u);return}const m=e.target.closest('[data-cc-mission]');if(m){act('claim_mission',m.dataset.ccMission,m);return}const p=e.target.closest('[data-cc-research]');if(p)act(p.dataset.ccResearch,p.dataset.ccProject,p);const du=e.target.closest('[data-cc-defense-upgrade]');if(du){defenseAction('upgrade',du.dataset.ccDefenseUpgrade,du);return}const dd=e.target.closest('[data-cc-defense-deploy]');if(dd){defenseAction('deploy',null,dd);return}const k=e.target.closest('[data-cc-kit]');if(k){armoryAction('equip',k.dataset.ccKit,k);return}const un=e.target.closest('[data-cc-unequip]');if(un){armoryAction('unequip',null,un);return}});
- window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(!authenticated){departmentOpsData=null;defenseData=null} $('bcCcLogin').classList.toggle('hidden',authenticated);$('bcCcContent').classList.toggle('hidden',!authenticated);if(authenticated&&isCommandCenterActive())refresh()});
- window.addEventListener('bc-view-changed',()=>{if(isCommandCenterActive())refresh()});
- window.addEventListener('focus',()=>{if(isCommandCenterActive())refresh()});
- if(authenticated&&isCommandCenterActive()){refresh()}else{$('bcCcLogin').classList.remove('hidden');$('bcCcContent').classList.add('hidden')}
+ const resetCommandCenterAccount=()=>{refreshGeneration++;busy=false;state=null;stateUserId='';departmentOpsData=null;defenseData=null;lastRefreshAt=0;lastRefreshUserId='';$('bcCcContent').classList.add('hidden');const error=$('bcCcError');if(error){error.textContent='ПОДКЛЮЧАЕМ ДАННЫЕ НОВОГО АККАУНТА…';error.classList.remove('hidden')}};
+ window.addEventListener('bc:auth-state',e=>{const nextAuthenticated=!!e.detail?.authenticated,nextUserId=nextAuthenticated?String(window.BloodChaosAuth?.userId||e.detail?.userId||''):'';if(!nextAuthenticated||nextUserId!==activeUserId){activeUserId=nextUserId;resetCommandCenterAccount()}authenticated=nextAuthenticated;$('bcCcLogin').classList.toggle('hidden',authenticated);if(!authenticated){$('bcCcContent').classList.add('hidden');stopResearchTimer()}else if(isCommandCenterActive()){startResearchTimer();refresh()}});
+ window.addEventListener('bc:auth-identity',e=>{const next=String(window.BloodChaosAuth?.userId||e.detail?.userId||'');if(next===activeUserId)return;activeUserId=next;authenticated=!!window.BloodChaosAuth?.isAuthenticated&&!!next;resetCommandCenterAccount();if(authenticated&&isCommandCenterActive()){startResearchTimer();refresh(true)}else stopResearchTimer()});
+ window.addEventListener('bc-view-changed',()=>{if(isCommandCenterActive()){startResearchTimer();refresh()}else stopResearchTimer()});
+ window.addEventListener('focus',()=>{if(isCommandCenterActive()&&document.visibilityState!=='hidden'){startResearchTimer();refresh()}});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopResearchTimer();else if(isCommandCenterActive()){startResearchTimer();refresh()}});
+ if(authenticated&&isCommandCenterActive()){startResearchTimer();refresh(true)}else{$('bcCcLogin').classList.remove('hidden');$('bcCcContent').classList.add('hidden');stopResearchTimer()}
 })();
