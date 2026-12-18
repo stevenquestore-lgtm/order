@@ -147,7 +147,11 @@ async function load(force=false,includeExtras=isCoinPageActive()){
   const pending=loadPromise;
   const result=await pending;
   if(!result)return false;
-  return includeExtras&&extrasLoadedUserId!==uid?load(false,true):true;
+  if(force||(includeExtras&&extrasLoadedUserId!==uid)){
+   if(loadPromise===pending){loadPromise=null;busy=false}
+   return load(force,includeExtras);
+  }
+  return true;
  }
  const needsCore=force||loadedUserId!==uid||!state;
  if(!needsCore&&(!includeExtras||extrasLoadedUserId===uid))return true;
