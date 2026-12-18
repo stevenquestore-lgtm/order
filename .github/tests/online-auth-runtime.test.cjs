@@ -151,7 +151,8 @@ test('profile synchronization is single-flight per account and ignores stale acc
   assert.match(online, /const profileSyncByUser=new Map\(\)/);
   assert.match(online, /async function syncProfile\(\)[\s\S]*const existing=profileSyncByUser\.get\(uid\);if\(existing\)return existing/);
   assert.match(online, /async function syncProfileForUser\(requestedUserId,epoch\)[\s\S]*profileSyncEpoch!==epoch\|\|!user\|\|user\.id!==requestedUserId/);
-  assert.match(online, /\.eq\('id',requestedUserId\)\.single\(\)/);\n  assert.match(online, /profileSyncEpoch\+\+;profileSyncActiveUserId=null;profileSyncByUser\.clear\(\)/);
+  assert.match(online, /\.eq\('id',requestedUserId\)\.single\(\)/);
+  assert.match(online, /profileSyncEpoch\+\+;profileSyncActiveUserId=null;profileSyncByUser\.clear\(\)/);
   const postLogin = online.slice(online.indexOf('const postLoginUid=requestedUserId'), online.indexOf('async function ensureSupabaseLibrary'));
   assert.match(postLogin, /if\(!user\|\|user\.id!==postLoginUid\)return false/);
 });
