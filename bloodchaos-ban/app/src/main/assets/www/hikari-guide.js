@@ -149,9 +149,9 @@
    if(section.id==='investigation'){const el=root?.querySelector('.bc-pbi-panel');const t=cleanText(el,1250);if(t)out.push('Расследование · '+t)}
    if(section.id==='investigation-board'){const el=root?.querySelector('.bc-pbb-panel');const t=cleanText(el,1250);if(t)out.push('Доска улик · '+t)}
   }
-  if(section.id==='bcoins')['bcCoinLogin','bcCoinBalance','bcCoinDailyStatus','bcCoinMissionStatus','bcCoinMissionCount','bcCoinErrorText','bcCoinLedger'].forEach(id=>addVisibleText(out,id,300));
+  if(section.id==='bcoins')['bcCoinLogin','bcCoinBalance','bcCoinDailyStatus','bcCoinMissionStatus','bcCoinMissionCount','bcCoinErrorText'].forEach(id=>addVisibleText(out,id,300));
   if(section.id==='online')['duelRoomStatus','roomTitle'].forEach(id=>addVisibleText(out,id,200));
-  if(section.id==='profile')['commanderName','commanderRank','commanderLevel','commanderFrameStatus','profileSaveStatus'].forEach(id=>addVisibleText(out,id,180));
+  if(section.id==='profile')['commanderRank','commanderLevel','commanderFrameStatus','profileSaveStatus'].forEach(id=>addVisibleText(out,id,180));
   if(section.id==='tikblood')['tikBloodStatus','tikBloodNowPlaying'].forEach(id=>addVisibleText(out,id,160));
   return out.join('\n').slice(0,2300);
  }
