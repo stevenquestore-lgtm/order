@@ -128,7 +128,7 @@ jobs:
           files = sorted(Path("supabase/migrations").glob("202612*.sql"))
           for path in files:
               parse_sql(path.read_text(encoding="utf-8"))
-              print(f"SQL migration syntax OK: {path}")
+              print(f"SQL syntax OK: {path}")
           PY
 
       - name: Set up Java
