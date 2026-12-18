@@ -76,6 +76,8 @@ test('learning profile is loaded after the guide and before the shared AI dialog
  assert.match(html,/hikari-guide\.js"><\/script><script src="hikari-memory\.js"><\/script><script src="hikari-learning\.js"><\/script><script src="hikari-ai\.js/);
  assert.match(html,/id="hikariLearningList"/);
  assert.match(html,/id="hikariLearningMark"/);
+ assert.match(html,/id="hikariLearningSync"/);
+ assert.match(source,/hikariLearningSync/);
  assert.match(ai,/window\.HikariLearning\?\.handleRequest\?\.\(question\)/);
  assert.match(ai,/window\.HikariLearning\?\.getContext\?\.\(\)/);
  assert.match(workflow,/hikari-learning-runtime\.test\.cjs/);
