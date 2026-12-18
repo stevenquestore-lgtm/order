@@ -70,6 +70,7 @@
   return null;
  }
  function getContext(){
+  track();
   const p=progress();if(!p.visitedCount&&!p.completedCount)return '';
   return 'УЧЕБНЫЙ ПРОФИЛЬ ХИКАРИ (данные локальны; изучено — только подтверждение пользователя, не серверная игровая статистика):\\n'+
    'Посещённые разделы: '+p.visited.map(x=>x.label+' ('+x.count+' посещ.)').join('; ')+'\\n'+
@@ -86,7 +87,8 @@
  function setStatus(value){if(status)status.textContent=value}
  function changeAccount(){const next=authId();if(next===uid)return;uid=next;state=load(uid);render();setStatus(uid==='guest'?'Гостевой учебный профиль':'Учебный профиль текущего аккаунта')}
  function mount(){list=document.getElementById('hikariLearningList');count=document.getElementById('hikariLearningCount');status=document.getElementById('hikariLearningStatus');document.getElementById('hikariLearningMark')?.addEventListener('click',()=>{const result=markComplete();setStatus(result.ok?'Отмечено как изученное по твоему подтверждению.':'Сначала открой поддерживаемый раздел.')});document.getElementById('hikariLearningClear')?.addEventListener('click',()=>{if(window.confirm('Очистить только учебный профиль Хикари для текущего аккаунта на этом устройстве? Игровой прогресс и сохранения не затрагиваются.'))clear()});track();render()}
- window.addEventListener('bc-view-changed',()=>track());window.addEventListener('bc:auth-state',changeAccount);window.addEventListener('bc:auth-identity',changeAccount);window.addEventListener('focus',()=>{changeAccount();track()});
+ window.addEventListener('bc-view-changed',()=>track());
+ document.addEventListener('click',event=>{if(event.target?.closest?.('#hikari-dialogue,[data-hikari-private]'))return;if(typeof window.setTimeout==='function')window.setTimeout(()=>track(),140)},true);window.addEventListener('bc:auth-state',changeAccount);window.addEventListener('bc:auth-identity',changeAccount);window.addEventListener('focus',()=>{changeAccount();track()});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  window.HikariLearning=Object.freeze({handleRequest,track,markComplete,progress,summary,recommendation,getContext,clear});
 })();
