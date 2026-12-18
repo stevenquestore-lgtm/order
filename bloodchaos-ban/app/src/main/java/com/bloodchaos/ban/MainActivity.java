@@ -1453,7 +1453,11 @@ public class MainActivity extends Activity {
         String safeStatus = status == null ? "" : status.replace("\\", "\\\\").replace("'", "\\'");
         String safeDetail = detail == null ? "" : detail.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
         if (web != null) web.post(() -> web.evaluateJavascript(
-                "window.setFilterStatus('" + safeStatus + "','" + safeDetail + "')", null));
+                "window.setFilterStatus('" + safeStatus + "','" + safeDetail + "');"
+                        + "window.dispatchEvent(new CustomEvent('bc:native-vpn',{detail:{status:"
+                        + org.json.JSONObject.quote(status == null ? "" : status)
+                        + ",detail:" + org.json.JSONObject.quote(detail == null ? "" : detail)
+                        + "}}));", null));
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -1469,6 +1473,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if (web != null) web.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('bc:native-lifecycle',{detail:{event:'activity.pause'}}))", null);
         // Do not stop Cluster Ban here: Android calls onPause when the user
         // switches from BLOODCHAOS to Tanks Blitz. The filter is a session service.
         if (web != null) {
@@ -1484,6 +1490,8 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) {
             web.resumeTimers();
+            web.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('bc:native-lifecycle',{detail:{event:'activity.resume'}}))", null);
             web.onResume();
             web.evaluateJavascript("if(window.BCTikBloodResume){window.BCTikBloodResume();}", null);
         }
