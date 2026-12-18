@@ -74,6 +74,7 @@
   };
   Object.entries(quickPrompts).forEach(([id,prompt])=>$(id)?.addEventListener('click',()=>askHikari(prompt+' Выполни это как самостоятельную инициативу Хикари: не пересказывай инструкцию и не говори, что получил промпт.')));
  window.addEventListener('bc:auth-state',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}});
+ window.addEventListener('bc:auth-identity',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}});
  if(history.length){const last=history.filter(x=>x.role==='assistant').slice(-1)[0];if(last)setReply(last.content)}
  setStatus('Голосовой ввод готов · BLOOD AI');
 })();

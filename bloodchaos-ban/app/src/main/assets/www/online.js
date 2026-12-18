@@ -386,6 +386,7 @@ async function syncProfile(){
  const {data,error}=await client.from('profiles').select('id,username,xp').eq('id',user.id).single();
  if(error)throw error;
  profile=data;
+ window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}));
  say('myNickname',profile.username);
  say('myOnlineXp',profile.xp||0);
  // Do not hold the commander at the login screen while optional backup, chat,
@@ -419,7 +420,45 @@ async function syncProfile(){
  });
  return true;
 }
-async function init(){const c=config();if(!c){showSetup();return}try{if(!window.supabase?.createClient)throw Error('Не загрузилась библиотека Supabase. Проверь интернет.');client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});showApp();const {data}=await client.auth.getSession();if(data.session){user=data.session.user;await syncProfile()}else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}catch(e){console.error('BLOODCHAOS Supabase initialization failed:',e);say('setupStatus','Ошибка подключения: '+e.message);say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Адрес и ключ сохранены; проверь интернет и повтори попытку.');showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}
+let supabaseLibraryPromise=null;
+async function ensureSupabaseLibrary(){
+ if(window.supabase?.createClient)return window.supabase;
+ if(supabaseLibraryPromise)return supabaseLibraryPromise;
+ supabaseLibraryPromise=(async()=>{
+  const sources=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'];
+  let lastError=null;
+  for(const src of sources){
+   try{
+    await new Promise((resolve,reject)=>{
+     const script=document.createElement('script');let settled=false;
+     const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=null;script.onerror=null;if(error){script.remove();reject(error)}else resolve()};
+     const timer=setTimeout(()=>finish(new Error('Тайм-аут загрузки Supabase: '+src)),5000);
+     script.async=true;script.src=src;script.onload=()=>finish();script.onerror=()=>finish(new Error('Не удалось загрузить '+src));document.head.appendChild(script);
+    });
+    if(window.supabase?.createClient)return window.supabase;
+    lastError=new Error('Файл Supabase загрузился, но библиотека не инициализировалась.');
+   }catch(error){lastError=error}
+  }
+  throw lastError||new Error('Библиотека Supabase недоступна.');
+ })();
+ try{return await supabaseLibraryPromise}finally{supabaseLibraryPromise=null}
+}
+async function init(){
+ const c=config();if(!c){showSetup();return}
+ showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+ try{
+  await ensureSupabaseLibrary();
+  client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
+  const {data}=await client.auth.getSession();
+  if(data.session){user=data.session.user;await syncProfile()}
+  else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
+ }catch(e){
+  console.error('BLOODCHAOS Supabase initialization failed:',e);
+  say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
+  say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Локальные функции доступны; попробуй подключиться позже.');
+  showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+ }
+}
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
 let signInBusy=false;

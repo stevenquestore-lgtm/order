@@ -61,3 +61,23 @@ test('all BLOODCHAOS clients use the canonical Supabase project and release buil
   assert.match(workflow, /const expectedUrl = 'https:\/\/xqesmgtcxzafhsclwway\.supabase\.co'/);
   assert.doesNotMatch(workflow, /secrets\.SUPABASE_URL/);
 });
+
+
+test('external Supabase CDN cannot block the local application boot', () => {
+  const index = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
+  assert.doesNotMatch(index, /<script[^>]+src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/);
+  assert.match(online, /async function ensureSupabaseLibrary\(\)/);
+  assert.match(online, /script\.async=true/);
+  assert.match(online, /showApp\(\);\$\('authPanel'\)\.classList\.remove\('online-hidden'\)/);
+  assert.match(online, /Тайм-аут загрузки Supabase/);
+});
+
+test('AI identity is broadcast before optional cloud-backup migration completes', () => {
+  assert.match(online, /bc:auth-identity/);
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function init'));
+  assert.ok(sync.indexOf('bc:auth-identity') < sync.indexOf('prepareLegacyBackupForImport()'));
+  const hikari = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/hikari-ai.js'), 'utf8');
+  const bloodAi = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/blood-ai.js'), 'utf8');
+  assert.match(hikari, /bc:auth-identity/);
+  assert.match(bloodAi, /bc:auth-identity/);
+});
