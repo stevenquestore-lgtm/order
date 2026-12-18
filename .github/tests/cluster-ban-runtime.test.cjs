@@ -72,6 +72,9 @@ test('cluster VPN cleanup is idempotent across Activity and service lifecycle', 
   assert.match(activity, /cluster_ban_active/);
   assert.match(activity, /hasActiveVpnNetwork/);
   assert.match(activity, /another VPN is already active/);
+  assert.match(activity, /Сначала выключи внешний VPN/);
+  assert.match(service, /hasCompetingVpn\(\)/);
+  assert.match(service, /Refusing to establish Cluster Ban while another VPN transport is active/);
   assert.match(service, /@Override public void onRevoke\(\)/);
   assert.match(service, /@Override public void onTaskRemoved\(Intent rootIntent\)/);
   assert.match(service, /private synchronized void stopTunnel\(\)/);
