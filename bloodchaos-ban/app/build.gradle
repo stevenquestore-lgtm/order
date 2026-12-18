@@ -45,8 +45,8 @@ android {
 
 // Cluster Ban lifecycle fix — game-only VPN routing and clean session shutdown.
 // Release 1.4.0 — Hikari fallback/import fix, Happ routing handoff, diagnostics and music visualizer.
-// Package the 14 established standalone tracks, all 31 new Tik Blood uploads,
-// the four original archive tracks, and three extra archive entries (two duplicates).
+// Package every unique MP3/M4A in the 104-entry source manifest, plus the
+// original archive tracks and extra archive entries (duplicate names are merged).
 def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
     def musicDir = file('src/main/assets/www/music')
     def baseArchive = file('src/main/assets/www/music/BLOODCHAOS_music_assets_for_repo.zip')
