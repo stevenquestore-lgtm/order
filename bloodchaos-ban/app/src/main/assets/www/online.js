@@ -420,28 +420,9 @@ async function syncProfile(){
  });
  return true;
 }
-let supabaseLibraryPromise=null;
 async function ensureSupabaseLibrary(){
  if(window.supabase?.createClient)return window.supabase;
- if(supabaseLibraryPromise)return supabaseLibraryPromise;
- supabaseLibraryPromise=(async()=>{
-  const sources=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'];
-  let lastError=null;
-  for(const src of sources){
-   try{
-    await new Promise((resolve,reject)=>{
-     const script=document.createElement('script');let settled=false;
-     const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=null;script.onerror=null;if(error){script.remove();reject(error)}else resolve()};
-     const timer=setTimeout(()=>finish(new Error('Тайм-аут загрузки Supabase: '+src)),5000);
-     script.async=true;script.src=src;script.onload=()=>finish();script.onerror=()=>finish(new Error('Не удалось загрузить '+src));document.head.appendChild(script);
-    });
-    if(window.supabase?.createClient)return window.supabase;
-    lastError=new Error('Файл Supabase загрузился, но библиотека не инициализировалась.');
-   }catch(error){lastError=error}
-  }
-  throw lastError||new Error('Библиотека Supabase недоступна.');
- })();
- try{return await supabaseLibraryPromise}finally{supabaseLibraryPromise=null}
+ throw new Error('Встроенная библиотека Supabase не загрузилась из ресурсов приложения. Обнови BLOODCHAOS.');
 }
 async function init(){
  const c=config();if(!c){showSetup();return}
