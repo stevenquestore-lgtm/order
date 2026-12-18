@@ -1146,3 +1146,42 @@
 .bc-cc-action-feedback{display:block;margin-top:8px;padding:8px 10px;border:1px solid #c58c5b66;border-radius:9px;background:#4a2c1e44;color:#f2d8ad;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
 [data-cc-check-action]{border-color:#c99b5c!important;background:linear-gradient(130deg,#48351f,#242b36)!important;color:#ffe3a7!important}
 @media(prefers-reduced-motion:reduce){[data-cc-upgrade],[data-cc-mission],[data-cc-research],[data-cc-project-action],[data-cc-mastery-claim],[data-cc-week-claim]{transition:none}}
+
+/* STAGE 1 · commander-first wallet and touch-friendly navigation */
+.bc-central-wallet-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
+.bc-central-wallet-status{display:inline-flex;align-items:center;gap:7px;min-width:0;color:#aab7c8;font:800 9px Oswald,sans-serif;letter-spacing:.55px;line-height:1.4}
+.bc-central-wallet-status:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#9aa6b7;box-shadow:0 0 10px currentColor}
+.bc-central-wallet-status.is-online{color:#8fe0b2}
+.bc-central-wallet-status.is-online:before{background:#68d99b}
+.bc-central-wallet-status.is-loading{color:#e9c77e}
+.bc-central-wallet-status.is-loading:before{background:#e9c77e;animation:bcWalletPulse 1s ease-in-out infinite alternate}
+.bc-central-wallet-status.is-error{color:#ff9eaa}
+.bc-central-wallet-status.is-error:before{background:#f16d7d}
+.bc-central-refresh{flex:0 0 auto;min-height:36px;padding:7px 11px;border:1px solid #b9955988;border-radius:10px;background:linear-gradient(135deg,#3a2b1b,#1b202b);color:#f4dba3;font:800 9px Oswald,sans-serif;letter-spacing:.65px;cursor:pointer;touch-action:manipulation;transition:transform .15s,filter .15s,border-color .15s}
+.bc-central-refresh:active:not(:disabled){transform:scale(.97);filter:brightness(1.15)}
+.bc-central-refresh:disabled{opacity:.5;cursor:wait}
+@keyframes bcWalletPulse{to{opacity:.45;box-shadow:0 0 2px currentColor}}
+.bc-central-nav{position:relative;margin:13px 0 18px;padding:12px;border:1px solid #b9955966;border-radius:16px;background:linear-gradient(125deg,#211c18f5,#111722f5 72%);box-shadow:0 12px 26px #0005}
+.bc-central-nav-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.bc-central-nav-title>span{display:flex;flex-direction:column;gap:3px}
+.bc-central-nav-title b{color:#f0d18a;font:900 10px Oswald,sans-serif;letter-spacing:1px}
+.bc-central-nav-title small{color:#9ba5b4;font-size:9px;line-height:1.35}
+.bc-central-nav-links{display:flex;gap:7px;overflow-x:auto;padding:1px 1px 5px;scrollbar-width:thin;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.bc-central-nav-links button{display:flex;flex:0 0 104px;min-width:0;min-height:69px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:9px 10px;border:1px solid #ffffff20;border-radius:11px;background:linear-gradient(145deg,#202635,#111722);color:#e9dfcd;text-align:left;scroll-snap-align:start;cursor:pointer;touch-action:manipulation;transition:transform .15s,border-color .15s,background .15s}
+.bc-central-nav-links button>span{color:#e8c77e;font-size:17px;line-height:1}
+.bc-central-nav-links button>b{font:900 9px Oswald,sans-serif;letter-spacing:.45px;white-space:nowrap}
+.bc-central-nav-links button>small{color:#8e9bad;font-size:8px;white-space:nowrap}
+.bc-central-nav-links button:first-child{border-color:#b9955988;background:linear-gradient(145deg,#3b2b1d,#1b202b)}
+.bc-central-nav-links button.is-active{border-color:#e4c47d;background:linear-gradient(145deg,#44351f,#202838);box-shadow:0 0 16px #d9ad4a22}
+.bc-central-nav-links button:active{transform:scale(.97)}
+.bc-central-nav-links button:focus-visible,.bc-central-refresh:focus-visible{outline:2px solid #f0d18a;outline-offset:2px}
+@media(max-width:420px){
+ .bc-central-wallet-controls{align-items:flex-start;flex-direction:column;gap:8px}
+ .bc-central-refresh{width:100%;min-height:40px}
+ .bc-central-nav{padding:10px}
+ .bc-central-nav-links button{flex-basis:96px;min-height:65px}
+}
+@media(prefers-reduced-motion:reduce){
+ .bc-central-wallet-status.is-loading:before{animation:none}
+ .bc-central-refresh,.bc-central-nav-links button{transition:none}
+}
