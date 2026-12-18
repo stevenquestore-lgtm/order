@@ -108,7 +108,7 @@ test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS prefli
   assert.match(js, /setStatus\("♫ МУЗЫКА ИГРАЕТ"\)/);
   assert.doesNotMatch(js, /МУЗЫКА ИГРАЕТ · "\s*\+\s*currentSoundtrack/);
 });
-test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
+test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
   assert.ok(edge.includes('const CACHE_TTL = 24 * 60 * 60 * 1000;')); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
 test('BLOODCHAOS boot crew message is centered inside the tank loading screen', () => { const css = read('bloodchaos-ban/app/src/main/assets/www/style.css'); assert.match(css, /\.boot-countdown-row \.boot-meme-card\{[^}]*text-align:center/); });
@@ -215,7 +215,7 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples rotating Pixabay pages rather than always reading page one', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "fresh-v2|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
@@ -239,4 +239,11 @@ test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After 
   assert.match(js, /standby\.preload = "auto"/);
   assert.match(js, /feedRetryDelay = Math\.max\(8000, Math\.min\(60000, retryAfter \* 1000\)\)/);
   assert.match(js, /\}, feedRetryDelay\)/);
+});
+
+test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous page-one catalog', () => {
+  const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
+  assert.ok(edge.includes('const key = "fresh-v2|" + term + "|" + page + "|" + order;'));
+  assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
 });
