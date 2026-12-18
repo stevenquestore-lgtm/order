@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const cfgKey='bc_supabase_config';
 let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
+let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
 window.BloodChaosAuth={get isAuthenticated(){return !!user},get username(){return profile?.username||'КОМАНДИР'},get userId(){return user?.id||null}};
@@ -185,6 +186,33 @@ async function loadPlayers(){const {data,error}=await client.from('profiles').se
 async function loadRanking(){const {data,error}=await client.from('profiles').select('id,username,xp').order('xp',{ascending:false}).order('username').limit(50);if(error)return;$('rankingList').innerHTML=(data||[]).map((p,i)=>'<div class="online-user"><b>#'+(i+1)+'</b><div><b>'+esc(p.username)+'</b><small>'+Number(p.xp||0)+' XP</small></div></div>').join('')||'<small>Рейтинг пока пуст.</small>';const rank=(data||[]).findIndex(p=>p.id===user.id);say('myRank',rank<0?'—':'#'+(rank+1))}
 function switchOnlineTab(id){document.querySelectorAll('.online-tab').forEach(b=>b.classList.toggle('active',b.dataset.onlineTab===id));document.querySelectorAll('.online-pane').forEach(p=>p.classList.toggle('online-hidden',p.id!==id));if(id==='players')loadPlayers();if(id==='ranking')loadRanking()}
 async function presence(){presenceChannel=client.channel('bc-presence',{config:{presence:{key:user.id}}});presenceChannel.on('presence',{event:'sync'},()=>{const state=presenceChannel.presenceState();const ids=new Set(Object.values(state).flat().map(x=>x.user_id));say('onlineCount',ids.size)}).subscribe(async status=>{if(status==='SUBSCRIBED')await presenceChannel.track({user_id:user.id,username:profile.username,online_at:new Date().toISOString()})})}
+function isOnlinePageActive(){const page=$('online');return !!page&&!page.classList.contains('hidden')}
+async function ensureOnlineServices(){
+ if(!client||!user||!isOnlinePageActive())return false;
+ const uid=user.id;
+ if(onlineServicesUserId!==uid){onlineServicesUserId=uid;onlineServicesReadyUserId=null;onlineServicesPromise=null}
+ if(onlineServicesReadyUserId===uid)return true;
+ if(onlineServicesPromise)return onlineServicesPromise;
+ const task=(async()=>{
+  await loadGlobal();
+  if(!user||user.id!==uid)return false;
+  if(presenceChannel)await client.removeChannel(presenceChannel);
+  presenceChannel=null;
+  await presence();
+  if(!user||user.id!==uid)return false;
+  if(globalChannel)await client.removeChannel(globalChannel);
+  globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{
+   if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}
+   if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
+  }).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
+  onlineServicesReadyUserId=uid;
+  return true;
+ })();
+ onlineServicesPromise=task;
+ try{return await task}
+ finally{if(onlineServicesPromise===task)onlineServicesPromise=null}
+}
+
 
 // BLOODCHAOS ACCOUNT BACKUP · sync local progress/settings to the signed-in commander.
 let backupTimer=0,backupBusy=false,backupDirty=false,backupHooksInstalled=false;
@@ -362,7 +390,7 @@ async function closeOnlineSession(message){
  }
  globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
  try{await client.auth.signOut()}catch(e){console.warn('Sign-out after access denial:',e)}
- user=null;profile=null;adminRole=null;setChatMuted(false);
+ user=null;profile=null;adminRole=null;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;setChatMuted(false);
  bloodAuthChanged();
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
@@ -441,11 +469,7 @@ async function syncProfile(){
   legacyMigrationReadyForBackup=!!(legacyBackupReady&&legacyImportsReady);
   if(!legacyBackupReady)say('authStatus','Профиль открыт. Перенос старых сохранений не подтверждён; старые данные не изменены.');
   await bcAdminCheck();
-  await loadGlobal();
-  await presence();
-  if(globalChannel)await client.removeChannel(globalChannel);
-  globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}}).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
-  await loadRanking();
+  // Save recovery stays on the critical login path; chat, presence and ranking wait for the Online section.
   if(legacyMigrationReadyForBackup)await syncLocalBackup();
   else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
   await loadCloudNotifications();
@@ -538,7 +562,8 @@ window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
  }finally{clearTimeout(timer)}
  },async syncXp(){if(!client||!user)return;try{const {data,error}=await client.from('profiles').select('xp').eq('id',user.id).single();if(!error&&data){profile.xp=Number(data.xp)||0;say('myOnlineXp',profile.xp);loadRanking()}}catch(e){}}};
 window.addEventListener('bc:xp-awarded',()=>{if(window.BloodChaosOnline?.syncXp)window.BloodChaosOnline.syncXp()});
-window.addEventListener('online',()=>{if(client&&user){loadGlobal();loadCloudNotifications()}});
+window.addEventListener('bc-view-changed',()=>{if(isOnlinePageActive())ensureOnlineServices().catch(error=>{console.warn('BLOODCHAOS Online startup failed:',error);say('chatConnection','Не удалось подключиться · повтори вход в ONLINE')})});
+window.addEventListener('online',()=>{if(client&&user){if(isOnlinePageActive()){if(onlineServicesReadyUserId===user.id)loadGlobal();else ensureOnlineServices().catch(error=>console.warn('BLOODCHAOS Online reconnect failed:',error))}loadCloudNotifications()}});
 window.addEventListener('focus',()=>{if(client&&user)checkAccountAccess()});
 $('bcNotificationBell')?.addEventListener('click',()=>{document.querySelector('[data-tab="system"]')?.click();setTimeout(()=>$('bcCloudInbox')?.scrollIntoView({behavior:'smooth',block:'start'}),80)});
 $('bcCloudReadAll')?.addEventListener('click',markAllCloudNotificationsRead);
