@@ -6,6 +6,7 @@ const root = path.join(__dirname, '../../bloodchaos-ban');
 const assets = path.join(root, 'app/src/main/assets/www');
 const central = fs.readFileSync(path.join(assets, 'bcoin-central.js'), 'utf8');
 const html = fs.readFileSync(path.join(assets, 'index.html'), 'utf8');
+const online = fs.readFileSync(path.join(assets, 'online.js'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql'), 'utf8');
 
 test('retired season XP trigger is detached without deleting historical progress or cosmetics', () => {
@@ -18,6 +19,7 @@ test('BCOIN CENTRAL reads the real BCoin wallet and never loads the retired XP s
   assert.match(central, /BloodChaosCoinAPI/);
   assert.match(central, /\['load',\{\},null\]/);
   assert.doesNotMatch(central, /BloodChaosCoinSeasonAPI/);
+  assert.doesNotMatch(online, /BloodChaosCoinSeasonAPI|bc_coin_season_action/);
   assert.doesNotMatch(central, /state\.xp|dailyXp|xpRequired|bcCentralXp/);
   for (const id of ['bcCentralBalance','bcCentralEarned','bcCentralSpent','bcCentralDaily','bcCentralInventoryCount','bcCentralLedger']) {
     assert.match(html, new RegExp('id="'+id+'"'));
