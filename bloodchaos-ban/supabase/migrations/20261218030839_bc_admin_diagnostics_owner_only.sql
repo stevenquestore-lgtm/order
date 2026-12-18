@@ -21,7 +21,6 @@ create policy "BLOODCHAOS owner can insert own diagnostics"
   to authenticated
   with check (
     user_id = (select auth.uid())
-    and user_id = '53de3136-09b4-4756-a42c-6d8184f74882'::uuid
     and public.bc_current_admin_role() = 'owner'
   );
 
@@ -31,7 +30,6 @@ create policy "BLOODCHAOS owner can read own diagnostics"
   to authenticated
   using (
     user_id = (select auth.uid())
-    and user_id = '53de3136-09b4-4756-a42c-6d8184f74882'::uuid
     and public.bc_current_admin_role() = 'owner'
   );
 
