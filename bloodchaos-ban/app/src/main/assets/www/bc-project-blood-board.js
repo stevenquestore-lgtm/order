@@ -26,7 +26,7 @@ function ensure(){
  if(!getPanel())secret.insertAdjacentHTML('afterend','<section class="bc-pbb-panel" aria-label="Доска расследования"></section>');
  if(!bound){bound=true;h.addEventListener('click',onClick)}
  render();
- if(!state&&!loading)load();
+ if(isCommandCenterActive()&&!state&&!loading)load();
 }
 function render(){
  const panel=getPanel();if(!panel)return;
