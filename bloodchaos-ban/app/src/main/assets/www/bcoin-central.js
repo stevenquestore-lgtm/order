@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,activeRoomId='room01',roomNotice='',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',stateLoadedAt=0,lastLoadedAt=0,lastLoadedUserId='';
   const activePanelControllers=new Set();
-  function cancelPanelRequests(){seq++;for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
+  function cancelPanelRequests(){seq++;if(busy){lastLoadedAt=0;lastLoadedUserId=''}for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const commanderRankThresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
  const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
@@ -34,6 +34,7 @@ async function load(force=false){
   if(!requestUserId||requestUserId!==activeUserId)return false;
   if(busy)return false;
   if(!force&&state&&stateUserId===requestUserId&&lastLoadedUserId===requestUserId&&lastLoadedAt&&Date.now()-lastLoadedAt<45000)return true;
+  if(force){lastLoadedAt=0;lastLoadedUserId=''}
   const request=++seq;
   const hasCurrentWallet=!!state&&stateUserId===requestUserId;
   const dashboard=$('bcCentralDashboard'),login=$('bcCentralLogin'),error=$('bcCentralError');
