@@ -11,7 +11,7 @@ const sql = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/supabase/
 
 test('contracts remain loaded from the authenticated server API', () => {
   assert.match(central, /loadPanel\('Контракты',window\.BloodChaosCoinContractsAPI,\['load',null\]/);
-  assert.match(central, /BloodChaosCoinContractsAPI\.action\('claim',id\)/);
+  assert.match(central, /BloodChaosCoinContractsAPI\.action\('claim',id,\{signal:controller\.signal\}\)/);
   assert.match(sql, /create or replace function public\.bc_coin_contracts_action/);
   assert.match(sql, /grant execute on function public\.bc_coin_contracts_action\(text,text\) to authenticated/);
 });
