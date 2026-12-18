@@ -77,9 +77,34 @@ function openGiftAuthGate(context='gift'){
  modal.addEventListener('click',event=>{if(event.target===modal)modal.remove()});
 }
 window.BCOpenWinterAuthGate=openGiftAuthGate;
+const pendingWinterIds=new Map();
+function createWinterRequestId(){
+ const c=window.crypto||null;
+ if(c&&typeof c.randomUUID==='function')return c.randomUUID();
+ const bytes=new Uint8Array(16);
+ if(c&&typeof c.getRandomValues==='function')c.getRandomValues(bytes);
+ else for(let i=0;i<16;i++)bytes[i]=Math.floor(Math.random()*256);
+ bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ return [...bytes].map((b,i)=>([4,6,8,10].includes(i)?'-':'')+b.toString(16).padStart(2,'0')).join('');
+}
+function pendingWinterRequestId(userId){
+ const key='bc:winter-wonder:pending:'+String(userId||'');
+ let id=pendingWinterIds.get(String(userId||''));
+ try{id=localStorage.getItem(key)||id}catch(e){}
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id||'')))id=createWinterRequestId();
+ pendingWinterIds.set(String(userId||''),id);
+ try{localStorage.setItem(key,id)}catch(e){}
+ return id;
+}
+function clearPendingWinterRequestId(userId,requestId){
+ const key='bc:winter-wonder:pending:'+String(userId||'');
+ try{if(localStorage.getItem(key)===requestId)localStorage.removeItem(key)}catch(e){}
+ if(pendingWinterIds.get(String(userId||''))===requestId)pendingWinterIds.delete(String(userId||''));
+}
 async function openGift(ctx){
  const auth=window.BloodChaosAuth;
  if(!auth?.isAuthenticated||!auth?.userId){openGiftAuthGate();return}
+ const giftUserId=String(auth.userId);
  const modal=document.createElement('div');modal.className='bc-ny-modal';
  modal.innerHTML='<div class="bc-ny-card bc-ny-card-opening"><div class="bc-ny-globe-wrap"><div class="bc-ny-globe-aura"></div><img class="bc-ny-snow-globe" src="assets/bcoin/snow-globe.svg" alt="Снежный шар BLOODCHAOS"><div class="bc-ny-globe-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><small>НОВОГОДНЕЕ ЧУДО · BLOODCHAOS</small><b class="bc-ny-result">ВНУТРИ ШАРА ЧТО-ТО ПРОСЫПАЕТСЯ…</b><span class="bc-ny-weight">СНЕГ ЗАКРУЖИЛСЯ · ГОТОВИМ ПОДАРОК</span><button type="button" disabled>ОТКРЫВАЕМ…</button></div>';
  root.appendChild(modal);
@@ -89,19 +114,21 @@ async function openGift(ctx){
  await wait(700);
  let serverReward=null,requestId=null,boxCode=null;
  try{
-  requestId=(()=>{const c=window.crypto||null;if(c&&typeof c.randomUUID==='function')return c.randomUUID();const bytes=new Uint8Array(16);if(c&&typeof c.getRandomValues==='function')c.getRandomValues(bytes);else for(let i=0;i<16;i++)bytes[i]=Math.floor(Math.random()*256);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;return [...bytes].map((b,i)=>([4,6,8,10].includes(i)?'-':'')+b.toString(16).padStart(2,'0')).join('')})();
+  if(String(window.BloodChaosAuth?.userId||'')!==giftUserId)throw new Error('Аккаунт изменился. Открой подарок ещё раз.');
+  requestId=pendingWinterRequestId(giftUserId);
   if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
   const response=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
   if(response?.error)throw response.error;
   serverReward=response?.data;
   if(!serverReward?.claimed)throw new Error('Сервер не подтвердил награду.');
+  clearPendingWinterRequestId(giftUserId,requestId);
  }catch(error){
   const authNow=window.BloodChaosAuth;
   const errorText=String(error?.message||error||'').toLowerCase();
   if(!authNow?.isAuthenticated||!authNow?.userId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(errorText)){
    modal.remove();openGiftAuthGate();return;
   }
-  timer.textContent='НЕ УДАЛОСЬ ПОДТВЕРДИТЬ ПОДАРОК';
+  timer.textContent='СТАТУС НЕИЗВЕСТЕН · '+String(error?.message||'ПРОВЕРЬ ПОДАРОК ПОВТОРНО').slice(0,100);
   button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
   button.onclick=async()=>{
    button.disabled=true;button.textContent='ПРОВЕРЯЮ…';
@@ -111,6 +138,7 @@ async function openGift(ctx){
     if(retry?.error)throw retry.error;
     const confirmed=retry?.data;
     if(!confirmed?.claimed)throw new Error('Сервер пока не подтвердил награду.');
+    clearPendingWinterRequestId(giftUserId,requestId);
     const amount=Number(confirmed.bcoin||0);
     timer.textContent='ПОДАРОК ПОДТВЕРЖДЁН СЕРВЕРОМ';
     modal.querySelector('.bc-ny-result').textContent=(confirmed.title||'Новогодний подарок')+' · +'+amount+' BCOIN'+(confirmed.boxId?' · 📦 '+(confirmed.boxTitle||confirmed.boxId):'');
@@ -124,7 +152,7 @@ async function openGift(ctx){
     if(!retryAuth?.isAuthenticated||!retryAuth?.userId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(retryText)){
      modal.remove();openGiftAuthGate();return;
     }
-    timer.textContent='ПРОВЕРКА ПОКА НЕ ПРОШЛА · НАГРАДА НЕ ПОТЕРЯНА';
+    timer.textContent='СТАТУС НЕ ПОДТВЕРЖДЁН · '+String(retryError?.message||'ПОВТОРИ ПРОВЕРКУ').slice(0,100);
     button.disabled=false;button.textContent='ПОВТОРИТЬ ПРОВЕРКУ';
     console.warn('[WINTER WONDER] Gift retry failed:',retryError);
    }
