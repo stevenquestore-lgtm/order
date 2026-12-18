@@ -108,7 +108,9 @@ test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS prefli
   assert.match(js, /setStatus\("♫ МУЗЫКА ИГРАЕТ"\)/);
   assert.doesNotMatch(js, /МУЗЫКА ИГРАЕТ · "\s*\+\s*currentSoundtrack/);
 });
-test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 250);')); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
+test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
+  assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
+  assert.ok(edge.includes('const CACHE_TTL = 24 * 60 * 60 * 1000;')); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
 test('BLOODCHAOS boot crew message is centered inside the tank loading screen', () => { const css = read('bloodchaos-ban/app/src/main/assets/www/style.css'); assert.match(css, /\.boot-countdown-row \.boot-meme-card\{[^}]*text-align:center/); });
 
 
@@ -198,7 +200,7 @@ test('Tik Blood proxy aborts the Pixabay upstream stream when the player cancels
 test('Tik Blood remembers viewed videos across restarts and never replays seen items on refresh', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   assert.ok(js.includes('const SEEN_KEY = "bc_tikblood_seen_v1"'));
-  assert.ok(js.includes('const SEEN_LIMIT = 2500'));
+  assert.ok(js.includes('const SEEN_LIMIT = 10000'));
   assert.ok(js.includes('function readSeenHistory()'));
   assert.ok(js.includes('function markVideoSeen(item)'));
   assert.ok(js.includes('markVideoSeen(item)'));
