@@ -172,3 +172,10 @@ test('research cards expose contextual HIKARI guidance without starting or spend
   assert.match(commandCenter, /Не запускай исследование и не трать ресурсы/);
   assert.match(css, /\.bc-cc-research-hikari\{/);
 });
+
+test('department operations provide HIKARI guidance without claiming rewards', () => {
+  assert.match(commandCenter, /data-cc-operation-hikari=/);
+  assert.match(commandCenter, /window\.HikariAI\?\.ask/);
+  assert.match(commandCenter, /Не забирай награду вместо меня/);
+  assert.match(css, /\.bc-cc-operation-hikari\{/);
+});
