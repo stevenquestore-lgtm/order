@@ -29,4 +29,6 @@ test('Steel Arena requests cannot leave the UI waiting forever',()=>{
  assert.match(steel,/Promise\.race\(/);
  assert.match(steel,/15000\)/);
  assert.match(steel,/сервере; проверь состояние ангара/);
+ assert.match(steel,/bc_steel_pending_v1:/);
+ assert.match(steel,/effectiveRequestId/);
 });
