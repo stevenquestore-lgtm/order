@@ -109,7 +109,7 @@ jobs:
           const fs = require('fs');
           const configPath = 'app/src/main/assets/www/supabase-config.js';
           const existing = fs.readFileSync(configPath, 'utf8');
-          const trackedKey = existing.match(/key\\s*:\\s*["']([^"']+)["']/)?.[1] || '';
+          const trackedKey = existing.match(/key\s*:\s*["']([^"']+)["']/)?.[1] || '';
           const key = process.env.SUPABASE_ANON_KEY || trackedKey;
           if (!key) throw new Error('Supabase public key is missing; refusing to build a disconnected APK.');
           // Never inject SUPABASE_URL from a mutable secret: a typo there breaks
