@@ -51,3 +51,13 @@ test('commander profile opens before optional backup and auth-state is always br
   assert.match(sync, /const legacyImportsReady=await bloodAuthChanged\(\)/);
   assert.doesNotMatch(sync, /legacyBackupReady&&await bloodAuthChanged/);
 });
+
+
+test('all BLOODCHAOS clients use the canonical Supabase project and release builds reject a wrong endpoint', () => {
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/bloodchaos-ban.yml'), 'utf8');
+  assert.match(online, /const CANONICAL_SUPABASE_URL='https:\/\/xqesmgtcxzafhsclwway\.supabase\.co'/);
+  assert.match(online, /localStorage\.setItem\(cfgKey,JSON\.stringify\(resolved\)\)/);
+  assert.match(workflow, /Validate bundled Supabase client configuration/);
+  assert.match(workflow, /const expectedUrl = 'https:\/\/xqesmgtcxzafhsclwway\.supabase\.co'/);
+  assert.doesNotMatch(workflow, /secrets\.SUPABASE_URL/);
+});
