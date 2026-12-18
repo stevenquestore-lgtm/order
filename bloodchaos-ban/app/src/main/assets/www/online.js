@@ -4,7 +4,7 @@ const cfgKey='bc_supabase_config';
 let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
-let bcDiagRole=null;
+let bcDiagRole=null,bcDiagRoleChecked=false;
 const bcDiagQueue=[];
 let bcDiagFlushTimer=0,bcDiagFlushBusy=false,bcDiagLastTick=Date.now();
 function bcDiagCleanDetails(input){
@@ -39,13 +39,13 @@ async function bcDiagFlush(){
  }
 }
 function bcDiagLog(event,details={}){
- if(user&&bcDiagRole!=='owner'){bcDiagQueue.length=0;return}
+ if(user&&bcDiagRoleChecked&&bcDiagRole!=='owner'){bcDiagQueue.length=0;return}
  bcDiagQueue.push({event:String(event||'unknown').slice(0,80),details:bcDiagCleanDetails(details),created_at:new Date().toISOString()});
  if(bcDiagQueue.length>120)bcDiagQueue.shift();
  bcDiagSchedule();
 }
 function bcDiagSetRole(role){
- bcDiagRole=role==='owner'?'owner':null;
+ bcDiagRole=role==='owner'?'owner':null;bcDiagRoleChecked=true;
  if(bcDiagRole==='owner'){bcDiagLog('auth.owner_role_confirmed');void bcDiagFlush()}
  else{bcDiagQueue.length=0;if(bcDiagFlushTimer)window.clearTimeout(bcDiagFlushTimer);bcDiagFlushTimer=0}
 }
@@ -531,7 +531,7 @@ async function init(){
   bcDiagLog('auth.session_lookup.started');
   const {data}=await client.auth.getSession();
   bcDiagLog('auth.session_lookup.finished',{has_session:!!data.session});
-  if(data.session){user=data.session.user;await bcDiagConfirmOwnerRole();await syncProfile()}
+  if(data.session){user=data.session.user;bcDiagRole=null;bcDiagRoleChecked=false;await bcDiagConfirmOwnerRole();await syncProfile()}
   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
  }catch(e){
   bcDiagLog('app.init.failed',{name:e?.name||'Error',code:e?.code||''});
@@ -573,7 +573,7 @@ $('signIn').onclick=async()=>{
   const {data,error}=authResult;
   if(error){bcDiagLog('auth.login.failed',{code:error.code||'',status:error.status||0});say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
   if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
-  user=data.user;
+  user=data.user;bcDiagRole=null;bcDiagRoleChecked=false;
   await bcDiagConfirmOwnerRole();
   bcDiagLog('auth.login.success');
   say('authStatus','ВХОД ПОДТВЕРЖДЁН · ЗАГРУЖАЮ ПРОФИЛЬ И ПРОВЕРЯЮ ДОСТУП…');
