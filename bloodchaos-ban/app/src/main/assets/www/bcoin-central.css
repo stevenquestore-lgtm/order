@@ -1025,6 +1025,33 @@
 .bc-cc-dashboard-stats span{display:block;color:#9da8b7;font-size:8px;line-height:1.35}
 @media(max-width:360px){.bc-cc-dashboard{padding:10px}.bc-cc-dashboard-top b{font-size:14px}.bc-cc-dashboard-stats{gap:4px}.bc-cc-dashboard-stats span{font-size:7px}}
 
+.bc-cc-day-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:5px 0 8px}
+.bc-cc-day-overview>div{min-width:0;padding:8px;border:1px solid #ffffff18;border-radius:9px;background:#090d14b8}
+.bc-cc-day-overview small{display:block;color:#aab4c2;font:800 8px Oswald,sans-serif;letter-spacing:.65px}
+.bc-cc-day-overview b{display:block;margin-top:3px;color:#f1d58f;font:900 17px Oswald,sans-serif}
+.bc-cc-day-progress{height:6px;overflow:hidden;border-radius:9px;background:#ffffff16}
+.bc-cc-day-progress i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8c6b36,#f0d18a);transition:width .25s ease}
+.bc-cc-day-categories{margin:7px 0;color:#9daaba;font:800 8px Oswald,sans-serif;letter-spacing:.35px;line-height:1.5}
+.bc-cc-day-tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}
+.bc-cc-day-task{display:flex;min-width:0;flex-direction:column;gap:6px;padding:9px;border:1px solid #ffffff18;border-radius:10px;background:linear-gradient(145deg,#141b25,#0b1018)}
+.bc-cc-day-task.is-ready{border-color:#d6b66b88;background:linear-gradient(145deg,#292219,#10151d)}
+.bc-cc-day-task-top{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.bc-cc-day-task-top small{color:#d8b96f;font:800 8px Oswald,sans-serif;letter-spacing:.6px}
+.bc-cc-day-task-top span{color:#a9c5d8;font:800 7px Oswald,sans-serif;text-align:right}
+.bc-cc-day-task>b{color:#f2e7d2;font-size:11px;line-height:1.3}
+.bc-cc-day-task>p{flex:1;margin:0;color:#aeb8c6;font-size:9px;line-height:1.4}
+.bc-cc-day-task-bar{height:5px;overflow:hidden;border-radius:8px;background:#ffffff16}
+.bc-cc-day-task-bar i{display:block;height:100%;border-radius:8px;background:#8db6a0}
+.bc-cc-day-task-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;color:#aab5c3;font-size:8px}
+.bc-cc-day-task-meta strong{color:#e7ca87;font:800 8px Oswald,sans-serif}
+.bc-cc-day-task>button,.bc-cc-day-next>button{width:100%;min-height:32px;padding:7px 8px;border:1px solid #d6b66b66;border-radius:7px;background:#3a2d1d;color:#f2d89c;font:800 8px Oswald,sans-serif;letter-spacing:.55px}
+.bc-cc-day-empty{padding:12px;border:1px dashed #ffffff26;border-radius:9px;color:#aeb8c6;font:800 9px Oswald,sans-serif;text-align:center}
+.bc-cc-day-next{margin-top:9px;padding:9px 10px;border:1px solid #ffffff18;border-radius:9px;background:#080d15a8}
+.bc-cc-day-next>small{color:#d8b96f;font:800 8px Oswald,sans-serif;letter-spacing:.8px}
+.bc-cc-day-next>b{display:block;margin:3px 0;color:#e8e1d3;font-size:10px}
+.bc-cc-day-next>p{margin:3px 0 7px;color:#aeb8c6;font-size:9px;line-height:1.4}
+@media(max-width:680px){.bc-cc-day-tasks{grid-template-columns:1fr}.bc-cc-day-task{gap:5px}}
+@media(min-width:681px) and (max-width:900px){.bc-cc-day-tasks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Department technology progression links */
 .bc-cc-dept-tech{margin:10px 0;padding:10px;border:1px solid #8da7bd33;border-radius:10px;background:linear-gradient(130deg,#17232c,#0d141d)}
 .bc-cc-dept-tech>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
