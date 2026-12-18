@@ -400,6 +400,7 @@
           if (retryAfter > 0) feedRetryDelay = Math.max(8000, Math.min(60000, retryAfter * 1000));
           throw new Error(data.error || "Не удалось получить видео.");
         }
+        feedRetryDelay = 8000;
         const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
         const uniqueIncoming = Array.from(new Map(incoming.map(item => [String(item.id || item.url), item])).values());
         if (!uniqueIncoming.length) throw new Error("Сервер пока не вернул новые ролики.");
