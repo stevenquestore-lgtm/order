@@ -6,26 +6,26 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..','..');
 const source=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/hikari-learning.js'),'utf8');
-function harness(){
+function harness(snapshotApi=null){
  const store=new Map(),listeners={};let current='home';
  const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
  const sections=[{id:'home',label:'Главная'},{id:'command-center',label:'COMMAND CENTER'},{id:'training',label:'Командирская тренировка'},{id:'steel',label:'Steel Arena'}];
- const window={BloodChaosAuth:{isAuthenticated:true,userId:'account-A'},HikariGuide:{sections,getCurrentSection:()=>current},addEventListener:(n,fn)=>{(listeners[n]??=[]).push(fn)},confirm:()=>true};
+ const window={BloodChaosAuth:{isAuthenticated:true,userId:'account-A'},HikariGuide:{sections,getCurrentSection:()=>current},BloodChaosHikariLearningSnapshotAPI:snapshotApi,addEventListener:(n,fn)=>{(listeners[n]??=[]).push(fn)},confirm:()=>true};
  const document={readyState:'complete',getElementById:()=>null,addEventListener(){}};
- vm.runInNewContext(source,{window,document,localStorage,Date,Math,JSON,String,Array,Object,Set,RegExp});
+ vm.runInNewContext(source,{window,document,localStorage,Date,Math,JSON,String,Array,Object,Set,RegExp,Promise,setTimeout,clearTimeout,AbortController});
  return {api:window.HikariLearning,store,window,listeners,setCurrent:v=>current=v};
 }
-test('tracks visited game sections without recording server completion',()=>{
+test('tracks visited game sections without recording server completion',async()=>{
  const h=harness();
  assert.equal(h.api.progress().visitedCount,1);
  h.setCurrent('command-center');h.listeners['bc-view-changed'].forEach(fn=>fn());
  assert.equal(h.api.progress().visitedCount,2);
  assert.equal(h.api.progress().completedCount,0);
- assert.match(h.api.getContext(),/не серверная игровая статистика/);
+ assert.match(await h.api.getContext(),/не серверная игровая статистика/);
 });
-test('only explicit user confirmation marks a section as learned',()=>{
+test('only explicit user confirmation marks a section as learned',async()=>{
  const h=harness();h.setCurrent('training');
- const result=h.api.handleRequest('Отметь этот урок как изученный');
+ const result=await h.api.handleRequest('Отметь этот урок как изученный');
  assert.equal(result.handled,true);
  assert.match(result.answer,/по твоему подтверждению/);
  assert.equal(h.api.progress().completedCount,1);
@@ -44,6 +44,26 @@ test('recommendations use visited and explicitly learned sections',()=>{
  assert.match(h.api.recommendation(),/COMMAND CENTER/);
  h.api.markComplete();
  assert.match(h.api.recommendation(),/незнакомый раздел/);
+});
+test('HIKARI reads real account progress from the server snapshot and keeps it separate from local learning',async()=>{
+ const snapshot={load:async()=>({data:{
+  commandCenter:{departmentLevels:{research:2,security:3},totalUpgrades:8,activeResearch:'hikari_core',unlockedTechnologies:['a','b']},
+  research:{completedCount:3},departmentOperations:{claimed:['a','b'],commendationPoints:5},
+  weeklyContracts:{claimed:['weekly-a']},commanderTraining:{solved:['one','two'],bonusClaimed:true},
+  weeklyExam:{completed:true,bestScore:4},projectBloodCampaign:{currentPhase:3,secretEndingUnlocked:true},
+  underground:{story:{currentStage:2},bosses:{battles:5,wins:2},rooms:[{roomId:'a'}],achievementCount:1},
+  steelArena:{completedRuns:6,wins:4,bestValidatedWave:8},arcade:{runner:4},defense:{turretLevel:2,shieldLevel:1,sensorLevel:3}
+ }})};
+ const h=harness(snapshot);
+ const context=await h.api.getContext();
+ assert.match(context,/ПОДТВЕРЖДЁННЫЙ ИГРОВОЙ ПРОГРЕСС ИЗ СЕРВЕРА/);
+ assert.match(context,/Завершённые исследования: 3/);
+ assert.match(context,/UNDERGROUND · битвы с боссами: 5, побед: 2/);
+ assert.match(context,/STEEL ARENA · завершённые забеги: 6, победы: 4/);
+ assert.doesNotMatch(context,/BCoin|баланс|XP|покупки/i);
+ const command=await h.api.handleRequest('Покажи мой игровой прогресс');
+ assert.equal(command.handled,true);
+ assert.match(command.answer,/АКТУАЛЬНЫЙ ИГРОВОЙ ПРОГРЕСС ИЗ СЕРВЕРА/);
 });
 test('does not call game economy, pet, reward, or save APIs',()=>{
  assert.doesNotMatch(source,/BloodChaosCoinAPI|BloodChaosPetAPI|claimReward|deleteSave|clearGameSave/i);
