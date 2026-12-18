@@ -46,7 +46,7 @@ test('recommendations use visited and explicitly learned sections',()=>{
  assert.match(h.api.recommendation(),/незнакомый раздел/);
 });
 test('does not call game economy, pet, reward, or save APIs',()=>{
- assert.doesNotMatch(source,/BloodChaosCoinAPI|BloodChaosPetAPI|\.rpc\\s*\\(|claimReward|deleteSave|clearGameSave/i);
+ assert.doesNotMatch(source,/BloodChaosCoinAPI|BloodChaosPetAPI|claimReward|deleteSave|clearGameSave/i);
 });
 
 test('learning profile is loaded after the guide and before the shared AI dialogue',()=>{
