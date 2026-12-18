@@ -78,6 +78,9 @@ jobs:
       - name: Test PROJECT BLOOD mastery JSONB migration
         run: node --test .github/tests/command-center-mastery-json.test.cjs
 
+      - name: Test RLS initplan performance migration
+        run: node --test .github/tests/rls-initplan-performance.test.cjs
+
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban
         run: |
