@@ -197,7 +197,7 @@ async function load(force=false,includeExtras=isCoinPageActive()){
     if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid||generation!==loadGeneration)return false;
     casesState=caseResult?.error?null:(caseResult?.data||null);
     if(!equipment?.error&&state)state.equippedFrame=equipment?.data?.equipped_frame||null;
-    extrasLoadedUserId=uid;
+    extrasLoadedUserId=caseResult?.error||equipment?.error?null:uid;
     if(casesState)paintCases(casesState);
    }
    if(state)render();
