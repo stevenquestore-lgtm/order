@@ -120,3 +120,16 @@ test('Online chat, presence and ranking start only when the Online section is op
   assert.match(online, /const isCurrent=\(\)=>onlineServicesGeneration===generation&&!!user&&user\.id===uid/);
   assert.match(online, /if\(!user\|\|user\.id!==uid\|\|activeRoom!==room\)return/);
 });
+
+test('cloud notification history loads on demand while login only refreshes unread count', () => {
+  const sync = online.slice(online.indexOf('async function syncProfile'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.doesNotMatch(sync, /await loadCloudNotifications\(/);
+  assert.match(sync, /void loadCloudNotificationCount\(\)/);
+  assert.match(online, /async function loadCloudNotificationCount\(\)/);
+  assert.match(online, /select\('id',\{count:'exact',head:true\}\)/);
+  assert.match(online, /async function loadCloudNotifications\(force=false\)/);
+  assert.match(online, /cloudNotificationsLoadedUserId===uid/);
+  assert.match(online, /if\(isSystemPageActive\(\)\)loadCloudNotifications\(true\);else loadCloudNotificationCount\(\)/);
+  assert.match(online, /if\(isSystemPageActive\(\)\)loadCloudNotifications\(\)\.catch/);
+  assert.match(online, /resetCloudNotificationState\(\)/);
+});
