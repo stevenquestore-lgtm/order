@@ -8,6 +8,8 @@ const interiors = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/a
 const commandCenter = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-command-center.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bcoin-central.css'), 'utf8');
+const online = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/online.js'), 'utf8');
+const departmentSql = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/migrations/20261217170000_bc_command_center_department_operations_v1.sql'), 'utf8');
 
 test('Logistics room devices route to live supplies, goals and resource stock', () => {
   for (const selector of ['#bcCcMissions', '#bcCcGoals', '#bcCcResources']) {
@@ -149,4 +151,29 @@ test('Command Center progression remains server-authoritative across refresh and
 
 test('Command Center dashboard counts goals after department and defense goals are appended', () => {
   assert.ok(commandCenter.includes("fmt(goalsHost.querySelectorAll('.bc-cc-goal').length)"), 'Dashboard goal count must include dynamically appended department and defense goals.');
+});
+
+test('department operations use bounded, account-scoped RPCs and safe status verification', () => {
+  const guard = commandCenter.slice(commandCenter.indexOf('function makeRpcGuard'), commandCenter.indexOf('const fmt='));
+  assert.match(guard, /new AbortController\(\)/);
+  assert.match(guard, /setTimeout\(\(\)=>controller\.abort\(\),ms\)/);
+  assert.match(guard, /bc:auth-identity/);
+  const claim = commandCenter.slice(commandCenter.indexOf('async function claimDepartmentOperation'), commandCenter.indexOf('async function refreshArmory'));
+  assert.match(claim, /BloodChaosDepartmentOperationsAPI\.action\('claim',id,\{signal:guard\.controller\.signal\}\)/);
+  assert.match(claim, /verifyDepartmentOperation\(id,accountId\)/);
+  assert.match(claim, /ПОВТОРИТЬ ПРОВЕРКУ/);
+  assert.match(commandCenter, /async function verifyDepartmentOperation/);
+  assert.match(commandCenter, /Promise\.allSettled\(\[refreshArmory\(\),refreshDefense\(\),refreshDepartmentOps\(\)\]\)/);
+  assert.match(online, /BloodChaosDepartmentOperationsAPI=\{action:\(action='load',operationId=null,options=\{\}\).*withAbortSignal/);
+  assert.match(departmentSql, /perform 1 from public\.profiles p where p\.id=v_user for update/);
+  assert.match(departmentSql, /if v_state\.claimed_operations \? v_id then raise exception/);
+});
+
+test('department operations show visible retry and thumb-friendly action controls', () => {
+  assert.match(commandCenter, /data-cc-ops-refresh/);
+  assert.match(commandCenter, /bc-cc-operation-feedback/);
+  assert.match(css, /\.bc-cc-operation button\{min-height:44px/);
+  assert.match(css, /\.bc-cc-ops-refresh/);
+  assert.match(css, /\.bc-cc-operation-feedback/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
 });
