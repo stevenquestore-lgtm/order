@@ -40,55 +40,60 @@
   if(busy)return;
   if(!authenticated){locked();return}
   const request=++seq;busy=true;
+  const failures=[];
+  const withTimeout=(promise,label)=>new Promise((resolve,reject)=>{
+   let settled=false;
+   const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error(label+' · превышено время ожидания'))}},12000);
+   Promise.resolve(promise).then(value=>{if(!settled){settled=true;clearTimeout(timer);resolve(value)}},error=>{if(!settled){settled=true;clearTimeout(timer);reject(error)}});
+  });
+  const loadPanel=async(label,api,args,apply,required=false)=>{
+   try{
+    if(!api?.action)throw new Error('Сервис пока недоступен');
+    const result=await withTimeout(Promise.resolve().then(()=>api.action(...args)),label);
+    if(request!==seq)return;
+    if(result?.error)throw result.error;
+    if(!result?.data)throw new Error('Сервер не вернул данные');
+    apply(result.data);
+    return null;
+   }catch(error){
+    if(request===seq){
+     failures.push(label+': '+(error?.message||'ошибка загрузки'));
+     console.warn('[BCOIN CENTRAL] panel load failed:',label,error);
+    }
+    return null;
+   }
+  };
   try{
-   const api=window.BloodChaosCoinSeasonAPI;
-   if(!api?.action)throw new Error('Сезонный сервис пока недоступен.');
-   const [result,contracts,commander,underground,bosses,rooms,codex,story,training,exam]=await Promise.all([
-    api.action('load'),
-    window.BloodChaosCoinContractsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Контракты пока недоступны.'}}),
-    window.BloodChaosCommanderAPI?.action('load')||Promise.resolve({data:null,error:{message:'Ранг командира пока недоступен.'}}),
-    window.BloodChaosUndergroundAPI?.action('load')||Promise.resolve({data:null,error:{message:'UNDERGROUND пока недоступен.'}}),
-    window.BloodChaosUndergroundBossAPI?.action('load')||Promise.resolve({data:null,error:{message:'Битвы с боссами пока недоступны.'}}),
-    window.BloodChaosUndergroundRoomsAPI?.action('load')||Promise.resolve({data:null,error:{message:'Секретные комнаты пока недоступны.'}}),
-    window.BloodChaosUndergroundCodexAPI?.action()||Promise.resolve({data:null,error:{message:'Секретное досье пока недоступно.'}}),
-    window.BloodChaosUndergroundStoryAPI?.action('load')||Promise.resolve({data:null,error:{message:'Сюжетная кампания пока недоступна.'}}),
-    window.BloodChaosCommanderTrainingAPI?.action('load')||Promise.resolve({data:null,error:{message:'COMMANDER TRAINING пока недоступен.'}}),
-    window.BloodChaosCommanderWeeklyExamAPI?.action('load')||Promise.resolve({data:null,error:{message:'Недельный экзамен пока недоступен.'}})
-   ]);
+   $('bcCentralDashboard').classList.remove('hidden');
+   $('bcCentralLogin').classList.add('hidden');
+   $('bcCentralError').classList.add('hidden');
+   const panels=[
+    loadPanel('Сезон',window.BloodChaosCoinSeasonAPI,['load'],data=>{state=data;paint()},true),
+    loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load'],data=>paintContracts(data)),
+    loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;paintCommander(data)}),
+    loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load'],data=>{undergroundState=data;paintUnderground(data)}),
+    loadPanel('Боссы',window.BloodChaosUndergroundBossAPI,['load'],data=>paintBosses(data)),
+    loadPanel('Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load'],data=>{roomState=data;paintSecretRooms(data)}),
+    loadPanel('Досье',window.BloodChaosUndergroundCodexAPI,[],data=>paintSecretCodex(data)),
+    loadPanel('Сюжет',window.BloodChaosUndergroundStoryAPI,['load'],data=>paintUndergroundStory(data)),
+    loadPanel('Тренировка',window.BloodChaosCommanderTrainingAPI,['load'],data=>{trainingState=data;paintCommanderTraining(data)}),
+    loadPanel('Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load'],data=>{examState=data;paintCommanderWeeklyExam(data)})
+   ];
+   await Promise.all(panels);
    if(request!==seq)return;
-   if(result?.error)throw result.error;
-   if(!result?.data)throw new Error('Сервер не вернул данные сезона.');
-   state=result.data;paint();
-   if(contracts?.error)throw contracts.error;
-   if(!contracts?.data)throw new Error('Сервер не вернул список контрактов.');
-   paintContracts(contracts.data);
-   if(commander?.error)throw commander.error;
-   if(!commander?.data)throw new Error('Сервер не вернул прогресс командира.');
-   commanderState=commander.data;paintCommander(commanderState);
-   if(underground?.error)throw underground.error;
-   if(!underground?.data)throw new Error('Сервер не вернул данные UNDERGROUND.');
-   undergroundState=underground.data;paintUnderground(undergroundState);
-   if(bosses?.error)throw bosses.error;
-   if(!bosses?.data)throw new Error('Сервер не вернул данные боссов.');
-   paintBosses(bosses.data);
-   if(rooms?.error)throw rooms.error;
-   if(!rooms?.data)throw new Error('Сервер не вернул данные секретных комнат.');
-   roomState=rooms.data;paintSecretRooms(roomState);
-   if(codex?.error)throw codex.error;
-   if(!codex?.data)throw new Error('Сервер не вернул секретное досье.');
-   paintSecretCodex(codex.data);
-   if(story?.error)throw story.error;
-   if(!story?.data)throw new Error('Сервер не вернул сюжетную кампанию.');
-   paintUndergroundStory(story.data);
-   if(training?.error)throw training.error;
-   if(!training?.data)throw new Error('Сервер не вернул ежедневные испытания.');
-   trainingState=training.data;paintCommanderTraining(trainingState);
-   if(exam?.error)throw exam.error;
-   if(!exam?.data)throw new Error('Сервер не вернул недельный экзамен.');
-   examState=exam.data;paintCommanderWeeklyExam(examState);
+   const error=$('bcCentralError');
+   if(failures.length){
+    error.textContent='Не удалось загрузить некоторые блоки: '+failures.join(' · ')+'. Остальные разделы доступны; можно повторить загрузку.';
+    error.classList.remove('hidden');
+   }else error.classList.add('hidden');
   }catch(error){
-   if(request===seq){$('bcCentralDashboard').classList.remove('hidden');$('bcCentralLogin').classList.toggle('hidden',authenticated);$('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';$('bcCentralError').classList.remove('hidden')}
-  }finally{busy=false}
+   if(request===seq){
+    $('bcCentralDashboard').classList.remove('hidden');
+    $('bcCentralLogin').classList.toggle('hidden',authenticated);
+    $('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';
+    $('bcCentralError').classList.remove('hidden');
+   }
+  }finally{if(request===seq)busy=false}
  }
  function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  function commanderRank(xp){
