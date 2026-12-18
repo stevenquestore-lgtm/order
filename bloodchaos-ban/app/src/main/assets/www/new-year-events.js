@@ -77,9 +77,43 @@ function openGiftAuthGate(context='gift'){
  modal.addEventListener('click',event=>{if(event.target===modal)modal.remove()});
 }
 window.BCOpenWinterAuthGate=openGiftAuthGate;
+function makeGiftRequestId(){
+ const c=window.crypto||null;
+ if(c&&typeof c.randomUUID==='function')return c.randomUUID();
+ const bytes=new Uint8Array(16);
+ if(c&&typeof c.getRandomValues==='function')c.getRandomValues(bytes);
+ else for(let i=0;i<16;i++)bytes[i]=Math.floor(Math.random()*256);
+ bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ return [...bytes].map((b,i)=>([4,6,8,10].includes(i)?'-':'')+b.toString(16).padStart(2,'0')).join('');
+}
+function getPendingGiftRequestId(userId){
+ const key='bc_winter_wonder_pending_claim:'+String(userId);
+ try{const saved=localStorage.getItem(key);if(saved&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved))return saved}catch(e){}
+ const id=makeGiftRequestId();
+ try{localStorage.setItem(key,id)}catch(e){}
+ return id;
+}
+function clearPendingGiftRequestId(userId,id){
+ const key='bc_winter_wonder_pending_claim:'+String(userId);
+ try{if(localStorage.getItem(key)===id)localStorage.removeItem(key)}catch(e){}
+}
+function requestGiftClaim(requestId){
+ const api=window.BloodChaosWinterWonderAPI;
+ if(!api?.action)return Promise.reject(new Error('Праздничный сервер ещё не подключён.'));
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('Сервер долго не отвечает. Запрос сохранён — нажми «Повторить проверку».'))}},15000);
+  Promise.resolve().then(()=>api.action('claim',requestId)).then(result=>{
+   if(settled)return;settled=true;clearTimeout(timer);resolve(result);
+  },error=>{
+   if(settled)return;settled=true;clearTimeout(timer);reject(error);
+  });
+ });
+}
 async function openGift(ctx){
  const auth=window.BloodChaosAuth;
  if(!auth?.isAuthenticated||!auth?.userId){openGiftAuthGate();return}
+ const claimUserId=String(auth.userId);
  const modal=document.createElement('div');modal.className='bc-ny-modal';
  modal.innerHTML='<div class="bc-ny-card bc-ny-card-opening"><div class="bc-ny-globe-wrap"><div class="bc-ny-globe-aura"></div><img class="bc-ny-snow-globe" src="assets/bcoin/snow-globe.svg" alt="Снежный шар BLOODCHAOS"><div class="bc-ny-globe-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><small>НОВОГОДНЕЕ ЧУДО · BLOODCHAOS</small><b class="bc-ny-result">ВНУТРИ ШАРА ЧТО-ТО ПРОСЫПАЕТСЯ…</b><span class="bc-ny-weight">СНЕГ ЗАКРУЖИЛСЯ · ГОТОВИМ ПОДАРОК</span><button type="button" disabled>ОТКРЫВАЕМ…</button></div>';
  root.appendChild(modal);
@@ -89,16 +123,18 @@ async function openGift(ctx){
  await wait(700);
  let serverReward=null,requestId=null,boxCode=null;
  try{
-  requestId=(()=>{const c=window.crypto||null;if(c&&typeof c.randomUUID==='function')return c.randomUUID();const bytes=new Uint8Array(16);if(c&&typeof c.getRandomValues==='function')c.getRandomValues(bytes);else for(let i=0;i<16;i++)bytes[i]=Math.floor(Math.random()*256);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;return [...bytes].map((b,i)=>([4,6,8,10].includes(i)?'-':'')+b.toString(16).padStart(2,'0')).join('')})();
-  if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
-  const response=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
+  if(String(window.BloodChaosAuth?.userId||'')!==claimUserId){modal.remove();openGiftAuthGate();return}
+  requestId=getPendingGiftRequestId(claimUserId);
+  const response=await requestGiftClaim(requestId);
   if(response?.error)throw response.error;
   serverReward=response?.data;
   if(!serverReward?.claimed)throw new Error('Сервер не подтвердил награду.');
+  if(String(window.BloodChaosAuth?.userId||'')!==claimUserId)throw new Error('Аккаунт изменился во время получения подарка. Вернись в исходный аккаунт и повтори проверку.');
+  clearPendingGiftRequestId(claimUserId,requestId);
  }catch(error){
   const authNow=window.BloodChaosAuth;
   const errorText=String(error?.message||error||'').toLowerCase();
-  if(!authNow?.isAuthenticated||!authNow?.userId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(errorText)){
+  if(!authNow?.isAuthenticated||String(authNow.userId||'')!==claimUserId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(errorText)){
    modal.remove();openGiftAuthGate();return;
   }
   timer.textContent='НЕ УДАЛОСЬ ПОДТВЕРДИТЬ ПОДАРОК';
@@ -106,11 +142,13 @@ async function openGift(ctx){
   button.onclick=async()=>{
    button.disabled=true;button.textContent='ПРОВЕРЯЮ…';
    try{
-    if(!window.BloodChaosWinterWonderAPI)throw new Error('Праздничный сервер ещё не подключён.');
-    const retry=await window.BloodChaosWinterWonderAPI.action('claim',requestId);
+    if(String(window.BloodChaosAuth?.userId||'')!==claimUserId)throw new Error('Сменился аккаунт. Вернись в исходный аккаунт для проверки подарка.');
+    const retry=await requestGiftClaim(requestId);
     if(retry?.error)throw retry.error;
     const confirmed=retry?.data;
     if(!confirmed?.claimed)throw new Error('Сервер пока не подтвердил награду.');
+    if(String(window.BloodChaosAuth?.userId||'')!==claimUserId)throw new Error('Аккаунт изменился во время проверки подарка.');
+    clearPendingGiftRequestId(claimUserId,requestId);
     const amount=Number(confirmed.bcoin||0);
     timer.textContent='ПОДАРОК ПОДТВЕРЖДЁН СЕРВЕРОМ';
     modal.querySelector('.bc-ny-result').textContent=(confirmed.title||'Новогодний подарок')+' · +'+amount+' BCOIN'+(confirmed.boxId?' · 📦 '+(confirmed.boxTitle||confirmed.boxId):'');
@@ -121,7 +159,7 @@ async function openGift(ctx){
    }catch(retryError){
     const retryAuth=window.BloodChaosAuth;
     const retryText=String(retryError?.message||retryError||'').toLowerCase();
-    if(!retryAuth?.isAuthenticated||!retryAuth?.userId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(retryText)){
+    if(!retryAuth?.isAuthenticated||String(retryAuth.userId||'')!==claimUserId||/jwt|auth session|not authenticated|войд[ие]|аккаунт|unauthori[sz]ed|invalid token/.test(retryText)){
      modal.remove();openGiftAuthGate();return;
     }
     timer.textContent='ПРОВЕРКА ПОКА НЕ ПРОШЛА · НАГРАДА НЕ ПОТЕРЯНА';
