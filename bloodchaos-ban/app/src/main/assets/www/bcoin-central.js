@@ -92,7 +92,7 @@ async function load(){
     $('bcCentralError').textContent=error?.message||'Не удалось загрузить данные BCOIN CENTRAL.';
     $('bcCentralError').classList.remove('hidden');
    }
-  }finally{if(request===seq){busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false}}
+  }finally{if(request===seq)busy=false;if(request===seq){const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false}}
  }
  window.BloodChaosCentralReload=load;
  function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
