@@ -1,6 +1,6 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id);
- const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech'),replyShell=$('hikariReplyShell'),stopButton=$('hikariStopSpeaking');
+ const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech'),replyShell=$('hikariReplyShell'),stopButton=$('hikariStopSpeaking'),guideExplainButton=$('hikariGuideExplain'),guideStepsButton=$('hikariGuideSteps'),guideNextButton=$('hikariGuideNext'),guideErrorButton=$('hikariGuideError');
  if(!button||!status||!bubble)return;
  const setReply=text=>{bubble.textContent=String(text||'');if(replyShell)replyShell.hidden=!bubble.textContent.trim();bubble.scrollTop=0};
  const setSpeaking=value=>{const active=!!value;if(replyShell)replyShell.classList.toggle('is-speaking',active);if(stopButton)stopButton.hidden=!active};
@@ -8,6 +8,7 @@
  if(stopButton)stopButton.addEventListener('click',()=>{voiceStopRequested=true;try{window.HikariVoice?.stop()}catch(e){}setSpeaking(false);setStatus('Озвучка Хикари остановлена. Текст ответа сохранён.')});
  const historyKey=()=> 'bc_hikari_ai_dialogue_'+(window.BloodChaosAuth?.userId||'guest');
  const context='Хикари — виртуальная AI-напарница внутри приложения BLOODCHAOS. Пользователь — командир, обращайся к нему естественно и по-дружески. Хикари говорит от первого лица, помнит ход текущего диалога, интересуется делами командира и помогает с BLOODCHAOS, играми и обычными вопросами. Важно: пользователь говорит голосом, ответ показывай крупным текстом рядом с персонажем и обязательно озвучивай тем же постоянным голосом Хикари, если голос включён. Для выразительной озвучки можешь поставить в самом начале один служебный маркер [laughs], [whispers] или [sad], только если эмоция действительно подходит; маркер не показывай в видимом тексте. Отвечай по-русски, живо, подробно и содержательно: обычно 2–4 абзаца, но не растягивай простые ответы. Не утверждай, что слышишь или видишь что-либо помимо распознанного текста. Не выдумывай действия, которые приложение якобы выполнило.';
+ const teachingRules='РЕЖИМ HIKARI 2.0 — УЧИТЕЛЬ И ПРОВОДНИК. Если командир спрашивает о разделе приложения, объясняй его простыми словами и давай короткую последовательность действий. Для инструкций используй нумерованные шаги и точные названия видимых кнопок. Сначала учитывай текущий раздел из контекста. Не придумывай функции, элементы интерфейса, состояние аккаунта или результаты операций. Не выполняй и не обещай покупки, траты BCoin, получение наград, удаление данных, смену аккаунта или сетевые настройки; такие действия пользователь подтверждает сам в интерфейсе. Если данных недостаточно, задай один конкретный уточняющий вопрос. Если операция могла завершиться после тайм-аута, попроси проверить баланс и историю, а не повторять действие вслепую.';
  let history=[],busy=false,listening=false,recognition=null,lastSpokenAnswer='',lastSpokenEmotion='',voiceStopRequested=false;
  const retryVoiceButton=document.createElement('button');retryVoiceButton.type='button';retryVoiceButton.textContent='↻ ПОВТОРИТЬ ОЗВУЧКУ ХИКАРИ';retryVoiceButton.hidden=true;retryVoiceButton.style.cssText='display:none;margin:8px 0;padding:10px 14px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font-weight:700;cursor:pointer';status.insertAdjacentElement('afterend',retryVoiceButton);
  async function speakLastAnswer(){if(!lastSpokenAnswer||!window.HikariVoice?.speakDynamic)return;voiceStopRequested=false;retryVoiceButton.hidden=true;retryVoiceButton.style.display='none';setStatus('Хикари снова пытается озвучить ответ…');const ok=await window.HikariVoice.speakDynamic(lastSpokenAnswer,bubble,lastSpokenEmotion,setSpeaking);if(voiceStopRequested){setStatus('Озвучка Хикари остановлена.');return}if(ok){setStatus('Хикари ответила · голос Хикари');}else{setStatus('Не получилось озвучить. Попробуй ещё раз.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}
@@ -22,8 +23,20 @@
   setListening(false);setBusy(true);setReply('Я услышала тебя, командир. Сейчас подумаю над ответом…');setStatus('Ты: '+question);
   history.push({role:'user',content:question});history=history.slice(-12);save();
   try{
+   const localGuide=window.HikariGuide?.handleRequest?.(question);
+   if(localGuide&&localGuide.handled){
+    const answer=String(localGuide.answer||'').trim();if(localGuide.stop){setReply(answer||'Озвучка остановлена.');setStatus('Озвучка остановлена · я слушаю');return;}if(!answer)throw new Error('Не удалось подготовить подсказку по разделу.');
+    history.push({role:'assistant',content:answer});history=history.slice(-12);save();setReply(answer);
+    if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
+     lastSpokenAnswer=answer;lastSpokenEmotion='';retryVoiceButton.hidden=true;retryVoiceButton.style.display='none';
+     setStatus('Хикари объясняет раздел…');voiceStopRequested=false;
+     window.HikariVoice.speakDynamic(answer,bubble,'',setSpeaking).then(ok=>{if(voiceStopRequested)return;if(ok)setStatus('Хикари ответила · голос Хикари');else{setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}).catch(()=>{if(voiceStopRequested)return;setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'});
+    }else setStatus('Хикари ответила текстом · голосовой модуль недоступен');
+    return;
+   }
    if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
-   const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context,'hikari');
+   const liveContext=window.HikariGuide?.getContext?.()||'';
+   const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context+'\n\n'+teachingRules+'\n\n'+liveContext,'hikari');
    const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\[(laughs|whispers|sad)\]\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\[(laughs|whispers|sad)\]\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
    history.push({role:'assistant',content:answer});history=history.slice(-12);save();
    setReply(answer);
@@ -67,6 +80,10 @@
   }else startBrowserRecognition();
  }
  button.addEventListener('click',startListening);
+ guideExplainButton?.addEventListener('click',()=>askHikari('Хикари, объясни текущий раздел простыми словами.'));
+ guideStepsButton?.addEventListener('click',()=>askHikari('Хикари, проведи меня по текущему разделу пошагово.'));
+ guideNextButton?.addEventListener('click',()=>askHikari('Хикари, что мне делать дальше? Проверь текущие задания и прогресс на экране.'));
+ guideErrorButton?.addEventListener('click',()=>askHikari('Хикари, разбери последнюю обнаруженную ошибку и мои действия перед ней.'));
   const quickPrompts={
    hikariRandom:'Хикари, сейчас твоя очередь проявить инициативу. Не задавай обычный вопрос: придумай что-нибудь неожиданное и интересное, чего ты сама хочешь прямо сейчас. Расскажи от первого лица о своей идее, маленьком приключении или необычном желании. Будь живой, с характером, 2–4 абзаца.',
    hikariKnowledge:'Хикари, включи режим познания. Расскажи мне один действительно удивительный, проверяемый научный, исторический или технологический факт. Объясни простыми словами, почему это так, добавь неожиданный вывод и задай в конце короткую загадку по теме. Не выдумывай факты.',
