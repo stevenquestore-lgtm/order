@@ -22,8 +22,8 @@
   const question=String(transcript||'').trim();if(!question||busy)return;
   setListening(false);setBusy(true);setReply('Я услышала тебя, командир. Сейчас подумаю над ответом…');setStatus('Ты: '+question);
   history.push({role:'user',content:question});history=history.slice(-12);save();
+  const wantsCoachAnalysis=/разбери ошибку|разбор ошибки|почему ошибка|что пошло не так|последн.*ошибк|диагностируй ошибку|разбери последнюю попытку|проанализируй мои действия|что я сделал не так|разбор моей попытки/i.test(question);
   try{
-   const wantsCoachAnalysis=/разбери ошибку|разбор ошибки|почему ошибка|что пошло не так|последн.*ошибк|диагностируй ошибку|разбери последнюю попытку|проанализируй мои действия|что я сделал не так|разбор моей попытки/i.test(question);
    const localGuide=wantsCoachAnalysis?null:window.HikariGuide?.handleRequest?.(question);
    if(localGuide&&localGuide.handled){
     const answer=String(localGuide.answer||'').trim();if(localGuide.stop){setReply(answer||'Озвучка остановлена.');setStatus('Озвучка остановлена · я слушаю');return;}if(!answer)throw new Error('Не удалось подготовить подсказку по разделу.');
