@@ -138,20 +138,37 @@ async function setEquipment(action,itemId=null){
  }catch(error){toast(error?.message||'Не удалось изменить экипировку.',true)}
  finally{busy=false;if(state)render();if(casesState)paintCases(casesState)}
 }
+function isCoinPageActive(){const page=$('bcoins');return !!page&&!page.classList.contains('hidden')}
 async function load(force=false){
  const api=window.BloodChaosCoinAPI;
- if(!window.BloodChaosAuth?.isAuthenticated||!api){renderLocked();return}
- if(busy&&!force)return;busy=true;
- try{
-  const [result,caseResult]=await Promise.all([api.action('load',{},null),window.BloodChaosCoinCasesAPI?.action('load')||Promise.resolve({data:null,error:{message:'Кейсы пока недоступны.'}})]);
-  if(result?.error)throw result.error;
-  state=result?.data?.state||null;
-  casesState=caseResult?.error?null:(caseResult?.data||null);
-  if(!state)throw new Error('Сервер не вернул баланс BCoin.');
-  try{const equipment=await window.BloodChaosEquipmentAPI?.action('load');if(!equipment?.error)state.equippedFrame=equipment?.data?.equipped_frame||null;}catch(e){console.warn('BCoin equipment load failed',e)}
-  render();if(casesState)paintCases(casesState);
- }catch(error){toast(error?.message||'Не удалось загрузить BCoin.',true);if(state){render()}else{$('bcCoinDashboard')?.classList.add('hidden');$('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.remove('hidden');const message=$('bcCoinErrorText');if(message)message.textContent=error?.message||'Проверь интернет и повтори попытку.'}}
- finally{busy=false;if(state)render()}
+ const uid=window.BloodChaosAuth?.userId;
+ if(!window.BloodChaosAuth?.isAuthenticated||!uid||!api){renderLocked();return false}
+ if(!force&&loadedUserId===uid&&state)return true;
+ if(loadPromise)return loadPromise;
+ if(busy)return false;
+ const generation=++loadGeneration;
+ busy=true;
+ const task=(async()=>{
+  try{
+   const [result,caseResult]=await Promise.all([api.action('load',{},null),window.BloodChaosCoinCasesAPI?.action('load')||Promise.resolve({data:null,error:{message:'Кейсы пока недоступны.'}})]);
+   if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid||generation!==loadGeneration)return false;
+   if(result?.error)throw result.error;
+   const nextState=result?.data?.state||null;
+   const nextCases=caseResult?.error?null:(caseResult?.data||null);
+   if(!nextState)throw new Error('Сервер не вернул баланс BCoin.');
+   try{const equipment=await window.BloodChaosEquipmentAPI?.action('load');if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid||generation!==loadGeneration)return false;if(!equipment?.error)nextState.equippedFrame=equipment?.data?.equipped_frame||null;}catch(e){console.warn('BCoin equipment load failed',e)}
+   state=nextState;casesState=nextCases;loadedUserId=uid;
+   render();if(casesState)paintCases(casesState);
+   return true;
+  }catch(error){
+   if(window.BloodChaosAuth?.userId!==uid||generation!==loadGeneration)return false;
+   toast(error?.message||'Не удалось загрузить BCoin.',true);
+   if(state){render()}else{$('bcCoinDashboard')?.classList.add('hidden');$('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.remove('hidden');const message=$('bcCoinErrorText');if(message)message.textContent=error?.message||'Проверь интернет и повтори попытку.'}
+   return false;
+  }
+ })();
+ loadPromise=task;
+ try{return await task}finally{if(loadPromise===task)loadPromise=null;busy=false;if(state)render()}
 }
 async function claimDaily(){
  if(busy||!state||state.dailyClaimed)return;
@@ -187,8 +204,11 @@ $('bcCoinRetry')?.addEventListener('click',()=>load(true));
 $('bcCoinDaily')?.addEventListener('click',claimDaily);
 $('bcCoinCases')?.addEventListener('click',event=>{const button=event.target.closest('[data-case-open]');if(button)openCase(button.getAttribute('data-case-open'),button)});
 $('bcCoinHeader')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
-window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)load();else renderLocked()});
-window.addEventListener('bc:coins-updated',()=>load());
-window.addEventListener('bc-view-changed',()=>{if(document.getElementById('bcoins')&&!document.getElementById('bcoins').classList.contains('hidden'))load()});
-if(window.BloodChaosAuth?.isAuthenticated)load();else renderLocked();
+window.addEventListener('bc:auth-state',e=>{
+ if(e.detail?.authenticated){loadedUserId=null;if(isCoinPageActive())load()}
+ else{loadGeneration++;loadedUserId=null;loadPromise=null;state=null;casesState=null;renderLocked()}
+});
+window.addEventListener('bc:coins-updated',()=>{if(isCoinPageActive())load(true);else loadedUserId=null});
+window.addEventListener('bc-view-changed',()=>{if(isCoinPageActive())load()});
+if(window.BloodChaosAuth?.isAuthenticated){if(isCoinPageActive())load();else render()}else renderLocked();
 })();
