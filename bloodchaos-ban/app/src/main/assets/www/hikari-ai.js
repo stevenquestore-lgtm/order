@@ -47,7 +47,7 @@
     setStatus('Хикари отвечает своим голосом…');
     voiceStopRequested=false;window.HikariVoice.speakDynamic(answer,bubble,emotion,setSpeaking).then(ok=>{if(voiceStopRequested)return;if(ok)setStatus('Хикари ответила · голос Хикари');else{setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}).catch(()=>{if(voiceStopRequested)return;setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'});
    }else setStatus('Хикари ответила текстом · голосовой модуль недоступен');
-  }catch(error){history.pop();save();renderChat();const localFallback=wantsCoachAnalysis?window.HikariCoach?.explainLastError?.():'';setReply('Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.')+(localFallback?'\n\nЛокальный разбор того, что удалось зафиксировать:\n'+localFallback:''));setStatus('Нет соединения с BLOOD AI');}
+  }catch(error){history.pop();save();renderChat();if(chatInput){chatInput.value=question;if(chatSend)chatSend.disabled=false}const localFallback=wantsCoachAnalysis?window.HikariCoach?.explainLastError?.():'';setReply('Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.')+(localFallback?'\n\nЛокальный разбор того, что удалось зафиксировать:\n'+localFallback:''));setStatus('Нет соединения с BLOOD AI');}
   finally{setBusy(false)}
  }
  function handleNative(state,text){
@@ -96,6 +96,6 @@
  window.addEventListener('bc:auth-identity',()=>{try{const saved=JSON.parse(localStorage.getItem(historyKey())||'[]');history=Array.isArray(saved)?saved.slice(-12):[]}catch(e){history=[]}renderChat()});
  if(history.length){const last=history.filter(x=>x.role==='assistant').slice(-1)[0];if(last)setReply(last.content)}
  renderChat();
- if(chatForm&&chatInput){chatForm.addEventListener('submit',event=>{event.preventDefault();const message=chatInput.value.trim();if(!message||busy)return;chatInput.value='';chatInput.style.height='auto';askHikari(message);});chatInput.addEventListener('input',()=>{chatInput.style.height='auto';chatInput.style.height=Math.min(chatInput.scrollHeight,132)+'px';if(chatSend)chatSend.disabled=busy||!chatInput.value.trim()});chatInput.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatForm.requestSubmit()}});if(chatSend)chatSend.disabled=true;}
+ if(chatForm&&chatInput){chatForm.addEventListener('submit',event=>{event.preventDefault();const message=chatInput.value.trim();if(!message||busy)return;chatInput.value='';chatInput.style.height='auto';askHikari(message);});chatInput.addEventListener('input',()=>{chatInput.style.height='auto';chatInput.style.height=Math.min(chatInput.scrollHeight,132)+'px';if(chatSend)chatSend.disabled=busy||!chatInput.value.trim()});chatInput.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();chatForm.requestSubmit()}});if(chatSend)chatSend.disabled=true;}
  setStatus('Голосовой ввод и текстовый чат готовы · BLOOD AI');
 })();
