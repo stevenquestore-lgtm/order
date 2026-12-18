@@ -22,7 +22,6 @@ test('only a confirmed active account lock signs out the commander', () => {
   assert.match(check, /await closeOnlineSession\('ДОСТУП ОГРАНИЧЕН'/);
 });
 
-
 test('password sign-in is single-flight and reports profile sync failures without clearing the session', () => {
   assert.match(online, /let signInBusy=false/);
   assert.ok(online.includes('if(signInBusy)return;'));
@@ -32,7 +31,6 @@ test('password sign-in is single-flight and reports profile sync failures withou
   assert.match(online, /ВХОД ПОДТВЕРЖДЁН, НО НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ/);
   assert.ok(online.includes('}finally{\n  signInBusy=false;if(button)button.disabled=false;'));
 });
-
 
 test('Hikari AI requests time out instead of leaving the companion thinking forever', () => {
   assert.match(online, /setTimeout\(\(\)=>reject\(new Error\('Хикари не получила ответ от сервера за 25 секунд/);
@@ -58,7 +56,6 @@ test('commander profile opens before optional backup and auth-state is always br
   assert.doesNotMatch(sync, /legacyBackupReady&&await bloodAuthChanged/);
 });
 
-
 test('all BLOODCHAOS clients use the canonical Supabase project and release builds reject a wrong endpoint', () => {
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/bloodchaos-ban.yml'), 'utf8');
   assert.match(online, /const CANONICAL_SUPABASE_URL='https:\/\/xqesmgtcxzafhsclwway\.supabase\.co'/);
@@ -67,7 +64,6 @@ test('all BLOODCHAOS clients use the canonical Supabase project and release buil
   assert.match(workflow, /const expectedUrl = 'https:\/\/xqesmgtcxzafhsclwway\.supabase\.co'/);
   assert.doesNotMatch(workflow, /secrets\.SUPABASE_URL/);
 });
-
 
 test('Supabase browser SDK is loaded from local APK assets without runtime CDN requests', () => {
   const index = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
@@ -97,7 +93,7 @@ test('Supabase request timeout remains active until the response body is consume
   assert.match(bounded, /new ReadableStream/);
   assert.match(bounded, /reader\.read\(\)/);
   assert.match(bounded, /target\.close\(\)/);
-  assert.match(bounded, /target\.error\(makeTimeoutError\(\)\)/);
+  assert.match(bounded, /streamController\.error\(makeTimeoutError\(\)\)/);
   assert.match(bounded, /cancel\(reason\)/);
   assert.match(bounded, /if\(!streamOwnsTimer\)cleanup\(\)/);
 });
