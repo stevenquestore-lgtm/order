@@ -524,7 +524,7 @@ test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD 
   const manifest = read('bloodchaos-ban/app/src/main/AndroidManifest.xml');
   assert.match(html, /id="hikariListenButton"/);
   assert.match(ai, /startVoiceRecognition/);
-  assert.match(ai, /askBloodAI\(history\.slice\(-12\),context\+/);
+  assert.match(ai, /askBloodAI\(requestHistory\.slice\(-12\),context\+/);
   assert.match(ai, /teachingRules/);
   assert.match(ai, /liveContext,'hikari'\)/);
   assert.match(ai, /onNativeResult/);
