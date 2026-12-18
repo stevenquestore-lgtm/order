@@ -5,6 +5,7 @@
  let dynamicRequestController=null,dynamicPlaybackCancel=null,dynamicWaitCancel=null;
  function notifyPlaybackState(value){try{if(typeof playbackStateCallback==='function')playbackStateCallback(!!value)}catch(e){}}
  const voiceEnabled=()=>{try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}};
+ const diag=(event,details={})=>{try{window.BloodChaosDiagnostics?.log(event,details)}catch(e){}};
  function wait(ms){
   return new Promise(resolve=>{
    let settled=false;
@@ -38,6 +39,7 @@
   stop(false);try{window.BCTikBloodCleanup&&window.BCTikBloodCleanup()}catch(e){}playbackStateCallback=typeof onPlaybackState==='function'?onPlaybackState:null;const token=++dynamicToken;let lastError=null;
   for(let attempt=1;attempt<=3;attempt++){
    if(token!==dynamicToken)return false;
+   const requestStartedAt=Date.now();let responseStatus=0;
    try{
     if(attempt>1){await wait(attempt===2?700:1600);if(token!==dynamicToken)return false}
     const requestController=new AbortController();dynamicRequestController=requestController;
@@ -48,8 +50,10 @@
       method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},
       body:JSON.stringify({text,mood:emotion||''}),cache:'no-store',signal:requestController.signal
      });
+     responseStatus=response.status;
      if(!response.ok){let detail='';try{const payload=await response.json();detail=payload.error||''}catch(e){}throw new Error(detail||('TTS HTTP '+response.status))}
      blob=await response.blob();
+     diag('hikari.tts.response',{attempt,status:response.status,duration_ms:Date.now()-requestStartedAt,bytes:blob?.size||0,mime:['audio/mpeg','audio/wav','audio/ogg','audio/webm'].includes(String(blob?.type||'').toLowerCase())?String(blob.type).toLowerCase():'other'});
     }finally{
      clearTimeout(requestTimer);
      if(dynamicRequestController===requestController)dynamicRequestController=null;
@@ -82,6 +86,7 @@
     resumeTikBloodIfVisible();
     return true;
    }catch(error){
+    diag('hikari.tts.failure',{attempt,status:responseStatus,duration_ms:Date.now()-requestStartedAt,error_name:['AbortError','TimeoutError','TypeError'].includes(error?.name)?error.name:'Error'});
     if(token!==dynamicToken)return false;
     lastError=error;
     releaseDynamicAudio();
