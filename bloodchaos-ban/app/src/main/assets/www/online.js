@@ -109,8 +109,8 @@ function createBoundedSupabaseFetch(baseUrl){
    if(externalSignal.aborted)controller.abort();
    else{onExternalAbort=()=>controller.abort();externalSignal.addEventListener('abort',onExternalAbort,{once:true})}
   }
-  const isRefreshToken=/\\/auth\\/v1\\/token(?:\\?|$)/.test(requestUrl);
-  const isAuthProfile=/\\/rest\\/v1\\/(?:rpc\\/bc_my_active_sanction|profiles)(?:\\?|$)/.test(requestUrl);
+  const isRefreshToken=/\/auth\/v1\/token(?:\?|$)/.test(requestUrl);
+  const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
   const timeoutMs=isRefreshToken?12000:(isAuthProfile?15000:25000);
   const timer=window.setTimeout(()=>controller.abort(),timeoutMs);
   try{return await nativeFetch(input,{...options,signal:controller.signal})}
