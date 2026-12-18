@@ -1,6 +1,7 @@
 package com.bloodchaos.ban;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.content.pm.ActivityInfo;
@@ -147,7 +148,15 @@ public class MainActivity extends Activity {
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            notifyWeb(intent.getStringExtra("status"), intent.getStringExtra("detail"));
+            String status = intent.getStringExtra("status");
+            String detail = intent.getStringExtra("detail");
+            if ("denied".equals(status) && detail != null
+                    && detail.toLowerCase(Locale.ROOT).contains("vpn")
+                    && detail.toLowerCase(Locale.ROOT).contains("активен")) {
+                runOnUiThread(() -> showExternalVpnSwitchPrompt());
+                return;
+            }
+            notifyWeb(status, detail);
         }
     };
 
@@ -674,14 +683,10 @@ public class MainActivity extends Activity {
                 pendingMode = mode;
                 pendingBlocked = blockedCsv == null ? "" : blockedCsv;
                 if (!clusterFilterStarted && hasActiveVpnNetwork()) {
-                    filterStartPending = false;
-                    notifyWeb("denied", "Сначала выключи внешний VPN. Cluster Ban и другой VPN не могут работать одновременно.");
+                    showExternalVpnSwitchPrompt();
                     return;
                 }
-                filterStartPending = true;
-                Intent prepare = VpnService.prepare(MainActivity.this);
-                if (prepare != null) startActivityForResult(prepare, VPN_REQUEST);
-                else launchFilter();
+                requestClusterBanVpnPermission();
             });
         }
         @JavascriptInterface public void stop() {
@@ -1374,13 +1379,63 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void showExternalVpnSwitchPrompt() {
+        filterStartPending = false;
+        notifyWeb("denied", "Обнаружен внешний VPN. Отключи его вручную и нажми «Проверить снова».");
+        new AlertDialog.Builder(this)
+                .setTitle("Отключи внешний VPN")
+                .setMessage("Сейчас работает другое VPN-приложение. Android разрешает только один активный VPN. Отключи внешний VPN вручную в его приложении или быстрых настройках, вернись сюда и нажми «Проверить снова».")
+                .setNegativeButton("Отмена", (dialog, which) ->
+                        notifyWeb("denied", "Cluster Ban не запущен. Внешний VPN не изменён."))
+                .setPositiveButton("Проверить снова", (dialog, which) -> {
+                    if (hasActiveVpnNetwork()) {
+                        showExternalVpnSwitchPrompt();
+                    } else {
+                        showClusterBanLaunchConfirmation();
+                    }
+                })
+                .setOnCancelListener(dialog ->
+                        notifyWeb("denied", "Cluster Ban не запущен. Внешний VPN не изменён."))
+                .show();
+    }
+
+    private void showClusterBanLaunchConfirmation() {
+        if (hasActiveVpnNetwork()) {
+            showExternalVpnSwitchPrompt();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Внешний VPN отключён")
+                .setMessage("Другой VPN больше не обнаружен. Запустить встроенный фильтр Cluster Ban?")
+                .setNegativeButton("Не сейчас", (dialog, which) ->
+                        notifyWeb("stopped", "Cluster Ban пока выключен. Можно пользоваться приложением в обычном режиме."))
+                .setPositiveButton("Запустить Cluster Ban", (dialog, which) -> {
+                    if (hasActiveVpnNetwork()) {
+                        showExternalVpnSwitchPrompt();
+                    } else {
+                        requestClusterBanVpnPermission();
+                    }
+                })
+                .show();
+    }
+
+    private void requestClusterBanVpnPermission() {
+        if (!clusterFilterStarted && hasActiveVpnNetwork()) {
+            showExternalVpnSwitchPrompt();
+            return;
+        }
+        filterStartPending = true;
+        Intent prepare = VpnService.prepare(MainActivity.this);
+        if (prepare != null) startActivityForResult(prepare, VPN_REQUEST);
+        else launchFilter();
+    }
+
     private void launchFilter() {
         filterStartPending = false;
         if (!clusterFilterStarted && hasActiveVpnNetwork()) {
             filterStartPending = false;
-            resetClusterBanState("external_vpn_active");
             Log.w("BLOODCHAOS-CLUSTER", "Cluster filter not started: another VPN is already active");
-            notifyWeb("denied", "Сначала выключи внешний VPN. Cluster Ban и другой VPN не могут работать одновременно.");
+            showExternalVpnSwitchPrompt();
             return;
         }
         synchronized (clusterBanResetLock) { clusterBanResetDone = false; }
