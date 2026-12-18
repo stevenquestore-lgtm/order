@@ -448,7 +448,8 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <div id="bcCentralRewards" class="bc-central-rewards"><div class="bc-central-loading">ЗАГРУЖАЕМ СЕЗОН…</div></div>
   <button type="button" class="bc-central-store-link" id="bcCentralOpenStore">ОТКРЫТЬ ВИТРИНУ BCOIN ↗</button>
  </div>
- <div id="bcCentralError" class="bc-central-error hidden">Не удалось загрузить данные BCOIN CENTRAL. Проверь интернет и повтори попытку.</div>
+ <div id="bcCentralModuleError" class="bc-central-error hidden">Не удалось загрузить отдельные модули. <button type="button" id="bcCentralRetryModules">ПОВТОРИТЬ ЗАГРУЗКУ</button></div>
+   <div id="bcCentralError" class="bc-central-error hidden">Не удалось загрузить данные BCOIN CENTRAL. Проверь интернет и повтори попытку.</div>
 </section>
 <section id="bcoins" class="store hidden bc-coin-store">
  <div class="store-head"><small>BLOODCHAOS REWARDS · PLAY & EARN</small><h2>BCOIN <em>ВИТРИНА</em></h2><p>Играй, выполняй задания, собирай BCoin и забирай эксклюзивные награды.</p></div>
@@ -739,14 +740,23 @@ async function loadGroup(name){
  return report;
 }
 let activeLoad=null;
+function showModuleFailures(report){
+ const box=document.getElementById('bcCentralModuleError');
+ if(!box)return;
+ if(report&&report.failed.length){box.textContent='Не загрузились отдельные модули: '+report.failed.join(', ')+'. Остальные разделы продолжают работать. ';const retry=document.createElement('button');retry.type='button';retry.id='bcCentralRetryModules';retry.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';box.appendChild(retry);box.classList.remove('hidden')}
+ else box.classList.add('hidden');
+}
+function retryCentralModules(){
+ if(activeLoad)return;
+ activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>console.warn('[BLOODCHAOS] Central retry failed:',error)).finally(()=>{activeLoad=null});
+}
 function ensureActiveSection(){
  const section=document.getElementById('bcoin-central');
  if(!section||section.classList.contains('hidden'))return;
  if(activeLoad)return;
- activeLoad=loadGroup('bcoin-central').then(report=>{
-  if(report&&report.failed.length){const error=document.getElementById('bcCentralError');if(error){error.textContent='Не загрузились отдельные модули: '+report.failed.join(', ')+'. Остальные разделы продолжают работать.';error.classList.remove('hidden')}}
- }).catch(error=>{console.warn('[BLOODCHAOS] Central module loading failed; it can be retried on next visit.',error)}).finally(()=>{activeLoad=null});
+ activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>{console.warn('[BLOODCHAOS] Central module loading failed; it can be retried on next visit.',error)}).finally(()=>{activeLoad=null});
 }
+document.addEventListener('click',event=>{if(event.target.closest('#bcCentralRetryModules'))retryCentralModules()});
 window.addEventListener('bc-view-changed',ensureActiveSection);
 document.addEventListener('click',event=>{
  const tab=event.target.closest('[data-tab="bcoin-central"]');
