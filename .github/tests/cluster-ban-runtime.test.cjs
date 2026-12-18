@@ -11,7 +11,10 @@ test('cluster controls match the standalone APK workflow', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const activity = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const service = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
-  const clusterUi = html.slice(html.indexOf('<section class="cluster-manager"'), html.indexOf('<section id="pet"'));
+  assert.match(html, /data-tab="cluster-ban"/);
+  assert.match(html, /<section id="cluster-ban" class="store hidden">/);
+  assert.match(html, /<script src="vendor\/supabase\.js"><\/script>/);
+  const clusterUi = html.slice(html.indexOf('<section class="cluster-manager"'), html.indexOf('</section>', html.indexOf('<section class="cluster-manager"')) + 10);
   assert.match(clusterUi, /id="clusterPingCheck"/);
   assert.match(clusterUi, /id="clusterRefresh"/);
   assert.match(clusterUi, /id="clusters"/);
