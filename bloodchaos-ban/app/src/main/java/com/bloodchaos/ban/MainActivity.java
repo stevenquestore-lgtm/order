@@ -575,6 +575,7 @@ public class MainActivity extends Activity {
                     "window.BloodChaosExitFullscreen && window.BloodChaosExitFullscreen()", null);
             return;
         }
+        resetClusterBanState("activity_exit");
         super.onBackPressed();
     }
 
@@ -1406,7 +1407,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        if (!filterStartPending) resetClusterBanState("onPause");
+        // Do not stop Cluster Ban here: Android calls onPause when the user
+        // switches from BLOODCHAOS to Tanks Blitz. The filter is a session service.
         if (web != null) {
             // Stop Tik Blood requests and media before Android backgrounds the WebView.
             web.evaluateJavascript("if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}", null);
@@ -1414,11 +1416,6 @@ public class MainActivity extends Activity {
             web.pauseTimers();
         }
         super.onPause();
-    }
-
-    @Override protected void onStop() {
-        if (!filterStartPending) resetClusterBanState("onStop");
-        super.onStop();
     }
 
     @Override protected void onResume() {
