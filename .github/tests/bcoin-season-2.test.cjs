@@ -33,3 +33,10 @@ test('BCOIN CENTRAL keeps a compact server-authoritative transaction history', (
   assert.match(central, /escapeText\(item\.description/);
   assert.match(html, /СЕРВЕРНЫЙ ЖУРНАЛ/);
 });
+
+test('BCOIN CENTRAL navigation contains no dead season-reward destination',()=>{
+ const navigation=fs.readFileSync(path.join(assets,'bcoin-central-navigation.js'),'utf8');
+ assert.doesNotMatch(navigation,/bcCentralRewardsFold|СЕЗОННЫЕ НАГРАДЫ|награды за сезонный опыт/i);
+ assert.match(navigation,/bcCentralLedgerPanel/);
+ assert.match(navigation,/ОПЕРАЦИИ/);
+});
