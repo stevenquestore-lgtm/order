@@ -272,7 +272,7 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: BLOODCHAOS-1.3.49-signed-candidate
+          name: BLOODCHAOS-1.7.266-signed-candidate
           path: bloodchaos-ban/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
