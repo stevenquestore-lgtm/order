@@ -151,8 +151,10 @@ test('Both music players use the complete manifest and advance without immediate
     assert.ok(fs.existsSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/music', name)), 'missing source track: ' + name);
   }
   assert.match(gradle, /sourceManifest = new File\(musicDir, 'manifest\.json'\)/);
-  assert.match(gradle, /versionCode 394/);
-  assert.match(gradle, /versionName '1\.7\.278'/);
+  const versionCode = Number(gradle.match(/versionCode (\d+)/)?.[1]);
+  const versionName = gradle.match(/versionName '([^']+)'/)?.[1] || '';
+  assert.ok(Number.isInteger(versionCode) && versionCode >= 394, 'versionCode must remain above the Tik Blood release baseline');
+  assert.match(versionName, /^\d+\.\d+\.\d+$/, 'versionName must remain semantic x.y.z');
   assert.match(gradle, /sourceTrackNames\.collect/);
   assert.match(gradle, /sourceTrackNames = \(sourceTrackNames \+ requiredNewTracks \+ requiredTikBloodTracks\)\.unique\(\)/);
   assert.match(gradle, /sourceTrackNames\.toSet\(\)\.size\(\)/);
