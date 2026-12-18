@@ -712,9 +712,12 @@ function loadScript(src){
  if(pending.has(src))return pending.get(src);
  const task=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
+  let settled=false;
+  const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);if(error){script.remove();reject(error)}else{loaded.add(src);resolve()}};
+  const timer=window.setTimeout(()=>finish(new Error('Тайм-аут загрузки модуля '+src)),12000);
   script.src=src;script.async=false;
-  script.onload=()=>{loaded.add(src);resolve()};
-  script.onerror=()=>{script.remove();reject(new Error('Не удалось загрузить модуль '+src))};
+  script.onload=()=>finish(null);
+  script.onerror=()=>finish(new Error('Не удалось загрузить модуль '+src));
   document.body.appendChild(script);
  });
  pending.set(src,task);
@@ -722,17 +725,24 @@ function loadScript(src){
  return task;
 }
 async function loadGroup(name){
- const files=groups[name];if(!files)return;
- for(const file of files)await loadScript(file);
+ const files=groups[name];if(!files)return {loaded:[],failed:[]};
+ const report={loaded:[],failed:[]};
+ // Preserve dependency order, but an optional failure must not block every later module.
+ for(const file of files){
+  try{await loadScript(file);report.loaded.push(file)}
+  catch(error){report.failed.push(file);console.warn('[BLOODCHAOS] Central module failed:',file,error)}
+ }
+ window.dispatchEvent(new CustomEvent('bc:lazy-modules-loaded',{detail:{name,failed:report.failed.slice()}}));
+ return report;
 }
 let activeLoad=null;
 function ensureActiveSection(){
  const section=document.getElementById('bcoin-central');
  if(!section||section.classList.contains('hidden'))return;
  if(activeLoad)return;
- activeLoad=loadGroup('bcoin-central').catch(error=>{
-  console.warn('[BLOODCHAOS] Lazy module load failed; it can be retried on next visit.',error);
- }).finally(()=>{activeLoad=null});
+ activeLoad=loadGroup('bcoin-central').then(report=>{
+  if(report&&report.failed.length){const error=document.getElementById('bcCentralError');if(error){error.textContent='Не загрузились отдельные модули: '+report.failed.join(', ')+'. Остальные разделы продолжают работать.';error.classList.remove('hidden')}}
+ }).catch(error=>{console.warn('[BLOODCHAOS] Central module loading failed; it can be retried on next visit.',error)}).finally(()=>{activeLoad=null});
 }
 window.addEventListener('bc-view-changed',ensureActiveSection);
 document.addEventListener('click',event=>{
