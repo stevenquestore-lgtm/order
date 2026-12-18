@@ -554,7 +554,7 @@ async function init(){
   await ensureSupabaseLibrary();
   client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
   const {data}=await client.auth.getSession();
-  if(data.session){user=data.session.user;await syncProfile()}
+  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);await syncProfile()}
   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
  }catch(e){
   console.error('BLOODCHAOS Supabase initialization failed:',e);

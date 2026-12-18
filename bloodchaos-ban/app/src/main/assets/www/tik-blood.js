@@ -67,6 +67,7 @@
   });
 
   function setStatus(message) { if (status) status.textContent = String(message || ""); }
+  const diag = (event, details = {}) => { try { window.BloodChaosDiagnostics?.log(event, details); } catch (_) {} };
   function isPageActive() { return active && !document.hidden && !page.classList.contains("hidden"); }
   function shuffle(list) {
     const copy = list.slice();
@@ -392,6 +393,7 @@
     ))).slice(-100);
     forcedExclusions = [];
     const task = (async () => {
+      const requestStartedAt = Date.now();
       if (!videos.length) setStatus("ПОЛУЧАЮ НОВЫЕ ВИДЕО…");
       try {
         const feedRequestUrl = new URL(FEED_URL);
@@ -414,6 +416,7 @@
         }
         feedRetryDelay = 8000;
         const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
+        diag('tik.feed.response', { status: response.status, duration_ms: Date.now() - requestStartedAt, count: incoming.length });
         const uniqueIncoming = Array.from(new Map(incoming.map(item => [String(item.id || item.url), item])).values());
         if (!uniqueIncoming.length) throw new Error("Сервер пока не вернул новые ролики.");
         if (!isPageActive()) return null;
@@ -450,6 +453,7 @@
         if (isPageActive()) setStatus("ЛЕНТА ОБНОВЛЕНА · " + videos.length + " ВИДЕО · АВТОПОДГРУЗКА ВКЛЮЧЕНА");
         return incoming;
       } catch (error) {
+        diag('tik.feed.failure', { duration_ms: Date.now() - requestStartedAt, error_name: ['AbortError','TimeoutError','TypeError'].includes(error?.name) ? error.name : 'Error' });
         if (generation !== feedGeneration || (error && error.name === "AbortError")) return null;
         if (isPageActive()) {
           setStatus((error.message || "ОШИБКА ЗАГРУЗКИ ЛЕНТЫ") + " · ПОВТОРЯЮ ПОПЫТКУ…");
@@ -588,9 +592,11 @@
       }
     };
     element.addEventListener("loadstart", () => {
+      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'loadstart', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, error_code: Number(element.error && element.error.code) || 0 });
       if (isPageActive()) armRecovery();
     });
     element.addEventListener("canplay", () => {
+      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'canplay', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, error_code: Number(element.error && element.error.code) || 0 });
       if (element === video) {
         if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
         bufferRecoveryTimer = 0;
@@ -602,16 +608,19 @@
       }
     });
     element.addEventListener("waiting", () => {
+      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'waiting', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, error_code: Number(element.error && element.error.code) || 0 });
       if (!isPageActive()) return;
       if (element === video) setStatus("БУФЕРИЗАЦИЯ · ПОДТЯГИВАЮ ДАННЫЕ…");
       armRecovery();
     });
     element.addEventListener("stalled", () => {
+      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'stalled', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, error_code: Number(element.error && element.error.code) || 0 });
       if (!isPageActive()) return;
       if (element === video) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · ПРОВЕРЯЮ РЕЗЕРВНЫЙ РОЛИК…");
       armRecovery();
     });
     element.addEventListener("playing", () => {
+      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'playing', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, error_code: Number(element.error && element.error.code) || 0 });
       if (element !== video || !isPageActive()) return;
       if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
       bufferRecoveryTimer = 0;
@@ -619,9 +628,11 @@
       setStatus("ВОСПРОИЗВЕДЕНИЕ · 1× · СЛЕДУЮЩИЙ РОЛИК ГОТОВИТСЯ");
     });
     element.addEventListener("ended", () => {
+      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'ended', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, error_code: Number(element.error && element.error.code) || 0 });
       if (element === video && isPageActive()) next(1);
     });
     element.addEventListener("error", () => {
+      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'error', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, error_code: Number(element.error && element.error.code) || 0 });
       if (!isPageActive()) return;
       if (element !== video) {
         if (element === standby) retireStandby(element);
