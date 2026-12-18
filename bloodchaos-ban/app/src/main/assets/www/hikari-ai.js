@@ -23,7 +23,8 @@
   setListening(false);setBusy(true);setReply('Я услышала тебя, командир. Сейчас подумаю над ответом…');setStatus('Ты: '+question);
   history.push({role:'user',content:question});history=history.slice(-12);save();
   try{
-   const localGuide=window.HikariGuide?.handleRequest?.(question);
+   const wantsCoachAnalysis=/разбери ошибку|разбор ошибки|почему ошибка|что пошло не так|последн.*ошибк|диагностируй ошибку|разбери последнюю попытку|проанализируй мои действия|что я сделал не так|разбор моей попытки/i.test(question);
+   const localGuide=wantsCoachAnalysis?null:window.HikariGuide?.handleRequest?.(question);
    if(localGuide&&localGuide.handled){
     const answer=String(localGuide.answer||'').trim();if(localGuide.stop){setReply(answer||'Озвучка остановлена.');setStatus('Озвучка остановлена · я слушаю');return;}if(!answer)throw new Error('Не удалось подготовить подсказку по разделу.');
     history.push({role:'assistant',content:answer});history=history.slice(-12);save();setReply(answer);
@@ -35,7 +36,7 @@
     return;
    }
    if(!window.BloodChaosOnline||typeof window.BloodChaosOnline.askBloodAI!=='function')throw new Error('BLOOD AI ещё подключается. Проверь интернет и повтори.');
-   const liveContext=window.HikariGuide?.getContext?.()||'';
+   const liveContext=(window.HikariGuide?.getContext?.()||'')+'\n\n'+(window.HikariCoach?.getContext?.()||'');
    const reply=await window.BloodChaosOnline.askBloodAI(history.slice(-12),context+'\n\n'+teachingRules+'\n\n'+liveContext,'hikari');
    const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\[(laughs|whispers|sad)\]\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\[(laughs|whispers|sad)\]\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
    history.push({role:'assistant',content:answer});history=history.slice(-12);save();
@@ -45,7 +46,7 @@
     setStatus('Хикари отвечает своим голосом…');
     voiceStopRequested=false;window.HikariVoice.speakDynamic(answer,bubble,emotion,setSpeaking).then(ok=>{if(voiceStopRequested)return;if(ok)setStatus('Хикари ответила · голос Хикари');else{setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'}}).catch(()=>{if(voiceStopRequested)return;setStatus('Не получилось озвучить. Хикари ждёт повторной попытки.');retryVoiceButton.hidden=false;retryVoiceButton.style.display='inline-block'});
    }else setStatus('Хикари ответила текстом · голосовой модуль недоступен');
-  }catch(error){history.pop();save();setReply('Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.'));setStatus('Нет соединения с BLOOD AI');}
+  }catch(error){history.pop();save();const localFallback=wantsCoachAnalysis?window.HikariCoach?.explainLastError?.():'';setReply('Командир, я не смогла подключиться к BLOOD AI. '+(error&&error.message?error.message:'Проверь интернет и попробуй ещё раз.')+(localFallback?'\n\nЛокальный разбор того, что удалось зафиксировать:\n'+localFallback:''));setStatus('Нет соединения с BLOOD AI');}
   finally{setBusy(false)}
  }
  function handleNative(state,text){
