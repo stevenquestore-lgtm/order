@@ -9,6 +9,8 @@ const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 const centralCss = fs.readFileSync(path.join(root, 'bcoin-central.css'), 'utf8');
 const sql = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/supabase/migrations/20261217060000_bc_coin_contracts_v1.sql'), 'utf8');
 const centralCss = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www/bcoin-central.css'), 'utf8');
+const navigation = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www/bcoin-central-navigation.js'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
 
 test('contracts remain loaded from the authenticated server API', () => {
   assert.match(central, /loadPanel\('Контракты',window\.BloodChaosCoinContractsAPI,\['load',null\]/);
@@ -79,4 +81,31 @@ test('contract errors are shown on the card and claim buttons are easy to tap', 
   assert.match(centralCss, /\.bc-contract-claim\{min-height:44px/);
   assert.match(centralCss, /\.bc-contract-claim:focus-visible/);
   assert.match(centralCss, /\.bc-contract-feedback/);
+});
+
+test('BCOIN CENTRAL loads the authoritative wallet before optional game panels', () => {
+  const wallet = central.indexOf("await loadPanel('BCoin'");
+  const contracts = central.indexOf("const panelJobs=[", wallet);
+  assert.ok(wallet >= 0 && contracts > wallet, 'wallet must finish loading before optional panels begin');
+  assert.match(central, /required\)\{const walletStatus=/);
+  assert.match(central, /bc-central-wallet-status is-online/);
+});
+
+test('wallet status and refresh control recover after request cancellation', () => {
+  assert.match(html, /id="bcCentralWalletStatus"/);
+  assert.match(html, /id="bcCentralRefresh"/);
+  assert.match(central, /bcCentralRefresh.*disabled=true/);
+  assert.match(central, /function cancelPanelRequests\(\)[\s\S]*?refreshButton\.disabled=false/);
+  assert.match(central, /window\.BloodChaosCentralReload=load/);
+  assert.match(centralCss, /\.bc-central-refresh:disabled/);
+});
+
+test('BCOIN CENTRAL quick navigation covers wallet, operations and core sections', () => {
+  for (const id of ['bcCentralWalletPanel','bcCentralLedgerPanel','bcCentralUndergroundFold','bcCentralCommandFold','bcCentralTasksFold','bcCentralProfileFold']) {
+    assert.ok(navigation.includes('data-bc-central-jump="'+id+'"'), id);
+  }
+  for (const label of ['КОШЕЛЁК','ОПЕРАЦИИ','UNDERGROUND','БАЗА','ЗАДАНИЯ','ПРОФИЛЬ']) assert.ok(navigation.includes(label), label);
+  assert.match(navigation, /data-bc-central-ask-hikari="progress"/);
+  assert.match(navigation, /scrollIntoView/);
+  assert.match(centralCss, /scroll-snap-type:x proximity/);
 });
