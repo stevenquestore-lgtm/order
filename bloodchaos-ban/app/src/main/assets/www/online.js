@@ -124,7 +124,17 @@ function createBoundedSupabaseFetch(baseUrl){
   }
  };
 }
-const config=()=>{try{return JSON.parse(localStorage.getItem(cfgKey)||'null')||window.BC_SUPABASE_CONFIG||null}catch{return window.BC_SUPABASE_CONFIG||null}};
+const CANONICAL_SUPABASE_URL='https://xqesmgtcxzafhsclwway.supabase.co';
+const config=()=>{
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(cfgKey)||'null')}catch(e){}
+ const bundled=window.BC_SUPABASE_CONFIG&&typeof window.BC_SUPABASE_CONFIG==='object'?window.BC_SUPABASE_CONFIG:null;
+ const key=String(bundled?.key||saved?.key||'').trim();
+ if(!key)return null;
+ const resolved={url:CANONICAL_SUPABASE_URL,key};
+ try{if(!saved||saved.url!==resolved.url||saved.key!==resolved.key)localStorage.setItem(cfgKey,JSON.stringify(resolved))}catch(e){}
+ return resolved;
+};
 function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
 function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
 function formatTime(s){return new Date(s).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
@@ -409,7 +419,7 @@ async function syncProfile(){
  });
  return true;
 }
-async function init(){const c=config();if(!c){showSetup();return}try{if(!window.supabase?.createClient)throw Error('Не загрузилась библиотека Supabase. Проверь интернет.');client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});showApp();const {data}=await client.auth.getSession();if(data.session){user=data.session.user;await syncProfile()}else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}catch(e){say('setupStatus','Ошибка подключения: '+e.message);showSetup()}}
+async function init(){const c=config();if(!c){showSetup();return}try{if(!window.supabase?.createClient)throw Error('Не загрузилась библиотека Supabase. Проверь интернет.');client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});showApp();const {data}=await client.auth.getSession();if(data.session){user=data.session.user;await syncProfile()}else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}catch(e){console.error('BLOODCHAOS Supabase initialization failed:',e);say('setupStatus','Ошибка подключения: '+e.message);say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Адрес и ключ сохранены; проверь интернет и повтори попытку.');showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}}
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
 let signInBusy=false;

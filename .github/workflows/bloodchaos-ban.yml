@@ -100,13 +100,21 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Inject Supabase public client configuration
+      - name: Validate bundled Supabase client configuration
         working-directory: bloodchaos-ban
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          node -e "const fs=require('fs'); const url=process.env.SUPABASE_URL||''; const key=process.env.SUPABASE_ANON_KEY||''; const cfg=url&&key?{url,key}:null; fs.writeFileSync('app/src/main/assets/www/supabase-config.js','window.BC_SUPABASE_CONFIG = '+JSON.stringify(cfg)+';');"
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'app/src/main/assets/www/supabase-config.js';
+          const source = fs.readFileSync(file, 'utf8');
+          const url = source.match(/url:\s*"([^"]+)"/)?.[1];
+          const key = source.match(/key:\s*"([^"]+)"/)?.[1];
+          const expectedUrl = 'https://xqesmgtcxzafhsclwway.supabase.co';
+          if (url !== expectedUrl) throw new Error('Refusing to build with an unexpected Supabase URL: ' + (url || 'missing'));
+          if (!key || !key.startsWith('sb_publishable_')) throw new Error('The bundled Supabase publishable key is missing or invalid.');
+          console.log('Supabase client config verified: ' + url);
+          NODE
+
 
       - name: Build signed release APK
         if: steps.signing.outputs.ready == 'true'
@@ -158,14 +166,9 @@ jobs:
           git add bloodchaos-ban/app/build.gradle
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish BLOODCHAOS v$VERSION_NAME metadata [skip ci]"
-            # The build injects a temporary Supabase config into the tracked web assets.
-            # Stash that generated file so Git can safely rebase the metadata commit.
-            git stash push -m "temporary Supabase build config" -- bloodchaos-ban/app/src/main/assets/www/supabase-config.js
             git fetch origin main
             git -c rebase.autoStash=false rebase -X theirs origin/main
             git push
-            # Restore the build-only config after the metadata push.
-            git stash pop
           fi
           echo "target=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
@@ -199,12 +202,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add bloodchaos-ban/latest.json
           git commit -m "chore: publish live BLOODCHAOS updater manifest [skip ci]"
-          # The build-only Supabase config is modified in the worktree; stash it before rebasing.
-          git stash push -m "temporary Supabase build config" -- bloodchaos-ban/app/src/main/assets/www/supabase-config.js
           git fetch origin main
           git -c rebase.autoStash=false rebase -X theirs origin/main
           git push origin HEAD:main
-          git stash pop
 
 
 # BLOODCHAOS 1.2.4: landscape game controls and expanded eight-track offline playlist.

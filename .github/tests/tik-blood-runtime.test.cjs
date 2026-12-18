@@ -136,3 +136,13 @@ test('Tik Blood rotates unique background tracks from the complete MP3/M4A libra
   assert.match(app, /audioFiles=files\.filter/);
   assert.match(gradle, /endsWith\('\.m4a'\)/);
 });
+
+
+
+test('Tik Blood navigation and sound controls remain in the page markup', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  for (const id of ['tbPrev', 'tbNext', 'tbSound', 'tbRefresh']) assert.match(html, new RegExp('id=\"' + id + '\"'));
+  assert.match(css, /\.tb-controls\s*\{/);
+  assert.match(css, /\.tb-action-row\s*\{/);
+});
