@@ -295,7 +295,7 @@ window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcad
 window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())loadArcadeServer()});
 if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer();
 
-const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ ВЫПОЛНЕНО · +25 XP ПОЛУЧЕНО':'НАГРАДА ЖДЁТ ТЕБЯ'}paintDaily();
+const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ СЕГОДНЯ ИГРА УЖЕ БЫЛА':'НАГРАДА ЗА ПОДТВЕРЖДЁННУЮ СЕССИЮ · BCoin'}paintDaily();
 const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
 let commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};
 async function refreshCommanderRating(){
@@ -376,13 +376,13 @@ function showQuiz(){
  answers.innerHTML=q.a.map((a,i)=>'<button class="answer" data-answer="'+i+'">'+a+'</button>').join('');
  let timerNode=document.getElementById('quizTimer');if(!timerNode){timerNode=document.createElement('div');timerNode.id='quizTimer';timerNode.className='quiz-timer';answers.parentNode.insertBefore(timerNode,answers)}
  let remaining=18,answered=false;const paintTimer=()=>{timerNode.innerHTML='<span>ВРЕМЯ НА РЕШЕНИЕ</span><b>'+remaining+' СЕК</b><i style="--quiz-time:'+Math.max(0,remaining/18*100)+'%"></i>';timerNode.classList.toggle('urgent',remaining<=5)};paintTimer();
- const finish=(choice,expired=false)=>{if(answered)return;answered=true;clearInterval(timer);const ok=!expired&&Number(choice)===q.c;if(ok)quizPoints+=20;feedback.textContent=(expired?'⌛ ВРЕМЯ ВЫШЛО · 0 XP. ':ok?'✓ ВЕРНО · +20 XP. ':'✕ НЕВЕРНО. ')+q.e;answers.querySelectorAll('.answer').forEach(x=>{x.disabled=true;if(Number(x.dataset.answer)===q.c)x.classList.add('answer-correct');else if(Number(x.dataset.answer)===Number(choice))x.classList.add('answer-wrong')});setTimeout(()=>{quizIndex++;if(quizIndex>=5){trackChallenge('quiz',1);award(quizPoints);finishArcadeServerSession('quiz');document.getElementById('quizQuestion').textContent='ОПЕРАЦИЯ ЗАВЕРШЕНА · '+quizPoints+' / 100 XP';if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">РЕЗУЛЬТАТ: '+quizPoints+' / 100<br><small>ТАКТИЧЕСКИЙ РАЗБОР ЗАВЕРШЁН</small></div>';timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ ОПЕРАЦИЮ</button>';document.getElementById('quizStart').addEventListener('click',startQuiz)}else showQuiz()},1650)};
+ const finish=(choice,expired=false)=>{if(answered)return;answered=true;clearInterval(timer);const ok=!expired&&Number(choice)===q.c;if(ok)quizPoints+=20;feedback.textContent=(expired?'⌛ ВРЕМЯ ВЫШЛО. ':ok?'✓ ВЕРНО. ':'✕ НЕВЕРНО. ')+q.e;answers.querySelectorAll('.answer').forEach(x=>{x.disabled=true;if(Number(x.dataset.answer)===q.c)x.classList.add('answer-correct');else if(Number(x.dataset.answer)===Number(choice))x.classList.add('answer-wrong')});setTimeout(()=>{quizIndex++;if(quizIndex>=5){trackChallenge('quiz',1);award(quizPoints);finishArcadeServerSession('quiz');document.getElementById('quizQuestion').textContent='ОПЕРАЦИЯ ЗАВЕРШЕНА · '+quizPoints+' / 100 ОЧКОВ';if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">РЕЗУЛЬТАТ: '+quizPoints+' / 100<br><small>ТАКТИЧЕСКИЙ РАЗБОР ЗАВЕРШЁН</small></div>';timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ ОПЕРАЦИЮ</button>';document.getElementById('quizStart').addEventListener('click',startQuiz)}else showQuiz()},1650)};
  answers.querySelectorAll('.answer').forEach(b=>b.addEventListener('click',()=>finish(b.dataset.answer,false)));
  const timer=setInterval(()=>{remaining--;paintTimer();if(remaining<=0)finish(-1,true)},1000);
 }
 let quizStarting=false;async function startQuiz(){if(quizStarting)return;quizStarting=true;await startArcadeServerSession('quiz');quizSet=[...quizBank].sort(()=>Math.random()-.5).slice(0,5);quizIndex=0;quizPoints=0;document.getElementById('quizFeedback').textContent='';showQuiz();quizStarting=false}
 document.getElementById('quizStart').addEventListener('click',startQuiz);
-document.getElementById('shareScore').addEventListener('click',()=>{const msg='Мой результат в BLOODCHAOS ARCADE: '+arcadeData.xp+' XP, уровень '+(1+Math.floor(arcadeData.xp/100))+', рекорд арены '+arcadeData.best+'. Сможешь побить? https://t.me/spsno';openExternal('https://t.me/share/url?url='+encodeURIComponent('https://t.me/spsno')+'&text='+encodeURIComponent(msg))});
+document.getElementById('shareScore').addEventListener('click',()=>{const msg='Мой результат в BLOODCHAOS ARCADE: '+arcadeData.played+' игр, рекорд арены '+arcadeData.best+'. Сможешь побить? https://t.me/spsno';openExternal('https://t.me/share/url?url='+encodeURIComponent('https://t.me/spsno')+'&text='+encodeURIComponent(msg))});
 
 
 
@@ -743,7 +743,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
- window.addEventListener('bc:commander-rating-updated',()=>{void refreshCommanderRating()});\nwindow.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)void refreshCommanderRating();else{commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile()}});\nif(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
+ window.addEventListener('bc:commander-rating-updated',()=>{void refreshCommanderRating()});\nwindow.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)void refreshCommanderRating();else{commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile()}});
+if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   paintProfile();paintMissions();
 })();
 
