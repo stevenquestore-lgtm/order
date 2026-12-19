@@ -199,7 +199,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <section id="pet" class="store pet-page hidden">
  <div class="store-head hikari-page-head"><small>HIKARI · YOUR AI COMPANION</small><h2>ЗНАКОМЬСЯ, <em>ХИКАРИ</em></h2><p>Твоя напарница по игре: подскажет следующий шаг и поможет пройти квест голосом.</p></div>
  <div class="pet-stage-card" id="petStageCard">
-  <div class="pet-stage-top"><span class="pet-live"><i></i> ХИКАРИ НА СВЯЗИ</span><span id="petMood">НАСТРОЕНИЕ: БОДРОЕ</span></div>
+  <div class="pet-stage-top"><span class="pet-live"><i></i> ХИКАРИ НА СВЯЗИ</span><span id="petMood" hidden>НАСТРОЕНИЕ: БОДРОЕ</span></div>
   <div class="pet-showcase" id="petShowcase">
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
@@ -222,7 +222,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
    <div class="hikari-chat-box" aria-label="Текстовый чат с Хикари"><div class="hikari-chat-topline"><span>◉ ДИАЛОГ</span><small id="hikariChatState">История сохраняется на этом устройстве</small></div><div class="hikari-chat-log" id="hikariChatLog" role="log" aria-live="polite" aria-relevant="additions text"><div class="hikari-chat-empty">Напиши Хикари что угодно — она ответит здесь и своим голосом.</div></div><form class="hikari-chat-compose" id="hikariChatForm"><label class="hikari-chat-input-wrap" for="hikariChatInput"><textarea id="hikariChatInput" rows="1" maxlength="2000" placeholder="Напиши Хикари сообщение…" aria-label="Сообщение Хикари"></textarea><small>Enter — отправить · Shift + Enter — новая строка</small></label><button type="submit" id="hikariChatSend" aria-label="Отправить сообщение" title="Отправить сообщение"><span aria-hidden="true">➤</span><b>ОТПРАВИТЬ</b></button></form>
    </div>
   </div>
-  <div class="hikari-voice-bar"><button type="button" id="hikariListenButton" aria-pressed="false">🎙 ГОВОРИТЬ С ХИКАРИ</button><span id="hikariVoiceStatus" aria-live="polite">Голосовой ввод · BLOOD AI</span></div>
+  <div class="hikari-voice-bar"><button type="button" id="hikariListenButton" aria-pressed="false">🎙 ГОВОРИТЬ С ХИКАРИ</button><span id="hikariVoiceStatus" aria-live="polite">Голосовой ввод · ХИКАРИ</span></div>
   
  </div>
  
@@ -245,7 +245,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   </div>
  </details>
 
- <div class="pet-connection-card" role="status" aria-live="polite">
+ <div class="pet-connection-card hidden" role="status" aria-live="polite">
   <div class="pet-connection-main"><i id="petConnectionDot" class="pet-connection-dot"></i><b id="petConnectionStatus">ПРОВЕРЯЮ СОЕДИНЕНИЕ</b></div>
   <small id="petConnectionHint">Проверяю аккаунт и облачное сохранение Хикари.</small>
   <button type="button" id="petSyncRetry">ПОВТОРИТЬ СИНХРОНИЗАЦИЮ</button>
@@ -272,8 +272,8 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <button type="button" class="pet-skin" data-skin="inferno"><i class="skin-swatch skin-inferno"></i><b>РУБИНОВЫЙ ВЕЧЕР</b><small>ОТКРЫТ</small></button>
   <button type="button" class="pet-skin" data-skin="royal"><i class="skin-swatch skin-royal"></i><b>ЗВЁЗДНЫЙ БАЛ</b><small>ОТКРЫТ</small></button>
  </div></div></details>
- <details class="pet-drawer"><summary><span class="pet-drawer-icon">🏆</span><span class="pet-drawer-copy"><b>ДОСТИЖЕНИЯ И ИСТОРИЯ</b><small>Твои совместные результаты</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-achievements"><div><small>COMPANION RECORD</small><b>ИСТОРИЯ ХИКАРИ</b></div><div id="petBadges" class="pet-badges"></div></div></details>
- <p class="pet-safety-note">Хикари не теряет уровень и награды, если ты долго не заходишь. Её прогресс и отношения сохраняются за твоим аккаунтом.</p>
+ <details class="pet-drawer hidden"><summary><span class="pet-drawer-icon">🏆</span><span class="pet-drawer-copy"><b>ДОСТИЖЕНИЯ И ИСТОРИЯ</b><small>Твои совместные результаты</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-achievements"><div><small>COMPANION RECORD</small><b>ИСТОРИЯ ХИКАРИ</b></div><div id="petBadges" class="pet-badges"></div></div></details>
+ <p class="pet-safety-note hidden">Хикари не теряет уровень и награды, если ты долго не заходишь. Её прогресс и отношения сохраняются за твоим аккаунтом.</p>
 </section>
 <section id="music" class="store bc-music-page hidden">
  <div class="store-head"><small>OFFLINE AUDIO PLAYER · YOUR LIBRARY</small><h2>BLOODCHAOS <em>MUSIC</em></h2><p>Твоя музыка. Без интернета. Переключай разделы приложения — воспроизведение продолжится.</p></div>
@@ -632,15 +632,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <section id="missions" class="store hidden"><div class="store-head"><small>OPERATIONS · SEASON 2027</small><h2>ЦЕЛИ <em>КОМАНДИРА</em></h2><p>Задания отслеживают реальную статистику мини-игр на устройстве.</p></div>
 <div class="mission-feature"><span>✦ DAILY OPERATION</span><b>ПЕРВЫЙ ВЫХОД</b><p>Сыграй в любую мини-игру сегодня. За первое завершённое задание дня начисляется +25 XP.</p><strong id="missionDailyState">ПРОВЕРКА…</strong></div>
 <div class="mission-list" id="missionList"></div>
-<div class="mission-foot">Новогодний BLOOD PASS открыт в отдельном разделе «ЕЩЁ → BLOOD PASS».</div><div class="mission-foot">Прогресс хранится на этом устройстве. Еженедельные цели пока без дополнительных наград.</div></section>
-<section id="pass" class="store hidden blood-season-pass" aria-label="Новогодний боевой пропуск">
- <div class="store-head"><small>SEASON EVENT · 14 DEC 2026 — 01 JAN 2027</small><h2>LAST <em>BLOOD 2026</em></h2><p>30 уровней. Ценные сезонные предметы. Все полученные награды остаются в профиле навсегда.</p></div>
- <div class="season-hero-card"><div><span class="season-live">● СЕЗОН АКТИВЕН</span><h3>НОВОГОДНИЙ БОЕВОЙ ПРОПУСК</h3><p>Заходи каждый день, выполняй задания и играй во все режимы — включая BLOOD CASINO.</p></div><b id="seasonPassDays">—</b></div>
- <div class="season-progress-card"><div class="season-progress-top"><span>ТВОЙ ПРОГРЕСС</span><b id="seasonPassLevel">0 / 30</b></div><div class="season-progress-track"><i id="seasonPassBar"></i></div><div class="season-progress-bottom"><b id="seasonPassXp">0 / 2 250 XP</b><span><b id="seasonPassUnlocked">0 / 30</b> НАГРАД</span></div><p id="seasonPassNext">Войди, чтобы начать сезон.</p></div>
- <div class="season-section-title"><b>ЕЖЕДНЕВНЫЕ ОПЕРАЦИИ</b><small>XP за участие, не за размер ставки или выигрыш</small></div><div id="seasonDailyTasks" class="season-daily-tasks"></div>
- <div class="season-section-title"><b>ЛИНЕЙКА НАГРАД</b><small>30 уровней · до 2 250 XP</small></div><div id="seasonPassTrack" class="season-reward-grid"></div>
- <div class="season-rules">Казино использует только виртуальные жетоны: они не покупаются за деньги и не выводятся. За действия в слотах, колесе, кейсах и блэкджеке XP начисляется с дневными лимитами. Прогресс и награды сохраняются на сервере и доступны после входа с другого устройства.</div>
-</section>
+<div class="mission-foot">Прогресс хранится на этом устройстве. Еженедельные цели пока без дополнительных наград.</div></section>
 <section id="system" class="store hidden"><div class="store-head"><small>SYSTEM STATUS · DEVICE CHECK</small><h2>ЦЕНТР <em>ДИАГНОСТИКИ</em></h2><p>Проверка возможностей приложения и доступности интернет-соединения.</p></div>
 <div class="diagnostic-summary" id="diagnosticSummary"><span class="diagnostic-dot"></span><b>ОЖИДАЕТ ПРОВЕРКИ</b><small>Нажми кнопку, чтобы запустить тесты.</small></div>
 <div class="diagnostic-list" id="diagnosticList"><div class="diagnostic-row"><span>Состояние сети</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Android-мост</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Локальное хранилище</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Графика и звук</span><b>Не проверено</b></div><div class="diagnostic-row"><span>Состояние VPN</span><b>Смотри главный экран</b></div></div>
@@ -651,27 +643,10 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <div class="system-update-card"><div class="system-update-heading"><div><b>ОБНОВЛЕНИЕ ПРИЛОЖЕНИЯ</b><small id="currentAppVersion">Установленная версия загружается…</small></div><span class="update-live-dot"></span></div><p id="updateStatus">Сначала проверь обновления. APK не скачивается без твоего нажатия.</p><div class="bc-update-progress hidden" id="updateCardProgress"><div><span>ЗАГРУЗКА APK</span><b id="updateCardPercent">0%</b></div><i><span id="updateCardFill"></span></i><small id="updateCardBytes">Ожидаем данные от Android…</small></div><button type="button" class="game-btn" id="checkUpdatesButton">ПРОВЕРИТЬ ОБНОВЛЕНИЯ</button><button type="button" class="game-btn update-manual-button hidden" data-update-manual>СКАЧАТЬ ВРУЧНУЮ В БРАУЗЕРЕ</button></div>
 <div class="system-note">Проверка запускается только по кнопке. После проверки скачивается сразу последняя версия, даже если пропущено много выпусков. APK не загружается без твоего нажатия. Android попросит подтвердить установку новой версии. Для установки может понадобиться разрешить BLOODCHAOS устанавливать APK.</div></section>
 
-<section id="ai" class="store hidden blood-ai">
- <div class="store-head"><small>GROQ CLOUD AI · OPEN ACCESS</small><h2>BLOOD <em>AI</em></h2><p>ИИ-помощник для каждого командира — аккаунт BLOODCHAOS не требуется.</p></div>
- <div class="blood-ai-workspace" id="bloodAiWorkspace">
-  <div class="blood-ai-top"><div><span class="blood-ai-live"></span><b>GROQ AI · ONLINE</b><small id="bloodAiUser">КОМАНДИР</small></div><button type="button" id="bloodAiClear">ОЧИСТИТЬ ДИАЛОГ</button></div>
-  <div class="blood-ai-welcome"><div class="blood-ai-avatar">BC<span>✦</span></div><div><b>На связи. Я BLOOD AI.</b><p>Помогу разобраться в функциях BLOODCHAOS, Steel Arena, настройках и типовых ошибках. Задавай вопрос.</p></div></div>
-  <div class="blood-ai-suggestions" id="bloodAiSuggestions">
-   <button type="button" data-ai-prompt="Как играть в Steel Arena?">КАК ИГРАТЬ В STEEL ARENA</button>
-   <button type="button" data-ai-prompt="Как работает BCoin, баланс и история операций?">BCOIN И ЭКОНОМИКА</button>
-   <button type="button" data-ai-prompt="Что умеет приложение?">ВОЗМОЖНОСТИ ПРИЛОЖЕНИЯ</button>
-   <button type="button" data-ai-prompt="Помоги с ошибкой">ПОМОЩЬ С ОШИБКОЙ</button>
-  </div>
-  <div class="blood-ai-messages" id="bloodAiMessages" role="log" aria-live="polite"></div>
-  <div class="blood-ai-composer"><textarea id="bloodAiInput" rows="2" maxlength="700" placeholder="Напиши вопрос BLOOD AI…" aria-label="Сообщение BLOOD AI"></textarea><button type="button" id="bloodAiSend" aria-label="Отправить сообщение">➤</button></div>
-  <div class="blood-ai-foot"><span>ГОСТЕВОЙ ИЛИ ЛИЧНЫЙ ДИАЛОГ · ЛОКАЛЬНАЯ ИСТОРИЯ</span><span>GROQ · SECURE API</span></div>
-  <div class="blood-ai-disclaimer">Сложные вопросы отправляются в Groq AI через защищённую серверную функцию. Ключ API не хранится в APK. Встроенная база знаний BLOODCHAOS продолжает отвечать мгновенно и офлайн.</div>
- </div>
-</section>
 
 <a class="telegram-bar" href="https://t.me/spsno">✈ TELEGRAM <b>@spsno</b> · BLOODCHAOS</a>
 <footer>BLOODCHAOS · INDEPENDENT PROJECT</footer>
-<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="vendor/supabase.js"></script><script src="supabase-config.js"></script><script src="hikari-voice.js"></script><script src="bloodchaos-snoop-finale.js"></script><script src="app.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="bc-diagnostics.js"></script><script src="online.js"></script><script src="bloodchaos-coins.js"></script><script src="blood-ai.js"></script><script src="hikari-coach.js"></script><script src="hikari-guide.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-wonder-collection.js"></script><script>(()=>{setTimeout(()=>{const boot=document.getElementById('bootScreen');if(boot)boot.remove()},15000)})();</script><script src="bc-unified-design.js"></script><script>
+<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="vendor/supabase.js"></script><script src="supabase-config.js"></script><script src="hikari-voice.js"></script><script src="bloodchaos-snoop-finale.js"></script><script src="app.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="bc-diagnostics.js"></script><script src="online.js"></script><script src="bloodchaos-coins.js"></script><script src="hikari-coach.js"></script><script src="hikari-guide.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-wonder-collection.js"></script><script>(()=>{setTimeout(()=>{const boot=document.getElementById('bootScreen');if(boot)boot.remove()},15000)})();</script><script src="bc-unified-design.js"></script><script>
 (()=>{'use strict';
 const groups={
  'bcoin-central':['bcoin-central-navigation.js','bcoin-central.js'],
