@@ -11,7 +11,7 @@ const ai=read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
 const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
 const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
 
-function createGuide(){
+function createGuide(dailySnapshot=null){
  let activeId='home',clicks=[];
  const tabs=new Map(),elements=new Map();
  const element=id=>{
@@ -39,7 +39,7 @@ function createGuide(){
   querySelectorAll(){return []},
   getElementById(id){return element(id)}
  };
- const window={};
+ const window={BloodChaosCentralDailySnapshot:()=>dailySnapshot};
  vm.runInNewContext(guide,{window,document,getComputedStyle:()=>({display:'block',visibility:'visible'})});
  return {api:window.HikariGuide,getActive:()=>activeId,getElement:element,getClicks:()=>clicks};
 }
@@ -65,6 +65,16 @@ test('spoken navigation opens top-level and nested BLOODCHAOS sections',()=>{
  assert.equal(result.handled,true);
  assert.ok(state.getClicks().includes('u2:bosses'));
  assert.doesNotMatch(guide,/BloodChaosCoinAPI|BloodChaosMasteryAPI|\.rpc\s*\(|\.invoke\s*\(/);
+});
+
+test('HIKARI recommends the next BCoin quest from fresh confirmed daily progress',()=>{
+ const state=createGuide({dailyEarned:5,dailyContracts:[{id:'daily_two_modes',title:'Ежедневный контракт',description:'Заверши тир и викторину',progress:2,target:2,claimed:false,available:true,reward:10}],training:null});
+ state.api.handleRequest('Хикари, открой BCOIN CENTRAL');
+ const next=state.api.handleRequest('Хикари, что мне делать дальше?');
+ assert.equal(next.handled,true);
+ assert.match(next.answer,/Ежедневный контракт/);
+ assert.match(next.answer,/ЗАБРАТЬ/);
+ assert.match(next.answer,/подтверждения сервера/);
 });
 
 test('HIKARI understands the live BCoin wallet and safely guides Winter Wonder gift recovery',()=>{
