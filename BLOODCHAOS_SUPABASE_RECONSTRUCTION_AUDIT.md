@@ -155,3 +155,19 @@ Continue read-only inspection of retained deployment artifacts/backups if a trus
 
 
 Artifact inventory follow-up: additional paginated Actions artifact listings covering pages 10–20, 30, and 35 (including the date range around 2026-12-16 through 2026-12-17) also contained no artifact names suggesting SQL, schema, migration, Supabase, database dump, or backup exports. This is a name-based inventory only; artifact archives were not downloaded or inspected, and the scan does not cover every page. No trusted migration SQL source was recovered from the inspected artifacts.
+
+
+## 8. Live-object snapshot and app compatibility pass
+
+Added a separate read-only reconstruction record: `BLOODCHAOS_SUPABASE_LIVE_OBJECT_SNAPSHOT.md`. It documents current live definitions and controls for admin/notifications/roles/audit/sanctions, XP bounds and remaining XP dependencies, winter collectibles/schedule, BCoin response contract, COMMAND CENTER and PROJECT BLOOD. It is explicitly labelled as a live reconstruction record, not original migration SQL.
+
+A key compatibility check is now confirmed against current app source: `bloodchaos-ban/app/src/main/assets/www/bloodchaos-coins.js` reads `state.ledger` and renders the BCoin history panel. The live `bc_coin_action(text,jsonb,uuid)` currently returns this ledger under `state.ledger`. Therefore the repository migration `20261219010000_bc_coin_remove_client_ledger_payload.sql` would break an existing app consumer if applied as-is. Keep it unapplied until the UI/API contract is intentionally changed and verified; do not remove ledger storage or rows.
+
+Additional verified details:
+- The current `online.js` RPC wrappers match the live signatures for the main winter action, BCoin action, commander progression, and core COMMAND CENTER actions inspected.
+- Winter Wonder uses `bc_winter_wonder_action(text,uuid)` in the current app wrapper; the separate `bc_winter_wonder_collection_action(text,uuid)` also exists live.
+- The current admin RPC functions are SECURITY DEFINER and use the owner/admin authorization helper; role changes are owner-only. Notifications have own-row SELECT and UPDATE policies; audit/sanction tables have no direct policies in the inspected catalog pass.
+- Commander progression and leaderboard still calculate rank from XP-weighted arcade, duel, and Steel Arena reward records. The production backend is not XP-free.
+- The PROJECT BLOOD campaign table contains two redundant CHECK constraints for the same JSON object condition; no cleanup was performed.
+
+This pass remains read-only. No SQL, schema, policy, grant, function, trigger, data, migration history, or production release was changed.
