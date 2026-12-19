@@ -170,3 +170,17 @@ These are read-only observations. Original source for the missing schedule-fix m
 - Historical admin setup SQL exists in `bloodchaos-ban/supabase/admin-owner-setup.sql`, `admin-center.sql`, and `admin-power-tools.sql`. PR #8/#12 patches contain earlier and later account/social/admin SQL iterations. These are predecessor artifacts, not exact copies of the four missing 2026-12-14 migration files. They support behavior lineage only; exact migration files remain unrecovered.
 - Historical Winter Wonder initial SQL commit `a7898b7b0d5ae4d76477b2b6893a1f93a5459c9b` seeds 21 snowstorm, 21 golden-minute and six weekend gift-storm UTC windows (18 Dec 2026–7 Jan 2027). The live table has exactly those 48 rows and same values. No observable schedule data delta attributable to the missing schedule-fix migration is present; its original SQL remains missing.
 - Commit `cc0e0336284b608f8d3338b91c25074225119cef` contains Winter BCoin collectible visual UI, not the missing database migration. It cannot prove catalog/inventory DDL or ledger semantics. The backup-named migration remains unresolved.
+
+
+## Follow-up pass 3 — Winter Wonder live catalog (2026-12-20)
+
+- Event schedule checks: nonnegative bonus, ends_at > starts_at, event_key limited to snowstorm/golden_minute/gift_storm; unique (event_key, starts_at); index on starts_at/ends_at.
+- Claims: unique (user_id, request_id), nonnegative BCoin, rarity enum-like check.
+- Box claims: unique (user_id, gift_request_id), ten allowed box codes.
+- Box collection: PK (user_id, box_id), auth user/catalog FKs.
+- Completion rewards: PK user_id, reward fixed at 500.
+- Completion trigger: AFTER INSERT on collection table invokes `bc_winter_wonder_award_completion()`.
+- Inspected Winter Wonder tables have RLS enabled and no direct policies in `pg_policies`; operations are RPC-mediated.
+- Duplicate applied history remains: versions `20261217175605` and `20261217175620`, both `bc_winter_wonder_rewards_v1`.
+
+This does not reconstruct the missing collection schedule fix. No production object or data changed.
