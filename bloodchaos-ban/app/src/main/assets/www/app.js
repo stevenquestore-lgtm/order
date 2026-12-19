@@ -659,12 +659,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   $('commanderRank').textContent=rankFor(level);$('commanderLevel').textContent=level;
   $('commanderXpLabel').textContent=into+' / 100 XP';$('commanderXpBar').style.width=into+'%';
   $('profileXp').textContent=xp;$('profilePlayed').textContent=s.played||0;$('profileBest').textContent=s.best||0;$('profileWins').textContent=s.duelWins||0;
-  try{const p=JSON.parse(localStorage.getItem('bc_tank_pet_v1')||'{}'),lv=Math.max(1,Math.min(50,Number(p.level)||1)),stage=lv>=36?'ЛЕГЕНДА':lv>=21?'ВЕТЕРАН':lv>=11?'БОЕЦ':lv>=6?'РЕКРУТ':'МАЛЫШ';$('profilePetLevel').textContent='LVL '+lv;$('profilePetStage').textContent=stage+' · '+(Array.isArray(p.achievements)?p.achievements.length:0)+' НАГРАД';$('profilePetStatus').textContent='СВЯЗЬ '+(Number(p.bond)||0)+' · '+(Number(p.rations)||0)+' ПАЙКОВ'}catch(e){$('profilePetLevel').textContent='LVL 1';$('profilePetStage').textContent='МАЛЫШ';$('profilePetStatus').textContent='КОМПАНЬОН ГОТОВ'}
   $('commanderNick').value=profile.nick||'';
   document.querySelectorAll('.avatar-choice').forEach(b=>b.classList.toggle('active',b.dataset.avatar===(profile.avatar||'BC')));
   paintHomeCommander();
  }
- const profilePetOpen=$('profilePetOpen');if(profilePetOpen)profilePetOpen.addEventListener('click',()=>document.querySelector('.tab[data-tab="pet"]')?.click());
  const profileOpenCommanderRecord=$('profileOpenCommanderRecord');
  if(profileOpenCommanderRecord)profileOpenCommanderRecord.addEventListener('click',()=>{
   document.querySelector('.tab[data-tab="bcoin-central"]')?.click();
@@ -1747,9 +1745,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(retry)retry.disabled=petServerBusy||!authenticated;
   }
   const lv=level(),xp=pet.xp,h=clamp(pet.happiness),e=clamp(pet.energy),bond=clamp(pet.bond%101);
-  $('petLevel').textContent=lv;$('petStageName').textContent=stage();$('petXpLabel').textContent=xp+' / 100 XP';$('petXpBar').style.width=clamp(xp)+'%';
+  const petLevelEl=$('petLevel'),petStageEl=$('petStageName'),petXpLabelEl=$('petXpLabel'),petXpBarEl=$('petXpBar');if(petLevelEl)petLevelEl.textContent=lv;if(petStageEl)petStageEl.textContent=stage();if(petXpLabelEl)petXpLabelEl.textContent=xp+' / 100 XP';if(petXpBarEl)petXpBarEl.style.width=clamp(xp)+'%';
   const happinessEl=$('petHappiness'),happinessBar=$('petHappinessBar'),energyEl=$('petEnergy'),energyBar=$('petEnergyBar'),bondEl=$('petBond'),bondBar=$('petBondBar');if(happinessEl)happinessEl.textContent=h+'%';if(happinessBar)happinessBar.style.width=h+'%';if(energyEl)energyEl.textContent=e+'%';if(energyBar)energyBar.style.width=e+'%';if(bondEl)bondEl.textContent=pet.bond;if(bondBar)bondBar.style.width=bond+'%';
-  $('petRations').textContent=pet.rations;$('petPlayCount').textContent=pet.plays;$('petHomeLevel').textContent=lv;
+  const petRationsEl=$('petRations'),petPlayCountEl=$('petPlayCount'),petHomeLevelEl=$('petHomeLevel');if(petRationsEl)petRationsEl.textContent=pet.rations;if(petPlayCountEl)petPlayCountEl.textContent=pet.plays;if(petHomeLevelEl)petHomeLevelEl.textContent=lv;
   $('petHomeStatus').textContent=h<35?'Хикари немного скучает — удели ей минутку':lv>=36?'Хикари стала легендой BLOODCHAOS':'Хикари ждёт тебя в своей комнате';
   $('petMood').textContent='НАСТРОЕНИЕ: '+(h>=75?'БОЕВОЕ':h>=45?'ДОВОЛЬНОЕ':'ХОЧЕТ ВНИМАНИЯ');paintPersonality();
   const giftClaimed=!!pet.dailyGift;const giftStatus=$('petGiftStatus'),giftButton=$('petDailyGift');if(giftStatus)giftStatus.textContent=giftClaimed?'ПОЛУЧЕН':'ДОСТУПЕН';if(giftButton)giftButton.disabled=petServerBusy||giftClaimed;
