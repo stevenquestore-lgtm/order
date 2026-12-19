@@ -242,14 +242,14 @@
  }
  async function claimDepartmentOperation(id,button){
   if(!authenticated||opsBusy||!button||button.disabled)return;
-  const guard=makeRpcGuard(),accountId=guard.accountId;
+  const guard=makeRpcGuard(),accountId=guard.accountId,operationLabel=(departmentOpsData?.operations||[]).find(item=>String(item.id)===String(id))?.title||'Поручение отдела';
   opsBusy=true;button.disabled=true;button.textContent='ПРОВЕРЯЕМ…';
   const card=button.closest('.bc-cc-operation'),oldFeedback=card?.querySelector('.bc-cc-operation-feedback');if(oldFeedback)oldFeedback.remove();
   try{
    const r=await window.BloodChaosDepartmentOperationsAPI.action('claim',id,{signal:guard.controller.signal});
    if(guard.accountChanged())return;
    if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил награду.');
-   renderDepartmentOps(r.data);await refresh(true);
+   renderDepartmentOps(r.data);window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'department_operation_claimed',label:operationLabel}}));await refresh(true);
   }catch(e){
    if(guard.accountChanged())return;
    const errorText=String(e?.message||'Не удалось подтвердить награду.');
@@ -461,6 +461,8 @@
    if(guard.accountChanged())return;
    if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');
    render(r.data);
+   const gameEventType=({upgrade:'base_upgrade',claim_mission:'mission_claimed',start_research:'research_started',claim_research:'research_completed'})[action];
+   if(gameEventType)window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:gameEventType,label:({upgrade:'Улучшение базы',claim_mission:'Поставка получена',start_research:'Исследование запущено',claim_research:'Исследование завершено'})[action]}}));
   }catch(e){
    if(guard.accountChanged())return;
    const errorText=String(e?.message||'Операция не выполнена.');
