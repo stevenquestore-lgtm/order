@@ -42,7 +42,8 @@ test('rank tree and profile shortcut have responsive styling', () => {
 test('update does not replace server XP, achievement or medal state with local values', () => {
   assert.doesNotMatch(app, /localStorage\.setItem\([^\n]*(commanderXp|commanderRank|bcCommander)/i);
   assert.match(central, /loadPanel\('Командир',window\.BloodChaosCommanderAPI,\['load'\]/);
-  assert.match(central, /loadPanel\('Недельный экзамен',window\.BloodChaosCommanderWeeklyExamAPI,\['load',null\]/);
+  assert.match(central, /group==='tasks'\?[\s\S]*?BloodChaosCommanderWeeklyExamAPI,\['load',null\]/,'weekly exam is loaded only when the tasks panel is opened');
+  assert.match(central, /BloodChaosCentralLoadDeferred\('tasks'\)/,'opening the tasks section triggers its deferred data load');
 });
 
 
