@@ -246,15 +246,19 @@ test('Project Blood investigation and board do not fetch while BCOIN CENTRAL is 
   assert.match(board, /bc-view-changed',\(\)=>\{if\(isCommandCenterActive\(\)&&host\(\)\?\.querySelector\('\.bc-pbc-secret'\)\)load\(\)\}/);
 });
 
-test('BCOIN CENTRAL loads each panel independently with bounded waits', () => {
-  const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
-  assert.match(central, /const withTimeout=\(promise,label,controller\)/);
-  assert.match(central, /const loadPanel=async/);
-  assert.match(central, /12000/);
-  assert.match(central, /Math\.min\(3,panelJobs\.length\)/);
-  assert.match(central, /await Promise\.all\(Array\.from/);
-  assert.match(central, /Не удалось загрузить некоторые блоки/);
-  assert.match(central, /if\(request===seq\)busy=false/);
+test('BCOIN CENTRAL loads only core panels first and bounds deferred requests',()=>{
+ const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
+ assert.match(central,/const withTimeout=\(promise,label,controller\)/);
+ assert.match(central,/const loadPanel=async/);
+ assert.match(central,/12000/);
+ const initial=central.slice(central.indexOf('const panelJobs=['),central.indexOf('if(request!==seq)return;',central.indexOf('const panelJobs=[')));
+ assert.match(initial,/BloodChaosCoinContractsAPI/);
+ assert.match(initial,/BloodChaosCommanderAPI/);
+ assert.doesNotMatch(initial,/BloodChaosUndergroundAPI|BloodChaosCommanderTrainingAPI|BloodChaosCommanderWeeklyExamAPI/);
+ assert.match(central,/await Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/);
+ assert.match(central,/Array\.from\(\{length:Math\.min\(2,jobs\.length\)\}/);
+ assert.match(central,/Не удалось загрузить некоторые блоки/);
+ assert.match(central,/if\(request===seq\)busy=false/);
 });
 
 test('BCOIN CENTRAL invalidates in-flight panel responses on account changes', () => {
