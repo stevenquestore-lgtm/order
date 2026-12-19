@@ -134,3 +134,55 @@ The two possible timestamp-name normalizations are not confirmed historical equi
 3. Determine whether the two timestamp-in-name cases are CLI naming mistakes or separate applied migrations.
 4. Determine whether the duplicate Winter Wonder history entries represent two distinct applied SQL scripts or an accidental duplicate label.
 5. Only then propose a canonical source-control manifest. Do not modify live migration history, replay migrations, or run production DDL as part of this reconciliation.
+
+
+## Timestamp-different migration verification — pass 1 (2026-12-20)
+
+This pass inspected the SQL source for the timestamp-different mappings and checked the corresponding live public objects in PostgreSQL. This is object-presence/signature verification, not proof that the original applied SQL is byte-for-byte identical to the repository file.
+
+### Confirmed live object presence
+
+The following source-backed objects exist in the live database with RLS enabled on the listed tables:
+
+- BCoin: `bc_coin_equipment`, `bc_coin_season_accounts`, `bc_coin_contract_claims`, `bc_coin_case_openings`.
+- Underground: `bc_underground_profiles`, `bc_underground_claims`, `bc_underground_boss_battles`, `bc_underground_boss_rewards`.
+
+Live RPC signatures were found for:
+- `bc_coin_equipment_action(text,text)`
+- `bc_coin_season_action(text)`, `bc_coin_season_award_from_ledger()`, `bc_coin_season_reward_amount(integer)`
+- `bc_coin_contracts_action(text,text)`
+- `bc_coin_cases_action(text,text,uuid)`
+- `bc_underground_action(text,text,text)`
+- `bc_underground_boss_action(text,text,uuid,text)`
+- `bc_underground_room_action(text,text,text)`
+- `bc_underground_secret_codex()`, `bc_underground_story_action(text,text)`
+
+The live RPCs inspected are SECURITY DEFINER except the immutable reward amount helper. This confirms deployed API/object presence and current security mode only; exact body parity and historical sequencing remain open.
+
+### Important negative check — legacy season XP trigger
+
+Repository file `20261218220000_retire_legacy_coin_season_xp_trigger.sql` drops trigger `bc_coin_season_progress` while retaining the trigger function for compatibility. A read-only catalog query found **no live trigger** named `bc_coin_season_progress` and no non-internal trigger currently bound to `bc_coin_season_award_from_ledger()`. The function itself still exists. Therefore the live state is consistent with the trigger having been detached, but this alone does not establish which exact migration removed it or when.
+
+### BCoin case, contracts, season and equipment API
+
+Live function signatures and lengths:
+- `bc_coin_cases_action(text,text,uuid)`: 7,552 chars, SECURITY DEFINER.
+- `bc_coin_contracts_action(text,text)`: 7,083 chars, SECURITY DEFINER.
+- `bc_coin_equipment_action(text,text)`: 2,207 chars, SECURITY DEFINER.
+- `bc_coin_season_action(text)`: 2,250 chars, SECURITY DEFINER.
+- `bc_coin_season_award_from_ledger()`: 2,509 chars, SECURITY DEFINER.
+- `bc_coin_season_reward_amount(integer)`: 300 chars, not SECURITY DEFINER.
+
+Live Underground function lengths:
+- `bc_underground_action(text,text,text)`: 10,364 chars, SECURITY DEFINER.
+- `bc_underground_boss_action(text,text,uuid,text)`: 10,746 chars, SECURITY DEFINER.
+- `bc_underground_room_action(text,text,text)`: 11,401 chars, SECURITY DEFINER.
+- `bc_underground_secret_codex()`: 1,651 chars, SECURITY DEFINER.
+- `bc_underground_story_action(text,text)`: 6,766 chars, SECURITY DEFINER.
+
+### Classification limits
+
+- These findings are classified as **LIVE_OBJECT_PRESENT / SIGNATURE_MATCH**, not **EXACT_SQL_MATCH**.
+- A function may have been replaced by a later migration, so current definition presence does not prove which historical migration produced it.
+- The duplicate Winter Wonder migration label and the missing original SQL entries remain unresolved.
+- No DDL, data writes, trigger changes, migration-history edits, or migration replay were performed.
