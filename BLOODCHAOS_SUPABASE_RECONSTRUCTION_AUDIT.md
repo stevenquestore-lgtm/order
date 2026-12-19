@@ -1,0 +1,112 @@
+# BLOODCHAOS Supabase Migration Reconstruction Audit
+
+Date: 2026-12-20  
+Project: `xqesmgtcxzafhsclwway`  
+Repository: `stevenquestore-lgtm/order`  
+Scope: read-only catalog and migration-history inspection. No SQL was applied.
+
+## Executive status
+
+**Migration history is not yet safe to normalize or replay.** The live database contains 73 migration-history entries; the repository contains 71 migration files across `supabase/migrations` and `bloodchaos-ban/supabase/migrations`. Earlier name reconciliation found 9 applied history entries with no same-named source file and 8 repository files with no same-named history entry.
+
+The existence of feature tables/functions in the live catalog does not prove that every index, trigger, policy, grant, constraint, or function body matches the missing source migration. Treat these cases as **schema-present / history-unmatched** until a full object-level comparison is completed.
+
+## 1. Applied database history entries without same-named source files
+
+The following nine entries were present in the live migration history but no same-named file was found in the repository migration folders during the audit:
+
+1. `20261214022332_bloodchaos_notifications_admin_control_v2`
+2. `20261214022609_bloodchaos_owner_only_role_management`
+3. `20261214022624_bloodchaos_admin_audit_all_mutations`
+4. `20261214022648_bloodchaos_xp_admin_bounds`
+5. `20261214210104_pre_bloodchaos_migration_backup_20261215`
+6. `20261216212633_bloodchaos_bcoin_winter_collectibles`
+7. `20261216221510_bc_commander_rank_achievements_v1`
+8. `20261216221614_bc_commander_leaderboard_rank_fix`
+9. `20261217175810_bc_winter_wonder_collection_schedule_fix`
+
+Targeted GitHub commit searches found related application commits for cloud notifications/Admin Control and winter collectibles/scheduled events, but did not establish the original SQL text for all nine migrations. A related application commit is not a substitute for the original database migration.
+
+## 2. Repository migration files without same-named history entries
+
+These eight files were present locally but had no same-named record in live migration history:
+
+1. `bloodchaos-ban/supabase/migrations/20261217132000_bc_command_center_technology_tree_v2.sql`
+2. `bloodchaos-ban/supabase/migrations/20261217133000_bc_command_center_research_lab_v1.sql`
+3. `bloodchaos-ban/supabase/migrations/20261217170000_bc_command_center_department_operations_v1.sql`
+4. `bloodchaos-ban/supabase/migrations/20261217170000_bc_underground_loadout_combat_perks_v1.sql`
+5. `bloodchaos-ban/supabase/migrations/20261217190000_bc_command_center_defense_perimeter_v1.sql`
+6. `bloodchaos-ban/supabase/migrations/20261217213000_bc_command_center_project_blood_campaign_v1.sql`
+7. `bloodchaos-ban/supabase/migrations/20261217214000_bc_armory_project_blood_relic_v1.sql`
+8. `bloodchaos-ban/supabase/migrations/20261219010000_bc_coin_remove_client_ledger_payload.sql`
+
+Read-only catalog checks confirmed that the principal COMMAND CENTER tables and feature functions named by these files exist in production. Several live function bodies have subsequently evolved beyond earlier local migration definitions. Do not replay these files just because their migration-history records are absent.
+
+## 3. Object-level findings
+
+### COMMAND CENTER / UNDERGROUND
+
+- The target COMMAND CENTER state, research-event, department-operation, defense-state, and PROJECT BLOOD campaign tables exist.
+- RLS is enabled on the five inspected COMMAND CENTER tables. Direct authenticated/anonymous table access is not granted; the feature is expected to use server-side RPC functions.
+- Four relevant triggers were present for research unlock tracking, department operations, defense, and PROJECT BLOOD.
+- The live function bodies for the technology-tree operation and the three UNDERGROUND operations matched the corresponding local source bodies in direct comparison.
+- The live department-operations function is longer than the local migration definition. The live PROJECT BLOOD implementation has later development beyond the local v1 file; later campaign revisions exist in repository history.
+- The live armory action matches the later relic implementation rather than the earlier loadout-era definition.
+- The PROJECT BLOOD table has duplicate CHECK constraints over `choices`. This is redundant but was not changed.
+
+### Admin, notifications, sanctions, and audit
+
+The live catalog contains:
+
+- `bc_notifications`
+- `bc_user_sanctions`
+- `bc_admin_audit`
+- owner/admin RPC functions for listing audit and sanctions, sending notifications, creating/revoking sanctions, and checking the current account's sanctions.
+
+Observed controls:
+
+- RLS is enabled on the three inspected admin/notification tables.
+- `bc_notifications` has authenticated-user policies limited to reading and marking the caller's own notifications.
+- No direct table policies were present for the inspected audit and sanctions tables.
+- The inspected admin RPC functions are SECURITY DEFINER, have EXECUTE granted to authenticated users, and not to anon/public.
+- Sensitive audit/sanction RPC functions call `bc_admin_require_owner()`; sanction operations also apply role checks to protect owner/admin accounts.
+- `bc_my_active_sanction()` scopes results to `auth.uid()`.
+
+These are catalog observations, not a full security review of every function reachable from the admin UI. The bodies of the helper functions and all mutation paths still need a separate pass.
+
+### Winter Wonder / BCoin collectibles
+
+The live catalog contains the winter event schedule, box catalog, per-user box collection, winter claim/collection tables, and server-side winter RPC functions. RLS is enabled on the inspected schedule/catalog/collection tables, with no direct table policies returned by the catalog query. The server RPC path is therefore important and must be preserved.
+
+The live database also contains the ten-box collection and server-owned reward/event logic. The repository has a related migration `20261218020000_bc_winter_wonder_events_collection_v2.sql`, but it is not interchangeable with the missing `20261217175810_bc_winter_wonder_collection_schedule_fix` history entry.
+
+### BCoin ledger
+
+The live `bc_coin_action` body does not match the repository's `20261219010000_bc_coin_remove_client_ledger_payload.sql` source. The live function still follows the older response shape that includes ledger/history data. The intended migration would change the client response contract; it must not be applied until the current app consumers and the exact live function definition are reconciled.
+
+## 4. Migration-history anomalies
+
+- The live migration history contains 73 entries.
+- The repository contains 71 migration files across two migration directories.
+- The migration history contains a duplicate migration name: `bc_winter_wonder_rewards_v1`.
+- Four local migration files share duplicate timestamps (identified in the earlier reconciliation).
+- There are two Supabase `config.toml` files, one at the repository root and one under `bloodchaos-ban/supabase`. The canonical CLI working directory should be explicitly documented before any future CLI migration command.
+
+## 5. Safe recovery plan
+
+1. Export a complete read-only schema snapshot for all affected tables, functions, triggers, policies, indexes, constraints, grants, and dependencies.
+2. Recover original SQL for the nine missing applied migrations from trusted repository history/branches, deployment artifacts, or Supabase migration backups. If original SQL cannot be recovered, create a clearly labelled **reconstruction** from live definitions; never present reconstructed SQL as original.
+3. Compare every recovered/reconstructed object against the live database and current application call sites.
+4. Create a canonical migration manifest that maps each live migration-history entry to exactly one source file or an explicitly documented unrecoverable/reconstructed record.
+5. Resolve duplicate names/timestamps and the two Supabase config locations in source control only after the manifest is reviewed.
+6. Only after explicit approval, prepare a separate, minimal forward-only migration for any verified functional change. Do not reset the database or replay historical migrations.
+
+## 6. Explicitly not done
+
+- No SQL migrations applied.
+- No DDL, RLS, grants, functions, triggers, indexes, or constraints changed.
+- No account, profile, BCoin balance, ledger row, research, room, reward, or save data changed.
+- No migration history records inserted, deleted, or renamed.
+- No production release or APK update triggered.
+
+**Status:** audit/reconstruction documentation only; database remains untouched.
