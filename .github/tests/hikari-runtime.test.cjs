@@ -140,6 +140,7 @@ test('Hikari answers requested from BCOIN CENTRAL appear beside her portrait and
  const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
  assert.match(ai,/renderCentralGuide=text=>/);
  assert.match(ai,/central\.appendChild\(card\)/);
+ assert.match(ai,/centralGuideCard\?\.remove\(\);centralGuideCard=null/,'switching away or changing account must clear stale central replies');
  assert.match(ai,/hikari-snow-goddess\.webp/);
  assert.match(ai,/aria-live','polite'/);
  assert.match(ai,/window\.HikariVoice\.speakDynamic\(answer,bubble/);
