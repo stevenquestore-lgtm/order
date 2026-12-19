@@ -296,9 +296,11 @@ async function load(force=false){
  }
  async function chooseUndergroundStory(choiceId,button){
   if(!choiceId||!button||button.disabled)return;
+  const accountId=String(window.BloodChaosAuth?.userId||'');
   button.disabled=true;button.classList.add('is-loading');
   try{
    const result=await window.BloodChaosUndergroundStoryAPI.action('choose',choiceId);
+   if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data)throw new Error('Сервер не подтвердил решение.');
    window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'underground_story_choice',label:'Выбор командира в UNDERGROUND'}}));
@@ -349,9 +351,11 @@ async function load(force=false){
  }
  async function claimSecretRoom(roomId,button){
   if(!roomId||button.disabled)return;
+  const accountId=String(window.BloodChaosAuth?.userId||'');
   button.disabled=true;button.textContent='ПРОВЕРКА…';
   try{
    const r=await window.BloodChaosUndergroundRoomsAPI.action('claim',roomId);
+   if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(r?.error)throw r.error;
    if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Тайник ещё не готов к открытию.');
    roomNotice='Тайник открыт. Награда зачислена на баланс.';
@@ -377,9 +381,11 @@ async function load(force=false){
  }
  async function claimUnderground(id,button){
   if(!authenticated||!id||button.disabled)return;
+  const accountId=String(window.BloodChaosAuth?.userId||'');
   button.disabled=true;button.textContent='ПРОВЕРКА…';
   try{
    const result=await window.BloodChaosUndergroundAPI.action('claim',null,id);
+   if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data?.claimed&&result?.data?.reason!=='already_claimed')throw new Error('Операция пока не подтверждена сервером.');
    window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'underground_operation_claimed',label:'Операция UNDERGROUND завершена'}}));
@@ -450,8 +456,8 @@ async function load(force=false){
   catch(e){const host=$('bcCentralError');host.textContent=e?.message||'Ход не выполнен.';host.classList.remove('hidden');$('bcUndergroundBattleActions').querySelectorAll('button').forEach(b=>b.disabled=false)}
  }
  async function claimBoss(id,button){
-  if(button.disabled)return;button.disabled=true;button.textContent='ПРОВЕРКА…';
-  try{const r=await window.BloodChaosUndergroundBossAPI.action('claim',null,id);if(r?.error)throw r.error;if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Победа ещё не подтверждена.');window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'boss_victory',label:bossTitle(id)}}));window.dispatchEvent(new Event('bc:coins-updated'));await load(true);}
+  if(button.disabled)return;const accountId=String(window.BloodChaosAuth?.userId||'');button.disabled=true;button.textContent='ПРОВЕРКА…';
+  try{const r=await window.BloodChaosUndergroundBossAPI.action('claim',null,id);if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;if(r?.error)throw r.error;if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Победа ещё не подтверждена.');window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'boss_victory',label:bossTitle(id)}}));window.dispatchEvent(new Event('bc:coins-updated'));await load(true);}
   catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';const host=$('bcCentralError');host.textContent=e?.message||'Не удалось забрать награду.';host.classList.remove('hidden')}
  }
 
@@ -471,9 +477,11 @@ async function load(force=false){
  }
  async function answerCommanderTraining(challengeId,answerId,button){
   if(!challengeId||!answerId||!button||button.disabled)return;
+  const accountId=String(window.BloodChaosAuth?.userId||'');
   const host=$('bcCommanderTraining');host.querySelectorAll('button[data-training-challenge]').forEach(b=>b.disabled=true);
   try{
    const result=await window.BloodChaosCommanderTrainingAPI.action('answer',challengeId,answerId);
+   if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data)throw new Error('Сервер не подтвердил ответ.');
    trainingState=result.data;
