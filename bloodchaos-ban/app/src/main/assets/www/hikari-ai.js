@@ -1,6 +1,6 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id);
- const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech'),replyShell=$('hikariReplyShell'),stopButton=$('hikariStopSpeaking'),guideExplainButton=$('hikariGuideExplain'),guideStepsButton=$('hikariGuideSteps'),guideNextButton=$('hikariGuideNext'),guideErrorButton=$('hikariGuideError'),chatForm=$('hikariChatForm'),chatInput=$('hikariChatInput'),chatLog=$('hikariChatLog'),chatSend=$('hikariChatSend');
+ const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech'),replyShell=$('hikariReplyShell'),stopButton=$('hikariStopSpeaking'),chatForm=$('hikariChatForm'),chatInput=$('hikariChatInput'),chatLog=$('hikariChatLog'),chatSend=$('hikariChatSend');
  if(!button||!status||!bubble)return;
  let centralGuideCard=null;
  const renderCentralGuide=text=>{
@@ -108,16 +108,6 @@
   }else startBrowserRecognition();
  }
  button.addEventListener('click',startListening);
- guideExplainButton?.addEventListener('click',()=>askHikari('Хикари, объясни текущий раздел простыми словами.'));
- guideStepsButton?.addEventListener('click',()=>askHikari('Хикари, проведи меня по текущему разделу пошагово.'));
- guideNextButton?.addEventListener('click',()=>askHikari('Хикари, что мне делать дальше? Проверь текущие задания и прогресс на экране.'));
- guideErrorButton?.addEventListener('click',()=>askHikari('Хикари, разбери последнюю обнаруженную ошибку и мои действия перед ней.'));
-  const quickPrompts={
-   hikariRandom:'Хикари, сейчас твоя очередь проявить инициативу. Не задавай обычный вопрос: придумай что-нибудь неожиданное и интересное, чего ты сама хочешь прямо сейчас. Расскажи от первого лица о своей идее, маленьком приключении или необычном желании. Будь живой, с характером, 2–4 абзаца.',
-   hikariKnowledge:'Хикари, включи режим познания. Расскажи мне один действительно удивительный, проверяемый научный, исторический или технологический факт. Объясни простыми словами, почему это так, добавь неожиданный вывод и задай в конце короткую загадку по теме. Не выдумывай факты.',
-   hikariFun:'Хикари, устрой мне мини-шоу без дополнительных указаний: выбери сама один формат — смешной стендап, дружеский подкол, абсурдную сценку из ангара, мини-квиз или неожиданную историю. Сделай это остроумно и доброжелательно, не проси меня придумывать тему. В конце добавь эффектную реплику.'
-  };
-  Object.entries(quickPrompts).forEach(([id,prompt])=>$(id)?.addEventListener('click',()=>askHikari(prompt+' Выполни это как самостоятельную инициативу Хикари: не пересказывай инструкцию и не говори, что получил промпт.')));
  const switchAccount=()=>{const next=accountId();if(next===historyAccount)return;sessionGeneration++;historyAccount=next;history=loadHistory(next);busy=false;voiceStopRequested=true;lastSpokenAnswer='';lastSpokenEmotion='';try{recognition?.abort()}catch(e){}try{window.HikariVoice?.stop()}catch(e){}setListening(false);setBusy(false);setSpeaking(false);setReply('');setStatus(next==='guest'?'Гостевой диалог Хикари':'Диалог загружен для текущего аккаунта');renderChat(history)};
  window.addEventListener('bc:auth-state',switchAccount);
  window.addEventListener('bc:auth-identity',switchAccount);
