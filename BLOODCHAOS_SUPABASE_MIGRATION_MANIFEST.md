@@ -253,14 +253,28 @@ Additional normalized body comparisons against live `pg_get_functiondef()`:
 | `bc_underground_action` | `20261217150000_bc_blueprint_armory_underground_kits_v1.sql` | BODY_MATCH |
 | `bc_command_center_action` | `20261217132000_bc_command_center_technology_tree_v2.sql` | BODY_MATCH |
 
-### Material discrepancy — COMMAND CENTER research lab
+### Corrected COMMAND CENTER research-lab classification
 
-Live `bc_command_center_action(text,text,text)` matches the technology-tree v2 source body exactly after normalization, but does **not** match the later repository file `20261217133000_bc_command_center_research_lab_v1.sql`, which also defines/replaces that function. The first meaningful divergence occurs in the technology-node JSON list: the repository research-lab version contains additional nodes (including `deep_scan` and `strategic_reserve`) that are absent at that point in the live definition.
+A fresh direct comparison of live `pg_proc.prosrc` against both repository files corrects the earlier mismatch classification. Live `bc_command_center_action(text,text,text)` is an exact normalized body match to `20261217132000_bc_command_center_technology_tree_v2.sql` (16,492 characters on each side). Both contain the expanded nodes `deep_scan`, `strategic_reserve`, `recycling_matrix`, and `thermal_regulator`. The earlier claim that those nodes were absent live was incorrect and is withdrawn.
 
-This is not safe to dismiss as formatting. It is a **LIVE_VS_LATEST_SOURCE_BODY_MISMATCH** and needs historical deployment evidence / comparison of the complete research-lab migration effects before migration history can be reconstructed. Do not blindly replay the research-lab migration or overwrite the live function. The exact applied SQL under the mismatched live migration version is still not recovered.
+The later-named `20261217133000_bc_command_center_research_lab_v1.sql` contains a shorter six-node function body and does not match live. Replaying it after the v2 body would replace the expanded catalogue with the smaller one; treat it as a potential downgrade and do not replay it. Neither the 13:20 technology-tree v2 nor the 13:30 research-lab migration appears as a named row in the live migration history, although the v2 function body and its two research-state columns exist live. The function source is recovered by body parity, but its exact deployment/history event remains unaccounted for.
 
 ### Clarification on BCoin season trigger
 
 The season action and award function bodies match the later cosmetic-milestones migration source, but the live catalog still has no active `bc_coin_season_progress` trigger. Function-body parity does not imply trigger parity; the detached trigger remains separately documented.
 
 No database objects, data, grants, triggers, or migration history were changed.
+
+
+### Additional Commander / XP body matches
+
+| Live function | Repository source | Result |
+|---|---|---|
+| `bc_season_add_activity` | `20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql` | BODY_MATCH |
+| `bc_commander_training_pass_xp_trigger` | same | BODY_MATCH |
+| `bc_underground_campaign_pass_xp_trigger` | same | BODY_MATCH |
+| `bc_commander_weekly_exam_action` | same | BODY_MATCH |
+| `bc_commander_weekly_exam_retry` | `20261216231426_bc_commander_weekly_exam_retry_v1.sql` | BODY_MATCH |
+| `bc_commander_training_action` | `20261217170000_bc_underground_loadout_combat_perks_v1.sql` | BODY_MATCH; later replacement, not the earlier daily-training source |
+
+The live `bc_commander_progress_action` and admin/XP admin RPC bodies have no verified original-source match among recovered repository migrations. The four admin-related missing migration records remain unrecovered. Body equality does not establish ACL, trigger, ownership, or full migration equivalence.
