@@ -410,7 +410,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <section class="bc-commander-card" aria-label="Ранг командира">
    <div class="bc-commander-rank-top"><span>COMMANDER PROGRESSION</span><b id="bcCommanderRankNo">RANK 01 / 20</b></div>
    <div class="bc-commander-rank-name" id="bcCommanderRankName">РЕКРУТ</div>
-   <div class="bc-commander-xp"><b id="bcCommanderXp">0 XP</b><span id="bcCommanderNext">До следующего ранга: 100 XP</span></div>
+   <div class="bc-commander-xp"><b id="bcCommanderRating">0 ОЧКОВ</b><span id="bcCommanderNext">До следующего ранга: 100 очков рейтинга</span></div>
    <div class="bc-commander-progress"><i id="bcCommanderProgressBar"></i></div>
    <div class="bc-commander-stats"><div><small>АРКАДНЫЕ СЕССИИ</small><b id="bcCommanderArcade">0</b></div><div><small>ПОБЕДЫ В ДУЭЛЯХ</small><b id="bcCommanderDuels">0</b></div><div><small>STEEL ARENA</small><b id="bcCommanderSteel">0</b></div></div>
   </section>
@@ -420,7 +420,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <div id="bcCommanderAchievements" class="bc-commander-achievements"><div class="bc-central-loading">ПРОВЕРЯЕМ ДОСТИЖЕНИЯ…</div></div>
   <div class="bc-central-heading"><b>МЕДАЛИ КОМАНДИРА</b><small>Постоянные награды за реальные достижения</small></div>
   <div id="bcCommanderMedals" class="bc-commander-medals"><div class="bc-central-loading">ПРОВЕРЯЕМ МЕДАЛИ…</div></div>
-  <div class="bc-central-heading"><b>ТОП КОМАНДИРОВ</b><small>По подтверждённому боевому опыту</small></div>
+  <div class="bc-central-heading"><b>ТОП КОМАНДИРОВ</b><small>По подтверждённым игровым результатам</small></div>
   <div id="bcCommanderLeaderboard" class="bc-commander-leaderboard"><div class="bc-central-loading">ЗАГРУЖАЕМ РЕЙТИНГ…</div></div>
   <div class="bc-central-heading"><b>ЛИНЕЙКА НАГРАД</b><small>30 уровней · бесплатно</small></div>
   <div id="bcCentralRewards" class="bc-central-rewards"><div class="bc-central-loading">ЗАГРУЖАЕМ СЕЗОН…</div></div>
@@ -573,7 +573,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <div id="onlineApp" class="online-hidden">
 <div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" placeholder="Email"><input id="authPassword" type="password" placeholder="Пароль (не менее 8 символов)"><input id="authUsername" maxlength="20" placeholder="Игровой ник (при регистрации)"><div class="online-buttons"><button class="game-btn" id="signUp">РЕГИСТРАЦИЯ</button><button class="game-btn" id="signIn">ВОЙТИ</button></div><small id="authStatus">Создай аккаунт или войди в существующий.</small></div>
 <div class="online-profile online-hidden" id="profilePanel"><div><small>ТЫ В СЕТИ КАК</small><b id="myNickname">Командир</b></div><button class="online-link" id="signOut">ВЫЙТИ</button></div>
-<div class="online-stats"><div><small>ИГРОКОВ В СЕТИ</small><b id="onlineCount">—</b></div><div><small>МЕСТО В РЕЙТИНГЕ</small><b id="myRank">—</b></div><div><small>ТВОЙ XP</small><b id="myOnlineXp">0</b></div></div>
+<div class="online-stats"><div><small>ИГРОКОВ В СЕТИ</small><b id="onlineCount">—</b></div><div><small>МЕСТО В РЕЙТИНГЕ</small><b id="myRank">—</b></div><div><small>РЕЙТИНГ КОМАНДИРА</small><b id="myOnlineRating">0</b></div></div>
 <div class="duel-hub">
  <div class="duel-hub-head"><div><small>REALTIME COMBAT · 1 VS 1</small><b>ТАНКОВАЯ ДУЭЛЬ</b></div><span id="duelNetState">НЕ В БОЮ</span></div>
  <div class="duel-lobby" id="duelLobby">
