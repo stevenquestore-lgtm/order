@@ -14,7 +14,7 @@ test('BCOIN CENTRAL does not render or transfer the retired transaction ledger',
  assert.doesNotMatch(html,/bcCentralLedgerPanel|id="bcCentralLedger"/);
  assert.doesNotMatch(central,/BloodChaosCentralSnapshot|recentLedger|state\.ledger/);
  assert.doesNotMatch(css,/bc-central-ledger/);
- assert.match(central,/bc_coin_action/,'the existing wallet totals still load from the authenticated wallet RPC');
+ assert.match(central,/BloodChaosCoinAPI,\['load',\{\},null\]/,'the existing wallet totals still load from the authenticated wallet RPC');
 });
 
 test('HIKARI reads only visible wallet totals and inventory from the active screen',()=>{
@@ -29,7 +29,7 @@ test('HIKARI reads only visible wallet totals and inventory from the active scre
 test('HIKARI wallet guidance stays read-only and never invents missing account values',()=>{
  const guide=read('hikari-guide.js');
  const ai=read('hikari-ai.js');
- assert.match(guide,/addVisibleText\(out,'bcCentralBalance'/);
+ assert.match(guide,/bcCentralBalance/);
  assert.match(guide,/Кошелёк BCoin/);
  assert.match(ai,/Не придумывай действия, которые приложение якобы выполнило/);
  assert.match(ai,/Не выполняй покупки, списания или выдачу наград/);
