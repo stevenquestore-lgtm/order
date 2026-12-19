@@ -1,28 +1,48 @@
-# BLOODCHAOS BAN
+# BLOODCHAOS — основное Android-приложение
 
-Отдельное Android-приложение для локальной фильтрации адресов серверов Tanks Blitz через Android VpnService.
+Этот каталог содержит исходники **основного приложения BLOODCHAOS**, которое распространяется как Android APK и обновляется через встроенный механизм обновлений.
 
-## Режимы
-- **Только RU C2** — оставляет RU C2 вне блок-листа; остальные найденные адреса RU C0–C1 и RU C3–C5 направляются в локальный VPN и отбрасываются.
-- **Только RU C3** — оставляет RU C3 вне блок-листа; остальные найденные адреса RU C0–C2 и RU C4–C5 направляются в локальный VPN и отбрасываются.
-- **Бан всех** — блокирует найденные адреса RU C0–C5.
-- **Остановить VPN-фильтр** — завершает локальный VPN.
+## Единственный источник production APK
 
-Используются официальные DNS-имена login0–login5.tanksblitz.ru. IP-адреса определяются при запуске фильтра; если DNS не разрешает ни одного адреса, приложение покажет список имён, которые не удалось найти. После изменения DNS/IP перезапусти фильтр. Фильтрация действует на уровне устройства и может затронуть другие приложения, обращающиеся к тем же IP. Она не снимает игровые санкции и не гарантирует, что все игровые соединения используют только эти адреса.
+- Android-проект: `bloodchaos-ban/`
+- Исходники Android: `bloodchaos-ban/app/`
+- Package ID: `com.bloodchaos.ban`
+- Версия хранится в `app/build.gradle`
+- Опубликованный манифест автообновления: `latest.json`
+- Production workflow: [`.github/workflows/bloodchaos-ban.yml`](../.github/workflows/bloodchaos-ban.yml)
+- GitHub Releases: [BLOODCHAOS releases](https://github.com/stevenquestore-lgtm/order/releases)
 
-## Сборка
-GitHub Actions workflow **BLOODCHAOS BAN Android APK** собирает debug APK и публикует его в Artifacts.
+**Только workflow `Build and publish BLOODCHAOS Android updates` публикует production APK и обновляет `latest.json`.** Его запуск выполняется вручную (`workflow_dispatch`).
 
-## BLOODCHAOS ONLINE
+## Остальные workflows — не production-релиз
 
-Онлайн-модулю нужен отдельный проект Supabase. Подключение Supabase к ChatGPT само по себе не передаёт настройки в APK.
+| Workflow | Назначение | Публикует production APK |
+|---|---|---|
+| `bloodchaos-ban.yml` | Подписанная сборка, Release и updater manifest | **Да** |
+| `bloodchaos-validation.yml` | Тесты, синтаксис, debug и release-candidate проверки | Нет |
+| `bloodchaos-ban/.github/workflows/android-apk.yml` | Дополнительная debug APK для BAN | Нет |
+| `.github/workflows/android-apk.yml` | Отдельный BLOODCHAOS ORDER prototype | Нет |
 
-1. В Supabase открой SQL Editor → New query, вставь `supabase/schema.sql` и выполни скрипт.
-2. В Project Settings → API (или Connect) скопируй **Project URL** и публичный **anon/publishable key**. Не используй `service_role` / `secret key`.
-3. В GitHub открой репозиторий `stevenquestore-lgtm/order` → Settings → Secrets and variables → Actions → New repository secret.
-4. Создай два секрета с точными именами `SUPABASE_URL` и `SUPABASE_ANON_KEY`. Вставь в них Project URL и публичный ключ соответственно.
-5. После этого каждый новый APK BLOODCHAOS BAN будет автоматически получать настройки Supabase при сборке. В приложении останется регистрация игрока по email, паролю (от 8 символов) и игровому нику. Если включено подтверждение email, подтверди адрес перед входом.
+Артефакты с пометками `debug`, `validation` или `candidate` не являются обновлением для всех пользователей.
 
-Если GitHub Secrets не заданы, приложение оставит ручную настройку URL/ключа. В APK используется только публичный anon/publishable key; секретный service-role key нельзя помещать в приложение, репозиторий или чат.
+## Структура
 
-Онлайн-модуль включает общий чат, комнаты взводов/торговли/поиска команды, личные сообщения, список игроков, рейтинг XP, жалобы, блокировки и присутствие онлайн. Начисление XP с сервера ограничено 100 XP в сутки на аккаунт и не является защитой от всех видов накрутки.
+- `app/src/main/java/` — Android Activity и VPN-служба.
+- `app/src/main/assets/www/` — интерфейс и JavaScript-модули приложения.
+- `supabase/` — SQL-схема, миграции и серверные материалы BAN.
+- `latest.json` — опубликованная версия, ссылка, размер и SHA-256 APK.
+
+## Supabase
+
+Production Supabase project ref: `xqesmgtcxzafhsclwway`.
+
+В клиентском APK разрешён только публичный publishable/anon key. Service-role и secret keys нельзя помещать в APK, репозиторий или клиентский код.
+
+**Важно:** GitHub Actions проверяет часть SQL на синтаксис, но production workflow не разворачивает SQL-миграции автоматически. Не запускай `schema.sql` поверх действующей базы и не сбрасывай проект ради синхронизации файлов миграций. История миграций проходит отдельную сверку; см. [`BLOODCHAOS_MIGRATION_RECONCILIATION.md`](../BLOODCHAOS_MIGRATION_RECONCILIATION.md).
+
+## Правила сохранности
+
+- Не удалять и не пересоздавать таблицы с аккаунтами, BCoin, исследованиями, комнатами, наградами или сохранениями без отдельного согласованного плана.
+- Не менять package ID и signing identity production-приложения.
+- Не публиковать debug APK как production.
+- Считать сборку проверенной на устройстве только после реального теста на Android.
