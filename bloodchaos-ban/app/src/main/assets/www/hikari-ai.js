@@ -2,7 +2,23 @@
  const $=id=>document.getElementById(id);
  const button=$('hikariListenButton'),status=$('hikariVoiceStatus'),bubble=$('petSpeech'),replyShell=$('hikariReplyShell'),stopButton=$('hikariStopSpeaking'),guideExplainButton=$('hikariGuideExplain'),guideStepsButton=$('hikariGuideSteps'),guideNextButton=$('hikariGuideNext'),guideErrorButton=$('hikariGuideError'),chatForm=$('hikariChatForm'),chatInput=$('hikariChatInput'),chatLog=$('hikariChatLog'),chatSend=$('hikariChatSend');
  if(!button||!status||!bubble)return;
- const setReply=text=>{bubble.textContent=String(text||'');if(replyShell)replyShell.hidden=!bubble.textContent.trim();bubble.scrollTop=0};
+ let centralGuideCard=null;
+ const renderCentralGuide=text=>{
+  const central=$('bcoin-central'),message=String(text||'').trim();
+  if(!central||central.classList.contains('hidden')||!message)return;
+  if(!centralGuideCard){
+   const card=document.createElement('aside');card.className='hikari-central-guide-card';card.setAttribute('role','status');card.setAttribute('aria-live','polite');
+   const portrait=document.createElement('img');portrait.className='hikari-central-guide-portrait';portrait.src='./hikari-snow-goddess.webp';portrait.alt='Хикари';
+   const copy=document.createElement('div');copy.className='hikari-central-guide-copy';
+   const heading=document.createElement('b');heading.textContent='ХИКАРИ · ПОДСКАЗКА';
+   const body=document.createElement('p');body.className='hikari-central-guide-text';
+   const close=document.createElement('button');close.type='button';close.className='hikari-central-guide-close';close.setAttribute('aria-label','Скрыть подсказку Хикари');close.textContent='×';
+   close.addEventListener('click',()=>{card.remove();if(centralGuideCard===card)centralGuideCard=null});
+   copy.append(heading,body);card.append(portrait,copy,close);central.appendChild(card);centralGuideCard=card;
+  }
+  const body=centralGuideCard.querySelector('.hikari-central-guide-text');if(body)body.textContent=message;
+ };
+ const setReply=text=>{const message=String(text||'');bubble.textContent=message;if(replyShell)replyShell.hidden=!message.trim();bubble.scrollTop=0;renderCentralGuide(message)};
  const renderChat=(items=history)=>{if(!chatLog)return;const visible=items.slice(-10);if(visible.length&&visible[visible.length-1].role==='assistant')visible.pop();chatLog.replaceChildren();if(!visible.length){const empty=document.createElement('div');empty.className='hikari-chat-empty';empty.textContent='Начни разговор с Хикари. Можно спросить о чём угодно.';chatLog.appendChild(empty);return}visible.forEach(item=>{const row=document.createElement('div');row.className='hikari-chat-message '+(item.role==='user'?'from-user':'from-hikari');const who=document.createElement('span');who.className='hikari-chat-author';who.textContent=item.role==='user'?'ТЫ':'ХИКАРИ';const body=document.createElement('p');body.textContent=item.content;row.append(who,body);chatLog.appendChild(row)});chatLog.scrollTop=chatLog.scrollHeight};
  const setSpeaking=value=>{const active=!!value;if(replyShell)replyShell.classList.toggle('is-speaking',active);if(stopButton)stopButton.hidden=!active};
  window.HikariReplyUI={show:setReply,setSpeaking};
