@@ -378,3 +378,26 @@ The applied history entry `20261214210104_pre_bloodchaos_migration_backup_202612
 ### Exact applied migration names reconfirmed
 
 A fresh read-only query reconfirmed all nine unresolved history rows and their exact versions/names. None of the history rows was edited.
+
+
+## Follow-up pass 2: historical lineage and backup provenance (2026-12-20)
+
+### Commander rank UI lineage recovered; server migration remains missing
+
+Commit `a8de030214ba4dd11b632d7c99372ef036b590a0` (`Render commander ranks achievements and leaderboard`, 2026-12-16) recovers the client-side rank presentation: 20 rank thresholds from 0 to 14,000 and the corresponding Russian/English rank names, plus the 3 displayed activity counters and achievement/leaderboard rendering. This corroborates the threshold sequence in the live RPC. It does not contain the SQL definition for `bc_commander_progress_action`, nor prove the applied migrations `bc_commander_rank_achievements_v1` or `bc_commander_leaderboard_rank_fix`. Those two exact server migration sources remain NO_SOURCE.
+
+### Backup-named applied record: surrounding backup lineage recovered, exact record still not
+
+The applied record `20261214210104 / pre_bloodchaos_migration_backup_20261215` has no matching file in either current migration directory. However, the surrounding repository lineage is now clearer:
+
+- Commit `3a3ca34ff3947a0d1e56500a52f44aec8e69bdca` added the initial private per-account `user_backups` table and user-owned RLS policies as `bloodchaos-ban/supabase/account-backup.sql` (not a timestamped migration).
+- Commit `331aefbff759852262abc446b24b6216e11494be` hardened that setup: revoked direct authenticated writes, added a trigger to filter server-owned/secret keys, and introduced `bc_merge_user_backup(jsonb,text[])` with row locking, key-level deltas, deletion support, payload limits and revision tracking.
+- Commit `5de6bb9006b6eb4a05105fac695ec65a8bfcc77a` explicitly allowed the local-only pet preferences key while continuing to block pet economy/progress keys.
+- Current checked-in migration `supabase/migrations/20261214210214_cloud_backup_conflict_safe_merge.sql` contains the merge RPC and revision addition; `20261214210216_sync_pet_local_preferences.sql` contains the later safe-preferences update.
+- `20261214210200_account_chat_moderation_hardening.sql` also includes the backup table's hardened read-only client access and is a consolidated security migration.
+
+This lineage proves a cloud-backup implementation exists and documents its evolution. It does **not** prove that the separate applied history record named `pre_bloodchaos_migration_backup_20261215` was that implementation, a database snapshot, or a particular SQL payload. Keep that migration classified as NO_SOURCE / provenance unresolved; do not copy a neighboring migration into its place.
+
+### Validation scope
+
+The backup SQL and CI fixture files were read only. No account backup payloads were selected or modified; no database changes or migration commands were executed.
