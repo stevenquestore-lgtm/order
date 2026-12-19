@@ -24,6 +24,37 @@ Verified facts:
 
 The database migration records and repository files also use different timestamps for several same-named migrations. A filename-only timestamp comparison is therefore not a reliable indication that a migration is missing or pending.
 
+## Exact unmatched records
+
+### Applied in production, no same-named source file found in the current repository
+
+| Applied DB version | Applied migration name |
+|---|---|
+| `20261214022332` | `bloodchaos_notifications_admin_control_v2` |
+| `20261214022609` | `bloodchaos_owner_only_role_management` |
+| `20261214022624` | `bloodchaos_admin_audit_all_mutations` |
+| `20261214022648` | `bloodchaos_xp_admin_bounds` |
+| `20261214210104` | `pre_bloodchaos_migration_backup_20261215` |
+| `20261216212633` | `bloodchaos_bcoin_winter_collectibles` |
+| `20261216221510` | `bc_commander_rank_achievements_v1` |
+| `20261216221614` | `bc_commander_leaderboard_rank_fix` |
+| `20261217175810` | `bc_winter_wonder_collection_schedule_fix` |
+
+### Source migration file exists, but no same-named applied DB record was found
+
+| Repository file | Status |
+|---|---|
+| `bloodchaos-ban/supabase/migrations/20261217132000_bc_command_center_technology_tree_v2.sql` | Unmatched; schema comparison required |
+| `bloodchaos-ban/supabase/migrations/20261217133000_bc_command_center_research_lab_v1.sql` | Unmatched; schema comparison required |
+| `bloodchaos-ban/supabase/migrations/20261217170000_bc_command_center_department_operations_v1.sql` | Unmatched; schema comparison required |
+| `bloodchaos-ban/supabase/migrations/20261217170000_bc_underground_loadout_combat_perks_v1.sql` | Unmatched; schema comparison required |
+| `bloodchaos-ban/supabase/migrations/20261217190000_bc_command_center_defense_perimeter_v1.sql` | Unmatched; schema comparison required |
+| `bloodchaos-ban/supabase/migrations/20261217213000_bc_command_center_project_blood_campaign_v1.sql` | Unmatched; schema comparison required |
+| `bloodchaos-ban/supabase/migrations/20261217214000_bc_armory_project_blood_relic_v1.sql` | Unmatched; schema comparison required |
+| `bloodchaos-ban/supabase/migrations/20261219010000_bc_coin_remove_client_ledger_payload.sql` | Unmatched; schema comparison required |
+
+The two migration directories also have separate `config.toml` files and the same production project is referenced by the application. This is another reason not to run a blind CLI migration command from either directory until the canonical migration working directory is explicitly selected.
+
 ## Safety decision
 
 **No production migration was applied, repaired, deleted, renamed, or replayed during this audit.** No database table, account, BCoin balance, research, room, reward, or save data was changed.
