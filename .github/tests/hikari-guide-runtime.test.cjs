@@ -72,7 +72,7 @@ test('HIKARI understands the live BCoin wallet and safely guides Winter Wonder g
  const wallet=state.api.handleRequest('Хикари, открой баланс');
  assert.equal(wallet.handled,true);
  assert.equal(state.getActive(),'bcoin-central');
- assert.match(wallet.answer,/Баланс, история операций/);
+ assert.match(wallet.answer,/Баланс, начисления, расходы и инвентарь/);
  assert.match(state.api.getContext(),/серверный кошелёк|серверный источник истины/i);
  const gifts=state.api.handleRequest('Хикари, открой подарки');
  assert.equal(gifts.handled,true);
