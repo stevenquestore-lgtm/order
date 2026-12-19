@@ -181,6 +181,34 @@ test('COMMAND CENTER daily plan aggregates existing tasks without new requests',
  assert.match(css,/\.bc-cc-day-progress\{height:6px/);
 });
 
+test('HIKARI reacts to verified game progress and carries the latest event into conversation',()=>{
+ const personality=fs.readFileSync(path.join(root,'hikari-personality.js'),'utf8');
+ const ai=fs.readFileSync(path.join(root,'hikari-ai.js'),'utf8');
+ const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
+ const command=fs.readFileSync(path.join(root,'bc-command-center.js'),'utf8');
+ const campaign=fs.readFileSync(path.join(root,'bc-project-blood-campaign.js'),'utf8');
+ const winter=fs.readFileSync(path.join(root,'new-year-events.js'),'utf8');
+ for(const type of ['base_upgrade','mission_claimed','research_started','research_completed','department_operation_claimed','campaign_progress','secret_room_opened','underground_operation_claimed','boss_victory','contract_claimed','training_completed','underground_story_choice','winter_gift_claimed'])assert.ok(personality.includes(type),'Missing HIKARI reaction for '+type);
+ assert.match(personality,/window\.addEventListener\('bc:game-event'/);
+ assert.match(personality,/window\.addEventListener\('bc:command-center-updated'/);
+ assert.match(personality,/window\..HikariVRM\?\.perform/);
+ assert.match(personality,/lastGameEvent/);
+ assert.match(personality,/greetedAt/);
+ assert.match(ai,/companionEvent=window\.HikariPersonality\?\.state\?\.lastGameEvent/);
+ assert.match(central,/type:'secret_room_opened'/);
+ assert.match(central,/type:'underground_operation_claimed'/);
+ assert.match(central,/type:'boss_victory'/);
+ assert.match(central,/type:'contract_claimed'/);
+ assert.match(central,/type:'training_completed'/);
+ assert.match(central,/type:'underground_story_choice'/);
+ assert.match(command,/type:gameEventType/);
+ assert.match(command,/type:'department_operation_claimed'/);
+ assert.match(campaign,/source:'campaign'/);
+ assert.match(winter,/type:'winter_gift_claimed'/);
+ assert.match(command,/bc:hikari-companion-update/);
+ assert.match(command,/bc-cc-day-hikari/);
+});
+
 test('BCoin header balance stays current while cases and equipment load on demand', () => {
   const coins = fs.readFileSync(path.join(root, 'bloodchaos-coins.js'), 'utf8');
   assert.match(coins, /function isCoinPageActive\(\)/);
