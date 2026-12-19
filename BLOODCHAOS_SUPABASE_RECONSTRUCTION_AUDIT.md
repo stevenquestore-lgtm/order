@@ -245,3 +245,10 @@ The eight source-only files were compared against current live objects. “Absen
 The 17:00 timestamp is shared by the department-operations and underground-loadout source files; both are present in the repository but neither appears as a same-name live migration-history entry. Current live objects demonstrate partial/full deployment, while function-body differences show why replaying entire files is unsafe.
 
 No DDL, SQL writes, data updates, policy/grant changes, trigger changes, or migration-history edits were made.
+
+
+## ACL correction — XP award RPC (2026-12-20)
+
+A fresh direct `pg_proc.proacl` check corrects one statement in the earlier XP summary: live `bc_add_xp(integer)` does **not** have an authenticated EXECUTE grant. Its explicit ACL contains only `postgres` and `service_role`; no `authenticated` or `PUBLIC` entry is present. The function is SECURITY DEFINER, has `search_path=public`, requires a non-null `auth.uid()`, updates only `public.profiles` for that caller, and clamps a single award to 0–100. The previous statement that this function accepts authenticated execution is withdrawn. This ACL observation does not establish whether the app calls it through a trusted server path; that call path remains to be checked before drawing a runtime conclusion.
+
+The same catalog pass reconfirmed `bc_admin_adjust_xp` has an explicit `authenticated` EXECUTE grant and uses the empty search path plus `bc_admin_require_owner()` gate. `bc_commander_progress_action` is also explicitly executable by `authenticated` and uses an empty search path. These are current catalog facts only; original SQL for the four missing admin migrations remains unrecovered. No grants or database objects were changed.
