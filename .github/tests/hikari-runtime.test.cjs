@@ -110,14 +110,13 @@ test('the legacy app does not force voice on or run a second welcome speech', ()
   assert.doesNotMatch(app, /petWelcomedThisSession|say\(comeback,pet\.voiceEnabled\)/, 'legacy duplicate greetings must be removed');
 });
 
-test('Hikari memory remains account scoped and the companion OS owns no progress writes', () => {
-  const personality = read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
-  const companion = read('bloodchaos-ban/app/src/main/assets/www/pet-companion-os.js');
-  assert.match(personality, /bc_hikari_personality_v1:'\+uid/);
-  assert.doesNotMatch(personality, /supabase\.from\s*\(/);
-  assert.match(companion, /bc_pet_companion_os_v1:/);
-  assert.doesNotMatch(companion, /BloodChaosPetState\.(level|xp|bond|energy|happiness)\s*=/);
-  assert.doesNotMatch(companion, /Покормить|Поиграть вместе|Танцевальное шоу|Подарок дня|Боевой патруль|Секрет ангара|спеть или показать трюк/i, 'retired Hikari actions must not reappear in the companion OS');
+test('Hikari keeps account-scoped quest context without loading the retired companion OS',()=>{
+ const personality=read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ assert.match(personality,/bc_hikari_personality_v1:'\+uid/);
+ assert.match(personality,/lastGameEvent/);
+ assert.doesNotMatch(personality,/supabase\.from\s*\(|memories|setInterval/);
+ assert.doesNotMatch(html,/pet-companion-os\.js|pet-brain\.js/);
 });
 
 test('Hikari UI is a compact voiced guide without learning and memory panels', () => {
@@ -667,11 +666,13 @@ test('guest Hikari state is restored after leaving an authenticated session', ()
   assert.match(handler, /window\.BloodChaosPetState=\{level:pet\.level/);
 });
 
-test('Hikari autonomous brain is throttled and does not create an endless busy state', () => {
-  const brain = read('bloodchaos-ban/app/src/main/assets/www/pet-brain.js');
-  assert.match(brain, /now\(\)-cooldown<85000/);
-  assert.match(brain, /window\.setInterval\(update,18000\)/);
-  assert.match(brain, /if\(!isOpen\(\)\|\|busy\(\)\)return/);
+test('Hikari no longer loads the retired autonomous pet brain or unsolicited voice loops',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ assert.doesNotMatch(html,/pet-brain\.js|pet-companion-os\.js/);
+ assert.doesNotMatch(app,/BloodPetBrainActive|lastAutonomousVoiceAt|lastAutonomousAt|say\(pick\(voiceLines\.idle\)/);
+ assert.doesNotMatch(app,/},32000\);|},165000\);/,'unsolicited pet voice timers must not run in the background');
+ assert.match(app,/pet-idle-breathe/,'the Hikari character may keep lightweight idle animation');
 });
 
 test('Hikari Stop aborts TTS requests, retry waits and pending audio playback immediately', () => {
