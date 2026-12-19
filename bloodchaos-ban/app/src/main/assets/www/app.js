@@ -743,7 +743,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='Ð
  snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
- window.addEventListener('bc:commander-rating-updated',()=>{void refreshCommanderRating()});\nwindow.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)void refreshCommanderRating();else{commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile()}});
+ window.addEventListener('bc:commander-rating-updated',()=>{void refreshCommanderRating()});
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)void refreshCommanderRating();else{commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile()}});
 if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   paintProfile();paintMissions();
 })();
