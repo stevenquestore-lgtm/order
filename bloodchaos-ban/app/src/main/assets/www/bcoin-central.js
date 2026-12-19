@@ -20,13 +20,7 @@
   $('bcCentralSpent').textContent=money(state.spent);
   $('bcCentralDaily').textContent=money(state.dailyEarned)+' BC ЗАРАБОТАНО СЕГОДНЯ';
   $('bcCentralInventoryCount').textContent=money(Array.isArray(state.inventory)?state.inventory.length:0)+' ПРЕДМЕТОВ';
-  const ledger=Array.isArray(state.ledger)?state.ledger:[];
-  const host=$('bcCentralLedger');
-  if(host)host.innerHTML=ledger.length?ledger.slice(0,10).map(item=>{
-   const amount=Number(item.amount)||0,positive=amount>0,description=escapeText(item.description||item.source||'Операция BCoin');
-   const date=item.createdAt?new Date(item.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-   return '<article class="bc-central-ledger-row"><div><b>'+description+'</b><small>'+date+'</small></div><strong class="'+(positive?'is-earn':'is-spend')+'">'+(positive?'+':'')+money(amount)+' BC</strong></article>';
-  }).join(''):'<div class="bc-central-loading">ОПЕРАЦИЙ ПОКА НЕТ</div>';
+  const host=$('bcCentralLedger');if(host)host.replaceChildren();
  }
 async function load(force=false){
   if(!authenticated){locked();return false}
