@@ -296,14 +296,26 @@ window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())loadArcad
 if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer();
 
 const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ ВЫПОЛНЕНО · +25 XP ПОЛУЧЕНО':'НАГРАДА ЖДЁТ ТЕБЯ'}paintDaily();
-const rankTiers=[{level:1,name:'РЕКРУТ',icon:'✦'},{level:10,name:'СТРЕЛОК',icon:'✹'},{level:25,name:'ОПЕРАТОР',icon:'✪'},{level:50,name:'ВЕТЕРАН',icon:'⚔'},{level:100,name:'ЭЛИТА',icon:'✥'},{level:150,name:'ШТУРМОВИК',icon:'♜'},{level:250,name:'КОМАНДИР',icon:'♛'},{level:350,name:'ЛЕГЕНДА',icon:'☠'},{level:500,name:'БЕССМЕРТНЫЙ',icon:'★'}];
-const challengeDefs=[{id:'games',title:'БОЕВАЯ АКТИВНОСТЬ',desc:'Заверши 3 игровых сессии',goal:3,unit:'сессии'},{id:'xp',title:'НАКОПИТЬ ОПЫТ',desc:'Заработай 100 XP',goal:100,unit:'XP'},{id:'quiz',title:'ТАКТИЧЕСКИЙ ЭКЗАМЕН',desc:'Заверши одну викторину',goal:1,unit:'экзамен'},{id:'range',title:'МЕТКИЙ ОГОНЬ',desc:'Набери 100 очков на полигоне за сессию',goal:100,unit:'очков'},{id:'best',title:'РЕКОРД СМЕНЫ',desc:'Установи рекорд от 150 очков',goal:150,unit:'очков'}];
+const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
+let commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};
+async function refreshCommanderRating(){
+ const api=window.BloodChaosCommanderAPI;
+ if(!window.BloodChaosAuth?.isAuthenticated||!api?.action)return false;
+ try{
+  const result=await api.action('load');
+  if(result?.error||!result?.data)return false;
+  commanderRatingState={rating:Math.max(0,Number(result.data.rating)||0),rank:Math.max(1,Math.min(20,Number(result.data.rank)||1)),progress:Math.max(0,Math.min(100,Number(result.data.progress)||0)),nextRating:Math.max(0,Number(result.data.nextRating)||0),stats:result.data.stats||{}};
+  paintStats();paintProfile();return true;
+ }catch(e){return false}
+}
+
+const challengeDefs=[{id:'games',title:'БОЕВАЯ АКТИВНОСТЬ',desc:'Заверши 3 игровых сессии',goal:3,unit:'сессии'},{id:'quiz',title:'ТАКТИЧЕСКИЙ ЭКЗАМЕН',desc:'Заверши одну викторину',goal:1,unit:'экзамен'},{id:'range',title:'МЕТКИЙ ОГОНЬ',desc:'Набери 100 очков на полигоне за сессию',goal:100,unit:'очков'},{id:'best',title:'РЕКОРД СМЕНЫ',desc:'Установи рекорд от 150 очков',goal:150,unit:'очков'},{id:'duels',title:'ТАНКОВАЯ ДУЭЛЬ',desc:'Одержи победу в дуэли',goal:1,unit:'победа'}];
 let challengeData={date:dayKey,progress:{},claimed:false};try{challengeData=JSON.parse(localStorage.getItem('bc_challenges_v1')||'null')||challengeData}catch(e){}if(challengeData.date!==dayKey)challengeData={date:dayKey,progress:{},claimed:false};
 const todaysChallenges=[...challengeDefs].sort((a,b)=>{const seed=dayKey.replace(/-/g,'');return ((a.id.charCodeAt(0)*Number(seed.slice(-2)))%17)-((b.id.charCodeAt(0)*Number(seed.slice(-2)))%17)}).slice(0,3);
 function saveChallenges(){try{localStorage.setItem('bc_challenges_v1',JSON.stringify(challengeData))}catch(e){}}
-function paintChallenges(){const done=todaysChallenges.filter(m=>(challengeData.progress[m.id]||0)>=m.goal).length;document.getElementById('dailyChallengeCount').textContent=done+' / 3';document.getElementById('dailyChallengeList').innerHTML=todaysChallenges.map(m=>{const v=Math.min(m.goal,challengeData.progress[m.id]||0),pct=Math.round(v/m.goal*100);return '<article class="daily-challenge '+(v>=m.goal?'complete':'')+'"><div class="daily-challenge-icon">'+(v>=m.goal?'✓':'◆')+'</div><div class="daily-challenge-copy"><b>'+m.title+'</b><small>'+m.desc+'</small><span><i style="width:'+pct+'%"></i></span></div><strong>'+v+' / '+m.goal+'</strong></article>'}).join('');document.getElementById('dailyChallengeReward').textContent=challengeData.claimed?'✓ БОНУС ЗА ВСЕ ИСПЫТАНИЯ ПОЛУЧЕН':done===3?'ВСЕ ИСПЫТАНИЯ ВЫПОЛНЕНЫ · +40 XP':'Выполни все три задания и получи бонус +40 XP';}
-function trackChallenge(id,amount){if(!todaysChallenges.some(m=>m.id===id))return;const m=todaysChallenges.find(x=>x.id===id);challengeData.progress[id]=Math.min(m.goal,(challengeData.progress[id]||0)+Math.max(0,Number(amount)||0));const done=todaysChallenges.filter(x=>(challengeData.progress[x.id]||0)>=x.goal).length;if(done===3&&!challengeData.claimed){challengeData.claimed=true;arcadeData.xp+=40;arcadeStore.write(arcadeData);window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:40,bonus:0,total:40}}))}saveChallenges();paintChallenges();paintStats();}
-function paintStats(){const level=Math.min(500,1+Math.floor(arcadeData.xp/100)),tier=[...rankTiers].reverse().find(x=>level>=x.level)||rankTiers[0],next=rankTiers.find(x=>x.level>level);document.getElementById('playerLevel').textContent=level;document.getElementById('playerXp').textContent=arcadeData.xp+' XP';document.getElementById('playerBest').textContent=arcadeData.best;document.getElementById('playerRank').textContent=tier.name;document.getElementById('playerRankIcon').textContent=tier.icon;document.getElementById('rankEmblem').textContent=tier.icon;document.getElementById('rankHeadline').textContent=tier.name+' · '+tier.level+'+';document.getElementById('rankLevelMark').textContent='LVL '+level;document.getElementById('rankProgressText').textContent=next?'До '+next.name+': '+(next.level-level)+' уровней':'Максимальное звание достигнуто';document.getElementById('rankProgressFill').style.width=next?Math.max(0,Math.min(100,(level-tier.level)/(next.level-tier.level)*100))+'%':'100%'}
+function paintChallenges(){const done=todaysChallenges.filter(m=>(challengeData.progress[m.id]||0)>=m.goal).length;document.getElementById('dailyChallengeCount').textContent=done+' / 3';document.getElementById('dailyChallengeList').innerHTML=todaysChallenges.map(m=>{const v=Math.min(m.goal,challengeData.progress[m.id]||0),pct=Math.round(v/m.goal*100);return '<article class="daily-challenge '+(v>=m.goal?'complete':'')+'"><div class="daily-challenge-icon">'+(v>=m.goal?'✓':'◆')+'</div><div class="daily-challenge-copy"><b>'+m.title+'</b><small>'+m.desc+'</small><span><i style="width:'+pct+'%"></i></span></div><strong>'+v+' / '+m.goal+'</strong></article>'}).join('');document.getElementById('dailyChallengeReward').textContent=challengeData.claimed?'✓ ВСЕ ИСПЫТАНИЯ ВЫПОЛНЕНЫ':done===3?'ВСЕ ИСПЫТАНИЯ ВЫПОЛНЕНЫ · НАГРАДЫ ЗА ИГРЫ В BCoin':'Выполни все три задания. BCoin начисляется за подтверждённые сервером игры.';}
+function trackChallenge(id,amount){if(!todaysChallenges.some(m=>m.id===id))return;const m=todaysChallenges.find(x=>x.id===id);challengeData.progress[id]=Math.min(m.goal,(challengeData.progress[id]||0)+Math.max(0,Number(amount)||0));const done=todaysChallenges.filter(x=>(challengeData.progress[x.id]||0)>=x.goal).length;if(done===3)challengeData.claimed=true;saveChallenges();paintChallenges();paintStats();}
+function paintStats(){const rank=commanderRatingState.rank||1,name=commanderRankNames[rank-1]||commanderRankNames[0],rating=commanderRatingState.rating||0;const levelNode=document.getElementById('playerLevel'),ratingNode=document.getElementById('playerRating');if(levelNode)levelNode.textContent=rank;if(ratingNode)ratingNode.textContent=rating.toLocaleString('ru-RU');document.getElementById('playerBest').textContent=arcadeData.best;document.getElementById('playerRank').textContent=name;document.getElementById('playerRankIcon').textContent='✦';document.getElementById('rankEmblem').textContent='✦';document.getElementById('rankHeadline').textContent=name+' · RANK '+String(rank).padStart(2,'0');document.getElementById('rankLevelMark').textContent='RANK '+rank;document.getElementById('rankProgressText').textContent=rank>=20?'Максимальное звание достигнуто':'Рейтинг командира: '+rating.toLocaleString('ru-RU');document.getElementById('rankProgressFill').style.width=(commanderRatingState.progress||0)+'%'}
 
 function mergeLegacyArcadeStats(archive){
  const candidates=[];
@@ -319,7 +331,7 @@ function mergeLegacyArcadeStats(archive){
 }
 window.addEventListener('bc:legacy-archive-ready',e=>mergeLegacyArcadeStats(e.detail?.archive||{}));
 
-function award(points){let bonus=0;if(!dailyData.done){dailyData.done=true;bonus=25;try{localStorage.setItem('bc_daily',JSON.stringify(dailyData))}catch(e){}paintDaily()}arcadeData.xp+=points+bonus;arcadeData.played++;arcadeStore.write(arcadeData);trackChallenge('games',1);trackChallenge('xp',points+bonus);paintStats();window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:points,bonus:bonus,total:points+bonus}}))}
+function award(points){if(!dailyData.done){dailyData.done=true;try{localStorage.setItem('bc_daily',JSON.stringify(dailyData))}catch(e){}paintDaily()}arcadeData.played++;arcadeStore.write(arcadeData);trackChallenge('games',1);paintStats()}
 paintStats();paintChallenges();
 let arcadeHits=0,arcadeMisses=0,arcadeCombo=0,arcadeSpawnTimer=null,arcadeDifficulty=1;
 function endArcade(){arcadeRunning=false;clearInterval(arcadeTimer);clearInterval(arcadeSpawnTimer);document.querySelectorAll('.range-target').forEach(x=>x.remove());if(arcadePoints>arcadeData.best){arcadeData.best=arcadePoints;arcadeStore.write(arcadeData)}trackChallenge('range',arcadePoints);trackChallenge('best',arcadePoints);award(arcadePoints);finishArcadeServerSession('range');const accuracy=arcadeHits+arcadeMisses?Math.round(arcadeHits/(arcadeHits+arcadeMisses)*100):0;document.getElementById('arcadeReady').innerHTML='<b>СЕССИЯ ЗАВЕРШЕНА</b><small>'+arcadePoints+' очков · точность '+accuracy+'% · попаданий '+arcadeHits+'</small>';document.getElementById('arcadeReady').style.display='flex';document.getElementById('arcadeTime').textContent='0';document.getElementById('arcadeStart').textContent='ПОВТОРИТЬ СЕССИЮ'}
@@ -646,19 +658,19 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  let profile=readProfile();
  const $=id=>document.getElementById(id);
  const safeWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}};
- const rankFor=level=>level>=500?'BLOOD LEGEND':level>=400?'КОМАНДОР':level>=300?'ПОЛЯРНЫЙ СТРАЖ':level>=200?'ЭЛИТА':level>=100?'ВЕТЕРАН':level>=20?'ЛЕГЕНДА':level>=10?'ЭЛИТНЫЙ КОМАНДИР':level>=5?'ВЕТЕРАН':level>=2?'БОЕЦ':'НОВОБРАНЕЦ';
+ const rankFor=rank=>commanderRankNames[Math.max(1,Math.min(20,Number(rank)||1))-1];
  function paintHomeCommander(){
-  const s=readStats(),xp=Math.max(0,Number(s.xp)||0),level=Math.min(500,1+Math.floor(xp/100)),into=level===500?100:xp%100;
-  const values={homeCommanderAvatar:profile.avatar||'BC',homeCommanderName:(profile.nick||'КОМАНДИР').toUpperCase(),homeCommanderRank:rankFor(level),homeCommanderLevel:level,homeCommanderXp:into+' / 100 XP',homeCommanderTotalXp:xp+' XP',homeCommanderPlayed:s.played||0,homeCommanderBest:s.best||0};
+  const s=readStats(),rating=commanderRatingState.rating||0,rank=commanderRatingState.rank||1;
+  const values={homeCommanderAvatar:profile.avatar||'BC',homeCommanderName:(profile.nick||'КОМАНДИР').toUpperCase(),homeCommanderRank:rankFor(rank),homeCommanderLevel:rank,homeCommanderRating:rating.toLocaleString('ru-RU')+' ОЧКОВ',homeCommanderTotalRating:rating.toLocaleString('ru-RU'),homeCommanderPlayed:s.played||0,homeCommanderBest:s.best||0};
   Object.entries(values).filter(([id])=>id!=='homeCommanderAvatar').forEach(([id,value])=>{const el=$(id);if(el)el.textContent=value});
-  const bar=$('homeCommanderBar');if(bar)bar.style.width=into+'%';
+  const bar=$('homeCommanderBar');if(bar)bar.style.width=(commanderRatingState.progress||0)+'%';
  }
  function paintProfile(){
-  const s=readStats(),xp=Math.max(0,Number(s.xp)||0),level=Math.min(500,1+Math.floor(xp/100)),into=level===500?100:xp%100;
+  const s=readStats(),rating=commanderRatingState.rating||0,rank=commanderRatingState.rank||1;
   $('commanderAvatar').textContent=profile.avatar||'BC';$('commanderName').textContent=(profile.nick||'КОМАНДИР').toUpperCase();
-  $('commanderRank').textContent=rankFor(level);$('commanderLevel').textContent=level;
-  $('commanderXpLabel').textContent=into+' / 100 XP';$('commanderXpBar').style.width=into+'%';
-  $('profileXp').textContent=xp;$('profilePlayed').textContent=s.played||0;$('profileBest').textContent=s.best||0;$('profileWins').textContent=s.duelWins||0;
+  $('commanderRank').textContent=rankFor(rank);$('commanderLevel').textContent=rank;
+  $('commanderRatingLabel').textContent=rating.toLocaleString('ru-RU')+' ОЧКОВ РЕЙТИНГА';$('commanderRatingBar').style.width=(commanderRatingState.progress||0)+'%';
+  $('profileRating').textContent=rating.toLocaleString('ru-RU');$('profilePlayed').textContent=s.played||0;$('profileBest').textContent=s.best||0;$('profileWins').textContent=s.duelWins||0;
   $('commanderNick').value=profile.nick||'';
   document.querySelectorAll('.avatar-choice').forEach(b=>b.classList.toggle('active',b.dataset.avatar===(profile.avatar||'BC')));
   paintHomeCommander();
@@ -677,10 +689,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  $('saveCommander').addEventListener('click',()=>{const nick=$('commanderNick').value.trim().replace(/[<>]/g,'').slice(0,18);if(!nick){$('profileSaveStatus').textContent='Введи позывной перед сохранением.';return}profile.nick=nick;if(!safeWrite('bc_commander',profile)){$('profileSaveStatus').textContent='Не удалось сохранить: хранилище недоступно.';return}$('profileSaveStatus').textContent='Профиль сохранён на этом устройстве.';paintProfile()});
  function paintMissions(){
   const s=readStats(),daily=(()=>{try{return JSON.parse(localStorage.getItem('bc_daily')||'{}')}catch(e){return{}}})();
-  $('missionDailyState').textContent=daily.done?'✓ ВЫПОЛНЕНО · +25 XP':'ОЖИДАЕТ ВЫПОЛНЕНИЯ';
+  $('missionDailyState').textContent=daily.done?'✓ СЕГОДНЯ ИГРА УЖЕ БЫЛА':'ОЖИДАЕТ ВЫПОЛНЕНИЯ';
   const missions=[
    ['СЕРИЯ БОЁВ','Заверши 3 мини-игры',Math.min(3,s.played||0),3],
-   ['НАКОПИТЬ ОПЫТ','Заработай 100 XP',Math.min(100,s.xp||0),100],
+   ['РЕЙТИНГ КОМАНДИРА','Набирай очки за подтверждённые результаты',Math.min(100,commanderRatingState.progress||0),100],
    ['МЕТКИЙ ВЫСТРЕЛ','Установи рекорд 100 очков',Math.min(100,s.best||0),100],
    ['ТАНКОВАЯ ДУЭЛЬ','Одержи 1 победу над ботом',Math.min(1,s.duelWins||0),1]
   ];
@@ -731,7 +743,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
- window.addEventListener('bc:xp-awarded',()=>{paintHomeCommander();paintProfile()});
+ window.addEventListener('bc:commander-rating-updated',()=>{void refreshCommanderRating()});\nwindow.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)void refreshCommanderRating();else{commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile()}});\nif(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   paintProfile();paintMissions();
 })();
 
@@ -843,7 +855,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  window.addEventListener('storage',render);
  window.addEventListener('focus',render);
  const observer=new MutationObserver(()=>{render()});
- const statsNode=document.getElementById('playerXp');if(statsNode)observer.observe(statsNode,{childList:true,subtree:true,characterData:true});
+ const statsNode=document.getElementById('playerRating');if(statsNode)observer.observe(statsNode,{childList:true,subtree:true,characterData:true});
  render();
 })();
 
