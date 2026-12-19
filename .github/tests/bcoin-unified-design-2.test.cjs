@@ -18,7 +18,7 @@ test('unified layer keeps roadmap modules in the lazy loader dependency order',(
 });
 
 test('all roadmap surfaces remain present in the original app shell',()=>{
- for(const id of ['bcoin-central','bcUnderground','bcCommandCenter','bcCcCommandDashboard','bcCentralContracts','bcCentralEarned','bcCentralSpent','bcCommanderTraining','bcCommanderWeeklyExam','profile','pass']){
+ for(const id of ['bcoin-central','bcUnderground','bcCommandCenter','bcCcCommandDashboard','bcCentralContracts','bcCentralEarned','bcCentralSpent','bcCommanderTraining','bcCommanderWeeklyExam','profile']){
   assert.match(html,new RegExp('id="'+id+'"'),'missing roadmap surface: '+id);
  }
 });
@@ -33,7 +33,7 @@ test('roadmap shell has no duplicate IDs or repeated module script tags',()=>{
 });
 
 test('shared layer decorates only existing cards and action buttons',()=>{
- assert.match(js,/ROOT_SELECTORS=\['#bcoin-central','#profile','#pass'\]/);
+ assert.match(js,/ROOT_SELECTORS=\['#bcoin-central','#profile'\]/);
  assert.match(js,/bc-ud-card/);
  assert.match(js,/bc-ud-action/);
  assert.match(js,/bc-ud-icon/);

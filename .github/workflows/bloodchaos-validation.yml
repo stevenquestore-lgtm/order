@@ -46,6 +46,8 @@ jobs:
 
       - name: Test HIKARI 2.0 session-aware error coach
         run: node --test .github/tests/hikari-coach-runtime.test.cjs
+      - name: Test retired pet UI and Hikari-only assistant surface
+        run: node --test .github/tests/hikari-product-scope.test.cjs
 
       - name: Test HIKARI 2.0 text chat and shared dialogue
         run: node --test .github/tests/hikari-chat-runtime.test.cjs

@@ -1,6 +1,6 @@
 (()=>{
  'use strict';
- const ROOT_SELECTORS=['#bcoin-central','#profile','#pass'];
+ const ROOT_SELECTORS=['#bcoin-central','#profile'];
  const CARD_PARTS=/^(?:bc-)?(?:.*-)?(?:card|goal|task|mission|operation|reward|department|room|achievement|medal|node|project)(?:-|$)/i;
  const EXCLUDED_PARTS=/(?:title|heading|header|copy|icon|button|actions|list|nav|tabs|track|progress|status|label|stats|tree|grid|history|section|top|bottom|bar|badge)/i;
  const STATUS_MAP=[
