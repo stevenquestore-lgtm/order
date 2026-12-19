@@ -345,3 +345,9 @@ All follow-up work remains read-only. No missing SQL was fabricated, no migratio
 The complete added-file patch for PR #12's `20261214200000_account_chat_moderation_hardening.sql` was recovered. Of 27 function bodies in that patch, 20 exactly match live normalized PL/pgSQL bodies; seven differ (`bc_guard_dm_insert`, `bc_guard_user_backup_write`, `bc_admin_adjust_xp`, `bc_admin_set_role`, `bc_admin_resolve_report`, `bc_admin_set_sanction`, `bc_admin_revoke_sanction`). PR #10 also retains an earlier 579-line consolidated moderation migration. These establish source lineage, but neither is the exact original SQL for the four separate 2026-12-14 admin history entries.
 
 Live `bc_commander_progress_action(text)` is 9,030 characters and is not defined by the checked-in weekly-exam/medals migration; that file defines exam state, medals, exam RPC and legacy season XP triggers. The separate retry file defines only the retry RPC. Therefore the missing rank/achievement and leaderboard-fix SQL remain unrecovered despite the current runtime function being inspected.
+
+
+### Commander source verification — 2026-12-20
+
+- Exact normalized live-body match: `bc_commander_weekly_exam_action(text,text)` (7,756 chars) equals the definition in `20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql`.
+- The same migration does not define `bc_commander_progress_action(text)`. Live rank/achievement/leaderboard function is 9,030 chars; it is absent from the checked-in Commander migrations and the inspected consolidated `schema.sql` / `duel-rooms.sql`. Original rank/achievement and leaderboard-fix source remains unrecovered.
