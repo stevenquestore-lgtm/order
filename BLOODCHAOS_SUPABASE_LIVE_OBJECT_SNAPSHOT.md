@@ -146,3 +146,12 @@ Current app `online.js` has RPC wrappers for `bc_command_center_action`, `bc_com
 ## 8. Safety
 
 No SQL writes, DDL, RLS changes, grants, function changes, trigger changes, data updates, migration-history edits, or production releases were performed. This file is documentation only.
+
+
+## Additional live checks — admin RPCs and Winter Wonder (2026-12-20)
+
+- Production admin client `online.js` calls `bc_admin_adjust_xp`, `bc_admin_set_role`, and admin notification/audit/sanction RPCs. The database enforces owner/admin checks in SECURITY DEFINER functions; role changes are owner-only, cannot target the caller, and are limited to player/admin/moderator. No permission changes were made.
+- `bc_add_xp(integer)` is SECURITY DEFINER with `search_path=public` but its explicit ACL grants EXECUTE only to postgres and service_role, not authenticated or PUBLIC. The inspected `online.js` contains no direct call. It must not be opened to authenticated users merely to make a presumed client call work; first identify any trusted server caller.
+- Winter Wonder has 48 schedule entries (21 golden minute, 21 snowstorm, 6 gift storm) and 10 catalog boxes. An AFTER INSERT trigger on the collection table invokes the SECURITY DEFINER completion handler. Once the full 10-box collection is reached, the handler awards 500 BCoin exactly once, updates account balance/lifetime earned, and writes the ledger record. Preserve this complete transaction invariant.
+
+These are read-only observations. Original source for the missing schedule-fix migration remains unrecovered; do not infer its SQL from current rows.
