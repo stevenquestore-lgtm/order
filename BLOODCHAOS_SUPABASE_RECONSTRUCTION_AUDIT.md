@@ -110,3 +110,14 @@ The live `bc_coin_action` body does not match the repository's `20261219010000_b
 - No production release or APK update triggered.
 
 **Status:** audit/reconstruction documentation only; database remains untouched.
+
+
+### Commander achievements, leaderboard, and XP bounds
+
+A second catalog pass confirmed:
+
+- `bc_commander_achievement_unlocks`, `bc_commander_medal_unlocks`, `bc_commander_training_state`, and `bc_commander_weekly_exam_state` exist with RLS enabled. No direct table policies were returned for these tables.
+- `bc_commander_progress_action()` calculates commander progression from confirmed arcade sessions, duel wins, and Steel Arena results; it unlocks achievement IDs and returns a leaderboard. It still derives progression from XP-weighted activity counts.
+- `bc_commander_weekly_exam_action()` stores the weekly five-question exam state, permits at most two attempts, and records medal unlocks. The daily training path awards BC through `bc_coin_accounts` / `bc_coin_ledger`.
+- The live `bc_admin_adjust_xp()` function enforces a maximum input of 2,147,483,647 and requires `bc_admin_require_owner()`. The live `bc_add_xp()` function still accepts authenticated users and clamps each award to 0–100.
+- XP remains present in the production schema and in server-side progression functions. This audit did not remove or rewrite it. Any future XP-to-BC migration must first preserve rank/achievement state and historical user progress; removing the client-facing XP UI does not mean the backend XP system is already retired.
