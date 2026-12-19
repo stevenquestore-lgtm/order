@@ -301,6 +301,7 @@ async function load(force=false){
    const result=await window.BloodChaosUndergroundStoryAPI.action('choose',choiceId);
    if(result?.error)throw result.error;
    if(!result?.data)throw new Error('Сервер не подтвердил решение.');
+   window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'underground_story_choice',label:'Выбор командира в UNDERGROUND'}}));
    await load(true);
   }catch(error){
    button.disabled=false;button.classList.remove('is-loading');
@@ -354,6 +355,7 @@ async function load(force=false){
    if(r?.error)throw r.error;
    if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Тайник ещё не готов к открытию.');
    roomNotice='Тайник открыт. Награда зачислена на баланс.';
+   window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'secret_room_opened',label:'Тайная комната открыта'}}));
    window.dispatchEvent(new Event('bc:coins-updated'));
    await load(true);
   }catch(e){
@@ -380,6 +382,7 @@ async function load(force=false){
    const result=await window.BloodChaosUndergroundAPI.action('claim',null,id);
    if(result?.error)throw result.error;
    if(!result?.data?.claimed&&result?.data?.reason!=='already_claimed')throw new Error('Операция пока не подтверждена сервером.');
+   window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'underground_operation_claimed',label:'Операция UNDERGROUND завершена'}}));
    window.dispatchEvent(new Event('bc:coins-updated'));
    await load(true);
   }catch(error){
@@ -448,7 +451,7 @@ async function load(force=false){
  }
  async function claimBoss(id,button){
   if(button.disabled)return;button.disabled=true;button.textContent='ПРОВЕРКА…';
-  try{const r=await window.BloodChaosUndergroundBossAPI.action('claim',null,id);if(r?.error)throw r.error;if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Победа ещё не подтверждена.');window.dispatchEvent(new Event('bc:coins-updated'));await load(true);}
+  try{const r=await window.BloodChaosUndergroundBossAPI.action('claim',null,id);if(r?.error)throw r.error;if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Победа ещё не подтверждена.');window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'boss_victory',label:bossTitle(id)}}));window.dispatchEvent(new Event('bc:coins-updated'));await load(true);}
   catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';const host=$('bcCentralError');host.textContent=e?.message||'Не удалось забрать награду.';host.classList.remove('hidden')}
  }
 
@@ -474,6 +477,8 @@ async function load(force=false){
    if(result?.error)throw result.error;
    if(!result?.data)throw new Error('Сервер не подтвердил ответ.');
    trainingState=result.data;
+   const solved=Array.isArray(result.data.solved)&&result.data.solved.map(String).includes(String(challengeId))||Array.isArray(result.data.challenges)&&result.data.challenges.some(ch=>String(ch.id)===String(challengeId)&&!!ch.solved);
+   if(solved)window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'training_completed',label:'Командирское испытание пройдено'}}));
    if(state&&Number.isFinite(Number(result.data.balance)))state.balance=result.data.balance;
    paint();paintCommanderTraining(trainingState);
    const coinHeader=$('bcCoinHeaderValue');if(coinHeader&&Number.isFinite(Number(result.data.balance)))coinHeader.textContent=money(result.data.balance);
@@ -573,7 +578,7 @@ async function load(force=false){
  }
  async function claimContract(id,button){
   if(!authenticated||!id||button.disabled)return;
-  const accountId=String(window.BloodChaosAuth?.userId||'');
+  const accountId=String(window.BloodChaosAuth?.userId||''),contractLabel=contractsState?.contracts?.find(item=>String(item.id)===String(id))?.title||'Контракт BCoin';
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),12000);
   const onAuthChange=()=>{if(String(window.BloodChaosAuth?.userId||'')!==accountId)controller.abort()};
@@ -586,6 +591,7 @@ async function load(force=false){
    if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data?.claimed&&result?.data?.reason!=='already_claimed')throw new Error('Контракт пока нельзя забрать.');
+   window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'contract_claimed',label:contractLabel}}));
    window.dispatchEvent(new Event('bc:coins-updated'));
    await load(true);
   }catch(error){
