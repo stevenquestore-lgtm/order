@@ -63,6 +63,19 @@ test('lazy loader keeps deterministic dependency order and retry after a failed 
 });
 
 
+test('BCOIN CENTRAL loads only essential panels on entry and defers heavy panels',()=>{
+ const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
+ const nav=fs.readFileSync(path.join(root,'bcoin-central-navigation.js'),'utf8');
+ const initial=central.slice(central.indexOf('const panelJobs=['),central.indexOf('if(request!==seq)return;',central.indexOf('const panelJobs=[')));
+ assert.match(initial,/BloodChaosCoinContractsAPI/);
+ assert.match(initial,/BloodChaosCommanderAPI/);
+ assert.match(initial,/BloodChaosUndergroundAPI/);
+ assert.doesNotMatch(initial,/BloodChaosUndergroundBossAPI|BloodChaosUndergroundRoomsAPI|BloodChaosUndergroundCodexAPI|BloodChaosUndergroundStoryAPI|BloodChaosCommanderTrainingAPI|BloodChaosCommanderWeeklyExamAPI/);
+ assert.match(central,/window\.BloodChaosCentralLoadDeferred=async group=>/);
+ assert.match(nav,/BloodChaosCentralLoadDeferred\?\.\('underground'\)/);
+ assert.match(nav,/BloodChaosCentralLoadDeferred\?\.\('tasks'\)/);
+});
+
 test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () => {
   const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
   assert.match(central, /if\(!authenticated\)locked\(\);else if\(!root\.classList\.contains\('hidden'\)\)load\(true\)/);
