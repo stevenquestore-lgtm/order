@@ -163,3 +163,10 @@ These are read-only observations. Original source for the missing schedule-fix m
 - Admin SECURITY DEFINER RPCs inspected enforce database-side owner/admin/moderator checks as appropriate. Do not remove authenticated EXECUTE globally; many RPCs are intended app entry points.
 - Four active Edge Functions have verify_jwt=false: blood-ai (intentional guest access; in-memory 8/min IP throttle), hikari-tts (public API-key header plus text bounds and in-memory 8/min throttle), tik-blood-feed (bounded five-bucket fan-out/cache/timeout but no explicit per-IP quota), and tik-blood-video (Pixabay CDN allowlist + Range proxy, no caller quota found). In-memory throttles are per-instance and not durable global quotas. Public endpoints have potential abuse/cost exposure; no active abuse was established.
 - Wildcard CORS is present on these public functions and is not an authentication control. No endpoint, JWT setting, secret, SQL function, grant, or Auth setting was changed.
+
+
+## Additional provenance notes — 2026-12-20
+
+- Historical admin setup SQL exists in `bloodchaos-ban/supabase/admin-owner-setup.sql`, `admin-center.sql`, and `admin-power-tools.sql`. PR #8/#12 patches contain earlier and later account/social/admin SQL iterations. These are predecessor artifacts, not exact copies of the four missing 2026-12-14 migration files. They support behavior lineage only; exact migration files remain unrecovered.
+- Historical Winter Wonder initial SQL commit `a7898b7b0d5ae4d76477b2b6893a1f93a5459c9b` seeds 21 snowstorm, 21 golden-minute and six weekend gift-storm UTC windows (18 Dec 2026–7 Jan 2027). The live table has exactly those 48 rows and same values. No observable schedule data delta attributable to the missing schedule-fix migration is present; its original SQL remains missing.
+- Commit `cc0e0336284b608f8d3338b91c25074225119cef` contains Winter BCoin collectible visual UI, not the missing database migration. It cannot prove catalog/inventory DDL or ledger semantics. The backup-named migration remains unresolved.
