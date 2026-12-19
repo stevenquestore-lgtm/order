@@ -276,3 +276,32 @@ The current live `bc_commander_progress_action('load')` implementation derives C
 The live weekly exam locks the caller's profile row, uses five fixed questions, requires at least 4/5 to pass, and permits at most two attempts in a UTC-week keyed state row. Passing unlocks `weekly_exam_pass`; a perfect score unlocks `perfect_exam`. Other medal unlocks are derived from authoritative training, UNDERGROUND story, and claimed secret-room records. The retry RPC requires a completed, failed first attempt and calls the main exam RPC after incrementing the attempt. These are compatibility-sensitive progression rules; do not reconstruct by guessing or reset their state.
 
 This confirms live semantics for Commander rank and exam, but the original SQL files `bc_commander_rank_achievements_v1` and `bc_commander_leaderboard_rank_fix` remain unrecovered. No data or schema changes were made.
+
+
+## Security Advisor and Edge Function review (2026-12-20)
+
+### Supabase Security Advisor
+
+The live security check is complete and reports two warning categories:
+
+1. auth_leaked_password_protection — compromised-password protection is disabled in Supabase Auth. This is a project Auth setting, not a SQL migration. No setting was changed.
+2. authenticated_security_definer_function_executable — 62 public SECURITY DEFINER functions are executable by authenticated. This is a broad lint warning, not proof that all 62 are exploitable. A focused catalog scan found 61/62 have search_path set to the empty string. The sole exception is bc_cancel_duel(uuid), whose function body schema-qualifies its table reference (public.duel_rooms) and limits cancellation to the caller's own waiting room where no guest has joined. This is a hardening candidate, not an observed cross-user access flaw.
+
+The 17 admin-prefixed SECURITY DEFINER functions visible in the focused scan have database-side role checks: owner-only RPCs call bc_admin_require_owner() or compare bc_current_admin_role() to owner; player/report moderation RPCs allow owner/admin/moderator and reject locked accounts. Sensitive chat/DM/audit/sanction reads are owner-gated. bc_admin_set_role is owner-only, rejects self-change and refuses to modify an existing owner. bc_admin_adjust_xp is owner-gated and validates the 0..2,147,483,647 range and overflow. This confirms server-side authorization for the inspected administrative RPCs; it does not mean the generic lint warning should be ignored for all 62 functions.
+
+The scan also found 55/62 functions directly reference auth.uid(), 44/62 check bc_user_is_restricted, and 17/62 contain explicit admin guard references. The remaining functions must be interpreted individually: several admin read functions delegate authorization to bc_admin_require_owner(), and bc_is_admin() delegates to the current-role helper. No ACL, function, or Auth setting was changed.
+
+### Edge Functions deployed in production
+
+Four active functions were inspected. All currently have verify_jwt=false, so endpoint-specific controls matter:
+
+- blood-ai (v8): intentionally supports guest access. It validates POST/JSON, bounds message count/content/context, accepts only user/assistant roles, requires the final message to be from the user, and has an in-memory per-IP limit of 8 requests/minute. The in-memory throttle is instance-local and can reset on cold starts/scale-out; it is not a durable global quota. Public exposure is intentional but creates an abuse/cost surface for the configured Groq key.
+- hikari-tts (v9): requires the public Supabase anon/publishable API key in the apikey header, limits text to 2,000 characters, and applies an in-memory per-IP limit of 8 requests/minute. The publishable/anon key is not a user identity credential, and the per-instance throttle is not a global quota. The Speechify secret remains server-side in environment variables.
+- tik-blood-feed (v9): public feed endpoint uses the server-side Pixabay key and accepts caller-supplied exclusion IDs / refresh hints. It has caching, bounded fan-out (five parallel search buckets), and query timeout, but no explicit per-IP request throttle or durable caller quota was found in the inspected source. This is an abuse/cost hardening candidate; no evidence here establishes active abuse.
+- tik-blood-video (v1): public GET/HEAD proxy only permits HTTPS cdn.pixabay.com/video/ sources and checks redirect destination host before returning the stream; supports Range requests. It has no caller quota in the inspected source. The allowlist constrains destinations, but unauthenticated proxy bandwidth remains a resource-abuse consideration.
+
+All four have wildcard CORS. This is compatible with public mobile/WebView use but is not an authentication boundary. No Edge Function was deployed or modified.
+
+### Recovery implications
+
+The Security Advisor output is a current-state diagnostic and cannot recover the missing historical SQL. In particular, do not mass-revoke authenticated EXECUTE from the 62 functions: that would break intentional client RPC workflows. Any hardening must be staged by endpoint/function, preserve current app call paths, and be validated against a non-production environment first.
