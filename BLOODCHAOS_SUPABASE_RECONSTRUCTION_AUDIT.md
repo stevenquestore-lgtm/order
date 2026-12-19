@@ -442,3 +442,16 @@ Additional workflow runs tied to historical repository commits were enumerated a
 - Run `49389709453` (2026-12-14): debug validation and signed candidate artifacts — each one APK entry only.
 
 No SQL or migration files were present in these five additional artifacts. This expands the bounded Actions sample but does not establish that all historical workflow artifacts or all runs have been inspected. No APK was installed, no release was published, and no production database or user data was changed.
+
+
+
+## Follow-up pass 6: commit-lineage cross-check (2026-12-20)
+
+Additional history searches were run for migration, Supabase, admin roles, winter collectibles, Commander achievements, and backup migration. The inspected relevant commits clarify several nearby features but do not recover the nine exact applied migration sources:
+
+- Admin role lineage: commits `badcddec6d01916062b31ea6abc0d31f17fff7a5`, `4000113a3ffe7855aa82acaf0f60c71d162c1d74`, and `6152dcc3a61385be12ab08c9a0a164d8bb4e25ea` add profile-row locking to serialize role changes with sanctions. They are later hardening changes, not the original `bloodchaos_owner_only_role_management` or `bloodchaos_admin_audit_all_mutations` migration source.
+- Winter collectibles: commits `dc80d3dc3a5871f575437a4dd852aa81cb3b20ae`, `a0a3978fddb5c2e3d06df30395d20b286060842e`, and `ae38520112f50a1640cea67478331451548985ac` are UI/CSS presentation changes for catalog collectibles; they do not contain the missing server-side catalog seed migration.
+- Commander achievements: commit `868bf81b6b0aba18d488283feeaa0ec419741745` implements local arcade duel achievements, and `ba0f434eed6c3116a4b7c883cdffcc97d3e9c25f` is presentation CSS. Neither is the missing server-side Commander rank/leaderboard migration.
+- Backup lineage: commit `e2aeaa780b1aa9f5fce656579de29b297ef36b7c` wires a separate pet-preference backup migration into PostgreSQL CI; it does not identify the applied backup-named record `pre_bloodchaos_migration_backup_20261215`.
+
+These results are lineage evidence and negative checks, not recovered SQL. The nine exact source files remain unrecovered. No SQL was applied and no live Supabase object or user data was changed.
