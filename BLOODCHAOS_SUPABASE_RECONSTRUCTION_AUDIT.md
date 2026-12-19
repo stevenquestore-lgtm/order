@@ -417,3 +417,14 @@ Read-only catalog inspection of all six Winter Wonder tables confirms the follow
 - Duplicate live migration history rows are reconfirmed: `20261217175605` and `20261217175620`, both named `bc_winter_wonder_rewards_v1`.
 
 These catalog facts do not recover the missing `bc_winter_wonder_collection_schedule_fix` SQL. The schedule seed parity noted in the previous section remains evidence of current rows only; it does not prove whether the missing migration performed DDL, cleanup, or a no-op. No table, trigger, policy, constraint, index, history row or user reward was modified.
+
+
+
+## Follow-up pass 4: Actions artifact inspection (2026-12-20)
+
+The known validation run `50514750407` on commit `9fa079481a92b5baa5b03cc363759d0986731b7a` exposes two unexpired artifacts:
+
+- `BLOODCHAOS-1.7.294-signed-candidate` (artifact `17320606305`): downloaded and inspected as ZIP; it contains exactly one file, `app-release.apk`. The APK contains 219 entries; the only Supabase-named entries are the client config and Supabase JS vendor bundle. No SQL or migration files are present.
+- `BLOODCHAOS-debug-validation-only` (artifact `17320816319`): downloaded and inspected as ZIP; it contains exactly one file, `app-debug.apk`. No SQL or migration files are present.
+
+These two artifacts therefore do not recover any of the nine missing SQL sources. This is a bounded result for this specific Actions run and its two artifacts, not proof that every historical Actions artifact has been inspected. No APK was installed or changed, and no production release was created.
