@@ -183,3 +183,8 @@ Added `BLOODCHAOS_SUPABASE_MIGRATION_MANIFEST.md` with all 73 live migration-his
 - 8 repository files with no same-name live entry after those two possible timestamp-name normalizations.
 
 This explains why simple filename matching can misleadingly report 11 rather than 9 missing entries: two DB migration names appear to contain the timestamp prefix that belongs to the source filename. These are marked as candidates only, not confirmed mappings. The manifest also records the duplicate `bc_winter_wonder_rewards_v1` history label. No files were renamed and no migration-history rows were touched.
+
+
+## Latest continuation — timestamp migration verification pass 1
+
+Read-only comparison confirmed the live presence and signatures of the BCoin equipment/season/contracts/cases and Underground campaign/boss/room/codex/story RPCs, with RLS enabled on the checked backing tables. These are recorded as live-object/signature matches only, not exact original-SQL matches. The legacy season-XP listener trigger is absent from the live trigger catalog while its function remains. Details and exact object lengths are in the migration manifest. No database or user data was changed.
