@@ -171,3 +171,15 @@ Additional verified details:
 - The PROJECT BLOOD campaign table contains two redundant CHECK constraints for the same JSON object condition; no cleanup was performed.
 
 This pass remains read-only. No SQL, schema, policy, grant, function, trigger, data, migration history, or production release was changed.
+
+
+## 9. Canonical migration reconciliation manifest
+
+Added `BLOODCHAOS_SUPABASE_MIGRATION_MANIFEST.md` with all 73 live migration-history rows mapped against all 71 repository SQL migration files. The reconciliation now distinguishes:
+- 29 exact version + name matches;
+- 33 same-name matches with timestamp differences;
+- 2 possible cases where the timestamp prefix appears embedded in the database migration name;
+- 9 live entries with no reliable same-name source mapping;
+- 8 repository files with no same-name live entry after those two possible timestamp-name normalizations.
+
+This explains why simple filename matching can misleadingly report 11 rather than 9 missing entries: two DB migration names appear to contain the timestamp prefix that belongs to the source filename. These are marked as candidates only, not confirmed mappings. The manifest also records the duplicate `bc_winter_wonder_rewards_v1` history label. No files were renamed and no migration-history rows were touched.
