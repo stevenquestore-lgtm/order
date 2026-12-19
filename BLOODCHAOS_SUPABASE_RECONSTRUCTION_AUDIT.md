@@ -198,3 +198,8 @@ A read-only catalog check confirmed RLS is enabled on the inspected Winter Wonde
 ## Function-body comparison — verified batch
 
 A normalized comparison of repository PL/pgSQL bodies against live `pg_get_functiondef()` confirms 12 current bodies match their latest source implementation: PROJECT BLOOD campaign/investigation/board, Winter Wonder action/collection, BCoin cases/contracts, Underground boss/room/story, Commander training, and Armory. The Underground story match requires the documented three-step hardening patch; boss/room match the later loadout-combat-perks migration rather than their earlier base files. The migration manifest records the exact source filenames and comparison limits. No production changes were made.
+
+
+## Function-body comparison — verified batch 2
+
+Further matches: BCoin equipment, season action, season award helper, season reward helper, and Underground campaign action match their latest repository function bodies. A material exception was found for COMMAND CENTER: the live `bc_command_center_action` matches technology-tree v2, but not the later research-lab source migration, which adds nodes absent from the live body. This is recorded as a source/live mismatch requiring deployment-history evidence; no replay or overwrite is authorized. BCoin season helper function parity does not change the separate finding that the season progress trigger is absent.
