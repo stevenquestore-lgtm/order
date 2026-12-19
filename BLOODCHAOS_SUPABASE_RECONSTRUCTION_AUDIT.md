@@ -214,3 +214,14 @@ The later-named `20261217133000_bc_command_center_research_lab_v1.sql` contains 
 Additional recoverable XP/Commander body matches: `bc_season_add_activity`, `bc_commander_training_pass_xp_trigger`, `bc_underground_campaign_pass_xp_trigger`, and `bc_commander_weekly_exam_action` match `20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql`; `bc_commander_weekly_exam_retry` matches `20261216231426_bc_commander_weekly_exam_retry_v1.sql`; and `bc_commander_training_action` matches the later `20261217170000_bc_underground_loadout_combat_perks_v1.sql`, not the earlier daily-training source. These are body matches only, not full migration/ACL/trigger equivalence.
 
 The live `bc_commander_progress_action` and the admin/XP admin RPC bodies still have no verified original-source match in the recovered repository migrations. The four admin-related missing migration records remain unrecovered. No SQL, schema, data, grants, trigger, or migration-history changes were made.
+
+
+## XP / Commander source recovery and admin RPC review
+
+Read-only body comparisons added six confirmed matches: the season activity helper, two legacy XP trigger handlers, and weekly exam action match `20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql`; weekly exam retry matches `20261216231426_bc_commander_weekly_exam_retry_v1.sql`; the current Commander training action matches the later loadout/combat-perks migration. The earlier daily-training source is not the current implementation. The live Commander progress/rank action still has no verified source-body match in the recovered files.
+
+The admin/XP admin function bodies remain unrecovered because the four relevant applied migration records have no recovered SQL source. The live sensitive admin RPCs inspected are SECURITY DEFINER with empty search_path and authenticated-only EXECUTE ACLs (no anon/PUBLIC entry in the inspected ACLs); role changes are owner-only, while player/report listing uses the owner/admin/moderator role gate. This is a catalog snapshot, not a complete security audit. No SQL or grants were changed.
+
+## WINTER WONDER completion and event-schedule verification
+
+The live `bc_winter_wonder_award_completion()` trigger function and `bc_winter_wonder_completion_action(text)` both match `20261218040000_bc_winter_wonder_completion_v4.sql` exactly after normalization. The live completion-award trigger is present on `bc_winter_wonder_box_collection`. Current schedule table contains 48 rows: 21 snowstorm, 21 golden-minute, and 6 gift-storm events, with distinct start times within each event key. The applied history includes `bc_winter_wonder_collection_schedule_fix` at version `20261217175810`, but its original SQL remains unrecovered. The live history also contains duplicate `bc_winter_wonder_rewards_v1` labels at `20261217175605` and `20261217175620`. No schedule rows, triggers, or migration history were changed.
