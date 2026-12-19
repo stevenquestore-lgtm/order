@@ -121,3 +121,34 @@ A second catalog pass confirmed:
 - `bc_commander_weekly_exam_action()` stores the weekly five-question exam state, permits at most two attempts, and records medal unlocks. The daily training path awards BC through `bc_coin_accounts` / `bc_coin_ledger`.
 - The live `bc_admin_adjust_xp()` function enforces a maximum input of 2,147,483,647 and requires `bc_admin_require_owner()`. The live `bc_add_xp()` function still accepts authenticated users and clamps each award to 0–100.
 - XP remains present in the production schema and in server-side progression functions. This audit did not remove or rewrite it. Any future XP-to-BC migration must first preserve rank/achievement state and historical user progress; removing the client-facing XP UI does not mean the backend XP system is already retired.
+
+
+## 7. Additional source-recovery pass (2026-12-20)
+
+A further read-only recovery pass was performed after the initial audit:
+
+- Inspected recursive Git trees for the migration-recovery validation branch, canonical-Supabase-config fix branch, production-RLS audit branch, and this reconstruction branch. The nine exact missing migration filenames were not present in those inspected trees.
+- Queried GitHub commit history by each expected migration path under both likely migration roots (bloodchaos-ban/supabase/migrations/ and supabase/migrations/). No path-history commits were returned for the tested missing files.
+- Exact GitHub code-search queries for all nine names returned no matches. GitHub marked these code-search responses as incomplete, so this is supporting evidence only, not proof that no copy exists anywhere.
+- The latest Actions artifact listing shows thousands of retained artifacts, mostly APK and validation artifacts. The first 100 newest entries did not identify a SQL migration dump or source archive. A full artifact-by-artifact archive inspection has not been completed.
+- The original SQL for all nine missing applied migrations therefore remains NOT RECOVERED. No item is promoted to original-source-recovered on the basis of feature code, current live objects, or inferred migration names.
+
+### Recovery classification
+
+| Applied migration | Current classification |
+|---|---|
+| 20261214022332_bloodchaos_notifications_admin_control_v2 | Original SQL not recovered; live-object reconstruction candidate |
+| 20261214022609_bloodchaos_owner_only_role_management | Original SQL not recovered; live-object reconstruction candidate |
+| 20261214022624_bloodchaos_admin_audit_all_mutations | Original SQL not recovered; live-object reconstruction candidate |
+| 20261214022648_bloodchaos_xp_admin_bounds | Original SQL not recovered; live-object reconstruction candidate |
+| 20261214210104_pre_bloodchaos_migration_backup_20261215 | Original SQL not recovered; purpose/content not inferable from name alone |
+| 20261216212633_bloodchaos_bcoin_winter_collectibles | Original SQL not recovered; live-object reconstruction candidate |
+| 20261216221510_bc_commander_rank_achievements_v1 | Original SQL not recovered; live-object reconstruction candidate |
+| 20261216221614_bc_commander_leaderboard_rank_fix | Original SQL not recovered; live-object reconstruction candidate |
+| 20261217175810_bc_winter_wonder_collection_schedule_fix | Original SQL not recovered; live-object reconstruction candidate |
+
+Reconstruction candidate means that relevant live objects can be inspected and documented; it does NOT mean the original migration's complete DDL, ordering, data changes, or intent have been reconstructed. The backup-named entry is deliberately not reconstructed from its name.
+
+### Next safe step
+
+Continue read-only inspection of retained deployment artifacts/backups if a trusted SQL dump or migration archive can be identified. Otherwise, produce a separate, clearly labelled reconstruction package from live catalog definitions and compare it with current app call sites. Do not insert reconstructed files into the historical migration sequence or mark them as originals. Any future baseline/manifest repair must be a reviewed source-control operation and must not replay historical migrations against production.
