@@ -20,10 +20,10 @@
 |---|---|---|
 | `bloodchaos-ban.yml` | Подписанная сборка, Release и updater manifest | **Да** |
 | `bloodchaos-validation.yml` | Тесты, синтаксис, debug и release-candidate проверки | Нет |
-| `bloodchaos-ban/.github/workflows/android-apk.yml` | Дополнительная debug APK для BAN | Нет |
+| `bloodchaos-ban/.github/workflows/android-apk.yml` | Вложенный файл-шаблон; GitHub Actions его не загружает из-за расположения вне корневого `.github/workflows` | Нет |
 | `.github/workflows/android-apk.yml` | Отдельный BLOODCHAOS ORDER prototype | Нет |
 
-Артефакты с пометками `debug`, `validation` или `candidate` не являются обновлением для всех пользователей.
+Debug APK для проверки собирается внутри `bloodchaos-validation.yml`. Вложенный файл `bloodchaos-ban/.github/workflows/android-apk.yml` не является активным workflow. Артефакты с пометками `debug`, `validation` или `candidate` не являются обновлением для всех пользователей.
 
 ## Структура
 
