@@ -188,3 +188,8 @@ This explains why simple filename matching can misleadingly report 11 rather tha
 ## Latest continuation — timestamp migration verification pass 1
 
 Read-only comparison confirmed the live presence and signatures of the BCoin equipment/season/contracts/cases and Underground campaign/boss/room/codex/story RPCs, with RLS enabled on the checked backing tables. These are recorded as live-object/signature matches only, not exact original-SQL matches. The legacy season-XP listener trigger is absent from the live trigger catalog while its function remains. Details and exact object lengths are in the migration manifest. No database or user data was changed.
+
+
+## Additional RLS verification
+
+A read-only catalog check confirmed RLS is enabled on the inspected Winter Wonder and PROJECT BLOOD tables. Winter Wonder tables, PROJECT BLOOD campaign, and board have no direct policies; visual investigation has one policy. Their intended access path therefore relies primarily on SECURITY DEFINER RPCs and their EXECUTE ACLs. No grants or policies were changed. See the migration manifest for the table-by-table counts.
