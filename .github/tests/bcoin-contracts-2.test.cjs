@@ -98,11 +98,12 @@ test('wallet status and refresh control recover after request cancellation', () 
   assert.match(centralCss, /\.bc-central-refresh:disabled/);
 });
 
-test('BCOIN CENTRAL quick navigation covers wallet, operations and core sections', () => {
-  for (const id of ['bcCentralWalletPanel','bcCentralLedgerPanel','bcCentralUndergroundFold','bcCentralCommandFold','bcCentralTasksFold','bcCentralProfileFold']) {
+test('BCOIN CENTRAL quick navigation covers the wallet and active game sections without a ledger shortcut', () => {
+  for (const id of ['bcCentralWalletPanel','bcCentralUndergroundFold','bcCentralCommandFold','bcCentralTasksFold','bcCentralProfileFold']) {
     assert.ok(navigation.includes('data-bc-central-jump="'+id+'"'), id);
   }
-  for (const label of ['КОШЕЛЁК','ОПЕРАЦИИ','UNDERGROUND','БАЗА','ЗАДАНИЯ','ПРОФИЛЬ']) assert.ok(navigation.includes(label), label);
+  assert.doesNotMatch(navigation,/bcCentralLedgerPanel|ОПЕРАЦИИ/,'the retired transaction-history destination must stay removed');
+  for (const label of ['КОШЕЛЁК','UNDERGROUND','БАЗА','ЗАДАНИЯ','ПРОФИЛЬ']) assert.ok(navigation.includes(label), label);
   assert.match(navigation, /data-bc-central-ask-hikari="progress"/);
   assert.match(navigation, /scrollIntoView/);
   assert.match(centralCss, /scroll-snap-type:x proximity/);
