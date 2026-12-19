@@ -370,3 +370,21 @@ Live catalog rows: `winter_frost_emblem` = 120 BC, rare/holiday/collectible, act
 ### Backup-named migration
 
 No exact source or verified backup artifact found for `20261214210104_pre_bloodchaos_migration_backup_20261215`. Treat as unresolved archive/backup provenance; never infer or replay from its name.
+
+
+## Follow-up pass 2 — historical lineage (2026-12-20)
+
+### Commander UI source
+
+Commit `a8de030214ba4dd11b632d7c99372ef036b590a0` adds the BCOIN Central client presentation for 20 commander rank thresholds (0–14,000), rank names, arcade/duel/Steel counters, achievements and leaderboard. This corroborates the live RPC's thresholds, but contains no server RPC SQL. The applied `bc_commander_rank_achievements_v1` and `bc_commander_leaderboard_rank_fix` source migrations remain NO_SOURCE.
+
+### Cloud-backup lineage vs the backup-named migration
+
+The applied record `20261214210104 / pre_bloodchaos_migration_backup_20261215` still has no matching source file. Related, independently evidenced cloud-backup history is:
+
+- `3a3ca34ff3947a0d1e56500a52f44aec8e69bdca`: initial `user_backups` table/RLS setup in `bloodchaos-ban/supabase/account-backup.sql`.
+- `331aefbff759852262abc446b24b6216e11494be`: conflict-safe merge hardening, no direct client writes, sanitizing trigger and `bc_merge_user_backup` delta RPC.
+- `5de6bb9006b6eb4a05105fac695ec65a8bfcc77a`: permits only the local-only pet preferences key in cloud backup.
+- Current migrations `20261214210200_account_chat_moderation_hardening.sql`, `20261214210214_cloud_backup_conflict_safe_merge.sql`, and `20261214210216_sync_pet_local_preferences.sql` show the later hardened state and evolution.
+
+This is related backup feature lineage, not proof of the contents or purpose of the separate `pre_bloodchaos_migration_backup_20261215` history row. That applied row remains NO_SOURCE / provenance unresolved and must not be reconstructed by copying adjacent SQL.
