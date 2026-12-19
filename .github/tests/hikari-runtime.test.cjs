@@ -92,12 +92,14 @@ test('unknown Hikari text does not accidentally play the first intro cue', () =>
   assert.equal(MockAudio.instances.length, 0);
 });
 
-test('pet action events update Hikari memory without starting a second voice line', () => {
-  const source = read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
-  const reaction = source.match(/function react\(k\)\{([^}]+)\}/);
-  assert.ok(reaction, 'Hikari action reaction handler must exist');
-  assert.doesNotMatch(reaction[1], /\bsay\s*\(/, 'action events must not speak over the explicit action response');
-  assert.match(source, /function openView\(\)[\s\S]*?greet\(\)/, 'the single Hikari welcome is tied to opening the pet view');
+test('Hikari keeps only lightweight account-scoped quest events, not an autonomous pet memory loop',()=>{
+ const source=read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
+ assert.match(source,/bc_hikari_personality_v1:\+uid/);
+ assert.match(source,/function gameEvent\(detail\)/);
+ assert.match(source,/lastGameEvent/);
+ assert.match(source,/window\.addEventListener\('bc:game-event'/);
+ assert.doesNotMatch(source,/memories|lastThoughtAt|function react\(|function greet\(|function make\(|setInterval|bc:pet-action-complete|bc:xp-awarded|bc:pet-milestone/);
+ assert.doesNotMatch(source,/speakDynamic|HikariVoice/,'quest event capture must not start autonomous voice lines');
 });
 
 test('the legacy app does not force voice on or run a second welcome speech', () => {
@@ -239,7 +241,7 @@ test('Pet actions recover from a stuck cloud request and remain usable offline',
 });
 
 
-test('Hikari command deck removes filler panels, preserves customization and deduplicates repeated memories', () => {
+test('Hikari command deck removes filler panels, preserves customization and stores only the latest quest event', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const pet = html.slice(html.indexOf('<section id="pet"'), html.indexOf('<section id="music"'));
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
@@ -248,13 +250,14 @@ test('Hikari command deck removes filler panels, preserves customization and ded
   assert.match(pet, /id="petAccessories"[\s\S]*?id="petSkins"/, 'all accessory and camouflage choices remain available');
   assert.match(css, /\.pet-drawer-secondary,\.pet-expansion-card,\.pet-os-card\{display:none!important\}/);
   assert.match(css, /\.pet-skins\{grid-template-columns:repeat\(auto-fit,minmax\(94px,1fr\)\)/);
-  assert.match(personality, /s\.memories\.some\(m=>m&&m\.text===text&&now-Number\(m\.at\)<2\*60\*60\*1000\)/);
+  assert.match(personality, /lastGameEvent/);
+  assert.doesNotMatch(personality, /memories|lastThoughtAt|setInterval/);
   for (const id of ['hikariRandom','hikariKnowledge','hikariFun','hikariGuideExplain','hikariGuideSteps','hikariGuideNext','hikariGuideError','hikariMemoryPanel','hikariLearningPanel']) {
     assert.equal(pet.includes('id="'+id+'"'), false, 'redundant Hikari UI stays removed: '+id);
   }
   assert.doesNotMatch(pet, /data-hikari-talk=/, 'the retired shortcut deck must stay removed');
   assert.doesNotMatch(personality, /querySelectorAll\('\[data-hikari-talk\]'\)/, 'the removed quick-action deck must not keep an event handler');
-  assert.match(personality, /lastThoughtAt/);
+  assert.match(personality, /window\.addEventListener\('bc:game-event'/);
 });
 
 
