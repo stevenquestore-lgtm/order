@@ -39,3 +39,12 @@ test('case server configuration matches the three visible prices and available r
  for(const reward of ['winter_frost_emblem','winter_snow_globe','commander_gold_frame','anime_gold'])assert.ok(migration.includes(reward),'missing server reward '+reward);
  assert.match(coins,/Number\(state\.balance\)<Number\(item\.cost\)/);
 });
+
+test('BCoin dashboard payload excludes transaction rows while the server ledger remains authoritative',()=>{
+ const migration=read('bloodchaos-ban/supabase/migrations/20261219010000_bc_coin_remove_client_ledger_payload.sql');
+ assert.match(migration,/create or replace function public\.bc_coin_action/);
+ assert.doesNotMatch(migration,/v_ledger|jsonb_agg\(jsonb_build_object\('amount',l\.amount/);
+ assert.doesNotMatch(migration,/,'ledger',/);
+ assert.match(migration,/insert into public\.bc_coin_ledger/,'server-side audit entries must remain intact');
+ assert.match(migration,/grant execute|security definer/,'the existing authenticated RPC security model must be preserved');
+});
