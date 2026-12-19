@@ -33,7 +33,7 @@ begin
   end if;
 
   -- Rating is based on the existence of server-created completed result rows,
-  -- not on profile XP or legacy reward_xp/xp_awarded values.
+  -- independently of legacy progression columns.
   select count(*)::integer into v_arcade
   from public.bc_arcade_sessions s
   where s.user_id = v_user and s.status = 'completed' and s.finished_at is not null;
