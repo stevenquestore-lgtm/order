@@ -2446,9 +2446,6 @@ body.steel-game-open #steelArenaClose{position:fixed!important;z-index:214748364
 @keyframes bcPetBlink{0%,92%,100%{transform:scaleY(1)}94%,96%{transform:scaleY(.08)}}
 @media(prefers-reduced-motion:reduce){.pet-tank-wrap.pet-idle-look,.pet-tank-wrap.pet-idle-breathe,.pet-tank-wrap.pet-idle-curious,.pet-tank-wrap.pet-idle-drive{animation:none!important}.pet-tank-wrap .pet-tank-art g[filter="url(#petEyeGlow)"]{animation:none!important}}
 
-/* BLOOD PET 2.1 · adaptive local intelligence */
-.pet-brain-card{margin-top:12px;padding:14px 15px;border:1px solid #6b526f;border-radius:12px;background:linear-gradient(135deg,#171927ee,#201323dd);box-shadow:inset 0 0 24px #a34a7a12,0 8px 24px #0004}.pet-brain-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.pet-brain-top span{font:700 10px Oswald,sans-serif;letter-spacing:1.5px;color:#d9b8f0}.pet-brain-top b{font:700 9px Oswald,sans-serif;letter-spacing:1px;color:#8ce2bd}.pet-brain-card p{margin:10px 0 7px;color:#f3eaf5;font:600 14px Rajdhani,sans-serif;line-height:1.35}.pet-brain-card small{display:block;color:#a99bb1;font:600 10px Rajdhani,sans-serif;letter-spacing:.7px;line-height:1.4}
-
 /* BLOOD PET 3.0 · tactical daily expedition */
 .pet-expedition-card{position:relative;overflow:hidden;margin:13px 0;padding:15px;border:1px solid #8a4c55;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#a83a4b30,transparent 58%),linear-gradient(145deg,#241923,#101923 70%);box-shadow:0 15px 34px #0007,inset 0 0 28px #d13d5410}
 .pet-expedition-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pet-expedition-head>div{display:grid;gap:4px}.pet-expedition-head small{font:700 8px Oswald;letter-spacing:1.3px;color:#df9aa2}.pet-expedition-head b{font:700 14px Oswald;color:#f5e8e4}.pet-expedition-head>span{padding:6px 8px;border:1px solid #8d4b55;border-radius:7px;color:#f1c0c5;font:700 8px Oswald;white-space:nowrap}
@@ -2602,10 +2599,6 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 #pet[data-pet-habitat="midnight"] .pet-aura{background:radial-gradient(ellipse,#a39cff38,transparent 70%)}
 #pet[data-pet-habitat="aurora"] .pet-aura{background:radial-gradient(ellipse,#59ffe344,transparent 70%)}
 @media(max-width:390px){.pet-companion-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pet-companion-favorite{grid-column:1/-1}.pet-expansion-head{align-items:flex-start;flex-direction:column}}
-
-
-/* BLOODCHAOS PET COMPANION OS */
-.pet-os-card{margin:12px 0;padding:14px;border:1px solid #617c6e;border-radius:17px;background:radial-gradient(ellipse at 10% 0%,#6bbd8730,transparent 42%),linear-gradient(145deg,#172b2b,#0b141b 68%,#1b1720);color:#e9f1e9;box-shadow:inset 0 1px #ffffff12,0 16px 34px #0006}
 .pet-os-header,.pet-os-section-head,.pet-os-profile,.pet-os-milestone-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pet-os-header>div{display:grid;gap:4px}.pet-os-header small{font:700 8px Oswald,sans-serif;letter-spacing:1.2px;color:#91b9a2}.pet-os-header b{font:700 15px Oswald,sans-serif;letter-spacing:.8px;color:#f0d99d}.pet-os-live{font:700 7px Oswald,sans-serif;letter-spacing:.6px;color:#91d6a8;white-space:nowrap}
 .pet-os-profile{justify-content:flex-start;margin:13px 0;padding:11px;border:1px solid #ffffff16;border-radius:12px;background:#07111670}.pet-os-avatar{width:43px;height:43px;display:grid;place-items:center;flex:none;border:1px solid #9ebc8d66;border-radius:12px;background:linear-gradient(145deg,#345a45,#101b20);font-size:25px;color:#e3d29c;box-shadow:0 0 18px #76bd8a22}.pet-os-identity{display:grid;gap:4px;min-width:0;flex:1}.pet-os-identity b{font:700 11px Oswald,sans-serif;color:#e8e4d1}.pet-os-identity span{font-size:9px;color:#9eb3a8}.pet-os-mood{display:grid;gap:4px;text-align:right}.pet-os-mood small,.pet-os-insight small{font:700 7px Oswald,sans-serif;letter-spacing:1px;color:#9cb7a6}.pet-os-mood b{font:700 10px Oswald,sans-serif;color:#f0d28e}
@@ -2616,7 +2609,7 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .pet-os-milestone-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.pet-os-milestone{min-width:0;padding:8px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff05}.pet-os-milestone-top{align-items:flex-start}.pet-os-milestone-top small{font:700 7px Oswald,sans-serif;letter-spacing:.5px;color:#8da698}.pet-os-milestone-top b{font:700 10px Oswald,sans-serif;color:#ead8a5;text-align:right;overflow-wrap:anywhere}.pet-os-track{height:5px;margin:8px 0 6px;overflow:hidden;border-radius:8px;background:#050b0e}.pet-os-track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#4c9d78,#e2c77f);box-shadow:0 0 9px #8bd6a566}.pet-os-milestone>span{display:block;font-size:7px;line-height:1.35;color:#9aafa3}
 .pet-os-memory-list{display:grid;gap:5px}.pet-os-memory-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #ffffff0d;font-size:9px;line-height:1.4;color:#d4e0d7}.pet-os-memory-item:last-child{border-bottom:0}.pet-os-memory-item time{flex:none;font-size:7px;color:#849a8e}.pet-os-empty{margin:0;font-size:9px;line-height:1.5;color:#8da398}.pet-os-footnote{margin:10px 3px 0;font-size:8px;line-height:1.5;color:#7f9589;text-align:center}
 @media(max-width:390px){.pet-os-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pet-os-routine-grid{grid-template-columns:1fr}.pet-os-milestone-grid{grid-template-columns:1fr}.pet-os-milestone-top{align-items:center}}
-@media(prefers-reduced-motion:reduce){.pet-os-card *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){}
 
 #pet[data-pet-mood="happy"] .pet-aura{background:radial-gradient(ellipse,#f4d58c55,transparent 70%);filter:blur(8px)}
 #pet[data-pet-mood="happy"] .pet-tank-wrap{filter:drop-shadow(0 0 25px #e6ca8b66)}
@@ -2784,7 +2777,6 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .skin-swatch{width:42px;height:30px;border-radius:8px;border-width:2px;box-shadow:inset 0 -8px #0004,0 4px 12px #0005}
 .pet-skin b{font:700 10px Oswald;letter-spacing:.6px}
 .pet-skin small{font:600 8px Oswald;color:#a8b4c8}
-.pet-drawer-secondary,.pet-expansion-card,.pet-os-card{display:none!important}
 .hikari-personality-card{margin:12px 0;padding:14px;border:1px solid #4b5677;border-radius:17px;background:radial-gradient(ellipse at 12% 0%,#a99cff1b,transparent 48%),linear-gradient(145deg,#171f31,#0b121e);box-shadow:0 12px 28px #0005}
 .hikari-personality-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #ffffff12}
 .hikari-personality-top>div{display:grid;gap:4px}
