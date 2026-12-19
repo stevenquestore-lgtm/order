@@ -210,7 +210,7 @@ async function load(force=false,includeExtras=isCoinPageActive()){
   }
  })();
  loadPromise=task;
- try{return await task}finally{if(loadPromise===task){loadPromise=null;busy=false;if(state)render()}}
+ try{return await task}finally{if(loadPromise===task){loadPromise=null;busy=false;if(state)render();if(casesState)paintCases(casesState)}}
 }
 async function claimDaily(){
  if(busy||!state||state.dailyClaimed)return;
