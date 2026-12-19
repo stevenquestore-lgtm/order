@@ -55,6 +55,16 @@ The database migration records and repository files also use different timestamp
 
 The two migration directories also have separate `config.toml` files and the same production project is referenced by the application. This is another reason not to run a blind CLI migration command from either directory until the canonical migration working directory is explicitly selected.
 
+## Read-only production schema cross-check
+
+A read-only catalog query was run against the live database for the objects named by the eight unmatched repository migrations. The principal target objects are already present:
+
+- Tables: `bc_command_center_state`, `bc_command_center_research_events`, `bc_command_center_operations_state`, `bc_command_center_defense_state`, `bc_command_center_project_blood_campaign`.
+- Columns: `bc_command_center_state.active_research`, `bc_command_center_state.unlocked_technologies`.
+- Functions: `bc_armory_action`, `bc_coin_action`, `bc_command_center_action`, `bc_command_center_defense_action`, `bc_command_center_operations_action`, `bc_command_center_project_blood_campaign_action`, `bc_command_center_track_research_unlock`, `bc_commander_training_action`, `bc_underground_boss_action`, `bc_underground_room_action`.
+
+This confirms that the named feature objects exist in production, but it does **not** prove that every function body, trigger, policy, grant, or index exactly matches the local SQL file. Therefore these eight files must be classified as **schema-present / history-unmatched**, not automatically as pending migrations. Compare full object definitions before any replay.
+
 ## Safety decision
 
 **No production migration was applied, repaired, deleted, renamed, or replayed during this audit.** No database table, account, BCoin balance, research, room, reward, or save data was changed.
