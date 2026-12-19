@@ -329,3 +329,24 @@ Exact GitHub commit searches for all nine live NO_SOURCE migration identifiers r
 ### BCoin winter collectible live catalog check
 
 The live `bc_coin_catalog` contains two active holiday collectibles relevant to the missing winter-collectibles lineage: `winter_frost_emblem` (120 BC, rare, one per user) and `winter_snow_globe` (160 BC, rare, one per user). Both use reward_type `collectible`. This confirms the current catalog state only; it does not recover the original migration's seed SQL or prove how historical inventory/ownership was initialized. No catalog or inventory rows were changed.
+
+
+## Historical PR source-to-live comparison — admin and Commander (2026-12-20)
+
+### PR #12 consolidated account/chat/moderation migration
+
+Recovered the full added-file patch for `supabase/migrations/20261214200000_account_chat_moderation_hardening.sql` from historical PR #12. Parsed 27 `CREATE OR REPLACE FUNCTION` definitions from that patch and compared normalized PL/pgSQL bodies with the live public schema. 20 of 27 bodies match exactly after normalization:
+
+`bc_create_profile`, `bc_user_is_restricted`, `bc_my_active_sanction`, `bc_award_duel_rewards`, `bc_current_admin_role`, `bc_admin_require_owner`, `bc_consume_chat_rate_limit`, `bc_guard_chat_insert`, `bc_guard_report_insert`, `bc_admin_list_players`, `bc_admin_list_reports`, `bc_admin_list_chat`, `bc_admin_list_direct_messages`, `bc_admin_list_sanctions`, `bc_admin_list_audit`, `bc_admin_delete_chat_message`, `bc_admin_delete_direct_message`, `bc_admin_send_notification`, `bc_admin_clear_chat`, and `bc_admin_clear_direct_messages`.
+
+Seven functions in that PR #12 patch do not match the live body: `bc_guard_dm_insert`, `bc_guard_user_backup_write`, `bc_admin_adjust_xp`, `bc_admin_set_role`, `bc_admin_resolve_report`, `bc_admin_set_sanction`, and `bc_admin_revoke_sanction`. These differences indicate later hardening or replacement, not an exact full-migration match.
+
+Historical PR #10 also contains an earlier, 579-line `20261214200000_chat_moderation_authority.sql` patch. PR #12 contains the later, 926-line `20261214200000_account_chat_moderation_hardening.sql` patch. Both are provenance sources for the administrative subsystem, but neither file has the same version/name as the four missing live history records at 02:23:32–02:26:48 UTC. Therefore the four original migration files remain unrecovered; PR #12 provides a strong consolidated ancestor for many live function bodies, not proof of the exact four source files or their exact execution order.
+
+### Commander rank and leaderboard
+
+Live `bc_commander_progress_action(text)` exists and its body is 9,030 characters. It calculates rank from completed arcade sessions, winning duel reward records, and completed Steel Arena runs, then assembles rank/achievement/leaderboard data. The repository migration `20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql` contains weekly exam state/medal tables, exam RPC, and legacy season-pass XP triggers; it does not define `bc_commander_progress_action`. The adjacent retry migration defines only the retry RPC. Thus those files are not the missing rank/achievement or leaderboard-fix source. Live behavior is known, but exact DDL, achievement seed/configuration, and leaderboard fix SQL remain unrecovered.
+
+### Winter Wonder schedule-fix classification
+
+The checked-in `20261218020000_bc_winter_wonder_events_collection_v2.sql` defines the schedule table and seeds 48 rows using deterministic UTC windows. The live schedule has the same 48 rows and values. The live current action body is from the later cooldown v3 source. No additional schedule-fix data effect is observable. The missing schedule-fix SQL may have been a no-op, duplicate cleanup, constraint/index correction, or another non-data change; evidence is insufficient to classify its exact operation.
