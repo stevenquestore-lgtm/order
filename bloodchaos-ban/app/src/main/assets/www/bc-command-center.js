@@ -43,8 +43,9 @@
   tasks.sort((a,b)=>a.priority-b.priority);
   const cards=tasks.slice(0,3).map(task=>{const progress=Math.max(0,Number(task.progress)||0),target=Math.max(1,Number(task.target)||1),bar=Math.min(100,Math.round(progress/target*100));return '<article class="bc-cc-day-task '+(task.status.includes('ГОТОВ')||task.status.includes('ПОЛУЧЕНИЮ')||task.status.includes('НАГРАДА')?'is-ready':'')+'"><div class="bc-cc-day-task-top"><small>'+esc(task.kind)+'</small><span>'+esc(task.status)+'</span></div><b>'+esc(task.title)+'</b><p>'+esc(task.detail)+'</p><div class="bc-cc-day-task-bar"><i style="width:'+bar+'%"></i></div><div class="bc-cc-day-task-meta"><span>'+fmt(progress)+' / '+fmt(target)+'</span><strong>'+esc(task.reward)+'</strong></div><button type="button" data-cc-daily-target="'+esc(task.targetId)+'">'+esc(task.button)+'</button></article>'}).join('');
   const dailyEarned=central?'+'+fmt(central.dailyEarned||0):'—',dailySourcesReady=!!central&&Array.isArray(central.dailyContracts)&&Array.isArray(central.training?.challenges);
+  const companionEvent=window.HikariPersonality?.state?.lastGameEvent,companionRecent=companionEvent&&Date.now()-Number(companionEvent.at)<6*60*60*1000,companionHtml=companionRecent?'<div class="bc-cc-day-hikari"><small>✦ ХИКАРИ ЗАМЕТИЛА</small><span>'+esc(companionEvent.line||'В нашей истории произошло новое событие.')+'</span></div>':'';
   const emptyMessage=total?(dailySourcesReady?'ВСЕ ДОСТУПНЫЕ ДЕЙСТВИЯ НА СЕГОДНЯ ЗАКРЫТЫ':'ПОДТЯГИВАЕМ КОНТРАКТЫ И ТРЕНИРОВКИ…'):'ПЛАН НА СЕГОДНЯ ЗАГРУЖАЕТСЯ';
-  host.innerHTML='<div class="bc-cc-day-overview"><div><small>ЗАКРЫТО ЗАДАНИЙ</small><b>'+fmt(done)+' / '+fmt(total)+'</b></div><div><small>ЗАРАБОТАНО BC СЕГОДНЯ</small><b>'+dailyEarned+'</b></div></div><div class="bc-cc-day-progress"><i style="width:'+pct+'%"></i></div><div class="bc-cc-day-categories">'+esc(categories||'ПЛАН ОБНОВЛЯЕТСЯ')+'</div><div class="bc-cc-day-tasks">'+(cards||'<div class="bc-cc-day-empty">'+emptyMessage+'</div>')+'</div>';
+  host.innerHTML='<div class="bc-cc-day-overview"><div><small>ЗАКРЫТО ЗАДАНИЙ</small><b>'+fmt(done)+' / '+fmt(total)+'</b></div><div><small>ЗАРАБОТАНО BC СЕГОДНЯ</small><b>'+dailyEarned+'</b></div></div><div class="bc-cc-day-progress"><i style="width:'+pct+'%"></i></div><div class="bc-cc-day-categories">'+esc(categories||'ПЛАН ОБНОВЛЯЕТСЯ')+'</div><div class="bc-cc-day-tasks">'+(cards||'<div class="bc-cc-day-empty">'+emptyMessage+'</div>')+'</div>'+companionHtml;
  }
 
  function render(data){
@@ -491,6 +492,7 @@
  window.addEventListener('bc-view-changed',()=>{if(isCommandCenterActive()){startResearchTimer();refresh()}else stopResearchTimer()});
  window.addEventListener('bc:command-center-updated',()=>{if(isCommandCenterActive())refresh(true)});
  window.addEventListener('bc:central-daily-ready',()=>{if(isCommandCenterActive())renderDailyPlan()});
+ window.addEventListener('bc:hikari-companion-update',()=>{if(isCommandCenterActive())renderDailyPlan()});
  window.addEventListener('focus',()=>{if(isCommandCenterActive()&&document.visibilityState!=='hidden'){startResearchTimer();refresh()}});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopResearchTimer();else if(isCommandCenterActive()){startResearchTimer();refresh()}});
  if(authenticated&&isCommandCenterActive()){startResearchTimer();refresh(true)}else{$('bcCcLogin').classList.remove('hidden');$('bcCcContent').classList.add('hidden');stopResearchTimer()}
