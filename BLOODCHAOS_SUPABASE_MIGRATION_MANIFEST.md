@@ -1,0 +1,136 @@
+# BLOODCHAOS Supabase migration manifest (read-only reconciliation)
+
+Generated: 2026-12-20  
+Database project: `xqesmgtcxzafhsclwway`  
+Repository branch inspected: `main`  
+Scope: compare live `supabase_migrations.schema_migrations` records with SQL files under both repository migration directories.
+
+> This is a reconciliation manifest, not an instruction to replay or rename migrations. It is documentation only. No database or source migration files were changed.
+
+## Counts
+
+- Live migration records: **73**
+- Repository SQL migration files: **71**
+- Exact version + name matches: **29**
+- Same-name matches with timestamp mismatch: **33**
+- Possible timestamp embedded in the database migration name: **2**
+- Live entries with no reliable same-name source mapping: **9**
+- Repository files with no same-name live entry after the two possible timestamp-name normalizations: **8**
+
+The two possible timestamp-name normalizations are not confirmed historical equivalences. They are marked as candidates only:
+- DB name `20261217070000_bc_coin_cases_v1` appears to correspond to file `20261217070000_bc_coin_cases_v1.sql`, while the DB version is `20261216220050`.
+- DB name `20261217080000_bc_coin_profile_frames_expansion_v1` appears to correspond to file `20261217080000_bc_coin_profile_frames_expansion_v1.sql`, while the DB version is `20261216220635`.
+
+## Live migration rows
+
+| DB version | DB migration name | Mapping status | Candidate source file |
+|---|---|---|---|
+| 20261214022332 | `bloodchaos_notifications_admin_control_v2` | NO_SOURCE | — |
+| 20261214022609 | `bloodchaos_owner_only_role_management` | NO_SOURCE | — |
+| 20261214022624 | `bloodchaos_admin_audit_all_mutations` | NO_SOURCE | — |
+| 20261214022648 | `bloodchaos_xp_admin_bounds` | NO_SOURCE | — |
+| 20261214100333 | `duel_client_write_lockdown` | EXACT | `supabase/migrations/20261214100333_duel_client_write_lockdown.sql` |
+| 20261214100338 | `duel_authoritative_simulation` | EXACT | `supabase/migrations/20261214100338_duel_authoritative_simulation.sql` |
+| 20261214210104 | `pre_bloodchaos_migration_backup_20261215` | NO_SOURCE | — |
+| 20261214210154 | `duel_simulation_hardening` | EXACT | `supabase/migrations/20261214210154_duel_simulation_hardening.sql` |
+| 20261214210158 | `duel_room_rpc_rate_limits` | EXACT | `supabase/migrations/20261214210158_duel_room_rpc_rate_limits.sql` |
+| 20261214210200 | `account_chat_moderation_hardening` | EXACT | `supabase/migrations/20261214210200_account_chat_moderation_hardening.sql` |
+| 20261214210205 | `casino_server_authority` | EXACT | `supabase/migrations/20261214210205_casino_server_authority.sql` |
+| 20261214210208 | `pet_progression_server_authority` | EXACT | `supabase/migrations/20261214210208_pet_progression_server_authority.sql` |
+| 20261214210210 | `steel_arena_server_authority` | EXACT | `supabase/migrations/20261214210210_steel_arena_server_authority.sql` |
+| 20261214210212 | `season_pass_server_authority` | EXACT | `supabase/migrations/20261214210212_season_pass_server_authority.sql` |
+| 20261214210214 | `cloud_backup_conflict_safe_merge` | EXACT | `supabase/migrations/20261214210214_cloud_backup_conflict_safe_merge.sql` |
+| 20261214210216 | `sync_pet_local_preferences` | EXACT | `supabase/migrations/20261214210216_sync_pet_local_preferences.sql` |
+| 20261214212539 | `legacy_pet_progress_import` | EXACT | `supabase/migrations/20261214212539_legacy_pet_progress_import.sql` |
+| 20261214212544 | `legacy_casino_garage_and_arcade_confirmation` | EXACT | `supabase/migrations/20261214212544_legacy_casino_garage_and_arcade_confirmation.sql` |
+| 20261216051958 | `unlock_hikari_cosmetics_without_pet_levels` | EXACT | `supabase/migrations/20261216051958_unlock_hikari_cosmetics_without_pet_levels.sql` |
+| 20261216210146 | `bloodchaos_bcoin_economy_v1` | EXACT | `supabase/migrations/20261216210146_bloodchaos_bcoin_economy_v1.sql` |
+| 20261216210540 | `bloodchaos_bcoin_daily_bonus_separate_from_game_cap` | EXACT | `supabase/migrations/20261216210540_bloodchaos_bcoin_daily_bonus_separate_from_game_cap.sql` |
+| 20261216210644 | `bloodchaos_bcoin_daily_three_games_mission` | EXACT | `supabase/migrations/20261216210644_bloodchaos_bcoin_daily_three_games_mission.sql` |
+| 20261216212408 | `bloodchaos_bcoin_verified_game_modes` | EXACT | `supabase/migrations/20261216212408_bloodchaos_bcoin_verified_game_modes.sql` |
+| 20261216212633 | `bloodchaos_bcoin_winter_collectibles` | NO_SOURCE | — |
+| 20261216214503 | `bloodchaos_bcoin_profile_equipment` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217030000_bloodchaos_bcoin_profile_equipment.sql` |
+| 20261216215305 | `bc_coin_season_pass_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217045200_bc_coin_season_pass_v1.sql` |
+| 20261216215420 | `bc_coin_season_cosmetic_milestones` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217050000_bc_coin_season_cosmetic_milestones.sql` |
+| 20261216215855 | `bc_coin_contracts_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217060000_bc_coin_contracts_v1.sql` |
+| 20261216220050 | `20261217070000_bc_coin_cases_v1` | POSSIBLE_NAME_TIMESTAMP_DUPLICATION | `bloodchaos-ban/supabase/migrations/20261217070000_bc_coin_cases_v1.sql` |
+| 20261216220635 | `20261217080000_bc_coin_profile_frames_expansion_v1` | POSSIBLE_NAME_TIMESTAMP_DUPLICATION | `bloodchaos-ban/supabase/migrations/20261217080000_bc_coin_profile_frames_expansion_v1.sql` |
+| 20261216221510 | `bc_commander_rank_achievements_v1` | NO_SOURCE | — |
+| 20261216221614 | `bc_commander_leaderboard_rank_fix` | NO_SOURCE | — |
+| 20261216222312 | `bc_underground_campaign_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217090000_bc_underground_campaign_v1.sql` |
+| 20261216222821 | `bc_underground_boss_battles_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217110000_bc_underground_boss_battles_v1.sql` |
+| 20261216222927 | `bc_underground_boss_battle_resume_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217111500_bc_underground_boss_battle_resume_v1.sql` |
+| 20261216223659 | `bc_underground_secret_rooms_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217123000_bc_underground_secret_rooms_v1.sql` |
+| 20261216224655 | `bc_underground_secret_codex_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217133000_bc_underground_secret_codex_v1.sql` |
+| 20261216224733 | `bc_underground_secret_codex_hardening_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217134500_bc_underground_secret_codex_hardening_v1.sql` |
+| 20261216225220 | `bc_underground_branching_story_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217150000_bc_underground_branching_story_v1.sql` |
+| 20261216225325 | `bc_underground_branching_story_hardening_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217151500_bc_underground_branching_story_hardening_v1.sql` |
+| 20261216230657 | `bc_commander_training_daily_v1` | EXACT | `bloodchaos-ban/supabase/migrations/20261216230657_bc_commander_training_daily_v1.sql` |
+| 20261216231412 | `bc_commander_2_progression_weekly_exam_medals_pass_xp` | EXACT | `bloodchaos-ban/supabase/migrations/20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql` |
+| 20261216231426 | `bc_commander_weekly_exam_retry_v1` | EXACT | `bloodchaos-ban/supabase/migrations/20261216231426_bc_commander_weekly_exam_retry_v1.sql` |
+| 20261216231548 | `bc_commander_pass_xp_trigger_permissions_hardening` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261216231439_bc_commander_pass_xp_trigger_permissions_hardening.sql` |
+| 20261217104300 | `bc_command_center_solo_base_v1` | EXACT | `bloodchaos-ban/supabase/migrations/20261217104300_bc_command_center_solo_base_v1.sql` |
+| 20261217114626 | `bc_command_center_department_perks_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217124500_bc_command_center_department_perks_v1.sql` |
+| 20261217123404 | `bc_blueprint_armory_underground_kits_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217150000_bc_blueprint_armory_underground_kits_v1.sql` |
+| 20261217162839 | `bc_command_center_weekly_mastery_project_v1` | EXACT | `bloodchaos-ban/supabase/migrations/20261217162839_bc_command_center_weekly_mastery_project_v1.sql` |
+| 20261217163116 | `bc_command_center_mastery_rewards_hardening_v1` | EXACT | `bloodchaos-ban/supabase/migrations/20261217163116_bc_command_center_mastery_rewards_hardening_v1.sql` |
+| 20261217163215 | `bc_command_center_repeatable_weekly_contracts_v1` | EXACT | `bloodchaos-ban/supabase/migrations/20261217163215_bc_command_center_repeatable_weekly_contracts_v1.sql` |
+| 20261217165342 | `bc_command_center_project_blood_campaign_story_v2` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217225000_bc_command_center_project_blood_campaign_story_v2.sql` |
+| 20261217165735 | `bc_command_center_project_blood_campaign_scene_archive_v3` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217232000_bc_command_center_project_blood_campaign_scene_archive_v3.sql` |
+| 20261217171510 | `bc_command_center_project_blood_secret_rooms_v4` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217235000_bc_command_center_project_blood_secret_rooms_v4.sql` |
+| 20261217171822 | `bc_command_center_project_blood_secret_ending_replay_v5` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261217235500_bc_command_center_project_blood_secret_ending_replay_v5.sql` |
+| 20261217175605 | `bc_winter_wonder_rewards_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218010000_bc_winter_wonder_rewards_v1.sql` |
+| 20261217175620 | `bc_winter_wonder_rewards_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218010000_bc_winter_wonder_rewards_v1.sql` |
+| 20261217175643 | `bc_winter_wonder_collection_v2` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218020000_bc_winter_wonder_collection_v2.sql` |
+| 20261217175648 | `bc_winter_wonder_events_collection_v2` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218020000_bc_winter_wonder_events_collection_v2.sql` |
+| 20261217175810 | `bc_winter_wonder_collection_schedule_fix` | NO_SOURCE | — |
+| 20261217180213 | `bc_winter_wonder_server_cooldown_v3` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218030000_bc_winter_wonder_server_cooldown_v3.sql` |
+| 20261217180741 | `bc_winter_wonder_completion_v4` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218040000_bc_winter_wonder_completion_v4.sql` |
+| 20261217183002 | `bc_command_center_project_blood_visual_investigation_v6` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218050000_bc_command_center_project_blood_visual_investigation_v6.sql` |
+| 20261217183341 | `bc_command_center_project_blood_visual_investigation_read_policy_v7` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218051000_bc_command_center_project_blood_visual_investigation_read_policy_v7.sql` |
+| 20261217183512 | `bc_command_center_project_blood_visual_investigation_assemble_fix_v8` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218052000_bc_command_center_project_blood_visual_investigation_assemble_fix_v8.sql` |
+| 20261217183533 | `bc_command_center_project_blood_visual_investigation_assemble_gate_v9` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218053000_bc_command_center_project_blood_visual_investigation_assemble_gate_v9.sql` |
+| 20261217185924 | `bc_command_center_project_blood_investigation_board_v10` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218060000_bc_command_center_project_blood_investigation_board_v10.sql` |
+| 20261217190405 | `bc_command_center_project_blood_board_identity_gate_v11` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218061000_bc_command_center_project_blood_board_identity_gate_v11.sql` |
+| 20261218030839 | `bc_admin_diagnostics_owner_only` | EXACT | `bloodchaos-ban/supabase/migrations/20261218030839_bc_admin_diagnostics_owner_only.sql` |
+| 20261218032014 | `bc_admin_diagnostics_owner_role_policy` | EXACT | `bloodchaos-ban/supabase/migrations/20261218032014_bc_admin_diagnostics_owner_role_policy.sql` |
+| 20261218161527 | `fix_command_center_mastery_json_escaping_v1` | EXACT | `bloodchaos-ban/supabase/migrations/20261218161527_fix_command_center_mastery_json_escaping_v1.sql` |
+| 20261218161819 | `optimize_auth_uid_rls_initplans_v1` | EXACT | `bloodchaos-ban/supabase/migrations/20261218161819_optimize_auth_uid_rls_initplans_v1.sql` |
+| 20261218220303 | `hikari_learning_readonly_snapshot_v1` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218210000_hikari_learning_readonly_snapshot_v1.sql` |
+| 20261218220305 | `retire_legacy_coin_season_xp_trigger` | NAME_MATCH_TIMESTAMP_DIFF | `bloodchaos-ban/supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql` |
+
+## Repository files without same-name live rows
+
+| Repository-only file |
+|---|
+| `bloodchaos-ban/supabase/migrations/20261217132000_bc_command_center_technology_tree_v2.sql` |
+| `bloodchaos-ban/supabase/migrations/20261217133000_bc_command_center_research_lab_v1.sql` |
+| `bloodchaos-ban/supabase/migrations/20261217170000_bc_command_center_department_operations_v1.sql` |
+| `bloodchaos-ban/supabase/migrations/20261217170000_bc_underground_loadout_combat_perks_v1.sql` |
+| `bloodchaos-ban/supabase/migrations/20261217190000_bc_command_center_defense_perimeter_v1.sql` |
+| `bloodchaos-ban/supabase/migrations/20261217213000_bc_command_center_project_blood_campaign_v1.sql` |
+| `bloodchaos-ban/supabase/migrations/20261217214000_bc_armory_project_blood_relic_v1.sql` |
+| `bloodchaos-ban/supabase/migrations/20261219010000_bc_coin_remove_client_ledger_payload.sql` |
+
+## Interpretation rules
+
+1. `EXACT` means both the migration version and name match a repository filename prefix/name exactly.
+2. `NAME_MATCH_TIMESTAMP_DIFF` means a file with the same migration name exists, but its timestamp prefix differs from the applied DB version. This does not prove that the file content is the exact applied SQL.
+3. `POSSIBLE_NAME_TIMESTAMP_DUPLICATION` means the DB migration name itself contains the source file's timestamp prefix. This is a naming anomaly candidate, not an authenticated match.
+4. `NO_SOURCE` means no reliable same-name source file was identified. The nine entries in the prior audit fall in this category.
+5. Repository-only files are not automatically safe to apply. Several may be superseded, represented in later live functions, or intentionally untracked in migration history.
+
+## Known anomalies
+
+- The live history contains a duplicate migration name: `bc_winter_wonder_rewards_v1` appears at versions `20261217175605` and `20261217175620`.
+- Many migration timestamps differ between live history and the current repository. Do not rewrite timestamps or insert history records until each mapping is validated against original SQL and live object state.
+- The two timestamp-in-name cases require review of deployment history before any canonicalization.
+- The pre-migration backup record remains unresolved and must not be reconstructed from its name alone.
+
+## Next safe actions
+
+1. Recover exact SQL/deployment evidence for the nine `NO_SOURCE` entries.
+2. Validate every timestamp-shifted match by comparing file SQL with live object definitions and relevant historical commits.
+3. Determine whether the two timestamp-in-name cases are CLI naming mistakes or separate applied migrations.
+4. Determine whether the duplicate Winter Wonder history entries represent two distinct applied SQL scripts or an accidental duplicate label.
+5. Only then propose a canonical source-control manifest. Do not modify live migration history, replay migrations, or run production DDL as part of this reconciliation.
