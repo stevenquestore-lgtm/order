@@ -28,16 +28,12 @@ test('HIKARI snapshot includes authoritative learning domains without mutating t
   }
 });
 
-test('HIKARI client loads the authenticated snapshot and awaits it before sending AI context', () => {
-  const root = path.join(__dirname, '..', '..', 'bloodchaos-ban', 'app', 'src', 'main', 'assets', 'www');
-  const online = fs.readFileSync(path.join(root, 'online.js'), 'utf8');
-  const learning = fs.readFileSync(path.join(root, 'hikari-learning.js'), 'utf8');
-  const ai = fs.readFileSync(path.join(root, 'hikari-ai.js'), 'utf8');
-  assert.match(online, /BloodChaosHikariLearningSnapshotAPI/);
-  assert.match(online, /client\.rpc\('bc_hikari_learning_snapshot'\)/);
-  assert.match(learning, /async function loadServerSnapshot/);
-  assert.match(learning, /authId\(\)/);
-  assert.match(learning, /refreshServerSnapshot/);
-  assert.match(ai, /await window\.HikariLearning\?\.getContext\?\.\(\)/);
-  assert.match(ai, /await window\.HikariLearning\?\.handleRequest\?\.\(question\)/);
+test('legacy learning snapshot remains isolated from the active Hikari voice assistant',()=>{
+ const root=path.join(__dirname,'..','..','bloodchaos-ban','app','src','main','assets','www');
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const ai=fs.readFileSync(path.join(root,'hikari-ai.js'),'utf8');
+ assert.doesNotMatch(html,/hikari-learning\.js|hikariLearningPanel/);
+ assert.doesNotMatch(ai,/HikariLearning/);
+ assert.match(migration,/security\s+definer/i);
+ assert.match(migration,/set\s+search_path\s*=\s*''/i);
 });
