@@ -247,7 +247,7 @@ test('Hikari command deck removes filler panels, preserves customization and sto
   const personality = read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
   assert.doesNotMatch(pet, /ПОЛИГОН МЕТКОСТИ|ОПЕРАЦИЯ «КРАСНЫЙ РУБЕЖ»|ЕЖЕДНЕВНЫЙ КОНТРАКТ/);
   assert.match(pet, /id="petAccessories"[\s\S]*?id="petSkins"/, 'all accessory and camouflage choices remain available');
-  assert.match(css, /\.pet-drawer-secondary,\.pet-expansion-card\{display:none!important\}/);
+  assert.doesNotMatch(css,/\.pet-os-card|\.pet-brain-/,'retired pet brain/companion OS styles must not ship');
   assert.match(css, /\.pet-skins\{grid-template-columns:repeat\(auto-fit,minmax\(94px,1fr\)\)/);
   assert.match(personality, /lastGameEvent/);
   assert.doesNotMatch(personality, /memories|lastThoughtAt|setInterval/);
