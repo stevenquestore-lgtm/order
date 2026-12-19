@@ -55,11 +55,13 @@ test('BCOIN CENTRAL loads only essential panels on entry and defers heavy panels
  const initial=central.slice(central.indexOf('const panelJobs=['),central.indexOf('if(request!==seq)return;',central.indexOf('const panelJobs=[')));
  assert.match(initial,/BloodChaosCoinContractsAPI/);
  assert.match(initial,/BloodChaosCommanderAPI/);
- assert.match(initial,/BloodChaosUndergroundAPI/);
- assert.doesNotMatch(initial,/BloodChaosUndergroundBossAPI|BloodChaosUndergroundRoomsAPI|BloodChaosUndergroundCodexAPI|BloodChaosUndergroundStoryAPI|BloodChaosCommanderTrainingAPI|BloodChaosCommanderWeeklyExamAPI/);
- assert.match(central,/window\.BloodChaosCentralLoadDeferred=async group=>/);
- assert.match(nav,/BloodChaosCentralLoadDeferred\?\.\('underground'\)/);
- assert.match(nav,/BloodChaosCentralLoadDeferred\?\.\('tasks'\)/);
+ assert.doesNotMatch(initial,/BloodChaosUndergroundAPI|BloodChaosUndergroundBossAPI|BloodChaosUndergroundRoomsAPI|BloodChaosUndergroundCodexAPI|BloodChaosUndergroundStoryAPI|BloodChaosCommanderTrainingAPI|BloodChaosCommanderWeeklyExamAPI/);
+ const deferred=central.slice(central.indexOf("const jobs=group==='underground'?"),central.indexOf("deferredPending[group]=Promise"));
+ assert.match(deferred,/BloodChaosUndergroundAPI/);
+ assert.match(deferred,/BloodChaosUndergroundBossAPI/);
+ assert.match(central,/window\\.BloodChaosCentralLoadDeferred=async group=>/);
+ assert.match(nav,/BloodChaosCentralLoadDeferred\\?\\.\\('underground'\\)/);
+ assert.match(nav,/BloodChaosCentralLoadDeferred\\?\\.\\('tasks'\\)/);
 });
 
 test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () => {
