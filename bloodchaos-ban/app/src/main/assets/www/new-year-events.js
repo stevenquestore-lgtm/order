@@ -131,6 +131,7 @@ async function openGift(ctx){
   if(!serverReward?.claimed)throw new Error('Сервер не подтвердил награду.');
   if(String(window.BloodChaosAuth?.userId||'')!==claimUserId)throw new Error('Аккаунт изменился во время получения подарка. Вернись в исходный аккаунт и повтори проверку.');
   clearPendingGiftRequestId(claimUserId,requestId);
+  window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'winter_gift_claimed',label:String(serverReward.title||'Новогодний подарок')}}));
  }catch(error){
   const authNow=window.BloodChaosAuth;
   const errorText=String(error?.message||error||'').toLowerCase();
@@ -149,6 +150,7 @@ async function openGift(ctx){
     if(!confirmed?.claimed)throw new Error('Сервер пока не подтвердил награду.');
     if(String(window.BloodChaosAuth?.userId||'')!==claimUserId)throw new Error('Аккаунт изменился во время проверки подарка.');
     clearPendingGiftRequestId(claimUserId,requestId);
+    window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'winter_gift_claimed',label:String(confirmed.title||'Новогодний подарок')}}));
     const amount=Number(confirmed.bcoin||0);
     timer.textContent='ПОДАРОК ПОДТВЕРЖДЁН СЕРВЕРОМ';
     modal.querySelector('.bc-ny-result').textContent=(confirmed.title||'Новогодний подарок')+' · +'+amount+' BCOIN'+(confirmed.boxId?' · 📦 '+(confirmed.boxTitle||confirmed.boxId):'');
