@@ -225,3 +225,23 @@ The admin/XP admin function bodies remain unrecovered because the four relevant 
 ## WINTER WONDER completion and event-schedule verification
 
 The live `bc_winter_wonder_award_completion()` trigger function and `bc_winter_wonder_completion_action(text)` both match `20261218040000_bc_winter_wonder_completion_v4.sql` exactly after normalization. The live completion-award trigger is present on `bc_winter_wonder_box_collection`. Current schedule table contains 48 rows: 21 snowstorm, 21 golden-minute, and 6 gift-storm events, with distinct start times within each event key. The applied history includes `bc_winter_wonder_collection_schedule_fix` at version `20261217175810`, but its original SQL remains unrecovered. The live history also contains duplicate `bc_winter_wonder_rewards_v1` labels at `20261217175605` and `20261217175620`. No schedule rows, triggers, or migration history were changed.
+
+
+## Reconciliation of the eight repository migrations absent from live history
+
+The eight source-only files were compared against current live objects. “Absent from history” does not mean “not applied”: several have strong live-object evidence, but no matching migration-history row. The following are body/object comparisons, not proof of the exact deployment event.
+
+| Repository migration | Live evidence | Assessment / replay safety |
+|---|---|---|
+| `20261217132000_bc_command_center_technology_tree_v2.sql` | `bc_command_center_action` matches the live body exactly; both added research-state columns exist. | Current implementation is already present; migration-history provenance unresolved. Do not replay merely to repair history. |
+| `20261217133000_bc_command_center_research_lab_v1.sql` | Same function name, but source body is a smaller six-node definition; live matches v2. | **Potential downgrade. Do not replay.** |
+| `20261217170000_bc_command_center_department_operations_v1.sql` | Both tables and research-unlock trigger exist; helper function body matches. Operations action exists but live body is longer and does not match this source. | Partially present / later function divergence. Do not replay the full file until exact live replacement history is understood. |
+| `20261217170000_bc_underground_loadout_combat_perks_v1.sql` | Boss, room and Commander training function bodies match live. Its armory body is older and differs from live. | Mixed-version file; current armory body matches the later relic migration. Do not replay the whole file. |
+| `20261217190000_bc_command_center_defense_perimeter_v1.sql` | Defense state table, action function and defense-event trigger are present live. | Strong evidence the migration's main objects are already deployed; history row is absent. Do not replay without provenance check. |
+| `20261217213000_bc_command_center_project_blood_campaign_v1.sql` | Campaign table exists; source action body is shorter than live. Live action matches later campaign/secret-ending and investigation/board revisions. | **Potential downgrade. Do not replay.** |
+| `20261217214000_bc_armory_project_blood_relic_v1.sql` | `bc_armory_action` body matches live exactly. | Function is already present; history row absent. Do not replay just to mark history. |
+| `20261219010000_bc_coin_remove_client_ledger_payload.sql` | Source omits the ledger from the load response; live `bc_coin_action` still returns `state.ledger`. Current app `bloodchaos-coins.js` reads `state.ledger` to render transaction history. | **Do not apply.** It would remove data required by the current transaction-history UI unless the app/API contract is intentionally changed first. The server-side ledger itself is not being removed. |
+
+The 17:00 timestamp is shared by the department-operations and underground-loadout source files; both are present in the repository but neither appears as a same-name live migration-history entry. Current live objects demonstrate partial/full deployment, while function-body differences show why replaying entire files is unsafe.
+
+No DDL, SQL writes, data updates, policy/grant changes, trigger changes, or migration-history edits were made.
