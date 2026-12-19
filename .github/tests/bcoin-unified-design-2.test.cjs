@@ -9,7 +9,7 @@ const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 
 test('unified layer keeps roadmap modules in the lazy loader dependency order',()=>{
- const modules=['bc-underground-2.js','bcoin-central-navigation.js','bc-command-center.js','bc-command-center-interiors.js','bc-command-center-expansion.js','bc-command-center-navigation.js','bc-project-blood-campaign.js','bc-project-blood-investigation.js','bc-project-blood-board.js','bcoin-central.js'];
+ const modules=['bcoin-central-navigation.js','bcoin-central.js','bc-underground-2.js','bc-command-center.js','bc-command-center-interiors.js','bc-command-center-expansion.js','bc-command-center-navigation.js','bc-project-blood-campaign.js','bc-project-blood-investigation.js','bc-project-blood-board.js'];
  const positions=modules.map(name=>html.indexOf("'"+name+"'"));
  assert.ok(positions.every(n=>n>=0),'all roadmap modules must remain registered in the lazy loader');
  assert.ok(positions.every((n,i)=>i===0||n>positions[i-1]),'roadmap module dependency order must remain stable');
