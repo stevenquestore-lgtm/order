@@ -266,5 +266,6 @@ test('BCOIN CENTRAL invalidates in-flight panel responses on account changes', (
   assert.match(central, /bc:auth-state',e=>\{cancelPanelRequests\(\);authenticated=/);
   assert.match(central, /if\(request!==seq\)return null/);
   assert.match(central, /api\.action\(\.\.\.args,\{signal:controller\.signal\}\)/);
-  assert.match(central, /while\(request===seq&&panelCursor<panelJobs\.length\)/);
+  assert.match(central, /function cancelPanelRequests\(\)\{seq\+\+;[\s\S]*?controller\.abort\(\)/);
+  assert.match(central, /String\(window\.BloodChaosAuth\?\.userId\|\|''\)!==uid\|\|uid!==activeUserId/,'deferred responses must be discarded after account changes');
 });
