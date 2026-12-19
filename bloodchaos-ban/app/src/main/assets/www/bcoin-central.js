@@ -359,7 +359,7 @@ async function load(force=false){
    if(r?.error)throw r.error;
    if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Тайник ещё не готов к открытию.');
    roomNotice='Тайник открыт. Награда зачислена на баланс.';
-   window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'secret_room_opened',label:'Тайная комната открыта'}}));
+   if(r?.data?.reason!=='already_claimed')window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'secret_room_opened',label:'Тайная комната открыта'}}));
    window.dispatchEvent(new Event('bc:coins-updated'));
    await load(true);
   }catch(e){
@@ -388,7 +388,7 @@ async function load(force=false){
    if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data?.claimed&&result?.data?.reason!=='already_claimed')throw new Error('Операция пока не подтверждена сервером.');
-   window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'underground_operation_claimed',label:'Операция UNDERGROUND завершена'}}));
+   if(result?.data?.reason!=='already_claimed')window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'underground_operation_claimed',label:'Операция UNDERGROUND завершена'}}));
    window.dispatchEvent(new Event('bc:coins-updated'));
    await load(true);
   }catch(error){
@@ -457,7 +457,7 @@ async function load(force=false){
  }
  async function claimBoss(id,button){
   if(button.disabled)return;const accountId=String(window.BloodChaosAuth?.userId||'');button.disabled=true;button.textContent='ПРОВЕРКА…';
-  try{const r=await window.BloodChaosUndergroundBossAPI.action('claim',null,id);if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;if(r?.error)throw r.error;if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Победа ещё не подтверждена.');window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'boss_victory',label:bossTitle(id)}}));window.dispatchEvent(new Event('bc:coins-updated'));await load(true);}
+  try{const r=await window.BloodChaosUndergroundBossAPI.action('claim',null,id);if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;if(r?.error)throw r.error;if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Победа ещё не подтверждена.');if(r?.data?.reason!=='already_claimed')window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'boss_victory',label:bossTitle(id)}}));window.dispatchEvent(new Event('bc:coins-updated'));await load(true);}
   catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';const host=$('bcCentralError');host.textContent=e?.message||'Не удалось забрать награду.';host.classList.remove('hidden')}
  }
 
@@ -599,7 +599,7 @@ async function load(force=false){
    if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data?.claimed&&result?.data?.reason!=='already_claimed')throw new Error('Контракт пока нельзя забрать.');
-   window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'contract_claimed',label:contractLabel}}));
+   if(result?.data?.reason!=='already_claimed')window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'contract_claimed',label:contractLabel}}));
    window.dispatchEvent(new Event('bc:coins-updated'));
    await load(true);
   }catch(error){
