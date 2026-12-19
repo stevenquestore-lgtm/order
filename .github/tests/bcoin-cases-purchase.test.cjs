@@ -48,3 +48,13 @@ test('BCoin dashboard payload excludes transaction rows while the server ledger 
  assert.match(migration,/insert into public\.bc_coin_ledger/,'server-side audit entries must remain intact');
  assert.match(migration,/grant execute|security definer/,'the existing authenticated RPC security model must be preserved');
 });
+
+test('BCoin history is not fetched, rendered, or offered as a Hikari wallet destination',()=>{
+ const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const guide=read('bloodchaos-ban/app/src/main/assets/www/hikari-guide.js');
+ const snapshot=central.slice(central.indexOf('window.BloodChaosCentralSnapshot='),central.indexOf('window.BloodChaosCentralDailySnapshot='));
+ assert.doesNotMatch(snapshot,/recentLedger|state\.ledger|bcCentralLedger/);
+ assert.doesNotMatch(html,/bcCentralLedgerPanel|id="bcCentralLedger"/);
+ assert.doesNotMatch(guide,/bcCentralLedgerPanel|bcCentralLedger|историю операций|операции bcoin/);
+});
