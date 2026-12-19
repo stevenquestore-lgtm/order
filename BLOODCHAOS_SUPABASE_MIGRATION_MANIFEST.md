@@ -186,3 +186,18 @@ Live Underground function lengths:
 - A function may have been replaced by a later migration, so current definition presence does not prove which historical migration produced it.
 - The duplicate Winter Wonder migration label and the missing original SQL entries remain unresolved.
 - No DDL, data writes, trigger changes, migration-history edits, or migration replay were performed.
+
+
+### Winter Wonder and PROJECT BLOOD RLS policy verification
+
+A second read-only catalog pass checked current RLS flags and direct policy counts:
+
+- All six Winter Wonder tables checked have RLS enabled and **zero direct table policies**: claims, box claims, event schedule, box catalog, box collection, completion rewards.
+- PROJECT BLOOD campaign and board tables have RLS enabled and **zero direct table policies**.
+- PROJECT BLOOD visual investigation has RLS enabled and **one direct policy**.
+
+This confirms the intended privileged-RPC access pattern for most of these tables, but it also means access safety depends on the SECURITY DEFINER RPC bodies and EXECUTE ACLs. The investigation table is an exception with an explicit read policy. This is a security-sensitive distinction to preserve when comparing source migrations; do not add blanket policies or direct client grants as a reconstruction shortcut.
+
+The checked live Winter Wonder RPCs are present as SECURITY DEFINER: `bc_winter_wonder_action(text,uuid)`, `bc_winter_wonder_collection_action(text,uuid)`, `bc_winter_wonder_completion_action(text)`; the completion trigger function is also present. The PROJECT BLOOD RPCs are present as SECURITY DEFINER: campaign action, visual investigation action, and board action. The identity-board gate trigger function exists but is not SECURITY DEFINER.
+
+No policy, grant, trigger, function, schema, or data changes were made.
