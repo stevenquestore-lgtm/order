@@ -164,15 +164,11 @@ test('voice stop command stops playback without triggering another spoken reply'
 test('voice assistant sends live section context to BLOOD AI and keeps the existing HeyGen voice path',()=>{
  assert.match(ai,/window\.HikariGuide\?\.getContext\?\.\(\)/);
  assert.match(ai,/window\.HikariGuide\?\.handleRequest\?\.\(question\)/);
- assert.match(ai,/hikariGuideExplain/);
- assert.match(ai,/hikariGuideSteps/);
- assert.match(ai,/guideNextButton/);
- assert.ok(html.includes('hikari-guide.js"></script><script src="hikari-memory.js"></script><script src="hikari-learning.js"></script><script src="hikari-ai.js"'));
- assert.match(html,/id="hikariGuideExplain"/);
- assert.match(html,/id="hikariGuideSteps"/);
- assert.match(html,/id="hikariGuideNext"/);
+ assert.doesNotMatch(ai,/hikariGuideExplain|hikariGuideSteps|guideNextButton|quickPrompts|hikariRandom|hikariKnowledge|hikariFun/,'retired quick-action handlers must not load');
+ assert.ok(html.includes('hikari-guide.js"></script><script src="hikari-ai.js"'),'contextual guide engine loads directly before Hikari AI without memory/learning panels');
+ for(const id of ['hikariGuideExplain','hikariGuideSteps','hikariGuideNext','hikariGuideError','hikariRandom','hikariKnowledge','hikariFun'])assert.equal(html.includes('id="'+id+'"'),false,'removed Hikari action must stay absent: '+id);
  assert.match(ai,/window\.HikariVoice/);
- assert.match(css,/\.hikari-guide-actions/);
+ assert.doesNotMatch(css,/\.hikari-guide-actions|\.hikari-dialogue-actions/);
 });
 
 test('transactional requests are not executed by the local guide',()=>{
