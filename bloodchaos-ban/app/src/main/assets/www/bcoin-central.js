@@ -71,10 +71,9 @@ async function load(force=false){
    if(request!==seq)return;
    const panelJobs=[
     ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load',null],data=>paintContracts(data)),
-    ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)}),
-    ()=>loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load',null,null],data=>{undergroundState=data;paintUnderground(data)})
+    ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)})
    ];
-   // Load only essential panels on entry. Heavy details are fetched when the player opens that section.
+   // The UNDERGROUND snapshot is fetched only after its fold is opened.
    await Promise.all(panelJobs.map(job=>job()));
    if(request!==seq)return;
    window.dispatchEvent(new Event('bc:central-daily-ready'));
@@ -101,6 +100,7 @@ async function load(force=false){
   if(deferredLoaded[group]===uid)return true;
   if(deferredPending[group])return deferredPending[group];
   const jobs=group==='underground'?[
+   ['UNDERGROUND',window.BloodChaosUndergroundAPI,['load',null,null],data=>{undergroundState=data;paintUnderground(data)}],
    ['Боссы',window.BloodChaosUndergroundBossAPI,['load',null,null,null],data=>paintBosses(data)],
    ['Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load',null,null],data=>{roomState=data;paintSecretRooms(data)}],
    ['Досье',window.BloodChaosUndergroundCodexAPI,[],data=>paintSecretCodex(data)],
