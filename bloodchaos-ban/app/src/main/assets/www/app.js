@@ -192,18 +192,18 @@ document.querySelectorAll('a.telegram-bar,.event a,.offer-cta,.telegram-service-
 const arcadeStore={read(){try{return JSON.parse(localStorage.getItem('bc_arcade')||'{"xp":0,"best":0,"played":0}')}catch(e){return{xp:0,best:0,played:0}}},write(v){try{localStorage.setItem('bc_arcade',JSON.stringify(v))}catch(e){}}};
 let arcadeData=arcadeStore.read(),arcadeTimer=null,arcadeLeft=30,arcadePoints=0,arcadeRunning=false,quizIndex=0,quizPoints=0,quizSet=[];
 const arcadeServerPendingKey='bc_arcade_pending_v1';
-let arcadeServerState={verifiedSessions:0,verifiedXp:0,dailySessions:0,dailyXp:0},arcadeServerPending=null,arcadeServerLoadBusy=false,arcadeServerLoadQueued=false;
+let arcadeServerState={verifiedSessions:0,dailySessions:0},arcadeServerPending=null,arcadeServerLoadBusy=false,arcadeServerLoadQueued=false;
 try{arcadeServerPending=JSON.parse(localStorage.getItem(arcadeServerPendingKey)||'null')}catch(e){}
 const arcadeServerUuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 function paintArcadeServer(){
  const node=document.getElementById('arcadeVerifiedStatus');if(!node)return;
  const uid=window.BloodChaosAuth?.userId||null;
  if(!uid){node.querySelector('span').textContent='Войди в аккаунт, чтобы подтверждать завершённые сессии.';node.querySelector('small').textContent='Сервер проверяет время сессии, а не локальный счёт.';return}
- if(arcadeServerPending?.userId===uid){node.querySelector('span').textContent=arcadeServerPending.finishing?'Результат ожидает ответа сервера. Повторная отправка безопасна.':(!arcadeServerPending.sessionId?'Запуск ожидает ответа сервера. Повтор будет безопасным.':'Сессия зарегистрирована сервером. Подтверждение появится после завершения.');node.querySelector('small').textContent='Подтверждённых сессий: '+arcadeServerState.verifiedSessions+' · Серверный XP: '+arcadeServerState.verifiedXp;return}
+ if(arcadeServerPending?.userId===uid){node.querySelector('span').textContent=arcadeServerPending.finishing?'Результат ожидает ответа сервера. Повторная отправка безопасна.':(!arcadeServerPending.sessionId?'Запуск ожидает ответа сервера. Повтор будет безопасным.':'Сессия зарегистрирована сервером. Подтверждение появится после завершения.');node.querySelector('small').textContent='Подтверждённых сессий: '+arcadeServerState.verifiedSessions+' · награды зачисляются в BCoin';return}
  node.querySelector('span').textContent='Подтверждено сервером: '+arcadeServerState.verifiedSessions+' завершённых сессий.';
- node.querySelector('small').textContent='Серверный XP: '+arcadeServerState.verifiedXp+' · сегодня '+arcadeServerState.dailySessions+' сессий / '+arcadeServerState.dailyXp+' XP. Сервер проверяет время, локальные очки отдельно.';
+ node.querySelector('small').textContent='Сегодня подтверждено сессий: '+arcadeServerState.dailySessions+' · награды зачисляются в BCoin. Сервер проверяет время, локальные очки отдельно.';
 }
-function applyArcadeServerState(state){if(!state||typeof state!=='object')return;arcadeServerState={verifiedSessions:Number(state.verifiedSessions)||0,verifiedXp:Number(state.verifiedXp)||0,dailySessions:Number(state.dailySessions)||0,dailyXp:Number(state.dailyXp)||0};paintArcadeServer()}
+function applyArcadeServerState(state){if(!state||typeof state!=='object')return;arcadeServerState={verifiedSessions:Number(state.verifiedSessions)||0,dailySessions:Number(state.dailySessions)||0};paintArcadeServer()}
 function isArcadePageActive(){const page=document.getElementById('games');return !!page&&!page.classList.contains('hidden')}
 async function loadArcadeServer(){
  const uid=window.BloodChaosAuth?.userId||null,api=window.BloodChaosArcadeAPI;
@@ -287,11 +287,11 @@ async function finishArcadeServerSession(game){
   window.dispatchEvent(new Event('bc:coins-updated'));
   localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;
   const node=document.getElementById('arcadeVerifiedStatus');
-  if(node)node.querySelector('span').textContent=response.data?.confirmed?'СЕССИЯ ПОДТВЕРЖДЕНА СЕРВЕРОМ · +'+(Number(response.data.reward_xp)||0)+' XP':'Сервер не подтвердил награду: '+(response.data?.reason||'проверка не пройдена')+'.';
+  if(node)node.querySelector('span').textContent=response.data?.confirmed?'СЕССИЯ ПОДТВЕРЖДЕНА СЕРВЕРОМ · +'+(Number(response.data.reward_bc)||0)+' BC':'Сервер не подтвердил награду: '+(response.data?.reason||'проверка не пройдена')+'.';
   paintArcadeServer();
  }catch(e){paintArcadeServer()}
 }
-window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcadeServer();else{arcadeServerState={verifiedSessions:0,verifiedXp:0,dailySessions:0,dailyXp:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcadeServer();else{arcadeServerState={verifiedSessions:0,dailySessions:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
 window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())loadArcadeServer()});
 if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer();
 
