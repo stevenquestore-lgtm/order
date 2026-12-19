@@ -118,23 +118,20 @@ test('Hikari memory remains account scoped and the companion OS owns no progress
   assert.doesNotMatch(companion, /Покормить|Поиграть вместе|Танцевальное шоу|Подарок дня|Боевой патруль|Секрет ангара|спеть или показать трюк/i, 'retired Hikari actions must not reappear in the companion OS');
 });
 
-test('Hikari UI is organized into collapsed drawers and displays the actual Hikari companion', () => {
+test('Hikari UI is a compact voiced guide without learning and memory panels', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const pet = html.slice(html.indexOf('<section id="pet"'), html.indexOf('<section id="music"'));
-  assert.ok(pet.includes('hikari-avatar-art'), 'the tank illustration must be replaced with Hikari character art');
-  assert.ok(html.includes('ХИКАРИ · BLOODCHAOS') && html.includes('aria-label="Хикари — портрет напарницы"'), 'the home shortcut must also show Hikari');
-  assert.ok(pet.includes('id="petCompanionOS"'), 'the persistent Hikari panel anchor must exist outside drawers');
-  assert.ok(pet.includes('id="hikariListenButton"') && pet.includes('id="hikariVoiceStatus"'), 'Hikari must expose a native microphone control and status');
-  assert.ok(!pet.includes('id="petFly"') && !pet.includes('id="petTrick"'), 'retired flight and trick actions must stay removed');
-  for (const id of ['hikariRandom','hikariKnowledge','hikariFun']) assert.ok(pet.includes('id="'+id+'"'), 'Hikari quick conversation mode must remain available: '+id);
-  assert.ok(pet.includes('id="petConnectionStatus"') && pet.includes('id="petSyncRetry"'), 'cloud sync state and retry must be visible when actions are unavailable');
-  assert.ok((pet.match(/<details class="pet-drawer/g) || []).length >= 4, 'useful pet panels must remain collapsible');
-  for (const id of ['petFeed','petPlay','petDance','petSing','petDailyGift','petPatrol','petVoiceTest','petVoiceToggle','petVoiceQuickTest','petSecretEvent']) {
-    assert.ok(!pet.includes('id="' + id + '"'), 'removed Hikari control must not return: ' + id);
+  assert.ok(pet.includes('hikari-avatar-art'), 'the Hikari character art remains visible');
+  assert.ok(pet.includes('id="hikariListenButton"') && pet.includes('id="hikariVoiceStatus"'), 'voice input remains available');
+  assert.ok(pet.includes('id="hikariChatForm"') && pet.includes('id="hikariChatInput"'), 'a compact text fallback remains available');
+  assert.ok(pet.includes('id="hikariReplyShell"') && pet.includes('id="petSpeech"'), 'Hikari replies appear beside her character');
+  for (const id of ['hikariRandom','hikariKnowledge','hikariFun','hikariGuideExplain','hikariGuideSteps','hikariGuideNext','hikariGuideError','hikariMemoryPanel','hikariLearningPanel']) {
+   assert.equal(pet.includes('id="'+id+'"'), false, 'redundant Hikari UI must stay removed: '+id);
   }
-  assert.ok(pet.includes('class="pet-speech hikari-ai-reply"'), 'large AI text must be displayed beside Hikari');
+  assert.equal(html.includes('<script src="hikari-memory.js"></script>'), false, 'unused memory UI module must not load');
+  assert.equal(html.includes('<script src="hikari-learning.js"></script>'), false, 'unused learning UI module must not load');
   assert.ok(html.includes('<script src="hikari-ai.js"></script>'), 'Hikari AI voice module must load');
-  assert.equal((pet.match(/<details class="pet-drawer/g) || []).length, (pet.match(/<\/details>/g) || []).length, 'all drawers must be balanced');
+  assert.ok(html.includes('<script src="hikari-guide.js"></script>'), 'contextual guide engine remains available to voice/chat');
 });
 
 test('Hikari voice retries Speechify and has a playback progress watchdog without a reserve voice', () => {
