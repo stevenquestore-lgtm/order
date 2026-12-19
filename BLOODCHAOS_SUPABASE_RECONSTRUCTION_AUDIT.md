@@ -350,3 +350,8 @@ Live `bc_commander_progress_action(text)` exists and its body is 9,030 character
 ### Winter Wonder schedule-fix classification
 
 The checked-in `20261218020000_bc_winter_wonder_events_collection_v2.sql` defines the schedule table and seeds 48 rows using deterministic UTC windows. The live schedule has the same 48 rows and values. The live current action body is from the later cooldown v3 source. No additional schedule-fix data effect is observable. The missing schedule-fix SQL may have been a no-op, duplicate cleanup, constraint/index correction, or another non-data change; evidence is insufficient to classify its exact operation.
+
+
+### Commander weekly exam exact-source check
+
+Compared `bc_commander_weekly_exam_action(text,text)` in live PostgreSQL with `20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql`: normalized PL/pgSQL bodies match exactly (7,756 characters). This confirms that the weekly-exam/medal RPC in the repository file is the live implementation. The same file does not define `bc_commander_progress_action(text)`; the live rank/achievement/leaderboard function remains 9,030 characters with no exact source found in the checked-in commander migrations, `schema.sql`, or `duel-rooms.sql`. This narrows the gap: exam logic is source-backed; rank/leaderboard logic is not.
