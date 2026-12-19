@@ -73,16 +73,13 @@ test('does not call game economy, pet, reward, or save APIs',()=>{
  assert.doesNotMatch(source,/BloodChaosCoinAPI|BloodChaosPetAPI|claimReward|deleteSave|clearGameSave/i);
 });
 
-test('learning profile is loaded after the guide and before the shared AI dialogue',()=>{
+test('legacy learning profile is not loaded by the compact Hikari assistant',()=>{
  const html=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/index.html'),'utf8');
  const ai=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/hikari-ai.js'),'utf8');
  const workflow=fs.readFileSync(path.join(root,'.github/workflows/bloodchaos-validation.yml'),'utf8');
- assert.match(html,/hikari-guide\.js"><\/script><script src="hikari-memory\.js"><\/script><script src="hikari-learning\.js"><\/script><script src="hikari-ai\.js/);
- assert.match(html,/id="hikariLearningList"/);
- assert.match(html,/id="hikariLearningMark"/);
- assert.match(html,/id="hikariLearningSync"/);
- assert.match(source,/hikariLearningSync/);
- assert.match(ai,/window\.HikariLearning\?\.handleRequest\?\.\(question\)/);
- assert.match(ai,/window\.HikariLearning\?\.getContext\?\.\(\)/);
+ assert.ok(html.includes('hikari-guide.js"></script><script src="hikari-ai.js"'));
+ assert.doesNotMatch(html,/hikari-learning\.js|hikariLearningList|hikariLearningMark|hikariLearningSync|hikariLearningPanel/);
+ assert.doesNotMatch(ai,/HikariLearning/,'the live Hikari dialogue must not load the retired learning profile');
  assert.match(workflow,/hikari-learning-runtime\.test\.cjs/);
+ assert.match(source,/window\.HikariLearning/,'the unused module remains isolated for backward-compatible reference, not loaded at runtime');
 });
