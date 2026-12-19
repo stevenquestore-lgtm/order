@@ -510,7 +510,7 @@ async function syncProfileForUser(requestedUserId,epoch){
  profile=data;
  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}));
  say('myNickname',profile.username);
- void syncCommanderRating();
+ void window.BloodChaosOnline?.syncCommanderRating?.();
  // Keep the profile screen responsive; account-scoped background startup is single-flight per user.
  $('authPanel').classList.add('online-hidden');
  $('profilePanel').classList.remove('online-hidden');
