@@ -38,7 +38,9 @@ test('Snow animation stops when hidden or disabled and uses a smaller particle b
 test('BCOIN CENTRAL limits concurrent server panels and lazy loader continues after an optional failure',()=>{
  const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- assert.match(central,/Math\.min\(3,panelJobs\.length\)/);
+ assert.match(central,/await Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/,'wallet panels are awaited together after the wallet snapshot');
+ assert.match(central,/Array\.from\(\{length:Math\.min\(2,jobs\.length\)\}/,'deferred tasks and underground RPCs are capped at two concurrent requests');
+ assert.match(central,/while\(cursor<jobs\.length\)/,'deferred loader drains every queued job after optional failures');
  assert.match(html,/Тайм-аут загрузки модуля/);
  assert.match(html,/catch\(error\)\{report\.failed\.push\(file\)/);
  assert.match(html,/bc:lazy-modules-loaded/);
@@ -50,7 +52,10 @@ test('BCOIN CENTRAL loads the actual wallet API instead of the retired season XP
  const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
  assert.match(central,/BloodChaosCoinAPI/);
  assert.doesNotMatch(central,/BloodChaosCoinSeasonAPI/);
- assert.match(central,/state\.ledger/);
+ assert.match(central,/state\.balance/);
+ assert.match(central,/state\.earned/);
+ assert.match(central,/state\.spent/);
+ assert.match(central,/state\.dailyEarned/);
 });
 
 test('Cloud notification Realtime uses the existing RLS policy instead of a failing column filter',()=>{
@@ -92,7 +97,10 @@ test('BCOIN CENTRAL aborts Supabase RPCs when panels time out or the user leaves
  assert.match(central,/api\.action\(\.\.\.args,\{signal:controller\.signal\}\)/);
  assert.match(central,/controller\.abort\(\)/);
  assert.match(central,/cancelPanelRequests\(\)/);
- assert.match(central,/while\(request===seq&&panelCursor<panelJobs\.length\)/);
+ assert.match(central,/await Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/);
+ assert.match(central,/if\(request!==seq\)return/);
+ assert.match(central,/activePanelControllers\.add\(controller\)/);
+ assert.match(central,/activePanelControllers\.delete\(controller\)/);
  assert.match(central,/if\(request!==seq\)return null/);
  assert.match(online,/const withAbortSignal=/);
  for(const api of ['bc_coin_action','bc_coin_contracts_action','bc_commander_progress_action','bc_underground_action','bc_underground_boss_action','bc_underground_room_action','bc_underground_story_action','bc_commander_training_action','bc_commander_weekly_exam_action']) {
