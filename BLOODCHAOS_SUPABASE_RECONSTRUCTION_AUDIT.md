@@ -355,3 +355,26 @@ The checked-in `20261218020000_bc_winter_wonder_events_collection_v2.sql` define
 ### Commander weekly exam exact-source check
 
 Compared `bc_commander_weekly_exam_action(text,text)` in live PostgreSQL with `20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql`: normalized PL/pgSQL bodies match exactly (7,756 characters). This confirms that the weekly-exam/medal RPC in the repository file is the live implementation. The same file does not define `bc_commander_progress_action(text)`; the live rank/achievement/leaderboard function remains 9,030 characters with no exact source found in the checked-in commander migrations, `schema.sql`, or `duel-rooms.sql`. This narrows the gap: exam logic is source-backed; rank/leaderboard logic is not.
+
+
+## Follow-up pass: XP bounds, Commander runtime snapshot, collectibles, backup (2026-12-20)
+
+### XP admin bounds — current live behavior confirmed, original migration not recovered
+
+Live migration history confirms `20261214022648 / bloodchaos_xp_admin_bounds` is applied. The current live `bc_admin_adjust_xp(uuid,bigint,text)` has these guardrails: owner authorization; rejects null/negative amounts and values above 2,147,483,647; accepts only add/subtract/set; locks the target profile row; rejects add overflow above the signed 32-bit XP ceiling; prevents subtraction below zero; and writes before/after details to `bc_admin_audit`. The predecessor `admin-power-tools.sql` implementation only rejects negative values and has no explicit 32-bit ceiling/overflow guard. PR #12's consolidated migration version also differs from the current live body. Therefore the exact applied bounds migration source remains NO_SOURCE, but its intended behavior is now documented from the live function. No XP values or functions were changed.
+
+### Commander rank/achievement/leaderboard — live runtime behavior captured
+
+The live `bc_commander_progress_action(text)` body derives verified progress from completed arcade sessions (10 points each), winning duel reward records (40 each), and qualifying finished Steel Arena runs (20 each); caps calculated score at 100,000; maps score thresholds to 20 ranks; unlocks 12 achievement IDs idempotently; and returns personal rank/progress/stats, achievement cards, and a top-10 leaderboard. The leaderboard recomputes verified scores from source records and then maps ranks. The exact original migration and separate leaderboard-rank-fix SQL remain unrecovered. The live function is evidence of current behavior, not a substitute migration. Do not replay/recreate it over production.
+
+### Winter BCoin collectibles — catalog state vs event collection are distinct
+
+Live catalog rows are confirmed for `winter_frost_emblem` (120 BC, rare, holiday, collectible, active, max one/user) and `winter_snow_globe` (160 BC, rare, holiday, collectible, active, max one/user). The historical commit `58f148170da8b80bac9b1d9e49eef5b84a55751c` is the Winter Wonder ten-box collection/event SQL, not the BCoin catalog seed. Visual commits `cc0e0336284b608f8d3338b91c25074225119cef`, `0ea69ee129d9a86693d6b6d09155157cc8b3ed28`, and `e83ef0df7084320e3be2cf0a8539c2693ab1cbe3` establish artwork/client presentation only. The catalog seeding SQL for the missing `bloodchaos_bcoin_winter_collectibles` migration is still not recovered. No catalog or inventory writes were performed.
+
+### Backup-named migration — still unresolved
+
+The applied history entry `20261214210104_pre_bloodchaos_migration_backup_20261215` has no corresponding source file, commit, PR patch, or verified backup artifact located in this pass. It may have been an archive/backup operation rather than a schema migration; the name alone is not proof of content. Do not synthesize or replay it.
+
+### Exact applied migration names reconfirmed
+
+A fresh read-only query reconfirmed all nine unresolved history rows and their exact versions/names. None of the history rows was edited.
