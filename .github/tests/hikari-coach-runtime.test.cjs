@@ -68,7 +68,9 @@ test('HIKARI explains errors and reviews recent actions using session context',(
  assert.match(guideSource,/разбери последнюю попытку/);
  assert.match(guideSource,/window\.HikariCoach\?\.getDiagnostics/);
  assert.match(aiSource,/window\.HikariCoach\?\.getContext\?\.\(\)/);
- assert.match(aiSource,/hikariGuideError/);
- assert.match(html,/id="hikariGuideError"/);
+ assert.match(aiSource,/wantsCoachAnalysis/,'error analysis remains available through the normal Hikari chat');
+ assert.match(aiSource,/HikariCoach\?\.explainLastError/,'the coach still provides a local fallback without a separate button');
+ assert.doesNotMatch(aiSource,/hikariGuideError/,'the removed error shortcut must not leave a dead handler');
+ assert.doesNotMatch(html,/id="hikariGuideError"/,'the redundant error button stays out of the Hikari UI');
  assert.match(html,/src="hikari-coach\.js"><\/script><script src="hikari-guide\.js"/);
 });
