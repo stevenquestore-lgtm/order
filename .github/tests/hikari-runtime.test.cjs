@@ -94,7 +94,7 @@ test('unknown Hikari text does not accidentally play the first intro cue', () =>
 
 test('Hikari keeps only lightweight account-scoped quest events, not an autonomous pet memory loop',()=>{
  const source=read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
- assert.match(source,/bc_hikari_personality_v1:\+uid/);
+ assert.match(source,/bc_hikari_personality_v1:'\+uid/);
  assert.match(source,/function gameEvent\(detail\)/);
  assert.match(source,/lastGameEvent/);
  assert.match(source,/window\.addEventListener\('bc:game-event'/);
