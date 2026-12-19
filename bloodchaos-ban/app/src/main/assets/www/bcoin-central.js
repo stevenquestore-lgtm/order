@@ -20,7 +20,6 @@
   $('bcCentralSpent').textContent=money(state.spent);
   $('bcCentralDaily').textContent=money(state.dailyEarned)+' BC ЗАРАБОТАНО СЕГОДНЯ';
   $('bcCentralInventoryCount').textContent=money(Array.isArray(state.inventory)?state.inventory.length:0)+' ПРЕДМЕТОВ';
-  const host=$('bcCentralLedger');if(host)host.replaceChildren();
  }
 async function load(force=false){
   if(!authenticated){locked();return false}
