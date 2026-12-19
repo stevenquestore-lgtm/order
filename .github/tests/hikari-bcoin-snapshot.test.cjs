@@ -31,6 +31,7 @@ test('HIKARI wallet guidance stays read-only and never invents missing account v
  const ai=read('hikari-ai.js');
  assert.match(guide,/bcCentralBalance/);
  assert.match(guide,/Кошелёк BCoin/);
- assert.match(ai,/Не придумывай действия, которые приложение якобы выполнило/);
- assert.match(ai,/Не выполняй покупки, списания или выдачу наград/);
+ assert.match(ai,/Не придумывай функции, элементы интерфейса, состояние аккаунта или результаты операций/);
+ assert.match(ai,/Не выполняй и не обещай покупки, траты BCoin/);
+ assert.match(ai,/Не придумывай отсутствующие значения/);
 });
