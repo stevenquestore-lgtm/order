@@ -310,3 +310,31 @@ These repository files have no same-name live migration-history row after the ea
 | `20261219010000_bc_coin_remove_client_ledger_payload.sql` | Source response omits ledger; live response includes `state.ledger`; client reads it | CLIENT_API_CONTRACT_BREAK | Do not apply without coordinated app/API change |
 
 Important: `bc_coin_ledger` is not being dropped by this file. The risk is removal of the ledger array from the RPC response, which the current app uses for transaction history.
+
+
+## Follow-up provenance and runtime mapping (2026-12-20)
+
+### Nine NO_SOURCE entries — additional evidence
+
+- Four 2026-12-14 admin entries have historical predecessor artifacts in `bloodchaos-ban/supabase/admin-owner-setup.sql`, `admin-center.sql`, and `admin-power-tools.sql`, plus historical PR #8/#12 patches. These are not exact copies of the four timestamped applied migration files and cannot be substituted into migration history.
+- The 2026-12-16 BCoin winter collectibles entry has a related client visual commit (`cc0e0336284b608f8d3338b91c25074225119cef`), but no verified database migration source. UI art does not establish server catalog, inventory, grants, or ledger DDL.
+- The Winter Wonder schedule-fix entry has no original SQL source. The live schedule's 48 rows exactly match the earlier initial schedule seed commit (`a7898b7b0d5ae4d76477b2b6893a1f93a5459c9b`): 21 snowstorm, 21 golden-minute, six weekend gift-storm rows with the same UTC windows and bonuses. No data-level delta attributable to the missing fix is visible; a non-data DDL/repair/no-op effect cannot be ruled out.
+- The Commander rank/leaderboard entries have live behavior snapshots and later app consumers, but no exact original migration SQL. Do not treat function behavior reconstruction as recovery of the original DDL or grants.
+- The 2026-12-15 backup-named entry remains fully unresolved. No source SQL or verified backup artifact has been found.
+
+### Eight repository-only SQL files — live behavior mapping
+
+These files are not automatically pending migrations. Prior normalized live function-body comparisons establish:
+
+- `20261217132000_bc_command_center_technology_tree_v2.sql`: its live `bc_command_center_action` body matches; migration history/name mismatch remains unresolved.
+- `20261217133000_bc_command_center_research_lab_v1.sql`: does not match the live `bc_command_center_action` body; research-lab nodes such as `deep_scan` and `strategic_reserve` are absent from the live definition. Do not replay.
+- `20261217170000_bc_command_center_department_operations_v1.sql`: live implementation is longer than this local source; exact parity is not established.
+- `20261217170000_bc_underground_loadout_combat_perks_v1.sql`: live boss, room, and commander-training function bodies match this later source; these functions are not evidence that the full migration file was applied verbatim.
+- `20261217190000_bc_command_center_defense_perimeter_v1.sql`: the live defense state/trigger path exists; full migration parity is not established by the current function-body checks.
+- `20261217213000_bc_command_center_project_blood_campaign_v1.sql`: live campaign behavior is represented by later campaign/story/ending revisions; do not replay the base file over later state.
+- `20261217214000_bc_armory_project_blood_relic_v1.sql`: live armory action body matches the relic source, but this does not prove all DDL/index/ACL effects of the file.
+- `20261219010000_bc_coin_remove_client_ledger_payload.sql`: do not apply as-is. The current client reads `state.ledger` from `bc_coin_action('load')` to render BCoin transaction history; removing it would break the current wallet UI contract.
+
+### Safety status
+
+All follow-up work remains read-only. No missing SQL was fabricated, no migration version/name was inserted or rewritten, and no DDL, RLS, ACL, trigger, data, Auth setting, Edge Function, or production release was changed.
