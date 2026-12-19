@@ -2831,17 +2831,6 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .pet-stage-card[data-skin="royal"] .hikari-avatar-art{filter:hue-rotate(48deg) saturate(1.1) drop-shadow(0 8px 18px #0008)}
 .pet-accessory-overlay{top:7%!important;left:50%;transform:translateX(-50%);font-size:clamp(18px,5vw,27px)!important;text-shadow:0 3px 10px #000b;pointer-events:none}
 .pet-speech{bottom:7px;z-index:5;max-width:92%;background:#101827ee;border-color:#8e83b9;color:#f0eafa}
-.hikari-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.hikari-dialogue-actions #hikariRandom{border-color:#9a83c8}.hikari-dialogue-actions #hikariKnowledge{border-color:#64a9ba}.hikari-dialogue-actions #hikariFun{border-color:#c18a67}
-.hikari-quick-action{min-width:0;min-height:96px;padding:10px 4px;display:grid;justify-items:center;align-content:center;gap:5px;border:1px solid #59627e;border-radius:14px;background:linear-gradient(155deg,#20283d,#0d1421);color:#f4f0ff;box-shadow:inset 0 1px #ffffff16,0 8px 18px #0004;touch-action:manipulation;cursor:pointer}
-.hikari-quick-action:active{transform:scale(.96);border-color:#d6b77a}
-.hikari-quick-action>span{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#a993e52b;color:#f2dca6;font-size:21px}
-.hikari-quick-action b{font:700 10px Oswald;letter-spacing:.45px}
-.hikari-quick-action small{font-size:8px;color:#aeb8cf;text-align:center;line-height:1.2}
-.hikari-quick-action.feed{border-color:#9c735c}
-.hikari-quick-action.play{border-color:#557d8e}
-.hikari-quick-action.dance{border-color:#82659c}
-.hikari-quick-action.fly{border-color:#7c82b5}
-.hikari-quick-action:disabled{opacity:.55;filter:grayscale(.35)}
 .hikari-more-actions{margin-top:8px}
 .hikari-more-actions .pet-actions-grid{margin:0}
 .pet-stage-top{flex-wrap:wrap}
@@ -2859,7 +2848,7 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .pet-tank-wrap.pet-fly-loop{animation:hikariHeroFly 1.5s ease-in-out 4!important}
 .pet-tank-wrap.pet-tricking{animation:hikariHeroTrick .9s ease-in-out 4!important}
 .pet-tank-wrap.pet-speaking{animation:hikariHeroIdle 1.2s ease-in-out 2!important;filter:drop-shadow(0 0 26px #a8fff2aa)}
-@media(max-width:390px){.pet-showcase{height:510px}.pet-tank-wrap{width:96%;height:calc(100% - 48px)}.hikari-quick-actions{gap:5px}.hikari-quick-action{min-height:88px;padding:8px 2px}.hikari-quick-action b{font-size:9px}.hikari-quick-action small{font-size:7px}}
+@media(max-width:390px){.pet-showcase{height:510px}.pet-tank-wrap{width:96%;height:calc(100% - 48px)}}
 @media(prefers-reduced-motion:reduce){.pet-tank-wrap,.pet-tank-wrap.pet-playing,.pet-tank-wrap.pet-dancing,.pet-tank-wrap.pet-dance-spin,.pet-tank-wrap.pet-fly-loop{animation:none!important}}
 
 .hikari-snowball-drawer{border-color:#52617e;background:radial-gradient(ellipse at 50% 0%,#80c9e522,transparent 52%),linear-gradient(145deg,#172437,#0a1421 80%)}
@@ -2999,14 +2988,7 @@ button:focus-visible{outline:2px solid #f2d18a;outline-offset:3px}
 .hikari-model-tools small{flex-basis:100%;text-align:center;color:rgba(206,218,235,.58);font-size:9px;letter-spacing:.05em}
 
 .pet-home-portrait{overflow:hidden;position:relative}.hikari-home-portrait-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center 24%;border-radius:inherit}
-
-
-/* HIKARI 2.0 · direct conversation controls */
-
-.hikari-dialogue-actions button{min-height:31px;padding:0 11px;border:1px solid rgba(174,205,232,.22);border-radius:999px;background:linear-gradient(135deg,rgba(25,39,57,.94),rgba(15,22,34,.96));color:#dceafa;font:700 9px/1 Arial,sans-serif;letter-spacing:.08em;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
-.hikari-dialogue-actions button:active{transform:scale(.96);border-color:rgba(150,216,245,.7);background:rgba(47,77,103,.96)}
-.hikari-dialogue-actions button:focus-visible{outline:2px solid #9bd9f0;outline-offset:2px}
-@media(max-width:420px){.hikari-dialogue-actions button{min-height:29px;padding:0 9px;font-size:8px}}
+@media(max-width:420px){}
 
 
 /* Cluster safety: one-tap fail-open control */
@@ -3195,12 +3177,10 @@ html,body{margin:0}
 .hikari-dialogue-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 3px 8px;color:#e9e4ff}
 .hikari-dialogue-heading b{font:700 12px Oswald,Arial,sans-serif;letter-spacing:1.2px}
 .hikari-dialogue-heading small{font-size:9px;color:#aeb2d0;text-align:right}
-.hikari-dialogue-panel 
-.hikari-dialogue-panel .hikari-dialogue-actions button{min-height:38px;padding:0 13px;font-size:9px}
 .hikari-dialogue-panel #hikariRandom{border-color:#9a83c8;background:linear-gradient(135deg,#35294e,#1d2035)}
 .hikari-dialogue-panel #hikariKnowledge{border-color:#64a9ba;background:linear-gradient(135deg,#203e4b,#182737)}
 .hikari-dialogue-panel #hikariFun{border-color:#c18a67;background:linear-gradient(135deg,#493126,#25202a)}
-@media(max-width:420px){.hikari-dialogue-heading{align-items:flex-start;flex-direction:column;gap:3px}.hikari-dialogue-panel .hikari-dialogue-panel .hikari-dialogue-actions button{min-height:40px;padding:0 6px;font-size:8px}}
+@media(max-width:420px){.hikari-dialogue-heading{align-items:flex-start;flex-direction:column;gap:3px}}
 
 
 /* BLOODCHAOS commander monster identity */
@@ -3819,16 +3799,7 @@ html,body{margin:0}
  .tb-action-row button{min-height:39px;padding:0 8px;font-size:8px}
  .tb-foot{max-width:390px}
 }
-
-
-/* HIKARI 2.0 · contextual teacher and guide controls */
-
-.hikari-guide-actions button{min-width:0;min-height:44px;padding:10px 12px;border:1px solid #6b7896;border-radius:12px;background:linear-gradient(145deg,#202a40,#101827);color:#e8eaff;font:800 11px Oswald,Arial,sans-serif;letter-spacing:.55px;cursor:pointer;touch-action:manipulation}
-.hikari-guide-actions button:first-child{border-color:#9c8bd0}
-.hikari-guide-actions button:last-child{border-color:#6eaa9b}
-.hikari-guide-actions button:active{transform:scale(.98);filter:brightness(1.18)}
-.hikari-guide-actions button:focus-visible{outline:2px solid #d6c5ff;outline-offset:2px}
-@media(max-width:420px){.hikari-guide-actions button{min-height:42px}}
+@media(max-width:420px){}
 
 
 /* HIKARI — unified text + voice conversation */
@@ -3856,12 +3827,8 @@ html,body{margin:0}
 .hikari-chat-compose>button span{font-size:18px;line-height:1}
 .hikari-chat-compose>button:active:not(:disabled){transform:scale(.96);filter:brightness(1.08)}
 .hikari-chat-compose>button:disabled{opacity:.35;filter:grayscale(.55);cursor:not-allowed}
-.hikari-dialogue-panel .hikari-dialogue-actions button,.hikari-guide-actions button,.hikari-voice-bar button{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease,border-color .16s ease}
-.hikari-dialogue-panel .hikari-dialogue-actions button:active:not(:disabled),.hikari-guide-actions button:active:not(:disabled),.hikari-voice-bar button:active:not(:disabled){transform:translateY(1px) scale(.975);filter:brightness(1.14)}
-.hikari-dialogue-panel .hikari-dialogue-actions button:focus-visible,.hikari-guide-actions button:focus-visible,.hikari-voice-bar button:focus-visible,.hikari-chat-compose>button:focus-visible{outline:2px solid #b8d9ff;outline-offset:3px}
-.hikari-dialogue-panel .hikari-dialogue-actions button:disabled,.hikari-guide-actions button:disabled{opacity:.45;cursor:wait}
 @media(max-width:520px){.hikari-chat-box{padding:10px;border-radius:14px}.hikari-chat-log{max-height:190px}.hikari-chat-compose{gap:6px}.hikari-chat-compose>button{flex-basis:76px;font-size:8px}.hikari-chat-input-wrap textarea{font-size:13px}}
-@media(prefers-reduced-motion:reduce){.hikari-chat-message{animation:none}.hikari-chat-compose>button,.hikari-dialogue-panel .hikari-dialogue-actions button,.hikari-guide-actions button,.hikari-voice-bar button{transition:none}}
+@media(prefers-reduced-motion:reduce){.hikari-chat-message{animation:none}}
 
 
 /* HIKARI 3.0 · private memory panel */
