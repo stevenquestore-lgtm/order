@@ -1087,19 +1087,7 @@
 .bc-rank-node.is-next{border-style:dashed;border-color:#7899bd77}
 .bc-rank-node.is-next b{color:#b6d5f1}
 @media(max-width:380px){.profile-commander-record{align-items:flex-start;flex-direction:column}.profile-commander-record button{width:100%}.bc-rank-tree-grid{grid-template-columns:1fr}}
-
-
-/* BCoin wallet replaces the retired season-XP track. */
-.bc-central-ledger-panel{margin:12px 0;padding:14px;border:1px solid rgba(137,163,207,.2);border-radius:16px;background:linear-gradient(145deg,rgba(18,28,46,.92),rgba(8,13,24,.92))}
-.bc-central-ledger-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid rgba(137,163,207,.12)}
-.bc-central-ledger-row:last-child{border-bottom:0}
-.bc-central-ledger-row>div{min-width:0;display:flex;flex-direction:column;gap:4px}
-.bc-central-ledger-row b{color:#e7edfa;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
-.bc-central-ledger-row small{color:#8190ad;font-size:9px}
-.bc-central-ledger-row strong{flex:0 0 auto;font-size:12px;white-space:nowrap}
-.bc-central-ledger-row strong.is-earn{color:#86d7a9}
-.bc-central-ledger-row strong.is-spend{color:#e6a5ad}
-@media(max-width:420px){.bc-central-ledger-panel{padding:10px}.bc-central-ledger-row{align-items:flex-start;flex-direction:column;gap:5px}}
+@media(max-width:420px){}
 
 
 /* COMMANDER PROFILE 2.0 · compact mobile hierarchy and readable status */
