@@ -155,3 +155,11 @@ No SQL writes, DDL, RLS changes, grants, function changes, trigger changes, data
 - Winter Wonder has 48 schedule entries (21 golden minute, 21 snowstorm, 6 gift storm) and 10 catalog boxes. An AFTER INSERT trigger on the collection table invokes the SECURITY DEFINER completion handler. Once the full 10-box collection is reached, the handler awards 500 BCoin exactly once, updates account balance/lifetime earned, and writes the ledger record. Preserve this complete transaction invariant.
 
 These are read-only observations. Original source for the missing schedule-fix migration remains unrecovered; do not infer its SQL from current rows.
+
+
+## Security review snapshot — 2026-12-20
+
+- Supabase Security Advisor: compromised-password protection disabled; 62 public SECURITY DEFINER functions callable by authenticated users. This is a lint finding, not proof of exploitability. Focused scan: 61/62 have empty search_path; the exception is bc_cancel_duel(uuid), whose only table reference is schema-qualified and whose update is scoped to the caller's own unjoined waiting room. Treat as a hardening candidate.
+- Admin SECURITY DEFINER RPCs inspected enforce database-side owner/admin/moderator checks as appropriate. Do not remove authenticated EXECUTE globally; many RPCs are intended app entry points.
+- Four active Edge Functions have verify_jwt=false: blood-ai (intentional guest access; in-memory 8/min IP throttle), hikari-tts (public API-key header plus text bounds and in-memory 8/min throttle), tik-blood-feed (bounded five-bucket fan-out/cache/timeout but no explicit per-IP quota), and tik-blood-video (Pixabay CDN allowlist + Range proxy, no caller quota found). In-memory throttles are per-instance and not durable global quotas. Public endpoints have potential abuse/cost exposure; no active abuse was established.
+- Wildcard CORS is present on these public functions and is not an authentication control. No endpoint, JWT setting, secret, SQL function, grant, or Auth setting was changed.
