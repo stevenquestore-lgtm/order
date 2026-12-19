@@ -60,9 +60,9 @@ test('BCOIN CENTRAL loads only essential panels on entry and defers heavy panels
  assert.match(deferred,/BloodChaosUndergroundAPI/);
  assert.match(deferred,/BloodChaosUndergroundBossAPI/);
  assert.match(central,/Array\.from\(\{length:Math\.min\(2,jobs\.length\)\}/,'deferred sections must cap concurrent RPCs at two');
- assert.match(central,/window\\.BloodChaosCentralLoadDeferred=async group=>/);
- assert.match(nav,/BloodChaosCentralLoadDeferred\\?\\.\\('underground'\\)/);
- assert.match(nav,/BloodChaosCentralLoadDeferred\\?\\.\\('tasks'\\)/);
+ assert.match(central,/window\.BloodChaosCentralLoadDeferred=async group=>/);
+ assert.match(nav,/BloodChaosCentralLoadDeferred\?\.\('underground'\)/);
+ assert.match(nav,/BloodChaosCentralLoadDeferred\?\.\('tasks'\)/);
 });
 
 test('BCOIN CENTRAL does not refresh its ten-panel dashboard while hidden', () => {
