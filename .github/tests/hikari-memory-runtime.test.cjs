@@ -52,15 +52,16 @@ test('memory context is available to the shared HIKARI dialogue and never change
  assert.equal(/BloodChaosPetAPI|BloodChaosCoinAPI|\.rpc\s*\(|xp\s*=|bcoin\s*=/.test(source),false);
 });
 
-test('memory UI and shared voice/text path are wired without replacing existing pet memories',()=>{
+test('Hikari keeps voice and chat while retired memory and learning panels stay unloaded',()=>{
  const html=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/index.html'),'utf8');
  const ai=fs.readFileSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/hikari-ai.js'),'utf8');
  const workflow=fs.readFileSync(path.join(root,'.github/workflows/bloodchaos-validation.yml'),'utf8');
- assert.ok(html.includes('hikari-memory.js"></script><script src="hikari-learning.js"></script><script src="hikari-ai.js"'));
- assert.match(html,/id="hikariMemoryPanel"/);
- assert.match(html,/id="hikariMemoryClear"/);
- assert.match(ai,/window\.HikariMemory\?\.handleRequest\?\.\(question\)/);
- assert.match(ai,/window\.HikariMemory\?\.context\?\.\(\)/);
+ assert.ok(html.includes('hikari-guide.js"></script><script src="hikari-ai.js"'));
+ assert.doesNotMatch(html,/hikari-memory\.js|hikari-learning\.js|hikariMemoryPanel|hikariMemoryClear|hikariLearningPanel/);
+ assert.doesNotMatch(ai,/HikariMemory/,'the dialogue must not load the retired memory panel runtime');
+ assert.match(ai,/window\.HikariVoice/);
+ assert.match(html,/id="hikariChatForm"/);
+ assert.match(html,/id="hikariListenButton"/);
  assert.match(workflow,/hikari-memory-runtime\.test\.cjs/);
- assert.match(html,/hikari-personality\.js/);
+ assert.match(html,/hikari-personality\.js/,'the lightweight game-event personality reactions remain available');
 });
