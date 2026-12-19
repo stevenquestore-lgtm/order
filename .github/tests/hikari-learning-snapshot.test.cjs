@@ -32,8 +32,10 @@ test('legacy learning snapshot remains isolated from the active Hikari voice ass
  const root=path.join(__dirname,'..','..','bloodchaos-ban','app','src','main','assets','www');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const ai=fs.readFileSync(path.join(root,'hikari-ai.js'),'utf8');
+ const online=fs.readFileSync(path.join(root,'online.js'),'utf8');
  assert.doesNotMatch(html,/hikari-learning\.js|hikariLearningPanel/);
  assert.doesNotMatch(ai,/HikariLearning/);
+ assert.doesNotMatch(online,/BloodChaosHikariLearningSnapshotAPI|bc_hikari_learning_snapshot/);
  assert.match(migration,/security\s+definer/i);
  assert.match(migration,/set\s+search_path\s*=\s*''/i);
 });
