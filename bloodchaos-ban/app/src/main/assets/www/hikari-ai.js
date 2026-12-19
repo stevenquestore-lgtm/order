@@ -5,7 +5,7 @@
  let centralGuideCard=null;
  const renderCentralGuide=text=>{
   const central=$('bcoin-central'),message=String(text||'').trim();
-  if(!central||central.classList.contains('hidden')||!message)return;
+  if(!central||central.classList.contains('hidden')||!message){centralGuideCard?.remove();centralGuideCard=null;return}
   if(!centralGuideCard){
    const card=document.createElement('aside');card.className='hikari-central-guide-card';card.setAttribute('role','status');card.setAttribute('aria-live','polite');
    const portrait=document.createElement('img');portrait.className='hikari-central-guide-portrait';portrait.src='./hikari-snow-goddess.webp';portrait.alt='Хикари';
