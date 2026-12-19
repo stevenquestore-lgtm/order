@@ -305,3 +305,22 @@ All four have wildcard CORS. This is compatible with public mobile/WebView use b
 ### Recovery implications
 
 The Security Advisor output is a current-state diagnostic and cannot recover the missing historical SQL. In particular, do not mass-revoke authenticated EXECUTE from the 62 functions: that would break intentional client RPC workflows. Any hardening must be staged by endpoint/function, preserve current app call paths, and be validated against a non-production environment first.
+
+
+## Historical source recovery evidence pass (2026-12-20)
+
+### Earlier admin SQL artifacts located — not exact migration recovery
+
+Two historical repository SQL setup artifacts were located and inspected: `bloodchaos-ban/supabase/admin-owner-setup.sql`, `admin-center.sql`, and `admin-power-tools.sql`. They contain predecessor implementations for role storage/current-role helpers, moderator player/report listing, owner-gated chat/DM administration, XP adjustment, and related RPCs. Their present blob revisions are distinct setup scripts, not the original timestamped migration files recorded live on 2026-12-14. PR #8 and PR #12 historical patches also contain earlier iterations of online/social/admin SQL, including a 794-line `20261214200000_online_social_moderation_hardening.sql` patch in PR #8 and a later `20261214200000_account_chat_moderation_hardening.sql` patch in PR #12. These artifacts establish historical implementation lineage, but they are not byte-identical copies of the four live migration names `bloodchaos_notifications_admin_control_v2`, `bloodchaos_owner_only_role_management`, `bloodchaos_admin_audit_all_mutations`, or `bloodchaos_xp_admin_bounds`. Keep those four classified NO_SOURCE for exact migration reconstruction; use the artifacts only as supporting provenance and behavior history.
+
+### Winter Wonder schedule source comparison
+
+The historical commit `a7898b7b0d5ae4d76477b2b6893a1f93a5459c9b` contains the complete initial Winter Wonder schedule/collection SQL. It creates the three event types and seeds UTC daily windows from 2026-12-18 through 2027-01-07: 21 snowstorm rows, 21 golden-minute rows, and six weekend gift-storm rows. The live table currently has exactly 48 rows with those counts and exact windows/bonus values (25, 100, and 75 respectively). Thus the observable live schedule data matches the initial seed exactly; no additional rows or changed window/bonus values attributable to the missing `bc_winter_wonder_collection_schedule_fix` are visible. This does not recover the missing migration's original SQL or rule out a no-op/constraint/index/repair operation. Keep the migration source classified NO_SOURCE while recording that no data delta is currently observable against the initial seed.
+
+### BCoin winter collectible lineage
+
+The historical commit `cc0e0336284b608f8d3338b91c25074225119cef` adds client-side visual editions for Winter BCoin collectibles, but it is not the missing database migration. Live catalog/inventory/account/ledger tables exist alongside Winter Wonder collection tables. The migration `20261216212633_bloodchaos_bcoin_winter_collectibles` remains without a verified original SQL source; visual UI code alone cannot establish catalog seed, inventory grants, uniqueness, or ledger semantics. Do not infer or regenerate its DDL from the client artwork.
+
+### Search conclusion
+
+Exact GitHub commit searches for all nine live NO_SOURCE migration identifiers returned no matching commits. Branch inspection of the available admin/security/Commander/Winter branches did not reveal the nine exact timestamped filenames. The historical PR artifacts above are useful provenance, not exact source recovery. The backup-named migration remains wholly unresolved and must not be reconstructed from its name or current schema snapshot.
