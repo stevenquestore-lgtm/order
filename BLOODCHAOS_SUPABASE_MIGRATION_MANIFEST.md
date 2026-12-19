@@ -201,3 +201,40 @@ This confirms the intended privileged-RPC access pattern for most of these table
 The checked live Winter Wonder RPCs are present as SECURITY DEFINER: `bc_winter_wonder_action(text,uuid)`, `bc_winter_wonder_collection_action(text,uuid)`, `bc_winter_wonder_completion_action(text)`; the completion trigger function is also present. The PROJECT BLOOD RPCs are present as SECURITY DEFINER: campaign action, visual investigation action, and board action. The identity-board gate trigger function exists but is not SECURITY DEFINER.
 
 No policy, grant, trigger, function, schema, or data changes were made.
+
+
+## Function-body comparison — verified batch (2026-12-20)
+
+Compared extracted PL/pgSQL function bodies from the repository with `pg_get_functiondef()` from the live database. Comparison ignores SQL comments and normalizes case/whitespace/punctuation; it checks executable body logic, not the complete CREATE statement, ACLs, owner, volatility, or trigger wiring.
+
+### Body matches confirmed
+
+The following repository bodies normalize identically to the live function body:
+
+| Live function | Repository source | Result |
+|---|---|---|
+| `bc_command_center_project_blood_campaign_action` | `20261217235500_bc_command_center_project_blood_secret_ending_replay_v5.sql` | BODY_MATCH |
+| `bc_command_center_project_blood_investigation_action` | `20261218053000_bc_command_center_project_blood_visual_investigation_assemble_gate_v9.sql` | BODY_MATCH |
+| `bc_command_center_project_blood_board_action` | `20261218060000_bc_command_center_project_blood_investigation_board_v10.sql` | BODY_MATCH |
+| `bc_winter_wonder_action` | `20261218030000_bc_winter_wonder_server_cooldown_v3.sql` | BODY_MATCH |
+| `bc_winter_wonder_collection_action` | `20261218020000_bc_winter_wonder_collection_v2.sql` | BODY_MATCH |
+| `bc_coin_cases_action` | `20261217070000_bc_coin_cases_v1.sql` | BODY_MATCH |
+| `bc_coin_contracts_action` | `20261217060000_bc_coin_contracts_v1.sql` | BODY_MATCH |
+| `bc_underground_boss_action` | `20261217170000_bc_underground_loadout_combat_perks_v1.sql` | BODY_MATCH |
+| `bc_underground_room_action` | `20261217170000_bc_underground_loadout_combat_perks_v1.sql` | BODY_MATCH |
+| `bc_commander_training_action` | `20261217170000_bc_underground_loadout_combat_perks_v1.sql` | BODY_MATCH |
+| `bc_armory_action` | `20261217214000_bc_armory_project_blood_relic_v1.sql` | BODY_MATCH |
+| `bc_underground_story_action` | `20261217150000_bc_underground_branching_story_v1.sql` plus `20261217151500_bc_underground_branching_story_hardening_v1.sql` | BODY_MATCH_AFTER_PATCH |
+
+### Superseded local source versions identified
+
+The earlier standalone source bodies for `bc_underground_boss_action`, `bc_underground_room_action`, and `bc_underground_story_action` do **not** match the live versions by themselves. Later source migrations replace/harden them. The live boss and room bodies match the later combined loadout/combat-perks migration. The live story body matches the base story migration after applying all three explicit text replacements from the story-hardening migration.
+
+This is important for reconstruction: do not mark the earlier base files as exact current definitions, and do not replay them after their later replacements without preserving migration order.
+
+### Scope / limitations
+
+- 12 function-body comparisons above passed normalized equality.
+- This is strong evidence for current function logic, not proof of original migration timestamps, complete migration-history correctness, or ACL/trigger parity.
+- Earlier first-pass RPC signatures and RLS observations remain separately recorded.
+- No DDL, data writes, grants, trigger changes, migration-history edits, or migration replay were performed.
