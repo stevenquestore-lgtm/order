@@ -191,7 +191,7 @@ test('HIKARI reacts to verified game progress and carries the latest event into 
  for(const type of ['base_upgrade','mission_claimed','research_started','research_completed','department_operation_claimed','campaign_progress','secret_room_opened','underground_operation_claimed','boss_victory','contract_claimed','training_completed','underground_story_choice','winter_gift_claimed'])assert.ok(personality.includes(type),'Missing HIKARI reaction for '+type);
  assert.match(personality,/window\.addEventListener\('bc:game-event'/);
  assert.match(personality,/window\.addEventListener\('bc:command-center-updated'/);
- assert.match(personality,/window\..HikariVRM\?\.perform/);
+ assert.match(personality,/window\.HikariVRM\?\.perform/);
  assert.match(personality,/lastGameEvent/);
  assert.match(personality,/greetedAt/);
  assert.match(ai,/companionEvent=window\.HikariPersonality\?\.state\?\.lastGameEvent/);
