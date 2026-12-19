@@ -32,6 +32,13 @@
 - `supabase/` — SQL-схема, миграции и серверные материалы BAN.
 - `latest.json` — опубликованная версия, ссылка, размер и SHA-256 APK.
 
+## Product surface
+
+- HIKARI remains in its current place as the voice/text assistant with avatar and customization.
+- The standalone BLOOD AI screen and old BLOOD PASS page are retired from the app shell; HIKARI keeps using the existing server AI endpoint as its backend.
+- Old companion status/history UI is hidden. Legacy save/sync code and data remain for compatibility; no user progress or cosmetics are deleted.
+- XP-to-BC conversion is not part of this cleanup and must be handled as a separate backward-compatible economy step.
+
 ## Supabase
 
 Production Supabase project ref: `xqesmgtcxzafhsclwway`.
