@@ -428,3 +428,17 @@ The known validation run `50514750407` on commit `9fa079481a92b5baa5b03cc363759d
 - `BLOODCHAOS-debug-validation-only` (artifact `17320816319`): downloaded and inspected as ZIP; it contains exactly one file, `app-debug.apk`. No SQL or migration files are present.
 
 These two artifacts therefore do not recover any of the nine missing SQL sources. This is a bounded result for this specific Actions run and its two artifacts, not proof that every historical Actions artifact has been inspected. No APK was installed or changed, and no production release was created.
+
+
+
+## Follow-up pass 5: additional historical Actions artifacts (2026-12-20)
+
+Additional workflow runs tied to historical repository commits were enumerated and their available artifacts downloaded and inspected as ZIP archives:
+
+- Run `50119913639` (2026-12-17): `BLOODCHAOS-ORDER-Android-APK` — one entry, APK only.
+- Run `50119862630` (2026-12-17): `BLOODCHAOS-ORDER-Android-APK` — one entry, APK only.
+- Run `49918562540` (2026-12-16): `BLOODCHAOS-ORDER-Android-APK` — one entry, APK only.
+- Run `49184317257` (2026-12-14): `BLOODCHAOS-1.2.1-signed` — one entry, APK only.
+- Run `49389709453` (2026-12-14): debug validation and signed candidate artifacts — each one APK entry only.
+
+No SQL or migration files were present in these five additional artifacts. This expands the bounded Actions sample but does not establish that all historical workflow artifacts or all runs have been inspected. No APK was installed, no release was published, and no production database or user data was changed.
