@@ -401,3 +401,19 @@ This lineage proves a cloud-backup implementation exists and documents its evolu
 ### Validation scope
 
 The backup SQL and CI fixture files were read only. No account backup payloads were selected or modified; no database changes or migration commands were executed.
+
+
+## Follow-up pass 3: Winter Wonder live catalog details (2026-12-20)
+
+Read-only catalog inspection of all six Winter Wonder tables confirms the following live details:
+
+- `bc_winter_wonder_event_schedule`: checks enforce nonnegative bonus coins, end after start, and event key in snowstorm/golden_minute/gift_storm; unique key on (event_key, starts_at); primary key id; active window index on (starts_at, ends_at).
+- `bc_winter_wonder_claims`: unique (user_id, request_id), nonnegative awarded BCoin, allowed rarity set common/rare/epic/legendary/mythic.
+- `bc_winter_wonder_box_claims`: unique (user_id, gift_request_id), constrained ten-box code set.
+- `bc_winter_wonder_box_collection`: primary key (user_id, box_id), foreign keys to auth.users and box catalog.
+- `bc_winter_wonder_completion_rewards`: one row per user, reward amount constrained to 500.
+- The collection completion award trigger exists: AFTER INSERT on `bc_winter_wonder_box_collection`, calling `bc_winter_wonder_award_completion()`.
+- The inspected Winter Wonder tables have RLS enabled but no direct policies returned by `pg_policies`; access is therefore through the SECURITY DEFINER RPC path, and must be treated as such during any future security change.
+- Duplicate live migration history rows are reconfirmed: `20261217175605` and `20261217175620`, both named `bc_winter_wonder_rewards_v1`.
+
+These catalog facts do not recover the missing `bc_winter_wonder_collection_schedule_fix` SQL. The schedule seed parity noted in the previous section remains evidence of current rows only; it does not prove whether the missing migration performed DDL, cleanup, or a no-op. No table, trigger, policy, constraint, index, history row or user reward was modified.
