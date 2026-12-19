@@ -68,7 +68,8 @@
    const memoryContext=window.HikariMemory?.context?.()||'';
    const learningContext=await window.HikariLearning?.getContext?.()||'';
    if(!isCurrent())return;
-   const liveContext=(window.HikariGuide?.getContext?.()||'')+'\n\n'+(window.HikariCoach?.getContext?.()||'')+'\n\n'+learningContext;
+   const companionEvent=window.HikariPersonality?.state?.lastGameEvent,companionContext=companionEvent&&Date.now()-Number(companionEvent.at)<6*60*60*1000?'ПОСЛЕДНЕЕ ИГРОВОЕ СОБЫТИЕ ХИКАРИ: '+String(companionEvent.label||companionEvent.type||'событие')+'. '+String(companionEvent.line||''):'';
+   const liveContext=(window.HikariGuide?.getContext?.()||'')+'\n\n'+(window.HikariCoach?.getContext?.()||'')+'\n\n'+learningContext+'\n\n'+companionContext;
    const reply=await window.BloodChaosOnline.askBloodAI(requestHistory.slice(-12),context+'\n\n'+teachingRules+'\n\n'+memoryContext+'\n\n'+liveContext,'hikari');
    if(!isCurrent())return;
    const rawAnswer=String(reply||'').trim();const emotionMatch=rawAnswer.match(/^\[(laughs|whispers|sad)\]\s*/i);const emotion=emotionMatch?emotionMatch[1].toLowerCase():'';const answer=rawAnswer.replace(/^\[(laughs|whispers|sad)\]\s*/i,'').trim();if(!answer)throw new Error('Хикари пока не смогла сформировать ответ.');
