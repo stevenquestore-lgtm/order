@@ -141,14 +141,6 @@ async function load(force=false){
   if(retry){const button=document.createElement('button');button.type='button';button.id='bcCentralRetryWallet';button.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';host.appendChild(button)}
   host.classList.remove('hidden');
  }
- // HIKARI receives a short-lived, read-only view of the wallet already loaded by BCOIN CENTRAL.
- // This accessor never performs RPC calls and never exposes mutable references to live state.
- window.BloodChaosCentralSnapshot=()=>{
-  const uid=String(window.BloodChaosAuth?.userId||'');
-  if(!authenticated||!window.BloodChaosAuth?.isAuthenticated||!uid||uid!==activeUserId||stateUserId!==uid||!state||!stateLoadedAt||Date.now()-stateLoadedAt>90000)return null;
-  const inventory=Array.isArray(state.inventory)?state.inventory.length:Math.max(0,Number(state.inventoryCount)||0);
-  return {balance:Math.max(0,Number(state.balance)||0),earned:Math.max(0,Number(state.earned)||0),spent:Math.max(0,Number(state.spent)||0),dailyEarned:Math.max(0,Number(state.dailyEarned)||0),inventoryCount:inventory,generatedAt:stateLoadedAt};
- };
  // Read-only daily activity data; it reuses already loaded panels and never makes RPC calls.
  window.BloodChaosCentralDailySnapshot=()=>{
   const uid=String(window.BloodChaosAuth?.userId||''),now=Date.now();
