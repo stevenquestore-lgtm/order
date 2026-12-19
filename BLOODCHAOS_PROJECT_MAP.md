@@ -41,3 +41,12 @@ At review time, `main` was not protected and the repository had no rulesets. Thi
 - Do not reset the production database, replay the full schema over it, or delete legacy XP/pet records as part of UI cleanup.
 - Migration history and source files are not yet fully reconciled. Follow `BLOODCHAOS_MIGRATION_RECONCILIATION.md` before applying any new SQL migration.
 - Keep old records readable until a verified compatibility/migration plan exists.
+
+## Product-surface boundary retained by the audit branch
+
+- The visible navigation entry still opens HIKARI in the same place. Her avatar, chat, voice input/output, accessories, and wardrobe remain.
+- The old companion mood, connection-status card, achievements/history, and safety note are hidden from the user interface.
+- The legacy companion state/sync code and storage keys remain in place as a compatibility adapter for existing Hikari cosmetics and saved state. No pet tables, records, local storage keys, or offline queues are deleted.
+- The standalone BLOOD AI screen and its client UI script are removed from the app shell. HIKARI still uses `BloodChaosOnline.askBloodAI` in `online.js` and the existing server-side `blood-ai` Edge Function as its answer backend. The backend is not the retired standalone screen.
+- The old BLOOD PASS page is removed from the app shell. `BloodSeasonPass.paintProfile` remains to preserve previously earned seasonal rewards in the profile.
+- XP records, XP reward logic, and XP-to-BC conversion are **not changed in this step**. That is a separate economy migration and must not be mixed into this product-surface cleanup.
