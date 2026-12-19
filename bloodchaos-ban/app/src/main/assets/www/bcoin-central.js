@@ -109,7 +109,7 @@ async function load(force=false){
    ['Тренировка',window.BloodChaosCommanderTrainingAPI,['load',null,null],data=>{trainingState=data;trainingLoadedAt=Date.now();trainingUserId=uid;paintCommanderTraining(data)}],
    ['Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load',null],data=>paintCommanderWeeklyExam(data)]
   ];
-  deferredPending[group]=Promise.all(jobs.map(async([label,api,args,apply])=>{
+  const runDeferredJob=async([label,api,args,apply])=>{
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
    try{
     if(!api?.action)throw new Error('Сервис пока недоступен');
@@ -120,7 +120,14 @@ async function load(force=false){
     apply(result.data);return true;
    }catch(error){if(String(window.BloodChaosAuth?.userId||'')===uid)console.warn('[BCOIN CENTRAL] deferred panel failed:',label,error);return false}
    finally{clearTimeout(timer)}
-  })).then(results=>{
+  };
+  deferredPending[group]=(async()=>{
+   const results=new Array(jobs.length);let cursor=0;
+   await Promise.all(Array.from({length:Math.min(2,jobs.length)},async()=>{
+    while(cursor<jobs.length){const index=cursor++;results[index]=await runDeferredJob(jobs[index])}
+   }));
+   return results;
+  })().then(results=>{
    if(String(window.BloodChaosAuth?.userId||'')!==uid||uid!==activeUserId)return false;
    const ok=results.every(Boolean);if(ok)deferredLoaded[group]=uid;
    window.dispatchEvent(new CustomEvent('bc:central-deferred-ready',{detail:{group,ok}}));
