@@ -238,3 +238,29 @@ This is important for reconstruction: do not mark the earlier base files as exac
 - This is strong evidence for current function logic, not proof of original migration timestamps, complete migration-history correctness, or ACL/trigger parity.
 - Earlier first-pass RPC signatures and RLS observations remain separately recorded.
 - No DDL, data writes, grants, trigger changes, migration-history edits, or migration replay were performed.
+
+
+## Function-body comparison — verified batch 2 (2026-12-20)
+
+Additional normalized body comparisons against live `pg_get_functiondef()`:
+
+| Live function | Repository source | Result |
+|---|---|---|
+| `bc_coin_equipment_action` | `20261217080000_bc_coin_profile_frames_expansion_v1.sql` | BODY_MATCH |
+| `bc_coin_season_action` | `20261217050000_bc_coin_season_cosmetic_milestones.sql` | BODY_MATCH |
+| `bc_coin_season_award_from_ledger` | `20261217050000_bc_coin_season_cosmetic_milestones.sql` | BODY_MATCH |
+| `bc_coin_season_reward_amount` | `20261217045200_bc_coin_season_pass_v1.sql` | BODY_MATCH |
+| `bc_underground_action` | `20261217150000_bc_blueprint_armory_underground_kits_v1.sql` | BODY_MATCH |
+| `bc_command_center_action` | `20261217132000_bc_command_center_technology_tree_v2.sql` | BODY_MATCH |
+
+### Material discrepancy — COMMAND CENTER research lab
+
+Live `bc_command_center_action(text,text,text)` matches the technology-tree v2 source body exactly after normalization, but does **not** match the later repository file `20261217133000_bc_command_center_research_lab_v1.sql`, which also defines/replaces that function. The first meaningful divergence occurs in the technology-node JSON list: the repository research-lab version contains additional nodes (including `deep_scan` and `strategic_reserve`) that are absent at that point in the live definition.
+
+This is not safe to dismiss as formatting. It is a **LIVE_VS_LATEST_SOURCE_BODY_MISMATCH** and needs historical deployment evidence / comparison of the complete research-lab migration effects before migration history can be reconstructed. Do not blindly replay the research-lab migration or overwrite the live function. The exact applied SQL under the mismatched live migration version is still not recovered.
+
+### Clarification on BCoin season trigger
+
+The season action and award function bodies match the later cosmetic-milestones migration source, but the live catalog still has no active `bc_coin_season_progress` trigger. Function-body parity does not imply trigger parity; the detached trigger remains separately documented.
+
+No database objects, data, grants, triggers, or migration history were changed.
