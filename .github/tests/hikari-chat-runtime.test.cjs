@@ -38,5 +38,6 @@ test('chat and controls have responsive polished states',()=>{
  assert.match(css,/\.hikari-chat-box/);
  assert.match(css,/\.hikari-chat-compose>button:disabled/);
  assert.match(css,/@media\(max-width:520px\)\{\.hikari-chat-box/);
- assert.match(css,/\.hikari-guide-actions button:focus-visible/);
+ assert.doesNotMatch(css,/\.hikari-guide-actions/,'removed guide action buttons must not retain styling');
+ assert.match(css,/\.hikari-central-guide-card/,'the compact in-central Hikari reply card must remain styled');
 });
