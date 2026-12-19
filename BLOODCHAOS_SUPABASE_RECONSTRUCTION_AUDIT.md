@@ -193,3 +193,8 @@ Read-only comparison confirmed the live presence and signatures of the BCoin equ
 ## Additional RLS verification
 
 A read-only catalog check confirmed RLS is enabled on the inspected Winter Wonder and PROJECT BLOOD tables. Winter Wonder tables, PROJECT BLOOD campaign, and board have no direct policies; visual investigation has one policy. Their intended access path therefore relies primarily on SECURITY DEFINER RPCs and their EXECUTE ACLs. No grants or policies were changed. See the migration manifest for the table-by-table counts.
+
+
+## Function-body comparison — verified batch
+
+A normalized comparison of repository PL/pgSQL bodies against live `pg_get_functiondef()` confirms 12 current bodies match their latest source implementation: PROJECT BLOOD campaign/investigation/board, Winter Wonder action/collection, BCoin cases/contracts, Underground boss/room/story, Commander training, and Armory. The Underground story match requires the documented three-step hardening patch; boss/room match the later loadout-combat-perks migration rather than their earlier base files. The migration manifest records the exact source filenames and comparison limits. No production changes were made.
