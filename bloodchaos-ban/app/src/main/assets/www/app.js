@@ -1825,22 +1825,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const petNav=document.querySelector('[data-tab="pet"]');if(petNav)petNav.id='petNavButton';
  if(!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated))restoreOfflineSnapshot('guest');
  render();if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer();
- const previousVisit=Number(pet.lastSeenAt)||now(),awayFor=now()-previousVisit;
-  if(awayFor>600000){addMemory('Ты вернулся в ангар после перерыва.');pet.lastSeenAt=now();save();paintPersonality()}
- const idleMoves=['pet-idle-look','pet-idle-breathe','pet-idle-curious','pet-idle-drive'];let idleMotionTimer=null;setInterval(()=>{const page=$('pet'),wrap=$('petTankWrap');if(!page||page.classList.contains('hidden')||!wrap)return;const busy=['pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-tricking','pet-levelup','pet-speaking'].some(c=>wrap.classList.contains(c));if(busy)return;const move=pick(idleMoves);wrap.classList.remove(...idleMoves);void wrap.offsetWidth;wrap.classList.add(move);if(idleMotionTimer)clearTimeout(idleMotionTimer);idleMotionTimer=setTimeout(()=>wrap.classList.remove(move),2600+Math.random()*1800)},8200);setInterval(()=>{
-  if(window.BloodPetBrainActive)return;
-  const page=$('pet'),wrap=$('petTankWrap');
-  if(!page||page.classList.contains('hidden')||document.hidden||!wrap)return;
-  const busy=['pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-tricking','pet-levelup','pet-speaking'].some(c=>wrap.classList.contains(c));
-  if(busy||now()-(Number(pet.lastAutonomousAt)||0)<85000||Math.random()>.42)return;
-  const profile=personalityProfiles[pet.personality]||personalityProfiles.brave,event=pick(profile.events);
-  pet.lastAutonomousAt=now();pet.autonomousCount=(Number(pet.autonomousCount)||0)+1;
-  addMemory(event.line);animate(event.move,null,3200);
-  const canSpeak=pet.voiceEnabled&&now()-(Number(pet.lastAutonomousVoiceAt)||0)>210000;
-  say(event.line,canSpeak);if(canSpeak)pet.lastAutonomousVoiceAt=now();
-  save();paintPersonality();
- },32000);
- setInterval(()=>{if(window.BloodPetBrainActive||!$('pet')||$('pet').classList.contains('hidden'))return;say(pick(voiceLines.idle),now()-(Number(pet.lastAutonomousVoiceAt)||0)>240000);},165000);
+ const idleMoves=['pet-idle-look','pet-idle-breathe','pet-idle-curious','pet-idle-drive'];let idleMotionTimer=null;setInterval(()=>{const page=$('pet'),wrap=$('petTankWrap');if(!page||page.classList.contains('hidden')||!wrap)return;const busy=['pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-tricking','pet-levelup','pet-speaking'].some(c=>wrap.classList.contains(c));if(busy)return;const move=pick(idleMoves);wrap.classList.remove(...idleMoves);void wrap.offsetWidth;wrap.classList.add(move);if(idleMotionTimer)clearTimeout(idleMotionTimer);idleMotionTimer=setTimeout(()=>wrap.classList.remove(move),2600+Math.random()*1800)},8200);
 })();
 
 
