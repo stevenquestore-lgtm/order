@@ -185,7 +185,7 @@ async function load(force=false){
  window.BloodChaosCommanderProfileSnapshot=()=>{
   const currentUserId=String(window.BloodChaosAuth?.userId||'');
   if(!authenticated||!window.BloodChaosAuth?.isAuthenticated||!commanderState||!currentUserId||commanderStateUserId!==currentUserId)return null;
-  const xp=Math.max(0,Number(commanderState.xp)||0),rank=commanderRank(xp),max=rank.rank===20;
+  const rating=Math.max(0,Number(commanderState.rating)||0),rank=commanderRank(rating),max=rank.rank===20;
   const achievements=Array.isArray(commanderState.achievements)?commanderState.achievements.slice(0,40).map(a=>({
    id:String(a?.id||'').slice(0,80),title:escapeText(a?.title||'Достижение').slice(0,120),
    description:escapeText(a?.description||'Условие не указано сервером.').slice(0,240),
@@ -197,8 +197,8 @@ async function load(force=false){
    rarity:String(m?.rarity||'rare').slice(0,24),unlockedAt:String(m?.unlockedAt||'').slice(0,40)
   })):[];
   return {
-   xp,rank:{number:rank.rank,name:rank.name,currentXp:rank.current,nextXp:max?null:rank.next,remainingXp:max?0:Math.max(0,rank.next-xp),max},
-   ranks:commanderRankNames.map((name,i)=>({number:i+1,name,requiredXp:commanderRankThresholds[i]})),
+   rating,rank:{number:rank.rank,name:rank.name,currentRating:rank.current,nextRating:max?null:rank.next,remainingRating:max?0:Math.max(0,rank.next-rating),max},
+   ranks:commanderRankNames.map((name,i)=>({number:i+1,name,requiredRating:commanderRankThresholds[i]})),
    stats:{arcade:Math.max(0,Number(commanderState.stats?.arcade)||0),duelWins:Math.max(0,Number(commanderState.stats?.duelWins)||0),steel:Math.max(0,Number(commanderState.stats?.steel)||0)},
    achievements,unlockedAchievementCount:achievements.filter(a=>a.unlocked).length,
    medals,weeklyExam:examState?{completed:!!examState.completed,passed:!!examState.passed,bestScore:Math.max(0,Number(examState.bestScore)||0),attempt:Math.max(0,Number(examState.attempt)||0),canRetry:!!examState.canRetry}:null,
