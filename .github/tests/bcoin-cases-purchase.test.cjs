@@ -29,6 +29,7 @@ test('case purchase keeps one request ID through retries and refreshes the walle
  assert.match(coins,/await load\(true\)/);
  assert.match(coins,/finally\{caseBusy=false/);
  assert.match(coins,/data-case-open/);
+ assert.match(coins,/finally\{if\(loadPromise===task\)\{loadPromise=null;busy=false;if\(state\)render\(\);if\(casesState\)paintCases\(casesState\)\}\}/,'case buttons must be repainted after the initial wallet loading lock is released');
 });
 
 test('case server configuration matches the three visible prices and available rewards',()=>{
