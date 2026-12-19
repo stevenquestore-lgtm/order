@@ -234,13 +234,11 @@ test('Hikari command deck removes filler panels, preserves customization and ded
   assert.match(css, /\.pet-drawer-secondary,\.pet-expansion-card,\.pet-os-card\{display:none!important\}/);
   assert.match(css, /\.pet-skins\{grid-template-columns:repeat\(auto-fit,minmax\(94px,1fr\)\)/);
   assert.match(personality, /s\.memories\.some\(m=>m&&m\.text===text&&now-Number\(m\.at\)<2\*60\*60\*1000\)/);
-  assert.match(pet, /id="hikariRandom"[\s\S]*?id="hikariKnowledge"[\s\S]*?id="hikariFun"/);
-  assert.doesNotMatch(pet, /data-hikari-talk="memories"/, 'the retired memories shortcut must stay removed');
-  assert.match(personality, /querySelectorAll\('\[data-hikari-talk\]'\)/);
-  const hikariAI=read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
-  assert.match(hikariAI, /hikariRandom:'Хикари, сейчас твоя очередь проявить инициативу/);
-  assert.match(hikariAI, /hikariKnowledge:'Хикари, включи режим познания/);
-  assert.match(hikariAI, /hikariFun:'Хикари, устрой мне мини-шоу/);
+  for (const id of ['hikariRandom','hikariKnowledge','hikariFun','hikariGuideExplain','hikariGuideSteps','hikariGuideNext','hikariGuideError','hikariMemoryPanel','hikariLearningPanel']) {
+    assert.equal(pet.includes('id="'+id+'"'), false, 'redundant Hikari UI stays removed: '+id);
+  }
+  assert.doesNotMatch(pet, /data-hikari-talk=/, 'the retired shortcut deck must stay removed');
+  assert.doesNotMatch(personality, /querySelectorAll\('\[data-hikari-talk\]'\)/, 'the removed quick-action deck must not keep an event handler');
   assert.match(personality, /lastThoughtAt/);
 });
 
@@ -282,7 +280,7 @@ test('Hikari remains a full-body heroine while removed daily actions stay out of
     assert.doesNotMatch(pet, new RegExp('id="' + id + '"'));
   }
   assert.doesNotMatch(pet, /id="petFly"|id="petTrick"/, 'flight and trick controls were intentionally retired');
-  assert.match(pet, /hikari-dialogue-actions/);
+  assert.doesNotMatch(pet, /hikari-dialogue-actions|hikari-guide-actions|hikariRandom|hikariKnowledge|hikariFun/, 'Hikari must stay a compact guide, not a deck of mini-app buttons');
   assert.doesNotMatch(app, /bindPetAction\('petFly',fly\)|bindPetAction\('petTrick',trick\)/, 'retired controls must not be rebound');
   assert.match(css, /\.pet-showcase\{height:clamp\(490px,132vw,610px\)/);
 });
@@ -579,7 +577,7 @@ test('Hikari hides pet stage and XP labels and unlocks all wardrobe cosmetics im
   assert.match(app, /accessoryUnlocks=\{none:1,crown:1,glasses:1,armor:1,santa:1\}/);
   assert.doesNotMatch(app, /if\(level\(\)<req\)/);
   assert.match(css, /\.pet-stage-caption,\.pet-xp-line,\.pet-xp-track,\.pet-home-level,#profilePetLevel,#profilePetStage\{display:none!important\}/);
-  assert.match(html, /id="petStageName"/);
+  assert.doesNotMatch(html, /id="petStageName"|id="petXpLabel"|id="petXpBar"|id="profilePetLevel"|id="profilePetStage"/, "retired pet level and XP UI must be absent");
   assert.match(css, /pet-stage-caption,.*display:none!important/);
   const pet = html.slice(html.indexOf('<section id="pet"'), html.indexOf('<section id="music"'));
   assert.doesNotMatch(pet, /УРОВЕНЬ (5|6|11|12|20|21|30)/);
