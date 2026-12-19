@@ -338,3 +338,10 @@ These files are not automatically pending migrations. Prior normalized live func
 ### Safety status
 
 All follow-up work remains read-only. No missing SQL was fabricated, no migration version/name was inserted or rewritten, and no DDL, RLS, ACL, trigger, data, Auth setting, Edge Function, or production release was changed.
+
+
+## Historical PR #12 function parity — 2026-12-20
+
+The complete added-file patch for PR #12's `20261214200000_account_chat_moderation_hardening.sql` was recovered. Of 27 function bodies in that patch, 20 exactly match live normalized PL/pgSQL bodies; seven differ (`bc_guard_dm_insert`, `bc_guard_user_backup_write`, `bc_admin_adjust_xp`, `bc_admin_set_role`, `bc_admin_resolve_report`, `bc_admin_set_sanction`, `bc_admin_revoke_sanction`). PR #10 also retains an earlier 579-line consolidated moderation migration. These establish source lineage, but neither is the exact original SQL for the four separate 2026-12-14 admin history entries.
+
+Live `bc_commander_progress_action(text)` is 9,030 characters and is not defined by the checked-in weekly-exam/medals migration; that file defines exam state, medals, exam RPC and legacy season XP triggers. The separate retry file defines only the retry RPC. Therefore the missing rank/achievement and leaderboard-fix SQL remain unrecovered despite the current runtime function being inspected.
