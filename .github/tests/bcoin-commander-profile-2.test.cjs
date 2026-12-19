@@ -17,9 +17,14 @@ test('profile entry routes to the authoritative commander dossier', () => {
 });
 
 test('rank tree covers all 20 existing ranks and their combat-rating thresholds', () => {
-  assert.match(html, /id="bcCommanderRankTree"/);\n  assert.match(html, /id="bcCommanderRating"/);
+  assert.match(html, /id="bcCommanderRankTree"/);
+  assert.match(html, /id="bcCommanderRating"/);
   assert.match(central, /const commanderRankThresholds=\[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000\]/);
   assert.match(central, /const commanderRankNames=\['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'\]/);
+  assert.match(central, /function commanderRank\(rating\)/);
+  assert.match(central, /Number\(data\.rating\)/);
+  assert.match(central, /Number\(p\.rating\)/);
+  assert.doesNotMatch(central.slice(central.indexOf(' function commanderRank'), central.indexOf('\n //')), /\bXP\b|data\.xp|p\.xp/);
   assert.match(central, /ТЕКУЩИЙ РАНГ/);
   assert.match(central, /ОТКРЫТО/);
   assert.match(central, /ЗАКРЫТО/);
@@ -48,7 +53,6 @@ test('update does not replace server rating, achievement or medal state with loc
   assert.match(navigation, /bcCentralTasksFold[\s\S]*?BloodChaosCentralLoadDeferred\?\.\('tasks'\)/,'opening the tasks fold triggers the deferred exam load');
 });
 
-
 test('commander profile keeps rank, achievements, medals and stats readable on narrow screens', () => {
   assert.match(css, /@media\(max-width:560px\)\{[\s\S]*?\.bc-commander-card\{padding:14px/);
   assert.match(css, /\.bc-commander-xp\{align-items:flex-start;flex-direction:column/);
@@ -58,4 +62,12 @@ test('commander profile keeps rank, achievements, medals and stats readable on n
   assert.match(css, /@media\(max-width:380px\)\{[\s\S]*?\.bc-rank-tree-grid\{grid-template-columns:1fr\}/);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{[\s\S]*?\.bc-commander-progress i\{transition:none\}/);
 });
-\n\ntest('Commander rating migration is independent of every legacy XP field', () => {\n  const migration = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');\n  assert.match(migration, /create or replace function public\\.bc_commander_progress_action/i);\n  assert.match(migration, /'rating', v_rating/);\n  assert.match(migration, /'nextRating', v_next/);\n  assert.doesNotMatch(migration, /profiles\\.xp|reward_xp|xp_awarded|v_xp/i);\n  assert.doesNotMatch(migration, /drop table|delete from public\\.bc_commander/i);\n});\n
+
+test('Commander rating migration is independent of every legacy XP field', () => {
+  const migration = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
+  assert.match(migration, /create or replace function public\.bc_commander_progress_action/i);
+  assert.match(migration, /'rating', v_rating/);
+  assert.match(migration, /'nextRating', v_next/);
+  assert.doesNotMatch(migration, /profiles\.xp|reward_xp|xp_awarded|v_xp/i);
+  assert.doesNotMatch(migration, /drop table|delete from public\.bc_commander/i);
+});
