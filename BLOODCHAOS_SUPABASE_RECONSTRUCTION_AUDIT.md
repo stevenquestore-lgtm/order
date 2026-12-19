@@ -324,3 +324,8 @@ The historical commit `cc0e0336284b608f8d3338b91c25074225119cef` adds client-sid
 ### Search conclusion
 
 Exact GitHub commit searches for all nine live NO_SOURCE migration identifiers returned no matching commits. Branch inspection of the available admin/security/Commander/Winter branches did not reveal the nine exact timestamped filenames. The historical PR artifacts above are useful provenance, not exact source recovery. The backup-named migration remains wholly unresolved and must not be reconstructed from its name or current schema snapshot.
+
+
+### BCoin winter collectible live catalog check
+
+The live `bc_coin_catalog` contains two active holiday collectibles relevant to the missing winter-collectibles lineage: `winter_frost_emblem` (120 BC, rare, one per user) and `winter_snow_globe` (160 BC, rare, one per user). Both use reward_type `collectible`. This confirms the current catalog state only; it does not recover the original migration's seed SQL or prove how historical inventory/ownership was initialized. No catalog or inventory rows were changed.
