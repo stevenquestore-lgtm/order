@@ -54,8 +54,7 @@ test('BCoin history is not fetched, rendered, or offered as a Hikari wallet dest
  const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const guide=read('bloodchaos-ban/app/src/main/assets/www/hikari-guide.js');
- const snapshot=central.slice(central.indexOf('window.BloodChaosCentralSnapshot='),central.indexOf('window.BloodChaosCentralDailySnapshot='));
- assert.doesNotMatch(snapshot,/recentLedger|state\.ledger|bcCentralLedger/);
+ assert.doesNotMatch(central,/BloodChaosCentralSnapshot|recentLedger|state\.ledger|bcCentralLedger/);
  assert.doesNotMatch(html,/bcCentralLedgerPanel|id="bcCentralLedger"/);
  assert.doesNotMatch(guide,/bcCentralLedgerPanel|bcCentralLedger|историю операций|операции bcoin/);
 });
