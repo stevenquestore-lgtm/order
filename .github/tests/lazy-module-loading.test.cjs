@@ -7,26 +7,23 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../../bloodchaos-ban/app/src/main/assets/www');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-test('BCOIN command center modules load only after opening BCOIN CENTRAL', () => {
-  const deferred = [
-    'bcoin-central.js',
-    'bc-underground-2.js',
-    'bcoin-central-navigation.js',
-    'bc-command-center.js',
-    'bc-command-center-interiors.js',
-    'bc-command-center-expansion.js',
-    'bc-command-center-navigation.js',
-    'bc-project-blood-campaign.js',
-    'bc-project-blood-investigation.js',
-    'bc-project-blood-board.js'
-  ];
-  for (const name of deferred) {
-    assert.equal(html.includes('<script src="' + name + '"></script>'), false, name + ' must not be eagerly loaded');
-    assert.ok(html.includes("'" + name + "'"), name + ' must be registered in the lazy loader');
+test('BCOIN CENTRAL core loads first and feature modules wait for their own section',()=>{
+ const groups={
+  'bcoin-central':['bcoin-central-navigation.js','bcoin-central.js'],
+  'bc-underground':['bc-underground-2.js'],
+  'bc-command-center':['bc-command-center.js','bc-command-center-interiors.js','bc-command-center-expansion.js','bc-command-center-navigation.js','bc-project-blood-campaign.js','bc-project-blood-investigation.js','bc-project-blood-board.js']
+ };
+ for(const [group,modules] of Object.entries(groups)){
+  assert.ok(html.includes("'"+group+"'"),'missing lazy group '+group);
+  for(const name of modules){
+   assert.equal(html.includes('<script src="'+name+'"></script>'),false,name+' must not be eagerly loaded');
+   assert.ok(html.includes("'"+name+"'"),name+' must be registered in a lazy group');
   }
-  assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"));
-  assert.ok(html.indexOf("'bcoin-central.js'") > html.indexOf("'bc-project-blood-board.js'"), 'the controller must load after all API providers');
-  assert.ok(html.includes("event.target.closest('[data-tab=\"bcoin-central\"]')"));
+ }
+ const core=html.slice(html.indexOf("'bcoin-central':"),html.indexOf("'bc-underground':"));
+ assert.ok(core.indexOf('bcoin-central-navigation.js')<core.indexOf('bcoin-central.js'),'navigation loads before central controller');
+ assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"));
+ assert.ok(html.includes("window.BloodChaosLoadCentralModules=async name=>"));
 });
 
 test('core auth, coin and Hikari voice modules remain eager', () => {
@@ -35,33 +32,22 @@ test('core auth, coin and Hikari voice modules remain eager', () => {
   }
 });
 
-test('lazy loader keeps deterministic dependency order and retry after a failed request', () => {
-  const ordered = [
-    'bc-underground-2.js',
-    'bcoin-central-navigation.js',
-    'bc-command-center.js',
-    'bc-command-center-interiors.js',
-    'bc-command-center-expansion.js',
-    'bc-command-center-navigation.js',
-    'bc-project-blood-campaign.js',
-    'bc-project-blood-investigation.js',
-    'bc-project-blood-board.js',
-    'bcoin-central.js'
-  ];
-  let previous = -1;
-  for (const name of ordered) {
-    const position = html.indexOf("'" + name + "'");
-    assert.ok(position > previous, name + ' must preserve its dependency order');
-    previous = position;
-  }
-  assert.ok(html.includes('script.onerror=()=>finish(new Error('));
-  assert.ok(html.includes('Тайм-аут загрузки модуля'));
-  assert.ok(html.includes('catch(error){report.failed.push(file)'));
-  assert.ok(html.includes('bc:lazy-modules-loaded'));
-  assert.ok(html.includes('task.then(()=>pending.delete(src),()=>pending.delete(src))'));
-  assert.ok(html.includes('activeLoad=null'));
+test('lazy loader preserves dependencies and supports deferred module retries',()=>{
+ const core=['bcoin-central-navigation.js','bcoin-central.js'];
+ const underground=['bc-underground-2.js'];
+ const command=['bc-command-center.js','bc-command-center-interiors.js','bc-command-center-expansion.js','bc-command-center-navigation.js','bc-project-blood-campaign.js','bc-project-blood-investigation.js','bc-project-blood-board.js'];
+ for(const group of [core,underground,command]){
+  const positions=group.map(name=>html.indexOf("'"+name+"'"));
+  assert.ok(positions.every(n=>n>=0),'all lazy modules must be registered');
+  assert.ok(positions.every((n,i)=>i===0||n>positions[i-1]),'module dependency order must remain stable within each group');
+ }
+ assert.ok(html.includes('script.onerror=()=>finish(new Error('));
+ assert.ok(html.includes('Тайм-аут загрузки модуля'));
+ assert.ok(html.includes('catch(error){report.failed.push(file)'));
+ assert.ok(html.includes('bc:lazy-modules-loaded'));
+ assert.ok(html.includes('task.then(()=>pending.delete(src),()=>pending.delete(src))'));
+ assert.ok(html.includes('activeLoad=null'));
 });
-
 
 test('BCOIN CENTRAL loads only essential panels on entry and defers heavy panels',()=>{
  const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
