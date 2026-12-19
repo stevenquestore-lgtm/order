@@ -292,3 +292,21 @@ Live schedule table snapshot: 48 rows total — 21 `snowstorm`, 21 `golden_minut
 ### Admin / XP source status
 
 The four missing applied admin-related migration records remain without recovered SQL source: notifications admin control v2, owner-only role management, admin audit all mutations, and XP admin bounds. The corresponding live admin RPC bodies therefore remain unverified against original source. Catalog snapshot: sensitive admin RPCs inspected are SECURITY DEFINER, owned by postgres, use empty search_path, and have EXECUTE ACLs for authenticated/postgres only; no anon/PUBLIC entry appeared in those ACLs. `bc_admin_set_role` is owner-only; player/report listing uses owner/admin/moderator authorization. `bc_admin_adjust_xp` remains owner-gated and bounded to 0..2,147,483,647, with audit behavior. This is not a substitute for recovered original SQL or a full security audit.
+
+
+## Eight source-only migrations — live object reconciliation
+
+These repository files have no same-name live migration-history row after the earlier timestamp/name normalization. The live catalog was queried to distinguish absent history from absent objects.
+
+| File | Live comparison | Classification | Replay decision |
+|---|---|---|---|
+| `20261217132000_bc_command_center_technology_tree_v2.sql` | Function body exact match; research columns present | LIVE_OBJECT_MATCH / HISTORY_UNACCOUNTED | Do not replay solely to repair history |
+| `20261217133000_bc_command_center_research_lab_v1.sql` | Smaller function body than live v2 | STALE_REPLACEMENT_BODY | Do not replay — potential downgrade |
+| `20261217170000_bc_command_center_department_operations_v1.sql` | Tables + trigger present; unlock helper body matches; operations action differs (live body longer) | PARTIAL_OBJECT_MATCH / LIVE_FUNCTION_DIVERGENCE | Do not replay whole file |
+| `20261217170000_bc_underground_loadout_combat_perks_v1.sql` | Boss, room and training bodies match; armory body is older than live | MIXED_VERSION_SOURCE | Do not replay whole file |
+| `20261217190000_bc_command_center_defense_perimeter_v1.sql` | Defense table, action function and defense-event trigger present | LIVE_OBJECT_MATCH / HISTORY_UNACCOUNTED | Do not replay solely to repair history |
+| `20261217213000_bc_command_center_project_blood_campaign_v1.sql` | Campaign table present; action body superseded by later live revisions | STALE_REPLACEMENT_BODY | Do not replay — potential downgrade |
+| `20261217214000_bc_armory_project_blood_relic_v1.sql` | Armory action body exact match | LIVE_OBJECT_MATCH / HISTORY_UNACCOUNTED | Do not replay solely to repair history |
+| `20261219010000_bc_coin_remove_client_ledger_payload.sql` | Source response omits ledger; live response includes `state.ledger`; client reads it | CLIENT_API_CONTRACT_BREAK | Do not apply without coordinated app/API change |
+
+Important: `bc_coin_ledger` is not being dropped by this file. The risk is removal of the ledger array from the RPC response, which the current app uses for transaction history.
