@@ -351,3 +351,22 @@ Live `bc_commander_progress_action(text)` is 9,030 characters and is not defined
 
 - Exact normalized live-body match: `bc_commander_weekly_exam_action(text,text)` (7,756 chars) equals the definition in `20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql`.
 - The same migration does not define `bc_commander_progress_action(text)`. Live rank/achievement/leaderboard function is 9,030 chars; it is absent from the checked-in Commander migrations and the inspected consolidated `schema.sql` / `duel-rooms.sql`. Original rank/achievement and leaderboard-fix source remains unrecovered.
+
+
+## Follow-up pass — exact runtime evidence (2026-12-20)
+
+### XP bounds migration
+
+Live `bc_admin_adjust_xp(uuid,bigint,text)` enforces owner-only access, non-null amount in [0, 2,147,483,647], valid add/subtract/set mode, row locking, signed-32-bit add-overflow prevention, floor-at-zero subtraction, and before/after audit logging. The older checked-in `admin-power-tools.sql` predecessor lacks the upper bound/overflow guard; the PR #12 migration implementation also differs from the current live body. The applied `bloodchaos_xp_admin_bounds` source remains NO_SOURCE; live behavior is documented, not reconstructed as a migration.
+
+### Commander progress RPC
+
+Live `bc_commander_progress_action(text)` calculates verified score as arcade completed sessions ×10 + winning duel reward records ×40 + qualifying finished Steel Arena runs ×20; caps at 100,000; maps 20 rank thresholds; idempotently unlocks 12 achievements; returns rank/progress/stats, achievement cards, and top-10 leaderboard. Exact original rank/achievement migration and leaderboard-fix source remain NO_SOURCE. Do not replace or replay the live RPC.
+
+### Winter BCoin collectibles
+
+Live catalog rows: `winter_frost_emblem` = 120 BC, rare/holiday/collectible, active, max one/user; `winter_snow_globe` = 160 BC with the same category/rarity/type/active/limit. Commit `58f148170da8b80bac9b1d9e49eef5b84a55751c` is the separate Winter Wonder ten-box event collection migration, not the BCoin catalog seed. Visual commits do not recover catalog seed SQL. The missing collectibles migration remains NO_SOURCE.
+
+### Backup-named migration
+
+No exact source or verified backup artifact found for `20261214210104_pre_bloodchaos_migration_backup_20261215`. Treat as unresolved archive/backup provenance; never infer or replay from its name.
