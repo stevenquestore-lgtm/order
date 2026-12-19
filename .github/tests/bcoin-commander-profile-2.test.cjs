@@ -6,6 +6,7 @@ const root = path.join(__dirname, '../../bloodchaos-ban/app/src/main/assets/www'
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const central = fs.readFileSync(path.join(root, 'bcoin-central.js'), 'utf8');
+const navigation = fs.readFileSync(path.join(root, 'bcoin-central-navigation.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'bcoin-central.css'), 'utf8');
 
 test('profile entry routes to the authoritative commander dossier', () => {
@@ -42,8 +43,9 @@ test('rank tree and profile shortcut have responsive styling', () => {
 test('update does not replace server XP, achievement or medal state with local values', () => {
   assert.doesNotMatch(app, /localStorage\.setItem\([^\n]*(commanderXp|commanderRank|bcCommander)/i);
   assert.match(central, /loadPanel\('Командир',window\.BloodChaosCommanderAPI,\['load'\]/);
-  assert.match(central, /group==='tasks'\?[\s\S]*?BloodChaosCommanderWeeklyExamAPI,\['load',null\]/,'weekly exam is loaded only when the tasks panel is opened');
-  assert.match(central, /BloodChaosCentralLoadDeferred\('tasks'\)/,'opening the tasks section triggers its deferred data load');
+  assert.match(central, /\['Недельный экзамен',window\.BloodChaosCommanderWeeklyExamAPI,\['load',null\]/,'weekly exam is registered in the deferred tasks loader');
+  assert.match(central, /window\.BloodChaosCentralLoadDeferred=async group=>/,'deferred tasks loader is account-scoped and explicit');
+  assert.match(navigation, /bcCentralTasksFold[\s\S]*?BloodChaosCentralLoadDeferred\?\.\('tasks'\)/,'opening the tasks fold triggers the deferred exam load');
 });
 
 
