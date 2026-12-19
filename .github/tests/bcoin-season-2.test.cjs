@@ -21,22 +21,22 @@ test('BCOIN CENTRAL reads the real BCoin wallet and never loads the retired XP s
   assert.doesNotMatch(central, /BloodChaosCoinSeasonAPI/);
   assert.doesNotMatch(online, /BloodChaosCoinSeasonAPI|bc_coin_season_action/);
   assert.doesNotMatch(central, /state\.xp|dailyXp|xpRequired|bcCentralXp/);
-  for (const id of ['bcCentralBalance','bcCentralEarned','bcCentralSpent','bcCentralDaily','bcCentralInventoryCount','bcCentralLedger']) {
+  for (const id of ['bcCentralBalance','bcCentralEarned','bcCentralSpent','bcCentralDaily','bcCentralInventoryCount']) {
     assert.match(html, new RegExp('id="'+id+'"'));
   }
   assert.doesNotMatch(html, /bcCentralSeasonTrack|bcCentralXp|ОПЫТ СЕЗОНА|За каждые заработанные 1 BC начисляется 2 XP/);
 });
 
-test('BCOIN CENTRAL keeps a compact server-authoritative transaction history', () => {
-  assert.match(central, /state\.ledger/);
-  assert.match(central, /ledger\.slice\(0,10\)/);
-  assert.match(central, /escapeText\(item\.description/);
-  assert.match(html, /СЕРВЕРНЫЙ ЖУРНАЛ/);
+test('BCOIN CENTRAL no longer renders or transfers transaction history',()=>{
+ const ledgerMigration=fs.readFileSync(path.join(root,'supabase/migrations/20261219010000_bc_coin_remove_client_ledger_payload.sql'),'utf8');
+ assert.doesNotMatch(central,/state\.ledger|ledger\.slice|bcCentralLedger/);
+ assert.doesNotMatch(html,/bcCentralLedgerPanel|id="bcCentralLedger"|СЕРВЕРНЫЙ ЖУРНАЛ/);
+ assert.match(ledgerMigration,/insert into public\.bc_coin_ledger/,'the authoritative server ledger remains intact');
+ assert.doesNotMatch(ledgerMigration,/jsonb_build_object\('ledger'/,'ledger rows must not be sent to the client');
 });
 
 test('BCOIN CENTRAL navigation contains no dead season-reward destination',()=>{
  const navigation=fs.readFileSync(path.join(assets,'bcoin-central-navigation.js'),'utf8');
  assert.doesNotMatch(navigation,/bcCentralRewardsFold|СЕЗОННЫЕ НАГРАДЫ|награды за сезонный опыт/i);
- assert.match(navigation,/bcCentralLedgerPanel/);
- assert.match(navigation,/ОПЕРАЦИИ/);
+ assert.doesNotMatch(navigation,/bcCentralLedgerPanel|ОПЕРАЦИИ/);
 });
