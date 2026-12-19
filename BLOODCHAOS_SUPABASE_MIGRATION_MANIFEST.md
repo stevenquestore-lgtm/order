@@ -278,3 +278,17 @@ No database objects, data, grants, triggers, or migration history were changed.
 | `bc_commander_training_action` | `20261217170000_bc_underground_loadout_combat_perks_v1.sql` | BODY_MATCH; later replacement, not the earlier daily-training source |
 
 The live `bc_commander_progress_action` and admin/XP admin RPC bodies have no verified original-source match among recovered repository migrations. The four admin-related missing migration records remain unrecovered. Body equality does not establish ACL, trigger, ownership, or full migration equivalence.
+
+### WINTER WONDER completion / schedule verification
+
+| Live function/object | Repository source / live evidence | Result |
+|---|---|---|
+| `bc_winter_wonder_award_completion()` | `20261218040000_bc_winter_wonder_completion_v4.sql` | BODY_MATCH |
+| `bc_winter_wonder_completion_action(text)` | `20261218040000_bc_winter_wonder_completion_v4.sql` | BODY_MATCH |
+| `bc_winter_wonder_completion_award` trigger | Live trigger on `bc_winter_wonder_box_collection` | PRESENT |
+
+Live schedule table snapshot: 48 rows total — 21 `snowstorm`, 21 `golden_minute`, and 6 `gift_storm`; each event key has distinct start times. Applied migration history contains `bc_winter_wonder_collection_schedule_fix` version `20261217175810`, but the exact source SQL remains unrecovered. Applied history also has duplicate `bc_winter_wonder_rewards_v1` names at versions `20261217175605` and `20261217175620`. The current `bc_winter_wonder_action` matches the later server-cooldown v3 source; the earlier v1 and events v2 definitions are not the current body. No schedule data, triggers, or migration history were changed.
+
+### Admin / XP source status
+
+The four missing applied admin-related migration records remain without recovered SQL source: notifications admin control v2, owner-only role management, admin audit all mutations, and XP admin bounds. The corresponding live admin RPC bodies therefore remain unverified against original source. Catalog snapshot: sensitive admin RPCs inspected are SECURITY DEFINER, owned by postgres, use empty search_path, and have EXECUTE ACLs for authenticated/postgres only; no anon/PUBLIC entry appeared in those ACLs. `bc_admin_set_role` is owner-only; player/report listing uses owner/admin/moderator authorization. `bc_admin_adjust_xp` remains owner-gated and bounded to 0..2,147,483,647, with audit behavior. This is not a substitute for recovered original SQL or a full security audit.
