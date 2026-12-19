@@ -72,19 +72,10 @@ async function load(force=false){
    const panelJobs=[
     ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load',null],data=>paintContracts(data)),
     ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)}),
-    ()=>loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load',null,null],data=>{undergroundState=data;paintUnderground(data)}),
-    ()=>loadPanel('Боссы',window.BloodChaosUndergroundBossAPI,['load',null,null,null],data=>paintBosses(data)),
-    ()=>loadPanel('Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load',null,null],data=>{roomState=data;paintSecretRooms(data)}),
-    ()=>loadPanel('Досье',window.BloodChaosUndergroundCodexAPI,[],data=>paintSecretCodex(data)),
-    ()=>loadPanel('Сюжет',window.BloodChaosUndergroundStoryAPI,['load',null],data=>paintUndergroundStory(data)),
-    ()=>loadPanel('Тренировка',window.BloodChaosCommanderTrainingAPI,['load',null,null],data=>{trainingState=data;trainingLoadedAt=Date.now();trainingUserId=requestUserId;paintCommanderTraining(data)}),
-    ()=>loadPanel('Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load',null],data=>{examState=data;paintCommanderWeeklyExam(data)})
+    ()=>loadPanel('UNDERGROUND',window.BloodChaosUndergroundAPI,['load',null,null],data=>{undergroundState=data;paintUnderground(data)})
    ];
-   // Keep only three Supabase panels in flight to avoid flooding the WebView connection pool.
-   let panelCursor=0;
-   await Promise.all(Array.from({length:Math.min(3,panelJobs.length)},async()=>{
-    while(request===seq&&panelCursor<panelJobs.length){const job=panelJobs[panelCursor++];await job()}
-   }));
+   // Load only essential panels on entry. Heavy details are fetched when the player opens that section.
+   await Promise.all(panelJobs.map(job=>job()));
    if(request!==seq)return;
    window.dispatchEvent(new Event('bc:central-daily-ready'));
    const walletReady=!!state&&stateUserId===requestUserId;
@@ -102,6 +93,41 @@ async function load(force=false){
    }
   }finally{if(request===seq)busy=false;if(request===seq){const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false}}
  }
+ const deferredLoaded={underground:'',tasks:''},deferredPending={underground:null,tasks:null};
+ window.BloodChaosCentralLoadDeferred=async group=>{
+  if(!['underground','tasks'].includes(group))return false;
+  const uid=String(window.BloodChaosAuth?.userId||'');
+  if(!uid||uid!==activeUserId||!authenticated)return false;
+  if(deferredLoaded[group]===uid)return true;
+  if(deferredPending[group])return deferredPending[group];
+  const jobs=group==='underground'?[
+   ['Боссы',window.BloodChaosUndergroundBossAPI,['load',null,null,null],data=>paintBosses(data)],
+   ['Секретные комнаты',window.BloodChaosUndergroundRoomsAPI,['load',null,null],data=>{roomState=data;paintSecretRooms(data)}],
+   ['Досье',window.BloodChaosUndergroundCodexAPI,[],data=>paintSecretCodex(data)],
+   ['Сюжет',window.BloodChaosUndergroundStoryAPI,['load',null],data=>paintUndergroundStory(data)]
+  ]:[
+   ['Тренировка',window.BloodChaosCommanderTrainingAPI,['load',null,null],data=>{trainingState=data;trainingLoadedAt=Date.now();trainingUserId=uid;paintCommanderTraining(data)}],
+   ['Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load',null],data=>paintCommanderWeeklyExam(data)]
+  ];
+  deferredPending[group]=Promise.all(jobs.map(async([label,api,args,apply])=>{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   try{
+    if(!api?.action)throw new Error('Сервис пока недоступен');
+    const result=await api.action(...args,{signal:controller.signal});
+    if(String(window.BloodChaosAuth?.userId||'')!==uid||uid!==activeUserId)return false;
+    if(result?.error)throw result.error;
+    if(!result?.data)throw new Error('Сервер не вернул данные');
+    apply(result.data);return true;
+   }catch(error){if(String(window.BloodChaosAuth?.userId||'')===uid)console.warn('[BCOIN CENTRAL] deferred panel failed:',label,error);return false}
+   finally{clearTimeout(timer)}
+  })).then(results=>{
+   if(String(window.BloodChaosAuth?.userId||'')!==uid||uid!==activeUserId)return false;
+   const ok=results.every(Boolean);if(ok)deferredLoaded[group]=uid;
+   window.dispatchEvent(new CustomEvent('bc:central-deferred-ready',{detail:{group,ok}}));
+   return ok;
+  }).finally(()=>{deferredPending[group]=null});
+  return deferredPending[group];
+ };
  window.BloodChaosCentralReload=load;
  function showCentralLoadError(message,retry){
   const host=$('bcCentralError');if(!host)return;
@@ -548,7 +574,7 @@ async function load(force=false){
  let contractResetAt=0,contractClockTimer=0,contractServerOffset=0,contractClockUpdate=null;
  function startContractClock(){if(!contractClockUpdate)return;if(contractClockTimer)clearInterval(contractClockTimer);contractClockUpdate();contractClockTimer=setInterval(contractClockUpdate,60000)}
  function stopContractClock(){if(contractClockTimer)clearInterval(contractClockTimer);contractClockTimer=0}
- function resetAccountState(){state=null;stateUserId='';stateLoadedAt=0;lastLoadedAt=0;lastLoadedUserId='';commanderState=null;commanderStateUserId='';undergroundState=null;roomState=null;trainingState=null;examState=null;contractsState=null;contractsLoadedAt=0;contractsUserId='';trainingLoadedAt=0;trainingUserId='';activeRoomId='room01';roomNotice='';contractResetAt=0;contractServerOffset=0;contractClockUpdate=null;stopContractClock()}
+ function resetAccountState(){deferredLoaded.underground='';deferredLoaded.tasks='';deferredPending.underground=null;deferredPending.tasks=null;state=null;stateUserId='';stateLoadedAt=0;lastLoadedAt=0;lastLoadedUserId='';commanderState=null;commanderStateUserId='';undergroundState=null;roomState=null;trainingState=null;examState=null;contractsState=null;contractsLoadedAt=0;contractsUserId='';trainingLoadedAt=0;trainingUserId='';activeRoomId='room01';roomNotice='';contractResetAt=0;contractServerOffset=0;contractClockUpdate=null;stopContractClock()}
  function paintContractClock(){
   const node=$('bcContractsReset');if(!node||!contractResetAt)return;
   node.textContent=contractClock(contractResetAt-(Date.now()+contractServerOffset));
