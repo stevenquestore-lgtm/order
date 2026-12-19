@@ -152,25 +152,25 @@ async function load(force=false){
   return {dailyEarned:Math.max(0,Number(state.dailyEarned)||0),dailyContracts,training:challenges?{date:String(trainingState.date||''),completed:!!trainingState.completed,solvedCount:Array.isArray(trainingState.solved)?trainingState.solved.length:challenges.filter(c=>c.solved).length,challenges}:null,generatedAt:Math.min(stateLoadedAt,contractsFresh?contractsLoadedAt:stateLoadedAt,trainingFresh?trainingLoadedAt:stateLoadedAt)};
  };
  function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
- function commanderRank(xp){
-  let rank=1;for(let i=1;i<commanderRankThresholds.length;i++)if(xp>=commanderRankThresholds[i])rank=i+1;
+ function commanderRank(rating){
+  let rank=1;for(let i=1;i<commanderRankThresholds.length;i++)if(rating>=commanderRankThresholds[i])rank=i+1;
   return {rank,name:commanderRankNames[rank-1],current:commanderRankThresholds[rank-1],next:commanderRankThresholds[rank]||commanderRankThresholds[19]};
  }
  function paintCommander(data){
-  const xp=Math.max(0,Number(data.xp)||0),r=commanderRank(xp),max=r.rank===20;
+  const rating=Math.max(0,Number(data.rating)||0),r=commanderRank(rating),max=r.rank===20;
   $('bcCommanderRankNo').textContent='RANK '+String(r.rank).padStart(2,'0')+' / 20';
   $('bcCommanderRankName').textContent=r.name;
-  $('bcCommanderXp').textContent=money(xp)+' XP';
-  $('bcCommanderNext').textContent=max?'МАКСИМАЛЬНЫЙ РАНГ ДОСТИГНУТ':'До следующего ранга: '+money(Math.max(0,r.next-xp))+' XP';
-  $('bcCommanderProgressBar').style.width=(max?100:Math.max(0,Math.min(100,(xp-r.current)/Math.max(1,r.next-r.current)*100)))+'%';
+  $('bcCommanderRating').textContent=money(rating)+' ОЧКОВ';
+  $('bcCommanderNext').textContent=max?'МАКСИМАЛЬНЫЙ РАНГ ДОСТИГНУТ':'До следующего ранга: '+money(Math.max(0,r.next-rating))+' очков рейтинга';
+  $('bcCommanderProgressBar').style.width=(max?100:Math.max(0,Math.min(100,(rating-r.current)/Math.max(1,r.next-r.current)*100)))+'%';
   $('bcCommanderArcade').textContent=money(data.stats?.arcade||0);
   $('bcCommanderDuels').textContent=money(data.stats?.duelWins||0);
   $('bcCommanderSteel').textContent=money(data.stats?.steel||0);
   const rankTree=$('bcCommanderRankTree');
   if(rankTree){
-   rankTree.innerHTML='<div class="bc-rank-tree-summary"><span>ТВОЙ РАНГ <b>'+String(r.rank).padStart(2,'0')+' / 20</b></span><span>ДО СЛЕДУЮЩЕГО <b>'+(max?'МАКСИМУМ':money(Math.max(0,r.next-xp))+' XP')+'</b></span></div><div class="bc-rank-tree-grid">'+commanderRankNames.map((name,i)=>{
-    const reached=xp>=commanderRankThresholds[i],current=i===r.rank-1,next=i===r.rank&&!max;
-    return '<article class="bc-rank-node '+(reached?'is-reached':'')+(current?' is-current':'')+(next?' is-next':'')+'"><span class="bc-rank-node-index">'+String(i+1).padStart(2,'0')+'</span><b>'+name+'</b><small>'+(i===0?'СТАРТ':money(commanderRankThresholds[i])+' XP')+'</small><em>'+(current?'ТЕКУЩИЙ РАНГ':reached?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>';
+   rankTree.innerHTML='<div class="bc-rank-tree-summary"><span>ТВОЙ РАНГ <b>'+String(r.rank).padStart(2,'0')+' / 20</b></span><span>ДО СЛЕДУЮЩЕГО <b>'+(max?'МАКСИМУМ':money(Math.max(0,r.next-rating))+' ОЧКОВ')+'</b></span></div><div class="bc-rank-tree-grid">'+commanderRankNames.map((name,i)=>{
+    const reached=rating>=commanderRankThresholds[i],current=i===r.rank-1,next=i===r.rank&&!max;
+    return '<article class="bc-rank-node '+(reached?'is-reached':'')+(current?' is-current':'')+(next?' is-next':'')+'"><span class="bc-rank-node-index">'+String(i+1).padStart(2,'0')+'</span><b>'+name+'</b><small>'+(i===0?'СТАРТ':money(commanderRankThresholds[i])+' ОЧКОВ')+'</small><em>'+(current?'ТЕКУЩИЙ РАНГ':reached?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>';
    }).join('')+'</div>';
   }
   const achievements=Array.isArray(data.achievements)?data.achievements:[];
@@ -178,7 +178,7 @@ async function load(force=false){
   $('bcCommanderAchievementCount').textContent=unlocked+' / '+achievements.length+' открыто';
   $('bcCommanderAchievements').innerHTML=achievements.map(a=>'<article class="bc-achievement '+(a.unlocked?'is-unlocked':'')+' rarity-'+escapeText(a.rarity)+'"><span class="bc-achievement-icon">'+(a.unlocked?'✦':a.secret?'?':'◇')+'</span><div><b>'+escapeText(a.title)+'</b><small>'+escapeText(a.description)+'</small></div><em>'+(a.unlocked?'ОТКРЫТО':a.secret?'СЕКРЕТ':'ЗАКРЫТО')+'</em></article>').join('');
   const leaders=Array.isArray(data.leaderboard)?data.leaderboard:[];
-  $('bcCommanderLeaderboard').innerHTML=leaders.length?leaders.map((p,i)=>{const lr=commanderRank(Number(p.xp)||0);return '<div class="bc-leader-row"><span class="bc-leader-place">'+(i+1)+'</span><div><b>'+escapeText(p.username||'Командир')+'</b><small>'+escapeText(lr.name)+'</small></div><strong>'+money(p.xp)+' XP</strong></div>'}).join(''):'<div class="bc-central-loading">ПОКА НЕТ ДАННЫХ ДЛЯ РЕЙТИНГА</div>';
+  $('bcCommanderLeaderboard').innerHTML=leaders.length?leaders.map((p,i)=>{const lr=commanderRank(Number(p.rating)||0);return '<div class="bc-leader-row"><span class="bc-leader-place">'+(i+1)+'</span><div><b>'+escapeText(p.username||'Командир')+'</b><small>'+escapeText(lr.name)+'</small></div><strong>'+money(p.rating)+' РЕЙТИНГ</strong></div>'}).join(''):'<div class="bc-central-loading">ПОКА НЕТ ДАННЫХ ДЛЯ РЕЙТИНГА</div>';
  }
 
  // HIKARI reads only commander data already loaded by this screen. No RPC, claims or mutations.
