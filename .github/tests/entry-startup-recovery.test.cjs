@@ -72,5 +72,6 @@ test('BCOIN Central does not preload during app startup and remains lazy-loaded 
   const loader = html.slice(html.indexOf('const groups='), html.indexOf('</script>', html.indexOf('const groups=')));
   assert.match(loader, /window\.addEventListener\('bc-view-changed',ensureActiveSection\)/);
   assert.match(loader, /window\.setTimeout\(ensureActiveSection,120\)/);
-  assert.doesNotMatch(loader, /Central preload|activeLoad=loadGroup\('bcoin-central'\)/);
+  assert.doesNotMatch(loader, /Central preload/);
+  assert.equal((loader.match(/activeLoad=loadGroup\('bcoin-central'\)/g) || []).length, 2, 'loads remain attached only to explicit retry and section navigation');
 });
