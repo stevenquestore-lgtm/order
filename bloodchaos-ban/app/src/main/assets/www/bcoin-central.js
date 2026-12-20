@@ -1,7 +1,7 @@
 (()=> {
  const root=document.getElementById('bcoin-central');if(!root)return;
  const $=id=>document.getElementById(id);
- let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,contractsState=null,contractsLoadedAt=0,contractsUserId='',trainingLoadedAt=0,trainingUserId='',activeRoomId='room01',roomNotice='',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',stateLoadedAt=0,lastLoadedAt=0,lastLoadedUserId='';
+ let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,season2State=null,undergroundState=null,roomState=null,trainingState=null,examState=null,contractsState=null,contractsLoadedAt=0,contractsUserId='',trainingLoadedAt=0,trainingUserId='',activeRoomId='room01',roomNotice='',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',stateLoadedAt=0,lastLoadedAt=0,lastLoadedUserId='';
   const activePanelControllers=new Set();
   function cancelPanelRequests(){seq++;if(busy){lastLoadedAt=0;lastLoadedUserId=''}for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
@@ -10,6 +10,32 @@
  let commanderStateUserId='';
 
  function locked(){ $('bcCentralLogin').classList.remove('hidden');$('bcCentralDashboard').classList.add('hidden');$('bcCentralError').classList.add('hidden'); }
+ function paintSeason2(data){
+  season2State=data||null;
+  const level=Math.max(0,Math.min(30,Number(data?.level)||0));
+  const points=Math.max(0,Math.min(3000,Number(data?.activityPoints)||0));
+  const into=Math.max(0,Math.min(99,Number(data?.pointsIntoLevel)||0));
+  const daily=Math.max(0,Number(data?.dailyActivityPoints)||0);
+  const status=$('bcSeason2Status'),levelNode=$('bcSeason2Level'),pointsNode=$('bcSeason2Points'),dailyNode=$('bcSeason2Daily'),bar=$('bcSeason2Progress'),next=$('bcSeason2Next'),host=$('bcSeason2Rewards');
+  if(status)status.textContent='СЕЗОН СИНХРОНИЗИРОВАН · '+String(data?.seasonKey||'SEASON 2.0').toUpperCase();
+  if(levelNode)levelNode.textContent=level+' / 30';
+  if(pointsNode)pointsNode.textContent=money(points)+' / 3000';
+  if(dailyNode)dailyNode.textContent=money(daily)+' / '+money(data?.dailyActivityCap||100);
+  if(bar)bar.style.width=(level>=30?100:into)+'%';
+  if(next)next.textContent=level>=30?'СЕЗОН ЗАВЕРШЁН · ВСЕ 30 УРОВНЕЙ ОТКРЫТЫ':'ДО УРОВНЯ '+(level+1)+': '+Math.max(0,100-into)+' ОЧКОВ АКТИВНОСТИ';
+  if(host){
+   host.replaceChildren();
+   const rewards=Array.isArray(data?.rewards)?data.rewards:[];
+   rewards.forEach(reward=>{
+    const item=document.createElement('div');item.className='bc-season2-reward'+(reward.unlocked?' is-unlocked':'');
+    const label=document.createElement('span');label.textContent='УРОВЕНЬ '+Number(reward.level||0);
+    const value=document.createElement('div');
+    const amount=document.createElement('b');amount.textContent='+'+money(reward.amount)+' BC';
+    const stateLabel=document.createElement('small');stateLabel.textContent=reward.unlocked?'ПОЛУЧЕНО':'ЗАКРЫТО';
+    value.append(amount,stateLabel);item.append(label,value);host.append(item);
+   });
+  }
+ }
  function paint(){
   if(!state)return;
   $('bcCentralLogin').classList.toggle('hidden',authenticated);
@@ -70,7 +96,8 @@ async function load(force=false){
    if(request!==seq)return;
    const panelJobs=[
     ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load',null],data=>paintContracts(data)),
-    ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)})
+    ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)}),
+    ()=>loadPanel('Season 2.0',window.BloodChaosCoinSeason2API,['load'],data=>paintSeason2(data))
    ];
    // The UNDERGROUND snapshot is fetched only after its fold is opened.
    await Promise.all(panelJobs.map(job=>job()));
@@ -567,7 +594,7 @@ async function load(force=false){
  let contractResetAt=0,contractClockTimer=0,contractServerOffset=0,contractClockUpdate=null;
  function startContractClock(){if(!contractClockUpdate)return;if(contractClockTimer)clearInterval(contractClockTimer);contractClockUpdate();contractClockTimer=setInterval(contractClockUpdate,60000)}
  function stopContractClock(){if(contractClockTimer)clearInterval(contractClockTimer);contractClockTimer=0}
- function resetAccountState(){deferredLoaded.underground='';deferredLoaded.tasks='';deferredPending.underground=null;deferredPending.tasks=null;state=null;stateUserId='';stateLoadedAt=0;lastLoadedAt=0;lastLoadedUserId='';commanderState=null;commanderStateUserId='';undergroundState=null;roomState=null;trainingState=null;examState=null;contractsState=null;contractsLoadedAt=0;contractsUserId='';trainingLoadedAt=0;trainingUserId='';activeRoomId='room01';roomNotice='';contractResetAt=0;contractServerOffset=0;contractClockUpdate=null;stopContractClock()}
+ function resetAccountState(){deferredLoaded.underground='';deferredLoaded.tasks='';deferredPending.underground=null;deferredPending.tasks=null;state=null;season2State=null;stateUserId='';stateLoadedAt=0;lastLoadedAt=0;lastLoadedUserId='';commanderState=null;commanderStateUserId='';undergroundState=null;roomState=null;trainingState=null;examState=null;contractsState=null;contractsLoadedAt=0;contractsUserId='';trainingLoadedAt=0;trainingUserId='';activeRoomId='room01';roomNotice='';contractResetAt=0;contractServerOffset=0;contractClockUpdate=null;stopContractClock()}
  function paintContractClock(){
   const node=$('bcContractsReset');if(!node||!contractResetAt)return;
   node.textContent=contractClock(contractResetAt-(Date.now()+contractServerOffset));
