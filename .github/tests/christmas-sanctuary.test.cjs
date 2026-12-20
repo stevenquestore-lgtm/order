@@ -27,6 +27,13 @@ test('Christmas Sanctuary defers the expensive WebGL tree until the player reque
   assert.doesNotMatch(initialization, /\bstart\(\);/);
 });
 
+test('Christmas Sanctuary uses a low-power WebGL profile on mobile devices', () => {
+  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+  assert.match(tree, /antialias:!mobileDevice/);
+  assert.match(tree, /powerPreference:'low-power'/);
+  assert.match(tree, /mobileDevice\?1\.25:1\.75/);
+});
+
 test('Christmas Sanctuary keeps the existing tank trio and upgrades tree detail', () => {
   const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
   assert.match(tree, /СТАЛЬНОЙ ВОЛК/);
