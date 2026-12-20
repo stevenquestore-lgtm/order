@@ -61,7 +61,7 @@ Implemented in the isolated feature branch so far:
 - XP award/admin endpoints are retired, and the admin player list now uses an XP-free RPC.
 - Legacy companion XP progression is frozen; Hikari stays in its current place and its Commander guidance uses rating.
 - Holiday tree unlocks migrate once from old XP thresholds to non-currency game-count milestones, preserving previously unlocked cosmetics.
-- New automated tests cover BCoin-only rewards, legacy-balance conversion/archive, Blood Pass retirement, Hikari guidance and XP-free client contracts.
+- New automated tests cover BCoin-only rewards, legacy-balance conversion/archive, Blood Pass retirement, Hikari guidance, Private room prototype, Tik Blood default-on soundtrack and Season 2.0 activity progression.
 
 New forward-only migration files currently in the branch:
 - `20261220120000_bc_commander_rating_replaces_xp.sql`
@@ -73,16 +73,34 @@ New forward-only migration files currently in the branch:
 - `20261220136000_bc_casino_unified_bcoin.sql`
 - `20261220137000_bc_hikari_snowball_bcoin_reward.sql`
 - `20261220138000_bc_mark_legacy_xp_archive.sql`
+- `20261220139000_bc_season_2_activity_progress.sql`
 
 Important: XP columns and the XP ledger are deliberately retained as historical archive fields. No XP is converted to BCoin. Existing server-owned Steel/Casino spendable balances are converted to BCoin exactly once with idempotent ledger entries.
 
 ## Remaining deployment gates
 
 1. Complete full repository and Supabase function/trigger/ACL dependency scan, including Underground, Command Center, Research, Tasks, Events, backups and Edge Functions.
-2. Finish Store 2.0 and a new challenge/activity-based Season 2.0 design; do not revive the XP-based pass.
+2. Finish the Store 2.0 redesign. Season 2.0 now has a separate verified-activity backend and compact BCOIN CENTRAL panel; complete runtime validation and balance tuning. The XP-based pass remains retired.
 3. Resolve the canonical Supabase CLI working directory: the repository contains both root `supabase/` and `bloodchaos-ban/supabase/` configs/migration folders. Do not apply migrations until this is verified.
 4. Obtain a clean full GitHub validation run, including JS syntax, all regression tests, SQL parse checks and Android debug build.
 5. Perform SQL runtime validation on an isolated disposable database/branch before any production migration. No disposable Supabase branch has been created.
 6. Review the complete diff, verify all legacy balances and progress preservation, then prepare one combined release candidate.
 
 No production SQL has been applied, no PR has been merged, and no APK has been published.
+
+
+## Previous feature integration
+
+- The Private room prototype from `recovery/v1.7.159-private` was selectively ported; the older branch was not merged wholesale because current `main` contains substantially newer app code. The home card, password gate, Google Drive catalogue, CSS and markup are now present in this feature branch.
+- Private access currently uses a client-side test passcode and device-local catalogue. It is not secure paid-content access control: the passcode can be extracted from the APK and Google Drive files shared as “anyone with the link” remain directly accessible. Do not monetize or publish sensitive content behind this prototype.
+- Tik Blood soundtrack preference now defaults ON using a new versioned preference key. On mobile, actual playback begins on the first permitted user gesture; the sound toggle remains visible, and track titles remain hidden.
+- Hikari remains in its existing location as the voice assistant. The optional Hikari Winter Arcade reward now grants one server-authoritative 5 BC daily claim; old pet XP/bond/happiness progression is not awarded by this minigame.
+
+## Season 2.0 activity rules
+
+Season 2.0 is a fresh activity track, separate from the archived XP-based season account:
+- 30 levels; 100 activity points per level; 3,000 total points.
+- Daily activity cap: 100 points.
+- Verified sources: mini_game 10, tank_duel 20, steel_arena 15, contract_reward 10, underground_reward 25, underground_boss 25, underground_room 15, winter_wonder 25, hikari_snowball 5, daily_login 5.
+- Casino gambling, store purchases, legacy balance conversion and season reward ledger entries do not generate activity points.
+- Level rewards are credited automatically as BCoin; old season unlocks and cosmetics remain in the legacy account/inventory.
