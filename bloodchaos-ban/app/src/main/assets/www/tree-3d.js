@@ -44,9 +44,11 @@
    for(let i=0;i<24;i++){const a=i/24*Math.PI*2,y=.39+Math.sin(a)*.39,z=Math.cos(a)*.67;part(new THREE.BoxGeometry(.12,.045,.105),metal,side*.69,y,z,Math.cos(a)*.16,0,0)}
    for(let i=0;i<3;i++)part(new THREE.BoxGeometry(.035,.06,.24),dark,side*.57,.68,-.42+i*.38,0,0,side*.08);
   }
-  part(new THREE.CylinderGeometry(.37,.42,.13,32),dark,0,.79,-.02);part(new THREE.CylinderGeometry(.34,.4,.25,10),hull,0,.94,-.04);part(new THREE.BoxGeometry(.66,.23,.72),hull,0,1.05,-.05,-.12);part(new THREE.BoxGeometry(.43,.15,.34),hull,0,1.17,-.09,-.08);
-  part(new THREE.CylinderGeometry(.12,.14,.13,18),dark,0,1.26,-.16);part(new THREE.CylinderGeometry(.09,.1,.08,18),hull,0,1.35,-.16);
-  part(new THREE.CylinderGeometry(.052,.073,1.02,20),metal,0,1.14,.68,Math.PI/2);part(new THREE.CylinderGeometry(.072,.085,.19,20),dark,0,1.14,1.22,Math.PI/2);part(new THREE.CylinderGeometry(.055,.055,.08,20),metal,0,1.14,1.34,Math.PI/2);part(new THREE.BoxGeometry(.24,.11,.3),hull,0,1.17,.28);
+  part(new THREE.CylinderGeometry(.37,.42,.13,32),dark,0,.79,-.02);  const turret=new THREE.Group();root.add(turret);root.userData.turret=turret;
+  const turretPart=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.userData.tankId=name;turret.add(m);return m};
+turretPart(new THREE.CylinderGeometry(.34,.4,.25,10),hull,0,.94,-.04);turretPart(new THREE.BoxGeometry(.66,.23,.72),hull,0,1.05,-.05,-.12);turretPart(new THREE.BoxGeometry(.43,.15,.34),hull,0,1.17,-.09,-.08);
+  turretPart(new THREE.CylinderGeometry(.12,.14,.13,18),dark,0,1.26,-.16);turretPart(new THREE.CylinderGeometry(.09,.1,.08,18),hull,0,1.35,-.16);
+  turretPart(new THREE.CylinderGeometry(.052,.073,1.02,20),metal,0,1.14,.68,Math.PI/2);turretPart(new THREE.CylinderGeometry(.072,.085,.19,20),dark,0,1.14,1.22,Math.PI/2);turretPart(new THREE.CylinderGeometry(.055,.055,.08,20),metal,0,1.14,1.34,Math.PI/2);turretPart(new THREE.BoxGeometry(.24,.11,.3),hull,0,1.17,.28);
   for(const side of [-1,1]){part(new THREE.BoxGeometry(.18,.035,.11),metal,side*.2,1.29,-.18,0,0,side*.12);part(new THREE.BoxGeometry(.1,.09,.13),dark,side*.24,1.14,-.38);part(new THREE.SphereGeometry(.055,14,10),lamp,side*.39,.68,.77);part(new THREE.CylinderGeometry(.045,.055,.18,12),dark,side*.34,.72,-.65,Math.PI/2);for(let i=0;i<4;i++)part(new THREE.SphereGeometry(.025,8,8),metal,side*.57,.74,-.48+i*.29)}
   // Модернизированная ходовая: восемь катков, усиленные траки и выраженные грунтозацепы.
   for(const side of [-1,1]){
@@ -80,8 +82,6 @@
   }
   // Башенный погон, люки, смотровые приборы и детали маски орудия.
   part(new THREE.TorusGeometry(.405,.035,10,48),metal,0,.83,-.02,Math.PI/2,0,0);
-  const turret=new THREE.Group();root.add(turret);root.userData.turret=turret;
-  const turretPart=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.userData.tankId=name;turret.add(m);return m};
   turretPart(new THREE.CylinderGeometry(.19,.2,.055,24),dark,0,1.39,-.22);
   turretPart(new THREE.CylinderGeometry(.145,.16,.065,24),hull,0,1.43,-.22);
   turretPart(new THREE.TorusGeometry(.15,.014,8,28),metal,0,1.47,-.22);
