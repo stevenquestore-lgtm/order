@@ -8,6 +8,7 @@ test('BLOOD EMPIRE preserves a cinematic loading screen and the original fortres
  assert.match(html,/href="blood-empire\.css"/);assert.match(html,/href="blood-empire-world\.css"/);
  assert.match(html,/<body class="[^"]*bc-visual-rebirth/);
  for(const id of ['bcCoinHeader','bcNotificationBell','moreToggle','tree','tree3dToggle','authPanel','bcCentralDashboard'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(html,/id="bootScreen" class="boot-screen"/);assert.match(html,/<script src="rapper-intro\.js"><\/script>/);
  assert.match(intro,/bootScreen/);assert.match(intro,/BLOOD <em>EMPIRE/);assert.match(intro,/bootCountdown/);
  assert.match(world,/#bootScreen \.be-splash-panel/);assert.match(world,/blood-empire-fortress\.svg/);
 });
