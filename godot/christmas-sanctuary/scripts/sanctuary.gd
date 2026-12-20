@@ -164,7 +164,7 @@ func _build_tanks() -> void:
 		hit_shape.shape = hit_box
 		body.add_child(hit_shape)
 		root.add_child(body)
-		var paint := TANK_COLORS[i]
+		var paint: Color = TANK_COLORS[i]
 		var hull := _box(Vector3(2.5, 0.72, 3.5), paint, Vector3(0, 0.8, 0))
 		root.add_child(hull)
 		var turret := Node3D.new()
