@@ -15,13 +15,13 @@ begin
   perform 1 from public.profiles p where p.id=v_user for update;
   if not found then raise exception 'Профиль командира не найден.'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  if p_action<>'load' then raise exception 'Старая сезонная система доступна только для чтения.'; end if;
+  if p_action is distinct from 'load' then raise exception 'Старая сезонная система доступна только для чтения.'; end if;
   select * into v_account from public.bc_coin_season_accounts where user_id=v_user;
   select coalesce(balance,0) into v_balance from public.bc_coin_accounts where user_id=v_user;
   return jsonb_build_object(
     'archived',true,
     'seasonKey',coalesce(v_account.season_key,''),
-    'legacyUnlockedLevels',to_jsonb(coalesce(v_account.unlocked_levels,'{}'::integer[])),
+    'unlockedLevels',to_jsonb(coalesce(v_account.unlocked_levels,'{}'::integer[])),
     'balance',v_balance,
     'rewards',(select coalesce(jsonb_agg(jsonb_build_object(
       'level',n,'amount',public.bc_coin_season_reward_amount(n),
@@ -49,7 +49,7 @@ begin
   perform 1 from public.profiles p where p.id=v_user for update;
   if not found then raise exception 'Профиль командира не найден.'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  if p_action not in ('load','daily_login') then raise exception 'Старая система BLOOD PASS выведена из игры.'; end if;
+  if p_action is null or p_action not in ('load','daily_login') then raise exception 'Старая система BLOOD PASS выведена из игры.'; end if;
   if p_payload is null or jsonb_typeof(p_payload)<>'object' then raise exception 'Некорректные данные архивного пропуска.'; end if;
   select * into v_account from public.bc_season_accounts where user_id=v_user;
   return jsonb_build_object(
@@ -58,7 +58,7 @@ begin
     'visits',coalesce(v_account.visits,0),
     'day',coalesce(to_char(v_account.task_day,'YYYY-MM-DD'),''),
     'daily',coalesce(v_account.daily_tasks,'{}'::jsonb),
-    'legacyUnlocked',coalesce(to_jsonb(v_account.unlocked),'[]'::jsonb)
+    'unlocked',coalesce(to_jsonb(v_account.unlocked),'[]'::jsonb)
   );
 end;
 $function$;
