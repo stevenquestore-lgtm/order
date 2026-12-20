@@ -643,6 +643,15 @@ public class MainActivity extends Activity {
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
+        java.util.function.Function<Uri, android.webkit.WebResourceResponse> appAssetResponse = uri -> {
+            android.webkit.WebResourceResponse response = assetLoader.shouldInterceptRequest(uri);
+            // Godot Web exports require the WebAssembly MIME type for streaming compilation.
+            if (response != null && uri.getPath() != null && uri.getPath().endsWith(".wasm")
+                    && !"application/wasm".equalsIgnoreCase(response.getMimeType())) {
+                return new android.webkit.WebResourceResponse("application/wasm", null, response.getData());
+            }
+            return response;
+        };
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -656,10 +665,10 @@ public class MainActivity extends Activity {
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setWebViewClient(new WebViewClientCompat() {
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                return appAssetResponse.apply(request.getUrl());
             }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, String url) {
-                return assetLoader.shouldInterceptRequest(Uri.parse(url));
+                return appAssetResponse.apply(Uri.parse(url));
             }
         });
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
