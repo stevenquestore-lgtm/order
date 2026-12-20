@@ -524,7 +524,7 @@ async function load(force=false){
   }else{
    body='<div class="bc-exam-result"><b>ЭКЗАМЕН ГОТОВИТСЯ</b><span>Обнови данные штаба, чтобы продолжить.</span></div>';
   }
-  host.innerHTML='<div class="bc-exam-hero"><div><small>WEEK OF '+escapeText(String(data.weekStart||'').replace(/-/g,'.'))+'</small><b>ПРОВЕРКА КОМАНДИРСКОЙ ПОДГОТОВКИ</b><span>Пять вопросов на логику, криптографию и тактику. Для сдачи нужно 4 правильных ответа.</span></div><div class="bc-exam-reward"><b>+50</b><small>PASS XP</small></div></div>'+body;
+  host.innerHTML='<div class="bc-exam-hero"><div><small>WEEK OF '+escapeText(String(data.weekStart||'').replace(/-/g,'.'))+'</small><b>ПРОВЕРКА КОМАНДИРСКОЙ ПОДГОТОВКИ</b><span>Пять вопросов на логику, криптографию и тактику. Для сдачи нужно 4 правильных ответа.</span></div><div class="bc-exam-reward"><b>4 / 5</b><small>ДЛЯ МЕДАЛИ</small></div></div>'+body;
   const medalHost=$('bcCommanderMedals');
   if(medalHost)medalHost.innerHTML=medals.length?medals.map(m=>'<article class="bc-medal-card rarity-'+escapeText(m.rarity||'rare')+'"><span>✦</span><div><b>'+escapeText(m.title)+'</b><small>'+escapeText(m.description)+'</small><em>'+escapeText(String(m.unlockedAt||'').slice(0,10))+'</em></div></article>').join(''):'<div class="bc-central-loading">МЕДАЛИ ПОЯВЯТСЯ ПОСЛЕ ПЕРВЫХ ДОСТИЖЕНИЙ</div>';
  }
