@@ -47,19 +47,18 @@ test('Godot sanctuary batches repeated decorations and keeps mobile rendering li
   const scene = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
   const project = read('godot/christmas-sanctuary/project.godot');
   assert.match(scene, /MultiMeshInstance3D/);
-  assert.match(scene, /ornaments\.instance_count = 95/);
-  assert.match(scene, /garland\\.instance_count = 7 \\* 32/);
-  assert.match(scene, /snow_particles\\.amount = 48/);
+  assert.ok(scene.includes('ornaments.instance_count = 95'));
+  assert.ok(scene.includes('garland.instance_count = 7 * 32'));
+  assert.ok(scene.includes('snow_particles.amount = 48'));
   assert.match(scene, /key\.shadow_enabled = false/);
   assert.match(scene, /var tank_turrets: Array\[Node3D\]/);
-  assert.match(scene, /_add_multimesh\\(wheel_mesh, wheel_transforms, wheel_colors\\)/);
-  assert.doesNotMatch(scene, /OmniLight3D\\.new\\(\\)/);
-  assert.match(scene, /set_process\\(false\\)/);
-  assert.match(scene, /create_tween\\(\\)/);
-  assert.match(scene, /load\\("res:\\/\\/scenes\\/tank_pick_area\\.tscn"\\)/);
+  assert.ok(scene.includes('_add_multimesh(wheel_mesh, wheel_transforms, wheel_colors)'));
+  assert.ok(!scene.includes('OmniLight3D.new()'));
+  assert.ok(scene.includes('set_process(false)'));
+  assert.ok(scene.includes('create_tween()'));
+  assert.ok(scene.includes('load("res://scenes/tank_pick_area.tscn")'));
   const pickScene = read('godot/christmas-sanctuary/scenes/tank_pick_area.tscn');
   assert.match(pickScene, /CollisionShape3D/);
-
   assert.doesNotMatch(scene, /for child in get_children\(\)/);
   assert.match(scene, /_update_camera\(\)/);
   assert.match(project, /viewport_width=640/);
