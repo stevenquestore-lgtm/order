@@ -232,6 +232,22 @@ test('department upgrades and research actions verify server state before any re
   assert.match(online, /BloodChaosCommandCenterAPI=\{action:\(action='load',department=null,missionId=null,options=\{\}\).*withAbortSignal/);
 });
 
+test('armory and defense mutations are account-scoped and carry hard request cancellation signals',()=>{
+ const armory=commandCenter.slice(commandCenter.indexOf('async function armoryAction'),commandCenter.indexOf('async function refreshDefense'));
+ const defense=commandCenter.slice(commandCenter.indexOf('async function defenseAction'),commandCenter.indexOf('function updateResearchTimers'));
+ assert.match(armory,/const guard=makeRpcGuard\(\)/);
+ assert.match(armory,/BloodChaosArmoryAPI\.action\(action,kitId\|\|null,\{signal:guard\.controller\.signal\}\)/);
+ assert.match(armory,/guard\.controller\.signal\.aborted/);
+ assert.match(armory,/finally\{guard\.finish\(\)\}/);
+ assert.match(defense,/const guard=makeRpcGuard\(\)/);
+ assert.match(defense,/BloodChaosDefenseAPI\.action\(action,module\|\|null,\{signal:guard\.controller\.signal\}\)/);
+ assert.match(defense,/BloodChaosCommandCenterAPI\.action\('load',null,null,\{signal:guard\.controller\.signal\}\)/);
+ assert.match(defense,/guard\.accountChanged\(\)/);
+ assert.match(defense,/finally\{guard\.finish\(\);defenseBusy=false\}/);
+ assert.doesNotMatch(armory,/BloodChaosArmoryAPI\.action\(action,kitId\|\|null\)/);
+ assert.doesNotMatch(defense,/BloodChaosDefenseAPI\.action\(action,module\|\|null\)\)/);
+});
+
 test('transaction status controls have visible feedback and accessible touch targets', () => {
   assert.match(commandCenter, /data-cc-check-action/);
   assert.match(css, /\[data-cc-check-action\]/);
