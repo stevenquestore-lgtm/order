@@ -30,6 +30,8 @@ test('BLOOD EMPIRE boot treatment removes legacy dancing-tank and meme clutter',
   assert.match(css, /\.boot-tanks,body\.bc-visual-rebirth \.boot-countdown-row/);
   assert.match(css, /display:none!important/);
   assert.match(css, /boot-screen-out/);
+  assert.match(css, /\.boot-early-access,body\.bc-visual-rebirth \.boot-snoop-finale/);
+  assert.match(css, /\.boot-mark/);
 });
 
 test('visual effects respect reduced-motion accessibility preferences', () => {
