@@ -147,3 +147,21 @@ body.bc-visual-rebirth nav.tabs .more-menu .tab{min-height:48px;border:1px solid
 body.bc-visual-rebirth nav.tabs .more-menu .tab span{font-size:15px;color:#d8b27f}
 body.bc-visual-rebirth nav.tabs .more-menu .tab.active{border-color:#e1b978a6;background:#51182b;color:#fff1df}
 @media(max-width:390px){body.bc-visual-rebirth main{padding-left:12px;padding-right:12px}body.bc-visual-rebirth nav.tabs{gap:4px;padding:5px}body.bc-visual-rebirth nav.tabs>.tab,body.bc-visual-rebirth nav.tabs>.more-toggle{min-height:49px;font-size:7px;letter-spacing:.2px}}
+
+/* Unified Empire surfaces across the existing feature screens. */
+body.bc-visual-rebirth .store{border:1px solid #c99e713d;border-radius:19px;background:radial-gradient(ellipse at 100% 0%,#8d263b20,transparent 42%),linear-gradient(150deg,#1b1119f5,#0b080dfc 76%);box-shadow:0 16px 38px #0008,inset 0 1px #ffffff10}
+body.bc-visual-rebirth .store-head{padding:9px 5px 15px;border-bottom:1px solid #d5ad7928}
+body.bc-visual-rebirth .store-head small{color:#d8b27f;font-size:8px;letter-spacing:2.8px}
+body.bc-visual-rebirth .store-head h2{color:#fff2e7;font-size:clamp(23px,6.8vw,30px);letter-spacing:1px;text-shadow:0 4px 20px #000}
+body.bc-visual-rebirth .store-head h2 em{color:#e25a70}
+body.bc-visual-rebirth .store-head p{color:#bba9aa;line-height:1.55}
+body.bc-visual-rebirth .deal,body.bc-visual-rebirth .game-card{border:1px solid #c99e7133;border-radius:15px;background:linear-gradient(145deg,#24141e,#100b12 78%);box-shadow:0 10px 24px #0006,inset 0 1px #ffffff0a}
+body.bc-visual-rebirth .deal.featured{border-color:#d6b17a77;background:linear-gradient(115deg,#4b1729,#21121c 75%)}
+body.bc-visual-rebirth .deal h3,body.bc-visual-rebirth .game-card h3{color:#f2d5a7}
+body.bc-visual-rebirth .deal p,body.bc-visual-rebirth .game-card p{color:#b8a8aa}
+body.bc-visual-rebirth .game-btn,body.bc-visual-rebirth .claim,body.bc-visual-rebirth .store button:not(.tab):not(.online-tab){border-radius:11px}
+body.bc-visual-rebirth .game-btn:not(:disabled),body.bc-visual-rebirth .claim:not(:disabled){border-color:#d4ad796b;background:linear-gradient(120deg,#751a34,#35101f);color:#fff1e7;box-shadow:0 7px 18px #0005,inset 0 1px #ffffff1a}
+body.bc-visual-rebirth .store button:focus-visible{outline:2px solid #e8c48a;outline-offset:3px}
+body.bc-visual-rebirth .store input:not([type=checkbox]):not([type=range]),body.bc-visual-rebirth .store select,body.bc-visual-rebirth .store textarea{border:1px solid #d1a87840;border-radius:11px;background:#09070be8;color:#fff2e9}
+body.bc-visual-rebirth .store input::placeholder,body.bc-visual-rebirth .store textarea::placeholder{color:#9e8d92}
+body.bc-visual-rebirth .store .empty-state,body.bc-visual-rebirth .store .muted{color:#aa989c}
