@@ -8,6 +8,9 @@ const app = fs.readFileSync(path.join(www, 'app.js'), 'utf8');
 const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
 const central = fs.readFileSync(path.join(www, 'bcoin-central.js'), 'utf8');
 const online = fs.readFileSync(path.join(www, 'online.js'), 'utf8');
+const steel = fs.readFileSync(path.join(www, 'steel-arena.js'), 'utf8');
+const steelHtml = fs.readFileSync(path.join(www, 'steel-arena.html'), 'utf8');
+const steelMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql'), 'utf8');
 const arcadeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql'), 'utf8');
 const commanderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
 
@@ -44,4 +47,19 @@ test('Commander and Arcade UI no longer presents XP as a currency or progression
   assert.match(html, /id="profileRating"/);
   assert.doesNotMatch(html, /ОЧКИ ОПЫТА|ВСЕГО XP|НАГРАДА BLOOD PASS XP|XP И РОЛИ|\+25 XP|\+12 XP/);
   assert.match(app, /BCoin начисляется за подтверждённые сервером игры/);
+});
+
+test('Steel Arena uses BCoin for its wallet, garage purchases and verified rewards', () => {
+  assert.match(steelMigration, /legacy_credits/);
+  assert.match(steelMigration, /steel-credits-conversion:/);
+  assert.match(steelMigration, /balance=balance-v_cost/);
+  assert.match(steelMigration, /'steel_garage'/);
+  assert.match(steelMigration, /'reward_bc',v_coin_reward/);
+  assert.doesNotMatch(steelMigration, /v_xp_raw|v_credits_raw|v_profile_xp|v_account\.credits|profiles\.xp/i);
+  assert.match(steelMigration, /xp_awarded=0,credits_awarded=0/);
+  assert.match(steel, /Number\(s\.balance\)/);
+  assert.match(steel, /data\.reward_bc/);
+  assert.doesNotMatch(steel, /awardXp|awardCredits|xp_awarded|credits_awarded|resultXp|resultCredits/);
+  assert.match(steelHtml, /BCoin/);
+  assert.doesNotMatch(steelHtml, /КРЕДИТОВ|ОПЫТА|resultXp|resultCredits/);
 });
