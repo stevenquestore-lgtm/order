@@ -52,3 +52,57 @@ body.bc-visual-rebirth .boot-screen-out{transition:opacity .72s ease,visibility 
 @keyframes beBootLine{0%{transform:translateX(-120%)}100%{transform:translateX(310%)}}
 @media(max-width:390px){body.bc-visual-rebirth main{padding:12px 11px 28px}body.bc-visual-rebirth header{min-height:58px;padding:8px}body.bc-visual-rebirth .brand b{font-size:14px;letter-spacing:1.2px}body.bc-visual-rebirth .brand small{font-size:7px;letter-spacing:1.4px}body.bc-visual-rebirth .brand .sigil{width:36px;height:36px;flex-basis:36px}body.bc-visual-rebirth .tabs{gap:4px;padding:4px}body.bc-visual-rebirth .tabs .tab,body.bc-visual-rebirth .more-toggle{font-size:8px;letter-spacing:.4px;min-height:40px}}
 @media(prefers-reduced-motion:reduce){body.bc-visual-rebirth .aurora,body.bc-visual-rebirth .boot-art img,body.bc-visual-rebirth .boot-mark,body.bc-visual-rebirth .boot-track i{animation:none!important}body.bc-visual-rebirth *,body.bc-visual-rebirth *:before,body.bc-visual-rebirth *:after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* Phase 02 — the home dashboard becomes the Empire command deck. */
+body.bc-visual-rebirth .home-commander{
+ position:relative;isolation:isolate;padding:17px 15px 14px;border:1px solid rgba(201,166,106,.34);
+ border-radius:21px;background:radial-gradient(ellipse at 92% 0%,rgba(177,26,57,.28),transparent 48%),linear-gradient(145deg,#211019 0%,#100a10 58%,#09070b 100%);
+ box-shadow:0 20px 46px rgba(0,0,0,.48),inset 0 1px rgba(255,235,220,.08),0 0 32px rgba(167,25,53,.09)
+}
+body.bc-visual-rebirth .home-commander:before{content:"";position:absolute;inset:8px;border:1px solid rgba(201,166,106,.09);border-radius:15px;pointer-events:none;z-index:-1}
+body.bc-visual-rebirth .home-commander:after{top:-68px;right:-46px;width:190px;height:190px;border-color:rgba(224,44,75,.12);box-shadow:0 0 0 19px rgba(224,44,75,.035),0 0 0 39px rgba(201,166,106,.025)}
+body.bc-visual-rebirth .home-commander-avatar{width:58px;height:58px;flex-basis:58px;border:1px solid rgba(201,166,106,.68);border-radius:17px;background:linear-gradient(145deg,#6b192e,#170910 76%);box-shadow:0 0 25px rgba(224,44,75,.22),inset 0 1px rgba(255,255,255,.13)}
+body.bc-visual-rebirth .home-commander-identity small,body.bc-visual-rebirth .home-commander-level small{color:#c9a68a;letter-spacing:1.6px}
+body.bc-visual-rebirth .home-commander-identity b{color:#fff7f0;font-size:18px;letter-spacing:1px}
+body.bc-visual-rebirth .home-commander-identity span{color:#d9b783;letter-spacing:1.3px}
+body.bc-visual-rebirth .home-commander-level{border-left:1px solid rgba(201,166,106,.2);padding-left:12px}
+body.bc-visual-rebirth .home-commander-level b{color:#f5d6a5;text-shadow:0 0 18px rgba(224,44,75,.24)}
+body.bc-visual-rebirth .home-commander-progress{margin-top:15px;padding-top:12px;border-top:1px solid rgba(201,166,106,.14)}
+body.bc-visual-rebirth .home-commander-progress-label{color:#bca9a4}
+body.bc-visual-rebirth .home-commander-progress-label b{color:#e8c99a}
+body.bc-visual-rebirth .home-commander-track{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.035)}
+body.bc-visual-rebirth .home-commander-track i{background:linear-gradient(90deg,#7e142d,#e02c4b 65%,#d6b17c);box-shadow:0 0 13px rgba(224,44,75,.48)}
+body.bc-visual-rebirth .home-commander-stats>div{border-color:rgba(201,166,106,.14);background:rgba(255,255,255,.025)}
+body.bc-visual-rebirth .home-commander-stats small{color:#a99598}
+body.bc-visual-rebirth .home-commander-stats b{color:#f8e9df}
+body.bc-visual-rebirth .home-deploy{border:1px solid rgba(239,82,105,.65);border-radius:13px;background:linear-gradient(115deg,#85172f,#3c0d1b 80%);box-shadow:0 8px 22px rgba(126,20,45,.26),inset 0 1px rgba(255,255,255,.12)}
+body.bc-visual-rebirth .home-deploy b{color:#fff5ee;letter-spacing:1.6px}
+body.bc-visual-rebirth .home-deploy small{color:#e8b8ad}
+body.bc-visual-rebirth .home-all-games{border:1px solid rgba(201,166,106,.3);border-radius:13px;background:linear-gradient(145deg,#21151b,#100b10);color:#e8c99a}
+body.bc-visual-rebirth .pet-home-card{position:relative;border:1px solid rgba(201,166,106,.28);border-radius:18px;background:radial-gradient(ellipse at 0% 50%,rgba(167,25,53,.2),transparent 58%),linear-gradient(110deg,#1c1018,#0c090e 72%);box-shadow:0 14px 32px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.05)}
+body.bc-visual-rebirth .pet-home-portrait{border:1px solid rgba(201,166,106,.52);border-radius:13px;box-shadow:0 0 22px rgba(167,25,53,.2)}
+body.bc-visual-rebirth .pet-home-copy small{color:#d0a878;letter-spacing:1.5px}
+body.bc-visual-rebirth .pet-home-copy b{color:#fff3ec;letter-spacing:.7px}
+body.bc-visual-rebirth .pet-home-copy span{color:#b7a5a7}
+body.bc-visual-rebirth .pet-home-open-mark{color:#e6c18d}
+body.bc-visual-rebirth .hero{position:relative;overflow:hidden;border:1px solid rgba(201,166,106,.2);border-radius:22px;background:radial-gradient(ellipse at 50% 40%,rgba(145,20,48,.2),transparent 60%),linear-gradient(155deg,#1c1019,#0a080d 78%);box-shadow:0 18px 42px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.045)}
+body.bc-visual-rebirth .hero .season,body.bc-visual-rebirth .tree-experience-top,body.bc-visual-rebirth .tree-meme-banner>span{color:#d7b783}
+body.bc-visual-rebirth .hero .title{color:#fff5ef;text-shadow:0 8px 30px #000,0 0 25px rgba(167,25,53,.22)}
+body.bc-visual-rebirth .hero .title em{color:#e3445c}
+body.bc-visual-rebirth .tree-meme-banner,body.bc-visual-rebirth .tree-experience,body.bc-visual-rebirth .tree-workshop{border-color:rgba(201,166,106,.2);border-radius:15px;background:linear-gradient(145deg,rgba(30,15,23,.94),rgba(10,8,12,.98))}
+body.bc-visual-rebirth .tree-meme-banner b{color:#f4e8df}
+body.bc-visual-rebirth .countdown{color:#bda9a7}
+body.bc-visual-rebirth .countdown b{color:#e6c18d}
+body.bc-visual-rebirth .store-head{border-color:rgba(201,166,106,.2)}
+body.bc-visual-rebirth .store-head small{color:#d2ae7b}
+body.bc-visual-rebirth .store-head h2{color:#fff4ed;text-shadow:0 4px 24px rgba(167,25,53,.18)}
+body.bc-visual-rebirth .store-head p{color:#b5a5a8}
+body.bc-visual-rebirth .game-card{border-color:rgba(201,166,106,.2);border-radius:17px;background:linear-gradient(145deg,#1b1119,#0c090e);box-shadow:0 14px 32px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.035)}
+body.bc-visual-rebirth .game-card h3{color:#fff2eb}
+body.bc-visual-rebirth .game-card p{color:#b3a4a8}
+@media(max-width:390px){
+ body.bc-visual-rebirth .home-commander{padding:14px 12px;border-radius:18px}
+ body.bc-visual-rebirth .home-commander-avatar{width:50px;height:50px;flex-basis:50px}
+ body.bc-visual-rebirth .home-commander-identity b{font-size:16px}
+}
