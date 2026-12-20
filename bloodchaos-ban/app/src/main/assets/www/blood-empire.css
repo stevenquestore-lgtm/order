@@ -240,3 +240,33 @@ body.bc-visual-rebirth .boot-track{width:min(230px,66vw);height:2px;margin:10px 
 body.bc-visual-rebirth .boot-track i{background:linear-gradient(90deg,#7e142d,#e14a61,#d9b783);box-shadow:0 0 12px rgba(224,44,75,.55)}
 body.bc-visual-rebirth .boot-content>small{color:#a9908c;font:700 8px Oswald;letter-spacing:2.6px}
 @media(max-height:650px){body.bc-visual-rebirth .boot-mark{width:72px;height:72px;border-radius:20px;font-size:26px}body.bc-visual-rebirth .boot-content{gap:9px}}
+
+/* Hikari, multiplayer, marketplace and arcade — final themed surface pass. */
+body.bc-visual-rebirth .hikari-page-head{padding:10px 12px;border:1px solid rgba(201,166,106,.2);border-radius:16px;background:linear-gradient(110deg,rgba(167,25,53,.13),rgba(255,255,255,.015))}
+body.bc-visual-rebirth .hikari-vrm-stage{border:1px solid rgba(201,166,106,.3);border-radius:21px;background:radial-gradient(ellipse at 50% 25%,#4a1b30 0,#24101d 38%,#100a12 76%,#070609 100%);box-shadow:0 20px 46px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.07)}
+body.bc-visual-rebirth .hikari-vrm-stage:after{border-color:rgba(201,166,106,.25);background:rgba(13,8,13,.75);color:#e4c18c;letter-spacing:1.5px}
+body.bc-visual-rebirth .hikari-dialogue-panel,body.bc-visual-rebirth .hikari-chat-box{border:1px solid rgba(201,166,106,.25);border-radius:18px;background:linear-gradient(145deg,#21121c,#0c090f);box-shadow:0 15px 34px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.05)}
+body.bc-visual-rebirth .hikari-dialogue-heading,body.bc-visual-rebirth .hikari-chat-topline{color:#e2c08c}
+body.bc-visual-rebirth .hikari-chat-log{scrollbar-color:#843044 #151118}
+body.bc-visual-rebirth .hikari-chat-input-wrap{border-color:rgba(201,166,106,.2);border-radius:13px;background:#0b080d}
+body.bc-visual-rebirth .hikari-chat-input-wrap input{color:#f5e9e2}
+body.bc-visual-rebirth .hikari-reply-shell .pet-speech.hikari-ai-reply{border-color:rgba(201,166,106,.35);background:linear-gradient(145deg,#26121d,#0c090f);box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 20px rgba(167,25,53,.12)}
+body.bc-visual-rebirth .market-trust-row>div{border:1px solid rgba(201,166,106,.2);border-radius:13px;background:linear-gradient(145deg,#21131c,#0d090e)}
+body.bc-visual-rebirth .market-trust-row span{color:#d9b783}
+body.bc-visual-rebirth .featured-offer{border:1px solid rgba(201,166,106,.28);border-radius:21px;background:radial-gradient(ellipse at 15% 30%,rgba(167,25,53,.2),transparent 58%),linear-gradient(145deg,#21121c,#0b080d);box-shadow:0 20px 42px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.05)}
+body.bc-visual-rebirth .offer-visual{border-color:rgba(201,166,106,.22);border-radius:16px;background:radial-gradient(circle at 50% 48%,rgba(167,25,53,.35),transparent 48%),linear-gradient(145deg,#29101c,#0a080c)}
+body.bc-visual-rebirth .offer-visual:before,body.bc-visual-rebirth .offer-visual:after{border-color:rgba(201,166,106,.2);box-shadow:0 0 30px rgba(167,25,53,.18)}
+body.bc-visual-rebirth .offer-kicker,body.bc-visual-rebirth .offer-chip{color:#d9b783}
+body.bc-visual-rebirth .offer-copy h3{color:#fff3ec}
+body.bc-visual-rebirth .offer-copy h3 em{color:#e14a61}
+body.bc-visual-rebirth .offer-copy p,body.bc-visual-rebirth .offer-disclaimer{color:#b6a4a8}
+body.bc-visual-rebirth .offer-cta{border:1px solid rgba(232,100,123,.48);border-radius:12px;background:linear-gradient(110deg,#8b1832,#42101f);color:#fff2eb;box-shadow:0 9px 22px rgba(126,20,45,.22)}
+body.bc-visual-rebirth .online-profile,body.bc-visual-rebirth .online-pane,body.bc-visual-rebirth .duel-room{border:1px solid rgba(201,166,106,.2);border-radius:16px;background:linear-gradient(145deg,#1d111a,#0c090e);box-shadow:0 12px 28px rgba(0,0,0,.25)}
+body.bc-visual-rebirth .online-profile b,body.bc-visual-rebirth .online-pane b{color:#f4e7df}
+body.bc-visual-rebirth .online-tabs,body.bc-visual-rebirth .casino-tabs{gap:6px}
+body.bc-visual-rebirth .online-tab,body.bc-visual-rebirth .casino-tab{border:1px solid rgba(201,166,106,.2);border-radius:10px;background:linear-gradient(145deg,#21131c,#0d090e);color:#cdb9b4}
+body.bc-visual-rebirth .online-tab.active,body.bc-visual-rebirth .casino-tab.active{border-color:rgba(224,44,75,.55);background:linear-gradient(145deg,#74152e,#270d18);color:#fff1e9;box-shadow:0 0 18px rgba(167,25,53,.18)}
+body.bc-visual-rebirth .casino-bj-table{border:1px solid rgba(201,166,106,.3);border-radius:20px;background:radial-gradient(ellipse at 50% 45%,#3a1c2a,#170d16 68%,#09070b);box-shadow:inset 0 0 35px rgba(0,0,0,.45),0 18px 38px rgba(0,0,0,.38)}
+body.bc-visual-rebirth .room-switch,body.bc-visual-rebirth .room-btn{border:1px solid rgba(201,166,106,.2);border-radius:12px;background:linear-gradient(145deg,#21131c,#0d090e);color:#d9c2b4}
+body.bc-visual-rebirth .room-btn.active{border-color:rgba(224,44,75,.5);background:linear-gradient(145deg,#74152e,#270d18);color:#fff2eb}
+@media(max-width:420px){body.bc-visual-rebirth .market-trust-row{gap:5px}body.bc-visual-rebirth .market-trust-row>div{padding:7px 5px}body.bc-visual-rebirth .hikari-vrm-stage{min-height:390px}}
