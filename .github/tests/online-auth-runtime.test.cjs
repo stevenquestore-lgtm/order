@@ -193,3 +193,15 @@ test('optional admin role lookup cannot delay save recovery and ignores stale ac
   assert.match(admin, /const uid=user\.id/);
   assert.match(admin, /if\(!user\|\|user\.id!==uid\)return/);
 });
+
+
+test('records the auth restore and BCoin wallet diagnostic stages without account data', () => {
+  const diagnostics = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-diagnostics.js'), 'utf8');
+  assert.match(diagnostics, /'auth\.restore':\{result:\['start','session','empty','failure'\],duration_ms:'number'\}/);
+  assert.match(diagnostics, /'auth\.profile':\{result:\['start','success','fallback','blocked'\],duration_ms:'number'\}/);
+  assert.match(diagnostics, /'central\.wallet':\{result:\['start','success','failure'\],duration_ms:'number'\}/);
+  assert.match(online, /BloodChaosDiagnostics\?\.log\('auth\.restore'/);
+  assert.match(online, /BloodChaosDiagnostics\?\.log\('auth\.profile'/);
+  const central = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bcoin-central.js'), 'utf8');
+  assert.match(central, /BloodChaosDiagnostics\?\.log\('central\.wallet'/);
+});
