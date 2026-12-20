@@ -1,0 +1,32 @@
+/* BLOODCHAOS PRIVATE — isolated premium visual module */
+.private-home-card{position:relative;display:flex;align-items:center;gap:14px;width:100%;margin:12px 0 16px;padding:17px 16px;text-align:left;color:#f8e9c5;border:1px solid #b99451;border-radius:15px;overflow:hidden;background:radial-gradient(ellipse at 85% 0%,#8c622d44,transparent 55%),linear-gradient(115deg,#171018,#08090e 58%,#24151a);box-shadow:0 10px 28px #0008,inset 0 0 24px #d5ad5b12;cursor:pointer}
+.private-home-card:before{content:"";position:absolute;inset:5px;border:1px solid #d5b66b42;border-radius:10px;pointer-events:none}
+.private-home-emblem{display:grid;place-items:center;flex:0 0 49px;height:49px;border:1px solid #d8b86d;border-radius:50%;font:24px Georgia,serif;color:#f1d58f;text-shadow:0 0 16px #f4d28a;box-shadow:0 0 20px #d5ae5b25}
+.private-home-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.private-home-copy small{font:700 8px Oswald,Arial,sans-serif;letter-spacing:3px;color:#c4a66a}
+.private-home-copy b{font:700 22px/1.1 Georgia,"Times New Roman",serif;letter-spacing:2px;color:#f8e7bd;text-shadow:0 2px 15px #e6bd6b55}
+.private-home-copy span{font:600 9px Oswald,Arial,sans-serif;letter-spacing:1.5px;color:#a99a87}
+.private-home-arrow{font:22px Georgia,serif;color:#e5c57d}
+.private-overlay{position:fixed;z-index:1200;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#030407ed;backdrop-filter:blur(12px)}
+.private-overlay.hidden{display:none!important}
+.private-panel{position:relative;width:min(100%,480px);max-height:90dvh;overflow:auto;padding:22px 18px 20px;border:1px solid #b89554;border-radius:17px;background:radial-gradient(ellipse at 50% 0%,#533b2c55,transparent 55%),linear-gradient(150deg,#17131a,#08090e 65%,#1b1016);box-shadow:0 22px 70px #000e,inset 0 0 35px #d6ad5a0b;color:#f7ecd5}
+.private-panel:before{content:"";position:absolute;inset:6px;border:1px solid #d7b76c38;border-radius:12px;pointer-events:none}
+.private-close{position:absolute;top:12px;right:13px;width:34px;height:34px;border:1px solid #7e6847;border-radius:50%;background:#151218;color:#e8cf9b;font-size:22px}
+.private-kicker{text-align:center;color:#c5a66c;font:700 9px Oswald,Arial,sans-serif;letter-spacing:3.5px}
+.private-heading{text-align:center;margin:8px 0 5px;color:#f4dfb1;font:700 29px Georgia,serif;letter-spacing:3px}
+.private-sub{text-align:center;margin:0 0 18px;color:#a99b89;font:10px Oswald,Arial,sans-serif;letter-spacing:1.5px}
+.private-lock-form{display:grid;gap:10px;max-width:330px;margin:18px auto}
+.private-lock-form input,.private-add-form input{width:100%;padding:13px 12px;border:1px solid #77613e;border-radius:8px;background:#08090e;color:#f8ebd1;font:600 14px Rajdhani,Arial,sans-serif;outline:none}
+.private-lock-form button,.private-add-form button{padding:13px;border:1px solid #d1ad66;border-radius:8px;background:linear-gradient(100deg,#8b672f,#d5b46d,#89632c);color:#160f0b;font:800 12px Oswald,Arial,sans-serif;letter-spacing:2px}
+.private-error{min-height:16px;text-align:center;color:#f18a91;font:11px Oswald,Arial,sans-serif}
+.private-video-list{display:grid;gap:11px;margin-top:14px}
+.private-video-item{padding:12px;border:1px solid #59482f;border-radius:10px;background:#0c0b10}
+.private-video-item b{display:block;margin-bottom:8px;color:#e9d4a7;font:700 14px Georgia,serif;letter-spacing:.5px}
+.private-video-item iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:7px;background:#000}
+.private-video-item button{margin-top:8px;padding:7px 10px;border:1px solid #715c3c;border-radius:6px;background:#1a1415;color:#d9bd87;font:700 9px Oswald,Arial,sans-serif;letter-spacing:1px}
+.private-add{margin-top:17px;padding-top:14px;border-top:1px solid #59482f}
+.private-add summary{color:#c9ad76;font:700 10px Oswald,Arial,sans-serif;letter-spacing:1.7px;cursor:pointer}
+.private-add-form{display:grid;gap:8px;margin-top:10px}
+.private-hint{margin:8px 0 0;color:#948878;font:10px/1.45 Rajdhani,Arial,sans-serif}
+.private-empty{padding:20px 10px;text-align:center;color:#a99b89;font:12px Oswald,Arial,sans-serif;letter-spacing:1px}
+@media(max-width:360px){.private-home-copy b{font-size:19px}.private-panel{padding:20px 14px}}

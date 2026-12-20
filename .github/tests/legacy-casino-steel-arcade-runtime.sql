@@ -4,12 +4,15 @@ DO $$
 BEGIN
   IF has_function_privilege('anon','public.bc_casino_import_legacy(jsonb)','EXECUTE')
      OR has_function_privilege('anon','public.bc_steel_import_legacy(jsonb)','EXECUTE')
-     OR has_function_privilege('anon','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE') THEN
+     OR has_function_privilege('anon','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE')
+     OR has_function_privilege('anon','public.bc_award_duel_rewards(uuid,uuid,uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute a legacy import or arcade RPC';
   END IF;
   IF NOT has_function_privilege('authenticated','public.bc_casino_import_legacy(jsonb)','EXECUTE')
      OR NOT has_function_privilege('authenticated','public.bc_steel_import_legacy(jsonb)','EXECUTE')
-     OR NOT has_function_privilege('authenticated','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE')
+     OR has_function_privilege('authenticated','public.bc_award_duel_rewards(uuid,uuid,uuid,uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.bc_award_duel_rewards(uuid,uuid,uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated cannot execute a migration RPC';
   END IF;
   IF has_table_privilege('authenticated','public.bc_arcade_accounts','SELECT')
@@ -36,12 +39,12 @@ BEGIN
   v_result:=public.bc_casino_import_legacy(v_payload);
   IF v_result->>'imported'<>'true' THEN RAISE EXCEPTION 'casino import failed: %',v_result; END IF;
   v_state:=public.bc_casino_action('load','{}'::jsonb,'40000000-0000-0000-0000-000000000001'::uuid)->'state';
-  IF (v_state->>'balance')::integer<>1234 OR (v_state->>'totalSpins')::integer<>8
+  IF (v_state->>'balance')::integer<>0 OR (v_state->>'totalSpins')::integer<>8
      OR (v_state->>'wheelSpins')::integer<>3 OR (v_state->>'cases')::integer<>2
      OR jsonb_array_length(v_state->'collection')<>2 OR jsonb_array_length(v_state->'marketOwned')<>1
      OR jsonb_array_length(v_state->'marketEquipped')<>1 OR v_state->'achievements'->>'spin1'<>'true'
      OR v_state->'achievements'->>'fake' IS NOT NULL THEN
-    RAISE EXCEPTION 'casino legacy state was not safely imported: %',v_state;
+    RAISE EXCEPTION 'casino legacy state was not safely archived: %',v_state;
   END IF;
   v_retry:=public.bc_casino_import_legacy('{"balance":9999}'::jsonb);
   IF v_retry->>'imported'<>'false' OR v_retry->>'reason'<>'already_imported' THEN RAISE EXCEPTION 'casino import was not one-time: %',v_retry; END IF;
@@ -49,12 +52,21 @@ BEGIN
   v_result:=public.bc_steel_import_legacy('{"credits":900,"unlocked":{"scout":true,"heavy":false},"selected":"scout","paint":"desert","unlockedPaints":{"desert":true},"bestKills":27}'::jsonb);
   IF v_result->>'imported'<>'true' THEN RAISE EXCEPTION 'Steel garage import failed: %',v_result; END IF;
   v_state:=public.bc_steel_action('load','{}'::jsonb,null)->'state';
-  IF (v_state->>'credits')::integer<>900 OR v_state->'unlocked'->>'scout'<>'true'
+  IF (v_state->>'balance')::integer<>0 OR v_state->'unlocked'->>'scout'<>'true'
      OR v_state->>'selected'<>'scout' OR v_state->>'paint'<>'desert' OR (v_state->>'bestKills')::integer<>27 THEN
-    RAISE EXCEPTION 'Steel garage legacy state was not safely imported: %',v_state;
+    RAISE EXCEPTION 'Steel garage legacy state was not safely archived: %',v_state;
   END IF;
 END $$;
 RESET ROLE;
+
+DO $legacy_archive_check$
+BEGIN
+  IF (SELECT legacy_balance FROM public.bc_casino_accounts WHERE user_id='00000000-0000-0000-0000-000000000003')<>1234
+     OR (SELECT legacy_credits FROM public.bc_steel_accounts WHERE user_id='00000000-0000-0000-0000-000000000003')<>900 THEN
+    RAISE EXCEPTION 'Untrusted local casino/garage balances were not preserved in archive columns';
+  END IF;
+END
+$legacy_archive_check$;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
@@ -91,11 +103,11 @@ DECLARE v_finish jsonb; v_retry jsonb; v_state jsonb; v_start jsonb; v_session u
 BEGIN
   v_session:=current_setting('bc.test.range_session_id')::uuid;
   v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'40000000-0000-0000-0000-000000000011'::uuid);
-  IF v_finish->>'confirmed'<>'true' OR (v_finish->>'reward_xp')::integer<>10 THEN RAISE EXCEPTION 'range session was not server-confirmed: %',v_finish; END IF;
+  IF v_finish->>'confirmed'<>'true' OR (v_finish->>'reward_bc')::integer<>5 THEN RAISE EXCEPTION 'range session did not award BCoin: %',v_finish; END IF;
   v_retry:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'40000000-0000-0000-0000-000000000011'::uuid);
   IF v_retry IS DISTINCT FROM v_finish THEN RAISE EXCEPTION 'arcade finish retry was not idempotent'; END IF;
   v_state:=public.bc_arcade_action('load','{}'::jsonb,null)->'state';
-  IF (v_state->>'verifiedSessions')::integer<>1 OR (v_state->>'verifiedXp')::integer<>10 THEN RAISE EXCEPTION 'server-confirmed arcade totals are incorrect: %',v_state; END IF;
+  IF (v_state->>'verifiedSessions')::integer<>1 OR (v_state->>'dailySessions')::integer<>1 OR v_state ? 'verifiedXp' OR v_state ? 'dailyXp' THEN RAISE EXCEPTION 'server-confirmed arcade totals are incorrect: %',v_state; END IF;
   v_start:=public.bc_arcade_action('start','{"game":"quiz"}'::jsonb,'40000000-0000-0000-0000-000000000012'::uuid);
   v_session:=(v_start->>'session_id')::uuid;
   PERFORM set_config('bc.test.quiz_session_id',v_session::text,false);
@@ -112,8 +124,56 @@ BEGIN
   v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'40000000-0000-0000-0000-000000000013'::uuid);
   IF v_finish->>'confirmed'<>'false' OR v_finish->>'reason'<>'too_short' THEN RAISE EXCEPTION 'too-short arcade session was incorrectly confirmed: %',v_finish; END IF;
   v_state:=public.bc_arcade_action('load','{}'::jsonb,null)->'state';
-  IF (v_state->>'verifiedSessions')::integer<>1 OR (v_state->>'verifiedXp')::integer<>10 THEN RAISE EXCEPTION 'unconfirmed arcade session changed verified totals: %',v_state; END IF;
+  IF (v_state->>'verifiedSessions')::integer<>1 OR (v_state->>'dailySessions')::integer<>1 OR v_state ? 'verifiedXp' OR v_state ? 'dailyXp' THEN RAISE EXCEPTION 'unconfirmed arcade session changed verified totals: %',v_state; END IF;
 END $$;
 RESET ROLE;
 
-SELECT 'BLOODCHAOS legacy casino/garage imports and arcade confirmation tests passed' AS result;
+DO $duel_runtime$
+DECLARE v_room uuid; v_run uuid; v_host_balance bigint; v_guest_balance bigint; v_count integer; v_steel_count integer;
+BEGIN
+  INSERT INTO public.duel_rooms(code,host_id,guest_id,status,winner_id)
+  VALUES('BCOINRT1','00000000-0000-0000-0000-000000000001',
+         '00000000-0000-0000-0000-000000000003','finished',
+         '00000000-0000-0000-0000-000000000003')
+  RETURNING id INTO v_room;
+
+  PERFORM public.bc_award_duel_rewards(
+    v_room,'00000000-0000-0000-0000-000000000001',
+    '00000000-0000-0000-0000-000000000003',
+    '00000000-0000-0000-0000-000000000003'
+  );
+  -- Retry must not create another reward row or mint a second BCoin reward.
+  PERFORM public.bc_award_duel_rewards(
+    v_room,'00000000-0000-0000-0000-000000000001',
+    '00000000-0000-0000-0000-000000000003',
+    '00000000-0000-0000-0000-000000000003'
+  );
+
+  INSERT INTO public.bc_steel_runs(
+    user_id,mode,map,tank_class,status,started_at,finished_at,elapsed_seconds,
+    claimed_kills,validated_kills,claimed_wave,validated_wave,claimed_bosses,validated_bosses,won,xp_awarded,credits_awarded
+  ) VALUES (
+    '00000000-0000-0000-0000-000000000003','capture','depot','scout','finished',
+    clock_timestamp()-interval '45 seconds',clock_timestamp(),45,1,1,1,1,0,0,true,0,0
+  ) RETURNING id INTO v_run;
+  INSERT INTO public.bc_steel_rewards(run_id,user_id,kills,wave,bosses,won)
+  VALUES(v_run,'00000000-0000-0000-0000-000000000003',1,1,0,true);
+
+  SELECT balance INTO v_host_balance FROM public.bc_coin_accounts
+  WHERE user_id='00000000-0000-0000-0000-000000000001';
+  SELECT balance INTO v_guest_balance FROM public.bc_coin_accounts
+  WHERE user_id='00000000-0000-0000-0000-000000000003';
+  SELECT count(*)::integer INTO v_count FROM public.bc_coin_ledger
+  WHERE source='tank_duel' AND source_key='duel-room:'||v_room::text;
+  SELECT count(*)::integer INTO v_steel_count FROM public.bc_coin_ledger
+  WHERE source='steel_arena' AND source_key='steel-run:'||v_run::text;
+  IF v_host_balance<>1070 OR v_guest_balance<>15 OR v_count<>2 OR v_steel_count<>1
+     OR (SELECT count(*) FROM public.duel_rewards WHERE room_id=v_room AND xp_awarded<>0)<>0
+     OR (SELECT xp FROM public.bc_steel_rewards WHERE run_id=v_run AND user_id='00000000-0000-0000-0000-000000000003')<>0 THEN
+    RAISE EXCEPTION 'Verified Duel/Steel BCoin reward or idempotency failed: host %, guest %, duel rows %, steel rows %',
+      v_host_balance,v_guest_balance,v_count,v_steel_count;
+  END IF;
+END
+$duel_runtime$;
+
+SELECT 'BLOODCHAOS legacy imports, BCoin-only arcade confirmation and duel reward tests passed' AS result;

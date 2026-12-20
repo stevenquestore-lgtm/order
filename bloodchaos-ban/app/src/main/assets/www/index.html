@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/three-addons/","@pixiv/three-vrm":"./vendor/three-vrm.bundle.js"}}</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#09090c"><title>BLOODCHAOS</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bloodchaos-coins.css"><link rel="stylesheet" href="bcoin-central.css"><style>
+<html lang="ru"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/three-addons/","@pixiv/three-vrm":"./vendor/three-vrm.bundle.js"}}</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#09090c"><title>BLOODCHAOS</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="private.css"><link rel="stylesheet" href="bloodchaos-coins.css"><link rel="stylesheet" href="bcoin-central.css"><style>
 .bc-rapper-intro{width:min(88vw,420px);margin:12px auto 8px;position:relative;text-align:center;animation:bcIntroRise .45s ease-out}
 .bc-rapper-kicker,.bc-rapper-footer{font:700 9px/1.4 system-ui,sans-serif;letter-spacing:2.4px;color:#e7c77d;text-shadow:0 0 14px #d6a34a66}
 .bc-rapper-frame{height:min(42vh,330px);min-height:225px;position:relative;overflow:hidden;border:1px solid #d8b66f;border-radius:15px;background:radial-gradient(ellipse at 50% 30%,#263447,#07090f 75%);box-shadow:0 0 28px #d8b66f30,0 18px 45px #000b}
@@ -64,11 +64,11 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
  <div class="home-commander-top">
   <div class="home-commander-avatar bc-monster-avatar" id="homeCommanderAvatar"><img src="./bc-hell-monster.svg" alt="Монстр BLOODCHAOS"><b>PRO</b></div>
   <div class="home-commander-identity"><small>ВАШ ЛИЧНЫЙ ШТАБ</small><b id="homeCommanderName">КОМАНДИР</b><span id="homeCommanderRank">НОВОБРАНЕЦ</span></div>
-  <div class="home-commander-level"><small>УРОВЕНЬ</small><b id="homeCommanderLevel">1</b></div>
+  <div class="home-commander-level"><small>РАНГ</small><b id="homeCommanderLevel">1</b></div>
  </div>
- <div class="home-commander-progress"><div class="home-commander-progress-label"><span>ПРОГРЕСС К СЛЕДУЮЩЕМУ УРОВНЮ</span><b id="homeCommanderXp">0 / 100 XP</b></div><div class="home-commander-track"><i id="homeCommanderBar"></i></div></div>
+ <div class="home-commander-progress"><div class="home-commander-progress-label"><span>ПРОГРЕСС К СЛЕДУЮЩЕМУ РАНГУ</span><b id="homeCommanderRating">0 ОЧКОВ</b></div><div class="home-commander-track"><i id="homeCommanderBar"></i></div></div>
  <div class="home-commander-stats">
-  <div><small>ОПЫТ</small><b id="homeCommanderTotalXp">0 XP</b></div>
+  <div><small>РЕЙТИНГ</small><b id="homeCommanderTotalRating">0</b></div>
   <div><small>СЫГРАНО</small><b id="homeCommanderPlayed">0</b></div>
   <div><small>РЕКОРД</small><b id="homeCommanderBest">0</b></div>
  </div>
@@ -199,7 +199,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <section id="pet" class="store pet-page hidden">
  <div class="store-head hikari-page-head"><small>HIKARI · YOUR AI COMPANION</small><h2>ЗНАКОМЬСЯ, <em>ХИКАРИ</em></h2><p>Твоя напарница по игре: подскажет следующий шаг и поможет пройти квест голосом.</p></div>
  <div class="pet-stage-card" id="petStageCard">
-  <div class="pet-stage-top"><span class="pet-live"><i></i> ХИКАРИ НА СВЯЗИ</span><span id="petMood" hidden>НАСТРОЕНИЕ: БОДРОЕ</span></div>
+  <div class="pet-stage-top"><span class="pet-live">ГОЛОСОВОЙ ПОМОЩНИК</span><span id="petMood" hidden>НАСТРОЕНИЕ: БОДРОЕ</span></div>
   <div class="pet-showcase" id="petShowcase">
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
@@ -241,7 +241,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
    </div>
    <div class="hs-controls"><span>☝️ Нажимай в любую точку арены — снежок полетит точно туда. Целься в Сант!</span><div class="hs-control-buttons"><button type="button" id="hsFullscreen" aria-pressed="false">⛶ НА ВЕСЬ ЭКРАН</button><button type="button" id="hsPause" disabled>Ⅱ ПАУЗА</button></div></div>
    <div class="hs-feedback" id="hsFeedback" aria-live="polite">Попади в 10 Сант за раунд, чтобы получить звание Снежного аса.</div>
-   <div class="hs-reward-row"><div><small>НАГРАДА ЗА ЗАВЕРШЁННЫЙ РАУНД</small><b>+12 XP · НАГРАДА ЗА РАУНД</b><span>Награда начисляется сервером за совместную игру. Действует обычная пауза между играми.</span></div><button type="button" id="hsClaim" disabled>ЗАБРАТЬ НАГРАДУ</button></div>
+   <div class="hs-reward-row"><div><small>НАГРАДА ЗА ЗАВЕРШЁННЫЙ РАУНД</small><b>НАГРАДА ЗА ПОДТВЕРЖДЁННЫЙ РАУНД</b><span>Награда начисляется сервером за совместную игру. Действует обычная пауза между играми.</span></div><button type="button" id="hsClaim" disabled>ЗАБРАТЬ НАГРАДУ</button></div>
   </div>
  </details>
 
@@ -327,6 +327,21 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
     </div>
     <div class="bc-central-progress-foot"><span id="bcCentralDaily">ЗАГРУЖАЕМ ДНЕВНУЮ СТАТИСТИКУ…</span><span id="bcCentralInventoryCount">— ПРЕДМЕТОВ</span></div>
    </div>
+   <section class="bc-season2" id="bcCentralSeason2" aria-label="BCOIN SEASON 2.0">
+    <div class="bc-season2-top"><div><small>BCOIN CENTRAL · SEASON 2.0</small><h3>WINTER <em>ACTIVITY TRACK</em></h3></div><span id="bcSeason2Status" role="status">ЗАГРУЖАЕМ ПРОГРЕСС…</span></div>
+    <p>Получай очки за подтверждённые игровые действия. Это прогресс, а не валюта. Награды за уровни автоматически начисляются в BCoin.</p>
+    <div class="bc-season2-stats">
+     <div><small>УРОВЕНЬ СЕЗОНА</small><b id="bcSeason2Level">— / 30</b></div>
+     <div><small>ОЧКИ АКТИВНОСТИ</small><b id="bcSeason2Points">— / 3000</b></div>
+     <div><small>СЕГОДНЯ</small><b id="bcSeason2Daily">— / 100</b></div>
+    </div>
+    <div class="bc-season2-progress"><i id="bcSeason2Progress"></i></div>
+    <div class="bc-season2-next" id="bcSeason2Next">ПОДКЛЮЧАЕМ СЕЗОННЫЙ ПРОГРЕСС…</div>
+    <details class="bc-season2-rewards">
+     <summary><span>НАГРАДЫ СЕЗОНА</span><small>30 УРОВНЕЙ · BCoin</small></summary>
+     <div class="bc-season2-reward-list" id="bcSeason2Rewards"><div class="bc-central-loading">ЗАГРУЖАЕМ НАГРАДЫ…</div></div>
+    </details>
+   </section>
    <section class="bc-underground" id="bcUnderground" aria-label="BCOIN UNDERGROUND">
    <div class="bc-underground-hero">
     <div class="bc-underground-kicker"><span>CLASSIFIED · SOLO CAMPAIGN</span><span>10 OPERATIONS</span></div>
@@ -403,14 +418,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <div class="bc-central-heading"><b>COMMANDER TRAINING</b><small>3 ЕЖЕДНЕВНЫХ ИСПЫТАНИЯ · РОТАЦИЯ КАЖДЫЙ ДЕНЬ</small></div>
   <section id="bcCommanderTraining" class="bc-commander-training" aria-label="Ежедневные испытания командира"><div class="bc-central-loading">ЗАГРУЖАЕМ ТРЕНИРОВОЧНЫЙ ЦЕНТР…</div></section>
 
-  <div class="bc-central-heading"><b>WEEKLY COMMAND EXAM</b><small>5 ВОПРОСОВ · 2 ПОПЫТКИ В НЕДЕЛЮ · НАГРАДА BLOOD PASS XP</small></div>
+  <div class="bc-central-heading"><b>WEEKLY COMMAND EXAM</b><small>5 ВОПРОСОВ · 2 ПОПЫТКИ В НЕДЕЛЮ · МЕДАЛЬ ЗА УСПЕХ</small></div>
   <section id="bcCommanderWeeklyExam" class="bc-weekly-exam" aria-label="Еженедельный экзамен командира"><div class="bc-central-loading">ПОДГОТАВЛИВАЕМ ЭКЗАМЕН…</div></section>
 
   <div class="bc-central-heading"><b>РАНГ КОМАНДИРА</b><small>Постоянный прогресс · 20 званий</small></div>
   <section class="bc-commander-card" aria-label="Ранг командира">
    <div class="bc-commander-rank-top"><span>COMMANDER PROGRESSION</span><b id="bcCommanderRankNo">RANK 01 / 20</b></div>
    <div class="bc-commander-rank-name" id="bcCommanderRankName">РЕКРУТ</div>
-   <div class="bc-commander-xp"><b id="bcCommanderXp">0 XP</b><span id="bcCommanderNext">До следующего ранга: 100 XP</span></div>
+   <div class="bc-commander-xp"><b id="bcCommanderRating">0 ОЧКОВ</b><span id="bcCommanderNext">До следующего ранга: 100 очков рейтинга</span></div>
    <div class="bc-commander-progress"><i id="bcCommanderProgressBar"></i></div>
    <div class="bc-commander-stats"><div><small>АРКАДНЫЕ СЕССИИ</small><b id="bcCommanderArcade">0</b></div><div><small>ПОБЕДЫ В ДУЭЛЯХ</small><b id="bcCommanderDuels">0</b></div><div><small>STEEL ARENA</small><b id="bcCommanderSteel">0</b></div></div>
   </section>
@@ -420,7 +435,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <div id="bcCommanderAchievements" class="bc-commander-achievements"><div class="bc-central-loading">ПРОВЕРЯЕМ ДОСТИЖЕНИЯ…</div></div>
   <div class="bc-central-heading"><b>МЕДАЛИ КОМАНДИРА</b><small>Постоянные награды за реальные достижения</small></div>
   <div id="bcCommanderMedals" class="bc-commander-medals"><div class="bc-central-loading">ПРОВЕРЯЕМ МЕДАЛИ…</div></div>
-  <div class="bc-central-heading"><b>ТОП КОМАНДИРОВ</b><small>По подтверждённому боевому опыту</small></div>
+  <div class="bc-central-heading"><b>ТОП КОМАНДИРОВ</b><small>По подтверждённым игровым результатам</small></div>
   <div id="bcCommanderLeaderboard" class="bc-commander-leaderboard"><div class="bc-central-loading">ЗАГРУЖАЕМ РЕЙТИНГ…</div></div>
   <div class="bc-central-heading"><b>ЛИНЕЙКА НАГРАД</b><small>30 уровней · бесплатно</small></div>
   <div id="bcCentralRewards" class="bc-central-rewards"><div class="bc-central-loading">ЗАГРУЖАЕМ СЕЗОН…</div></div>
@@ -456,8 +471,8 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <div class="event"><b>❄ Новогодняя встряска</b><p>11 декабря — 8 января. Штабные тайники и праздничные награды.</p><a href="https://tanksblitz.ru/ru/news/event/happy-new-year-2027/">ПОДРОБНОСТИ ↗</a></div>
 <div class="event"><b>🔨 Праздничный аукцион</b><p>Этапы с обновлением лотов каждую неделю. Проверяй доступность в игре.</p><a href="https://tanksblitz.ru/ru/news/event/auktsion-marafon-1/">РАСПИСАНИЕ ↗</a></div>
 <div class="event"><b>🎁 Премиум-магазин</b><p>Золото, техника, контейнеры, пропуски и специальные предложения.</p><a href="https://lesta.ru/shop/">ОТКРЫТЬ МАГАЗИН ↗</a></div></section>
-<section id="games" class="store hidden"><div class="store-head"><small>PLAY · WIN · REPEAT</small><h2>BLOODCHAOS <em>ARCADE</em></h2><p>Мини-игры для командиров. Играй, набирай опыт и бей рекорды.</p></div>
-<div class="player-stats player-stats-premium"><div class="rank-stat"><small>ВОИНСКОЕ ЗВАНИЕ</small><b id="playerRank">РЕКРУТ</b><span class="rank-mini-emblem" id="playerRankIcon">✦</span></div><div><small>ТВОЙ УРОВЕНЬ</small><b id="playerLevel">1</b></div><div><small>ОЧКИ ОПЫТА</small><b id="playerXp">0 XP</b></div><div><small>РЕКОРД</small><b id="playerBest">0</b></div></div><div class="daily-mission" id="arcadeVerifiedStatus"><b>СЕРВЕРНОЕ ПОДТВЕРЖДЕНИЕ</b><span>Войди в аккаунт, чтобы подтверждать завершённые сессии.</span><small>Локальные очки сохраняются отдельно.</small></div><div class="rank-progress-panel"><div class="rank-emblem-large" id="rankEmblem">✦</div><div class="rank-progress-copy"><b id="rankHeadline">РЕКРУТ · I</b><small id="rankProgressText">До следующего звания: 9 уровней</small><span class="rank-progress-track"><i id="rankProgressFill"></i></span></div><span class="rank-level-mark" id="rankLevelMark">LVL 1</span></div><div class="daily-mission" id="dailyMission"><b>📅 ЗАДАНИЕ ДНЯ</b><span>Сыграй в любую мини-игру и получи бонусные +25 XP.</span><small id="dailyStatus">НАГРАДА ЖДЁТ ТЕБЯ</small></div><section class="daily-challenges" id="dailyChallenges"><div class="daily-challenges-head"><div><small>DAILY OPERATIONS</small><b>ЕЖЕДНЕВНЫЕ ИСПЫТАНИЯ</b></div><span id="dailyChallengeCount">0 / 3</span></div><div id="dailyChallengeList" class="daily-challenge-list"></div><small class="daily-challenge-foot" id="dailyChallengeReward">Выполни все три задания и получи бонус +40 XP</small></section>
+<section id="games" class="store hidden"><div class="store-head"><small>PLAY · WIN · REPEAT</small><h2>BLOODCHAOS <em>ARCADE</em></h2><p>Мини-игры для командиров. Играй, получай BCoin и бей рекорды.</p></div>
+<div class="player-stats player-stats-premium"><div class="rank-stat"><small>ВОИНСКОЕ ЗВАНИЕ</small><b id="playerRank">РЕКРУТ</b><span class="rank-mini-emblem" id="playerRankIcon">✦</span></div><div><small>РАНГ КОМАНДИРА</small><b id="playerLevel">1</b></div><div><small>РЕЙТИНГ</small><b id="playerRating">0</b></div><div><small>РЕКОРД</small><b id="playerBest">0</b></div></div><div class="daily-mission" id="arcadeVerifiedStatus"><b>СЕРВЕРНОЕ ПОДТВЕРЖДЕНИЕ</b><span>Войди в аккаунт, чтобы подтверждать завершённые сессии.</span><small>Локальные очки сохраняются отдельно.</small></div><div class="rank-progress-panel"><div class="rank-emblem-large" id="rankEmblem">✦</div><div class="rank-progress-copy"><b id="rankHeadline">РЕКРУТ · I</b><small id="rankProgressText">До следующего звания: 9 уровней</small><span class="rank-progress-track"><i id="rankProgressFill"></i></span></div><span class="rank-level-mark" id="rankLevelMark">LVL 1</span></div><div class="daily-mission" id="dailyMission"><b>📅 ЗАДАНИЕ ДНЯ</b><span>Завершай подтверждённые сервером игры и получай BCoin.</span><small id="dailyStatus">НАГРАДА ЖДЁТ ТЕБЯ</small></div><section class="daily-challenges" id="dailyChallenges"><div class="daily-challenges-head"><div><small>DAILY OPERATIONS</small><b>ЕЖЕДНЕВНЫЕ ИСПЫТАНИЯ</b></div><span id="dailyChallengeCount">0 / 3</span></div><div id="dailyChallengeList" class="daily-challenge-list"></div><small class="daily-challenge-foot" id="dailyChallengeReward">Выполни все три задания. BCoin начисляется за подтверждённые игры.</small></section>
 <div class="game-card"><div class="game-top"><span>01 / ПОЛИГОН · 30 СЕК</span><span class="game-tag">ТОЧНОСТЬ</span></div><h3>ТИР: ПРИОРИТЕТНЫЕ ЦЕЛИ</h3><p>Отличай противника от своих, пробивай тяжёлые цели в два попадания и успевай за быстрыми разведчиками. Одновременно до пяти целей; плотность растёт каждые 8 секунд.</p><div class="arcade-board range-board" id="arcadeBoard"><div class="range-grid"></div><div class="arcade-ready" id="arcadeReady"><b>БОЕВОЙ ТИР</b><small>30 секунд · до 5 целей · броня / разведка / ложные цели</small></div></div><div class="game-controls"><b>СЧЁТ <span id="arcadeScore">0</span></b><b>УГРОЗА <span id="arcadeThreat">I</span></b><b>ВРЕМЯ <span id="arcadeTime">30</span></b><b>ПОПАДАНИЯ <span id="arcadeHits">0</span></b><b>СЕРИЯ <span id="arcadeCombo">0</span></b><button class="game-btn" id="arcadeStart">НАЧАТЬ СЕССИЮ</button></div></div>
 <div class="game-card"><div class="game-top"><span>02 / ТЕХНИЧЕСКИЙ ОТДЕЛ</span><span class="game-tag">ЗНАНИЯ</span></div><h3>КЛАССЫ И ТАКТИКА</h3><p id="quizQuestion">Пять сложных боевых сценариев. Анализируй карту, состав техники и направление угрозы.</p><div id="quizVisual" class="quiz-visual" aria-label="Тактическая схема вопроса"><div class="quiz-visual-placeholder">TACTICAL BRIEFING<br><small>СХЕМА ПОЯВИТСЯ ПЕРЕД ВОПРОСОМ</small></div></div><div id="quizAnswers" class="quiz-answers"><button class="game-btn" id="quizStart">НАЧАТЬ ВИКТОРИНУ</button></div><div id="quizFeedback" class="quiz-feedback"></div></div>
 
@@ -465,24 +480,24 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 
 
 <div class="casino-suite" id="bloodCasino">
- <div class="casino-hero"><div><small>VIRTUAL ARCADE · NO REAL MONEY</small><h3>BLOOD <em>CASINO</em></h3><p>Игровые автоматы, призовое колесо и коллекционные кейсы. Только виртуальные жетоны.</p></div><div class="casino-chip-mark">BC<br><i>✦</i></div></div>
+ <div class="casino-hero"><div><small>VIRTUAL ARCADE · NO REAL MONEY</small><h3>BLOOD <em>CASINO</em></h3><p>Игровые автоматы, призовое колесо и коллекционные кейсы. Все операции используют общий BCoin баланс.</p></div><div class="casino-chip-mark">BC<br><i>✦</i></div></div>
  <div class="casino-daily-stats"><div><small>СЕГОДНЯ ПОЛУЧЕНО</small><b id="casinoEarned">0</b></div><div><small>ПРЕДМЕТОВ НАЙДЕНО</small><b id="casinoFoundToday">0</b></div><button type="button" id="casinoSound" aria-pressed="true">ЗВУК: ВКЛ</button></div>
- <div class="casino-wallet"><div><small>ТВОЙ БАЛАНС</small><b><span id="casinoBalance">100</span> <i>ЖЕТОНОВ</i></b><small id="casinoDailyGrant">Стартовый бесплатный запас</small></div><div class="casino-limit"><small>СЛОТЫ</small><b id="casinoPlays">0</b><small>вращений · без лимита</small></div></div>
+ <div class="casino-wallet"><div><small>ТВОЙ БАЛАНС</small><b><span id="casinoBalance">0</span> <i>BC</i></b><small id="casinoDailyGrant">Единый BCoin баланс</small></div><div class="casino-limit"><small>СЛОТЫ</small><b id="casinoPlays">0</b><small>вращений · без лимита</small></div></div>
  <section class="casino-lobby" id="casinoLobby">
-  <div class="casino-lobby-feature"><div class="casino-lobby-feature-copy"><small>WELCOME TO THE FLOOR</small><b>ТВОЙ ИГРОВОЙ ЗАЛ</b><p>Выбирай режим, забирай ежедневный бесплатный приз и собирай коллекцию. Только виртуальные жетоны.</p><div class="casino-lobby-actions"><button type="button" data-casino-tab="slots">▶ ИГРАТЬ В СЛОТЫ</button><button type="button" class="secondary" data-casino-tab="wheel">ЕЖЕДНЕВНЫЙ ПРИЗ</button></div></div><div class="casino-lobby-emblem"><span>BC</span><i>✦</i></div></div>
+  <div class="casino-lobby-feature"><div class="casino-lobby-feature-copy"><small>WELCOME TO THE FLOOR</small><b>ТВОЙ ИГРОВОЙ ЗАЛ</b><p>Выбирай режим, забирай ежедневный бесплатный приз и собирай коллекцию. Только BCoin, без реальных денег.</p><div class="casino-lobby-actions"><button type="button" data-casino-tab="slots">▶ ИГРАТЬ В СЛОТЫ</button><button type="button" class="secondary" data-casino-tab="wheel">ЕЖЕДНЕВНЫЙ ПРИЗ</button></div></div><div class="casino-lobby-emblem"><span>BC</span><i>✦</i></div></div>
   <div class="casino-lobby-section-head"><b>ВЫБЕРИ РАЗВЛЕЧЕНИЕ</b><small>5 РЕЖИМОВ</small></div>
   <div class="casino-lobby-grid">
    <button type="button" class="casino-lobby-card featured" data-casino-tab="slots"><span class="casino-lobby-card-icon">🎰</span><span class="casino-lobby-card-copy"><b>NEON SLOTS</b><small>Три барабана · шанс на джекпот</small><em id="casinoLobbySlotsMeta">10 вращений в день</em></span><i>↗</i></button>
-   <button type="button" class="casino-lobby-card" data-casino-tab="wheel"><span class="casino-lobby-card-icon">◉</span><span class="casino-lobby-card-copy"><b>WHEEL OF FORTUNE</b><small>Бесплатный ежедневный спин</small><em id="casinoLobbyWheelMeta">ПРИЗ ДО +50</em></span><i>↗</i></button>
+   <button type="button" class="casino-lobby-card" data-casino-tab="wheel"><span class="casino-lobby-card-icon">◉</span><span class="casino-lobby-card-copy"><b>WHEEL OF FORTUNE</b><small>Бесплатный ежедневный спин</small><em id="casinoLobbyWheelMeta">ПРИЗ ДО +20 BC</em></span><i>↗</i></button>
    <button type="button" class="casino-lobby-card" data-casino-tab="cases"><span class="casino-lobby-card-icon">▣</span><span class="casino-lobby-card-copy"><b>CASE DROP</b><small>Три уровня кейсов и редкие находки</small><em id="casinoLobbyCasesMeta">3 ОТКРЫТИЯ В ДЕНЬ</em></span><i>↗</i></button>
    <button type="button" class="casino-lobby-card" data-casino-tab="collection"><span class="casino-lobby-card-icon">✧</span><span class="casino-lobby-card-copy"><b>PERSONAL VAULT</b><small>Собери все восемь предметов</small><em id="casinoLobbyCollectionMeta">0 / 8 ПРЕДМЕТОВ</em></span><i>↗</i></button>
-   <button type="button" class="casino-lobby-card blackjack-entry" data-casino-tab="blackjack"><span class="casino-lobby-card-icon">♠</span><span class="casino-lobby-card-copy"><b>BLACKJACK 21</b><small>Выбирай ставку · играй против дилера</small><em>СТАВКА ОТ 5 ЖЕТОНОВ</em></span><i>↗</i></button>
+   <button type="button" class="casino-lobby-card blackjack-entry" data-casino-tab="blackjack"><span class="casino-lobby-card-icon">♠</span><span class="casino-lobby-card-copy"><b>BLACKJACK 21</b><small>Выбирай ставку · играй против дилера</small><em>СТАВКА ОТ 5 BC</em></span><i>↗</i></button>
   </div>
   <div class="casino-lobby-progress"><div><small>ПРОГРЕСС КОЛЛЕКЦИИ</small><b id="casinoLobbyProgressLabel">0 / 8</b><span class="casino-lobby-progress-track"><i id="casinoLobbyProgressBar"></i></span></div><div class="casino-lobby-daily"><small>БЕСПЛАТНОЕ КОЛЕСО</small><b id="casinoLobbyDaily">0 / 5</b><span>вращений использовано сегодня</span></div></div>
  </section>
  <div class="casino-tabs" role="tablist" aria-label="Разделы BLOOD Casino"><button type="button" class="casino-tab active" data-casino-tab="lobby">ЗАЛ</button><button type="button" class="casino-tab" data-casino-tab="slots">СЛОТЫ</button><button type="button" class="casino-tab" data-casino-tab="wheel">КОЛЕСО</button><button type="button" class="casino-tab" data-casino-tab="blackjack">БЛЭКДЖЕК</button><button type="button" class="casino-tab" data-casino-tab="cases">КЕЙСЫ</button><button type="button" class="casino-tab" data-casino-tab="collection">КОЛЛЕКЦИЯ</button><button type="button" class="casino-tab" data-casino-tab="market">BLACK MARKET</button></div>
  <section class="casino-panel hidden" id="casinoSlots">
-  <div class="casino-panel-head"><div><small>01 / THREE REELS</small><b>NEON SLOTS</b></div><span>10 ЖЕТОНОВ ЗА ВРАЩЕНИЕ · БЕЗ ЛИМИТА</span></div>
+  <div class="casino-panel-head"><div><small>01 / THREE REELS</small><b>NEON SLOTS</b></div><span>10 BC ЗА ВРАЩЕНИЕ · БЕЗ ЛИМИТА</span></div>
   <div class="casino-machine-showcase" role="group" aria-label="Витрина автоматов">
    <button type="button" class="casino-machine-choice active" data-casino-machine="neon"><span class="machine-art machine-art-neon">◆<i>●</i><b>✦</b></span><b>NEON</b><small>КЛАССИКА</small></button>
    <button type="button" class="casino-machine-choice" data-casino-machine="frost"><span class="machine-art machine-art-frost">❄<i>✧</i><b>●</b></span><b>FROST</b><small>СЕВЕРНЫЙ СВЕТ</small></button>
@@ -490,14 +505,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   </div>
   <div class="casino-machine" id="casinoMachine" aria-live="polite"><div class="casino-reel" id="casinoReel1">◆</div><div class="casino-reel" id="casinoReel2">●</div><div class="casino-reel" id="casinoReel3">✦</div></div>
   <div class="casino-jackpot" id="casinoJackpot" role="status" aria-live="polite"><span>✦ JACKPOT ✦</span><b id="casinoJackpotValue">+100</b><small>ТРИ ОДИНАКОВЫХ СИМВОЛА</small></div>
-  <div class="casino-result" id="casinoSlotResult">Совпадение символов приносит виртуальные жетоны. Шансы указаны ниже.</div>
-  <button type="button" class="game-btn casino-play" id="casinoSpin">КРУТИТЬ · 10 ЖЕТОНОВ</button>
-  <div class="casino-odds"><b>ТАБЛИЦА ВЕРОЯТНОСТЕЙ</b><span>Три одинаковых — 5% · пара — 25% · без совпадений — 70%</span><small>Выплаты: 100 / 20 / 0 жетонов. Вращай сколько хочешь, пока хватает жетонов.</small></div>
+  <div class="casino-result" id="casinoSlotResult">Совпадение символов приносит виртуальные BC. Шансы указаны ниже.</div>
+  <button type="button" class="game-btn casino-play" id="casinoSpin">КРУТИТЬ · 10 BC</button>
+  <div class="casino-odds"><b>ТАБЛИЦА ВЕРОЯТНОСТЕЙ</b><span>Три одинаковых — 5% · пара — 25% · без совпадений — 70%</span><small>Выплаты: 100 / 20 / 0 BC. Вращай сколько хочешь, пока хватает BC.</small></div>
  </section>
  <section class="casino-panel hidden" id="casinoWheel">
   <div class="casino-panel-head"><div><small>02 / DAILY PRIZE</small><b>WHEEL OF FORTUNE</b></div><span>5 БЕСПЛАТНЫХ СПИНОВ В ДЕНЬ</span></div>
-  <div class="casino-wheel-wrap"><div class="casino-wheel-pointer">▼</div><div class="casino-wheel" id="casinoWheelVisual"><span>+10</span><span>+20</span><span>+0</span><span>+50</span><span>+15</span><span>+100</span><span>+25</span><span>+5</span><span>+75</span><span>+0</span><span>+30</span><span>+200</span></div></div>
-  <div class="casino-wheel-prize-list"><b>СЕКТОРЫ И ПРИЗЫ</b><span>+5 · +10 · +15 · +20 · +25 · +30 · +50 · +75 · +100 · +200 · 0 · 0 жетонов</span><small>Каждый спин бесплатный. Шанс на каждый сектор одинаковый.</small></div>
+  <div class="casino-wheel-wrap"><div class="casino-wheel-pointer">▼</div><div class="casino-wheel" id="casinoWheelVisual"><span>+1</span><span>+2</span><span>+0</span><span>+5</span><span>+2</span><span>+10</span><span>+3</span><span>+1</span><span>+7</span><span>+0</span><span>+3</span><span>+20</span></div></div>
+  <div class="casino-wheel-prize-list"><b>СЕКТОРЫ И ПРИЗЫ</b><span>+1 · +2 · +0 · +5 · +2 · +10 · +3 · +1 · +7 · +0 · +3 · +20 BC</span><small>Каждый спин бесплатный. Шанс на каждый сектор одинаковый.</small></div>
   <div class="casino-result" id="casinoWheelResult">У тебя пять бесплатных вращений сегодня.</div>
   <button type="button" class="game-btn casino-play" id="casinoWheelSpin">КРУТИТЬ БЕСПЛАТНОЕ КОЛЕСО</button>
   <small class="casino-note" id="casinoWheelStatus">0 / 5 вращений использовано сегодня.</small>
@@ -509,24 +524,24 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
    <div class="casino-bj-divider"><span>21</span><small>BLACKJACK</small></div>
    <div class="casino-bj-side player"><small>ТВОЯ РУКА</small><div class="casino-bj-cards" id="casinoBJPlayerHand"><span class="casino-bj-empty">ТВОИ КАРТЫ</span></div><b id="casinoBJPlayerScore">—</b></div>
   </div>
-  <div class="casino-bj-controls"><label for="casinoBJBet">ТВОЯ СТАВКА</label><div class="casino-bj-bet-row"><input id="casinoBJBet" type="number" min="5" max="1000" step="5" value="10" inputmode="numeric"><span>ЖЕТОНОВ</span><button type="button" data-bj-bet="10">10</button><button type="button" data-bj-bet="25">25</button><button type="button" data-bj-bet="50">50</button><button type="button" data-bj-bet="100">100</button></div>
+  <div class="casino-bj-controls"><label for="casinoBJBet">ТВОЯ СТАВКА</label><div class="casino-bj-bet-row"><input id="casinoBJBet" type="number" min="5" max="1000" step="5" value="10" inputmode="numeric"><span>BC</span><button type="button" data-bj-bet="10">10</button><button type="button" data-bj-bet="25">25</button><button type="button" data-bj-bet="50">50</button><button type="button" data-bj-bet="100">100</button></div>
    <div class="casino-bj-actions"><button type="button" class="game-btn casino-play" id="casinoBJDeal">РАЗДАТЬ КАРТЫ</button><button type="button" id="casinoBJHit" disabled>ЕЩЁ КАРТУ</button><button type="button" id="casinoBJStand" disabled>ХВАТИТ</button></div>
   </div>
-  <div class="casino-result" id="casinoBJResult">Выбери ставку от 5 жетонов и начни раунд.</div>
+  <div class="casino-result" id="casinoBJResult">Выбери ставку от 5 BC и начни раунд.</div>
   <div class="casino-bj-payout"><span>ПОБЕДА · x2</span><span>BLACKJACK · x2,5</span><span>НИЧЬЯ · ВОЗВРАТ СТАВКИ</span></div>
-  <small class="casino-note">Дилер берёт карту до 17. Туз считается за 1 или 11. Только виртуальные жетоны.</small>
+  <small class="casino-note">Дилер берёт карту до 17. Туз считается за 1 или 11. Только виртуальные BC.</small>
  </section>
  <section class="casino-panel hidden" id="casinoCases">
-  <div class="casino-panel-head"><div><small>03 / COLLECTION DROP</small><b>SUPPLY CASES</b></div><span>25 ЖЕТОНОВ ЗА КЕЙС</span></div>
+  <div class="casino-panel-head"><div><small>03 / COLLECTION DROP</small><b>SUPPLY CASES</b></div><span>25 BC ЗА КЕЙС</span></div>
   <div class="casino-case-options" role="group" aria-label="Выбор кейса">
-   <button type="button" class="casino-case-choice active" data-case-type="standard"><span>▣</span><b>SUPPLY</b><small>25 ЖЕТОНОВ</small><em>БАЗОВЫЙ ДРОП</em></button>
-   <button type="button" class="casino-case-choice" data-case-type="premium"><span>◈</span><b>ELITE</b><small>50 ЖЕТОНОВ</small><em>БОЛЬШЕ РЕДКОГО</em></button>
-   <button type="button" class="casino-case-choice" data-case-type="legendary"><span>✦</span><b>RELIC</b><small>80 ЖЕТОНОВ</small><em>АКЦЕНТ НА ЭПИКУ</em></button>
+   <button type="button" class="casino-case-choice active" data-case-type="standard"><span>▣</span><b>SUPPLY</b><small>25 BC</small><em>БАЗОВЫЙ ДРОП</em></button>
+   <button type="button" class="casino-case-choice" data-case-type="premium"><span>◈</span><b>ELITE</b><small>50 BC</small><em>БОЛЬШЕ РЕДКОГО</em></button>
+   <button type="button" class="casino-case-choice" data-case-type="legendary"><span>✦</span><b>RELIC</b><small>80 BC</small><em>АКЦЕНТ НА ЭПИКУ</em></button>
   </div>
   <small class="casino-case-odds" id="casinoCaseOdds">Вероятности зависят от выбранного кейса и оставшихся предметов.</small>
   <div class="casino-case-visual" id="casinoCaseVisual"><span>BC</span><i>✦</i></div>
   <div class="casino-rarity-reveal" id="casinoRarityReveal" aria-live="polite"><small>ПОСЛЕДНЯЯ НАХОДКА</small><b id="casinoRarityName">ОЖИДАНИЕ</b><span id="casinoRarityType">Открой кейс, чтобы получить предмет</span></div><div class="casino-result" id="casinoCaseResult">Открывай кейсы ради виртуальных предметов коллекции.</div>
-  <button type="button" class="game-btn casino-play" id="casinoOpenCase">ОТКРЫТЬ КЕЙС · 25 ЖЕТОНОВ</button>
+  <button type="button" class="game-btn casino-play" id="casinoOpenCase">ОТКРЫТЬ КЕЙС · 25 BC</button>
   <small class="casino-note">Не более 3 кейсов в день. Предметы только косметические, без продажи и обмена.</small>
  </section>
  <section class="casino-panel hidden" id="casinoCollection">
@@ -535,14 +550,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
  </section>
  <section class="casino-panel hidden" id="casinoMarket">
   <div class="casino-panel-head"><div><small>05 / COMMANDER CUSTOMIZATION</small><b>BLACK MARKET</b></div><span>ПОКУПКИ НАВСЕГДА</span></div>
-  <div class="bc-market-intro"><b>ПОТРАТЬ ЖЕТОНЫ С ПОЛЬЗОЙ</b><p>Открывай косметику для профиля или запускай короткие визуальные события. Всё оплачивается только виртуальными жетонами.</p></div>
+  <div class="bc-market-intro"><b>ПОТРАТЬ BCoin С ПОЛЬЗОЙ</b><p>Открывай косметику для профиля или запускай короткие визуальные события. Всё оплачивается BCoin.</p></div>
   <div class="bc-market-items" id="casinoMarketItems"></div>
   <div class="bc-market-status" id="casinoMarketStatus">Купленные предметы можно надевать и снимать. Они сохраняются на этом устройстве.</div>
   <div class="bc-market-events"><div><small>ONE-SHOT SHOWS</small><b>ЗАПУСТИ СОБЫТИЕ</b><p>Эффект появится поверх твоего экрана на несколько секунд.</p></div>
    <div class="bc-market-event-buttons" id="casinoMarketEventButtons">
-    <button type="button" data-market-event="rain"><span>☄</span><b>КРОВАВЫЙ ДОЖДЬ</b><small>120 ЖЕТОНОВ</small></button>
-    <button type="button" data-market-event="skulls"><span>☠</span><b>SKULL PARADE</b><small>180 ЖЕТОНОВ</small></button>
-    <button type="button" data-market-event="alert"><span>⚠</span><b>RED ALERT</b><small>90 ЖЕТОНОВ</small></button>
+    <button type="button" data-market-event="rain"><span>☄</span><b>КРОВАВЫЙ ДОЖДЬ</b><small>120 BC</small></button>
+    <button type="button" data-market-event="skulls"><span>☠</span><b>SKULL PARADE</b><small>180 BC</small></button>
+    <button type="button" data-market-event="alert"><span>⚠</span><b>RED ALERT</b><small>90 BC</small></button>
    </div>
    <small id="casinoMarketEventStatus" class="bc-market-status">Выбери эффект для запуска.</small>
   </div>
@@ -553,7 +568,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <p>Результаты сохраняются только на этом устройстве.</p>
  </div>
  <div class="casino-history"><div><b>ПОСЛЕДНИЕ РЕЗУЛЬТАТЫ</b><button type="button" id="casinoClearHistory">ОЧИСТИТЬ</button></div><div id="casinoHistoryList"><small>История пока пуста.</small></div></div>
- <div class="casino-responsible"><b>ИГРАЙ В СВОЁМ ТЕМПЕ</b><p>Здесь нет реальных денег, покупок жетонов, вывода средств или обмена призов. Слоты доступны без лимита вращений, бесплатное колесо обновляется пять раз в день, кейсы — до трёх раз в день.</p></div>
+ <div class="casino-responsible"><b>ИГРАЙ В СВОЁМ ТЕМПЕ</b><p>Здесь нет реальных денег, покупки BCoin за реальные деньги, вывода средств или обмена призов. Слоты доступны без лимита вращений, бесплатное колесо обновляется пять раз в день, кейсы — до трёх раз в день.</p></div>
 </div>
 <div class="game-foot"><span>🏅 Очки сохраняются на этом устройстве.</span><button id="shareScore" class="share-score">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ ↗</button></div></section>
 
@@ -573,7 +588,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <div id="onlineApp" class="online-hidden">
 <div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" placeholder="Email"><input id="authPassword" type="password" placeholder="Пароль (не менее 8 символов)"><input id="authUsername" maxlength="20" placeholder="Игровой ник (при регистрации)"><div class="online-buttons"><button class="game-btn" id="signUp">РЕГИСТРАЦИЯ</button><button class="game-btn" id="signIn">ВОЙТИ</button></div><small id="authStatus">Создай аккаунт или войди в существующий.</small></div>
 <div class="online-profile online-hidden" id="profilePanel"><div><small>ТЫ В СЕТИ КАК</small><b id="myNickname">Командир</b></div><button class="online-link" id="signOut">ВЫЙТИ</button></div>
-<div class="online-stats"><div><small>ИГРОКОВ В СЕТИ</small><b id="onlineCount">—</b></div><div><small>МЕСТО В РЕЙТИНГЕ</small><b id="myRank">—</b></div><div><small>ТВОЙ XP</small><b id="myOnlineXp">0</b></div></div>
+<div class="online-stats"><div><small>ИГРОКОВ В СЕТИ</small><b id="onlineCount">—</b></div><div><small>МЕСТО В РЕЙТИНГЕ</small><b id="myRank">—</b></div><div><small>РЕЙТИНГ КОМАНДИРА</small><b id="myOnlineRating">0</b></div></div>
 <div class="duel-hub">
  <div class="duel-hub-head"><div><small>REALTIME COMBAT · 1 VS 1</small><b>ТАНКОВАЯ ДУЭЛЬ</b></div><span id="duelNetState">НЕ В БОЮ</span></div>
  <div class="duel-lobby" id="duelLobby">
@@ -609,7 +624,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <h3>ОБЩИЙ ЧАТ</h3><div class="bc-admin-tools"><button class="online-link" id="bcAdminClearChat">УДАЛИТЬ ВСЁ В ОБЩЕМ ЧАТЕ</button></div><div class="bc-admin-list" id="bcAdminChat"><small>Загрузка…</small></div>
   <h3>ЛИЧНЫЕ СООБЩЕНИЯ</h3><div class="bc-admin-tools"><button class="online-link" id="bcAdminClearDM">УДАЛИТЬ ВСЕ ЛИЧНЫЕ СООБЩЕНИЯ</button></div><div class="bc-admin-list" id="bcAdminDM"><small>Загрузка…</small></div>
  </div>
- <h3>ИГРОКИ · XP И РОЛИ</h3><div class="bc-admin-list" id="bcAdminPlayers"><small>Загрузка…</small></div>
+ <h3>ИГРОКИ И РОЛИ</h3><div class="bc-admin-list" id="bcAdminPlayers"><small>Загрузка…</small></div>
  <h3>ЖАЛОБЫ</h3><div class="bc-admin-list" id="bcAdminReports"><small>Загрузка…</small></div>
  <small class="bc-admin-status" id="bcAdminStatus">Каждое административное действие проверяется сервером и записывается в журнал.</small>
 </div>
@@ -620,9 +635,9 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <section id="profile" class="store hidden"><div class="store-head"><small>COMMANDER IDENTITY</small><h2>ТВОЙ <em>ПРОФИЛЬ</em></h2><p>Личные данные и игровой прогресс на этом устройстве.</p></div>
 <div class="profile-overview">
  <div class="profile-overview-label"><span>▰ ЛИЧНОЕ ДЕЛО</span><span>BC · COMMANDER ID</span></div>
- <div class="commander-card"><div class="commander-avatar" id="commanderAvatar">BC</div><div class="commander-identity"><small>COMMANDER PROFILE · LOCAL</small><b id="commanderName">КОМАНДИР</b><span id="commanderRank">НОВОБРАНЕЦ</span><small id="commanderFrameStatus" class="commander-frame-status">РАМКА НЕ УСТАНОВЛЕНА</small></div><div class="commander-level"><small>УРОВЕНЬ</small><b id="commanderLevel">1</b></div></div>
- <div class="profile-progress"><div class="progress-heading"><b>ПРОГРЕСС УРОВНЯ</b><span id="commanderXpLabel">0 / 100 XP</span></div><div class="progress-track"><i id="commanderXpBar"></i></div></div>
- <div class="profile-stats"><div><small>ВСЕГО XP</small><b id="profileXp">0</b></div><div><small>СЫГРАНО</small><b id="profilePlayed">0</b></div><div><small>РЕКОРД</small><b id="profileBest">0</b></div><div><small>ПОБЕД В ДУЭЛЯХ</small><b id="profileWins">0</b></div></div>
+ <div class="commander-card"><div class="commander-avatar" id="commanderAvatar">BC</div><div class="commander-identity"><small>COMMANDER PROFILE · LOCAL</small><b id="commanderName">КОМАНДИР</b><span id="commanderRank">НОВОБРАНЕЦ</span><small id="commanderFrameStatus" class="commander-frame-status">РАМКА НЕ УСТАНОВЛЕНА</small></div><div class="commander-level"><small>РАНГ</small><b id="commanderLevel">1</b></div></div>
+ <div class="profile-progress"><div class="progress-heading"><b>ПРОГРЕСС РЕЙТИНГА</b><span id="commanderRatingLabel">0 ОЧКОВ РЕЙТИНГА</span></div><div class="progress-track"><i id="commanderRatingBar"></i></div></div>
+ <div class="profile-stats"><div><small>РЕЙТИНГ</small><b id="profileRating">0</b></div><div><small>СЫГРАНО</small><b id="profilePlayed">0</b></div><div><small>РЕКОРД</small><b id="profileBest">0</b></div><div><small>ПОБЕД В ДУЭЛЯХ</small><b id="profileWins">0</b></div></div>
  <div class="profile-commander-record"><div><small>COMMANDER PROFILE 2.0</small><b>ЗВАНИЯ · ДОСТИЖЕНИЯ · МЕДАЛИ</b><span>Открой личное боевое дело с серверным прогрессом, условиями наград и рейтингом командиров.</span></div><button type="button" id="profileOpenCommanderRecord">ОТКРЫТЬ ДОСЬЕ ↗</button></div>
  <div class="profile-season-collection"><div class="season-section-title"><b>СЕЗОННАЯ КОЛЛЕКЦИЯ</b><small>LAST BLOOD 2026 · НАВСЕГДА</small></div><div id="profileSeasonRewards" class="season-owned-grid"></div><span id="commanderSeasonTitle" class="commander-season-title">СЕЗОННЫЙ СТАТУС НЕ ПОЛУЧЕН</span></div>
  <div class="profile-shortcuts"><span>ДАННЫЕ СОХРАНЕНЫ НА ЭТОМ УСТРОЙСТВЕ</span><button type="button" id="profileToGames">ПЕРЕЙТИ К ИГРАМ ↗</button></div>
@@ -630,7 +645,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 <div class="profile-edit"><label for="commanderNick">ИГРОВОЙ ПОЗЫВНОЙ</label><input id="commanderNick" maxlength="18" placeholder="Введи свой ник"><div class="avatar-choices" aria-label="Выбор эмблемы"><button type="button" data-avatar="BC" class="avatar-choice active">BC</button><button type="button" data-avatar="✦" class="avatar-choice">✦</button><button type="button" data-avatar="⚔" class="avatar-choice">⚔</button><button type="button" data-avatar="❄" class="avatar-choice">❄</button></div><button class="game-btn" id="saveCommander">СОХРАНИТЬ ПРОФИЛЬ</button><small id="profileSaveStatus">Профиль хранится локально и не публикуется в сети.</small></div>
 </section>
 <section id="missions" class="store hidden"><div class="store-head"><small>OPERATIONS · SEASON 2027</small><h2>ЦЕЛИ <em>КОМАНДИРА</em></h2><p>Задания отслеживают реальную статистику мини-игр на устройстве.</p></div>
-<div class="mission-feature"><span>✦ DAILY OPERATION</span><b>ПЕРВЫЙ ВЫХОД</b><p>Сыграй в любую мини-игру сегодня. За первое завершённое задание дня начисляется +25 XP.</p><strong id="missionDailyState">ПРОВЕРКА…</strong></div>
+<div class="mission-feature"><span>✦ DAILY OPERATION</span><b>ПЕРВЫЙ ВЫХОД</b><p>Заверши игровые испытания. Подтверждённые игровые награды начисляются в BCoin.</p><strong id="missionDailyState">ПРОВЕРКА…</strong></div>
 <div class="mission-list" id="missionList"></div>
 <div class="mission-foot">Прогресс хранится на этом устройстве. Еженедельные цели пока без дополнительных наград.</div></section>
 <section id="system" class="store hidden"><div class="store-head"><small>SYSTEM STATUS · DEVICE CHECK</small><h2>ЦЕНТР <em>ДИАГНОСТИКИ</em></h2><p>Проверка возможностей приложения и доступности интернет-соединения.</p></div>
@@ -646,7 +661,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 
 <a class="telegram-bar" href="https://t.me/spsno">✈ TELEGRAM <b>@spsno</b> · BLOODCHAOS</a>
 <footer>BLOODCHAOS · INDEPENDENT PROJECT</footer>
-<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div></main><script src="vendor/supabase.js"></script><script src="supabase-config.js"></script><script src="hikari-voice.js"></script><script src="bloodchaos-snoop-finale.js"></script><script src="app.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="bc-diagnostics.js"></script><script src="online.js"></script><script src="bloodchaos-coins.js"></script><script src="hikari-coach.js"></script><script src="hikari-guide.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-wonder-collection.js"></script><script>(()=>{setTimeout(()=>{const boot=document.getElementById('bootScreen');if(boot)boot.remove()},15000)})();</script><script src="bc-unified-design.js"></script><script>
+<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div><div class="private-overlay hidden" id="privateOverlay" aria-hidden="true"><section class="private-panel" role="dialog" aria-modal="true" aria-labelledby="privateHeading"><button type="button" class="private-close" id="privateClose" aria-label="Закрыть">×</button><div class="private-kicker">BLOODCHAOS · EXCLUSIVE ROOM</div><h2 class="private-heading" id="privateHeading">П Р И В А Т</h2><p class="private-sub">ТЕСТОВЫЙ ДОСТУП · PRIVATE ROOM</p><form class="private-lock-form" id="privatePasswordForm"><input id="privatePassword" type="password" autocomplete="off" placeholder="Введите пароль" aria-label="Пароль Привата"><button type="submit">ОТКРЫТЬ ДОСТУП</button><div class="private-error" id="privateError" aria-live="polite"></div></form><div class="hidden" id="privateLibrary"><div class="private-video-list" id="privateVideoList"></div><details class="private-add"><summary>＋ ДОБАВИТЬ ВИДЕО ИЗ GOOGLE DRIVE</summary><form class="private-add-form" id="privateAddForm"><input id="privateVideoTitle" maxlength="70" placeholder="Название видео"><input id="privateDriveUrl" type="url" placeholder="Ссылка Google Drive"><button type="submit">ДОБАВИТЬ В КАТАЛОГ</button><div class="private-hint">В Google Drive открой доступ «Все, у кого есть ссылка — Читатель», затем вставь ссылку на файл. Видео хранится на Google Drive, приложение только показывает его. Тестовый пароль находится в клиентском коде и не защищает платный контент.</div><div class="private-error" id="privateAddStatus" aria-live="polite"></div></form></details></div></section></div></main><script src="vendor/supabase.js"></script><script src="supabase-config.js"></script><script src="private.js"></script><script src="hikari-voice.js"></script><script src="bloodchaos-snoop-finale.js"></script><script src="app.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="bc-diagnostics.js"></script><script src="online.js"></script><script src="bloodchaos-coins.js"></script><script src="hikari-coach.js"></script><script src="hikari-guide.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-wonder-collection.js"></script><script>(()=>{setTimeout(()=>{const boot=document.getElementById('bootScreen');if(boot)boot.remove()},15000)})();</script><script src="bc-unified-design.js"></script><script>
 (()=>{'use strict';
 const groups={
  'bcoin-central':['bcoin-central-navigation.js','bcoin-central.js'],

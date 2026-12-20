@@ -144,15 +144,15 @@
  }
  function commanderProfileSummary(){
   let profile=null;try{profile=window.BloodChaosCommanderProfileSnapshot?.()||null}catch(e){}
-  if(!profile)return 'COMMANDER PROFILE: серверные данные ещё не загружены. Открой BCOIN CENTRAL, дождись загрузки блока «Командир» и повтори вопрос. Не угадывай ранг, XP, достижения или медали.';
+  if(!profile)return 'COMMANDER PROFILE: серверные данные ещё не загружены. Открой BCOIN CENTRAL, дождись загрузки блока «Командир» и повтори вопрос. Не угадывай рейтинг, ранг, достижения или медали.';
   const lines=['COMMANDER PROFILE · подтверждённые данные текущего аккаунта (только чтение):'];
-  lines.push('Опыт командира: '+Math.max(0,Number(profile.xp)||0)+' XP.');
+  lines.push('Рейтинг командира: '+Math.max(0,Number(profile.rating)||0)+' очков.');
   if(profile.rank)lines.push('Текущее звание: '+clean(profile.rank.name)+' · ранг '+Number(profile.rank.number||0)+' из 20.');
   if(profile.rank?.max)lines.push('Достигнут максимальный ранг.');
-  else if(profile.rank)lines.push('До следующего звания: '+Math.max(0,Number(profile.rank.remainingXp)||0)+' XP; порог следующего звания: '+Number(profile.rank.nextXp||0)+' XP.');
+  else if(profile.rank)lines.push('До следующего звания: '+Math.max(0,Number(profile.rank.remainingRating)||0)+' очков рейтинга; порог следующего звания: '+Number(profile.rank.nextRating||0)+' очков рейтинга.');
   const stats=profile.stats||{};
   lines.push('Статистика: аркадные сессии '+Number(stats.arcade||0)+', победы в дуэлях '+Number(stats.duelWins||0)+', Steel Arena '+Number(stats.steel||0)+'.');
-  if(Array.isArray(profile.ranks))lines.push('УСЛОВИЯ 20 ЗВАНИЙ (порог XP): '+profile.ranks.slice(0,20).map(r=>Number(r.number)+'. '+clean(r.name)+' — '+Number(r.requiredXp)+' XP').join('; ')+'.');
+  if(Array.isArray(profile.ranks))lines.push('УСЛОВИЯ 20 ЗВАНИЙ (порог рейтинга): '+profile.ranks.slice(0,20).map(r=>Number(r.number)+'. '+clean(r.name)+' — '+Number(r.requiredRating)+' очков').join('; ')+'.');
   const achievements=Array.isArray(profile.achievements)?profile.achievements:[];
   lines.push('ДОСТИЖЕНИЯ: открыто '+Number(profile.unlockedAchievementCount||0)+' из '+achievements.length+'.');
   achievements.slice(0,30).forEach(a=>lines.push('• '+clean(a.title)+' — '+(a.unlocked?'ОТКРЫТО':'ЕЩЁ НЕ ОТКРЫТО')+'. Условие/описание сервера: '+clean(a.description||'сервер не передал описание')+'.'));
@@ -160,12 +160,12 @@
   lines.push('МЕДАЛИ: получено '+medals.length+'.');
   medals.slice(0,20).forEach(m=>lines.push('• '+clean(m.title)+' — '+clean(m.description||'условие не указано')+'.'));
   if(profile.weeklyExam)lines.push('Недельный экзамен: '+(profile.weeklyExam.passed?'сдан':profile.weeklyExam.completed?'попытка завершена':'не завершён')+'; лучший результат '+Number(profile.weeklyExam.bestScore||0)+' из 5; попытка '+Number(profile.weeklyExam.attempt||0)+'; повтор доступен: '+(profile.weeklyExam.canRetry?'да':'нет')+'.');
-  lines.push('Используй только эти серверные значения. Не подменяй XP командира сезонным XP/BLOOD PASS. Не обещай достижения, пока сервер не подтвердил их.');
+  lines.push('Используй только эти серверные значения. Не подменяй рейтинг командира сезонным прогрессом или архивом BLOOD PASS. Не обещай достижения, пока сервер не подтвердил их.');
   return lines.join('\\n');
  }
  function readCommanderProfileRequest(question){
   const q=clean(question).toLocaleLowerCase('ru-RU');
-  if(!/(командир|зван|ранг|достижен|медал|xp)/i.test(q))return null;
+  if(!/(командир|зван|ранг|достижен|медал|рейтинг)/i.test(q))return null;
   if(!/(мой|мои|мне|сколько|какой|какие|покажи|услов|требован|прогресс|до следующ|получ)/i.test(q))return null;
   return commanderProfileSummary();
  }

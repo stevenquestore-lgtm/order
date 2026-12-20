@@ -1,7 +1,7 @@
 (()=> {
  const root=document.getElementById('bcoin-central');if(!root)return;
  const $=id=>document.getElementById(id);
- let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,undergroundState=null,roomState=null,trainingState=null,examState=null,contractsState=null,contractsLoadedAt=0,contractsUserId='',trainingLoadedAt=0,trainingUserId='',activeRoomId='room01',roomNotice='',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',stateLoadedAt=0,lastLoadedAt=0,lastLoadedUserId='';
+ let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,season2State=null,undergroundState=null,roomState=null,trainingState=null,examState=null,contractsState=null,contractsLoadedAt=0,contractsUserId='',trainingLoadedAt=0,trainingUserId='',activeRoomId='room01',roomNotice='',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',stateLoadedAt=0,lastLoadedAt=0,lastLoadedUserId='';
   const activePanelControllers=new Set();
   function cancelPanelRequests(){seq++;if(busy){lastLoadedAt=0;lastLoadedUserId=''}for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
@@ -10,6 +10,33 @@
  let commanderStateUserId='';
 
  function locked(){ $('bcCentralLogin').classList.remove('hidden');$('bcCentralDashboard').classList.add('hidden');$('bcCentralError').classList.add('hidden'); }
+ function paintSeason2(data){
+  season2State=data||null;
+  const level=Math.max(0,Math.min(30,Number(data?.level)||0));
+  const points=Math.max(0,Math.min(3000,Number(data?.activityPoints)||0));
+  const into=Math.max(0,Math.min(99,Number(data?.pointsIntoLevel)||0));
+  const daily=Math.max(0,Number(data?.dailyActivityPoints)||0);
+  const status=$('bcSeason2Status'),levelNode=$('bcSeason2Level'),pointsNode=$('bcSeason2Points'),dailyNode=$('bcSeason2Daily'),bar=$('bcSeason2Progress'),next=$('bcSeason2Next'),host=$('bcSeason2Rewards');
+  if(status)status.textContent='СЕЗОН СИНХРОНИЗИРОВАН · '+String(data?.seasonKey||'SEASON 2.0').toUpperCase();
+  if(levelNode)levelNode.textContent=level+' / 30';
+  if(pointsNode)pointsNode.textContent=money(points)+' / 3000';
+  if(dailyNode)dailyNode.textContent=money(daily)+' / '+money(data?.dailyActivityCap||100);
+  if(bar)bar.style.width=(level>=30?100:into)+'%';
+  if(next)next.textContent=level>=30?'СЕЗОН ЗАВЕРШЁН · ВСЕ 30 УРОВНЕЙ ОТКРЫТЫ':'ДО УРОВНЯ '+(level+1)+': '+Math.max(0,100-into)+' ОЧКОВ АКТИВНОСТИ';
+  if(host){
+   host.replaceChildren();
+   const rewards=Array.isArray(data?.rewards)?data.rewards:[];
+   rewards.forEach(reward=>{
+    const item=document.createElement('div');item.className='bc-season2-reward'+(reward.unlocked?' is-unlocked':'');
+    const label=document.createElement('span');label.textContent='УРОВЕНЬ '+Number(reward.level||0);
+    const value=document.createElement('div');
+    const amount=document.createElement('b');amount.textContent='+'+money(reward.amount)+' BC';
+    const itemTitle=document.createElement('small');itemTitle.textContent=reward.itemTitle||'BCoin награда';
+    const stateLabel=document.createElement('small');stateLabel.textContent=reward.unlocked?'ПОЛУЧЕНО':'ЗАКРЫТО';
+    value.append(amount,itemTitle,stateLabel);item.append(label,value);host.append(item);
+   });
+  }
+ }
  function paint(){
   if(!state)return;
   $('bcCentralLogin').classList.toggle('hidden',authenticated);
@@ -70,7 +97,8 @@ async function load(force=false){
    if(request!==seq)return;
    const panelJobs=[
     ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load',null],data=>paintContracts(data)),
-    ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)})
+    ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)}),
+    ()=>loadPanel('Season 2.0',window.BloodChaosCoinSeason2API,['load'],data=>paintSeason2(data))
    ];
    // The UNDERGROUND snapshot is fetched only after its fold is opened.
    await Promise.all(panelJobs.map(job=>job()));
@@ -152,25 +180,25 @@ async function load(force=false){
   return {dailyEarned:Math.max(0,Number(state.dailyEarned)||0),dailyContracts,training:challenges?{date:String(trainingState.date||''),completed:!!trainingState.completed,solvedCount:Array.isArray(trainingState.solved)?trainingState.solved.length:challenges.filter(c=>c.solved).length,challenges}:null,generatedAt:Math.min(stateLoadedAt,contractsFresh?contractsLoadedAt:stateLoadedAt,trainingFresh?trainingLoadedAt:stateLoadedAt)};
  };
  function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
- function commanderRank(xp){
-  let rank=1;for(let i=1;i<commanderRankThresholds.length;i++)if(xp>=commanderRankThresholds[i])rank=i+1;
+ function commanderRank(rating){
+  let rank=1;for(let i=1;i<commanderRankThresholds.length;i++)if(rating>=commanderRankThresholds[i])rank=i+1;
   return {rank,name:commanderRankNames[rank-1],current:commanderRankThresholds[rank-1],next:commanderRankThresholds[rank]||commanderRankThresholds[19]};
  }
  function paintCommander(data){
-  const xp=Math.max(0,Number(data.xp)||0),r=commanderRank(xp),max=r.rank===20;
+  const rating=Math.max(0,Number(data.rating)||0),r=commanderRank(rating),max=r.rank===20;
   $('bcCommanderRankNo').textContent='RANK '+String(r.rank).padStart(2,'0')+' / 20';
   $('bcCommanderRankName').textContent=r.name;
-  $('bcCommanderXp').textContent=money(xp)+' XP';
-  $('bcCommanderNext').textContent=max?'МАКСИМАЛЬНЫЙ РАНГ ДОСТИГНУТ':'До следующего ранга: '+money(Math.max(0,r.next-xp))+' XP';
-  $('bcCommanderProgressBar').style.width=(max?100:Math.max(0,Math.min(100,(xp-r.current)/Math.max(1,r.next-r.current)*100)))+'%';
+  $('bcCommanderRating').textContent=money(rating)+' ОЧКОВ';
+  $('bcCommanderNext').textContent=max?'МАКСИМАЛЬНЫЙ РАНГ ДОСТИГНУТ':'До следующего ранга: '+money(Math.max(0,r.next-rating))+' очков рейтинга';
+  $('bcCommanderProgressBar').style.width=(max?100:Math.max(0,Math.min(100,(rating-r.current)/Math.max(1,r.next-r.current)*100)))+'%';
   $('bcCommanderArcade').textContent=money(data.stats?.arcade||0);
   $('bcCommanderDuels').textContent=money(data.stats?.duelWins||0);
   $('bcCommanderSteel').textContent=money(data.stats?.steel||0);
   const rankTree=$('bcCommanderRankTree');
   if(rankTree){
-   rankTree.innerHTML='<div class="bc-rank-tree-summary"><span>ТВОЙ РАНГ <b>'+String(r.rank).padStart(2,'0')+' / 20</b></span><span>ДО СЛЕДУЮЩЕГО <b>'+(max?'МАКСИМУМ':money(Math.max(0,r.next-xp))+' XP')+'</b></span></div><div class="bc-rank-tree-grid">'+commanderRankNames.map((name,i)=>{
-    const reached=xp>=commanderRankThresholds[i],current=i===r.rank-1,next=i===r.rank&&!max;
-    return '<article class="bc-rank-node '+(reached?'is-reached':'')+(current?' is-current':'')+(next?' is-next':'')+'"><span class="bc-rank-node-index">'+String(i+1).padStart(2,'0')+'</span><b>'+name+'</b><small>'+(i===0?'СТАРТ':money(commanderRankThresholds[i])+' XP')+'</small><em>'+(current?'ТЕКУЩИЙ РАНГ':reached?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>';
+   rankTree.innerHTML='<div class="bc-rank-tree-summary"><span>ТВОЙ РАНГ <b>'+String(r.rank).padStart(2,'0')+' / 20</b></span><span>ДО СЛЕДУЮЩЕГО <b>'+(max?'МАКСИМУМ':money(Math.max(0,r.next-rating))+' ОЧКОВ')+'</b></span></div><div class="bc-rank-tree-grid">'+commanderRankNames.map((name,i)=>{
+    const reached=rating>=commanderRankThresholds[i],current=i===r.rank-1,next=i===r.rank&&!max;
+    return '<article class="bc-rank-node '+(reached?'is-reached':'')+(current?' is-current':'')+(next?' is-next':'')+'"><span class="bc-rank-node-index">'+String(i+1).padStart(2,'0')+'</span><b>'+name+'</b><small>'+(i===0?'СТАРТ':money(commanderRankThresholds[i])+' ОЧКОВ')+'</small><em>'+(current?'ТЕКУЩИЙ РАНГ':reached?'ОТКРЫТО':'ЗАКРЫТО')+'</em></article>';
    }).join('')+'</div>';
   }
   const achievements=Array.isArray(data.achievements)?data.achievements:[];
@@ -178,14 +206,14 @@ async function load(force=false){
   $('bcCommanderAchievementCount').textContent=unlocked+' / '+achievements.length+' открыто';
   $('bcCommanderAchievements').innerHTML=achievements.map(a=>'<article class="bc-achievement '+(a.unlocked?'is-unlocked':'')+' rarity-'+escapeText(a.rarity)+'"><span class="bc-achievement-icon">'+(a.unlocked?'✦':a.secret?'?':'◇')+'</span><div><b>'+escapeText(a.title)+'</b><small>'+escapeText(a.description)+'</small></div><em>'+(a.unlocked?'ОТКРЫТО':a.secret?'СЕКРЕТ':'ЗАКРЫТО')+'</em></article>').join('');
   const leaders=Array.isArray(data.leaderboard)?data.leaderboard:[];
-  $('bcCommanderLeaderboard').innerHTML=leaders.length?leaders.map((p,i)=>{const lr=commanderRank(Number(p.xp)||0);return '<div class="bc-leader-row"><span class="bc-leader-place">'+(i+1)+'</span><div><b>'+escapeText(p.username||'Командир')+'</b><small>'+escapeText(lr.name)+'</small></div><strong>'+money(p.xp)+' XP</strong></div>'}).join(''):'<div class="bc-central-loading">ПОКА НЕТ ДАННЫХ ДЛЯ РЕЙТИНГА</div>';
+  $('bcCommanderLeaderboard').innerHTML=leaders.length?leaders.map((p,i)=>{const lr=commanderRank(Number(p.rating)||0);return '<div class="bc-leader-row"><span class="bc-leader-place">'+(i+1)+'</span><div><b>'+escapeText(p.username||'Командир')+'</b><small>'+escapeText(lr.name)+'</small></div><strong>'+money(p.rating)+' РЕЙТИНГ</strong></div>'}).join(''):'<div class="bc-central-loading">ПОКА НЕТ ДАННЫХ ДЛЯ РЕЙТИНГА</div>';
  }
 
  // HIKARI reads only commander data already loaded by this screen. No RPC, claims or mutations.
  window.BloodChaosCommanderProfileSnapshot=()=>{
   const currentUserId=String(window.BloodChaosAuth?.userId||'');
   if(!authenticated||!window.BloodChaosAuth?.isAuthenticated||!commanderState||!currentUserId||commanderStateUserId!==currentUserId)return null;
-  const xp=Math.max(0,Number(commanderState.xp)||0),rank=commanderRank(xp),max=rank.rank===20;
+  const rating=Math.max(0,Number(commanderState.rating)||0),rank=commanderRank(rating),max=rank.rank===20;
   const achievements=Array.isArray(commanderState.achievements)?commanderState.achievements.slice(0,40).map(a=>({
    id:String(a?.id||'').slice(0,80),title:escapeText(a?.title||'Достижение').slice(0,120),
    description:escapeText(a?.description||'Условие не указано сервером.').slice(0,240),
@@ -197,8 +225,8 @@ async function load(force=false){
    rarity:String(m?.rarity||'rare').slice(0,24),unlockedAt:String(m?.unlockedAt||'').slice(0,40)
   })):[];
   return {
-   xp,rank:{number:rank.rank,name:rank.name,currentXp:rank.current,nextXp:max?null:rank.next,remainingXp:max?0:Math.max(0,rank.next-xp),max},
-   ranks:commanderRankNames.map((name,i)=>({number:i+1,name,requiredXp:commanderRankThresholds[i]})),
+   rating,rank:{number:rank.rank,name:rank.name,currentRating:rank.current,nextRating:max?null:rank.next,remainingRating:max?0:Math.max(0,rank.next-rating),max},
+   ranks:commanderRankNames.map((name,i)=>({number:i+1,name,requiredRating:commanderRankThresholds[i]})),
    stats:{arcade:Math.max(0,Number(commanderState.stats?.arcade)||0),duelWins:Math.max(0,Number(commanderState.stats?.duelWins)||0),steel:Math.max(0,Number(commanderState.stats?.steel)||0)},
    achievements,unlockedAchievementCount:achievements.filter(a=>a.unlocked).length,
    medals,weeklyExam:examState?{completed:!!examState.completed,passed:!!examState.passed,bestScore:Math.max(0,Number(examState.bestScore)||0),attempt:Math.max(0,Number(examState.attempt)||0),canRetry:!!examState.canRetry}:null,
@@ -524,7 +552,7 @@ async function load(force=false){
   }else{
    body='<div class="bc-exam-result"><b>ЭКЗАМЕН ГОТОВИТСЯ</b><span>Обнови данные штаба, чтобы продолжить.</span></div>';
   }
-  host.innerHTML='<div class="bc-exam-hero"><div><small>WEEK OF '+escapeText(String(data.weekStart||'').replace(/-/g,'.'))+'</small><b>ПРОВЕРКА КОМАНДИРСКОЙ ПОДГОТОВКИ</b><span>Пять вопросов на логику, криптографию и тактику. Для сдачи нужно 4 правильных ответа.</span></div><div class="bc-exam-reward"><b>+50</b><small>PASS XP</small></div></div>'+body;
+  host.innerHTML='<div class="bc-exam-hero"><div><small>WEEK OF '+escapeText(String(data.weekStart||'').replace(/-/g,'.'))+'</small><b>ПРОВЕРКА КОМАНДИРСКОЙ ПОДГОТОВКИ</b><span>Пять вопросов на логику, криптографию и тактику. Для сдачи нужно 4 правильных ответа.</span></div><div class="bc-exam-reward"><b>4 / 5</b><small>ДЛЯ МЕДАЛИ</small></div></div>'+body;
   const medalHost=$('bcCommanderMedals');
   if(medalHost)medalHost.innerHTML=medals.length?medals.map(m=>'<article class="bc-medal-card rarity-'+escapeText(m.rarity||'rare')+'"><span>✦</span><div><b>'+escapeText(m.title)+'</b><small>'+escapeText(m.description)+'</small><em>'+escapeText(String(m.unlockedAt||'').slice(0,10))+'</em></div></article>').join(''):'<div class="bc-central-loading">МЕДАЛИ ПОЯВЯТСЯ ПОСЛЕ ПЕРВЫХ ДОСТИЖЕНИЙ</div>';
  }
@@ -567,7 +595,7 @@ async function load(force=false){
  let contractResetAt=0,contractClockTimer=0,contractServerOffset=0,contractClockUpdate=null;
  function startContractClock(){if(!contractClockUpdate)return;if(contractClockTimer)clearInterval(contractClockTimer);contractClockUpdate();contractClockTimer=setInterval(contractClockUpdate,60000)}
  function stopContractClock(){if(contractClockTimer)clearInterval(contractClockTimer);contractClockTimer=0}
- function resetAccountState(){deferredLoaded.underground='';deferredLoaded.tasks='';deferredPending.underground=null;deferredPending.tasks=null;state=null;stateUserId='';stateLoadedAt=0;lastLoadedAt=0;lastLoadedUserId='';commanderState=null;commanderStateUserId='';undergroundState=null;roomState=null;trainingState=null;examState=null;contractsState=null;contractsLoadedAt=0;contractsUserId='';trainingLoadedAt=0;trainingUserId='';activeRoomId='room01';roomNotice='';contractResetAt=0;contractServerOffset=0;contractClockUpdate=null;stopContractClock()}
+ function resetAccountState(){const seasonStatus=$('bcSeason2Status'),seasonLevel=$('bcSeason2Level'),seasonPoints=$('bcSeason2Points'),seasonDaily=$('bcSeason2Daily'),seasonNext=$('bcSeason2Next'),seasonBar=$('bcSeason2Progress'),seasonRewards=$('bcSeason2Rewards');if(seasonStatus)seasonStatus.textContent='ВОЙДИ В АККАУНТ';if(seasonLevel)seasonLevel.textContent='— / 30';if(seasonPoints)seasonPoints.textContent='— / 3000';if(seasonDaily)seasonDaily.textContent='— / 100';if(seasonNext)seasonNext.textContent='ПРОГРЕСС ПОЯВИТСЯ ПОСЛЕ ВХОДА';if(seasonBar)seasonBar.style.width='0%';if(seasonRewards)seasonRewards.replaceChildren();deferredLoaded.underground='';deferredLoaded.tasks='';deferredPending.underground=null;deferredPending.tasks=null;state=null;season2State=null;stateUserId='';stateLoadedAt=0;lastLoadedAt=0;lastLoadedUserId='';commanderState=null;commanderStateUserId='';undergroundState=null;roomState=null;trainingState=null;examState=null;contractsState=null;contractsLoadedAt=0;contractsUserId='';trainingLoadedAt=0;trainingUserId='';activeRoomId='room01';roomNotice='';contractResetAt=0;contractServerOffset=0;contractClockUpdate=null;stopContractClock()}
  function paintContractClock(){
   const node=$('bcContractsReset');if(!node||!contractResetAt)return;
   node.textContent=contractClock(contractResetAt-(Date.now()+contractServerOffset));

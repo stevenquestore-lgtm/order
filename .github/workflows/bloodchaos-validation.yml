@@ -98,6 +98,9 @@ jobs:
       - name: Test COMMANDER PROFILE 2.0 ranks, achievements and medals
         run: node --test .github/tests/bcoin-commander-profile-2.test.cjs
 
+      - name: Test BCoin-only rewards and XP retirement
+        run: node --test .github/tests/bcoin-economy-xp-retirement.test.cjs
+
       - name: Test Tik Blood video playback and feed lifecycle
         run: node --test .github/tests/tik-blood-runtime.test.cjs
 
@@ -154,7 +157,21 @@ jobs:
           files = sorted(Path("supabase/migrations").glob("202612*.sql"))
           files += [
               Path("bloodchaos-ban/supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql"),
-          Path("bloodchaos-ban/supabase/schema.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220137000_bc_hikari_snowball_bcoin_reward.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220138000_bc_mark_legacy_xp_archive.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220139000_bc_season_2_activity_progress.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220140000_bc_retire_legacy_season_xp_rpc_contracts.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220141000_bc_season_2_verified_activity_independent_of_coin_cap.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220142000_bc_retire_pet_progression_keep_hikari_appearance.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql"),
+              Path("bloodchaos-ban/supabase/schema.sql"),
               Path("bloodchaos-ban/supabase/duel-rooms.sql"),
               Path("bloodchaos-ban/supabase/account-backup.sql"),
           ]
@@ -295,3 +312,113 @@ jobs:
           path: bloodchaos-ban/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
+
+
+
+  commander-rating-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run Commander rating PostgreSQL tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f .github/tests/bcoin-commander-rating-runtime.sql
+
+  pet-retirement-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run Hikari-only pet retirement PostgreSQL tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f .github/tests/bcoin-pet-retirement-runtime.sql
+
+  season2-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run Season 2.0 PostgreSQL migration runtime tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f .github/tests/bcoin-season-2-runtime.sql
+
+  full-economy-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Replay full BCoin economy migrations and verify legacy conversions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f .github/tests/bcoin-full-economy-runtime.sql

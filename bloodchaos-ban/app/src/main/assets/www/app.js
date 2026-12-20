@@ -87,11 +87,11 @@ window.BloodChaosResetClusterBan=()=>{
 };
 render();
 const treeLooks=[
- {id:'emerald',cls:'look-emerald',name:'ИЗУМРУД',unlock:0,desc:'Классическая ель'},
- {id:'gold',cls:'look-gold',name:'ЗОЛОТО',unlock:200,desc:'Тёплое золото'},
- {id:'frost',cls:'look-frost',name:'ЛЁД',unlock:400,desc:'Северный иней'},
- {id:'crimson',cls:'look-crimson',name:'РУБИН',unlock:700,desc:'Красный бархат'},
- {id:'neon',cls:'look-neon',name:'СИЯНИЕ',unlock:1100,desc:'Полярный свет'}
+ {id:'emerald',cls:'look-emerald',name:'ИЗУМРУД',legacyXp:0,games:0,desc:'Классическая ель'},
+ {id:'gold',cls:'look-gold',name:'ЗОЛОТО',legacyXp:200,games:2,desc:'Тёплое золото'},
+ {id:'frost',cls:'look-frost',name:'ЛЁД',legacyXp:400,games:4,desc:'Северный иней'},
+ {id:'crimson',cls:'look-crimson',name:'РУБИН',legacyXp:700,games:7,desc:'Красный бархат'},
+ {id:'neon',cls:'look-neon',name:'СИЯНИЕ',legacyXp:1100,games:11,desc:'Полярный свет'}
 ];
 let treeLookIndex=0;
 const treeLookSaved=(()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})();
@@ -192,18 +192,18 @@ document.querySelectorAll('a.telegram-bar,.event a,.offer-cta,.telegram-service-
 const arcadeStore={read(){try{return JSON.parse(localStorage.getItem('bc_arcade')||'{"xp":0,"best":0,"played":0}')}catch(e){return{xp:0,best:0,played:0}}},write(v){try{localStorage.setItem('bc_arcade',JSON.stringify(v))}catch(e){}}};
 let arcadeData=arcadeStore.read(),arcadeTimer=null,arcadeLeft=30,arcadePoints=0,arcadeRunning=false,quizIndex=0,quizPoints=0,quizSet=[];
 const arcadeServerPendingKey='bc_arcade_pending_v1';
-let arcadeServerState={verifiedSessions:0,verifiedXp:0,dailySessions:0,dailyXp:0},arcadeServerPending=null,arcadeServerLoadBusy=false,arcadeServerLoadQueued=false;
+let arcadeServerState={verifiedSessions:0,dailySessions:0},arcadeServerPending=null,arcadeServerLoadBusy=false,arcadeServerLoadQueued=false;
 try{arcadeServerPending=JSON.parse(localStorage.getItem(arcadeServerPendingKey)||'null')}catch(e){}
 const arcadeServerUuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 function paintArcadeServer(){
  const node=document.getElementById('arcadeVerifiedStatus');if(!node)return;
  const uid=window.BloodChaosAuth?.userId||null;
  if(!uid){node.querySelector('span').textContent='Войди в аккаунт, чтобы подтверждать завершённые сессии.';node.querySelector('small').textContent='Сервер проверяет время сессии, а не локальный счёт.';return}
- if(arcadeServerPending?.userId===uid){node.querySelector('span').textContent=arcadeServerPending.finishing?'Результат ожидает ответа сервера. Повторная отправка безопасна.':(!arcadeServerPending.sessionId?'Запуск ожидает ответа сервера. Повтор будет безопасным.':'Сессия зарегистрирована сервером. Подтверждение появится после завершения.');node.querySelector('small').textContent='Подтверждённых сессий: '+arcadeServerState.verifiedSessions+' · Серверный XP: '+arcadeServerState.verifiedXp;return}
+ if(arcadeServerPending?.userId===uid){node.querySelector('span').textContent=arcadeServerPending.finishing?'Результат ожидает ответа сервера. Повторная отправка безопасна.':(!arcadeServerPending.sessionId?'Запуск ожидает ответа сервера. Повтор будет безопасным.':'Сессия зарегистрирована сервером. Подтверждение появится после завершения.');node.querySelector('small').textContent='Подтверждённых сессий: '+arcadeServerState.verifiedSessions+' · награды зачисляются в BCoin';return}
  node.querySelector('span').textContent='Подтверждено сервером: '+arcadeServerState.verifiedSessions+' завершённых сессий.';
- node.querySelector('small').textContent='Серверный XP: '+arcadeServerState.verifiedXp+' · сегодня '+arcadeServerState.dailySessions+' сессий / '+arcadeServerState.dailyXp+' XP. Сервер проверяет время, локальные очки отдельно.';
+ node.querySelector('small').textContent='Сегодня подтверждено сессий: '+arcadeServerState.dailySessions+' · награды зачисляются в BCoin. Сервер проверяет время, локальные очки отдельно.';
 }
-function applyArcadeServerState(state){if(!state||typeof state!=='object')return;arcadeServerState={verifiedSessions:Number(state.verifiedSessions)||0,verifiedXp:Number(state.verifiedXp)||0,dailySessions:Number(state.dailySessions)||0,dailyXp:Number(state.dailyXp)||0};paintArcadeServer()}
+function applyArcadeServerState(state){if(!state||typeof state!=='object')return;arcadeServerState={verifiedSessions:Number(state.verifiedSessions)||0,dailySessions:Number(state.dailySessions)||0};paintArcadeServer()}
 function isArcadePageActive(){const page=document.getElementById('games');return !!page&&!page.classList.contains('hidden')}
 async function loadArcadeServer(){
  const uid=window.BloodChaosAuth?.userId||null,api=window.BloodChaosArcadeAPI;
@@ -285,25 +285,38 @@ async function finishArcadeServerSession(game){
   if(!response||response.error){const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent='Результат ожидает подтверждения сервера. Повтор будет безопасным.';return}
   if(response.data?.state)applyArcadeServerState(response.data.state);
   window.dispatchEvent(new Event('bc:coins-updated'));
+  window.dispatchEvent(new Event('bc:commander-rating-updated'));
   localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;
   const node=document.getElementById('arcadeVerifiedStatus');
-  if(node)node.querySelector('span').textContent=response.data?.confirmed?'СЕССИЯ ПОДТВЕРЖДЕНА СЕРВЕРОМ · +'+(Number(response.data.reward_xp)||0)+' XP':'Сервер не подтвердил награду: '+(response.data?.reason||'проверка не пройдена')+'.';
+  if(node)node.querySelector('span').textContent=response.data?.confirmed?'СЕССИЯ ПОДТВЕРЖДЕНА СЕРВЕРОМ · +'+(Number(response.data.reward_bc)||0)+' BC':'Сервер не подтвердил награду: '+(response.data?.reason||'проверка не пройдена')+'.';
   paintArcadeServer();
  }catch(e){paintArcadeServer()}
 }
-window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcadeServer();else{arcadeServerState={verifiedSessions:0,verifiedXp:0,dailySessions:0,dailyXp:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcadeServer();else{arcadeServerState={verifiedSessions:0,dailySessions:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
 window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())loadArcadeServer()});
 if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer();
 
-const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ ВЫПОЛНЕНО · +25 XP ПОЛУЧЕНО':'НАГРАДА ЖДЁТ ТЕБЯ'}paintDaily();
-const rankTiers=[{level:1,name:'РЕКРУТ',icon:'✦'},{level:10,name:'СТРЕЛОК',icon:'✹'},{level:25,name:'ОПЕРАТОР',icon:'✪'},{level:50,name:'ВЕТЕРАН',icon:'⚔'},{level:100,name:'ЭЛИТА',icon:'✥'},{level:150,name:'ШТУРМОВИК',icon:'♜'},{level:250,name:'КОМАНДИР',icon:'♛'},{level:350,name:'ЛЕГЕНДА',icon:'☠'},{level:500,name:'БЕССМЕРТНЫЙ',icon:'★'}];
-const challengeDefs=[{id:'games',title:'БОЕВАЯ АКТИВНОСТЬ',desc:'Заверши 3 игровых сессии',goal:3,unit:'сессии'},{id:'xp',title:'НАКОПИТЬ ОПЫТ',desc:'Заработай 100 XP',goal:100,unit:'XP'},{id:'quiz',title:'ТАКТИЧЕСКИЙ ЭКЗАМЕН',desc:'Заверши одну викторину',goal:1,unit:'экзамен'},{id:'range',title:'МЕТКИЙ ОГОНЬ',desc:'Набери 100 очков на полигоне за сессию',goal:100,unit:'очков'},{id:'best',title:'РЕКОРД СМЕНЫ',desc:'Установи рекорд от 150 очков',goal:150,unit:'очков'}];
+const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ СЕГОДНЯ ИГРА УЖЕ БЫЛА':'НАГРАДА ЗА ПОДТВЕРЖДЁННУЮ СЕССИЮ · BCoin'}paintDaily();
+const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
+let commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};
+async function refreshCommanderRating(){
+ const api=window.BloodChaosCommanderAPI;
+ if(!window.BloodChaosAuth?.isAuthenticated||!api?.action)return false;
+ try{
+  const result=await api.action('load');
+  if(result?.error||!result?.data)return false;
+  commanderRatingState={rating:Math.max(0,Number(result.data.rating)||0),rank:Math.max(1,Math.min(20,Number(result.data.rank)||1)),progress:Math.max(0,Math.min(100,Number(result.data.progress)||0)),nextRating:Math.max(0,Number(result.data.nextRating)||0),stats:result.data.stats||{}};
+  paintStats();paintProfile();return true;
+ }catch(e){return false}
+}
+
+const challengeDefs=[{id:'games',title:'БОЕВАЯ АКТИВНОСТЬ',desc:'Заверши 3 игровых сессии',goal:3,unit:'сессии'},{id:'quiz',title:'ТАКТИЧЕСКИЙ ЭКЗАМЕН',desc:'Заверши одну викторину',goal:1,unit:'экзамен'},{id:'range',title:'МЕТКИЙ ОГОНЬ',desc:'Набери 100 очков на полигоне за сессию',goal:100,unit:'очков'},{id:'best',title:'РЕКОРД СМЕНЫ',desc:'Установи рекорд от 150 очков',goal:150,unit:'очков'},{id:'duels',title:'ТАНКОВАЯ ДУЭЛЬ',desc:'Одержи победу в дуэли',goal:1,unit:'победа'}];
 let challengeData={date:dayKey,progress:{},claimed:false};try{challengeData=JSON.parse(localStorage.getItem('bc_challenges_v1')||'null')||challengeData}catch(e){}if(challengeData.date!==dayKey)challengeData={date:dayKey,progress:{},claimed:false};
 const todaysChallenges=[...challengeDefs].sort((a,b)=>{const seed=dayKey.replace(/-/g,'');return ((a.id.charCodeAt(0)*Number(seed.slice(-2)))%17)-((b.id.charCodeAt(0)*Number(seed.slice(-2)))%17)}).slice(0,3);
 function saveChallenges(){try{localStorage.setItem('bc_challenges_v1',JSON.stringify(challengeData))}catch(e){}}
-function paintChallenges(){const done=todaysChallenges.filter(m=>(challengeData.progress[m.id]||0)>=m.goal).length;document.getElementById('dailyChallengeCount').textContent=done+' / 3';document.getElementById('dailyChallengeList').innerHTML=todaysChallenges.map(m=>{const v=Math.min(m.goal,challengeData.progress[m.id]||0),pct=Math.round(v/m.goal*100);return '<article class="daily-challenge '+(v>=m.goal?'complete':'')+'"><div class="daily-challenge-icon">'+(v>=m.goal?'✓':'◆')+'</div><div class="daily-challenge-copy"><b>'+m.title+'</b><small>'+m.desc+'</small><span><i style="width:'+pct+'%"></i></span></div><strong>'+v+' / '+m.goal+'</strong></article>'}).join('');document.getElementById('dailyChallengeReward').textContent=challengeData.claimed?'✓ БОНУС ЗА ВСЕ ИСПЫТАНИЯ ПОЛУЧЕН':done===3?'ВСЕ ИСПЫТАНИЯ ВЫПОЛНЕНЫ · +40 XP':'Выполни все три задания и получи бонус +40 XP';}
-function trackChallenge(id,amount){if(!todaysChallenges.some(m=>m.id===id))return;const m=todaysChallenges.find(x=>x.id===id);challengeData.progress[id]=Math.min(m.goal,(challengeData.progress[id]||0)+Math.max(0,Number(amount)||0));const done=todaysChallenges.filter(x=>(challengeData.progress[x.id]||0)>=x.goal).length;if(done===3&&!challengeData.claimed){challengeData.claimed=true;arcadeData.xp+=40;arcadeStore.write(arcadeData);window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:40,bonus:0,total:40}}))}saveChallenges();paintChallenges();paintStats();}
-function paintStats(){const level=Math.min(500,1+Math.floor(arcadeData.xp/100)),tier=[...rankTiers].reverse().find(x=>level>=x.level)||rankTiers[0],next=rankTiers.find(x=>x.level>level);document.getElementById('playerLevel').textContent=level;document.getElementById('playerXp').textContent=arcadeData.xp+' XP';document.getElementById('playerBest').textContent=arcadeData.best;document.getElementById('playerRank').textContent=tier.name;document.getElementById('playerRankIcon').textContent=tier.icon;document.getElementById('rankEmblem').textContent=tier.icon;document.getElementById('rankHeadline').textContent=tier.name+' · '+tier.level+'+';document.getElementById('rankLevelMark').textContent='LVL '+level;document.getElementById('rankProgressText').textContent=next?'До '+next.name+': '+(next.level-level)+' уровней':'Максимальное звание достигнуто';document.getElementById('rankProgressFill').style.width=next?Math.max(0,Math.min(100,(level-tier.level)/(next.level-tier.level)*100))+'%':'100%'}
+function paintChallenges(){const done=todaysChallenges.filter(m=>(challengeData.progress[m.id]||0)>=m.goal).length;document.getElementById('dailyChallengeCount').textContent=done+' / 3';document.getElementById('dailyChallengeList').innerHTML=todaysChallenges.map(m=>{const v=Math.min(m.goal,challengeData.progress[m.id]||0),pct=Math.round(v/m.goal*100);return '<article class="daily-challenge '+(v>=m.goal?'complete':'')+'"><div class="daily-challenge-icon">'+(v>=m.goal?'✓':'◆')+'</div><div class="daily-challenge-copy"><b>'+m.title+'</b><small>'+m.desc+'</small><span><i style="width:'+pct+'%"></i></span></div><strong>'+v+' / '+m.goal+'</strong></article>'}).join('');document.getElementById('dailyChallengeReward').textContent=challengeData.claimed?'✓ ВСЕ ИСПЫТАНИЯ ВЫПОЛНЕНЫ':done===3?'ВСЕ ИСПЫТАНИЯ ВЫПОЛНЕНЫ · НАГРАДЫ ЗА ИГРЫ В BCoin':'Выполни все три задания. BCoin начисляется за подтверждённые сервером игры.';}
+function trackChallenge(id,amount){if(!todaysChallenges.some(m=>m.id===id))return;const m=todaysChallenges.find(x=>x.id===id);challengeData.progress[id]=Math.min(m.goal,(challengeData.progress[id]||0)+Math.max(0,Number(amount)||0));const done=todaysChallenges.filter(x=>(challengeData.progress[x.id]||0)>=x.goal).length;if(done===3)challengeData.claimed=true;saveChallenges();paintChallenges();paintStats();}
+function paintStats(){const rank=commanderRatingState.rank||1,name=commanderRankNames[rank-1]||commanderRankNames[0],rating=commanderRatingState.rating||0;const levelNode=document.getElementById('playerLevel'),ratingNode=document.getElementById('playerRating');if(levelNode)levelNode.textContent=rank;if(ratingNode)ratingNode.textContent=rating.toLocaleString('ru-RU');document.getElementById('playerBest').textContent=arcadeData.best;document.getElementById('playerRank').textContent=name;document.getElementById('playerRankIcon').textContent='✦';document.getElementById('rankEmblem').textContent='✦';document.getElementById('rankHeadline').textContent=name+' · RANK '+String(rank).padStart(2,'0');document.getElementById('rankLevelMark').textContent='RANK '+rank;document.getElementById('rankProgressText').textContent=rank>=20?'Максимальное звание достигнуто':'Рейтинг командира: '+rating.toLocaleString('ru-RU');document.getElementById('rankProgressFill').style.width=(commanderRatingState.progress||0)+'%'}
 
 function mergeLegacyArcadeStats(archive){
  const candidates=[];
@@ -319,7 +332,7 @@ function mergeLegacyArcadeStats(archive){
 }
 window.addEventListener('bc:legacy-archive-ready',e=>mergeLegacyArcadeStats(e.detail?.archive||{}));
 
-function award(points){let bonus=0;if(!dailyData.done){dailyData.done=true;bonus=25;try{localStorage.setItem('bc_daily',JSON.stringify(dailyData))}catch(e){}paintDaily()}arcadeData.xp+=points+bonus;arcadeData.played++;arcadeStore.write(arcadeData);trackChallenge('games',1);trackChallenge('xp',points+bonus);paintStats();window.dispatchEvent(new CustomEvent('bc:xp-awarded',{detail:{points:points,bonus:bonus,total:points+bonus}}))}
+function award(points){if(!dailyData.done){dailyData.done=true;try{localStorage.setItem('bc_daily',JSON.stringify(dailyData))}catch(e){}paintDaily()}arcadeData.played++;arcadeStore.write(arcadeData);trackChallenge('games',1);paintStats()}
 paintStats();paintChallenges();
 let arcadeHits=0,arcadeMisses=0,arcadeCombo=0,arcadeSpawnTimer=null,arcadeDifficulty=1;
 function endArcade(){arcadeRunning=false;clearInterval(arcadeTimer);clearInterval(arcadeSpawnTimer);document.querySelectorAll('.range-target').forEach(x=>x.remove());if(arcadePoints>arcadeData.best){arcadeData.best=arcadePoints;arcadeStore.write(arcadeData)}trackChallenge('range',arcadePoints);trackChallenge('best',arcadePoints);award(arcadePoints);finishArcadeServerSession('range');const accuracy=arcadeHits+arcadeMisses?Math.round(arcadeHits/(arcadeHits+arcadeMisses)*100):0;document.getElementById('arcadeReady').innerHTML='<b>СЕССИЯ ЗАВЕРШЕНА</b><small>'+arcadePoints+' очков · точность '+accuracy+'% · попаданий '+arcadeHits+'</small>';document.getElementById('arcadeReady').style.display='flex';document.getElementById('arcadeTime').textContent='0';document.getElementById('arcadeStart').textContent='ПОВТОРИТЬ СЕССИЮ'}
@@ -364,13 +377,13 @@ function showQuiz(){
  answers.innerHTML=q.a.map((a,i)=>'<button class="answer" data-answer="'+i+'">'+a+'</button>').join('');
  let timerNode=document.getElementById('quizTimer');if(!timerNode){timerNode=document.createElement('div');timerNode.id='quizTimer';timerNode.className='quiz-timer';answers.parentNode.insertBefore(timerNode,answers)}
  let remaining=18,answered=false;const paintTimer=()=>{timerNode.innerHTML='<span>ВРЕМЯ НА РЕШЕНИЕ</span><b>'+remaining+' СЕК</b><i style="--quiz-time:'+Math.max(0,remaining/18*100)+'%"></i>';timerNode.classList.toggle('urgent',remaining<=5)};paintTimer();
- const finish=(choice,expired=false)=>{if(answered)return;answered=true;clearInterval(timer);const ok=!expired&&Number(choice)===q.c;if(ok)quizPoints+=20;feedback.textContent=(expired?'⌛ ВРЕМЯ ВЫШЛО · 0 XP. ':ok?'✓ ВЕРНО · +20 XP. ':'✕ НЕВЕРНО. ')+q.e;answers.querySelectorAll('.answer').forEach(x=>{x.disabled=true;if(Number(x.dataset.answer)===q.c)x.classList.add('answer-correct');else if(Number(x.dataset.answer)===Number(choice))x.classList.add('answer-wrong')});setTimeout(()=>{quizIndex++;if(quizIndex>=5){trackChallenge('quiz',1);award(quizPoints);finishArcadeServerSession('quiz');document.getElementById('quizQuestion').textContent='ОПЕРАЦИЯ ЗАВЕРШЕНА · '+quizPoints+' / 100 XP';if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">РЕЗУЛЬТАТ: '+quizPoints+' / 100<br><small>ТАКТИЧЕСКИЙ РАЗБОР ЗАВЕРШЁН</small></div>';timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ ОПЕРАЦИЮ</button>';document.getElementById('quizStart').addEventListener('click',startQuiz)}else showQuiz()},1650)};
+ const finish=(choice,expired=false)=>{if(answered)return;answered=true;clearInterval(timer);const ok=!expired&&Number(choice)===q.c;if(ok)quizPoints+=20;feedback.textContent=(expired?'⌛ ВРЕМЯ ВЫШЛО. ':ok?'✓ ВЕРНО. ':'✕ НЕВЕРНО. ')+q.e;answers.querySelectorAll('.answer').forEach(x=>{x.disabled=true;if(Number(x.dataset.answer)===q.c)x.classList.add('answer-correct');else if(Number(x.dataset.answer)===Number(choice))x.classList.add('answer-wrong')});setTimeout(()=>{quizIndex++;if(quizIndex>=5){trackChallenge('quiz',1);award(quizPoints);finishArcadeServerSession('quiz');document.getElementById('quizQuestion').textContent='ОПЕРАЦИЯ ЗАВЕРШЕНА · '+quizPoints+' / 100 ОЧКОВ';if(visual)visual.innerHTML='<div class="quiz-visual-placeholder">РЕЗУЛЬТАТ: '+quizPoints+' / 100<br><small>ТАКТИЧЕСКИЙ РАЗБОР ЗАВЕРШЁН</small></div>';timerNode.remove();answers.innerHTML='<button class="game-btn" id="quizStart">ПОВТОРИТЬ ОПЕРАЦИЮ</button>';document.getElementById('quizStart').addEventListener('click',startQuiz)}else showQuiz()},1650)};
  answers.querySelectorAll('.answer').forEach(b=>b.addEventListener('click',()=>finish(b.dataset.answer,false)));
  const timer=setInterval(()=>{remaining--;paintTimer();if(remaining<=0)finish(-1,true)},1000);
 }
 let quizStarting=false;async function startQuiz(){if(quizStarting)return;quizStarting=true;await startArcadeServerSession('quiz');quizSet=[...quizBank].sort(()=>Math.random()-.5).slice(0,5);quizIndex=0;quizPoints=0;document.getElementById('quizFeedback').textContent='';showQuiz();quizStarting=false}
 document.getElementById('quizStart').addEventListener('click',startQuiz);
-document.getElementById('shareScore').addEventListener('click',()=>{const msg='Мой результат в BLOODCHAOS ARCADE: '+arcadeData.xp+' XP, уровень '+(1+Math.floor(arcadeData.xp/100))+', рекорд арены '+arcadeData.best+'. Сможешь побить? https://t.me/spsno';openExternal('https://t.me/share/url?url='+encodeURIComponent('https://t.me/spsno')+'&text='+encodeURIComponent(msg))});
+document.getElementById('shareScore').addEventListener('click',()=>{const msg='Мой результат в BLOODCHAOS ARCADE: '+arcadeData.played+' игр, рекорд арены '+arcadeData.best+'. Сможешь побить? https://t.me/spsno';openExternal('https://t.me/share/url?url='+encodeURIComponent('https://t.me/spsno')+'&text='+encodeURIComponent(msg))});
 
 
 
@@ -380,7 +393,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const $=id=>document.getElementById(id),key='bc_casino_v1',day=()=>new Date().toLocaleDateString('en-CA');
  const seasonAction=(source,detail={})=>window.dispatchEvent(new CustomEvent('bc:season-action',{detail:{source,...detail}}));
  const blankBJ=()=>({active:false,done:true,bet:0,deck:[],player:[],dealer:[],result:''});
- const defaults=()=>({date:day(),balance:100,spins:0,cases:0,wheelUsed:false,wheelSpins:0,collection:[],history:[],earned:0,foundToday:0,sound:true,bestWin:0,jackpots:0,caseType:'standard',totalSpins:0,totalCases:0,totalWheels:0,totalBlackjack:0,blackjackWins:0,blackjack:blankBJ(),achievements:{},lastAchievement:'',marketOwned:[],marketEquipped:[],collectionEquipped:[]});
+ const defaults=()=>({date:day(),balance:0,spins:0,cases:0,wheelUsed:false,wheelSpins:0,collection:[],history:[],earned:0,foundToday:0,sound:true,bestWin:0,jackpots:0,caseType:'standard',totalSpins:0,totalCases:0,totalWheels:0,totalBlackjack:0,blackjackWins:0,blackjack:blankBJ(),achievements:{},lastAchievement:'',marketOwned:[],marketEquipped:[],collectionEquipped:[]});
  const legacyCasinoArchiveKey='bc_casino_legacy_v1';let legacyCasinoArchive=null;
  try{
   const savedArchive=JSON.parse(localStorage.getItem(legacyCasinoArchiveKey)||'null');
@@ -388,11 +401,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   else{const oldState=JSON.parse(localStorage.getItem(key)||'null');if(oldState&&typeof oldState==='object'&&!Array.isArray(oldState)){legacyCasinoArchive={state:oldState};localStorage.setItem(legacyCasinoArchiveKey,JSON.stringify(legacyCasinoArchive))}}
  }catch(e){}
  let state;try{state={...defaults(),...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){state=defaults()}
- if(state.date!==day()){state.date=day();state.balance=Math.max(100,Number(state.balance)||0);state.cases=0;state.wheelSpins=0;state.wheelUsed=false;state.earned=0;state.foundToday=0}
- state.balance=Math.max(0,Number(state.balance)||0);state.spins=Math.max(0,Number(state.spins)||0);state.totalSpins=Math.max(state.spins,Number(state.totalSpins)||0);state.cases=Math.max(0,Number(state.cases)||0);state.wheelSpins=Math.max(0,Number(state.wheelSpins)||0);if(state.wheelUsed&&state.wheelSpins===0)state.wheelSpins=1;state.wheelUsed=state.wheelSpins>=5;state.earned=Math.max(0,Number(state.earned)||0);state.foundToday=Math.max(0,Number(state.foundToday)||0);state.collection=Array.isArray(state.collection)?state.collection:[];state.history=Array.isArray(state.history)?state.history:[];state.sound=state.sound!==false;state.bestWin=Math.max(0,Number(state.bestWin)||0);state.jackpots=Math.max(0,Number(state.jackpots)||0);state.caseType=['standard','premium','legendary'].includes(state.caseType)?state.caseType:'standard';state.totalCases=Math.max(0,Number(state.totalCases)||0);state.totalWheels=Math.max(0,Number(state.totalWheels)||0);state.totalBlackjack=Math.max(0,Number(state.totalBlackjack)||0);state.blackjackWins=Math.max(0,Number(state.blackjackWins)||0);state.blackjack=state.blackjack&&typeof state.blackjack==='object'?{...blankBJ(),...state.blackjack}:blankBJ();state.achievements=state.achievements&&typeof state.achievements==='object'?state.achievements:{};state.lastAchievement=String(state.lastAchievement||'');state.marketOwned=Array.isArray(state.marketOwned)?state.marketOwned:[];state.marketEquipped=Array.isArray(state.marketEquipped)?state.marketEquipped:[];state.collectionEquipped=Array.isArray(state.collectionEquipped)?state.collectionEquipped:[];
+ if(state.date!==day()){state.date=day();state.balance=0;state.cases=0;state.wheelSpins=0;state.wheelUsed=false;state.earned=0;state.foundToday=0}
+ state.balance=0;state.spins=Math.max(0,Number(state.spins)||0);state.totalSpins=Math.max(state.spins,Number(state.totalSpins)||0);state.cases=Math.max(0,Number(state.cases)||0);state.wheelSpins=Math.max(0,Number(state.wheelSpins)||0);if(state.wheelUsed&&state.wheelSpins===0)state.wheelSpins=1;state.wheelUsed=state.wheelSpins>=5;state.earned=Math.max(0,Number(state.earned)||0);state.foundToday=Math.max(0,Number(state.foundToday)||0);state.collection=Array.isArray(state.collection)?state.collection:[];state.history=Array.isArray(state.history)?state.history:[];state.sound=state.sound!==false;state.bestWin=Math.max(0,Number(state.bestWin)||0);state.jackpots=Math.max(0,Number(state.jackpots)||0);state.caseType=['standard','premium','legendary'].includes(state.caseType)?state.caseType:'standard';state.totalCases=Math.max(0,Number(state.totalCases)||0);state.totalWheels=Math.max(0,Number(state.totalWheels)||0);state.totalBlackjack=Math.max(0,Number(state.totalBlackjack)||0);state.blackjackWins=Math.max(0,Number(state.blackjackWins)||0);state.blackjack=state.blackjack&&typeof state.blackjack==='object'?{...blankBJ(),...state.blackjack}:blankBJ();state.achievements=state.achievements&&typeof state.achievements==='object'?state.achievements:{};state.lastAchievement=String(state.lastAchievement||'');state.marketOwned=Array.isArray(state.marketOwned)?state.marketOwned:[];state.marketEquipped=Array.isArray(state.marketEquipped)?state.marketEquipped:[];state.collectionEquipped=Array.isArray(state.collectionEquipped)?state.collectionEquipped:[];
  const symbols=['◆','●','✦','♛','☼'],items=[{id:'carbon',name:'КАРБОН',icon:'⬟',rarity:'ОБЫЧНЫЙ'},{id:'signal',name:'СИГНАЛ',icon:'◈',rarity:'ОБЫЧНЫЙ'},{id:'frost',name:'МОРОЗ',icon:'❄',rarity:'РЕДКИЙ'},{id:'ember',name:'УГОЛЁК',icon:'✦',rarity:'РЕДКИЙ'},{id:'royal',name:'КОРОНА',icon:'♛',rarity:'ЭПИЧЕСКИЙ'},{id:'nova',name:'НОВА',icon:'✺',rarity:'ЭПИЧЕСКИЙ'},{id:'phantom',name:'ФАНТОМ',icon:'◉',rarity:'ЛЕГЕНДАРНЫЙ'},{id:'bloodstar',name:'BLOOD STAR',icon:'✹',rarity:'ЛЕГЕНДАРНЫЙ'}];
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
- let serverReady=false,serverBusy=false,serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА',casinoLoadedUserId=null;
+ let serverReady=false,serverBusy=false,serverStatus='ВОЙДИ В АККАУНТ ДЛЯ BCoin БАЛАНСА',casinoLoadedUserId=null;
  let casinoLegacyImportSkippedUserId=null;
  function legacyCasinoStateForUser(uid){try{const saved=JSON.parse(localStorage.getItem(legacyCasinoArchiveKey)||'null');if(saved&&saved.state&&typeof saved.state==='object')legacyCasinoArchive=saved;else{const oldState=JSON.parse(localStorage.getItem(key)||'null');if(oldState&&typeof oldState==='object'&&!Array.isArray(oldState))legacyCasinoArchive={state:oldState}}}catch(e){}if(!legacyCasinoArchive||!legacyCasinoArchive.state)return null;if(legacyCasinoArchive.ownerId&&legacyCasinoArchive.ownerId!==uid)return null;const s=legacyCasinoArchive.state;const hasProgress=Number(s.balance??100)!==100||Number(s.totalSpins??s.spins??0)>0||Number(s.totalCases??0)>0||Number(s.totalWheels??0)>0||Number(s.totalBlackjack??0)>0||Number(s.earned??0)>0||Number(s.bestWin??0)>0||(Array.isArray(s.collection)&&s.collection.length>0)||(Array.isArray(s.marketOwned)&&s.marketOwned.length>0)||(s.achievements&&Object.values(s.achievements).some(Boolean));if(!hasProgress)return null;if(!legacyCasinoArchive.ownerId){legacyCasinoArchive.ownerId=uid;try{localStorage.setItem(legacyCasinoArchiveKey,JSON.stringify(legacyCasinoArchive))}catch(e){}}return s}
  const casinoRequestId=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
@@ -509,7 +522,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const grid=$('casinoMarketItems');if(!grid)return;
   grid.innerHTML=marketItems.map(x=>{
    const owned=state.marketOwned.includes(x.id),equipped=state.marketEquipped.includes(x.id);
-   return '<article class="bc-market-item '+(owned?'owned':'')+'"><i>'+x.icon+'</i><div><b>'+x.name+'</b><small>'+x.desc+'</small><em>'+(owned?(equipped?'ЭКИПИРОВАНО':'КУПЛЕНО НАВСЕГДА'):x.price+' ЖЕТОНОВ')+'</em></div><button type="button" data-market-action="'+(owned?'equip':'buy')+'" data-market-id="'+x.id+'" '+(!serverReady||serverBusy||(!owned&&state.balance<x.price)?'disabled':'')+'>'+(owned?(equipped?'СНЯТЬ':'НАДЕТЬ'):'КУПИТЬ')+'</button></article>';
+   return '<article class="bc-market-item '+(owned?'owned':'')+'"><i>'+x.icon+'</i><div><b>'+x.name+'</b><small>'+x.desc+'</small><em>'+(owned?(equipped?'ЭКИПИРОВАНО':'КУПЛЕНО НАВСЕГДА'):x.price+' BC')+'</em></div><button type="button" data-market-action="'+(owned?'equip':'buy')+'" data-market-id="'+x.id+'" '+(!serverReady||serverBusy||(!owned&&state.balance<x.price)?'disabled':'')+'>'+(owned?(equipped?'СНЯТЬ':'НАДЕТЬ'):'КУПИТЬ')+'</button></article>';
   }).join('');
   const card=document.querySelector('.commander-card');
   if(card){
@@ -521,7 +534,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  }
  async function marketEvent(event,label){
    const data=await casinoAction('market_event',{event});if(!data)return;
-   log('Запущено событие: '+label+' · −'+data.result.cost+' жетонов');const old=document.getElementById('bcMarketEvent');if(old)old.remove();
+   log('Запущено событие: '+label+' · −'+data.result.cost+' BCoin');const old=document.getElementById('bcMarketEvent');if(old)old.remove();
    const type=({rain:'blood-rain',skulls:'skull-parade',alert:'red-alert'})[event];
    const el=document.createElement('div');el.id='bcMarketEvent';el.className='bc-market-event '+type;el.innerHTML='<div class="bc-market-event-content"><small>BLOODCHAOS LIVE EFFECT</small><b>'+label+'</b><span>ЭФФЕКТ АКТИВИРОВАН</span></div>';
    document.body.appendChild(el);setTimeout(()=>el.remove(),4600);$('casinoMarketEventStatus').textContent=label+' · эффект показан на этом устройстве';tone(760,.25,'sawtooth');paint();
@@ -532,7 +545,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const item=marketItems.find(x=>x.id===btn.dataset.marketId);if(!item)return;
   const wasOwned=state.marketOwned.includes(item.id),wasEquipped=state.marketEquipped.includes(item.id);
   const data=await casinoAction(wasOwned?'market_toggle':'market_buy',{item_id:item.id});if(!data)return;
-  log(wasOwned?'BLACK MARKET: '+(wasEquipped?'снято ':'экипировано ')+item.name:'BLACK MARKET: приобретено '+item.name+' · −'+item.price+' жетонов');
+  log(wasOwned?'BLACK MARKET: '+(wasEquipped?'снято ':'экипировано ')+item.name:'BLACK MARKET: приобретено '+item.name+' · −'+item.price+' BCoin');
   $('casinoMarketStatus').textContent='Покупка и экипировка подтверждены сервером. Предмет сохранён в аккаунте.';
   paint();
  });
@@ -550,11 +563,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  function paintBJ(){const b=state.blackjack;$('casinoBJDealerHand').innerHTML=b.dealer.length?b.dealer.map((x,i)=>b.active&&i===1?cardHTML(x,true):cardHTML(x)).join(''):'<span class="casino-bj-empty">КАРТЫ ДИЛЕРА</span>';$('casinoBJPlayerHand').innerHTML=b.player.length?b.player.map(cardHTML).join(''):'<span class="casino-bj-empty">ТВОИ КАРТЫ</span>';$('casinoBJDealerScore').textContent=b.dealer.length?(b.active?handScore([b.dealer[0]]):handScore(b.dealer)):'—';$('casinoBJPlayerScore').textContent=b.player.length?handScore(b.player):'—';$('casinoBJDeal').disabled=!serverReady||serverBusy||b.active||state.balance<5;$('casinoBJHit').disabled=!serverReady||serverBusy||!b.active;$('casinoBJStand').disabled=!serverReady||serverBusy||!b.active;$('casinoBJBet').disabled=!serverReady||serverBusy||b.active;document.querySelectorAll('[data-bj-bet]').forEach(x=>x.disabled=!serverReady||serverBusy||b.active);if(b.result)$('casinoBJResult').textContent=b.result}
  let wheelSpinning=false;
  function paint(){
-  $('casinoBestWin').textContent=state.bestWin?('+'+state.bestWin):'—';$('casinoJackpotCount').textContent=state.jackpots;$('casinoBalance').textContent=serverReady?state.balance:'—';$('casinoDailyGrant').textContent=serverStatus;$('casinoEarned').textContent=state.earned||0;$('casinoFoundToday').textContent=state.foundToday||0;$('casinoSound').textContent='ЗВУК: '+(state.sound?'ВКЛ':'ВЫКЛ');$('casinoSound').setAttribute('aria-pressed',String(state.sound));$('casinoPlays').textContent=state.totalSpins;$('casinoSpin').disabled=!serverReady||serverBusy||state.balance<10;$('casinoSpin').textContent=state.balance<10?'НЕДОСТАТОЧНО ЖЕТОНОВ':'КРУТИТЬ · 10 ЖЕТОНОВ';$('casinoWheelSpin').disabled=!serverReady||serverBusy||state.wheelSpins>=5||wheelSpinning;$('casinoWheelSpin').textContent=wheelSpinning?'КОЛЕСО ВРАЩАЕТСЯ…':state.wheelSpins>=5?'ВСЕ 5 ВРАЩЕНИЙ ИСПОЛЬЗОВАНЫ':'КРУТИТЬ · ОСТАЛОСЬ '+(5-state.wheelSpins);$('casinoWheelStatus').textContent=state.wheelSpins+' / 5 вращений использовано сегодня';$('casinoOpenCase').disabled=!serverReady||serverBusy||state.balance<caseCost()||state.cases>=3;$('casinoOpenCase').textContent=state.cases>=3?'ЛИМИТ КЕЙСОВ НА СЕГОДНЯ ИСЧЕРПАН':'ОТКРЫТЬ КЕЙС · '+caseCost()+' ЖЕТОНОВ';document.querySelectorAll('[data-case-type]').forEach(x=>{x.classList.toggle('active',x.dataset.caseType===state.caseType);x.disabled=!serverReady||serverBusy});const eventCosts={rain:120,skulls:180,alert:90};document.querySelectorAll('[data-market-event]').forEach(x=>x.disabled=!serverReady||serverBusy||state.balance<(eventCosts[x.dataset.marketEvent]||Infinity));
+  $('casinoBestWin').textContent=state.bestWin?('+'+state.bestWin):'—';$('casinoJackpotCount').textContent=state.jackpots;$('casinoBalance').textContent=serverReady?state.balance:'—';$('casinoDailyGrant').textContent=serverStatus;$('casinoEarned').textContent=state.earned||0;$('casinoFoundToday').textContent=state.foundToday||0;$('casinoSound').textContent='ЗВУК: '+(state.sound?'ВКЛ':'ВЫКЛ');$('casinoSound').setAttribute('aria-pressed',String(state.sound));$('casinoPlays').textContent=state.totalSpins;$('casinoSpin').disabled=!serverReady||serverBusy||state.balance<10;$('casinoSpin').textContent=state.balance<10?'НЕДОСТАТОЧНО BC':'КРУТИТЬ · 10 BC';$('casinoWheelSpin').disabled=!serverReady||serverBusy||state.wheelSpins>=5||wheelSpinning;$('casinoWheelSpin').textContent=wheelSpinning?'КОЛЕСО ВРАЩАЕТСЯ…':state.wheelSpins>=5?'ВСЕ 5 ВРАЩЕНИЙ ИСПОЛЬЗОВАНЫ':'КРУТИТЬ · ОСТАЛОСЬ '+(5-state.wheelSpins);$('casinoWheelStatus').textContent=state.wheelSpins+' / 5 вращений использовано сегодня';$('casinoOpenCase').disabled=!serverReady||serverBusy||state.balance<caseCost()||state.cases>=3;$('casinoOpenCase').textContent=state.cases>=3?'ЛИМИТ КЕЙСОВ НА СЕГОДНЯ ИСЧЕРПАН':'ОТКРЫТЬ КЕЙС · '+caseCost()+' BC';document.querySelectorAll('[data-case-type]').forEach(x=>{x.classList.toggle('active',x.dataset.caseType===state.caseType);x.disabled=!serverReady||serverBusy});const eventCosts={rain:120,skulls:180,alert:90};document.querySelectorAll('[data-market-event]').forEach(x=>x.disabled=!serverReady||serverBusy||state.balance<(eventCosts[x.dataset.marketEvent]||Infinity));
   const remaining=items.filter(x=>!state.collection.includes(x.id)),weights={standard:{'ОБЫЧНЫЙ':34,'РЕДКИЙ':24,'ЭПИЧЕСКИЙ':12,'ЛЕГЕНДАРНЫЙ':5},premium:{'ОБЫЧНЫЙ':12,'РЕДКИЙ':25,'ЭПИЧЕСКИЙ':22,'ЛЕГЕНДАРНЫЙ':14},legendary:{'ОБЫЧНЫЙ':3,'РЕДКИЙ':12,'ЭПИЧЕСКИЙ':25,'ЛЕГЕНДАРНЫЙ':30}}[state.caseType],sum=remaining.reduce((n,x)=>n+(weights[x.rarity]||1),0);
   $('casinoCaseOdds').textContent=sum?'Шансы сейчас · '+['ОБЫЧНЫЙ','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'].map(r=>r+': '+Math.round(remaining.filter(x=>x.rarity===r).reduce((n,x)=>n+(weights[r]||1),0)/sum*100)+'%').join(' · ')+' · меняются по мере сбора коллекции.':'Коллекция собрана полностью.';
   $('casinoCollectionCount').textContent=state.collection.length+' / '+items.length;$('casinoCollectionProgress').textContent=state.collection.length+' / '+items.length+' СОБРАНО';$('casinoCollectionGrid').innerHTML=items.map((x,i)=>{const owned=state.collection.includes(x.id),equipped=state.collectionEquipped.includes(x.id);return '<div class="casino-collect-item '+(owned?'owned rarity-'+x.rarity.toLowerCase():'locked')+(equipped?' equipped':'')+'"><span class="casino-card-index">0'+(i+1)+'</span><i>'+(owned?x.icon:'?')+'</i><b>'+(owned?x.name:'ЗАСЕКРЕЧЕНО')+'</b><small>'+(owned?x.rarity:'НЕ НАЙДЕНО')+'</small><em>'+(equipped?'УСТАНОВЛЕНО':owned?'В АРХИВЕ':'ОТКРОЙ В КЕЙСЕ')+'</em>'+(owned?'<button type="button" class="collection-equip" data-collection-equip="'+x.id+'" '+(!serverReady||serverBusy?'disabled':'')+'>'+(equipped?'СНЯТЬ':'НАДЕТЬ')+'</button>':'')+'</div>'}).join('');const commander=document.querySelector('.commander-card');if(commander){commander.removeAttribute('data-collection-equipped');items.forEach(x=>commander.classList.remove('bc-collection-'+x.id));const active=state.collectionEquipped.find(id=>state.collection.includes(id));if(active){commander.dataset.collectionEquipped=active;commander.classList.add('bc-collection-'+active)}}
-  const unlocked=achievements.filter(x=>state.achievements[x.id]).length;$('casinoAchievementCount').textContent=unlocked+' / '+achievements.length;$('casinoAchievementGrid').innerHTML=achievements.map(x=>{const ok=!!state.achievements[x.id];return '<div class="casino-achievement-card '+(ok?'unlocked':'')+'"><i>'+(ok?x.icon:'🔒')+'</i><div><b>'+x.name+'</b><small>'+x.desc+'</small><em>'+(ok?'ПОЛУЧЕНО':'НАГРАДА · '+x.reward+' ЖЕТОНОВ')+'</em></div><span>'+(ok?'✓':'+'+x.reward)+'</span></div>'}).join('');
+  const unlocked=achievements.filter(x=>state.achievements[x.id]).length;$('casinoAchievementCount').textContent=unlocked+' / '+achievements.length;$('casinoAchievementGrid').innerHTML=achievements.map(x=>{const ok=!!state.achievements[x.id];return '<div class="casino-achievement-card '+(ok?'unlocked':'')+'"><i>'+(ok?x.icon:'🔒')+'</i><div><b>'+x.name+'</b><small>'+x.desc+'</small><em>'+(ok?'ПОЛУЧЕНО':'НАГРАДА · '+x.reward+' BC')+'</em></div><span>'+(ok?'✓':'+'+x.reward)+'</span></div>'}).join('');
   $('casinoAchievementNotice').textContent=state.lastAchievement;$('casinoAchievementNotice').classList.toggle('hidden',!state.lastAchievement);$('casinoLobbySlotsMeta').textContent='БЕЗ ЛИМИТА · '+state.totalSpins+' СЫГРАНО';$('casinoLobbyWheelMeta').textContent=(5-state.wheelSpins)+' / 5 БЕСПЛАТНЫХ СПИНОВ';$('casinoLobbyCasesMeta').textContent=(3-state.cases)+' / 3 ОТКРЫТИЙ ОСТАЛОСЬ';$('casinoLobbyCollectionMeta').textContent=state.collection.length+' / '+items.length+' ПРЕДМЕТОВ';$('casinoLobbyProgressLabel').textContent=state.collection.length+' / '+items.length;$('casinoLobbyProgressBar').style.width=(state.collection.length/items.length*100)+'%';$('casinoLobbyDaily').textContent=state.wheelSpins+' / 5';paintBJ();paintHistory();paintMarket();save()
  }
  function tab(name){root.querySelectorAll('[data-casino-tab]').forEach(x=>x.classList.toggle('active',x.dataset.casinoTab===name));$('casinoLobby').classList.toggle('hidden',name!=='lobby');['slots','wheel','blackjack','cases','collection','market'].forEach(x=>$('casino'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==name))}
@@ -583,8 +596,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   seasonAction('wheel');
   $('casinoWheelVisual').style.transform='rotate('+(1440+360-((index-1)*30+15))+'deg)';
   tone(value>=75?980:value?740:280,.22,value>=75?'triangle':'sine');
-  $('casinoWheelResult').textContent=value?'СЕКТОР '+index+' · ПОЛУЧЕНО +'+value+' ЖЕТОНОВ':'СЕКТОР '+index+' · ПУСТОЙ СЕКТОР';
-  log('Колесо: '+(value?'+'+value+' жетонов':'0 жетонов'));paint();
+  $('casinoWheelResult').textContent=value?'СЕКТОР '+index+' · ПОЛУЧЕНО +'+value+' BC':'СЕКТОР '+index+' · ПУСТОЙ СЕКТОР';
+  log('Колесо: '+(value?'+'+value+' BCoin':'0 BCoin'));paint();
   $('casinoWheelSpin').disabled=true;$('casinoWheelSpin').textContent='КОЛЕСО ВРАЩАЕТСЯ…';
   window.setTimeout(()=>{wheelSpinning=false;paint()},2550);
  });
@@ -606,9 +619,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  }
  $('casinoBJDeal').addEventListener('click',async()=>{
   const bet=Math.floor(Number($('casinoBJBet').value));
-  if(!Number.isFinite(bet)||bet<5||bet>state.balance||bet%5!==0){$('casinoBJResult').textContent='Ставка от 5 жетонов, кратная 5. Не больше текущего баланса.';return}
+  if(!Number.isFinite(bet)||bet<5||bet>state.balance||bet%5!==0){$('casinoBJResult').textContent='Ставка от 5 BCoin, кратная 5. Не больше текущего баланса.';return}
   const data=await casinoAction('blackjack_deal',{bet});if(!data)return;
-  if(state.blackjack.active){log('Блэкджек: ставка '+bet+' жетонов');paint()}
+  if(state.blackjack.active){log('Блэкджек: ставка '+bet+' BCoin');paint()}
   else bjResultSettled();
  });
  $('casinoBJHit').addEventListener('click',bjHit);$('casinoBJStand').addEventListener('click',bjStand);
@@ -646,19 +659,19 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  let profile=readProfile();
  const $=id=>document.getElementById(id);
  const safeWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}};
- const rankFor=level=>level>=500?'BLOOD LEGEND':level>=400?'КОМАНДОР':level>=300?'ПОЛЯРНЫЙ СТРАЖ':level>=200?'ЭЛИТА':level>=100?'ВЕТЕРАН':level>=20?'ЛЕГЕНДА':level>=10?'ЭЛИТНЫЙ КОМАНДИР':level>=5?'ВЕТЕРАН':level>=2?'БОЕЦ':'НОВОБРАНЕЦ';
+ const rankFor=rank=>commanderRankNames[Math.max(1,Math.min(20,Number(rank)||1))-1];
  function paintHomeCommander(){
-  const s=readStats(),xp=Math.max(0,Number(s.xp)||0),level=Math.min(500,1+Math.floor(xp/100)),into=level===500?100:xp%100;
-  const values={homeCommanderAvatar:profile.avatar||'BC',homeCommanderName:(profile.nick||'КОМАНДИР').toUpperCase(),homeCommanderRank:rankFor(level),homeCommanderLevel:level,homeCommanderXp:into+' / 100 XP',homeCommanderTotalXp:xp+' XP',homeCommanderPlayed:s.played||0,homeCommanderBest:s.best||0};
+  const s=readStats(),rating=commanderRatingState.rating||0,rank=commanderRatingState.rank||1;
+  const values={homeCommanderAvatar:profile.avatar||'BC',homeCommanderName:(profile.nick||'КОМАНДИР').toUpperCase(),homeCommanderRank:rankFor(rank),homeCommanderLevel:rank,homeCommanderRating:rating.toLocaleString('ru-RU')+' ОЧКОВ',homeCommanderTotalRating:rating.toLocaleString('ru-RU'),homeCommanderPlayed:s.played||0,homeCommanderBest:s.best||0};
   Object.entries(values).filter(([id])=>id!=='homeCommanderAvatar').forEach(([id,value])=>{const el=$(id);if(el)el.textContent=value});
-  const bar=$('homeCommanderBar');if(bar)bar.style.width=into+'%';
+  const bar=$('homeCommanderBar');if(bar)bar.style.width=(commanderRatingState.progress||0)+'%';
  }
  function paintProfile(){
-  const s=readStats(),xp=Math.max(0,Number(s.xp)||0),level=Math.min(500,1+Math.floor(xp/100)),into=level===500?100:xp%100;
+  const s=readStats(),rating=commanderRatingState.rating||0,rank=commanderRatingState.rank||1;
   $('commanderAvatar').textContent=profile.avatar||'BC';$('commanderName').textContent=(profile.nick||'КОМАНДИР').toUpperCase();
-  $('commanderRank').textContent=rankFor(level);$('commanderLevel').textContent=level;
-  $('commanderXpLabel').textContent=into+' / 100 XP';$('commanderXpBar').style.width=into+'%';
-  $('profileXp').textContent=xp;$('profilePlayed').textContent=s.played||0;$('profileBest').textContent=s.best||0;$('profileWins').textContent=s.duelWins||0;
+  $('commanderRank').textContent=rankFor(rank);$('commanderLevel').textContent=rank;
+  $('commanderRatingLabel').textContent=rating.toLocaleString('ru-RU')+' ОЧКОВ РЕЙТИНГА';$('commanderRatingBar').style.width=(commanderRatingState.progress||0)+'%';
+  $('profileRating').textContent=rating.toLocaleString('ru-RU');$('profilePlayed').textContent=s.played||0;$('profileBest').textContent=s.best||0;$('profileWins').textContent=s.duelWins||0;
   $('commanderNick').value=profile.nick||'';
   document.querySelectorAll('.avatar-choice').forEach(b=>b.classList.toggle('active',b.dataset.avatar===(profile.avatar||'BC')));
   paintHomeCommander();
@@ -677,10 +690,10 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  $('saveCommander').addEventListener('click',()=>{const nick=$('commanderNick').value.trim().replace(/[<>]/g,'').slice(0,18);if(!nick){$('profileSaveStatus').textContent='Введи позывной перед сохранением.';return}profile.nick=nick;if(!safeWrite('bc_commander',profile)){$('profileSaveStatus').textContent='Не удалось сохранить: хранилище недоступно.';return}$('profileSaveStatus').textContent='Профиль сохранён на этом устройстве.';paintProfile()});
  function paintMissions(){
   const s=readStats(),daily=(()=>{try{return JSON.parse(localStorage.getItem('bc_daily')||'{}')}catch(e){return{}}})();
-  $('missionDailyState').textContent=daily.done?'✓ ВЫПОЛНЕНО · +25 XP':'ОЖИДАЕТ ВЫПОЛНЕНИЯ';
+  $('missionDailyState').textContent=daily.done?'✓ СЕГОДНЯ ИГРА УЖЕ БЫЛА':'ОЖИДАЕТ ВЫПОЛНЕНИЯ';
   const missions=[
    ['СЕРИЯ БОЁВ','Заверши 3 мини-игры',Math.min(3,s.played||0),3],
-   ['НАКОПИТЬ ОПЫТ','Заработай 100 XP',Math.min(100,s.xp||0),100],
+   ['РЕЙТИНГ КОМАНДИРА','Набирай очки за подтверждённые результаты',Math.min(100,commanderRatingState.progress||0),100],
    ['МЕТКИЙ ВЫСТРЕЛ','Установи рекорд 100 очков',Math.min(100,s.best||0),100],
    ['ТАНКОВАЯ ДУЭЛЬ','Одержи 1 победу над ботом',Math.min(1,s.duelWins||0),1]
   ];
@@ -731,7 +744,9 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
- window.addEventListener('bc:xp-awarded',()=>{paintHomeCommander();paintProfile()});
+ window.addEventListener('bc:commander-rating-updated',()=>{void refreshCommanderRating()});
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)void refreshCommanderRating();else{commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile()}});
+if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   paintProfile();paintMissions();
 })();
 
@@ -757,50 +772,62 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const tree=document.getElementById('tree'),layer=document.getElementById('treeAddonLayer');
  if(!tree||!layer)return;
  const items=[
-  {id:'ruby',name:'РУБИНОВЫЙ ШАР',kind:'bauble ruby',xp:25,icon:'●',rarity:'ОБЫЧНЫЙ'},
-  {id:'gold',name:'ЗОЛОТОЙ ШАР',kind:'bauble gold',xp:100,icon:'●',rarity:'РЕДКИЙ'},
-  {id:'ice',name:'ЛЕДЯНОЙ КРИСТАЛЛ',kind:'crystal',xp:250,icon:'✧',rarity:'РЕДКИЙ'},
+  {id:'ruby',name:'РУБИНОВЫЙ ШАР',kind:'bauble ruby',legacyXp:25,played:1,icon:'●',rarity:'ОБЫЧНЫЙ'},
+  {id:'gold',name:'ЗОЛОТОЙ ШАР',kind:'bauble gold',legacyXp:100,played:1,icon:'●',rarity:'РЕДКИЙ'},
+  {id:'ice',name:'ЛЕДЯНОЙ КРИСТАЛЛ',kind:'crystal',legacyXp:250,played:1,icon:'✧',rarity:'РЕДКИЙ'},
   {id:'bell',name:'ЗОЛОТОЙ КОЛОКОЛЬЧИК',kind:'bell',played:3,icon:'♟',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'candy',name:'СЕВЕРНАЯ КОНФЕТА',kind:'candy',xp:450,icon:'❄',rarity:'РЕДКИЙ'},
+  {id:'candy',name:'СЕВЕРНАЯ КОНФЕТА',kind:'candy',legacyXp:450,played:2,icon:'❄',rarity:'РЕДКИЙ'},
   {id:'snow',name:'СНЕЖИНКА',kind:'snowflake',played:5,icon:'❄',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'sapphire',name:'САПФИРОВАЯ КАПЛЯ',kind:'sapphire',xp:700,icon:'♦',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'halo',name:'СЕВЕРНОЕ СИЯНИЕ',kind:'halo',xp:1000,icon:'✧',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'redstar',name:'КРАСНАЯ ЗВЕЗДА · УР. 15',kind:'topper',xp:1400,icon:'★',topper:true,rarity:'МИФИЧЕСКИЙ'},
-  {id:'comet',name:'ЗОЛОТОЙ КОМЕТНЫЙ ШАР',kind:'comet',xp:1800,icon:'✦',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'crown',name:'КОРОНА ПОЛЯРНОЙ НОЧИ',kind:'crown',xp:2200,icon:'♛',rarity:'МИФИЧЕСКИЙ'},
-  {id:'lantern',name:'СЕВЕРНЫЙ ФОНАРЬ',kind:'lantern',xp:2500,icon:'🏮',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'snowglobe',name:'СНЕЖНЫЙ ШАР',kind:'snowglobe',xp:5000,icon:'❄',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'sapphirestar',name:'САПФИРОВАЯ ЗВЕЗДА',kind:'sapphirestar',xp:7500,icon:'✦',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'moon',name:'ЛУННЫЙ ПОДВЕС',kind:'moon',xp:10000,icon:'☾',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'rubyheart',name:'РУБИНОВОЕ СЕРДЦЕ',kind:'rubyheart',xp:12500,icon:'♥',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'icecrown',name:'ЛЕДЯНАЯ КОРОНА',kind:'icecrown',xp:15000,icon:'♛',rarity:'МИФИЧЕСКИЙ'},
-  {id:'goldenbell',name:'КОЛОКОЛ ПРАВИТЕЛЯ',kind:'goldenbell',xp:17500,icon:'♟',rarity:'МИФИЧЕСКИЙ'},
-  {id:'auroraring',name:'КОЛЬЦО СИЯНИЯ',kind:'auroraring',xp:20000,icon:'◉',rarity:'МИФИЧЕСКИЙ'},
-  {id:'crystalwing',name:'КРИСТАЛЬНОЕ КРЫЛО',kind:'crystalwing',xp:25000,icon:'❖',rarity:'МИФИЧЕСКИЙ'},
-  {id:'bloodorb',name:'BLOOD ORB',kind:'bloodorb',xp:30000,icon:'✹',rarity:'МИФИЧЕСКИЙ'},
-  {id:'frostfire',name:'МОРОЗНОЕ ПЛАМЯ',kind:'frostfire',xp:35000,icon:'♨',rarity:'МИФИЧЕСКИЙ'},
-  {id:'royalcrest',name:'ГЕРБ КОМАНДИРА',kind:'royalcrest',xp:40000,icon:'⚜',rarity:'МИФИЧЕСКИЙ'},
-  {id:'polarstar',name:'ПОЛЯРНАЯ ЗВЕЗДА',kind:'polarstar',xp:45000,icon:'✧',rarity:'МИФИЧЕСКИЙ'},
-  {id:'bloodcrown',name:'КОРОНА BLOODCHAOS · УР. 500',kind:'bloodcrown',xp:49900,icon:'♛',rarity:'МИФИЧЕСКИЙ'}
+  {id:'sapphire',name:'САПФИРОВАЯ КАПЛЯ',kind:'sapphire',legacyXp:700,played:3,icon:'♦',rarity:'ЭПИЧЕСКИЙ'},
+  {id:'halo',name:'СЕВЕРНОЕ СИЯНИЕ',kind:'halo',legacyXp:1000,played:4,icon:'✧',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'redstar',name:'КРАСНАЯ ЗВЕЗДА · УР. 15',kind:'topper',legacyXp:1400,played:5,icon:'★',topper:true,rarity:'МИФИЧЕСКИЙ'},
+  {id:'comet',name:'ЗОЛОТОЙ КОМЕТНЫЙ ШАР',kind:'comet',legacyXp:1800,played:6,icon:'✦',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'crown',name:'КОРОНА ПОЛЯРНОЙ НОЧИ',kind:'crown',legacyXp:2200,played:8,icon:'♛',rarity:'МИФИЧЕСКИЙ'},
+  {id:'lantern',name:'СЕВЕРНЫЙ ФОНАРЬ',kind:'lantern',legacyXp:2500,played:9,icon:'🏮',rarity:'ЭПИЧЕСКИЙ'},
+  {id:'snowglobe',name:'СНЕЖНЫЙ ШАР',kind:'snowglobe',legacyXp:5000,played:17,icon:'❄',rarity:'ЭПИЧЕСКИЙ'},
+  {id:'sapphirestar',name:'САПФИРОВАЯ ЗВЕЗДА',kind:'sapphirestar',legacyXp:7500,played:25,icon:'✦',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'moon',name:'ЛУННЫЙ ПОДВЕС',kind:'moon',legacyXp:10000,played:34,icon:'☾',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'rubyheart',name:'РУБИНОВОЕ СЕРДЦЕ',kind:'rubyheart',legacyXp:12500,played:42,icon:'♥',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'icecrown',name:'ЛЕДЯНАЯ КОРОНА',kind:'icecrown',legacyXp:15000,played:50,icon:'♛',rarity:'МИФИЧЕСКИЙ'},
+  {id:'goldenbell',name:'КОЛОКОЛ ПРАВИТЕЛЯ',kind:'goldenbell',legacyXp:17500,played:59,icon:'♟',rarity:'МИФИЧЕСКИЙ'},
+  {id:'auroraring',name:'КОЛЬЦО СИЯНИЯ',kind:'auroraring',legacyXp:20000,played:67,icon:'◉',rarity:'МИФИЧЕСКИЙ'},
+  {id:'crystalwing',name:'КРИСТАЛЬНОЕ КРЫЛО',kind:'crystalwing',legacyXp:25000,played:84,icon:'❖',rarity:'МИФИЧЕСКИЙ'},
+  {id:'bloodorb',name:'BLOOD ORB',kind:'bloodorb',legacyXp:30000,played:100,icon:'✹',rarity:'МИФИЧЕСКИЙ'},
+  {id:'frostfire',name:'МОРОЗНОЕ ПЛАМЯ',kind:'frostfire',legacyXp:35000,played:117,icon:'♨',rarity:'МИФИЧЕСКИЙ'},
+  {id:'royalcrest',name:'ГЕРБ КОМАНДИРА',kind:'royalcrest',legacyXp:40000,played:134,icon:'⚜',rarity:'МИФИЧЕСКИЙ'},
+  {id:'polarstar',name:'ПОЛЯРНАЯ ЗВЕЗДА',kind:'polarstar',legacyXp:45000,played:150,icon:'✧',rarity:'МИФИЧЕСКИЙ'},
+  {id:'bloodcrown',name:'КОРОНА BLOODCHAOS · УР. 500',kind:'bloodcrown',legacyXp:49900,played:167,icon:'♛',rarity:'МИФИЧЕСКИЙ'}
  ];
  const $=id=>document.getElementById(id);
  const readStats=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}};
  const readSaved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
  let saved=readSaved(),previewId=null,equipped=Array.isArray(saved.equipped)?saved.equipped.filter(id=>['ruby','gold','ice','bell','candy','snow','sapphire','halo','comet','crown','lantern','snowglobe','sapphirestar','moon','rubyheart','icecrown','goldenbell','auroraring','crystalwing','bloodorb','frostfire','royalcrest','polarstar','bloodcrown'].includes(id)).slice(0,12):[],placements=saved.placements&&typeof saved.placements==='object'?saved.placements:{};
- const unlocked=item=>{const s=readStats(),qualified=(Number(s.xp)||0)>=(item.xp||0)&&(Number(s.played)||0)>=(item.played||0)&&(Number(s.duelWins)||0)>=(item.wins||0),owned=Array.isArray(saved.unlocked)?saved.unlocked:[];if(qualified&&!owned.includes(item.id)){saved.unlocked=[...owned,item.id];save();return true}return qualified||owned.includes(item.id)};
+ const unlocked=item=>{const s=readStats(),qualified=(Number(s.played)||0)>=(item.played||0)&&(Number(s.duelWins)||0)>=(item.wins||0),owned=Array.isArray(saved.unlocked)?saved.unlocked:[];if(qualified&&!owned.includes(item.id)){saved.unlocked=[...owned,item.id];save();return true}return qualified||owned.includes(item.id)};
  const save=()=>{saved.equipped=equipped;saved.placements=placements;try{const current=JSON.parse(localStorage.getItem('bc_tree_garage')||'{}');saved.showroomSet=current.showroomSet||saved.showroomSet;localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}};
- let lastStarXp=Number(saved.starXpSeen)||0;
+ const legacyProgressMigration=()=>{
+  if(saved.legacyProgressMigrated)return;
+  const legacyXp=Math.max(0,Number(readStats().xp)||0);
+  const unlocked=Array.isArray(saved.unlocked)?saved.unlocked.slice():[];
+  items.forEach(item=>{if(item.legacyXp!==undefined&&legacyXp>=item.legacyXp&&!unlocked.includes(item.id))unlocked.push(item.id)});
+  const unlockedLooks=Array.isArray(saved.unlockedLooks)?saved.unlockedLooks.slice():[];
+  treeLooks.forEach(look=>{if(legacyXp>=look.legacyXp&&!unlockedLooks.includes(look.id))unlockedLooks.push(look.id)});
+  saved.unlocked=unlocked;saved.unlockedLooks=unlockedLooks;saved.legacyProgressMigrated=true;
+  if(legacyXp>=1400)saved.starUnlockSeen=false;
+  save();
+ };
+ legacyProgressMigration();
+ let starUnlockSeen=!!saved.starUnlockSeen;
  const icon=item=>'<i class="wardrobe-emoji '+item.kind+'">'+item.icon+'</i>';
  function render(){
-  const stats=readStats(),xp=Number(stats.xp)||0,played=Number(stats.played)||0,wins=Number(stats.duelWins)||0;
-  $('treeWardrobe').innerHTML=items.map(item=>{const open=unlocked(item),on=item.topper?open:equipped.includes(item.id),preview=previewId===item.id,need=item.topper?'ОТКРОЕТСЯ НА 15 УРОВНЕ':item.xp?'НУЖНО УР. '+Math.min(500,1+Math.floor(item.xp/100))+' · '+item.xp+' XP':item.played?'НУЖНО '+item.played+' БОЁВ':'НУЖНО '+item.wins+' ПОБЕД';return '<button type="button" class="wardrobe-item rarity-'+(item.rarity||'common').toLowerCase().replace('ё','e')+' '+(on?'equipped':'')+' '+(preview?'previewing':'')+' '+(!open?'locked':'')+'" data-tree-item="'+item.id+'" aria-pressed="'+(on?'true':'false')+'" '+(!open?'disabled':'')+'><span class="wardrobe-icon">'+icon(item)+(on?'<em class="wardrobe-equipped-mark">✓</em>':'')+'</span><b>'+item.name+'</b><small>'+(open?(preview?(on?'НА ЁЛКЕ · ПРОСМОТР':'ПРЕДПРОСМОТР'):on?'✓ УСТАНОВЛЕНО':'ПОСМОТРЕТЬ')+' · '+(item.rarity||'ОБЫЧНЫЙ'):need+' · '+(item.rarity||'ОБЫЧНЫЙ'))+'</small></button>'}).join('');
+  const stats=readStats(),played=Number(stats.played)||0,wins=Number(stats.duelWins)||0;
+  $('treeWardrobe').innerHTML=items.map(item=>{const open=unlocked(item),on=item.topper?open:equipped.includes(item.id),preview=previewId===item.id,need=item.topper?'ОТКРОЕТСЯ ПОСЛЕ 5 БОЁВ':item.played?'НУЖНО '+item.played+' БОЁВ':'НУЖНО '+item.wins+' ПОБЕД';return '<button type="button" class="wardrobe-item rarity-'+(item.rarity||'common').toLowerCase().replace('ё','e')+' '+(on?'equipped':'')+' '+(preview?'previewing':'')+' '+(!open?'locked':'')+'" data-tree-item="'+item.id+'" aria-pressed="'+(on?'true':'false')+'" '+(!open?'disabled':'')+'><span class="wardrobe-icon">'+icon(item)+(on?'<em class="wardrobe-equipped-mark">✓</em>':'')+'</span><b>'+item.name+'</b><small>'+(open?(preview?(on?'НА ЁЛКЕ · ПРОСМОТР':'ПРЕДПРОСМОТР'):on?'✓ УСТАНОВЛЕНО':'ПОСМОТРЕТЬ')+' · '+(item.rarity||'ОБЫЧНЫЙ'):need+' · '+(item.rarity||'ОБЫЧНЫЙ'))+'</small></button>'}).join('');
   if(previewId){const selected=items.find(x=>x.id===previewId),isOn=selected&&(selected.topper?unlocked(selected):equipped.includes(previewId));$('treePreviewName').textContent=selected?selected.name:'ПРЕДПРОСМОТР';$('treePreviewState').textContent=selected&&selected.topper?'ЗВЕЗДА ОТКРЫВАЕТСЯ АВТОМАТИЧЕСКИ':isOn?'СЕЙЧАС УСТАНОВЛЕНО НА ЁЛКЕ':'СЕЙЧАС НЕ УСТАНОВЛЕНО';$('treePreviewApply').textContent=selected&&selected.topper?'АВТОНАГРАДА':isOn?'СНЯТЬ С ЁЛКИ':'УСТАНОВИТЬ';$('treePreviewApply').disabled=!!(selected&&selected.topper);$('treePreviewApply').classList.toggle('remove-mode',!!isOn&&!selected.topper);}
-  $('treeSlots').textContent=equipped.length+' / 12';$('treeUnlockHint').textContent='УРОВЕНЬ '+Math.min(500,1+Math.floor(xp/100))+' / 500 · '+xp+' XP';
-  const themePicker=$('treeThemePicker');themePicker.innerHTML=treeLooks.map(t=>{const open=xp>=t.unlock,active=tree.classList.contains(t.cls);return '<button type="button" class="tree-theme-chip '+(active?'active':'')+' '+(!open?'locked':'')+'" data-tree-theme="'+t.id+'" '+(!open?'disabled':'')+'><span class="theme-swatch '+t.id+'"></span><b>'+t.name+'</b>'+(open?'':'<small>УР. '+(1+Math.floor(t.unlock/100))+'</small>')+'</button>'}).join('');
+  $('treeSlots').textContent=equipped.length+' / 12';$('treeUnlockHint').textContent='СЫГРАНО '+played+' БОЁВ · ОТКРЫВАЙ НОВЫЕ УКРАШЕНИЯ';
+  const themePicker=$('treeThemePicker');themePicker.innerHTML=treeLooks.map(t=>{const open=(saved.unlockedLooks||[]).includes(t.id)||played>=t.games,active=tree.classList.contains(t.cls);return '<button type="button" class="tree-theme-chip '+(active?'active':'')+' '+(!open?'locked':'')+'" data-tree-theme="'+t.id+'" '+(!open?'disabled':'')+'><span class="theme-swatch '+t.id+'"></span><b>'+t.name+'</b>'+(open?'':'<small>БОЁВ: '+t.games+'</small>')+'</button>'}).join('');
   const displayIds=equipped.filter(id=>id!=='redstar');if(previewId&&!displayIds.includes(previewId)&&previewId!=='redstar')displayIds.push(previewId);layer.innerHTML=displayIds.map((id,index)=>{const item=items.find(x=>x.id===id);if(!item)return'';const isPreview=id===previewId&&!equipped.includes(id),position=isPreview&&equipped.length>=5?5:index+1,placed=placements[id]||{},left=Number.isFinite(placed.x)?Math.max(8,Math.min(92,placed.x)):null,top=Number.isFinite(placed.y)?Math.max(8,Math.min(88,placed.y)):null,style=left!==null&&top!==null?' style="left:'+left+'%;top:'+top+'%"':'';return '<span class="tree-addon addon-pos-'+position+' '+item.kind+' rarity-'+(item.rarity||'common').toLowerCase().replace('ё','e')+(isPreview?' preview-addon':'')+'" data-tree-ornament="'+id+'" role="button" tabindex="0" aria-label="Переместить украшение '+item.name+'"'+style+'><i>'+item.icon+'</i><span class="ornament-glint"></span></span>'}).join('');
-  const starUnlocked=xp>=1400;const starEquipped=starUnlocked;
+  const starUnlocked=unlocked(items.find(x=>x.id==='redstar'));const starEquipped=starUnlocked;
   const redStar=document.getElementById('treeRedStar'),defaultStar=tree.querySelector('.tree-default-star');
-  if(starUnlocked){redStar.setAttribute('opacity','1');defaultStar.style.opacity='0';if(lastStarXp<1400){tree.classList.remove('star-unlock-burst');void tree.offsetWidth;tree.classList.add('star-unlock-burst');const toast=$('treeUnlockToast');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3600)}lastStarXp=Math.max(lastStarXp,xp);saved.starXpSeen=lastStarXp;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}}
+  if(starUnlocked){redStar.setAttribute('opacity','1');defaultStar.style.opacity='0';if(!starUnlockSeen){tree.classList.remove('star-unlock-burst');void tree.offsetWidth;tree.classList.add('star-unlock-burst');const toast=$('treeUnlockToast');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3600)}starUnlockSeen=true;saved.starUnlockSeen=true;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}}
   else{redStar.setAttribute('opacity','0');defaultStar.style.opacity='1';}
   tree.classList.toggle('tree-decorated',equipped.length>0);
   window.dispatchEvent(new Event('bc-tree-3d-change'));
@@ -843,7 +870,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  window.addEventListener('storage',render);
  window.addEventListener('focus',render);
  const observer=new MutationObserver(()=>{render()});
- const statsNode=document.getElementById('playerXp');if(statsNode)observer.observe(statsNode,{childList:true,subtree:true,characterData:true});
+ const statsNode=document.getElementById('playerRating');if(statsNode)observer.observe(statsNode,{childList:true,subtree:true,characterData:true});
  render();
 })();
 
@@ -851,45 +878,44 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
 /* LAST BLOOD 2026 · server-authoritative seasonal pass */
 (()=>{
  const root=document.getElementById('pass');if(!root)return;
- const defaults=()=>({xp:0,lastVisit:'',visits:0,day:'',daily:{},unlocked:[]});
+ const defaults=()=>({lastVisit:'',visits:0,day:'',daily:{},unlocked:[]});
  let state=defaults(),authenticated=false,requestSeq=0,refreshQueue=Promise.resolve(),lastRefreshAt=0;
  const rewards=[
-  {id:"frost_recruit",xp:75,icon:"❄",name:"FROST RECRUIT",kind:"ЗНАЧОК",desc:"Первый сезонный знак"},
-  {id:"tokens_100",xp:150,icon:"◆",name:"100 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:100},
-  {id:"winter_recruit",xp:225,icon:"✦",name:"ЗИМНИЙ РЕКРУТ",kind:"ТИТУЛ",desc:"Титул в личное дело"},
-  {id:"tokens_150",xp:300,icon:"◆",name:"150 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:150},
-  {id:"winter_elite_frame",xp:375,icon:"▣",name:"WINTER ELITE",kind:"РАМКА",desc:"Элитная рамка профиля"},
-  {id:"blood_santa",xp:450,icon:"☠",name:"BLOOD SANTA",kind:"ЗНАЧОК",desc:"Сезонная эмблема"},
-  {id:"tokens_200",xp:525,icon:"◆",name:"200 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:200},
-  {id:"crimson_snow",xp:600,icon:"✧",name:"CRIMSON SNOW",kind:"ФОН",desc:"Красно-чёрный фон профиля"},
-  {id:"night_raider",xp:675,icon:"♜",name:"NIGHT RAIDER",kind:"ТИТУЛ",desc:"Титул ночного рейдера"},
-  {id:"last_blood_badge",xp:750,icon:"♛",name:"LAST BLOOD",kind:"ЗНАЧОК",desc:"Знак середины сезона"},
-  {id:"tokens_250",xp:825,icon:"◆",name:"250 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:250},
-  {id:"red_command_frame",xp:900,icon:"▣",name:"RED COMMAND",kind:"РАМКА",desc:"Красная командирская рамка"},
-  {id:"frostbite",xp:975,icon:"❖",name:"FROSTBITE",kind:"ЗНАЧОК",desc:"Редкая зимняя эмблема"},
-  {id:"tokens_300",xp:1050,icon:"◆",name:"300 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:300},
-  {id:"winter_veteran",xp:1125,icon:"⚔",name:"WINTER VETERAN",kind:"ТИТУЛ",desc:"Титул ветерана"},
-  {id:"blood_emperor",xp:1200,icon:"♛",name:"BLOOD EMPEROR",kind:"ЛЕГЕНДАРНЫЙ ЗНАЧОК",desc:"Легендарная эмблема"},
-  {id:"tokens_400",xp:1275,icon:"◆",name:"400 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:400},
-  {id:"black_label_bg",xp:1350,icon:"▰",name:"BLACK LABEL",kind:"ФОН",desc:"Эксклюзивный фон профиля"},
-  {id:"gold_reaper",xp:1425,icon:"✹",name:"GOLDEN REAPER",kind:"ЗОЛОТАЯ РАМКА",desc:"Золотое оформление профиля"},
-  {id:"last_blood_2026",xp:1500,icon:"☠",name:"LAST BLOOD 2026",kind:"МИФИЧЕСКИЙ КОМПЛЕКТ",desc:"Главный знак, титул и золотая рамка"},
-  {id:"frost_warden",xp:1575,icon:"❄",name:"FROST WARDEN",kind:"ЭЛИТНЫЙ ЗНАЧОК",desc:"Эмблема хранителя зимнего фронта"},
-  {id:"tokens_500",xp:1650,icon:"◆",name:"500 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:500},
-  {id:"crimson_commander",xp:1725,icon:"♜",name:"CRIMSON COMMANDER",kind:"ТИТУЛ",desc:"Эксклюзивный командирский титул"},
-  {id:"obsidian_frame",xp:1800,icon:"▣",name:"OBSIDIAN ELITE",kind:"РАМКА",desc:"Обсидиановая рамка профиля"},
-  {id:"aurora_bg",xp:1875,icon:"✧",name:"AURORA NIGHT",kind:"ФОН",desc:"Северное сияние в профиле"},
-  {id:"tokens_600",xp:1950,icon:"◆",name:"600 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:600},
-  {id:"blood_monarch",xp:2025,icon:"♛",name:"BLOOD MONARCH",kind:"ЛЕГЕНДАРНЫЙ ЗНАЧОК",desc:"Легендарная эмблема монарха"},
-  {id:"eternal_winter",xp:2100,icon:"❅",name:"ETERNAL WINTER",kind:"ТИТУЛ",desc:"Почётный титул зимнего сезона"},
-  {id:"mythic_red_frame",xp:2175,icon:"▣",name:"MYTHIC RED",kind:"МИФИЧЕСКАЯ РАМКА",desc:"Мифическая красная рамка профиля"},
-  {id:"eternal_blood_set",xp:2250,icon:"☠",name:"ETERNAL BLOOD",kind:"МИФИЧЕСКИЙ КОМПЛЕКТ",desc:"Финальный комплект: знак, титул и оформление"},
+  {id:"frost_recruit",icon:"❄",name:"FROST RECRUIT",kind:"ЗНАЧОК",desc:"Первый сезонный знак"},
+  {id:"tokens_100",icon:"◆",name:"100 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:100},
+  {id:"winter_recruit",icon:"✦",name:"ЗИМНИЙ РЕКРУТ",kind:"ТИТУЛ",desc:"Титул в личное дело"},
+  {id:"tokens_150",icon:"◆",name:"150 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:150},
+  {id:"winter_elite_frame",icon:"▣",name:"WINTER ELITE",kind:"РАМКА",desc:"Элитная рамка профиля"},
+  {id:"blood_santa",icon:"☠",name:"BLOOD SANTA",kind:"ЗНАЧОК",desc:"Сезонная эмблема"},
+  {id:"tokens_200",icon:"◆",name:"200 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:200},
+  {id:"crimson_snow",icon:"✧",name:"CRIMSON SNOW",kind:"ФОН",desc:"Красно-чёрный фон профиля"},
+  {id:"night_raider",icon:"♜",name:"NIGHT RAIDER",kind:"ТИТУЛ",desc:"Титул ночного рейдера"},
+  {id:"last_blood_badge",icon:"♛",name:"LAST BLOOD",kind:"ЗНАЧОК",desc:"Знак середины сезона"},
+  {id:"tokens_250",icon:"◆",name:"250 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:250},
+  {id:"red_command_frame",icon:"▣",name:"RED COMMAND",kind:"РАМКА",desc:"Красная командирская рамка"},
+  {id:"frostbite",icon:"❖",name:"FROSTBITE",kind:"ЗНАЧОК",desc:"Редкая зимняя эмблема"},
+  {id:"tokens_300",icon:"◆",name:"300 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:300},
+  {id:"winter_veteran",icon:"⚔",name:"WINTER VETERAN",kind:"ТИТУЛ",desc:"Титул ветерана"},
+  {id:"blood_emperor",icon:"♛",name:"BLOOD EMPEROR",kind:"ЛЕГЕНДАРНЫЙ ЗНАЧОК",desc:"Легендарная эмблема"},
+  {id:"tokens_400",icon:"◆",name:"400 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:400},
+  {id:"black_label_bg",icon:"▰",name:"BLACK LABEL",kind:"ФОН",desc:"Эксклюзивный фон профиля"},
+  {id:"gold_reaper",icon:"✹",name:"GOLDEN REAPER",kind:"ЗОЛОТАЯ РАМКА",desc:"Золотое оформление профиля"},
+  {id:"last_blood_2026",icon:"☠",name:"LAST BLOOD 2026",kind:"МИФИЧЕСКИЙ КОМПЛЕКТ",desc:"Главный знак, титул и золотая рамка"},
+  {id:"frost_warden",icon:"❄",name:"FROST WARDEN",kind:"ЭЛИТНЫЙ ЗНАЧОК",desc:"Эмблема хранителя зимнего фронта"},
+  {id:"tokens_500",icon:"◆",name:"500 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:500},
+  {id:"crimson_commander",icon:"♜",name:"CRIMSON COMMANDER",kind:"ТИТУЛ",desc:"Эксклюзивный командирский титул"},
+  {id:"obsidian_frame",icon:"▣",name:"OBSIDIAN ELITE",kind:"РАМКА",desc:"Обсидиановая рамка профиля"},
+  {id:"aurora_bg",icon:"✧",name:"AURORA NIGHT",kind:"ФОН",desc:"Северное сияние в профиле"},
+  {id:"tokens_600",icon:"◆",name:"600 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:600},
+  {id:"blood_monarch",icon:"♛",name:"BLOOD MONARCH",kind:"ЛЕГЕНДАРНЫЙ ЗНАЧОК",desc:"Легендарная эмблема монарха"},
+  {id:"eternal_winter",icon:"❅",name:"ETERNAL WINTER",kind:"ТИТУЛ",desc:"Почётный титул зимнего сезона"},
+  {id:"mythic_red_frame",icon:"▣",name:"MYTHIC RED",kind:"МИФИЧЕСКАЯ РАМКА",desc:"Мифическая красная рамка профиля"},
+  {id:"eternal_blood_set",icon:"☠",name:"ETERNAL BLOOD",kind:"МИФИЧЕСКИЙ КОМПЛЕКТ",desc:"Финальный комплект: знак, титул и оформление"},
  ];
- const taskRules={slot:{cap:5,xp:4,label:'Сыграть в слоты'},wheel:{cap:5,xp:5,label:'Прокрутить колесо'},case:{cap:2,xp:8,label:'Открыть кейс'},blackjack:{cap:3,xp:5,label:'Сыграть в блэкджек'}};
  const $=id=>document.getElementById(id),owned=()=>rewards.filter(r=>state.unlocked.includes(r.id));
  function applyServerState(data){
   if(!data||typeof data!=='object')return false;
-  state={xp:Math.max(0,Math.min(2250,Number(data.xp)||0)),lastVisit:String(data.lastVisit||''),visits:Math.max(0,Number(data.visits)||0),day:String(data.day||''),daily:data.daily&&typeof data.daily==='object'?data.daily:{},unlocked:Array.isArray(data.unlocked)?data.unlocked.filter(x=>typeof x==='string'):[]};
+  state={lastVisit:String(data.lastVisit||''),visits:Math.max(0,Number(data.visits)||0),day:String(data.day||''),daily:data.daily&&typeof data.daily==='object'?data.daily:{},unlocked:Array.isArray(data.unlocked)?data.unlocked.filter(x=>typeof x==='string'):[]};
   return true;
  }
  function renderProfile(){
@@ -901,52 +927,42 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const card=document.querySelector('.commander-card');if(card){card.classList.remove('season-frame-winter','season-frame-red','season-frame-gold','season-frame-obsidian','season-frame-mythic-red','season-bg-black','season-bg-aurora','season-bg-crimson');if(state.unlocked.includes('winter_elite_frame'))card.classList.add('season-frame-winter');if(state.unlocked.includes('red_command_frame'))card.classList.add('season-frame-red');if(state.unlocked.includes('gold_reaper')||state.unlocked.includes('last_blood_2026'))card.classList.add('season-frame-gold');if(state.unlocked.includes('obsidian_frame'))card.classList.add('season-frame-obsidian');if(state.unlocked.includes('mythic_red_frame'))card.classList.add('season-frame-mythic-red');if(state.unlocked.includes('black_label_bg'))card.classList.add('season-bg-black');if(state.unlocked.includes('aurora_bg'))card.classList.add('season-bg-aurora');if(state.unlocked.includes('crimson_snow'))card.classList.add('season-bg-crimson')}
  }
  function paint(){
-  const xp=authenticated?state.xp:0,level=Math.min(30,Math.floor(xp/75)),within=xp%75,next=rewards[level],end=new Date('2027-01-01T00:00:00'),days=Math.max(0,Math.ceil((end-Date.now())/86400000));
-  if($('seasonPassLevel'))$('seasonPassLevel').textContent=level+' / 30';
-  if($('seasonPassXp'))$('seasonPassXp').textContent=xp+' / 2 250 XP';
-  if($('seasonPassBar'))$('seasonPassBar').style.width=(level>=30?100:within)+'%';
-  if($('seasonPassNext'))$('seasonPassNext').textContent=!authenticated?'ВОЙДИ В АККАУНТ, ЧТОБЫ СОХРАНЯТЬ СЕЗОННЫЙ ПРОГРЕСС':level>=30?'ВСЕ 30 УРОВНЕЙ ЗАВЕРШЕНЫ · НАГРАДЫ СОХРАНЕНЫ НАВСЕГДА':(next?'До уровня '+(level+1)+' · '+next.name+' осталось '+(75-within)+' XP':'Следующая награда скоро откроется');
-  if($('seasonPassDays'))$('seasonPassDays').textContent=days+' ДНЕЙ ДО ФИНАЛА';
-  if($('seasonPassVisitCount'))$('seasonPassVisitCount').textContent=authenticated?state.visits:0;
-  if($('seasonPassUnlocked'))$('seasonPassUnlocked').textContent=(authenticated?owned().length:0)+' / 30';
-  if($('seasonPassTrack'))$('seasonPassTrack').innerHTML=rewards.map((r,i)=>{const got=authenticated&&state.unlocked.includes(r.id),current=i===level;return '<article class="season-reward '+(got?'claimed':'')+(current?' current':'')+'"><span class="season-reward-level">'+String(i+1).padStart(2,'0')+'</span><i>'+r.icon+'</i><b>'+r.name+'</b><small>'+r.kind+'</small><em>'+(got?'✓ ПОЛУЧЕНО':r.xp+' XP')+'</em></article>'}).join('');
-  if($('seasonDailyTasks'))$('seasonDailyTasks').innerHTML='<div class="season-task '+(authenticated&&Number(state.daily.login)>=1?'done':'')+'"><b>ВХОД В ПРИЛОЖЕНИЕ</b><span>'+(authenticated?(Number(state.daily.login)>=1?'+35 XP · ВЫПОЛНЕНО':'ПРИ ВХОДЕ'): 'ВОЙДИ В АККАУНТ')+'</span></div>'+Object.entries(taskRules).map(([id,r])=>{const n=authenticated?Math.min(r.cap,Number(state.daily[id])||0):0;return '<div class="season-task '+(n>=r.cap?'done':'')+'"><b>'+r.label.toUpperCase()+'</b><span>'+n+' / '+r.cap+' · +'+r.xp+' XP ЗА ДЕЙСТВИЕ</span></div>'}).join('');
+  if($('seasonPassLevel'))$('seasonPassLevel').textContent='АРХИВ';
+  if($('seasonPassXp'))$('seasonPassXp').textContent='ПРОГРЕСС ОСТАНОВЛЕН';
+  if($('seasonPassBar'))$('seasonPassBar').style.width='0%';
+  if($('seasonPassNext'))$('seasonPassNext').textContent='BLOOD PASS ВЫВЕДЕН ИЗ ИГРЫ · ПОЛУЧЕННЫЕ НАГРАДЫ СОХРАНЕНЫ';
+  if($('seasonPassTrack'))$('seasonPassTrack').hidden=true;
+  if($('seasonDailyTasks'))$('seasonDailyTasks').hidden=true;
   renderProfile();
  }
- function refresh(dailyLogin=false){
+ function refresh(){
   const requestedUserId=window.BloodChaosAuth?.userId||null;
   const run=async()=>{
    if(!authenticated||requestedUserId!==(window.BloodChaosAuth?.userId||null)){if(!authenticated){state=defaults();paint()}return false}
    const api=window.BloodChaosSeasonAPI;if(!api||typeof api.action!=='function'){paint();return false}
-   const previousUnlocked=new Set(state.unlocked),seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
+   const seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
    try{
     const wait=Math.max(0,125-(Date.now()-lastRefreshAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));lastRefreshAt=Date.now();
-    const result=await api.action(dailyLogin?'daily_login':'load');
+    const result=await api.action('load');
     if(seq!==requestSeq||!authenticated||userId!==(window.BloodChaosAuth?.userId||null))return false;
     if(result?.error||!applyServerState(result?.data)){paint();return false}
-    const tokenRewards=['tokens_100','tokens_150','tokens_200','tokens_250','tokens_300','tokens_400','tokens_500','tokens_600'];
-    if(tokenRewards.some(id=>state.unlocked.includes(id)&&!previousUnlocked.has(id)))window.dispatchEvent(new CustomEvent('bc:season-token-bonus'));
     paint();return true;
    }catch(e){if(seq===requestSeq)paint();return false}
   };
   const job=refreshQueue.then(run,run);refreshQueue=job.catch(()=>false);return job;
  }
- window.addEventListener('bc:auth-state',e=>{
-  authenticated=!!e.detail?.authenticated;
-  if(authenticated)refresh(true);
-  else{requestSeq++;state=defaults();paint()}
- });
- window.addEventListener('bc:season-action',()=>refresh(false));
- window.addEventListener('focus',()=>refresh(false));
- document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',()=>refresh(false)));
- window.BloodSeasonPass={paint,paintProfile:renderProfile,refresh,getState:()=>({xp:state.xp,unlocked:state.unlocked.slice()})};
+ window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated)refresh();else{requestSeq++;state=defaults();paint()}});
+ window.addEventListener('bc:season-action',()=>refresh());
+ window.addEventListener('focus',()=>refresh());
+ document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',()=>refresh()));
+ window.BloodSeasonPass={paint,paintProfile:renderProfile,refresh,getState:()=>({unlocked:state.unlocked.slice()})};
  authenticated=!!window.BloodChaosAuth?.isAuthenticated;
- if(authenticated)refresh(true);else paint();
+ if(authenticated)refresh();else paint();
 })(); 
 
 
 /* STEEL ARENA · isolated full-screen game page */
-(()=>{const launch=document.getElementById('launchSteelArena'),overlay=document.getElementById('steelArenaOverlay'),frame=document.getElementById('steelArenaFrame'),close=document.getElementById('steelArenaClose');if(!launch||!overlay||!frame||!close)return;function setGameOrientation(active){if(window.BloodChaos&&typeof BloodChaos.setGameOrientation==='function'){BloodChaos.setGameOrientation(!!active);return}if(screen.orientation&&screen.orientation.lock){if(active)screen.orientation.lock('landscape').catch(()=>{});else if(screen.orientation.unlock)screen.orientation.unlock()}}function hide(){setGameOrientation(false);overlay.classList.add('hidden');frame.src='about:blank';document.body.classList.remove('steel-game-open')}function show(){setGameOrientation(true);overlay.classList.remove('hidden');document.body.classList.add('steel-game-open');if(!frame.src||frame.src==='about:blank')frame.src='steel-arena.html'}launch.addEventListener('click',show);close.addEventListener('click',hide);window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='bc-steel-exit')hide();if(event.data.type==='bc-steel-reward-confirmed')window.BloodChaosOnline?.syncXp?.()})})();
+(()=>{const launch=document.getElementById('launchSteelArena'),overlay=document.getElementById('steelArenaOverlay'),frame=document.getElementById('steelArenaFrame'),close=document.getElementById('steelArenaClose');if(!launch||!overlay||!frame||!close)return;function setGameOrientation(active){if(window.BloodChaos&&typeof BloodChaos.setGameOrientation==='function'){BloodChaos.setGameOrientation(!!active);return}if(screen.orientation&&screen.orientation.lock){if(active)screen.orientation.lock('landscape').catch(()=>{});else if(screen.orientation.unlock)screen.orientation.unlock()}}function hide(){setGameOrientation(false);overlay.classList.add('hidden');frame.src='about:blank';document.body.classList.remove('steel-game-open')}function show(){setGameOrientation(true);overlay.classList.remove('hidden');document.body.classList.add('steel-game-open');if(!frame.src||frame.src==='about:blank')frame.src='steel-arena.html'}launch.addEventListener('click',show);close.addEventListener('click',hide);window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='bc-steel-exit')hide();if(event.data.type==='bc-steel-reward-confirmed'||event.data.type==='bc-steel-wallet-updated'){window.dispatchEvent(new Event('bc:commander-rating-updated'));window.dispatchEvent(new Event('bc:coins-updated'))}})})();
 
 /* BOOT · 15-second cinematic entry + Snoop chill-show finale */
 (()=>{
@@ -1573,10 +1589,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const localPetKeys=['voiceEnabled','voiceAutofixV1','personality'];
  const save=()=>{try{const local={};localPetKeys.forEach(k=>{if(pet[k]!==undefined)local[k]=pet[k]});localStorage.setItem(STORE,JSON.stringify(local));return true}catch(e){say('Не удалось сохранить настройки питомца.',false);return false}};
  let petServerReady=false,petServerBusy=false,petServerUserId=null,petReloadRequested=false,petServerError=null;
- const petServerKeys=['level','xp','rations','bond','happiness','energy','energyAt','plays','feeds','dances','tricks','skin','accessory','dailyGift','missionDate','missionPlays','secretEvents','secretAt','patrolAt','patrols','routineDate','routineActions','routineClaimed','trainingDate','trainingActive','trainingRound','trainingHits','trainingTarget','trainingClaimed','expeditionDate','expeditionActive','expeditionStep','expeditionScore','expeditionLog','expeditionClaimed','achievements'];
- window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};
+ const petServerKeys=['skin','accessory'];
+ const resetHikariAppearanceState=()=>{const reset=defaults();for(const key of Object.keys(reset)){if(!['voiceEnabled','voiceAutofixV1','personality'].includes(key))pet[key]=reset[key]}window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory}};
+ window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory};
  const petUuid=()=>window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
- function applyPetServerState(state){if(!state||typeof state!=='object')return;petServerKeys.forEach(k=>{if(Object.prototype.hasOwnProperty.call(state,k))pet[k]=state[k]});if(!Array.isArray(pet.routineActions))pet.routineActions=[];if(!Array.isArray(pet.expeditionLog))pet.expeditionLog=[];if(!Array.isArray(pet.achievements))pet.achievements=[];window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};}
+ function applyPetServerState(state){if(!state||typeof state!=='object')return;petServerKeys.forEach(k=>{if(Object.prototype.hasOwnProperty.call(state,k))pet[k]=state[k]});window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory};}
  const OFFLINE_PET_STATE='bc_tank_pet_offline_v1',OFFLINE_PET_QUEUE='bc_tank_pet_offline_queue_v1';
  function withPetTimeout(promise,ms){let timer;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Сервер Хикари не ответил за 12 секунд.')),ms)})]).finally(()=>clearTimeout(timer))}
  function readOfflinePetQueue(){try{const q=JSON.parse(localStorage.getItem(OFFLINE_PET_QUEUE)||'[]');return Array.isArray(q)?q.filter(x=>x&&x.userId&&x.action&&x.requestId):[]}catch(e){return[]}}
@@ -1586,34 +1603,33 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  function offlinePetAction(action,payload,uid,requestId){
   const userId=uid||'guest',time=now(),routineActions=['feed','play','dance','sing','trick'];
   let xpGain=0,rationsGain=0,bondGain=0,happinessGain=0,energyGain=0,energyCost=0;
-  if(action==='feed'){if(Number(pet.rations)<10){say('Пайков пока мало. Нужно хотя бы 10.',false);return null}pet.rations-=10;happinessGain=10;energyGain=4;bondGain=1;xpGain=2}
-  else if(action==='play'){happinessGain=10;energyCost=5;bondGain=2;xpGain=3;pet.plays=(Number(pet.plays)||0)+1}
-  else if(action==='dance'){happinessGain=12;energyCost=7;bondGain=2;xpGain=4;pet.dances=(Number(pet.dances)||0)+1}
-  else if(action==='sing'){happinessGain=8;energyCost=2;bondGain=1;xpGain=3}
-  else if(action==='trick'){happinessGain=7;energyCost=4;bondGain=1;xpGain=3;pet.tricks=(Number(pet.tricks)||0)+1}
-  else if(action==='gift'){if(pet.dailyGift===day()){say('Сегодня подарок уже получен. Загляни завтра!',false);return null}pet.dailyGift=day();rationsGain=12;happinessGain=3;xpGain=2}
-  else if(action==='patrol'){if(time-(Number(pet.patrolAt)||0)<7200000){say('Патруль пока на перезарядке.',false);return null}if(Number(pet.energy)<12){say('Для патруля нужно хотя бы 12 энергии.',false);return null}pet.patrolAt=time;pet.patrols=(Number(pet.patrols)||0)+1;energyCost=12;bondGain=2;xpGain=8}
+  if(action==='feed'){if(Number(pet.rations)<10){say('Пайков пока мало. Нужно хотя бы 10.',false);return null}pet.rations-=10;happinessGain=10;energyGain=4;bondGain=1;}
+  else if(action==='play'){happinessGain=10;energyCost=5;bondGain=2;;pet.plays=(Number(pet.plays)||0)+1}
+  else if(action==='dance'){happinessGain=12;energyCost=7;bondGain=2;;pet.dances=(Number(pet.dances)||0)+1}
+  else if(action==='sing'){happinessGain=8;energyCost=2;bondGain=1;}
+  else if(action==='trick'){happinessGain=7;energyCost=4;bondGain=1;;pet.tricks=(Number(pet.tricks)||0)+1}
+  else if(action==='gift'){if(pet.dailyGift===day()){say('Сегодня подарок уже получен. Загляни завтра!',false);return null}pet.dailyGift=day();rationsGain=12;happinessGain=3;}
+  else if(action==='patrol'){if(time-(Number(pet.patrolAt)||0)<7200000){say('Патруль пока на перезарядке.',false);return null}if(Number(pet.energy)<12){say('Для патруля нужно хотя бы 12 энергии.',false);return null}pet.patrolAt=time;pet.patrols=(Number(pet.patrols)||0)+1;energyCost=12;bondGain=2;}
   else if(action==='cosmetic_update'){if(Object.prototype.hasOwnProperty.call(payload,'skin'))pet.skin=payload.skin;if(Object.prototype.hasOwnProperty.call(payload,'accessory'))pet.accessory=payload.accessory}
-  else if(action==='secret_event'){happinessGain=4;bondGain=1;xpGain=2;pet.secretEvents=(Number(pet.secretEvents)||0)+1;pet.secretAt=time}
+  else if(action==='secret_event'){happinessGain=4;bondGain=1;;pet.secretEvents=(Number(pet.secretEvents)||0)+1;pet.secretAt=time}
   else return null;
   pet.happiness=clamp(Number(pet.happiness)+happinessGain);pet.energy=clamp(Number(pet.energy)+energyGain-energyCost);pet.bond=clamp(Number(pet.bond)+bondGain);pet.rations=Math.max(0,(Number(pet.rations)||0)+rationsGain);pet.energyAt=time;
-  pet.xp=Math.max(0,Number(pet.xp)||0)+xpGain;
-  while(pet.xp>=100&&Number(pet.level)<50){pet.xp-=100;pet.level=(Number(pet.level)||1)+1}
+  // Legacy companion XP is frozen in offline mode too.
   let routineReward=false;
   if(routineActions.includes(action)){
    if(pet.routineDate!==day()){pet.routineDate=day();pet.routineActions=[];pet.routineClaimed=false}
    if(!Array.isArray(pet.routineActions))pet.routineActions=[];
    if(!pet.routineActions.includes(action))pet.routineActions.push(action);
-   if(pet.routineActions.length>=3&&!pet.routineClaimed){pet.routineClaimed=true;pet.xp+=25;pet.rations+=10;pet.bond=clamp(Number(pet.bond)+3);routineReward=true;while(pet.xp>=100&&Number(pet.level)<50){pet.xp-=100;pet.level=(Number(pet.level)||1)+1}}
+   if(pet.routineActions.length>=3&&!pet.routineClaimed){pet.routineClaimed=true;/* legacy XP reward retired */pet.rations+=10;pet.bond=clamp(Number(pet.bond)+3);routineReward=true;}
   }
-  window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};
+  window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory};
   const result={xpGain,rationsGain,bondGain,happinessGain,routineReward,offline:true};
   if(userId!=='guest'){const queue=readOfflinePetQueue();if(!queue.some(x=>x.requestId===requestId))queue.push({userId,action,payload:payload||{},requestId});writeOfflinePetQueue(queue)}
   saveOfflinePetSnapshot(userId);petServerError='Офлайн-режим: действие сохранено на устройстве и будет синхронизировано при восстановлении связи.';
   window.dispatchEvent(new CustomEvent('bc:pet-action-complete',{detail:{action,offline:true}}));render();
   return {state:{level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,skin:pet.skin,accessory:pet.accessory},result,offline:true};
  }
- async function petRpc(action,payload,requestId,expectedUserId){if(!window.BloodChaosPetAPI||typeof window.BloodChaosPetAPI.action!=='function')throw new Error('Сервер питомца ещё не подключён.');const response=await withPetTimeout(window.BloodChaosPetAPI.action(action,payload||{},requestId),12000);if(response&&response.error){const error=new Error(response.error.message||'Ошибка сервера питомца.');error.code=response.error.code||null;throw error;}if(!response||!response.data||!response.data.state)throw new Error('Сервер вернул неполное состояние питомца.');if(expectedUserId&&(!window.BloodChaosAuth||window.BloodChaosAuth.userId!==expectedUserId))throw new Error('Аккаунт изменился во время синхронизации.');applyPetServerState(response.data.state);return response.data;}
+ async function petRpc(action,payload,requestId,expectedUserId){if(!window.BloodChaosPetAPI||typeof window.BloodChaosPetAPI.action!=='function')throw new Error('Сервер внешнего вида Хикари ещё не подключён.');const response=await withPetTimeout(window.BloodChaosPetAPI.action(action,payload||{},requestId),12000);if(response&&response.error){const error=new Error(response.error.message||'Ошибка сохранения внешнего вида Хикари.');error.code=response.error.code||null;throw error;}if(!response||!response.data||!response.data.state)throw new Error('Сервер вернул неполный внешний вид Хикари.');if(expectedUserId&&(!window.BloodChaosAuth||window.BloodChaosAuth.userId!==expectedUserId))throw new Error('Аккаунт изменился во время синхронизации.');applyPetServerState(response.data.state);return response.data;}
  function legacyPetStateForUser(uid){
   const legacyKey='bc_tank_pet_v1';let legacy=null,current=null;
   try{legacy=JSON.parse(localStorage.getItem(legacyKey)||'null')}catch(e){}
@@ -1660,7 +1676,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    }
   }finally{petQueueSyncBusy=false}
  }
- async function loadPetServer(){if(petServerBusy)return;const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=window.BloodChaosAuth&&window.BloodChaosAuth.userId;if(!authenticated||!uid){petServerReady=false;petServerUserId=null;petServerError='Войди в аккаунт, чтобы сохранять прогресс Хикари.';render();return}const elapsed=now()-petLastLoadStartedAt;if(elapsed<350){if(petServerReady&&petServerUserId===uid)return;await new Promise(resolve=>setTimeout(resolve,350-elapsed));if(petServerBusy){petReloadRequested=true;return}}petLastLoadStartedAt=now();petServerBusy=true;petServerReady=false;petServerError=null;render();try{let pending=null;try{pending=JSON.parse(localStorage.getItem(PENDING)||'null')}catch(e){}if(pending&&pending.userId===uid&&pending.action&&pending.requestId){try{await petRpc(pending.action,pending.payload,pending.requestId,uid);localStorage.removeItem(PENDING)}catch(retryError){if(retryError.code){localStorage.removeItem(PENDING)}else throw retryError}}else if(pending&&pending.userId!==uid){localStorage.removeItem(PENDING)}let loaded=await petRpc('load',{},petUuid(),uid);
+ async function loadPetServer(){if(petServerBusy)return;const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=window.BloodChaosAuth&&window.BloodChaosAuth.userId;if(!authenticated||!uid){petServerReady=false;petServerUserId=null;petServerError='Войди в аккаунт, чтобы сохранять внешний вид Хикари.';render();return}const elapsed=now()-petLastLoadStartedAt;if(elapsed<350){if(petServerReady&&petServerUserId===uid)return;await new Promise(resolve=>setTimeout(resolve,350-elapsed));if(petServerBusy){petReloadRequested=true;return}}petLastLoadStartedAt=now();petServerBusy=true;petServerReady=false;petServerError=null;render();try{const queued=readOfflinePetQueue();writeOfflinePetQueue(queued.filter(entry=>entry.userId!==uid||entry.action==='cosmetic_update'));let pending=null;try{pending=JSON.parse(localStorage.getItem(PENDING)||'null')}catch(e){}if(pending&&pending.userId===uid&&pending.action&&pending.requestId){if(pending.action==='cosmetic_update'){try{await petRpc(pending.action,pending.payload,pending.requestId,uid);localStorage.removeItem(PENDING)}catch(retryError){if(retryError.code){localStorage.removeItem(PENDING)}else throw retryError}}else{localStorage.removeItem(PENDING)}}else if(pending&&pending.userId!==uid){localStorage.removeItem(PENDING)}let loaded=await petRpc('load',{},petUuid(),uid);
   // Do not replay queued actions while the pet UI is locked. The queue is
   // synchronized separately after the initial server snapshot unlocks controls.
 
@@ -1669,14 +1685,15 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(legacy){try{
     const imported=await withPetTimeout(window.BloodChaosPetAPI.importLegacy(legacy),12000);
     if(imported&&imported.error)throw imported.error;
-    if(imported&&imported.data&&imported.data.imported===true){petLegacyImportSkippedUserId=uid;loaded=await petRpc('load',{},petUuid(),uid);say('Старое сохранение питомца перенесено на сервер.',false)}
-    else if(imported&&imported.data&&imported.data.reason==='server_progress_exists'){petLegacyImportSkippedUserId=uid;say('Старое сохранение питомца оставлено в резерве: на сервере уже есть прогресс.',false)}
+    if(imported&&imported.data&&imported.data.imported===true){petLegacyImportSkippedUserId=uid;loaded=await petRpc('load',{},petUuid(),uid);say('Старый внешний вид Хикари перенесён на сервер.',false)}
+    else if(imported&&imported.data&&imported.data.reason==='server_progress_exists'){petLegacyImportSkippedUserId=uid;say('Старый внешний вид Хикари оставлен в резерве: на сервере уже есть свой образ.',false)}
     else if(imported&&imported.data&&imported.data.reason==='already_imported'){petLegacyImportSkippedUserId=uid;loaded=await petRpc('load',{},petUuid(),uid)}
-   }catch(importError){say('Старое сохранение питомца оставлено в резерве. Перенос повторится после восстановления связи.',false)}}
+   }catch(importError){say('Старый образ Хикари оставлен в резерве. Перенос повторится после восстановления связи.',false)}}
   }
-  petServerUserId=uid;petServerReady=true;petServerError=null;pet.lastSeenAt=now();save();if(loaded&&loaded.state)applyPetServerState(loaded.state)}catch(e){restoreOfflineSnapshot(uid);petServerReady=false;petServerError=e.message||'Не удалось загрузить прогресс питомца.';say('Не удалось загрузить прогресс питомца: '+e.message,false)}finally{petServerBusy=false;render();if(petReloadRequested){petReloadRequested=false;loadPetServer()}else if(petServerReady&&petServerUserId===uid){setTimeout(()=>flushOfflinePetQueue(uid),0)}}}
- window.BloodChaosSnowballReward=async()=>{const data=await petAction('play');return data?{ok:true,result:data.result||{},state:data.state||{}}:{ok:false,error:petServerError||'Награда пока недоступна. Проверь подключение и попробуй позже.'}};
+  petServerUserId=uid;petServerReady=true;petServerError=null;pet.lastSeenAt=now();save();if(loaded&&loaded.state)applyPetServerState(loaded.state)}catch(e){restoreOfflineSnapshot(uid);petServerReady=false;petServerError=e.message||'Не удалось загрузить внешний вид Хикари.';say('Не удалось загрузить внешний вид Хикари: '+e.message,false)}finally{petServerBusy=false;render();if(petReloadRequested){petReloadRequested=false;loadPetServer()}else if(petServerReady&&petServerUserId===uid){setTimeout(()=>flushOfflinePetQueue(uid),0)}}}
+ window.BloodChaosSnowballReward=async()=>{try{if(!client)throw new Error('Сервер недоступен.');const {data,error}=await client.rpc('bc_snowball_reward_action');if(error)throw error;window.dispatchEvent(new Event('bc:coins-updated'));return {ok:true,result:data||{}}}catch(e){return {ok:false,error:e.message||'Награда пока недоступна. Проверь подключение и попробуй позже.'}}};
  async function petAction(action,payload={}){
+  if(action!=='cosmetic_update'){say('Старые действия питомца отключены. Хикари остаётся помощником.',false);return null}
   if(petServerBusy){say('Подожди завершения синхронизации Хикари.',false);return null}
   const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=authenticated?String(window.BloodChaosAuth.userId||''):'guest';
   if(!petServerReady&&authenticated&&(!petServerError||now()-petLastLoadStartedAt>30000))await loadPetServer();
@@ -1703,13 +1720,12 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    if(reloadAfter||petReloadRequested){petReloadRequested=false;loadPetServer()}
   }
  }
- window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};const uid=e.detail.userId;restoreOfflineSnapshot(uid);const task=(async()=>{await loadPetServer();const legacy=legacyPetStateForUser(uid);return !legacy||petLegacyImportSkippedUserId===uid})().catch(()=>false);e.detail.waitUntil?.(task)}}else{
+ window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){resetHikariAppearanceState();const uid=e.detail.userId;restoreOfflineSnapshot(uid);const task=(async()=>{await loadPetServer();const legacy=legacyPetStateForUser(uid);return !legacy||petLegacyImportSkippedUserId===uid})().catch(()=>false);e.detail.waitUntil?.(task)}}else{
   petServerReady=false;petServerBusy=false;petServerUserId=null;petServerError=null;
   // Switching to guest must restore the guest's own local companion snapshot,
   // never leave the last authenticated commander state in memory.
-  const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});
+  resetHikariAppearanceState();
   restoreOfflineSnapshot('guest');
-  window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};
   render();
  }});
  window.addEventListener('focus',()=>{if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer()});
@@ -1730,29 +1746,29 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   log.innerHTML=pet.expeditionLog.length?pet.expeditionLog.map((x,i)=>{const choice=expeditionChoices.find(c=>c.id===x.choice);const result=Number(x.points)===2?'чистый успех':Number(x.points)===1?'частичный успех':'сложный участок';return '<div><i>'+(i+1)+'</i><span>'+expeditionPhases[Math.max(0,Number(x.step)-1)]+': '+(choice?choice.name:'МАНЁВР')+' — '+result+'.</span></div>'}).join(''):'<div class="pet-expedition-empty">Журнал операции появится после первого решения.</div>';
  }
  async function startExpedition(){if(pet.expeditionClaimed||pet.expeditionActive)return;const data=await petAction('expedition_start');if(!data)return;addMemory('Мы выдвинулись на тактическую операцию «Красный рубеж».');say('Операция началась! Командир, выбирай тактику. Я доверяю твоим решениям.');animate('pet-idle-drive',null,2200);paintExpedition();render()}
- async function chooseExpedition(id){if(!pet.expeditionActive)return;const choice=expeditionChoices.find(x=>x.id===id);if(!choice)return;const data=await petAction('expedition_choose',{choice:id});if(!data)return;const entry=pet.expeditionLog[pet.expeditionLog.length-1],points=Number(entry&&entry.points)||0,result=points===2?'чистый успех':points===1?'частичный успех':'сложный участок',line=expeditionPhases[Math.max(0,Number(entry&&entry.step)-1)]+': '+choice.name+' — '+result+'.';addMemory(line);if(data.result&&data.result.expeditionFinished){const ending='Операция завершена: '+pet.expeditionScore+'/6 очков. Награда: +'+(data.result.xpGain||0)+' XP, +'+(data.result.rationsGain||0)+' пайков, +'+(data.result.bondGain||0)+' связи.';addMemory(ending);say(ending);animate(pet.expeditionScore>=5?'pet-levelup':'pet-tricking',null,2600)}else say(points===2?'Отличное решение, командир! Продолжаем.':points===1?'Неплохо. Ситуация под контролем.':'Нас заметили. Меняем план на следующем этапе.');paintExpedition();render()}
+ async function chooseExpedition(id){if(!pet.expeditionActive)return;const choice=expeditionChoices.find(x=>x.id===id);if(!choice)return;const data=await petAction('expedition_choose',{choice:id});if(!data)return;const entry=pet.expeditionLog[pet.expeditionLog.length-1],points=Number(entry&&entry.points)||0,result=points===2?'чистый успех':points===1?'частичный успех':'сложный участок',line=expeditionPhases[Math.max(0,Number(entry&&entry.step)-1)]+': '+choice.name+' — '+result+'.';addMemory(line);if(data.result&&data.result.expeditionFinished){const ending='Операция завершена: '+pet.expeditionScore+'/6 очков. Награда: +'+(data.result.rationsGain||0)+' пайков, +'+(data.result.bondGain||0)+' связи.';addMemory(ending);say(ending);animate(pet.expeditionScore>=5?'pet-levelup':'pet-tricking',null,2600)}else say(points===2?'Отличное решение, командир! Продолжаем.':points===1?'Неплохо. Ситуация под контролем.':'Нас заметили. Меняем план на следующем этапе.');paintExpedition();render()}
 
- async function shootTrainingTarget(index){if(!pet.trainingActive||index<0||index>2)return;const data=await petAction('training_shoot',{target:index});if(!data)return;const hit=!!(data.result&&data.result.trainingHit);if(hit)say('Точное попадание! Отличный выстрел.',false);else say('Мимо! Соберись, следующий выстрел.',false);if(data.result&&data.result.trainingFinished){const hits=pet.trainingHits,xp=data.result.xpGain||0,rations=data.result.rationsGain||0;if(hits===3)say('ИДЕАЛЬНАЯ СЕРИЯ! 3 из 3. Награда: +'+xp+' XP, +'+rations+' пайков и +6 связи!');else say('Полигон завершён: '+hits+'/3. Награда: +'+xp+' XP и +'+rations+' пайков. Завтра попробуем лучше!')}paintTraining();render()}
+ async function shootTrainingTarget(index){if(!pet.trainingActive||index<0||index>2)return;const data=await petAction('training_shoot',{target:index});if(!data)return;const hit=!!(data.result&&data.result.trainingHit);if(hit)say('Точное попадание! Отличный выстрел.',false);else say('Мимо! Соберись, следующий выстрел.',false);if(data.result&&data.result.trainingFinished){const hits=pet.trainingHits,rations=data.result.rationsGain||0;if(hits===3)say('ИДЕАЛЬНАЯ СЕРИЯ! 3 из 3. Награда: +'+rations+' пайков и +6 связи!');else say('Полигон завершён: '+hits+'/3. Награда: +'+rations+' пайков. Завтра попробуем лучше!')}paintTraining();render()}
  function render(){
   const voiceToggle=$('petVoiceToggle');
   if(voiceToggle){voiceToggle.textContent=pet.voiceEnabled?'ГОЛОС: ВКЛ':'ГОЛОС: ВЫКЛ';voiceToggle.setAttribute('aria-pressed',String(!!pet.voiceEnabled));}
   const connection=$('petConnectionStatus'),hint=$('petConnectionHint'),dot=$('petConnectionDot'),retry=$('petSyncRetry');
   const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated);
   if(connection){
-   connection.textContent=petServerBusy?'СИНХРОНИЗАЦИЯ ПРОГРЕССА':petServerReady?'ХИКАРИ СОХРАНЯЕТСЯ В ОБЛАКЕ':authenticated?'НЕТ СВЯЗИ С СЕРВЕРОМ':'ВОЙДИ В АККАУНТ';
-   if(hint)hint.textContent=petServerBusy?'Подожди завершения запроса. Награды не будут отправлены повторно.':petServerReady?'Все действия доступны. Прогресс привязан к твоему аккаунту.':petServerError||(!authenticated?'Войди в аккаунт BLOODCHAOS, чтобы включить действия и облачное сохранение.':'Проверь соединение и нажми повторную синхронизацию.');
+   connection.textContent=petServerBusy?'СИНХРОНИЗАЦИЯ ОБРАЗА':petServerReady?'ХИКАРИ СОХРАНЯЕТСЯ В ОБЛАКЕ':authenticated?'НЕТ СВЯЗИ С СЕРВЕРОМ':'ВОЙДИ В АККАУНТ';
+   if(hint)hint.textContent=petServerBusy?'Подожди завершения запроса. Награды не будут отправлены повторно.':petServerReady?'Наряды и аксессуары привязаны к твоему аккаунту.':petServerError||(!authenticated?'Войди в аккаунт BLOODCHAOS, чтобы включить действия и облачное сохранение.':'Проверь соединение и нажми повторную синхронизацию.');
    if(dot)dot.className='pet-connection-dot '+(petServerReady?'online':petServerError?'error':'');
    if(retry)retry.disabled=petServerBusy||!authenticated;
   }
-  const lv=level(),xp=pet.xp,h=clamp(pet.happiness),e=clamp(pet.energy),bond=clamp(pet.bond%101);
-  const petLevelEl=$('petLevel'),petStageEl=$('petStageName'),petXpLabelEl=$('petXpLabel'),petXpBarEl=$('petXpBar');if(petLevelEl)petLevelEl.textContent=lv;if(petStageEl)petStageEl.textContent=stage();if(petXpLabelEl)petXpLabelEl.textContent=xp+' / 100 XP';if(petXpBarEl)petXpBarEl.style.width=clamp(xp)+'%';
+  const lv=level(),h=clamp(pet.happiness),e=clamp(pet.energy),bond=clamp(pet.bond%101);
+  const petLevelEl=$('petLevel'),petStageEl=$('petStageName');if(petLevelEl)petLevelEl.textContent=lv;if(petStageEl)petStageEl.textContent=stage();
   const happinessEl=$('petHappiness'),happinessBar=$('petHappinessBar'),energyEl=$('petEnergy'),energyBar=$('petEnergyBar'),bondEl=$('petBond'),bondBar=$('petBondBar');if(happinessEl)happinessEl.textContent=h+'%';if(happinessBar)happinessBar.style.width=h+'%';if(energyEl)energyEl.textContent=e+'%';if(energyBar)energyBar.style.width=e+'%';if(bondEl)bondEl.textContent=pet.bond;if(bondBar)bondBar.style.width=bond+'%';
   const petRationsEl=$('petRations'),petPlayCountEl=$('petPlayCount'),petHomeLevelEl=$('petHomeLevel');if(petRationsEl)petRationsEl.textContent=pet.rations;if(petPlayCountEl)petPlayCountEl.textContent=pet.plays;if(petHomeLevelEl)petHomeLevelEl.textContent=lv;
   $('petHomeStatus').textContent='Хикари готова подсказать следующий шаг и помочь с заданиями.';
   $('petMood').textContent='НАСТРОЕНИЕ: '+(h>=75?'БОЕВОЕ':h>=45?'ДОВОЛЬНОЕ':'ХОЧЕТ ВНИМАНИЯ');paintPersonality();
   const giftClaimed=!!pet.dailyGift;const giftStatus=$('petGiftStatus'),giftButton=$('petDailyGift');if(giftStatus)giftStatus.textContent=giftClaimed?'ПОЛУЧЕН':'ДОСТУПЕН';if(giftButton)giftButton.disabled=petServerBusy||giftClaimed;
   const routineCount=Array.isArray(pet.routineActions)?pet.routineActions.length:0;const missionState=$('petMissionState'),missionBar=$('petMissionBar'),missionText=$('petMissionText');if(missionState)missionState.textContent=Math.min(3,routineCount)+' / 3 действия';if(missionBar)missionBar.style.width=Math.min(100,routineCount/3*100)+'%';
-  if(missionText)missionText.textContent=pet.routineClaimed?'✓ Контракт выполнен! Награда получена.':petServerReady?'Выполни 3 разных действия: покорми, поиграй, станцуй, покажи трюк или отправь танк в патруль. Награда: 25 XP + 10 пайков + 3 связи.':'Войди в аккаунт, чтобы сохранять прогресс питомца.';
+  if(missionText)missionText.textContent=pet.routineClaimed?'✓ Контракт выполнен! Награда получена.':petServerReady?'Выполни 3 разных действия: покорми, поиграй, станцуй, покажи трюк или отправь танк в патруль. Награда: 10 пайков + 3 связи.':'Войди в аккаунт, чтобы сохранять образ Хикари.';
   $('petSkins').querySelectorAll('[data-skin]').forEach(b=>{const req=skinUnlocks[b.dataset.skin];b.classList.toggle('active',pet.skin===b.dataset.skin);b.classList.toggle('locked',lv<req);b.querySelector('small').textContent=lv>=req?(b.dataset.skin==='standard'?'СТАРТОВЫЙ':'ОТКРЫТ'):('УРОВЕНЬ '+req)});
   const stage=$('petStageCard');if(stage){stage.dataset.skin=pet.skin;stage.dataset.accessory=pet.accessory}
   const overlay=$('petAccessoryOverlay');if(overlay)overlay.textContent=accessoryIcons[pet.accessory]||'';
@@ -1762,11 +1778,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   ['petFeed','petPlay','petDance','petSing','petDailyGift'].forEach(id=>{const el=$(id);if(el)el.disabled=petServerBusy});const secretButton=$('petSecretEvent');if(secretButton)secretButton.disabled=petServerBusy||(Number(pet.secretAt)>0&&now()-Number(pet.secretAt)<600000);$('petSkins').querySelectorAll('[data-skin]').forEach(b=>{b.disabled=false;b.setAttribute('aria-pressed',String(pet.skin===b.dataset.skin))});$('petAccessories').querySelectorAll('[data-accessory]').forEach(b=>{b.disabled=false;b.setAttribute('aria-pressed',String(pet.accessory===b.dataset.accessory))});
   $('petStageCard').dataset.skin=pet.skin;$('petStageCard').dataset.accessory=pet.accessory;$('petStageCard').dataset.evolution=stageIndex();save();
  }
- async function feed(){const data=await petAction('feed');if(!data){if(!petServerBusy)animate('pet-playing','Сначала войди в аккаунт, чтобы я сохранила кормление.');return}addMemory('Командир покормил меня. Я снова полон сил!');animate('pet-playing',pick(voiceLines.feed));if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
+ async function feed(){const data=await petAction('feed');if(!data){if(!petServerBusy)animate('pet-playing','Сначала войди в аккаунт, чтобы я сохранила кормление.');return}addMemory('Командир покормил меня. Я снова полон сил!');animate('pet-playing',pick(voiceLines.feed));if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
  async function play(){const data=await petAction('play');if(!data){if(!petServerBusy)animate('pet-playing','Давай играть! Войди в аккаунт, чтобы сохранить нашу игру.');return}addMemory('Мы с командиром поиграли вместе. Это был отличный момент!');say(pick(voiceLines.play));animate('pet-playing',null,2600)}
- async function dance(){const started=window.BloodChaosPlayDanceTrack?window.BloodChaosPlayDanceTrack():false;const data=await petAction('dance');if(!data){if(!petServerBusy)animate('pet-dancing','Я станцую для тебя!');if(!started)say('Музыка не загрузилась, но шоу продолжается!');return}addMemory('Я устроил танцевальное шоу для командира.');const moves=['pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop'];animate(pick(moves),pick(voiceLines.dance),6500);if(!started)say('Музыка не загрузилась, но шоу продолжается!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
- async function sing(){const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{const ac=new AC(),notes=[392,494,587,494,440,523,659,587];const start=()=>{let t=ac.currentTime;notes.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.2);t+=.2})};if(ac.state==='suspended')await ac.resume();start();setTimeout(()=>ac.close().catch(()=>{}),2200)}catch(e){}}const data=await petAction('sing');animate('pet-dancing','Это мой фирменный сигнал экипажу! Понравилось?',2500);if(data&&data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
- async function gift(){if(pet.dailyGift){say('Сегодня подарок уже получен. Загляни завтра — будет новый!');return}const data=await petAction('gift');if(!data)return;say(pick(voiceLines.gift)+' +'+(data.result&&data.result.rationsGain||12)+' пайков!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
+ async function dance(){const started=window.BloodChaosPlayDanceTrack?window.BloodChaosPlayDanceTrack():false;const data=await petAction('dance');if(!data){if(!petServerBusy)animate('pet-dancing','Я станцую для тебя!');if(!started)say('Музыка не загрузилась, но шоу продолжается!');return}addMemory('Я устроил танцевальное шоу для командира.');const moves=['pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop'];animate(pick(moves),pick(voiceLines.dance),6500);if(!started)say('Музыка не загрузилась, но шоу продолжается!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
+ async function sing(){const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{const ac=new AC(),notes=[392,494,587,494,440,523,659,587];const start=()=>{let t=ac.currentTime;notes.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.2);t+=.2})};if(ac.state==='suspended')await ac.resume();start();setTimeout(()=>ac.close().catch(()=>{}),2200)}catch(e){}}const data=await petAction('sing');animate('pet-dancing','Это мой фирменный сигнал экипажу! Понравилось?',2500);if(data&&data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
+ async function gift(){if(pet.dailyGift){say('Сегодня подарок уже получен. Загляни завтра — будет новый!');return}const data=await petAction('gift');if(!data)return;say(pick(voiceLines.gift)+' +'+(data.result&&data.result.rationsGain||12)+' пайков!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
  async function chooseSkin(id){
   if(!Object.prototype.hasOwnProperty.call(skinUnlocks,id))return;
   const payload={skin:id,accessory:pet.accessory},uid=window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated?String(window.BloodChaosAuth.userId||''):'guest';
@@ -1790,8 +1806,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   render();say('Праздничный аксессуар на месте!');
   if(!petServerBusy&&uid!=='guest'&&petServerReady)setTimeout(()=>flushOfflinePetQueue(uid),900);
  }
- async function secretEvent(){const data=await petAction('secret_event');if(!data)return;const r=data.result||{};if(r.rationsGain)say(pick(voiceLines.secret)+' Нашёл '+r.rationsGain+' пайков!');else if(r.xpGain)say('Пока тебя не было, я тренировался. Держи +'+r.xpGain+' XP!');else if(r.bondGain)say('Я нашёл старую фотографию нашего экипажа. Связь стала крепче: +'+r.bondGain+'!');else if(r.happinessGain){say('Я устроил маленькое шоу в ангаре! +'+r.happinessGain+' к настроению.');animate('pet-dance-bounce',null,2200)}else{say('Секретный сигнал принят! Включаю танец победителя.');animate('pet-dance-spin',null,2400);if(window.BloodChaosPlayDanceTrack)window.BloodChaosPlayDanceTrack()}if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
- async function patrol(){const data=await petAction('patrol');if(!data)return;const r=data.result||{},line=r.rationsGain?'Патруль нашёл склад снабжения! Возвращаюсь с '+r.rationsGain+' пайками.':r.xpGain?'Провёл разведку и изучил новые маршруты. +'+r.xpGain+' XP!':r.bondGain?'Нашёл старый знак нашего экипажа. Связь укрепилась на +'+r.bondGain+'!':'Удачный выезд! Ангар снова под контролем.';addMemory(line);animate('pet-tricking',line,3400);if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +25 XP, +10 пайков и +3 связи.')}
+ async function secretEvent(){const data=await petAction('secret_event');if(!data)return;const r=data.result||{};if(r.rationsGain)say(pick(voiceLines.secret)+' Нашёл '+r.rationsGain+' пайков!');else if(r.bondGain)say('Пока тебя не было, я тренировался. Наша связь стала крепче: +'+r.bondGain+'!');else if(r.bondGain)say('Я нашёл старую фотографию нашего экипажа. Связь стала крепче: +'+r.bondGain+'!');else if(r.happinessGain){say('Я устроил маленькое шоу в ангаре! +'+r.happinessGain+' к настроению.');animate('pet-dance-bounce',null,2200)}else{say('Секретный сигнал принят! Включаю танец победителя.');animate('pet-dance-spin',null,2400);if(window.BloodChaosPlayDanceTrack)window.BloodChaosPlayDanceTrack()}if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
+ async function patrol(){const data=await petAction('patrol');if(!data)return;const r=data.result||{},line=r.rationsGain?'Патруль нашёл склад снабжения! Возвращаюсь с '+r.rationsGain+' пайками.':r.bondGain?'Провёл разведку и изучил новые маршруты. Связь укрепилась на +'+r.bondGain+'!':r.bondGain?'Нашёл старый знак нашего экипажа. Связь укрепилась на +'+r.bondGain+'!':'Удачный выезд! Ангар снова под контролем.';addMemory(line);animate('pet-tricking',line,3400);if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
   function voiceTest(){
    animate('pet-speaking',null,1800);
    say(pick(['Командир, приём! Это Хикари. Я рада тебя слышать!','Раз-два-три. Хикари на связи, настроение отличное!','BLOODCHAOS активирован. Я рядом, командир. Куда выдвигаемся?']));

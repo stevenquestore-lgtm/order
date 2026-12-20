@@ -12,12 +12,12 @@
   const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5"];
   const SEEN_KEY = "bc_tikblood_seen_v1";
   const SEEN_LIMIT = 10000;
-  const SOUND_KEY = "bc_tikblood_sound_enabled_v1";
+  const SOUND_KEY = "bc_tikblood_sound_enabled_v2";
   const CACHE_TTL = 24 * 60 * 60 * 1000;
   const REFRESH_GAP = 12000;
   let videos = [], index = 0, active = false, feedStarted = false;
   let feedController = null, feedPromise = null, lastFeedAt = 0, feedRetryDelay = 8000;
-  let pointerStart = null, lastErrorUrl = "", soundEnabled = false, forcedExclusions = [];
+  let pointerStart = null, lastErrorUrl = "", soundEnabled = (() => { try { const saved = localStorage.getItem(SOUND_KEY); return saved === null ? true : saved === "1"; } catch (_) { return true; } })(), forcedExclusions = [];
   let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
   let feedGeneration = 0;
   let standby = document.createElement("video");
@@ -208,7 +208,6 @@
     standby.defaultMuted = true;
     standby.volume = 0;
   }
-  soundEnabled = false;
 
   function prepareVideoElement(element, isStandby) {
     element.preload = isStandby ? "metadata" : "auto";
@@ -480,12 +479,18 @@
     const entering = !active;
     active = true;
     if (entering) {
-      // Browsers block audio started after asynchronous page/feed loading.
-      // Prime the track silently; actual playback begins on the sound-button tap.
-      soundEnabled = false;
-      try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
+      // Sound is enabled by default. Mobile browsers start playback on the first user gesture.
       syncSoundUI();
-      loadSoundtrackLibrary().catch(() => {
+      loadSoundtrackLibrary().then(() => {
+        if (soundEnabled && isPageActive()) {
+          try {
+            prepareSoundtrack(false);
+            setStatus("ЗВУК ВКЛЮЧЁН · НАЖМИ НА ЛЕНТУ ДЛЯ СТАРТА МУЗЫКИ");
+          } catch (error) {
+            setStatus("МУЗЫКА НЕ ГОТОВА · " + (error.message || "ПОВТОРИ ПОЗЖЕ"));
+          }
+        }
+      }).catch(() => {
         if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ МУЗЫКУ · ПРОВЕРЯЮ БИБЛИОТЕКУ");
       });
     }
@@ -662,7 +667,7 @@
     fetchFeed(true);
   });
   soundButton?.addEventListener("click", () => {
-    if (soundEnabled) {
+    if (soundEnabled && !soundtrack.paused) {
       soundEnabled = false;
       try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
       soundtrack.pause();
@@ -676,44 +681,36 @@
     try { localStorage.setItem(SOUND_KEY, "1"); } catch (_) {}
     syncSoundUI();
 
-    // Do not await fetch() before play(): that loses the browser's click permission.
+    // Keep play() synchronous with this tap whenever the manifest is ready.
     if (!soundtrackFiles.length) {
-      setStatus("ЗАГРУЖАЮ МУЗЫКУ · НАЖМИ «ВКЛЮЧИТЬ ЗВУК» ЕЩЁ РАЗ ЧЕРЕЗ СЕКУНДУ");
+      setStatus("ЗАГРУЖАЮ МУЗЫКУ · НАЖМИ ЕЩЁ РАЗ ПОСЛЕ ЗАГРУЗКИ");
       loadSoundtrackLibrary().then(() => {
         if (soundEnabled && isPageActive()) {
-          prepareSoundtrack(false);
-          setStatus("МУЗЫКА ГОТОВА · НАЖМИ «ВКЛЮЧИТЬ ЗВУК»");
-          soundEnabled = false;
-          syncSoundUI();
-          try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
+          try {
+            prepareSoundtrack(false);
+            setStatus("МУЗЫКА ГОТОВА · НАЖМИ «ВЫКЛЮЧИТЬ ЗВУК», ЧТОБЫ ОТКЛЮЧИТЬ");
+          } catch (error) {
+            setStatus("ОШИБКА БИБЛИОТЕКИ МУЗЫКИ · " + (error.message || "ПРОВЕРЬ ФАЙЛЫ"));
+          }
         }
-      }).catch(error => {
-        soundEnabled = false;
-        syncSoundUI();
-        setStatus("ОШИБКА БИБЛИОТЕКИ МУЗЫКИ · " + (error.message || "ПРОВЕРЬ ФАЙЛЫ"));
-      });
+      }).catch(error => setStatus("ОШИБКА БИБЛИОТЕКИ МУЗЫКИ · " + (error.message || "ПРОВЕРЬ ФАЙЛЫ")));
       return;
     }
 
-    try {
-      if (soundtrackVolume <= 0) {
-        soundtrackVolume = 0.68;
-        soundtrack.volume = soundtrackVolume;
-        if (volumeControl) volumeControl.value = "68";
-        if (volumeValue) volumeValue.textContent = "68%";
-        try { localStorage.setItem(SOUND_VOLUME_KEY, String(soundtrackVolume)); } catch (_) {}
-      }
-      const playback = startSoundtrack(true);
-      if (playback && typeof playback.catch === "function") playback.catch(error => {
-        soundEnabled = false;
-        syncSoundUI();
-        setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ МУЗЫКУ · " + (error.message || "НАЖМИ ЕЩЁ РАЗ"));
-      });
-    } catch (error) {
-      soundEnabled = false;
-      syncSoundUI();
-      setStatus("НЕ УДАЛОСЬ ВКЛЮЧИТЬ ЗВУК · " + (error.message || "ПОВТОРИ НАЖАТИЕ"));
+    if (soundtrackVolume <= 0) {
+      soundtrackVolume = 0.68;
+      soundtrack.volume = soundtrackVolume;
+      if (volumeControl) volumeControl.value = "68";
+      if (volumeValue) volumeValue.textContent = "68%";
+      try { localStorage.setItem(SOUND_VOLUME_KEY, String(soundtrackVolume)); } catch (_) {}
     }
+    const playback = startSoundtrack(false);
+    if (playback && typeof playback.catch === "function") playback.catch(error => {
+      soundEnabled = false;
+      try { localStorage.setItem(SOUND_KEY, "0"); } catch (_) {}
+      syncSoundUI();
+      setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ МУЗЫКУ · " + (error.message || "НАЖМИ ЕЩЁ РАЗ"));
+    });
   });
   function bindPlayerTap(element) {
     element.addEventListener("click", () => {
@@ -727,6 +724,9 @@
 
   viewer.addEventListener("pointerdown", event => {
     if (event.target.closest("button,input,label")) return;
+    if (soundEnabled && soundtrack.paused && soundtrackFiles.length && isPageActive()) {
+      startSoundtrack(false).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ")));
+    }
     pointerStart = { x: event.clientX, y: event.clientY };
   });
   viewer.addEventListener("pointerup", event => {

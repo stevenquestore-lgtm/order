@@ -1207,3 +1207,32 @@
  .bc-central-wallet-status.is-loading:before{animation:none}
  .bc-central-refresh,.bc-central-nav-links button{transition:none}
 }
+
+
+/* BCOIN SEASON 2.0 — verified activity, not XP */
+.bc-season2{margin:18px 0 24px;padding:18px;border:1px solid rgba(126,165,190,.22);border-radius:20px;background:linear-gradient(145deg,rgba(18,31,42,.96),rgba(8,15,22,.98));color:#edf4f8;scroll-margin-top:24px}
+.bc-season2-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.bc-season2-top small{display:block;color:#9bb2c2;font-size:10px;letter-spacing:.16em}
+.bc-season2-top h3{margin:6px 0 0;font-size:clamp(17px,3vw,23px);letter-spacing:.06em}
+.bc-season2-top h3 em{font-style:normal;color:#9bc8dd}
+.bc-season2-top>span{max-width:45%;color:#9dc4a9;font-size:9px;letter-spacing:.08em;text-align:right}
+.bc-season2>p{max-width:760px;margin:12px 0 16px;color:#aabac5;font-size:12px;line-height:1.55}
+.bc-season2-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.bc-season2-stats>div{min-width:0;padding:11px 12px;border:1px solid rgba(144,177,197,.15);border-radius:12px;background:rgba(255,255,255,.025)}
+.bc-season2-stats small{display:block;color:#91a7b5;font-size:9px;letter-spacing:.1em}
+.bc-season2-stats b{display:block;margin-top:5px;color:#f1f6f8;font-size:clamp(14px,2.4vw,19px);font-variant-numeric:tabular-nums}
+.bc-season2-progress{height:7px;margin:14px 0 8px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.09)}
+.bc-season2-progress i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6e9eb8,#c5e1ed);transition:width .35s ease}
+.bc-season2-next{color:#b4c8d3;font-size:10px;letter-spacing:.08em}
+.bc-season2-rewards{margin-top:14px;border-top:1px solid rgba(144,177,197,.16);padding-top:12px}
+.bc-season2-rewards summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;color:#dce8ee;font-size:11px;letter-spacing:.1em}
+.bc-season2-rewards summary::-webkit-details-marker{display:none}
+.bc-season2-rewards summary small{color:#8fa8b7;font-size:9px}
+.bc-season2-reward-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+.bc-season2-reward{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:9px 10px;border:1px solid rgba(144,177,197,.13);border-radius:10px;background:rgba(255,255,255,.02)}
+.bc-season2-reward.is-unlocked{border-color:rgba(125,181,146,.35);background:rgba(85,145,108,.08)}
+.bc-season2-reward span{color:#c6d5de;font-size:10px}
+.bc-season2-reward b{white-space:nowrap;color:#d9eaf2;font-size:11px}
+.bc-season2-reward small{display:block;color:#8da5b3;font-size:8px;text-align:right}
+@media(max-width:620px){.bc-season2{padding:14px}.bc-season2-stats{gap:6px}.bc-season2-stats>div{padding:9px 8px}.bc-season2-stats small{font-size:8px}.bc-season2-reward-list{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-season2-top>span{font-size:8px}}
+@media(max-width:380px){.bc-season2-stats{grid-template-columns:1fr}.bc-season2-top{display:block}.bc-season2-top>span{display:block;max-width:none;margin-top:7px;text-align:left}}
