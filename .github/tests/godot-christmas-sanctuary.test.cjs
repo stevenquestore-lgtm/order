@@ -26,3 +26,26 @@ test('Godot prototype stays isolated from live app and persistent economy data',
   const script = fs.readFileSync(path.join(base, 'scripts/sanctuary.gd'), 'utf8');
   assert.doesNotMatch(script, /Supabase|BCoin|PlayerPrefs|user:\/|FileAccess/);
 });
+
+
+test('the home-page 3D toggle uses the lazy Godot Web scene instead of the heavy Three.js renderer', () => {
+  const bridge = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/tree-3d.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/godot-sanctuary.css'), 'utf8');
+  assert.match(bridge, /godot-sanctuary\/index\.html/);
+  assert.match(bridge, /postMessage\(JSON\.stringify/);
+  assert.match(bridge, /bc-tree-3d-change/);
+  assert.doesNotMatch(bridge, /THREE\.WebGLRenderer|powerPreference:\s*['"]high-performance/);
+  assert.match(html, /godot-sanctuary\.css/);
+  assert.match(css, /\.godot-tree-frame/);
+});
+
+test('Godot web scene receives view, theme, ornament and pause commands without writing player data', () => {
+  const script = fs.readFileSync(path.join(base, 'scripts/sanctuary.gd'), 'utf8');
+  assert.match(script, /JavaScriptBridge\.create_callback/);
+  assert.match(script, /tree\.theme/);
+  assert.match(script, /tree\.ornaments/);
+  assert.match(script, /tree\.pause/);
+  assert.match(script, /_apply_ornaments/);
+  assert.match(script, /MultiMeshInstance3D/);
+});
