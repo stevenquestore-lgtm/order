@@ -217,14 +217,9 @@ func _build_tanks() -> void:
 		root.set_meta("tank_index", i)
 		add_child(root)
 
-		var body := StaticBody3D.new()
-		body.position.y = 0.9
-		var hit_shape := CollisionShape3D.new()
-		var hit_box := BoxShape3D.new()
-		hit_box.size = Vector3(3.2, 1.8, 4.2)
-		hit_shape.shape = hit_box
-		body.add_child(hit_shape)
-		root.add_child(body)
+		var hit_area_scene := load("res://scenes/tank_pick_area.tscn") as PackedScene
+		if hit_area_scene != null:
+			root.add_child(hit_area_scene.instantiate())
 
 		var tank_transform := Transform3D(Basis(Vector3.UP, root.rotation.y), root.position)
 		hull_transforms.append(tank_transform * Transform3D(Basis(), Vector3(0, 0.8, 0)))
@@ -479,7 +474,7 @@ func _update_camera() -> void:
 		return
 	pivot.rotation = Vector3(pitch, yaw, 0.0)
 	camera.position = Vector3(0, 0, distance)
-	camera.look_at_from_position(camera.position, Vector3.ZERO, Vector3.UP)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
 
 func _add_multimesh(mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color]) -> void:
 	var batch := MultiMesh.new()
