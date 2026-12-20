@@ -20,6 +20,24 @@ as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 
 -- The BCoin wallet/ledger are provisioned by the prior production migration history,
 -- so define their canonical columns here before replaying this PR's migrations.
+-- Duel tables are provisioned by a separate historical migration in production.
+create table public.duel_rooms(
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  host_id uuid not null references auth.users(id) on delete cascade,
+  guest_id uuid references auth.users(id) on delete set null,
+  status text not null default 'waiting',
+  winner_id uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  matchmaking boolean not null default false
+);
+create table public.duel_rewards(
+  room_id uuid not null references public.duel_rooms(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  xp_awarded integer not null default 0,
+  created_at timestamptz not null default clock_timestamp(),
+  primary key(room_id,user_id)
+);
 create table public.bc_coin_accounts(
   user_id uuid primary key references auth.users(id) on delete cascade,
   balance bigint not null default 0 check(balance>=0),
