@@ -8,6 +8,7 @@
  const FLUSH_INTERVAL_MS=15000, RETRY_INTERVAL_MS=30000;
  const schemas={
   'central.wallet':{result:['start','success','failure'],duration_ms:'number'},
+  'central.panel':{panel:['contracts','commander','season2','underground','bosses','rooms','codex','story','training','weekly_exam'],result:['success','failure','timeout'],duration_ms:'number'},
   'auth.restore':{result:['start','session','empty','failure'],duration_ms:'number'},
   'auth.profile':{result:['start','success','fallback','blocked'],duration_ms:'number'},
   'network.response':{category:['auth','profile','rest','functions','other'],method:['GET','POST','PUT','PATCH','DELETE'],status:'number',duration_ms:'number'},
