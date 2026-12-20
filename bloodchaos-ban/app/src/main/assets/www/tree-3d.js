@@ -19,12 +19,41 @@
   frame.hidden = true;
   stage.appendChild(frame);
 
+  const experience = document.getElementById('treeExperience');
+  const inspector = document.createElement('aside');
+  inspector.className = 'tree-tank-inspector';
+  inspector.hidden = true;
+  inspector.setAttribute('aria-live', 'polite');
+  const inspectorCopy = document.createElement('div');
+  inspectorCopy.className = 'tree-tank-inspector-copy';
+  const inspectorEyebrow = document.createElement('small');
+  inspectorEyebrow.textContent = 'TANK DIVISION · ВЫБРАННАЯ МАШИНА';
+  const inspectorTitle = document.createElement('b');
+  inspectorTitle.className = 'tree-tank-inspector-title';
+  const inspectorRole = document.createElement('span');
+  inspectorRole.className = 'tree-tank-inspector-role';
+  inspectorRole.textContent = 'БОЕВАЯ ЕДИНИЦА · GODOT 4';
+  const inspectorDescription = document.createElement('p');
+  inspectorDescription.className = 'tree-tank-inspector-description';
+  inspectorDescription.textContent = 'Выбери танк на сцене, чтобы открыть управление.';
+  inspectorCopy.append(inspectorEyebrow, inspectorTitle, inspectorRole, inspectorDescription);
+  const fireButton = document.createElement('button');
+  fireButton.type = 'button';
+  fireButton.className = 'tree-tank-fire';
+  fireButton.textContent = 'ОГОНЬ';
+  fireButton.addEventListener('click', () => {
+    if (selectedTank >= 0) post({ type: 'tank.fire', index: selectedTank });
+  });
+  inspector.append(inspectorCopy, fireButton);
+  if (experience) experience.appendChild(inspector);
+
   let active = false;
   let ready = false;
   let autoRotate = false;
   let currentTheme = 'emerald';
   let currentScene = 'warm';
   let fallbackTimer = 0;
+  let selectedTank = -1;
 
   const setStatus = message => { if (status) status.textContent = message; };
   const post = payload => {
@@ -98,13 +127,27 @@
   toggle.addEventListener('click', () => active ? stop() : start());
 
   window.addEventListener('message', event => {
-    if (event.source !== frame.contentWindow || event.data !== 'godot-tree-ready') return;
-    ready = true;
-    window.clearTimeout(fallbackTimer);
-    setStatus('GODOT 4 · МОБИЛЬНАЯ 3D-СЦЕНА');
-    if (active) {
-      pause(false);
-      syncTheme();
+    if (event.source !== frame.contentWindow) return;
+    if (event.data === 'godot-tree-ready') {
+      ready = true;
+      window.clearTimeout(fallbackTimer);
+      setStatus('GODOT 4 · МОБИЛЬНАЯ 3D-СЦЕНА');
+      if (active) {
+        pause(false);
+        syncTheme();
+      }
+      return;
+    }
+    let message;
+    try { message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data; } catch (_) { return; }
+    if (!message || typeof message !== 'object') return;
+    if (message.type === 'tank.selected') {
+      selectedTank = Number(message.index);
+      inspectorTitle.textContent = String(message.name || 'ТАНК');
+      inspectorDescription.textContent = 'Башня управляется отдельно. Нажми «ОГОНЬ», чтобы проверить орудие.';
+      inspector.hidden = false;
+    } else if (message.type === 'tank.fired') {
+      setStatus('ОГОНЬ · ' + String(message.name || 'ТАНК'));
     }
   });
 
