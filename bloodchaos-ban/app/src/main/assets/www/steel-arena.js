@@ -146,7 +146,7 @@ const garageCosts={medium:0,scout:350,heavy:700};
 const garagePaintCosts={olive:0,desert:250,arctic:250,digital:500,overlord:650,wraith:700,abyss:800,toxin:650};
 const garagePaintColors={olive:0x9e9a72,desert:0xb39a69,arctic:0xaebfc0,digital:0x65745d,overlord:0x672b32,wraith:0x8c9ca8,abyss:0x493a79,toxin:0x477b3c};
 const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital:0x303d31,overlord:0x24171d,wraith:0x27343e,abyss:0x17142c,toxin:0x192b1b};
-let garageSave={credits:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
+let garageSave={balance:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
 let garageLegacyImportSkippedUserId=null;
 function legacyGarageStateForUser(uid){
  let legacy;try{legacy=JSON.parse(localStorage.getItem('bc_steel_garage_v1')||'null')}catch(e){legacy=null}
@@ -157,7 +157,7 @@ function legacyGarageStateForUser(uid){
  if(!legacy._bcLegacyOwnerId){legacy._bcLegacyOwnerId=uid;try{localStorage.setItem('bc_steel_garage_v1',JSON.stringify(legacy))}catch(e){}}
  const state={...legacy};delete state._bcLegacyOwnerId;return state;
 }
-function resetGarageLocal(){garageSave.credits=0;garageSave.unlocked={medium:true,scout:false,heavy:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
+function resetGarageLocal(){garageSave.balance=0;garageSave.unlocked={medium:true,scout:false,heavy:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
 function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
 async function steelAction(action,payload={},requestId=null){
  let timer,storageKey=null,effectiveRequestId=requestId;
@@ -186,7 +186,7 @@ async function steelAction(action,payload={},requestId=null){
 }
 function setGarageStatus(message){const el=$('garageStatus');if(el)el.textContent=message}
 function isTerminalSteelFinishError(error){return String(error?.message||'').includes('Операция уже закрыта или не принадлежит аккаунту.')}
-function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.credits=Math.max(0,Number(s.credits)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected}
+function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.balance=Math.max(0,Number(s.balance)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected}
 async function retryPendingSteelFinish(){
  let pending;try{pending=JSON.parse(localStorage.getItem(STEEL_PENDING_KEY)||'null')}catch(e){localStorage.removeItem(STEEL_PENDING_KEY);return false}
  if(!pending)return false;
@@ -222,7 +222,7 @@ async function loadGarage(){
  refreshGarage()
 }
 function refreshGarage(){
- const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.credits);
+ const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.balance);
  document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
  document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=(name==='medium'?'01':name==='scout'?'02':'03')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
 }
@@ -323,7 +323,7 @@ async function finish(){
  if(state==='over'&&!finishPending)return;
  hideBossIntro();state='over';fireHeld=false;
  const job=(async()=>{
-  let awardXp=0,awardCredits=0,shownKills=kills,shownWave=wave,verifiedWon=false;
+  let awardBC=0,shownKills=kills,shownWave=wave,verifiedWon=false;
   let resultMessage=operationWon?'Цель операции достигнута.':'Боевой выезд завершён.';
   if(activeRunId){
    finishRequestId=finishRequestId||makeSteelRequestId();
@@ -335,15 +335,15 @@ async function finish(){
     else{finishPending=true;resultMessage+=' Сервер пока не подтвердил результат. Запрос сохранён; повтори начисление позже.';$('restartGame').textContent='ПОВТОРИТЬ НАЧИСЛЕНИЕ'}
    }else{
     localStorage.removeItem(STEEL_PENDING_KEY);
-    const data=res.data||{};verifiedWon=!!data.won;applyGarageState(data.state);awardXp=Math.max(0,Number(data.xp_awarded)||0);awardCredits=Math.max(0,Number(data.credits_awarded)||0);shownKills=Math.max(0,Number(data.validated_kills)||0);shownWave=Math.max(1,Number(data.validated_wave)||1);activeRunId=null;activeRunUserId=null;finishRequestId=null;finishPending=false;$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ';
+    const data=res.data||{};verifiedWon=!!data.won;applyGarageState(data.state);awardBC=Math.max(0,Number(data.reward_bc)||0);shownKills=Math.max(0,Number(data.validated_kills)||0);shownWave=Math.max(1,Number(data.validated_wave)||1);activeRunId=null;activeRunUserId=null;finishRequestId=null;finishPending=false;$('restartGame').textContent='ПОВТОРИТЬ ОПЕРАЦИЮ';
     if(data.abandoned)resultMessage+=' Слишком долгий перерыв: операция закрыта без награды.';
     else if(operationWon&&!verifiedWon)resultMessage+=' Сервер не подтвердил выполнение цели операции.';
-    else if(!awardXp&&!awardCredits)resultMessage+=' Награда не начислена: проверь минимальное время операции и дневной лимит.';
+    else if(!awardBC)resultMessage+=' Награда не начислена: проверь минимальное время операции и дневной лимит.';
     else resultMessage+=' Награда подтверждена сервером по длительности операции.';
-    try{window.parent.postMessage({type:'bc-steel-reward-confirmed',xp:awardXp},'*')}catch(e){}
+    try{window.parent.postMessage({type:'bc-steel-reward-confirmed',rewardBC:awardBC},'*')}catch(e){}
    }
   }else resultMessage+=' ОФФЛАЙН-РЕЖИМ: серверные награды не сохраняются.';
-  $('resultTitle').textContent=verifiedWon?'ОПЕРАЦИЯ ВЫПОЛНЕНА':operationWon?'РЕЗУЛЬТАТ НЕ ПОДТВЕРЖДЁН':'МАШИНА ПОТЕРЯНА';$('resultText').textContent=resultMessage;$('resultKills').textContent=String(shownKills).padStart(2,'0');$('resultWave').textContent=String(shownWave).padStart(2,'0');$('resultXp').textContent='+'+awardXp;const creditNode=$('resultCredits');if(creditNode)creditNode.textContent='+'+awardCredits;refreshGarage();$('resultScreen').classList.remove('hidden');
+  $('resultTitle').textContent=verifiedWon?'ОПЕРАЦИЯ ВЫПОЛНЕНА':operationWon?'РЕЗУЛЬТАТ НЕ ПОДТВЕРЖДЁН':'МАШИНА ПОТЕРЯНА';$('resultText').textContent=resultMessage;$('resultKills').textContent=String(shownKills).padStart(2,'0');$('resultWave').textContent=String(shownWave).padStart(2,'0');$('resultBC').textContent='+'+awardBC+' BC';refreshGarage();$('resultScreen').classList.remove('hidden');
  })();
  finishPromise=job;try{await job}finally{finishPromise=null}
 }
