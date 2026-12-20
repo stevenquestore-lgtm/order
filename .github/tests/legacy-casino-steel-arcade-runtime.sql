@@ -21,7 +21,7 @@ END $$;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $$
-DECLARE v_result jsonb; v_state jsonb; v_retry jsonb; v_payload jsonb;
+DECLARE v_result jsonb; v_state jsonb; v_retry jsonb; v_payload jsonb; v_legacy_credits bigint;
 BEGIN
   v_payload:=jsonb_build_object(
     'balance',1234,'totalSpins',8,'totalWheels',3,'totalCases',4,'totalBlackjack',2,
@@ -49,9 +49,10 @@ BEGIN
   v_result:=public.bc_steel_import_legacy('{"credits":900,"unlocked":{"scout":true,"heavy":false},"selected":"scout","paint":"desert","unlockedPaints":{"desert":true},"bestKills":27}'::jsonb);
   IF v_result->>'imported'<>'true' THEN RAISE EXCEPTION 'Steel garage import failed: %',v_result; END IF;
   v_state:=public.bc_steel_action('load','{}'::jsonb,null)->'state';
-  IF (v_state->>'credits')::integer<>900 OR v_state->'unlocked'->>'scout'<>'true'
+  SELECT legacy_credits INTO v_legacy_credits FROM public.bc_steel_accounts WHERE user_id='00000000-0000-0000-0000-000000000003';
+  IF (v_state->>'balance')::integer<>0 OR v_legacy_credits<>900 OR v_state->'unlocked'->>'scout'<>'true'
      OR v_state->>'selected'<>'scout' OR v_state->>'paint'<>'desert' OR (v_state->>'bestKills')::integer<>27 THEN
-    RAISE EXCEPTION 'Steel garage legacy state was not safely imported: %',v_state;
+    RAISE EXCEPTION 'Steel garage legacy state was not safely archived: %',v_state;
   END IF;
 END $$;
 RESET ROLE;
