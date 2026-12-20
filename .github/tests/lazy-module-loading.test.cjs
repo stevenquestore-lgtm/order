@@ -7,7 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../../bloodchaos-ban/app/src/main/assets/www');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-test('BCOIN CENTRAL core preloads in dependency order while feature modules stay deferred',()=>{
+test('BCOIN CENTRAL core loads on navigation while feature modules stay deferred',()=>{
  const groups={
   'bcoin-central':['bcoin-central-navigation.js','bcoin-central.js'],
   'bc-underground':['bc-underground-2.js'],
@@ -23,7 +23,8 @@ test('BCOIN CENTRAL core preloads in dependency order while feature modules stay
  const core=html.slice(html.indexOf("'bcoin-central':"),html.indexOf("'bc-underground':"));
  assert.ok(core.indexOf('bcoin-central-navigation.js')<core.indexOf('bcoin-central.js'),'navigation loads before central controller');
  assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"));
- assert.ok(html.includes("activeLoad=loadGroup('bcoin-central').then(showModuleFailures)"),'BCOIN CENTRAL navigation and wallet controller preload before first visit');
+ assert.equal(html.split("activeLoad=loadGroup('bcoin-central')").length-1,1,'BCOIN CENTRAL auto-load remains attached only to section navigation; manual retries are group-scoped');
+ assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"),'BCOIN CENTRAL modules load when the section is opened');
  assert.ok(html.includes("window.BloodChaosLoadCentralModules=async name=>"));
 });
 
@@ -48,6 +49,9 @@ test('lazy loader preserves dependencies and supports deferred module retries',(
  assert.ok(html.includes('bc:lazy-modules-loaded'));
  assert.ok(html.includes('task.then(()=>pending.delete(src),()=>pending.delete(src))'));
  assert.ok(html.includes('activeLoad=null'));
+ assert.ok(html.includes('retry.dataset.bcCentralRetryGroup=group'),'module retry must remember which department failed');
+ assert.ok(html.includes("retryCentralModules(retry.dataset.bcCentralRetryGroup||'bcoin-central')"),'retry must target the failed lazy group');
+ assert.ok(html.includes("if(group!=='bcoin-central'){window.BloodChaosLoadCentralModules?.(group);return}"),'retrying an optional department must not reload only the wallet group');
 });
 
 test('BCOIN CENTRAL loads only essential panels on entry and defers heavy panels',()=>{
@@ -57,7 +61,7 @@ test('BCOIN CENTRAL loads only essential panels on entry and defers heavy panels
  assert.match(initial,/BloodChaosCoinContractsAPI/);
  assert.match(initial,/BloodChaosCommanderAPI/);
  assert.doesNotMatch(initial,/BloodChaosUndergroundAPI|BloodChaosUndergroundBossAPI|BloodChaosUndergroundRoomsAPI|BloodChaosUndergroundCodexAPI|BloodChaosUndergroundStoryAPI|BloodChaosCommanderTrainingAPI|BloodChaosCommanderWeeklyExamAPI/);
- const deferred=central.slice(central.indexOf("const jobs=group==='underground'?"),central.indexOf("deferredPending[group]=Promise"));
+ const deferred=central.slice(central.indexOf("const jobs=group==='underground'?"),central.indexOf('const pending=(async()=>{'));
  assert.match(deferred,/BloodChaosUndergroundAPI/);
  assert.match(deferred,/BloodChaosUndergroundBossAPI/);
  assert.match(central,/Array\.from\(\{length:Math\.min\(2,jobs\.length\)\}/,'deferred sections must cap concurrent RPCs at two');
