@@ -21,7 +21,7 @@ END $$;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $$
-DECLARE v_result jsonb; v_state jsonb; v_retry jsonb; v_payload jsonb; v_legacy_credits bigint; v_legacy_casino_balance bigint;
+DECLARE v_result jsonb; v_state jsonb; v_retry jsonb; v_payload jsonb;
 BEGIN
   v_payload:=jsonb_build_object(
     'balance',1234,'totalSpins',8,'totalWheels',3,'totalCases',4,'totalBlackjack',2,
@@ -36,8 +36,7 @@ BEGIN
   v_result:=public.bc_casino_import_legacy(v_payload);
   IF v_result->>'imported'<>'true' THEN RAISE EXCEPTION 'casino import failed: %',v_result; END IF;
   v_state:=public.bc_casino_action('load','{}'::jsonb,'40000000-0000-0000-0000-000000000001'::uuid)->'state';
-  SELECT legacy_balance INTO v_legacy_casino_balance FROM public.bc_casino_accounts WHERE user_id='00000000-0000-0000-0000-000000000001';
-  IF (v_state->>'balance')::integer<>0 OR v_legacy_casino_balance<>1234 OR (v_state->>'totalSpins')::integer<>8
+  IF (v_state->>'balance')::integer<>0 OR (v_state->>'totalSpins')::integer<>8
      OR (v_state->>'wheelSpins')::integer<>3 OR (v_state->>'cases')::integer<>2
      OR jsonb_array_length(v_state->'collection')<>2 OR jsonb_array_length(v_state->'marketOwned')<>1
      OR jsonb_array_length(v_state->'marketEquipped')<>1 OR v_state->'achievements'->>'spin1'<>'true'
@@ -50,13 +49,21 @@ BEGIN
   v_result:=public.bc_steel_import_legacy('{"credits":900,"unlocked":{"scout":true,"heavy":false},"selected":"scout","paint":"desert","unlockedPaints":{"desert":true},"bestKills":27}'::jsonb);
   IF v_result->>'imported'<>'true' THEN RAISE EXCEPTION 'Steel garage import failed: %',v_result; END IF;
   v_state:=public.bc_steel_action('load','{}'::jsonb,null)->'state';
-  SELECT legacy_credits INTO v_legacy_credits FROM public.bc_steel_accounts WHERE user_id='00000000-0000-0000-0000-000000000003';
-  IF (v_state->>'balance')::integer<>0 OR v_legacy_credits<>900 OR v_state->'unlocked'->>'scout'<>'true'
+  IF (v_state->>'balance')::integer<>0 OR v_state->'unlocked'->>'scout'<>'true'
      OR v_state->>'selected'<>'scout' OR v_state->>'paint'<>'desert' OR (v_state->>'bestKills')::integer<>27 THEN
     RAISE EXCEPTION 'Steel garage legacy state was not safely archived: %',v_state;
   END IF;
 END $$;
 RESET ROLE;
+
+DO $legacy_archive_check$
+BEGIN
+  IF (SELECT legacy_balance FROM public.bc_casino_accounts WHERE user_id='00000000-0000-0000-0000-000000000003')<>1234
+     OR (SELECT legacy_credits FROM public.bc_steel_accounts WHERE user_id='00000000-0000-0000-0000-000000000003')<>900 THEN
+    RAISE EXCEPTION 'Untrusted local casino/garage balances were not preserved in archive columns';
+  END IF;
+END
+$legacy_archive_check$;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
