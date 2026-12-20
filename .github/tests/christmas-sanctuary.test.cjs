@@ -23,7 +23,7 @@ test('Christmas Sanctuary uses the optimized Godot tank trio and lightweight sce
   const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
   const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
   for (const name of ['СТАЛЬНОЙ ВОЛК', 'ЛЕДЯНОЙ КЛЫК', 'ПУСТЫННЫЙ ГРОМ']) assert.ok(godot.includes(name));
-  assert.match(godot, /snow_particles\\.amount = 48/);
+  assert.ok(godot.includes('snow_particles.amount = 48'));
   assert.match(godot, /MultiMeshInstance3D/);
   assert.match(godot, /key\.shadow_enabled = false/);
   assert.match(godot, /for wheel_index in range\(5\)/);
