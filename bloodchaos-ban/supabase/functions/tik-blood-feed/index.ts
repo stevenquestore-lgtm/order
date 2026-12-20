@@ -36,7 +36,7 @@ function json(body: unknown, status = 200, extraHeaders: Record<string, string> 
     "Cache-Control": "no-store, max-age=0", "Pragma": "no-cache", ...extraHeaders,
   }});
 }
-function selectVideo(hit: any) {
+function selectVideo(hit: any, group: { id: string; label: string }) {
   const variants = Object.values(hit?.videos || {}).filter((v: any) =>
     v && typeof v.url === "string" && v.url.startsWith("https://") &&
     Number(v.width) > 0 && Number(v.height) > 0
@@ -81,7 +81,7 @@ async function loadQuery(apiKey: string, term: string, order: string, group: { i
         throw new Error(upstream.status === 429 ? "Pixabay rate limit reached" : "Pixabay request failed");
       }
       const data = await upstream.json();
-      const videos = (Array.isArray(data.hits) ? data.hits : []).map(selectVideo).filter((video: any) => video && video.duration >= MIN_VIDEO_DURATION_SECONDS);
+      const videos = (Array.isArray(data.hits) ? data.hits : []).map((hit: any) => selectVideo(hit, group)).filter((video: any) => video && video.duration >= MIN_VIDEO_DURATION_SECONDS);
       const vertical = videos.filter((v: any) => v.portrait);
       const result = vertical.length >= 5 ? vertical : videos;
       if (!result.length) return { videos: [], cached: false };
@@ -123,11 +123,12 @@ Deno.serve(async (req: Request) => {
       } catch (_) {}
     }
 
-    // A bounded fan-out samples five independent query buckets in parallel.
-    const terms = shuffle(TERMS).slice(0, 5);
-    const settled = await Promise.allSettled(terms.map((term, index) =>
-      loadQuery(apiKey, term, index < 3 ? "latest" : "popular")
-    ));
+    // A balanced fan-out samples five different interests in parallel.
+    const groups = shuffle(CONTENT_GROUPS).slice(0, 5);
+    const settled = await Promise.allSettled(groups.map((group, index) => {
+      const term = group.terms[Math.floor(Math.random() * group.terms.length)];
+      return loadQuery(apiKey, term, index < 3 ? "latest" : "popular", group);
+    }));
     const selected: any[] = [];
     let successfulBuckets = 0, cachedBuckets = 0;
     for (const result of settled) {
@@ -146,6 +147,7 @@ Deno.serve(async (req: Request) => {
     }
     return json({
       videos: shuffle(unique).slice(0, 120),
+      categories: Array.from(new Map(unique.map((item: any) => [item.category, item.categoryLabel])).entries()).map(([id, label]) => ({ id, label })),
       cached: successfulBuckets > 0 && cachedBuckets === successfulBuckets,
       count: Math.min(unique.length, 120),
       generatedAt: new Date().toISOString(),
