@@ -1602,25 +1602,24 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  function offlinePetAction(action,payload,uid,requestId){
   const userId=uid||'guest',time=now(),routineActions=['feed','play','dance','sing','trick'];
   let xpGain=0,rationsGain=0,bondGain=0,happinessGain=0,energyGain=0,energyCost=0;
-  if(action==='feed'){if(Number(pet.rations)<10){say('Пайков пока мало. Нужно хотя бы 10.',false);return null}pet.rations-=10;happinessGain=10;energyGain=4;bondGain=1;xpGain=2}
-  else if(action==='play'){happinessGain=10;energyCost=5;bondGain=2;xpGain=3;pet.plays=(Number(pet.plays)||0)+1}
-  else if(action==='dance'){happinessGain=12;energyCost=7;bondGain=2;xpGain=4;pet.dances=(Number(pet.dances)||0)+1}
-  else if(action==='sing'){happinessGain=8;energyCost=2;bondGain=1;xpGain=3}
-  else if(action==='trick'){happinessGain=7;energyCost=4;bondGain=1;xpGain=3;pet.tricks=(Number(pet.tricks)||0)+1}
-  else if(action==='gift'){if(pet.dailyGift===day()){say('Сегодня подарок уже получен. Загляни завтра!',false);return null}pet.dailyGift=day();rationsGain=12;happinessGain=3;xpGain=2}
-  else if(action==='patrol'){if(time-(Number(pet.patrolAt)||0)<7200000){say('Патруль пока на перезарядке.',false);return null}if(Number(pet.energy)<12){say('Для патруля нужно хотя бы 12 энергии.',false);return null}pet.patrolAt=time;pet.patrols=(Number(pet.patrols)||0)+1;energyCost=12;bondGain=2;xpGain=8}
+  if(action==='feed'){if(Number(pet.rations)<10){say('Пайков пока мало. Нужно хотя бы 10.',false);return null}pet.rations-=10;happinessGain=10;energyGain=4;bondGain=1;}
+  else if(action==='play'){happinessGain=10;energyCost=5;bondGain=2;;pet.plays=(Number(pet.plays)||0)+1}
+  else if(action==='dance'){happinessGain=12;energyCost=7;bondGain=2;;pet.dances=(Number(pet.dances)||0)+1}
+  else if(action==='sing'){happinessGain=8;energyCost=2;bondGain=1;}
+  else if(action==='trick'){happinessGain=7;energyCost=4;bondGain=1;;pet.tricks=(Number(pet.tricks)||0)+1}
+  else if(action==='gift'){if(pet.dailyGift===day()){say('Сегодня подарок уже получен. Загляни завтра!',false);return null}pet.dailyGift=day();rationsGain=12;happinessGain=3;}
+  else if(action==='patrol'){if(time-(Number(pet.patrolAt)||0)<7200000){say('Патруль пока на перезарядке.',false);return null}if(Number(pet.energy)<12){say('Для патруля нужно хотя бы 12 энергии.',false);return null}pet.patrolAt=time;pet.patrols=(Number(pet.patrols)||0)+1;energyCost=12;bondGain=2;}
   else if(action==='cosmetic_update'){if(Object.prototype.hasOwnProperty.call(payload,'skin'))pet.skin=payload.skin;if(Object.prototype.hasOwnProperty.call(payload,'accessory'))pet.accessory=payload.accessory}
-  else if(action==='secret_event'){happinessGain=4;bondGain=1;xpGain=2;pet.secretEvents=(Number(pet.secretEvents)||0)+1;pet.secretAt=time}
+  else if(action==='secret_event'){happinessGain=4;bondGain=1;;pet.secretEvents=(Number(pet.secretEvents)||0)+1;pet.secretAt=time}
   else return null;
   pet.happiness=clamp(Number(pet.happiness)+happinessGain);pet.energy=clamp(Number(pet.energy)+energyGain-energyCost);pet.bond=clamp(Number(pet.bond)+bondGain);pet.rations=Math.max(0,(Number(pet.rations)||0)+rationsGain);pet.energyAt=time;
-  pet.xp=Math.max(0,Number(pet.xp)||0)+xpGain;
-  while(pet.xp>=100&&Number(pet.level)<50){pet.xp-=100;pet.level=(Number(pet.level)||1)+1}
+  // Legacy companion XP is frozen in offline mode too.
   let routineReward=false;
   if(routineActions.includes(action)){
    if(pet.routineDate!==day()){pet.routineDate=day();pet.routineActions=[];pet.routineClaimed=false}
    if(!Array.isArray(pet.routineActions))pet.routineActions=[];
    if(!pet.routineActions.includes(action))pet.routineActions.push(action);
-   if(pet.routineActions.length>=3&&!pet.routineClaimed){pet.routineClaimed=true;pet.xp+=25;pet.rations+=10;pet.bond=clamp(Number(pet.bond)+3);routineReward=true;while(pet.xp>=100&&Number(pet.level)<50){pet.xp-=100;pet.level=(Number(pet.level)||1)+1}}
+   if(pet.routineActions.length>=3&&!pet.routineClaimed){pet.routineClaimed=true;/* legacy XP reward retired */pet.rations+=10;pet.bond=clamp(Number(pet.bond)+3);routineReward=true;}
   }
   window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};
   const result={xpGain,rationsGain,bondGain,happinessGain,routineReward,offline:true};
