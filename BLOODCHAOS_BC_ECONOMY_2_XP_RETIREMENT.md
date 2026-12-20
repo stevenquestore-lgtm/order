@@ -30,7 +30,7 @@ BCoin is the only spendable/earnable game currency. XP is retired from player-fa
    - BCoin rewards for verified game results and approved missions.
    - Commander rating from verified Arcade/Duel/Steel Arena/Underground achievements, independent of XP.
    - Season progress from explicit challenge/activity counters, not XP.
-   - Pet progression is out of scope for active gameplay retirement; legacy pet XP is preserved as historical data unless its remaining use is proven.
+   - Retire old pet gameplay progression and APIs; preserve Hikari's current location, chat/voice assistant, outfits and accessories. Legacy pet XP remains archive-only.
 3. Add forward-only, backward-compatible database migration(s): introduce replacement fields/functions first, preserve legacy data, disable only confirmed obsolete award paths, and keep RLS/ACL/security properties.
 4. Update client UI and all call sites to remove XP display/award/admin controls and use BCoin or non-currency progress.
 5. Update automated tests and SQL runtime fixtures; add regression tests for balances, ledger idempotency, rank parity, season progression, and save preservation.
@@ -107,3 +107,23 @@ Season 2.0 is a fresh activity track, separate from the archived XP-based season
 - Verified sources: mini_game 10, tank_duel 20, steel_arena 15, contract_reward 10, underground_reward 25, underground_boss 25, underground_room 15, winter_wonder 25, hikari_snowball 5, daily_login 5.
 - Casino gambling, store purchases, legacy balance conversion and season reward ledger entries do not generate activity points.
 - Level rewards are credited automatically as BCoin; old season unlocks and cosmetics remain in the legacy account/inventory.
+
+
+## Additional audit checkpoint — 2026-12-20
+
+Read-only production snapshot (values may change if the app continues to be used before deployment):
+- BCoin wallet: balance 485; lifetime earned 1,195; lifetime spent 710; ledger entries 23; inventory rows 2.
+- Existing server-owned casino balance: 530; existing Steel Arena credits: 50. The forward migrations convert these two server balances exactly once into BCoin. At the snapshot values, the resulting wallet balance would be 1,065 (485 + 530 + 50), before any intervening transactions. Both old balances remain in non-spendable archive columns.
+- Existing progress rows: 9 Steel runs / 6 Steel rewards; 4 Arcade sessions; 1 Command Center state; 1 Underground profile / 3 story rows; 1 Hikari appearance row.
+- Existing XP archive totals: profile 1,300; old coin-season 480; Blood Pass 222; Arcade daily 10 / verified 30 / session rewards 30; Steel daily 200 / reward 600 / run 600; retired pet 99. These values are not converted to BCoin and are not deleted.
+
+Additional fixes from the dependency audit:
+- The old Hikari importer now accepts only appearance fields (skin/accessory). A PostgreSQL runtime test confirms imported level, XP, needs, and pet achievements remain unchanged.
+- Season 2.0 now counts verified Commander-training ledger events (5 points) and a passed weekly exam (20 points), using unique event keys and an idempotent weekly-exam trigger.
+- Confirmed legacy Commander-training and Underground-story XP triggers are dropped by the retirement migration; medals and other verified progression remain.
+- The BCoin state.ledger response remains unchanged for installed-client compatibility.
+
+Validation:
+- Commander rating, Hikari retirement/appearance import, and Season 2.0 PostgreSQL runtime jobs all passed in GitHub Actions run 50634740816.
+- The Android/JS validation job was still building the debug APK at the time of this note.
+- Production Supabase, main, and production release workflow remain untouched.
