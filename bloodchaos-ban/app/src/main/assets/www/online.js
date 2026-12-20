@@ -553,8 +553,8 @@ async function syncProfileForUser(requestedUserId,epoch){
   void bcAdminCheck().catch(error=>console.warn('BLOODCHAOS admin role check is waiting for network:',error));
   if(!user||user.id!==postLoginUid)return false;
   if(legacyMigrationReadyForBackup)await syncLocalBackup();
-  if(!user||user.id!==postLoginUid)return false;
   else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
+  if(!user||user.id!==postLoginUid)return false;
   const notificationUid=user.id;
   void loadCloudNotificationCount().catch(error=>console.warn('BLOODCHAOS notification count failed:',error));
   if(!user||user.id!==notificationUid)return;
