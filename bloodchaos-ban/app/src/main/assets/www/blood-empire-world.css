@@ -72,7 +72,7 @@ body.bc-visual-rebirth main>header .brand .sigil{border:1px solid #e4c28b99;back
 body.bc-visual-rebirth main>header .brand small{color:#d9b786;font-size:8px;letter-spacing:1.9px}
 body.bc-visual-rebirth main>header .brand b{font-size:17px;letter-spacing:2px;color:#fff4e8}
 body.bc-visual-rebirth .home-commander{position:relative;isolation:isolate;overflow:hidden;padding:18px 15px 15px;border:1px solid #d6b17a68;border-radius:22px;background:radial-gradient(ellipse at 92% 8%,#8d263b40,transparent 42%),linear-gradient(145deg,#24101bfa,#0a080dfd 75%);box-shadow:0 20px 48px #0009,inset 0 1px #ffffff16}
-body.bc-visual-rebirth .home-commander:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('./blood-empire-fortress.svg') right bottom/auto 88% no-repeat;opacity:.24;mask-image:linear-gradient(90deg,transparent 5%,#000 100%)}
+body.bc-visual-rebirth .home-commander:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url('./blood-empire-fortress.svg') right bottom/auto 88% no-repeat;opacity:.24;mask-image:linear-gradient(90deg,transparent 5%,#000 100%)}
 body.bc-visual-rebirth .home-commander:after{content:"IMPERIAL COMMAND";position:absolute;top:13px;right:13px;color:#e5c28a66;font:800 7px/1 system-ui,sans-serif;letter-spacing:2px}
 body.bc-visual-rebirth .home-commander-top{position:relative;z-index:1;gap:12px}
 body.bc-visual-rebirth .home-commander-identity small{color:#d8b27f;font-size:8px;letter-spacing:2px}
