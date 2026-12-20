@@ -49,3 +49,11 @@ test('Godot web scene receives view, theme, ornament and pause commands without 
   assert.match(script, /_apply_ornaments/);
   assert.match(script, /MultiMeshInstance3D/);
 });
+
+
+test('Android WebView serves the Godot WebAssembly asset with its required MIME type', () => {
+  const activity = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'), 'utf8');
+  assert.match(activity, /endsWith\("\.wasm"\)/);
+  assert.match(activity, /application\/wasm/);
+  assert.match(activity, /appAssetResponse\.apply\(request\.getUrl\(\)\)/);
+});
