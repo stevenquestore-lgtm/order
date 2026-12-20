@@ -1,4 +1,5 @@
 extends Node3D
+## Web bridge v1: parent UI owns saved state; Godot only renders the received snapshot.
 ## Procedural first-pass scene. No legacy save data is read or written in this prototype.
 
 const TANK_NAMES := ["СТАЛЬНОЙ ВОЛК", "ЛЕДЯНОЙ КЛЫК", "ПУСТЫННЫЙ ГРОМ"]
