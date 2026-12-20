@@ -98,7 +98,10 @@ async function load(force=false){
    $('bcCentralDashboard').classList.remove('hidden');
    $('bcCentralLogin').classList.add('hidden');
    $('bcCentralError').classList.add('hidden');
+   const walletStartedAt=Date.now();window.BloodChaosDiagnostics?.log('central.wallet',{result:'start',duration_ms:0});
    await loadPanel('BCoin',window.BloodChaosCoinAPI,['load',{},null],data=>{state=data?.state||data;stateUserId=requestUserId;stateLoadedAt=Date.now();paint()},true);
+   const walletReadyAfterLoad=!!state&&stateUserId===requestUserId;
+   window.BloodChaosDiagnostics?.log('central.wallet',{result:walletReadyAfterLoad?'success':'failure',duration_ms:Date.now()-walletStartedAt});
    if(request!==seq)return;
    const walletReady=!!state&&stateUserId===requestUserId;
    if(!walletReady){
