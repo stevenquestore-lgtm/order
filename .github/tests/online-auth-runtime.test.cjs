@@ -24,6 +24,9 @@ test('post-login optional services wait until their matching app section is open
   assert.ok(casino.includes("if(isCasinoPageActive())void refreshServerState()"));
   assert.ok(casino.includes("if(isCasinoPageActive()&&window.BloodChaosAuth?.isAuthenticated)void refreshServerState()"));
   assert.doesNotMatch(casino, /waitUntil/);
+  const season = app.slice(app.indexOf('function isMissionsPageActive'), app.indexOf('/* STEEL ARENA'));
+  assert.ok(season.includes('if(isMissionsPageActive())void refresh()'));
+  assert.ok(season.includes("if(isMissionsPageActive()&&authenticated)void refresh()"));
   const commander = app.slice(app.indexOf('function isCommanderProfileActive'), app.indexOf('const challengeDefs='));
   assert.ok(commander.includes("if(isCommanderProfileActive())void refreshCommanderRating()"));
   assert.ok(commander.includes("if(isCommanderProfileActive()&&window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating()"));
