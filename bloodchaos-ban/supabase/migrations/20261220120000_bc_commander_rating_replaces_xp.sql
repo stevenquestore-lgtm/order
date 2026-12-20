@@ -2,6 +2,31 @@
 -- Replace XP-derived Commander progression with a server-computed combat rating.
 -- Forward-only and non-destructive: legacy XP columns/history remain untouched.
 
+-- Preserve the rank already earned before XP retirement without keeping XP in the live progression path.
+-- The offset is a one-time snapshot; subsequent rating comes only from verified server-side results.
+create table if not exists public.bc_commander_rating_accounts (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  legacy_rating_offset integer not null default 0 check (legacy_rating_offset between 0 and 100000),
+  seeded_at timestamptz not null default clock_timestamp()
+);
+alter table public.bc_commander_rating_accounts enable row level security;
+revoke all on public.bc_commander_rating_accounts from public, anon, authenticated;
+
+insert into public.bc_commander_rating_accounts(user_id,legacy_rating_offset)
+select p.id,greatest(0,least(100000,coalesce(p.xp,0)::bigint-
+  ((select count(*)::bigint*10 from public.bc_arcade_sessions s
+    where s.user_id=p.id and s.status='completed' and s.finished_at is not null)
+   +(select count(*)::bigint*40 from public.duel_rewards d
+     join public.duel_rooms r on r.id=d.room_id and r.status='finished' and r.winner_id=d.user_id
+     where d.user_id=p.id)
+   +(select count(*)::bigint*20 from public.bc_steel_rewards r
+     join public.bc_steel_runs s on s.id=r.run_id and s.user_id=r.user_id
+     where r.user_id=p.id and s.status='finished'
+       and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end)
+  ))::integer)
+from public.profiles p
+on conflict(user_id) do nothing;
+
 create or replace function public.bc_commander_progress_action(p_action text default 'load')
 returns jsonb
 language plpgsql
@@ -14,6 +39,7 @@ declare
   v_duels integer := 0;
   v_steel integer := 0;
   v_rating integer := 0;
+  v_legacy_offset integer := 0;
   v_rank integer := 1;
   v_next integer := 100;
   v_unlocked text[] := array[]::text[];
@@ -50,7 +76,13 @@ begin
   where r.user_id = v_user and s.status = 'finished'
     and s.elapsed_seconds >= case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end;
 
-  v_rating := least(100000, v_arcade * 10 + v_duels * 40 + v_steel * 20);
+  insert into public.bc_commander_rating_accounts(user_id) values(v_user)
+  on conflict(user_id) do nothing;
+  select legacy_rating_offset into v_legacy_offset
+  from public.bc_commander_rating_accounts where user_id=v_user for update;
+
+  -- One-time legacy offset preserves the existing rank. No XP is read after this migration.
+  v_rating := least(100000, v_legacy_offset + v_arcade * 10 + v_duels * 40 + v_steel * 20);
   v_rank := case
     when v_rating >= 14000 then 20 when v_rating >= 12000 then 19
     when v_rating >= 10500 then 18 when v_rating >= 9200 then 17
