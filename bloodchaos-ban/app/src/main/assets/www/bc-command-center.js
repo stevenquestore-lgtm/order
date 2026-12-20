@@ -8,10 +8,14 @@
  let authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,departmentOpsData=null,defenseData=null,busy=false,defenseBusy=false,selectedDepartment='intel',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',lastRefreshAt=0,lastRefreshUserId='',refreshGeneration=0,researchTimer=0;
  const pendingActionChecks=new WeakMap();
  function makeRpcGuard(ms=12000){
-  const accountId=String(window.BloodChaosAuth?.userId||''),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),ms);
+  const accountId=String(window.BloodChaosAuth?.userId||''),controller=new AbortController();let timedOut=false,abortReject;
+  const aborted=new Promise((resolve,reject)=>{abortReject=reject});
+  const onAbort=()=>abortReject(new Error(timedOut?'Сервер не ответил за 12 секунд.':'Запрос отменён после смены аккаунта.'));
+  controller.signal.addEventListener('abort',onAbort,{once:true});
+  const timeout=setTimeout(()=>{timedOut=true;controller.abort()},ms);
   const onAuthChange=()=>{if(String(window.BloodChaosAuth?.userId||'')!==accountId)controller.abort()};
   window.addEventListener('bc:auth-state',onAuthChange);window.addEventListener('bc:auth-identity',onAuthChange);
-  return {controller,accountId,accountChanged:()=>String(window.BloodChaosAuth?.userId||'')!==accountId,finish:()=>{clearTimeout(timeout);window.removeEventListener('bc:auth-state',onAuthChange);window.removeEventListener('bc:auth-identity',onAuthChange)}};
+  return {controller,accountId,accountChanged:()=>String(window.BloodChaosAuth?.userId||'')!==accountId,wait:promise=>Promise.race([Promise.resolve(promise),aborted]),finish:()=>{clearTimeout(timeout);controller.signal.removeEventListener('abort',onAbort);window.removeEventListener('bc:auth-state',onAuthChange);window.removeEventListener('bc:auth-identity',onAuthChange)}};
  }
  const fmt=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -165,7 +169,7 @@
   if(!authenticated||!api?.action||!host||opsBusy)return;
   const guard=makeRpcGuard();
   try{
-   const r=await api.action('load',null,{signal:guard.controller.signal});
+   const r=await guard.wait(api.action('load',null,{signal:guard.controller.signal}));
    if(guard.accountChanged())return;
    if(r?.error)throw r.error;if(!r?.data)throw new Error('Отделы не вернули данные.');
    renderDepartmentOps(r.data);
@@ -181,7 +185,7 @@
   const guard=makeRpcGuard(8000);
   if(guard.accountId!==expectedAccountId){guard.finish();return false}
   try{
-   const r=await api.action('load',null,{signal:guard.controller.signal});
+   const r=await guard.wait(api.action('load',null,{signal:guard.controller.signal}));
    if(guard.accountChanged()||r?.error||!r?.data)return false;
    const operation=(r.data.operations||[]).find(item=>String(item.id)===String(id));
    if(operation?.claimed){renderDepartmentOps(r.data);return true}
@@ -246,7 +250,7 @@
   opsBusy=true;button.disabled=true;button.textContent='ПРОВЕРЯЕМ…';
   const card=button.closest('.bc-cc-operation'),oldFeedback=card?.querySelector('.bc-cc-operation-feedback');if(oldFeedback)oldFeedback.remove();
   try{
-   const r=await window.BloodChaosDepartmentOperationsAPI.action('claim',id,{signal:guard.controller.signal});
+   const r=await guard.wait(window.BloodChaosDepartmentOperationsAPI.action('claim',id,{signal:guard.controller.signal}));
    if(guard.accountChanged())return;
    if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил награду.');
    renderDepartmentOps(r.data);window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'department_operation_claimed',label:operationLabel}}));await refresh(true);
@@ -269,7 +273,7 @@
  async function refreshArmory(){
   const api=window.BloodChaosArmoryAPI,host=$('bcCcArmory');if(!authenticated||!api?.action||!host)return;
   const guard=makeRpcGuard();
-  try{const r=await api.action('load',null,{signal:guard.controller.signal});if(guard.accountChanged())return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Архив не вернул данные.');renderArmory(r.data)}
+  try{const r=await guard.wait(api.action('load',null,{signal:guard.controller.signal}));if(guard.accountChanged())return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Архив не вернул данные.');renderArmory(r.data)}
   catch(e){if(guard.accountChanged())return;host.innerHTML='<div class="bc-cc-armory-error">'+esc(guard.controller.signal.aborted?'Сервер не ответил за 12 секунд. Повтори загрузку.':e?.message||'Не удалось загрузить архив.')+'</div>'}
   finally{guard.finish()}
  }
@@ -284,14 +288,14 @@
  async function armoryAction(action,kitId,button){
   if(!authenticated||!button||button.disabled||busy)return;
   const guard=makeRpcGuard();button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
-  try{const r=await window.BloodChaosArmoryAPI.action(action,kitId||null,{signal:guard.controller.signal});if(guard.accountChanged())return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');renderArmory(r.data)}
+  try{const r=await guard.wait(window.BloodChaosArmoryAPI.action(action,kitId||null,{signal:guard.controller.signal}));if(guard.accountChanged())return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');renderArmory(r.data)}
   catch(e){if(guard.accountChanged())return;const message=guard.controller.signal.aborted?'Сервер не ответил за 12 секунд. Проверь состояние комплекта перед повтором.':e?.message||'Не удалось изменить комплект.';$('bcCcError').textContent=message;$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
   finally{guard.finish()}
  }
  async function refreshDefense(){
   const api=window.BloodChaosDefenseAPI,host=$('bcCcDefense');if(!authenticated||!api?.action||!host)return;
   const guard=makeRpcGuard();
-  try{const r=await api.action('load',null,{signal:guard.controller.signal});if(guard.accountChanged())return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Оборонный контур не вернул данные.');renderDefense(r.data)}
+  try{const r=await guard.wait(api.action('load',null,{signal:guard.controller.signal}));if(guard.accountChanged())return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Оборонный контур не вернул данные.');renderDefense(r.data)}
   catch(e){if(guard.accountChanged())return;host.innerHTML='<div class="bc-cc-armory-error">'+esc(guard.controller.signal.aborted?'Сервер не ответил за 12 секунд. Повтори загрузку.':e?.message||'Не удалось загрузить оборону.')+'</div>'}
   finally{guard.finish()}
  }
@@ -300,10 +304,10 @@
   if(!authenticated||!button||button.disabled||defenseBusy)return;
   const guard=makeRpcGuard();defenseBusy=true;button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
   try{
-   const r=await window.BloodChaosDefenseAPI.action(action,module||null,{signal:guard.controller.signal});
+   const r=await guard.wait(window.BloodChaosDefenseAPI.action(action,module||null,{signal:guard.controller.signal}));
    if(guard.accountChanged())return;
    if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие обороны.');renderDefense(r.data);
-   const cc=await window.BloodChaosCommandCenterAPI.action('load',null,null,{signal:guard.controller.signal});
+   const cc=await guard.wait(window.BloodChaosCommandCenterAPI.action('load',null,null,{signal:guard.controller.signal}));
    if(guard.accountChanged())return;if(cc?.error)throw cc.error;if(cc?.data)render(cc.data);
   }catch(e){
    if(guard.accountChanged())return;
@@ -333,7 +337,7 @@
   const needsBootstrap=stateUserId!==requestUserId;
   if(needsBootstrap){$('bcCcContent').classList.add('hidden');$('bcCcCommandDashboard')?.classList.add('hidden');const error=$('bcCcError');if(error){error.textContent='ПОДКЛЮЧАЕМ ДАННЫЕ КОМАНДНОГО ЦЕНТРА…';error.classList.remove('hidden')}}
   try{
-   const r=await window.BloodChaosCommandCenterAPI.action('load',null,null,{signal:guard.controller.signal});
+   const r=await guard.wait(window.BloodChaosCommandCenterAPI.action('load',null,null,{signal:guard.controller.signal}));
    if(guard.accountChanged()||generation!==refreshGeneration)return false;
    if(r?.error)throw r.error;if(!r?.data)throw new Error('Штаб не вернул данные.');
    render(r.data);
@@ -371,7 +375,7 @@
   const guard=makeRpcGuard(8000);
   if(guard.accountId!==accountId){guard.finish();return null}
   try{
-   const r=await api.action('load',null,null,{signal:guard.controller.signal});
+   const r=await guard.wait(api.action('load',null,null,{signal:guard.controller.signal}));
    if(guard.accountChanged()||r?.error||!r?.data)return null;
    return {data:r.data,committed:commandActionCommitted(action,id,before,r.data)};
   }catch(e){return null}finally{guard.finish()}
@@ -429,7 +433,7 @@
   const guard=makeRpcGuard(8000);
   if(guard.accountId!==accountId){guard.finish();return null}
   try{
-   const r=await api.action('load',null,null,{signal:guard.controller.signal});
+   const r=await guard.wait(api.action('load',null,null,{signal:guard.controller.signal}));
    if(guard.accountChanged()||r?.error||!r?.data)return null;
    return {data:r.data,committed:commandActionCommitted(action,id,before,r.data)};
   }catch(e){return null}finally{guard.finish()}
@@ -472,7 +476,7 @@
   busy=true;button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
   const oldFeedback=button.closest('.bc-cc-dept-card,.bc-cc-project,.bc-cc-mission')?.querySelector('.bc-cc-action-feedback');if(oldFeedback)oldFeedback.remove();
   try{
-   const r=await api.action(action,action==='upgrade'?id:null,['claim_mission','start_research'].includes(action)?id:null,{signal:guard.controller.signal});
+   const r=await guard.wait(api.action(action,action==='upgrade'?id:null,['claim_mission','start_research'].includes(action)?id:null,{signal:guard.controller.signal}));
    if(guard.accountChanged())return;
    if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');
    render(r.data);
