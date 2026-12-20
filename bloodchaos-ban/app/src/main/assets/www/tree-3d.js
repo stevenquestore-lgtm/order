@@ -35,23 +35,26 @@
  function tankMesh(name,paint,scale=1){
   const root=new THREE.Group();root.userData.tankId=name;const hull=makeMat(paint,.76,.48),dark=makeMat(0x171c1e,.94,.16),rubber=makeMat(0x090c0e,.98,0),metal=makeMat(0x747d7e,.42,.82),lamp=makeMat(0xffd58a,.2,.32);
   const part=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.userData.tankId=name;root.add(m);return m};
+  const trackWheels=[];
   part(new THREE.BoxGeometry(1.02,.34,1.55),hull,0,.48,0);part(new THREE.BoxGeometry(.96,.22,.62),hull,0,.68,.53,-.18);part(new THREE.BoxGeometry(.96,.2,.62),hull,0,.67,-.5,.12);part(new THREE.BoxGeometry(.92,.22,.7),dark,0,.36,0);
   for(const side of [-1,1]){
    part(new THREE.BoxGeometry(.12,.28,1.22),hull,side*.55,.55,-.02,0,0,side*-.12);part(new THREE.BoxGeometry(.1,.12,1.36),metal,side*.615,.4,0,0,0,side*-.08);
    const track=new THREE.Mesh(new THREE.TorusGeometry(.39,.105,16,64),dark);track.rotation.y=Math.PI/2;track.scale.set(1,1.72,1);track.position.set(side*.61,.39,0);track.userData.tankId=name;root.add(track);
-   for(let i=0;i<7;i++){const z=-.66+i*.19;part(new THREE.CylinderGeometry(.145,.145,.105,24),rubber,side*.62,.38,z,0,0,Math.PI/2);part(new THREE.CylinderGeometry(.073,.073,.112,20),metal,side*.68,.38,z,0,0,Math.PI/2)}
+   for(let i=0;i<7;i++){const z=-.66+i*.19,wheel=part(new THREE.CylinderGeometry(.145,.145,.105,24),rubber,side*.62,.38,z,0,0,Math.PI/2);trackWheels.push(wheel);part(new THREE.CylinderGeometry(.073,.073,.112,20),metal,side*.68,.38,z,0,0,Math.PI/2)}
    for(let i=0;i<24;i++){const a=i/24*Math.PI*2,y=.39+Math.sin(a)*.39,z=Math.cos(a)*.67;part(new THREE.BoxGeometry(.12,.045,.105),metal,side*.69,y,z,Math.cos(a)*.16,0,0)}
    for(let i=0;i<3;i++)part(new THREE.BoxGeometry(.035,.06,.24),dark,side*.57,.68,-.42+i*.38,0,0,side*.08);
   }
-  part(new THREE.CylinderGeometry(.37,.42,.13,32),dark,0,.79,-.02);part(new THREE.CylinderGeometry(.34,.4,.25,10),hull,0,.94,-.04);part(new THREE.BoxGeometry(.66,.23,.72),hull,0,1.05,-.05,-.12);part(new THREE.BoxGeometry(.43,.15,.34),hull,0,1.17,-.09,-.08);
-  part(new THREE.CylinderGeometry(.12,.14,.13,18),dark,0,1.26,-.16);part(new THREE.CylinderGeometry(.09,.1,.08,18),hull,0,1.35,-.16);
-  part(new THREE.CylinderGeometry(.052,.073,1.02,20),metal,0,1.14,.68,Math.PI/2);part(new THREE.CylinderGeometry(.072,.085,.19,20),dark,0,1.14,1.22,Math.PI/2);part(new THREE.CylinderGeometry(.055,.055,.08,20),metal,0,1.14,1.34,Math.PI/2);part(new THREE.BoxGeometry(.24,.11,.3),hull,0,1.17,.28);
+  part(new THREE.CylinderGeometry(.37,.42,.13,32),dark,0,.79,-.02);  const turret=new THREE.Group();turret.position.set(0,.83,-.02);root.add(turret);root.userData.turret=turret;
+  const turretPart=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y-.83,z+.02);m.rotation.set(rx,ry,rz);m.userData.tankId=name;turret.add(m);return m};
+turretPart(new THREE.CylinderGeometry(.34,.4,.25,10),hull,0,.94,-.04);turretPart(new THREE.BoxGeometry(.66,.23,.72),hull,0,1.05,-.05,-.12);turretPart(new THREE.BoxGeometry(.43,.15,.34),hull,0,1.17,-.09,-.08);
+  turretPart(new THREE.CylinderGeometry(.12,.14,.13,18),dark,0,1.26,-.16);turretPart(new THREE.CylinderGeometry(.09,.1,.08,18),hull,0,1.35,-.16);
+  turretPart(new THREE.CylinderGeometry(.052,.073,1.02,20),metal,0,1.14,.68,Math.PI/2);turretPart(new THREE.CylinderGeometry(.072,.085,.19,20),dark,0,1.14,1.22,Math.PI/2);turretPart(new THREE.CylinderGeometry(.055,.055,.08,20),metal,0,1.14,1.34,Math.PI/2);turretPart(new THREE.BoxGeometry(.24,.11,.3),hull,0,1.17,.28);
   for(const side of [-1,1]){part(new THREE.BoxGeometry(.18,.035,.11),metal,side*.2,1.29,-.18,0,0,side*.12);part(new THREE.BoxGeometry(.1,.09,.13),dark,side*.24,1.14,-.38);part(new THREE.SphereGeometry(.055,14,10),lamp,side*.39,.68,.77);part(new THREE.CylinderGeometry(.045,.055,.18,12),dark,side*.34,.72,-.65,Math.PI/2);for(let i=0;i<4;i++)part(new THREE.SphereGeometry(.025,8,8),metal,side*.57,.74,-.48+i*.29)}
   // Модернизированная ходовая: восемь катков, усиленные траки и выраженные грунтозацепы.
   for(const side of [-1,1]){
    for(let i=0;i<8;i++){
     const z=-.66+i*.19;
-    part(new THREE.CylinderGeometry(.132,.132,.112,24),rubber,side*.625,.385,z,0,0,Math.PI/2);
+    const wheel=part(new THREE.CylinderGeometry(.132,.132,.112,24),rubber,side*.625,.385,z,0,0,Math.PI/2);trackWheels.push(wheel);
     part(new THREE.CylinderGeometry(.076,.076,.12,20),metal,side*.697,.385,z,0,0,Math.PI/2);
     part(new THREE.CylinderGeometry(.026,.026,.124,12),dark,side*.762,.385,z,0,0,Math.PI/2);
    }
@@ -79,37 +82,74 @@
   }
   // Башенный погон, люки, смотровые приборы и детали маски орудия.
   part(new THREE.TorusGeometry(.405,.035,10,48),metal,0,.83,-.02,Math.PI/2,0,0);
-  part(new THREE.CylinderGeometry(.19,.2,.055,24),dark,0,1.39,-.22);
-  part(new THREE.CylinderGeometry(.145,.16,.065,24),hull,0,1.43,-.22);
-  part(new THREE.TorusGeometry(.15,.014,8,28),metal,0,1.47,-.22);
-  part(new THREE.BoxGeometry(.22,.07,.2),dark,0,1.49,-.22);
+  turretPart(new THREE.CylinderGeometry(.19,.2,.055,24),dark,0,1.39,-.22);
+  turretPart(new THREE.CylinderGeometry(.145,.16,.065,24),hull,0,1.43,-.22);
+  turretPart(new THREE.TorusGeometry(.15,.014,8,28),metal,0,1.47,-.22);
+  turretPart(new THREE.BoxGeometry(.22,.07,.2),dark,0,1.49,-.22);
   for(const side of [-1,1]){
-   part(new THREE.BoxGeometry(.12,.075,.16),metal,side*.28,1.34,-.34);
-   part(new THREE.BoxGeometry(.085,.05,.12),lamp,side*.29,1.38,-.34);
-   part(new THREE.CylinderGeometry(.035,.04,.11,12),dark,side*.25,1.38,.14,Math.PI/2,0,0);
-   part(new THREE.SphereGeometry(.04,12,10),lamp,side*.25,1.38,.2);
+   turretPart(new THREE.BoxGeometry(.12,.075,.16),metal,side*.28,1.34,-.34);
+   turretPart(new THREE.BoxGeometry(.085,.05,.12),lamp,side*.29,1.38,-.34);
+   turretPart(new THREE.CylinderGeometry(.035,.04,.11,12),dark,side*.25,1.38,.14,Math.PI/2,0,0);
+   turretPart(new THREE.SphereGeometry(.04,12,10),lamp,side*.25,1.38,.2);
   }
   // Выхлопные решётки, кормовые фонари и буксировочные скобы.
   for(const side of [-1,1]){
-   part(new THREE.BoxGeometry(.2,.1,.24),dark,side*.3,.72,-.79);
-   for(let i=0;i<5;i++)part(new THREE.BoxGeometry(.025,.012,.19),metal,side*.3,.78+i*.012,-.79);
-   part(new THREE.BoxGeometry(.095,.07,.055),lamp,side*.34,.53,-.805);
-   part(new THREE.TorusGeometry(.07,.018,8,18),metal,side*.35,.39,-.82,Math.PI/2,0,0);
+   turretPart(new THREE.BoxGeometry(.2,.1,.24),dark,side*.3,.72,-.79);
+   for(let i=0;i<5;i++)turretPart(new THREE.BoxGeometry(.025,.012,.19),metal,side*.3,.78+i*.012,-.79);
+   turretPart(new THREE.BoxGeometry(.095,.07,.055),lamp,side*.34,.53,-.805);
+   turretPart(new THREE.TorusGeometry(.07,.018,8,18),metal,side*.35,.39,-.82,Math.PI/2,0,0);
   }
   // Антенна и низкопрофильные приборы наблюдения.
-  const antenna=part(new THREE.CylinderGeometry(.008,.012,.48,8),metal,.32,1.58,-.36);
+  const antenna=turretPart(new THREE.CylinderGeometry(.008,.012,.48,8),metal,.32,1.58,-.36);
   antenna.rotation.z=-.12;
-  part(new THREE.BoxGeometry(.17,.045,.12),dark,-.27,1.37,-.3);
-  part(new THREE.SphereGeometry(.035,12,10),lamp,-.27,1.4,-.3);
+  turretPart(new THREE.BoxGeometry(.17,.045,.12),dark,-.27,1.37,-.3);
+  turretPart(new THREE.SphereGeometry(.035,12,10),lamp,-.27,1.4,-.3);
   // Сегментированные кольца на стволе и массивная маска орудия.
-  part(new THREE.CylinderGeometry(.115,.13,.22,24),dark,0,1.14,.35,Math.PI/2);
-  part(new THREE.TorusGeometry(.078,.018,8,24),metal,0,1.14,.54,Math.PI/2,0,0);
-  part(new THREE.BoxGeometry(.3,.2,.22),hull,0,1.16,.31);
+  turretPart(new THREE.CylinderGeometry(.115,.13,.22,24),dark,0,1.14,.35,Math.PI/2);
+  turretPart(new THREE.TorusGeometry(.078,.018,8,24),metal,0,1.14,.54,Math.PI/2,0,0);
+  turretPart(new THREE.BoxGeometry(.3,.2,.22),hull,0,1.16,.31);
+  root.userData.trackWheels=trackWheels;root.userData.baseY=root.position.y;root.userData.baseRoll=root.rotation.z;
   root.scale.setScalar(scale);return root;
  }
- function buildTanks(){tankGroup=new THREE.Group();treeGroup.add(tankGroup);tankModels=[];const specs=[['СТАЛЬНОЙ ВОЛК',0x424b43,.51,-1.62,.08,1.32,-.48],['ЛЕДЯНОЙ КЛЫК',0x384654,.49,0,.08,2.32,0],['ПУСТЫННЫЙ ГРОМ',0x8b7049,.52,1.62,.08,1.32,.48]];for(const [name,paint,scale,x,y,z,rotation] of specs){const tank=tankMesh(name,paint,scale);tank.position.set(x,y,z);tank.rotation.y=rotation;tankGroup.add(tank);tankModels.push(tank)}}
+ function buildTanks(){
+  tankGroup=new THREE.Group();treeGroup.add(tankGroup);tankModels=[];
+  const specs=[
+   ['СТАЛЬНОЙ ВОЛК',0x424b43,.51,-1.62,.08,1.32,-.48,'ШТУРМОВОЙ ТАНК','Тяжёлая броня и уверенный фронтальный прорыв.'],
+   ['ЛЕДЯНОЙ КЛЫК',0x384654,.49,0,.08,2.32,0,'РАЗВЕДЧИК','Быстрый манёвр и точный выстрел с центральной позиции.'],
+   ['ПУСТЫННЫЙ ГРОМ',0x8b7049,.52,1.62,.08,1.32,.48,'ТЯЖЁЛАЯ ПОДДЕРЖКА','Мощная огневая поддержка правого фланга.']
+  ];
+  for(const [name,paint,scale,x,y,z,rotation,role,description] of specs){
+   const tank=tankMesh(name,paint,scale);tank.position.set(x,y,z);tank.rotation.y=rotation;
+   tank.userData.baseY=y;tank.userData.baseRoll=0;tank.userData.idlePhase=tankModels.length*2.1;
+   tank.userData.profile={name,role,description};
+   tankGroup.add(tank);tankModels.push(tank);
+  }
+}
+let selectedTank=null,tankInspector=null,tankInspectorTitle=null,tankInspectorRole=null,tankInspectorCopy=null,tankFireButton=null;
+function ensureTankInspector(){
+  if(tankInspector)return tankInspector;
+  const host=document.getElementById('treeExperience');if(!host)return null;
+  tankInspector=document.createElement('section');tankInspector.className='tree-tank-inspector';tankInspector.hidden=true;tankInspector.setAttribute('aria-live','polite');
+  const copy=document.createElement('div');copy.className='tree-tank-inspector-copy';
+  const eyebrow=document.createElement('small');eyebrow.textContent='TANK DIVISION · SELECTED UNIT';
+  tankInspectorTitle=document.createElement('b');tankInspectorTitle.className='tree-tank-inspector-title';
+  tankInspectorRole=document.createElement('span');tankInspectorRole.className='tree-tank-inspector-role';
+  tankInspectorCopy=document.createElement('p');tankInspectorCopy.className='tree-tank-inspector-description';
+  copy.append(eyebrow,tankInspectorTitle,tankInspectorRole,tankInspectorCopy);
+  tankFireButton=document.createElement('button');tankFireButton.type='button';tankFireButton.className='tree-tank-fire';tankFireButton.textContent='ОГОНЬ';
+  tankFireButton.addEventListener('click',()=>{if(selectedTank)fireTank(selectedTank)});
+  tankInspector.append(copy,tankFireButton);
+  const controls=host.querySelector('.tree-view-controls');host.insertBefore(tankInspector,controls||null);
+  return tankInspector;
+}
+function selectTank(tank){
+  if(!tank)return;selectedTank=tank;const panel=ensureTankInspector();if(!panel)return;
+  const profile=tank.userData.profile||{name:tank.userData.tankId,role:'ТАНК ИМПЕРИИ',description:'Боевая единица зимнего гарнизона.'};
+  tankInspectorTitle.textContent=profile.name;tankInspectorRole.textContent=profile.role;tankInspectorCopy.textContent=profile.description;
+  panel.hidden=false;setStatus(profile.name+' · ВЫБРАН');
+}
  function tankBlastSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!tankAudio)tankAudio=new C();if(tankAudio.state==='suspended')tankAudio.resume();const c=tankAudio,n=c.currentTime,noise=c.createBufferSource(),buf=c.createBuffer(1,Math.floor(c.sampleRate*.8),c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);noise.buffer=buf;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(950,n);lp.frequency.exponentialRampToValueAtTime(48,n+.72);const ng=c.createGain();ng.gain.setValueAtTime(.95,n);ng.gain.exponentialRampToValueAtTime(.001,n+.78);noise.connect(lp);lp.connect(ng);ng.connect(c.destination);noise.start(n);noise.stop(n+.8);const boom=c.createOscillator(),bg=c.createGain();boom.type='sine';boom.frequency.setValueAtTime(72,n);boom.frequency.exponentialRampToValueAtTime(24,n+.48);bg.gain.setValueAtTime(.9,n);bg.gain.exponentialRampToValueAtTime(.001,n+.55);boom.connect(bg);bg.connect(c.destination);boom.start(n);boom.stop(n+.56)}catch(e){}}
- function fireTank(tank){tankBlastSound();const muzzle=new THREE.Vector3(0,1.14,1.43);tank.localToWorld(muzzle);const direction=new THREE.Vector3(0,0,1).applyQuaternion(tank.getWorldQuaternion(new THREE.Quaternion())).normalize();const flash=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshBasicMaterial({color:0xffd38a,transparent:true,opacity:.95}));flash.position.copy(muzzle);scene.add(flash);const projectile=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshBasicMaterial({color:0xffe4a6}));projectile.position.copy(muzzle);scene.add(projectile);const glow=new THREE.PointLight(0xff9c45,5,2);glow.position.copy(muzzle);scene.add(glow);tankShots.push({mesh:projectile,flash,glow,direction,life:0,origin:muzzle.clone()});tank.userData.recoil={time:0,base:tank.position.z}}
+ function fireTank(tank){tankBlastSound();const turret=tank.userData.turret||tank,muzzle=new THREE.Vector3(0,.31,1.45);turret.localToWorld(muzzle);const direction=new THREE.Vector3(0,0,1).applyQuaternion(turret.getWorldQuaternion(new THREE.Quaternion())).normalize();const flash=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshBasicMaterial({color:0xffd38a,transparent:true,opacity:.95}));flash.position.copy(muzzle);scene.add(flash);const projectile=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshBasicMaterial({color:0xffe4a6}));projectile.position.copy(muzzle);scene.add(projectile);const glow=new THREE.PointLight(0xff9c45,5,2);glow.position.copy(muzzle);scene.add(glow);tankShots.push({mesh:projectile,flash,glow,direction,life:0,origin:muzzle.clone()});tank.userData.recoil={time:0,base:tank.position.z};if(tank.userData.profile)setStatus(tank.userData.profile.name+' · ВЫСТРЕЛ');}
 
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
@@ -462,7 +502,14 @@
   if(auto&&!drag)treeGroup.rotation.y+=.0025;
   const time=performance.now()*.001;
   tankShots=tankShots.filter(shot=>{shot.life+=.016;shot.mesh.position.copy(shot.origin).addScaledVector(shot.direction,shot.life*8.5);shot.glow.position.copy(shot.mesh.position);if(shot.life>.16){shot.flash.visible=false;shot.glow.intensity=Math.max(0,5*(1-(shot.life-.16)/.7))}if(shot.life>.86){const boom=new THREE.PointLight(0xff8b42,12,2.6);boom.position.copy(shot.mesh.position);scene.add(boom);setTimeout(()=>scene.remove(boom),180);scene.remove(shot.mesh,shot.flash,shot.glow);shot.mesh.geometry.dispose();shot.mesh.material.dispose();shot.flash.geometry.dispose();shot.flash.material.dispose();return false}return true});
-  tankModels.forEach(t=>{if(t.userData.recoil){const r=t.userData.recoil;r.time+=.016;t.position.z=r.base-Math.sin(Math.min(1,r.time/.12)*Math.PI)*.07;if(r.time>.24){t.position.z=r.base;delete t.userData.recoil}}});
+  tankModels.forEach(t=>{
+   const phase=t.userData.idlePhase||0;
+   t.position.y=(t.userData.baseY||0)+Math.sin(time*1.7+phase)*.008;
+   t.rotation.z=(t.userData.baseRoll||0)+Math.sin(time*1.2+phase)*.004;
+   if(t.userData.turret&&!t.userData.recoil)t.userData.turret.rotation.y=Math.sin(time*.42+phase)*.075;
+   t.userData.trackWheels?.forEach((wheel,index)=>{wheel.rotation.x+=.0035*(index%2?-1:1)});
+   if(t.userData.recoil){const r=t.userData.recoil;r.time+=.016;t.position.z=r.base-Math.sin(Math.min(1,r.time/.12)*Math.PI)*.07;if(r.time>.24){t.position.z=r.base;delete t.userData.recoil}}
+  });
   garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.9+2.25*(.5+.5*Math.sin(time*2.1+b.phase))});for(const [id,effect] of ornamentEffects){effect.material.uniforms.uTime.value=time+effect.phase;const pulse=.82+.18*Math.sin(time*3.1+effect.phase);effect.aura.scale.setScalar((effect.tier===3?1.2:effect.tier===2?.92:.62)*pulse);effect.sparks.forEach((spark,i)=>{const a=time*1.25+i*Math.PI*2/effect.sparks.length+effect.phase,r=.22+.025*Math.sin(time*4+i);spark.position.set(Math.cos(a)*r,Math.sin(a*1.4)*.1,Math.sin(a)*r);spark.rotation.set(time*1.7+i,time*2+i,0);spark.scale.setScalar(.72+.38*(.5+.5*Math.sin(time*5+i)))})}
   if(treeTopper){treeTopper.rotation.y=time*.48;treeTopper.rotation.z=Math.sin(time*.8)*.08;const pulse=.5+.5*Math.sin(time*2.4);treeTopper.scale.setScalar(1+pulse*.075);if(topperGlow)topperGlow.intensity=3.8+pulse*3.2}
   if(winterSnow&&winterSnowPositions){for(let i=0;i<winterSnowPositions.length/3;i++){const k=i*3;winterSnowPositions[k+1]-=.006+(i%5)*.0007;winterSnowPositions[k]+=.0012*Math.sin(time+i*.7);if(winterSnowPositions[k+1]<-.2){winterSnowPositions[k+1]=6;winterSnowPositions[k]=(Math.random()-.5)*6.8;winterSnowPositions[k+2]=(Math.random()-.5)*5.2}}winterSnowGeometry.attributes.position.needsUpdate=true}
@@ -522,7 +569,7 @@
    const data=saved();data.placements=data.placements||{};data.placements[id]={x,y};try{localStorage.setItem('bc_tree_garage',JSON.stringify(data))}catch(err){}syncOrnaments();window.dispatchEvent(new Event('bc-tree-3d-change'));
   }else{treeGroup.rotation.y+=(e.clientX-drag.x)*.009;pitch=Math.max(-.35,Math.min(.35,pitch+(e.clientY-drag.y)*.003));treeGroup.rotation.x=pitch;drag.x=e.clientX;drag.y=e.clientY}
  }
- function pointerUp(e){if(drag&&Math.hypot((e.clientX??drag.x)-drag.startX,(e.clientY??drag.y)-drag.startY)<9){if(drag.tank){const tank=tankModels.find(t=>t.userData.tankId===drag.tank);if(tank)fireTank(tank)}else if(!drag.ornament&&window.BloodChaosCycleTreeLook){window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks()}}drag=null}
+ function pointerUp(e){if(drag&&Math.hypot((e.clientX??drag.x)-drag.startX,(e.clientY??drag.y)-drag.startY)<9){if(drag.tank){const tank=tankModels.find(t=>t.userData.tankId===drag.tank);if(tank){selectTank(tank);fireTank(tank)}}else if(!drag.ornament&&window.BloodChaosCycleTreeLook){window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks()}}drag=null}
  stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);stage.addEventListener('pointerup',pointerUp);stage.addEventListener('pointercancel',pointerUp);
  setStatus('3D · ЗАГРУЗКА РЕАЛИСТИЧНОЙ ЁЛКИ…');toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');start();
 })();
