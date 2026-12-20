@@ -285,3 +285,65 @@ begin
 end;
 $function$
 
+
+
+-- Client-provided legacy balances are archived, never minted into spendable BCoin.
+CREATE OR REPLACE FUNCTION public.bc_steel_import_legacy(p_state jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_user uuid:=auth.uid();
+  v_account public.bc_steel_accounts%rowtype;
+  v_credits bigint;
+  v_best_kills integer;
+  v_unlocked_classes jsonb;
+  v_unlocked_paints jsonb;
+  v_selected_class text;
+  v_selected_paint text;
+begin
+  if v_user is null then raise exception 'Нужно войти в аккаунт.' using errcode='42501'; end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if p_state is null or jsonb_typeof(p_state)<>'object' or pg_column_size(p_state)>16384 then
+    raise exception 'Некорректное или слишком большое старое сохранение ангара.';
+  end if;
+
+  insert into public.bc_steel_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
+  select * into v_account from public.bc_steel_accounts where user_id=v_user for update;
+  if v_account.legacy_imported_at is not null then return jsonb_build_object('imported',false,'reason','already_imported'); end if;
+  if v_account.credits<>0 or v_account.unlocked_classes<>'{"medium":true,"scout":false,"heavy":false}'::jsonb
+     or v_account.unlocked_paints<>'{"olive":true,"desert":false,"arctic":false,"digital":false,"overlord":false,"wraith":false,"abyss":false,"toxin":false}'::jsonb
+     or v_account.selected_class<>'medium' or v_account.selected_paint<>'olive'
+     or v_account.best_kills<>0 or v_account.daily_credits<>0 or v_account.daily_xp<>0
+     or exists(select 1 from public.bc_steel_runs r where r.user_id=v_user)
+     or exists(select 1 from public.bc_steel_requests q where q.user_id=v_user) then
+    return jsonb_build_object('imported',false,'reason','server_progress_exists');
+  end if;
+
+  v_credits:=least(10000::bigint,greatest(0,case when coalesce(p_state->>'credits','') ~ '^[0-9]{1,18}$' then (p_state->>'credits')::bigint else 0 end));
+  v_best_kills:=least(100000,greatest(0,case when coalesce(p_state->>'bestKills','') ~ '^[0-9]{1,9}$' then (p_state->>'bestKills')::integer else 0 end));
+  v_unlocked_classes:=jsonb_build_object('medium',true,'scout',coalesce(p_state #>> '{unlocked,scout}','false')='true','heavy',coalesce(p_state #>> '{unlocked,heavy}','false')='true');
+  v_unlocked_paints:=jsonb_build_object(
+    'olive',true,'desert',coalesce(p_state #>> '{unlockedPaints,desert}','false')='true',
+    'arctic',coalesce(p_state #>> '{unlockedPaints,arctic}','false')='true',
+    'digital',coalesce(p_state #>> '{unlockedPaints,digital}','false')='true',
+    'overlord',coalesce(p_state #>> '{unlockedPaints,overlord}','false')='true',
+    'wraith',coalesce(p_state #>> '{unlockedPaints,wraith}','false')='true',
+    'abyss',coalesce(p_state #>> '{unlockedPaints,abyss}','false')='true',
+    'toxin',coalesce(p_state #>> '{unlockedPaints,toxin}','false')='true'
+  );
+  v_selected_class:=case when p_state->>'selected' in ('scout','heavy') and coalesce(v_unlocked_classes->>(p_state->>'selected'),'false')='true' then p_state->>'selected' else 'medium' end;
+  v_selected_paint:=case when p_state->>'paint' in ('desert','arctic','digital','overlord','wraith','abyss','toxin') and coalesce(v_unlocked_paints->>(p_state->>'paint'),'false')='true' then p_state->>'paint' else 'olive' end;
+
+  update public.bc_steel_accounts set credits=0,legacy_credits=legacy_credits+v_credits,unlocked_classes=v_unlocked_classes,unlocked_paints=v_unlocked_paints,
+    selected_class=v_selected_class,selected_paint=v_selected_paint,best_kills=v_best_kills,
+    legacy_imported_at=clock_timestamp(),updated_at=clock_timestamp()
+  where user_id=v_user;
+  return jsonb_build_object('imported',true,'reason','imported');
+end;
+$function$
+
