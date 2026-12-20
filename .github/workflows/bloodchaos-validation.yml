@@ -96,6 +96,8 @@ jobs:
         run: node --test .github/tests/bcoin-unified-design-2.test.cjs
       - name: Test BLOOD EMPIRE visual identity and boot experience
         run: node --test .github/tests/blood-empire-visual.test.cjs
+      - name: Test BLOOD EMPIRE living world ambience and audio lifecycle
+        run: node --test .github/tests/blood-empire-world.test.cjs
 
       - name: Test COMMANDER PROFILE 2.0 ranks, achievements and medals
         run: node --test .github/tests/bcoin-commander-profile-2.test.cjs
