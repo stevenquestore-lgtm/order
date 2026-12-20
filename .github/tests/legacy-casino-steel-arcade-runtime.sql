@@ -126,7 +126,7 @@ END $$;
 RESET ROLE;
 
 DO $duel_runtime$
-DECLARE v_room uuid; v_host_balance bigint; v_guest_balance bigint; v_count integer;
+DECLARE v_room uuid; v_run uuid; v_host_balance bigint; v_guest_balance bigint; v_count integer; v_steel_count integer;
 BEGIN
   INSERT INTO public.duel_rooms(code,host_id,guest_id,status,winner_id)
   VALUES('BCOINRT1','00000000-0000-0000-0000-000000000001',
@@ -146,16 +146,29 @@ BEGIN
     '00000000-0000-0000-0000-000000000003'
   );
 
+  INSERT INTO public.bc_steel_runs(
+    user_id,mode,map,tank_class,status,started_at,finished_at,elapsed_seconds,
+    claimed_kills,validated_kills,claimed_wave,validated_wave,claimed_bosses,validated_bosses,won,xp_awarded,credits_awarded
+  ) VALUES (
+    '00000000-0000-0000-0000-000000000003','capture','yard','scout','finished',
+    clock_timestamp()-interval '45 seconds',clock_timestamp(),45,1,1,1,1,0,0,true,0,0
+  ) RETURNING id INTO v_run;
+  INSERT INTO public.bc_steel_rewards(run_id,user_id,kills,wave,bosses,won)
+  VALUES(v_run,'00000000-0000-0000-0000-000000000003',1,1,0,true);
+
   SELECT balance INTO v_host_balance FROM public.bc_coin_accounts
   WHERE user_id='00000000-0000-0000-0000-000000000001';
   SELECT balance INTO v_guest_balance FROM public.bc_coin_accounts
   WHERE user_id='00000000-0000-0000-0000-000000000003';
   SELECT count(*)::integer INTO v_count FROM public.bc_coin_ledger
   WHERE source='tank_duel' AND source_key='duel-room:'||v_room::text;
-  IF v_host_balance<>1070 OR v_guest_balance<>10 OR v_count<>2
-     OR (SELECT count(*) FROM public.duel_rewards WHERE room_id=v_room AND xp_awarded<>0)<>0 THEN
-    RAISE EXCEPTION 'Verified duel BCoin reward/idempotency failed: host %, guest %, ledger rows %',
-      v_host_balance,v_guest_balance,v_count;
+  SELECT count(*)::integer INTO v_steel_count FROM public.bc_coin_ledger
+  WHERE source='steel_arena' AND source_key='steel-run:'||v_run::text;
+  IF v_host_balance<>1070 OR v_guest_balance<>15 OR v_count<>2 OR v_steel_count<>1
+     OR (SELECT count(*) FROM public.duel_rewards WHERE room_id=v_room AND xp_awarded<>0)<>0
+     OR (SELECT xp FROM public.bc_steel_rewards WHERE run_id=v_run AND user_id='00000000-0000-0000-0000-000000000003')<>0 THEN
+    RAISE EXCEPTION 'Verified Duel/Steel BCoin reward or idempotency failed: host %, guest %, duel rows %, steel rows %',
+      v_host_balance,v_guest_balance,v_count,v_steel_count;
   END IF;
 END
 $duel_runtime$;
