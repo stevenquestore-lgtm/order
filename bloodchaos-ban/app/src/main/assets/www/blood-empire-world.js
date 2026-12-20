@@ -1,5 +1,6 @@
 (()=>{'use strict';
 if(window.__BLOOD_EMPIRE_WORLD__)return;window.__BLOOD_EMPIRE_WORLD__=true;
+document.body.classList.add('bc-visual-rebirth');
 const canvas=document.createElement('canvas');canvas.id='beWorldCanvas';canvas.setAttribute('aria-hidden','true');document.body.appendChild(canvas);
 const toggle=document.createElement('button');toggle.id='beSoundToggle';toggle.type='button';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Включить звуковую атмосферу');toggle.innerHTML='<span aria-hidden="true">◖))</span><span>ЗВУК АТМОСФЕРЫ: ВЫКЛ</span>';document.body.appendChild(toggle);
 const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return;const legacySnow=document.getElementById('snow');if(legacySnow){legacySnow.style.display='none';window.dispatchEvent(new Event('bc:visual-settings-changed'))}
