@@ -283,9 +283,10 @@
  }
  async function armoryAction(action,kitId,button){
   if(!authenticated||!button||button.disabled||busy)return;
-  button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
-  try{const r=await window.BloodChaosArmoryAPI.action(action,kitId||null);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');renderArmory(r.data)}
-  catch(e){$('bcCcError').textContent=e?.message||'Не удалось изменить комплект.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
+  const guard=makeRpcGuard();button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
+  try{const r=await window.BloodChaosArmoryAPI.action(action,kitId||null,{signal:guard.controller.signal});if(guard.accountChanged())return;if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил операцию.');renderArmory(r.data)}
+  catch(e){if(guard.accountChanged())return;const message=guard.controller.signal.aborted?'Сервер не ответил за 12 секунд. Проверь состояние комплекта перед повтором.':e?.message||'Не удалось изменить комплект.';$('bcCcError').textContent=message;$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}
+  finally{guard.finish()}
  }
  async function refreshDefense(){
   const api=window.BloodChaosDefenseAPI,host=$('bcCcDefense');if(!authenticated||!api?.action||!host)return;
@@ -295,7 +296,21 @@
   finally{guard.finish()}
  }
  function renderDefense(d){const host=$('bcCcDefense');if(!host||!d)return;defenseData=d;const names={turret:['АВТОМАТИЧЕСКИЕ ТУРЕЛИ','TURRET GRID','⌖'],shield:['ЭНЕРГОЩИТ','SHIELD ARRAY','⬡'],sensor:['СЕНСОРНАЯ СЕТЬ','EARLY WARNING','⌁']};const cards=Object.entries(names).map(([id,n])=>{const lv=Number(d.modules?.[id])||0,c=d.moduleCosts?.[id]||{},locked=Number(d.securityLevel||0)<Math.max(1,lv+1);return '<article class="bc-cc-defense-module"><div class="bc-cc-defense-module-top"><span>'+n[2]+'</span><div><small>'+n[1]+'</small><b>'+n[0]+'</b></div><strong>LVL '+lv+'/5</strong></div><div class="bc-cc-levelbar"><i style="width:'+lv*20+'%"></i></div><small>▰ '+fmt(c.alloy)+' · ⌘ '+fmt(c.data)+' · ϟ '+fmt(c.energy)+'</small><button type="button" data-cc-defense-upgrade="'+id+'" '+(lv>=5||locked?'disabled':'')+'>'+(lv>=5?'МАКСИМУМ':locked?'НУЖЕН SECURITY LVL '+Math.max(1,lv+1):'УСИЛИТЬ МОДУЛЬ')+'</button></article>'}).join('');const a=d.lastAlert,status=a?(a.success?'ТРЕВОГА ОТБИТА':'ПЕРИМЕТР УДЕРЖАН ЧАСТИЧНО'):'СИГНАЛ НЕ ОБРАБОТАН';host.innerHTML='<div class="bc-cc-defense-overview"><div><small>БОЕВАЯ МОЩЬ / УРОВЕНЬ УГРОЗЫ</small><b>'+fmt(d.defensePower)+' <i>/</i> '+fmt(d.threatPower)+'</b></div><span class="'+(d.defensePower>=d.threatPower?'is-strong':'')+'">'+(d.defensePower>=d.threatPower?'ПРЕВОСХОДСТВО':'УГРОЗА ОБНАРУЖЕНА')+'</span></div><div class="bc-cc-defense-modules">'+cards+'</div><div class="bc-cc-alert"><div><small>ЕЖЕДНЕВНОЕ СОБЫТИЕ · ПЕРИМЕТР</small><b>'+status+'</b><p>'+(a?'Мощность обороны: '+fmt(a.power)+' · Угроза: '+fmt(a.threat):'Разверни защитные протоколы и отрази ежедневную атаку на штаб.')+'</p>'+(a?'<span>НАГРАДА: ▰ '+fmt(a.reward?.alloy)+' · ⌘ '+fmt(a.reward?.data)+' · ϟ '+fmt(a.reward?.energy)+'</span>':'')+'</div><button type="button" data-cc-defense-deploy="1" '+(!d.alertAvailable?'disabled':'')+'>'+(!d.alertAvailable?'ТРЕВОГА УЖЕ ОТРАЖЕНА':'РАЗВЕРНУТЬ ОБОРОНУ')+'</button></div>';appendDefenseGoal($('bcCcGoals'))}
- async function defenseAction(action,module,button){if(!authenticated||!button||button.disabled||defenseBusy)return;defenseBusy=true;button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';try{const r=await window.BloodChaosDefenseAPI.action(action,module||null);if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие обороны.');renderDefense(r.data);const cc=await window.BloodChaosCommandCenterAPI.action('load');if(cc?.data)render(cc.data)}catch(e){$('bcCcError').textContent=e?.message||'Операция обороны не выполнена.';$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label}finally{defenseBusy=false}}
+ async function defenseAction(action,module,button){
+  if(!authenticated||!button||button.disabled||defenseBusy)return;
+  const guard=makeRpcGuard();defenseBusy=true;button.disabled=true;const label=button.textContent;button.textContent='ОБРАБОТКА…';
+  try{
+   const r=await window.BloodChaosDefenseAPI.action(action,module||null,{signal:guard.controller.signal});
+   if(guard.accountChanged())return;
+   if(r?.error)throw r.error;if(!r?.data)throw new Error('Сервер не подтвердил действие обороны.');renderDefense(r.data);
+   const cc=await window.BloodChaosCommandCenterAPI.action('load',null,null,{signal:guard.controller.signal});
+   if(guard.accountChanged())return;if(cc?.error)throw cc.error;if(cc?.data)render(cc.data);
+  }catch(e){
+   if(guard.accountChanged())return;
+   const message=guard.controller.signal.aborted?'Сервер не ответил за 12 секунд. Обнови состояние периметра перед повтором.':e?.message||'Операция обороны не выполнена.';
+   $('bcCcError').textContent=message;$('bcCcError').classList.remove('hidden');button.disabled=false;button.textContent=label;
+  }finally{guard.finish();defenseBusy=false}
+ }
  function updateResearchTimers(){
   root.querySelectorAll('[data-cc-finish]').forEach(node=>{
    const finish=Date.parse(node.dataset.ccFinish||'');
