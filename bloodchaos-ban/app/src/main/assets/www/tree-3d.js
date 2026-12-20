@@ -111,9 +111,45 @@
   root.userData.trackWheels=trackWheels;root.userData.baseY=root.position.y;root.userData.baseRoll=root.rotation.z;
   root.scale.setScalar(scale);return root;
  }
- function buildTanks(){tankGroup=new THREE.Group();treeGroup.add(tankGroup);tankModels=[];const specs=[['СТАЛЬНОЙ ВОЛК',0x424b43,.51,-1.62,.08,1.32,-.48],['ЛЕДЯНОЙ КЛЫК',0x384654,.49,0,.08,2.32,0],['ПУСТЫННЫЙ ГРОМ',0x8b7049,.52,1.62,.08,1.32,.48]];for(const [name,paint,scale,x,y,z,rotation] of specs){const tank=tankMesh(name,paint,scale);tank.position.set(x,y,z);tank.rotation.y=rotation;tankGroup.add(tank);tankModels.push(tank)}}
+ function buildTanks(){
+  tankGroup=new THREE.Group();treeGroup.add(tankGroup);tankModels=[];
+  const specs=[
+   ['СТАЛЬНОЙ ВОЛК',0x424b43,.51,-1.62,.08,1.32,-.48,'ШТУРМОВОЙ ТАНК','Тяжёлая броня и уверенный фронтальный прорыв.'],
+   ['ЛЕДЯНОЙ КЛЫК',0x384654,.49,0,.08,2.32,0,'РАЗВЕДЧИК','Быстрый манёвр и точный выстрел с центральной позиции.'],
+   ['ПУСТЫННЫЙ ГРОМ',0x8b7049,.52,1.62,.08,1.32,.48,'ТЯЖЁЛАЯ ПОДДЕРЖКА','Мощная огневая поддержка правого фланга.']
+  ];
+  for(const [name,paint,scale,x,y,z,rotation,role,description] of specs){
+   const tank=tankMesh(name,paint,scale);tank.position.set(x,y,z);tank.rotation.y=rotation;
+   tank.userData.baseY=y;tank.userData.baseRoll=0;tank.userData.idlePhase=tankModels.length*2.1;
+   tank.userData.profile={name,role,description};
+   tankGroup.add(tank);tankModels.push(tank);
+  }
+}
+let selectedTank=null,tankInspector=null,tankInspectorTitle=null,tankInspectorRole=null,tankInspectorCopy=null,tankFireButton=null;
+function ensureTankInspector(){
+  if(tankInspector)return tankInspector;
+  const host=document.getElementById('treeExperience');if(!host)return null;
+  tankInspector=document.createElement('section');tankInspector.className='tree-tank-inspector';tankInspector.hidden=true;tankInspector.setAttribute('aria-live','polite');
+  const copy=document.createElement('div');copy.className='tree-tank-inspector-copy';
+  const eyebrow=document.createElement('small');eyebrow.textContent='TANK DIVISION · SELECTED UNIT';
+  tankInspectorTitle=document.createElement('b');tankInspectorTitle.className='tree-tank-inspector-title';
+  tankInspectorRole=document.createElement('span');tankInspectorRole.className='tree-tank-inspector-role';
+  tankInspectorCopy=document.createElement('p');tankInspectorCopy.className='tree-tank-inspector-description';
+  copy.append(eyebrow,tankInspectorTitle,tankInspectorRole,tankInspectorCopy);
+  tankFireButton=document.createElement('button');tankFireButton.type='button';tankFireButton.className='tree-tank-fire';tankFireButton.textContent='ОГОНЬ';
+  tankFireButton.addEventListener('click',()=>{if(selectedTank)fireTank(selectedTank)});
+  tankInspector.append(copy,tankFireButton);
+  const controls=host.querySelector('.tree-view-controls');host.insertBefore(tankInspector,controls||null);
+  return tankInspector;
+}
+function selectTank(tank){
+  if(!tank)return;selectedTank=tank;const panel=ensureTankInspector();if(!panel)return;
+  const profile=tank.userData.profile||{name:tank.userData.tankId,role:'ТАНК ИМПЕРИИ',description:'Боевая единица зимнего гарнизона.'};
+  tankInspectorTitle.textContent=profile.name;tankInspectorRole.textContent=profile.role;tankInspectorCopy.textContent=profile.description;
+  panel.hidden=false;setStatus(profile.name+' · ВЫБРАН');
+}
  function tankBlastSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!tankAudio)tankAudio=new C();if(tankAudio.state==='suspended')tankAudio.resume();const c=tankAudio,n=c.currentTime,noise=c.createBufferSource(),buf=c.createBuffer(1,Math.floor(c.sampleRate*.8),c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);noise.buffer=buf;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(950,n);lp.frequency.exponentialRampToValueAtTime(48,n+.72);const ng=c.createGain();ng.gain.setValueAtTime(.95,n);ng.gain.exponentialRampToValueAtTime(.001,n+.78);noise.connect(lp);lp.connect(ng);ng.connect(c.destination);noise.start(n);noise.stop(n+.8);const boom=c.createOscillator(),bg=c.createGain();boom.type='sine';boom.frequency.setValueAtTime(72,n);boom.frequency.exponentialRampToValueAtTime(24,n+.48);bg.gain.setValueAtTime(.9,n);bg.gain.exponentialRampToValueAtTime(.001,n+.55);boom.connect(bg);bg.connect(c.destination);boom.start(n);boom.stop(n+.56)}catch(e){}}
- function fireTank(tank){tankBlastSound();const muzzle=new THREE.Vector3(0,1.14,1.43);tank.localToWorld(muzzle);const direction=new THREE.Vector3(0,0,1).applyQuaternion(tank.getWorldQuaternion(new THREE.Quaternion())).normalize();const flash=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshBasicMaterial({color:0xffd38a,transparent:true,opacity:.95}));flash.position.copy(muzzle);scene.add(flash);const projectile=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshBasicMaterial({color:0xffe4a6}));projectile.position.copy(muzzle);scene.add(projectile);const glow=new THREE.PointLight(0xff9c45,5,2);glow.position.copy(muzzle);scene.add(glow);tankShots.push({mesh:projectile,flash,glow,direction,life:0,origin:muzzle.clone()});tank.userData.recoil={time:0,base:tank.position.z}}
+ function fireTank(tank){tankBlastSound();const turret=tank.userData.turret||tank,muzzle=new THREE.Vector3(0,1.14,1.43);turret.localToWorld(muzzle);const direction=new THREE.Vector3(0,0,1).applyQuaternion(turret.getWorldQuaternion(new THREE.Quaternion())).normalize();const flash=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshBasicMaterial({color:0xffd38a,transparent:true,opacity:.95}));flash.position.copy(muzzle);scene.add(flash);const projectile=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshBasicMaterial({color:0xffe4a6}));projectile.position.copy(muzzle);scene.add(projectile);const glow=new THREE.PointLight(0xff9c45,5,2);glow.position.copy(muzzle);scene.add(glow);tankShots.push({mesh:projectile,flash,glow,direction,life:0,origin:muzzle.clone()});tank.userData.recoil={time:0,base:tank.position.z};if(tank.userData.profile)setStatus(tank.userData.profile.name+' · ВЫСТРЕЛ');}
 
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
@@ -466,7 +502,14 @@
   if(auto&&!drag)treeGroup.rotation.y+=.0025;
   const time=performance.now()*.001;
   tankShots=tankShots.filter(shot=>{shot.life+=.016;shot.mesh.position.copy(shot.origin).addScaledVector(shot.direction,shot.life*8.5);shot.glow.position.copy(shot.mesh.position);if(shot.life>.16){shot.flash.visible=false;shot.glow.intensity=Math.max(0,5*(1-(shot.life-.16)/.7))}if(shot.life>.86){const boom=new THREE.PointLight(0xff8b42,12,2.6);boom.position.copy(shot.mesh.position);scene.add(boom);setTimeout(()=>scene.remove(boom),180);scene.remove(shot.mesh,shot.flash,shot.glow);shot.mesh.geometry.dispose();shot.mesh.material.dispose();shot.flash.geometry.dispose();shot.flash.material.dispose();return false}return true});
-  tankModels.forEach(t=>{if(t.userData.recoil){const r=t.userData.recoil;r.time+=.016;t.position.z=r.base-Math.sin(Math.min(1,r.time/.12)*Math.PI)*.07;if(r.time>.24){t.position.z=r.base;delete t.userData.recoil}}});
+  tankModels.forEach(t=>{
+   const phase=t.userData.idlePhase||0;
+   t.position.y=(t.userData.baseY||0)+Math.sin(time*1.7+phase)*.008;
+   t.rotation.z=(t.userData.baseRoll||0)+Math.sin(time*1.2+phase)*.004;
+   if(t.userData.turret&&!t.userData.recoil)t.userData.turret.rotation.y=Math.sin(time*.42+phase)*.075;
+   t.userData.trackWheels?.forEach((wheel,index)=>{wheel.rotation.x+=.0035*(index%2?-1:1)});
+   if(t.userData.recoil){const r=t.userData.recoil;r.time+=.016;t.position.z=r.base-Math.sin(Math.min(1,r.time/.12)*Math.PI)*.07;if(r.time>.24){t.position.z=r.base;delete t.userData.recoil}}
+  });
   garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.9+2.25*(.5+.5*Math.sin(time*2.1+b.phase))});for(const [id,effect] of ornamentEffects){effect.material.uniforms.uTime.value=time+effect.phase;const pulse=.82+.18*Math.sin(time*3.1+effect.phase);effect.aura.scale.setScalar((effect.tier===3?1.2:effect.tier===2?.92:.62)*pulse);effect.sparks.forEach((spark,i)=>{const a=time*1.25+i*Math.PI*2/effect.sparks.length+effect.phase,r=.22+.025*Math.sin(time*4+i);spark.position.set(Math.cos(a)*r,Math.sin(a*1.4)*.1,Math.sin(a)*r);spark.rotation.set(time*1.7+i,time*2+i,0);spark.scale.setScalar(.72+.38*(.5+.5*Math.sin(time*5+i)))})}
   if(treeTopper){treeTopper.rotation.y=time*.48;treeTopper.rotation.z=Math.sin(time*.8)*.08;const pulse=.5+.5*Math.sin(time*2.4);treeTopper.scale.setScalar(1+pulse*.075);if(topperGlow)topperGlow.intensity=3.8+pulse*3.2}
   if(winterSnow&&winterSnowPositions){for(let i=0;i<winterSnowPositions.length/3;i++){const k=i*3;winterSnowPositions[k+1]-=.006+(i%5)*.0007;winterSnowPositions[k]+=.0012*Math.sin(time+i*.7);if(winterSnowPositions[k+1]<-.2){winterSnowPositions[k+1]=6;winterSnowPositions[k]=(Math.random()-.5)*6.8;winterSnowPositions[k+2]=(Math.random()-.5)*5.2}}winterSnowGeometry.attributes.position.needsUpdate=true}
@@ -526,7 +569,7 @@
    const data=saved();data.placements=data.placements||{};data.placements[id]={x,y};try{localStorage.setItem('bc_tree_garage',JSON.stringify(data))}catch(err){}syncOrnaments();window.dispatchEvent(new Event('bc-tree-3d-change'));
   }else{treeGroup.rotation.y+=(e.clientX-drag.x)*.009;pitch=Math.max(-.35,Math.min(.35,pitch+(e.clientY-drag.y)*.003));treeGroup.rotation.x=pitch;drag.x=e.clientX;drag.y=e.clientY}
  }
- function pointerUp(e){if(drag&&Math.hypot((e.clientX??drag.x)-drag.startX,(e.clientY??drag.y)-drag.startY)<9){if(drag.tank){const tank=tankModels.find(t=>t.userData.tankId===drag.tank);if(tank)fireTank(tank)}else if(!drag.ornament&&window.BloodChaosCycleTreeLook){window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks()}}drag=null}
+ function pointerUp(e){if(drag&&Math.hypot((e.clientX??drag.x)-drag.startX,(e.clientY??drag.y)-drag.startY)<9){if(drag.tank){const tank=tankModels.find(t=>t.userData.tankId===drag.tank);if(tank){selectTank(tank);fireTank(tank)}}else if(!drag.ornament&&window.BloodChaosCycleTreeLook){window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks()}}drag=null}
  stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);stage.addEventListener('pointerup',pointerUp);stage.addEventListener('pointercancel',pointerUp);
  setStatus('3D · ЗАГРУЗКА РЕАЛИСТИЧНОЙ ЁЛКИ…');toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');start();
 })();
