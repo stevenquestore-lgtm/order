@@ -18,6 +18,15 @@ test('Christmas Sanctuary restores saved ornaments into the 3D tree', () => {
   }
 });
 
+test('Christmas Sanctuary defers the expensive WebGL tree until the player requests 3D', () => {
+  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+  assert.match(tree, /toggle\.addEventListener\('click',\(\)=>active\?resetView\(\):start\(\)\)/);
+  const initialization = tree.slice(tree.lastIndexOf('stage.addEventListener'), tree.lastIndexOf('})();'));
+  assert.ok(initialization.includes("toggle.textContent='ОТКРЫТЬ 3D'"));
+  assert.ok(initialization.includes("setStatus('Ёлка ГОТОВА") || initialization.includes("setStatus('ЁЛКА ГОТОВА"));
+  assert.doesNotMatch(initialization, /\bstart\(\);/);
+});
+
 test('Christmas Sanctuary keeps the existing tank trio and upgrades tree detail', () => {
   const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
   assert.match(tree, /СТАЛЬНОЙ ВОЛК/);
