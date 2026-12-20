@@ -336,3 +336,33 @@ body.bc-visual-rebirth .switch-control{border-color:rgba(201,166,106,.2)}
 body.bc-visual-rebirth .switch-control input:checked+span{background:linear-gradient(90deg,#85172f,#d9b783)}
 body.bc-visual-rebirth .system-note{border-left:2px solid #a71935;background:rgba(167,25,53,.08);color:#bda9a7}
 body.bc-visual-rebirth .telegram-bar{color:#d9b783}
+
+/* Phase 06 — polish, touch feedback, focus visibility and readable surfaces. */
+body.bc-visual-rebirth{--be-void:#050407;--be-panel:#120c12;--be-crimson:#a71935;--be-gold:#c9a66a;--be-ivory:#f4e9e3;scrollbar-color:#6f2437 #09070b}
+body.bc-visual-rebirth ::selection{background:rgba(167,25,53,.62);color:#fff8f1}
+body.bc-visual-rebirth :focus-visible{outline:2px solid #d9b783!important;outline-offset:3px;box-shadow:0 0 0 4px rgba(167,25,53,.2)}
+body.bc-visual-rebirth button,body.bc-visual-rebirth .tab,body.bc-visual-rebirth [role="button"]{-webkit-tap-highlight-color:transparent;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+body.bc-visual-rebirth button:active,body.bc-visual-rebirth .tab:active,body.bc-visual-rebirth [role="button"]:active{transform:translateY(1px) scale(.99)}
+body.bc-visual-rebirth .game-card,body.bc-visual-rebirth .casino-lobby-card,body.bc-visual-rebirth .bc-underground-missions>*,body.bc-visual-rebirth .bc-coin-earn-grid>*{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+@media(hover:hover){
+ body.bc-visual-rebirth .game-card:hover,body.bc-visual-rebirth .casino-lobby-card:hover,body.bc-visual-rebirth .bc-underground-missions>*:hover,body.bc-visual-rebirth .bc-coin-earn-grid>*:hover{
+  border-color:rgba(217,183,131,.48);box-shadow:0 15px 34px rgba(0,0,0,.4),0 0 18px rgba(167,25,53,.1);transform:translateY(-2px)
+ }
+ body.bc-visual-rebirth .tabs>.tab:not(.active):hover,body.bc-visual-rebirth .more-menu .tab:hover{background:rgba(167,25,53,.12);color:#f3e5dc}
+}
+body.bc-visual-rebirth .store,body.bc-visual-rebirth .bc-central,body.bc-visual-rebirth .bc-command-center,body.bc-visual-rebirth .bc-underground{color:#e9ddd7}
+body.bc-visual-rebirth .store p,body.bc-visual-rebirth .store li,body.bc-visual-rebirth .store label{line-height:1.55}
+body.bc-visual-rebirth .store small{color:#b29fa2}
+body.bc-visual-rebirth .store h2,body.bc-visual-rebirth .store h3,body.bc-visual-rebirth .store h4{color:#f7ece5}
+body.bc-visual-rebirth .store a:not(.game-btn){color:#e4c18c}
+body.bc-visual-rebirth .store .muted,body.bc-visual-rebirth .store .hint,body.bc-visual-rebirth .store .subtext{color:#b09da1}
+body.bc-visual-rebirth .private-overlay,body.bc-visual-rebirth .steel-arena-overlay{background:rgba(3,2,5,.82);backdrop-filter:blur(12px)}
+body.bc-visual-rebirth .private-panel{border-color:rgba(201,166,106,.34)}
+body.bc-visual-rebirth .private-close{border:1px solid rgba(201,166,106,.25);border-radius:11px;background:#1a1018;color:#e8c99a}
+body.bc-visual-rebirth .bc-notification-bell{border-color:rgba(201,166,106,.25);background:linear-gradient(145deg,#24131d,#0d090e);color:#e8c99a;box-shadow:0 5px 16px rgba(0,0,0,.3)}
+body.bc-visual-rebirth .bc-notification-badge{border:1px solid rgba(255,230,210,.5);background:#a71935;color:white}
+body.bc-visual-rebirth .bc-coin-header{border-color:rgba(201,166,106,.28);background:linear-gradient(110deg,#26131f,#0c090f);color:#f0d7b1;box-shadow:0 7px 20px rgba(0,0,0,.32)}
+body.bc-visual-rebirth .bc-update-progress{border:1px solid rgba(201,166,106,.25);border-radius:12px;background:#160d14}
+@media(prefers-reduced-motion:reduce){
+ body.bc-visual-rebirth *,body.bc-visual-rebirth *:before,body.bc-visual-rebirth *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
