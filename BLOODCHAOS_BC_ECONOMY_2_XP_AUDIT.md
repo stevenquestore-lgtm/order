@@ -122,3 +122,10 @@ Important live/source drift:
 - XP history/columns: retained and documented as archive-only.
 - BCoin RPC response including `state.ledger`: preserved.
 - SQL runtime behavior has not yet been validated against a disposable database; GitHub validation is still in progress.
+
+
+Additional integration completed after the initial checkpoint:
+- Private room prototype selectively ported from `recovery/v1.7.159-private`; current mainline app code was retained rather than merging the older branch wholesale. The prototype passcode is client-side only and is not secure access control for paid/private content.
+- Tik Blood sound preference now defaults ON under a new preference key; playback is started on the first user gesture to respect mobile autoplay restrictions.
+- Hikari remains in place; the optional Winter Arcade now awards one server-authoritative 5 BC daily claim.
+- Season 2.0 is separate from the archived legacy season table: 30 levels, 100 activity points per level, daily cap 100. Verified sources include Arcade, Duel, Steel Arena, contracts, Underground operations/bosses/secret rooms, Winter Wonder, Hikari Winter Arcade and daily login. Casino and store transactions do not generate season activity.
