@@ -680,8 +680,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
         setContentView(web);
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
-        // Initialize optional speech services only after the first page has had time to render.
-        web.postDelayed(() -> { if (web != null) initPetSpeech(); }, 1800);
+        // Native speech initializes on first Hikari utterance, never during app startup.
         IntentFilter statusFilter = new IntentFilter(FilterVpnService.ACTION_STATUS);
         IntentFilter downloadFilter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
