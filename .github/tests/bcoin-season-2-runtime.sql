@@ -135,9 +135,31 @@ begin
   if not (v->'unlockedLevels' @> '[1]'::jsonb) then raise exception 'Level 1 unlock missing: %',v; end if;
   if (v->>'balance')::integer<>4 then raise exception 'Level 1 should award 4 BC: %',v; end if;
   if not (v->'rewards'->0->>'unlocked')::boolean then raise exception 'Level 1 reward state missing: %',v; end if;
-end $$;
+end $;
 
-do $$
+-- A fresh daily window reaches level 5 through verified Underground operations and unlocks the cosmetic.
+update public.bc_coin_season_v2_accounts
+set activity_points=400,daily_activity_points=0,daily_date=current_date-1,unlocked_levels=array[1]
+where user_id='00000000-0000-0000-0000-000000000001';
+select public.bc_coin_season_award_verified_activity('00000000-0000-0000-0000-000000000001','underground_reward','underground:runtime-1');
+select public.bc_coin_season_award_verified_activity('00000000-0000-0000-0000-000000000001','underground_reward','underground:runtime-2');
+select public.bc_coin_season_award_verified_activity('00000000-0000-0000-0000-000000000001','underground_reward','underground:runtime-3');
+select public.bc_coin_season_award_verified_activity('00000000-0000-0000-0000-000000000001','underground_reward','underground:runtime-4');
+
+do $
+declare v jsonb;
+begin
+  v:=public.bc_coin_season_v2_action('load');
+  if (v->>'activityPoints')::integer<>500 or (v->>'level')::integer<>5 then
+    raise exception 'Underground activity should advance Season 2.0 to level 5: %',v;
+  end if;
+  if not exists(select 1 from public.bc_coin_inventory where user_id='00000000-0000-0000-0000-000000000001' and item_id='winter_frost_emblem') then
+    raise exception 'Season 2.0 level 5 cosmetic was not granted.';
+  end if;
+  if not (v->'unlockedLevels' @> '[5]'::jsonb) then raise exception 'Season 2.0 level 5 unlock missing: %',v; end if;
+end $;
+
+do $
 declare v jsonb;
 begin
   v:=public.bc_coin_season_action('load');
