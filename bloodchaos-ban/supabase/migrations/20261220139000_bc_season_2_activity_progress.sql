@@ -43,6 +43,9 @@ begin
     when 'mini_game' then 10
     when 'tank_duel' then 20
     when 'steel_arena' then 15
+    when 'contract_reward' then 10
+    when 'underground_reward' then 25
+    when 'underground_boss' then 25
     when 'winter_wonder' then 25
     when 'hikari_snowball' then 5
     when 'daily_login' then 5
