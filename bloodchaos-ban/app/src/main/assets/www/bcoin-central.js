@@ -731,5 +731,9 @@ async function load(force=false){
   window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden')){cancelPanelRequests();stopContractClock()}else{startContractClock();load()}});
   window.addEventListener('focus',()=>{if(!root.classList.contains('hidden')&&document.visibilityState!=='hidden'){startContractClock();load()}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopContractClock();else if(!root.classList.contains('hidden')){startContractClock();load()}});
+ window.BloodChaosCentralRefresh=(force=true)=>load(!!force);
+ window.addEventListener('bc:lazy-modules-loaded',event=>{
+  if(event.detail?.name==='bcoin-central'&&!root.classList.contains('hidden'))load(true);
+ });
  if(!authenticated)locked();else if(!root.classList.contains('hidden'))load(true);else stopContractClock();
 })();
