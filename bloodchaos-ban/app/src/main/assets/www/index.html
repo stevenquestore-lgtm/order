@@ -708,25 +708,26 @@ async function loadGroup(name){
 let activeLoad=null;
 window.BloodChaosLoadCentralModules=async name=>{
  if(!groups[name])return {loaded:[],failed:[]};
- const report=await loadGroup(name);showModuleFailures(report);return report;
+ const report=await loadGroup(name);showModuleFailures(report,name);return report;
 };
-function showModuleFailures(report){
+function showModuleFailures(report,group='bcoin-central'){
  const box=document.getElementById('bcCentralModuleError');
  if(!box)return;
- if(report&&report.failed.length){box.textContent='Не загрузились отдельные модули: '+report.failed.join(', ')+'. Остальные разделы продолжают работать. ';const retry=document.createElement('button');retry.type='button';retry.id='bcCentralRetryModules';retry.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';box.appendChild(retry);box.classList.remove('hidden')}
+ if(report&&report.failed.length){box.textContent='Не загрузились отдельные модули: '+report.failed.join(', ')+'. Остальные разделы продолжают работать. ';const retry=document.createElement('button');retry.type='button';retry.id='bcCentralRetryModules';retry.dataset.bcCentralRetryGroup=group;retry.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';box.appendChild(retry);box.classList.remove('hidden')}
  else box.classList.add('hidden');
 }
-function retryCentralModules(){
+function retryCentralModules(group='bcoin-central'){
+ if(group!=='bcoin-central'){window.BloodChaosLoadCentralModules?.(group);return}
  if(activeLoad)return;
- activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>console.warn('[BLOODCHAOS] Central retry failed:',error)).finally(()=>{activeLoad=null});
+ activeLoad=loadGroup(group).then(report=>showModuleFailures(report,group)).catch(error=>console.warn('[BLOODCHAOS] Central retry failed:',error)).finally(()=>{activeLoad=null});
 }
 function ensureActiveSection(){
  const section=document.getElementById('bcoin-central');
  if(!section||section.classList.contains('hidden'))return;
  if(activeLoad)return;
- activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>{console.warn('[BLOODCHAOS] Central module loading failed; it can be retried on next visit.',error)}).finally(()=>{activeLoad=null});
+ activeLoad=loadGroup('bcoin-central').then(report=>showModuleFailures(report,'bcoin-central')).catch(error=>{console.warn('[BLOODCHAOS] Central module loading failed; it can be retried on next visit.',error)}).finally(()=>{activeLoad=null});
 }
-document.addEventListener('click',event=>{if(event.target.closest('#bcCentralRetryModules'))retryCentralModules()});
+document.addEventListener('click',event=>{const retry=event.target.closest('#bcCentralRetryModules');if(retry)retryCentralModules(retry.dataset.bcCentralRetryGroup||'bcoin-central')});
 window.addEventListener('bc-view-changed',ensureActiveSection);
 document.addEventListener('click',event=>{
  const tab=event.target.closest('[data-tab="bcoin-central"]');
