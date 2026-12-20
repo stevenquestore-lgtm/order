@@ -33,6 +33,7 @@ test('the home-page 3D toggle uses the lazy Godot Web scene instead of the heavy
   const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/godot-sanctuary.css'), 'utf8');
   assert.match(bridge, /godot-sanctuary\/index\.html/);
+  assert.doesNotMatch(bridge, /https?:\/\//);
   assert.match(bridge, /postMessage\(JSON\.stringify/);
   assert.match(bridge, /bc-tree-3d-change/);
   assert.match(bridge, /20000/);
