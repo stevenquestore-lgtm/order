@@ -7,6 +7,9 @@
  const MAX_QUEUE=60, BATCH_SIZE=20, MAX_EVENTS_PER_MINUTE=30;
  const FLUSH_INTERVAL_MS=15000, RETRY_INTERVAL_MS=30000;
  const schemas={
+  'central.wallet':{result:['start','success','failure'],duration_ms:'number'},
+  'auth.restore':{result:['start','session','empty','failure'],duration_ms:'number'},
+  'auth.profile':{result:['start','success','fallback','blocked'],duration_ms:'number'},
   'network.response':{category:['auth','profile','rest','functions','other'],method:['GET','POST','PUT','PATCH','DELETE'],status:'number',duration_ms:'number'},
   'network.error':{category:['auth','profile','rest','functions','other'],method:['GET','POST','PUT','PATCH','DELETE'],error_name:['AbortError','TimeoutError','TypeError','Error'],timeout:'boolean'},
   'hikari.tts.response':{attempt:'number',status:'number',duration_ms:'number',bytes:'number',mime:['audio/mpeg','audio/wav','audio/ogg','audio/webm','other']},
