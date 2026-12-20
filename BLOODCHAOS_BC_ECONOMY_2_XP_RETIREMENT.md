@@ -137,3 +137,15 @@ Validation:
 - Season 2.0 includes verified Commander training (5 activity points per ledger event) and weekly exam pass (20 points), with idempotent event keys. Runtime tests passed.
 - Production snapshot remains unchanged; no Supabase migrations were applied. `main` remains unchanged. PR #101 remains open and draft; no release was published.
 - Candidate artifact ZIP is approximately 381 MB. Treat it as an internal test candidate for now; review bundled asset weight before wider distribution.
+
+
+## Full migration-chain runtime checkpoint — 2026-12-20
+
+- GitHub Actions run 50638683413: `full-economy-runtime`, `commander-rating-runtime`, `season2-runtime`, and `pet-retirement-runtime` all passed; the main validation job had completed all JS/SQL/regression checks and was building the APK at this checkpoint.
+- The full economy test replays all 13 PR migrations against an isolated PostgreSQL 17 database built from the canonical app schema plus the existing BCoin baseline tables.
+- Verified server-owned balances: starting BCoin 485 + Casino 530 + Steel 50 = 1065 BCoin; lifetime earned 1195 -> 1775; lifetime spent remains 710. Casino/Steel source balances are zeroed and preserved as archive values (530 / 50).
+- Re-running the Steel and Casino conversion migrations does not double-credit the wallet; exactly two conversion ledger entries remain.
+- Untrusted local Casino balance 1234 and Steel credits 900 are archived, not minted into BCoin. Existing server-owned progress blocks local overwrite.
+- Arcade, Duel and Steel Arena reward triggers were exercised; Arcade/Duel/Steel rewards are BCoin-only, Duel retry is idempotent, and XP reward fields remain zero. Existing Duel trigger is reused; no duplicate payout trigger is installed.
+- Existing profile XP 1300, old season XP 480 / daily 190, Hikari level 50 / archived XP 99, Royal skin, Santa accessory and two inventory entries remain unchanged in the isolated migration test.
+- Production Supabase remains untouched; no migration has been applied to production. `main` remains unchanged and PR #101 remains draft.
