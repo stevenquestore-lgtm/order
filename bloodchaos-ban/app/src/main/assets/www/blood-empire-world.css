@@ -455,3 +455,42 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .home-commander>*{position:relative;z-index:1}
 .home-commander-top{position:relative!important;z-index:1!important}
 .home-commander-stats,.home-commander-actions,.home-commander-progress{position:relative!important;z-index:1!important}
+
+/* BLOOD EMPIRE corrective pass: keep the cinematic boot, make the winter tree a home feature, remove ambient controls. */
+#beSoundToggle,#beWorldCanvas{display:none!important}
+#snow,.aurora{display:none!important}
+details.be-seasonal-details>summary{display:none!important}
+details.be-seasonal-details{display:contents!important}
+body.bc-visual-rebirth .be-seasonal-home{display:block!important;position:relative;margin:12px 0 16px;padding:20px 12px 18px;overflow:hidden;border:1px solid #d9b77b88;border-radius:24px;background:radial-gradient(ellipse at 50% 34%,#9d253b42,transparent 58%),linear-gradient(155deg,#21101b 0%,#0b090f 70%);box-shadow:0 22px 54px #000b,inset 0 1px #fff2}
+body.bc-visual-rebirth .be-seasonal-home:before{content:"";position:absolute;inset:0;pointer-events:none;background:url('./blood-empire-fortress.svg') center bottom/100% auto no-repeat;opacity:.16;mask-image:linear-gradient(180deg,transparent 8%,#000 100%)}
+body.bc-visual-rebirth .be-seasonal-home .hero-topline{position:relative;display:flex;justify-content:space-between;gap:8px;margin:0 3px 14px;color:#e7c68e;font-size:8px;letter-spacing:1.6px}
+body.bc-visual-rebirth .be-seasonal-home .tree-hero-copy{position:relative;z-index:1;margin:8px auto 0;max-width:330px}
+body.bc-visual-rebirth .be-seasonal-home .tree-hero-copy h2{margin:0;color:#fff0d6;font:800 clamp(23px,6vw,32px)/1.1 system-ui,sans-serif;letter-spacing:2px;text-shadow:0 0 24px #d12c4d66}
+body.bc-visual-rebirth .be-seasonal-home .tree-hero-copy p{margin:8px 0 0;color:#c5aeb0;font-size:12px;line-height:1.5}
+body.bc-visual-rebirth .be-seasonal-home .tree-stage{position:relative;z-index:1;min-height:300px;display:grid;place-items:center;margin:2px auto 0}
+body.bc-visual-rebirth .be-seasonal-home .tree{width:min(88vw,360px);max-width:100%;margin:0 auto;filter:drop-shadow(0 0 28px #d9b77b30);animation:beTreeFloat 5s ease-in-out infinite}
+body.bc-visual-rebirth .be-seasonal-home .tree-svg{display:block;width:100%;height:auto;max-height:430px}
+body.bc-visual-rebirth .be-seasonal-home .tree-experience{position:relative;z-index:2;margin:8px 0 0;padding:13px;border:1px solid #c9a46c44;border-radius:16px;background:#08070bdc}
+body.bc-visual-rebirth .be-seasonal-home .tree-workshop{margin-top:12px}
+body.bc-visual-rebirth .be-seasonal-home .tree-theme-picker,body.bc-visual-rebirth .be-seasonal-home .tree-set-picker,body.bc-visual-rebirth .be-seasonal-home .tree-scene-buttons{position:relative;z-index:2}
+@keyframes beTreeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#bootScreen.boot-screen{background:radial-gradient(ellipse at 50% 34%,#59152c 0%,#210c19 36%,#050407 78%)!important;overflow:hidden!important}
+#bootScreen.boot-screen:before{content:"";position:absolute;inset:0;background:url('./blood-empire-fortress.svg') center bottom/100% auto no-repeat;opacity:.5;mask-image:linear-gradient(180deg,transparent 8%,#000 50%,#000 100%);pointer-events:none}
+#bootScreen .be-splash-panel{position:relative;z-index:6;width:min(90vw,440px);margin:14px auto 0;padding:24px 18px 20px;text-align:center;border:1px solid #e4c28a66;border-radius:24px;background:linear-gradient(150deg,#240c19eF,#09070df2 74%);box-shadow:0 24px 70px #000b,inset 0 1px #ffffff18;overflow:hidden}
+#bootScreen .be-splash-panel:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,#c42a4b35,transparent 62%);pointer-events:none}
+#bootScreen .be-splash-emblem{position:relative;display:grid;place-items:center;width:68px;height:68px;margin:0 auto 15px;border:1px solid #f0d39a;border-radius:22px;background:linear-gradient(145deg,#9b1c3e,#1b0812 75%);box-shadow:0 0 0 7px #d9b77b10,0 0 38px #cf2c5066,inset 0 1px #fff5}
+#bootScreen .be-splash-emblem span{color:#fff0d6;font:900 24px/1 system-ui,sans-serif;letter-spacing:-1px}
+#bootScreen .be-splash-kicker{position:relative;color:#d9b77b;font:700 8px/1.3 system-ui,sans-serif;letter-spacing:3px}
+#bootScreen .be-splash-title{position:relative;margin:13px 0 5px;color:#fff3e5;font:900 clamp(34px,9vw,48px)/.98 system-ui,sans-serif;letter-spacing:2px;text-shadow:0 0 28px #d12d5066}
+#bootScreen .be-splash-title em{color:#e54a68;font-style:normal}
+#bootScreen .be-splash-subtitle{position:relative;margin:9px 0 19px;color:#d9b77b;font:700 9px/1.4 system-ui,sans-serif;letter-spacing:3px}
+#bootScreen .be-splash-divider{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 18px;color:#e5c28a}
+#bootScreen .be-splash-divider i{width:62px;height:1px;background:linear-gradient(90deg,transparent,#d9b77b99)}
+#bootScreen .be-splash-divider i:last-child{transform:scaleX(-1)}
+#bootScreen .be-splash-status{position:relative;color:#f1d7b1;font:700 8px/1.4 system-ui,sans-serif;letter-spacing:1.8px}
+#bootScreen .be-splash-progress{position:relative;height:3px;margin:14px 0 13px;overflow:hidden;border-radius:9px;background:#ffffff20}
+#bootScreen .be-splash-progress i{display:block;width:8%;height:100%;border-radius:9px;background:linear-gradient(90deg,#9d1c3e,#e84e6b,#e5c28a);box-shadow:0 0 16px #e84e6b;transition:width .8s ease}
+#bootScreen .be-splash-foot{position:relative;color:#90777f;font:700 7px/1.3 system-ui,sans-serif;letter-spacing:2px}
+#bootScreen .be-splash-foot span{color:#e5c28a;padding:0 5px}
+@media(max-height:650px){#bootScreen .be-splash-panel{padding:14px 14px 13px;margin-top:6px}#bootScreen .be-splash-emblem{width:54px;height:54px;margin-bottom:9px}#bootScreen .be-splash-title{font-size:34px;margin-top:9px}#bootScreen .be-splash-subtitle{margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){body.bc-visual-rebirth .be-seasonal-home .tree{animation:none}}
