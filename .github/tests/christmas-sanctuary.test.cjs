@@ -26,7 +26,7 @@ test('Christmas Sanctuary keeps the existing tank trio and upgrades tree detail'
   assert.match(tree, /snowCount=mobileTree\?260:520/);
   assert.match(tree, /needleCount=mobileTree\?1900:2900/);
   assert.match(tree, /ExtrudeGeometry\(starShape/);
-  assert.match(tree, /buildHolidayCharacters\(\);buildTanks\(\)/);
+  assert.match(tree, /buildHolidayCharacters\(\);buildTanks\(\)/);\n  assert.match(tree, /-1\.62,\.08,1\.32,-\.48/);\n  assert.match(tree, /0,\.08,2\.32,0/);\n  assert.match(tree, /1\.62,\.08,1\.32,\.48/);\n  assert.match(tree, /sanctuaryRing/);\n  assert.match(tree, /snowDeck/);
 });
 
 test('Christmas Sanctuary visual layer keeps the home tree and respects reduced motion', () => {
