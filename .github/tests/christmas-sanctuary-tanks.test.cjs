@@ -5,35 +5,35 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('tank turrets rotate as independent assemblies and cannon follows turret aim', () => {
-  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
-  assert.match(tree, /root\.userData\.turret=turret/);
-  assert.match(tree, /turret\.position\.set\(0,\.83,-\.02\)/);
-  assert.match(tree, /new THREE\.Vector3\(0,\.31,1\.45\)/);
-  assert.match(tree, /turretPart\(new THREE\.CylinderGeometry\(\.34,\.4/);
-  assert.match(tree, /turretPart\(new THREE\.CylinderGeometry\(\.052,\.073,1\.02/);
-  assert.match(tree, /t\.userData\.turret\.rotation\.y/);
-  assert.match(tree, /turret\.localToWorld\(muzzle\)/);
-  assert.match(tree, /turret\.getWorldQuaternion/);
+test('Godot tank turrets remain independent and expose a working fire command', () => {
+  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
+  assert.match(godot, /tank_turrets\.append\(turret\)/);
+  assert.match(godot, /tank_recoil\.append\(0\.0\)/);
+  assert.match(godot, /tank_turrets\[index\]\.rotation\.x/);
+  assert.match(godot, /"tank\.fire"/);
+  assert.match(godot, /func _fire_tank\(index: int\)/);
+  assert.match(godot, /emission_enabled = true/);
+  assert.match(godot, /"type": "tank\.fired"/);
 });
 
-test('tank division exposes unit details and a direct fire control', () => {
-  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+test('tank division keeps the inspector and direct fire control in the parent app', () => {
+  const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
-  assert.match(tree, /function ensureTankInspector\(/);
-  assert.match(tree, /function selectTank\(/);
-  assert.match(tree, /tankInspectorTitle\.textContent=profile\.name/);
-  assert.match(tree, /tankFireButton\.addEventListener\('click'/);
-  assert.match(tree, /selectTank\(tank\);fireTank\(tank\)/);
+  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
+  assert.match(bridge, /tree-tank-inspector/);
+  assert.match(bridge, /tree-tank-fire/);
+  assert.match(bridge, /tank\.selected/);
+  assert.match(bridge, /tank\.fire/);
+  assert.match(godot, /"type": "tank\.selected"/);
   assert.match(css, /\.tree-tank-inspector/);
   assert.match(css, /\.tree-tank-fire/);
 });
 
-test('tank tracks and hull animate with bounded lightweight motion', () => {
-  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
-  assert.match(tree, /root\.userData\.trackWheels=trackWheels/);
-  assert.match(tree, /wheel\.rotation\.x\+=\.0035/);
-  assert.match(tree, /Math\.sin\(time\*1\.7\+phase\)\*\.008/);
-  assert.match(tree, /Math\.sin\(time\*\.42\+phase\)\*\.075/);
-  for (const name of ['СТАЛЬНОЙ ВОЛК','ЛЕДЯНОЙ КЛЫК','ПУСТЫННЫЙ ГРОМ']) assert.ok(tree.includes(name));
+test('Godot tank tracks and hull remain lightweight and all three named units are present', () => {
+  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
+  for (const name of ['СТАЛЬНОЙ ВОЛК','ЛЕДЯНОЙ КЛЫК','ПУСТЫННЫЙ ГРОМ']) assert.ok(godot.includes(name));
+  assert.match(godot, /for wheel_index in range\(5\)/);
+  assert.match(godot, /tank_turrets: Array\[Node3D\]/);
+  assert.match(godot, /MultiMeshInstance3D/);
+  assert.doesNotMatch(godot, /for child in get_children\(\)/);
 });

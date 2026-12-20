@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/three-addons/","@pixiv/three-vrm":"./vendor/three-vrm.bundle.js"}}</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#09090c"><title>BLOOD EMPIRE · BLOODCHAOS</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="blood-empire.css"><link rel="stylesheet" href="blood-empire-world.css"><link rel="stylesheet" href="private.css"><link rel="stylesheet" href="bloodchaos-coins.css"><link rel="stylesheet" href="bcoin-central.css">
+<html lang="ru"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/three-addons/","@pixiv/three-vrm":"./vendor/three-vrm.bundle.js"}}</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#09090c"><title>BLOOD EMPIRE · BLOODCHAOS</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="godot-sanctuary.css"><link rel="stylesheet" href="blood-empire.css"><link rel="stylesheet" href="blood-empire-world.css"><link rel="stylesheet" href="private.css"><link rel="stylesheet" href="bloodchaos-coins.css"><link rel="stylesheet" href="bcoin-central.css">
 </head>
 <body class="bc-v14-shell bc-visual-rebirth">
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -8,6 +8,18 @@
   <div id="bootSnoopFinale"></div>
  </div>
 </div>
+<script>
+(()=>{'use strict';
+ const boot=document.getElementById('bootScreen');
+ if(!boot)return;
+ window.setTimeout(()=>{
+  if(!boot.isConnected)return;
+  boot.classList.add('boot-screen-out');
+  boot.setAttribute('aria-hidden','true');
+  window.setTimeout(()=>boot.remove(),520);
+ },2200);
+})();
+</script>
 <main>
 <header><div class="brand"><span class="sigil" aria-hidden="true">BC</span><div><small>BLOOD EMPIRE · COMMAND CENTER</small><b>BLOODCHAOS</b></div></div><button type="button" class="bc-notification-bell" id="bcNotificationBell" aria-label="Открыть уведомления">♢<span id="bcNotificationBadge" class="bc-notification-badge hidden">0</span></button><button type="button" class="bc-coin-header" id="bcCoinHeader" aria-label="Открыть витрину BCoin">◈ <b id="bcCoinHeaderValue">—</b></button><div class="clock" id="clock">07:56</div></header>
 
@@ -128,7 +140,7 @@
  </div>
 </div>
 <button type="button" class="pet-home-card" id="petHomeOpen">
- <span class="pet-home-portrait" aria-label="Хикари — портрет напарницы"><img class="hikari-home-portrait-image" src="./hikari-snow-goddess.webp" alt="Хикари — снежная богиня" loading="eager"></span>
+ <span class="pet-home-portrait" aria-label="Хикари — портрет напарницы"><img class="hikari-home-portrait-image" src="./hikari-snow-goddess-v2.svg" alt="Хикари — снежная богиня" loading="eager"></span>
  <span class="pet-home-copy"><small>ТВОЯ AI-НАПАРНИЦА</small><b>ХИКАРИ · BLOODCHAOS</b><span id="petHomeStatus">Она ждёт тебя в своей комнате</span></span>
  <span class="pet-home-open-mark" aria-hidden="true">↗</span>
 </button>
@@ -158,7 +170,7 @@
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
     <div class="hikari-vrm-stage" role="img" aria-label="Хикари — взрослая аниме-девушка, снежная богиня; можно подключить собственную 3D VRM-модель">
-     <img id="hikariVrmFallback" class="hikari-vrm-fallback" src="./hikari-snow-goddess.webp" alt="Хикари — снежная богиня" loading="lazy"><canvas id="hikariVrmCanvas" class="hikari-vrm-canvas hikari-avatar-art" aria-label="3D-модель Хикари"></canvas>
+     <img id="hikariVrmFallback" class="hikari-vrm-fallback" src="./hikari-snow-goddess-v2.svg" alt="Хикари — снежная богиня" loading="lazy"><canvas id="hikariVrmCanvas" class="hikari-vrm-canvas hikari-avatar-art" aria-label="3D-модель Хикари"></canvas>
      <div class="hikari-vrm-loading" id="hikariVrmStatus"><span class="hikari-vrm-spinner"></span><b>ЗАГРУЗКА 3D ХИКАРИ</b><small>Подготавливаем модель и анимации…</small><button type="button" id="hikariVrmRetry" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button></div>
     </div>
     <div class="hikari-model-tools" aria-label="Управление 3D-моделью Хикари">

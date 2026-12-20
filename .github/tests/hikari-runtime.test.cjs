@@ -142,7 +142,7 @@ test('Hikari answers requested from BCOIN CENTRAL appear beside her portrait and
  assert.match(ai,/renderCentralGuide=text=>/);
  assert.match(ai,/central\.appendChild\(card\)/);
  assert.match(ai,/centralGuideCard\?\.remove\(\);centralGuideCard=null/,'switching away or changing account must clear stale central replies');
- assert.match(ai,/hikari-snow-goddess\.webp/);
+ assert.match(ai,/hikari-snow-goddess-v2\.svg/);
  assert.match(ai,/aria-live','polite'/);
  assert.match(ai,/window\.HikariVoice\.speakDynamic\(answer,bubble/);
  assert.match(nav,/Хикари, что мне делать дальше в BCOIN CENTRAL/);
@@ -427,7 +427,7 @@ test('cluster VPN shutdown is explicit and DNS forwarding has multiple failover 
 test('BLOODCHAOS 1.4.1 accepts ordinary VRM filenames and shows Hikari fallback art on failure',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
- assert.match(html,/id="hikariVrmFallback"[^>]+hikari-snow-goddess\.webp/);
+ assert.match(html,/id="hikariVrmFallback"[^>]+hikari-snow-goddess-v2\.svg/);
  assert.match(vrm,/!\/\\.vrm\$\/i\.test\(file\.name\)/);
  assert.match(vrm,/fallbackNode\.classList\.remove\('is-hidden'\)/);
  assert.match(vrm,/fallbackNode\.classList\.add\('is-hidden'\)/);
@@ -478,7 +478,7 @@ test('classic snow-goddess Hikari is the default and optional VRM imports stay l
   const vrm = read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
   assert.match(gradle, /downloadHikari3dRuntime/);
   assert.doesNotMatch(gradle, /vtubeme\.com\/media\/free\/sky/);
-  assert.match(html, /src="\.\/hikari-snow-goddess\.webp"/);
+  assert.match(html, /src="\.\/hikari-snow-goddess-v2\.svg"/);
   assert.match(html, /"three":"\.\/vendor\/three\.module\.min\.js"/);
   assert.match(html, /"three\/addons\/":"\.\/vendor\/three-addons\/"/);
   assert.match(html, /"@pixiv\/three-vrm":"\.\/vendor\/three-vrm\.bundle\.js"/);
@@ -555,14 +555,15 @@ test('Hikari AI response is spoken with Alisa TTS and remains large beside the c
 });
 
 
-test('BLOODCHAOS tree removes legacy character ornaments and upgrades tank detailing', () => {
-  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
-  const holiday = tree.slice(tree.indexOf('function buildHolidayCharacters()'), tree.indexOf('function applySet(', tree.indexOf('function buildHolidayCharacters()')));
-  assert.doesNotMatch(holiday, /buildHolidayPerson\('santa'\)|buildHeroCharacter\('spider'\)|buildHeroCharacter\('bat'\)|buildHeroCharacter\('hulk'\)/);
-  assert.match(holiday, /buildHolidayPerson\('maiden'\)/);
-  assert.match(tree, /for\(let i=0;i<28;i\+\+\)/);
-  assert.match(tree, /new THREE\.TorusGeometry\(\.39,\.105,16,64\)/);
-  assert.match(tree, /Восемь катков|восемь катков/);
+test('BLOODCHAOS tree replaces the heavy Three.js scene with the Godot mobile tank scene', () => {
+  const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
+  assert.doesNotMatch(bridge, /buildHolidayPerson|buildHeroCharacter|THREE\.WebGLRenderer/);
+  assert.match(bridge, /godot-sanctuary\/index\.html/);
+  assert.match(godot, /TANK_NAMES/);
+  assert.match(godot, /for wheel_index in range\(5\)/);
+  assert.match(godot, /tank_turrets\.append/);
+  assert.match(godot, /MultiMeshInstance3D/);
 });
 
 test('BLOODCHAOS New Year event creates only one falling gift at a time', () => {
@@ -677,4 +678,17 @@ test('Hikari Stop aborts TTS requests, retry waits and pending audio playback im
   assert.match(voice, /signal:requestController\.signal/);
   assert.match(voice, /if\(token!==dynamicToken\)return false/);
   assert.match(voice, /cancelPlayback=\(\)=>finish\(null,true\)/);
+});
+
+
+test('Hikari uses the bundled refreshed silver-and-ice portrait in every fallback surface', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
+  const art = read('bloodchaos-ban/app/src/main/assets/www/hikari-snow-goddess-v2.svg');
+  assert.equal((html.match(/hikari-snow-goddess-v2\.svg/g) || []).length, 2);
+  assert.match(ai, /hikari-snow-goddess-v2\.svg/);
+  assert.match(art, /<svg[^>]+viewBox="0 0 512 512"/);
+  assert.match(art, /Хикари — снежная богиня/);
+  assert.match(art, /linearGradient id="hair"/);
+  assert.match(art, /linearGradient id="cyan"/);
 });
