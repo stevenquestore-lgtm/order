@@ -36,6 +36,14 @@ test('boot screen is static, local and no longer waits eight seconds or remote p
   assert.match(css, /#bootScreen \.boot-art\{display:none!important\}/);
 });
 
+test('Android speech engine cannot block initial WebView creation', () => {
+  const activity = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const onCreate = activity.slice(activity.indexOf('@Override public void onCreate(Bundle state)'), activity.indexOf('private class Bridge'));
+  assert.ok(onCreate.indexOf('web.loadUrl(') < onCreate.indexOf('web.postDelayed(() -> { if (web != null) initPetSpeech(); }, 1800)'));
+  assert.doesNotMatch(onCreate.slice(0, onCreate.indexOf('web.loadUrl(')), /initPetSpeech\(\)/);
+  assert.match(onCreate, /resetClusterBanState\("startup_recovery"\)/);
+});
+
 test('startup no longer depends on Google Fonts network access', () => {
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.doesNotMatch(css, /@import\s+url\(['"]https:\/\/fonts\.googleapis\.com/i);
