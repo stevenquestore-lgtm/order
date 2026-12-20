@@ -6,13 +6,15 @@
   function cancelPanelRequests(){seq++;if(busy){lastLoadedAt=0;lastLoadedUserId=''}for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
  async function centralAction(api,...args){
   if(!api || !api.action) throw new Error('Сервис пока недоступен');
-  const controller=new AbortController(); let timer=0;
-  const last=args[args.length-1];
-  if(last && typeof last==='object' && !Array.isArray(last)) args[args.length-1]=Object.assign({},last,{signal:controller.signal});
-  else args.push({signal:controller.signal});
+  const positions=new Map([[window.BloodChaosUndergroundStoryAPI,2],[window.BloodChaosUndergroundCodexAPI,0],[window.BloodChaosUndergroundRoomsAPI,3],[window.BloodChaosUndergroundAPI,3],[window.BloodChaosUndergroundBossAPI,4],[window.BloodChaosCommanderTrainingAPI,3],[window.BloodChaosCommanderWeeklyExamAPI,2],[window.BloodChaosCoinContractsAPI,2]]);
+  const optionIndex=positions.has(api)?positions.get(api):args.length;
+  while(args.length<optionIndex)args.push(null);
+  const controller=new AbortController();let timer=0;
+  const previous=args[optionIndex];
+  args[optionIndex]=Object.assign({},previous&&typeof previous==='object'&&!Array.isArray(previous)?previous:{},{signal:controller.signal});
   const request=Promise.resolve().then(()=>api.action(...args));
   const deadline=new Promise((resolve,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('Сервер не ответил за 12 секунд. Повтори попытку.'));},12000);});
-  try { return await Promise.race([request,deadline]); } finally { clearTimeout(timer); }
+  try{return await Promise.race([request,deadline]);}finally{clearTimeout(timer);}
  }
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const commanderRankThresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
