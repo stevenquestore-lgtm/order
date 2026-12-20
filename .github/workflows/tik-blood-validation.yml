@@ -7,6 +7,8 @@ on:
       - 'bloodchaos-ban/app/src/main/assets/www/tik-blood.js'
       - 'bloodchaos-ban/app/src/main/assets/www/index.html'
       - 'bloodchaos-ban/app/src/main/assets/www/style.css'
+      - 'bloodchaos-ban/app/src/main/assets/www/music/manifest.json'
+      - 'bloodchaos-ban/app/build.gradle'
       - 'bloodchaos-ban/supabase/functions/tik-blood-feed/**'
       - 'bloodchaos-ban/supabase/functions/tik-blood-video/**'
       - '.github/tests/tik-blood-runtime.test.cjs'
