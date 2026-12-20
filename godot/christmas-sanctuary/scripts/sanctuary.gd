@@ -266,6 +266,7 @@ func _input(event: InputEvent) -> void:
 			_select_tank(event.position)
 		else:
 			drag_active = false
+			_notify_parent({"type": "tree.view", "turn": rad_to_deg(yaw), "distance": distance})
 	elif event is InputEventScreenDrag and drag_active:
 		_rotate_camera(event.relative)
 	elif event is InputEventMouseButton:
@@ -274,6 +275,8 @@ func _input(event: InputEvent) -> void:
 			last_pointer = event.position
 			if event.pressed:
 				_select_tank(event.position)
+			else:
+				_notify_parent({"type": "tree.view", "turn": rad_to_deg(yaw), "distance": distance})
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			distance = maxf(8.0, distance - 0.8)
 			_update_camera()
@@ -289,7 +292,6 @@ func _rotate_camera(relative: Vector2) -> void:
 	yaw -= relative.x * 0.005
 	pitch = clampf(pitch - relative.y * 0.003, -0.65, 0.28)
 	_update_camera()
-	_notify_parent({"type": "tree.view", "turn": rad_to_deg(yaw), "distance": distance})
 
 func _setup_web_bridge() -> void:
 	if not OS.has_feature("web"):
