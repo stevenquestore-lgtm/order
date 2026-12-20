@@ -13,6 +13,8 @@ const steelHtml = fs.readFileSync(path.join(www, 'steel-arena.html'), 'utf8');
 const steelMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql'), 'utf8');
 const bloodPassMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql'), 'utf8');
 const adminMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql'), 'utf8');
+const companionMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220135000_bc_retire_companion_xp.sql'), 'utf8');
+const companionOS = fs.readFileSync(path.join(www, 'pet-companion-os.js'), 'utf8');
 const arcadeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql'), 'utf8');
 const commanderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
 
@@ -114,4 +116,12 @@ test('XP award and admin endpoints are retired and admin listing no longer reads
   assert.match(adminMigration, /create or replace function public\.bc_admin_list_players_v2/i);
   assert.doesNotMatch(adminMigration, /p\.xp|select[^;]*xp::bigint/i);
   assert.match(online, /bc_admin_list_players_v2/);
+});
+
+test('Legacy companion XP is frozen in server and offline fallback paths', () => {
+  assert.match(companionMigration, /Legacy companion XP is frozen/);
+  assert.doesNotMatch(companionMigration, /v_xp:=v_xp\+v_xp_gain|v_xp:=v_xp\+25/);
+  assert.doesNotMatch(app, /pet\.xp=Math|pet\.xp\+=25/);
+  assert.doesNotMatch(app, /\+.*XP!/);
+  assert.doesNotMatch(companionOS, /ОПЫТ|XP|bc:xp-awarded/);
 });
