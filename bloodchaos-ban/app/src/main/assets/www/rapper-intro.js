@@ -1,30 +1,35 @@
-/* BLOOD EMPIRE cinematic boot sequence. Preserves the loading screen; no remote meme-card dependencies. */
-(function(){
- 'use strict';
- function start(){
-  var boot=document.getElementById('bootScreen');
-  var host=document.getElementById('bootSnoopFinale');
-  if(!boot||!host)return;
-  host.innerHTML='<section class="be-splash-panel" aria-label="BLOOD EMPIRE загрузка"><div class="be-splash-emblem" aria-hidden="true"><span>BC</span></div><div class="be-splash-kicker">BLOODCHAOS PRESENTS</div><h1 class="be-splash-title">BLOOD <em>EMPIRE</em></h1><p class="be-splash-subtitle">ИМПЕРИЯ ПРОБУЖДАЕТСЯ</p><div class="be-splash-divider"><i></i><span>✦</span><i></i></div><div class="be-splash-status" id="beSplashStatus">ВОССТАНАВЛИВАЕМ СВЯЗЬ С ИМПЕРИЕЙ</div><div class="be-splash-progress"><i id="beSplashProgress"></i></div><div class="be-splash-foot">COMMANDER NETWORK <span>·</span> EST. 2026</div></section>';
-  var status=document.getElementById('beSplashStatus'),progress=document.getElementById('beSplashProgress');
-  var stages=['ВОССТАНАВЛИВАЕМ СВЯЗЬ С ИМПЕРИЕЙ','ПРОВЕРЯЕМ СИСТЕМЫ КОМАНДИРА','ГОТОВИМ ШТАБ К РАБОТЕ','ИМПЕРИЯ ГОТОВА'];
-  var countdown=document.getElementById('bootCountdown'),seconds=8,stage=0;
-  if(countdown)countdown.textContent=String(seconds);
-  if(progress)progress.style.width='8%';
-  var tick=window.setInterval(function(){
-   seconds=Math.max(0,seconds-1);
-   if(countdown)countdown.textContent=String(seconds);
-   var nextStage=Math.min(stages.length-1,Math.floor((8-seconds)/2));
-   if(nextStage!==stage){stage=nextStage;if(status)status.textContent=stages[stage]}
-   if(progress)progress.style.width=Math.min(100,((8-seconds)/8)*100)+'%';
-   if(seconds<=0){window.clearInterval(tick);if(status)status.textContent=stages[3]}
-  },1000);
-  window.setTimeout(function(){
-   window.clearInterval(tick);
-   boot.classList.add('boot-screen-out');
-   boot.setAttribute('aria-hidden','true');
-   window.setTimeout(function(){boot.remove()},950);
-  },8200);
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+/* BLOODCHAOS classic boot: static branding, no remote portraits, no fake network wait. */
+(function () {
+  'use strict';
+  const boot = document.getElementById('bootScreen');
+  const host = document.getElementById('bootSnoopFinale');
+  if (!boot || !host) return;
+
+  host.innerHTML = '<section class="bc-classic-boot" aria-label="BLOODCHAOS запуск">'
+    + '<div class="bc-classic-boot-mark" aria-hidden="true">BC</div>'
+    + '<small class="bc-classic-boot-kicker">COMMANDER SYSTEM</small>'
+    + '<h1>BLOODCHAOS</h1>'
+    + '<p>ЗАПУСК ПРИЛОЖЕНИЯ</p>'
+    + '<div class="bc-classic-boot-progress" aria-hidden="true"><i></i></div>'
+    + '</section>';
+
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    boot.classList.add('boot-screen-out');
+    boot.setAttribute('aria-hidden', 'true');
+    window.setTimeout(() => boot.remove(), 420);
+  };
+
+  // This file is loaded at the end of index.html, so the boot DOM already exists.
+  // Start immediately instead of waiting for DOMContentLoaded and remote font requests.
+  window.requestAnimationFrame(() => {
+    const progress = host.querySelector('.bc-classic-boot-progress i');
+    if (progress) progress.style.width = '100%';
+  });
+  window.setTimeout(finish, 1150);
+  window.addEventListener('pageshow', () => {
+    if (!finished && document.readyState === 'complete') window.setTimeout(finish, 250);
+  }, { once: true });
 })();
