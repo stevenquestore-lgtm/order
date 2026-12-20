@@ -58,6 +58,11 @@ create table if not exists public.bc_season_accounts(
   daily_tasks jsonb not null default '{}'::jsonb,
   unlocked text[] not null default '{}'
 );
+create table if not exists public.bc_commander_weekly_exam_state(
+  user_id uuid primary key,
+  week_start date not null,
+  passed boolean not null default false
+);
 create table if not exists public.bc_coin_game_events(
   user_id uuid not null,
   source text not null,
@@ -170,6 +175,34 @@ begin
   v:=public.bc_season_action('load','{}'::jsonb);
   if v ? 'xp' or v ? 'dailyXp' then raise exception 'Archived Blood Pass RPC exposed XP: %',v; end if;
   if not (v->'unlocked' @> '["legacy-medal"]'::jsonb) then raise exception 'Legacy Blood Pass unlocks were not preserved: %',v; end if;
+end $test$;
+
+
+-- Commander training ledger rewards and weekly exam medals both advance Season 2.0.
+update public.bc_coin_season_v2_accounts
+set daily_date=current_date-1,daily_activity_points=0
+where user_id='00000000-0000-0000-0000-000000000001';
+insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
+values ('00000000-0000-0000-0000-000000000001',5,0,'earn','commander_training','training:runtime:logic','Commander training runtime test');
+insert into public.bc_commander_weekly_exam_state(user_id,week_start,passed)
+values ('00000000-0000-0000-0000-000000000001',date_trunc('week',current_date)::date,false);
+update public.bc_commander_weekly_exam_state set passed=true
+where user_id='00000000-0000-0000-0000-000000000001';
+update public.bc_commander_weekly_exam_state set passed=true
+where user_id='00000000-0000-0000-0000-000000000001';
+
+do $test$
+declare v jsonb; v_training integer; v_exam integer;
+begin
+  v:=public.bc_coin_season_v2_action('load');
+  select count(*)::integer into v_training from public.bc_coin_season_v2_activity
+  where user_id='00000000-0000-0000-0000-000000000001' and source='commander_training' and points=5;
+  select count(*)::integer into v_exam from public.bc_coin_season_v2_activity
+  where user_id='00000000-0000-0000-0000-000000000001' and source='commander_exam' and points=20;
+  if (v->>'activityPoints')::integer<>525 or (v->>'dailyActivityPoints')::integer<>25
+     or v_training<>1 or v_exam<>1 then
+    raise exception 'Commander training/exam Season 2.0 activity was not counted idempotently: % / % / %',v,v_training,v_exam;
+  end if;
 end $test$;
 
 select 'Season 2.0 PostgreSQL runtime checks passed' as result;
