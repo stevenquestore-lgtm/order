@@ -33,7 +33,7 @@ test('Tik Blood refreshes the feed, deduplicates items and cancels requests on e
 test('Tik Blood server rotates cached query buckets instead of one 24-hour feed', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.match(edge, /const cache = new Map/);
-  assert.match(edge, /shuffle\(TERMS\)\.slice\(0, 5\)/);
+  assert.match(edge, /shuffle\(CONTENT_GROUPS\)\.slice\(0, 5\)/);
   assert.match(edge, /excludeIds/);
   assert.match(edge, /Cache-Control.*no-store/);
   assert.doesNotMatch(edge, /let cached:\s*\{/);
@@ -217,7 +217,7 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
-  assert.ok(edge.includes('const key = "curated-v4-min30|" + term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
@@ -247,7 +247,7 @@ test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After 
 test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous page-one catalog', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
-  assert.ok(edge.includes('const key = "fresh-v3-min20|" + term + "|" + page + "|" + order;'));
+  assert.ok(edge.includes('const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order;'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
 });
 
