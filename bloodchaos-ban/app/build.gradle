@@ -45,7 +45,7 @@ android {
 
 // Cluster Ban lifecycle fix — game-only VPN routing and clean session shutdown.
 // Release 1.4.0 — Hikari fallback/import fix, Happ routing handoff, diagnostics and music visualizer.
-// Package every unique MP3/M4A in the 104-entry source manifest, plus the
+// Package every unique MP3/M4A in the complete 171-track source manifest, plus the
 // original archive tracks and extra archive entries (duplicate names are merged).
 def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
     def musicDir = file('src/main/assets/www/music')
