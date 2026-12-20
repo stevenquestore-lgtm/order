@@ -118,4 +118,39 @@ BEGIN
 END $$;
 RESET ROLE;
 
-SELECT 'BLOODCHAOS legacy imports and BCoin-only arcade confirmation tests passed' AS result;
+DO $duel_runtime$
+DECLARE v_room uuid; v_host_balance bigint; v_guest_balance bigint; v_count integer;
+BEGIN
+  INSERT INTO public.duel_rooms(code,host_id,guest_id,status,winner_id)
+  VALUES('BCOINRT1','00000000-0000-0000-0000-000000000001',
+         '00000000-0000-0000-0000-000000000003','finished',
+         '00000000-0000-0000-0000-000000000003')
+  RETURNING id INTO v_room;
+
+  PERFORM public.bc_award_duel_rewards(
+    v_room,'00000000-0000-0000-0000-000000000001',
+    '00000000-0000-0000-0000-000000000003',
+    '00000000-0000-0000-0000-000000000003'
+  );
+  -- Retry must not create another reward row or mint a second BCoin reward.
+  PERFORM public.bc_award_duel_rewards(
+    v_room,'00000000-0000-0000-0000-000000000001',
+    '00000000-0000-0000-0000-000000000003',
+    '00000000-0000-0000-0000-000000000003'
+  );
+
+  SELECT balance INTO v_host_balance FROM public.bc_coin_accounts
+  WHERE user_id='00000000-0000-0000-0000-000000000001';
+  SELECT balance INTO v_guest_balance FROM public.bc_coin_accounts
+  WHERE user_id='00000000-0000-0000-0000-000000000003';
+  SELECT count(*)::integer INTO v_count FROM public.bc_coin_ledger
+  WHERE source='tank_duel' AND source_key='duel-room:'||v_room::text;
+  IF v_host_balance<>1070 OR v_guest_balance<>10 OR v_count<>2
+     OR (SELECT count(*) FROM public.duel_rewards WHERE room_id=v_room AND xp_awarded<>0)<>0 THEN
+    RAISE EXCEPTION 'Verified duel BCoin reward/idempotency failed: host %, guest %, ledger rows %',
+      v_host_balance,v_guest_balance,v_count;
+  END IF;
+END
+$duel_runtime$;
+
+SELECT 'BLOODCHAOS legacy imports, BCoin-only arcade confirmation and duel reward tests passed' AS result;
