@@ -166,19 +166,33 @@ async function load(force=false){
    ['Тренировка',window.BloodChaosCommanderTrainingAPI,['load',null,null],data=>{trainingState=data;trainingLoadedAt=Date.now();trainingUserId=uid;paintCommanderTraining(data)}],
    ['Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load',null],data=>paintCommanderWeeklyExam(data)]
   ];
-  const runDeferredJob=async([label,api,args,apply])=>{
+  const deferredTargetIds={
+   'UNDERGROUND':['bcUndergroundMissions'],'Боссы':['bcUndergroundBossList'],'Секретные комнаты':['bcUndergroundRooms','bcUndergroundRoomExplorer'],
+   'Досье':['bcUndergroundSecretCodex'],'Сюжет':['bcUndergroundStory'],'Тренировка':['bcCommanderTraining'],'Недельный экзамен':['bcCommanderWeeklyExam']
+  };
+  const showDeferredFailure=(group,label,error)=>{
+   const ids=deferredTargetIds[label]||[];
+   for(const id of ids){
+    const host=$(id);if(!host)continue;
+    const message=document.createElement('div');message.className='bc-central-load-error';
+    message.textContent=label+': '+String(error?.message||'Не удалось загрузить раздел.');
+    const retry=document.createElement('button');retry.type='button';retry.dataset.bcCentralRetryDeferred=group;retry.disabled=true;retry.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';
+    host.replaceChildren(message,retry);
+   }
+  };
+  const runDeferredJob=async(group,[label,api,args,apply])=>{
    try{
     const result=await centralAction(api,...args);
     if(String(window.BloodChaosAuth?.userId||'')!==uid||uid!==activeUserId)return false;
     if(result?.error)throw result.error;
     if(!result?.data)throw new Error('Сервер не вернул данные');
     apply(result.data);return true;
-   }catch(error){if(String(window.BloodChaosAuth?.userId||'')===uid)console.warn('[BCOIN CENTRAL] deferred panel failed:',label,error);return false}
+   }catch(error){if(String(window.BloodChaosAuth?.userId||'')===uid){console.warn('[BCOIN CENTRAL] deferred panel failed:',label,error);showDeferredFailure(group,label,error)}return false}
   };
   deferredPending[group]=(async()=>{
    const results=new Array(jobs.length);let cursor=0;
    await Promise.all(Array.from({length:Math.min(2,jobs.length)},async()=>{
-    while(cursor<jobs.length){const index=cursor++;results[index]=await runDeferredJob(jobs[index])}
+    while(cursor<jobs.length){const index=cursor++;results[index]=await runDeferredJob(group,jobs[index])}
    }));
    return results;
   })().then(results=>{
@@ -730,6 +744,7 @@ async function load(force=false){
   }
   const button=event.target.closest('[data-contract-claim]');if(button)claimContract(button.getAttribute('data-contract-claim'),button);
  });
+ document.addEventListener('click',event=>{const retry=event.target.closest('[data-bc-central-retry-deferred]');if(!retry)return;const group=retry.dataset.bcCentralRetryDeferred;retry.disabled=true;window.BloodChaosCentralLoadDeferred?.(group).then(ok=>{if(!ok&&retry.isConnected)retry.disabled=false})});
  $('bcCentralRefresh')?.addEventListener('click',()=>load(true));
  $('bcCentralError')?.addEventListener('click',event=>{if(event.target?.closest?.('#bcCentralRetryWallet'))load(true)});
  $('bcCentralOpenOnline')?.addEventListener('click',()=>document.querySelector('[data-tab="online"]')?.click());
