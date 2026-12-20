@@ -153,7 +153,7 @@ BEGIN
     user_id,mode,map,tank_class,status,started_at,finished_at,elapsed_seconds,
     claimed_kills,validated_kills,claimed_wave,validated_wave,claimed_bosses,validated_bosses,won,xp_awarded,credits_awarded
   ) VALUES (
-    '00000000-0000-0000-0000-000000000003','capture','yard','scout','finished',
+    '00000000-0000-0000-0000-000000000003','capture','depot','scout','finished',
     clock_timestamp()-interval '45 seconds',clock_timestamp(),45,1,1,1,1,0,0,true,0,0
   ) RETURNING id INTO v_run;
   INSERT INTO public.bc_steel_rewards(run_id,user_id,kills,wave,bosses,won)
