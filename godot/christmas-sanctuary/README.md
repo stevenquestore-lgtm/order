@@ -17,6 +17,7 @@ godot --headless --path godot/christmas-sanctuary --export-release "Web"
 - The preset writes the Web runtime into `bloodchaos-ban/app/src/main/assets/www/godot-sanctuary/`.
 - The Android candidate bundles this generated runtime locally; the scene does not download an engine or game assets from a CDN.
 - GitHub Actions performs this export and uploads a `BLOODCHAOS-GODOT-SANCTUARY-WEB` artifact.
+- The exported package is regenerated after Godot script changes so the Android APK always receives the matching `.pck` and `.wasm` pair.
 
 ## In BLOODCHAOS
 - The home-page **ПОКАЗАТЬ 3D ЁЛКУ** control loads the local Godot Web scene inside an iframe on demand.
