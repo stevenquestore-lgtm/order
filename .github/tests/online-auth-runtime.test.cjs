@@ -7,6 +7,14 @@ const root = path.resolve(__dirname, '../..');
 const online = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/online.js'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/app.js'), 'utf8');
 
+test('BCOIN CENTRAL scripts do not preload during app startup', () => {
+  const index = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
+  assert.match(index, /window\.addEventListener\('bc-view-changed',ensureActiveSection\)/);
+  assert.match(index, /const tab=event\.target\.closest\('\[data-tab="bcoin-central"\]'\)/);
+  assert.doesNotMatch(index, /Preload BCOIN CENTRAL|Central preload failed/);
+  assert.match(index, /loadGroup\('bcoin-central'\)/);
+});
+
 test('temporary sanction verification failure preserves the authenticated session', () => {
   const check = online.slice(online.indexOf('async function checkAccountAccess'), online.indexOf('function renderCloudNotifications'));
   assert.match(check, /ПРОВЕРКА ОГРАНИЧЕНИЙ ВРЕМЕННО НЕДОСТУПНА/);
