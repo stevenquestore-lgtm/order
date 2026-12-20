@@ -1,25 +1,31 @@
 extends Node3D
-## Web bridge v1: parent UI owns saved state; Godot only renders the received snapshot.
-## Procedural first-pass scene. No legacy save data is read or written in this prototype.
+## Mobile-first procedural sanctuary. The parent web app owns all persistent state.
+## Geometry is batched into a small number of MultiMesh draw calls.
 
 const TANK_NAMES := ["СТАЛЬНОЙ ВОЛК", "ЛЕДЯНОЙ КЛЫК", "ПУСТЫННЫЙ ГРОМ"]
 const TANK_COLORS := [Color("#53645d"), Color("#78939a"), Color("#9a7951")]
 const ORNAMENT_COLORS := [Color("#d9ad57"), Color("#a92d43"), Color("#8fcbd8"), Color("#f0e5c7")]
+const TREE_PALETTES := {
+	"emerald": [Color("#123c35"), Color("#174b39"), Color("#1e5a42"), Color("#24634b")],
+	"gold": [Color("#51421e"), Color("#77602a"), Color("#9b7b32"), Color("#665020")],
+	"frost": [Color("#174052"), Color("#1e6177"), Color("#2d8198"), Color("#367f91")],
+	"crimson": [Color("#451522"), Color("#6e1d30"), Color("#92263c"), Color("#59172b")],
+	"neon": [Color("#123b39"), Color("#14615c"), Color("#16877c"), Color("#214d79")]
+}
 
 var camera: Camera3D
 var pivot: Node3D
 var selected_tank := -1
 var tank_turrets: Array[Node3D] = []
-var tank_recoil: Array[float] = []
-var tree_cones: Array[MeshInstance3D] = []
+var tank_flashes: Array[MeshInstance3D] = []
+var tree_batch: MultiMeshInstance3D
 var ornament_multimesh: MultiMesh
-var ornament_base_transforms: Array[Transform3D] = []
 var snow_particles: GPUParticles3D
 var auto_rotate := false
+var paused := false
 var js_window: JavaScriptObject
 var message_callback: JavaScriptObject
 var drag_active := false
-var last_pointer := Vector2.ZERO
 var yaw := 0.0
 var pitch := -0.16
 var distance := 21.0
@@ -34,6 +40,10 @@ func _ready() -> void:
 	_build_hud()
 	_update_camera()
 	_setup_web_bridge()
+	# No idle script loop: enable it only when the user requests auto-rotation.
+	set_process(false)
+	# Let the first complete frame render before starting the optional snow effect.
+	call_deferred("_enable_snow_after_ready")
 
 func _build_world() -> void:
 	var world := WorldEnvironment.new()
@@ -49,24 +59,22 @@ func _build_world() -> void:
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#9aabc8")
-	environment.ambient_light_energy = 0.65
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.ambient_light_energy = 0.72
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	environment.glow_enabled = false
+	environment.ssao_enabled = false
+	environment.ssil_enabled = false
+	environment.volumetric_fog_enabled = false
 	world.environment = environment
 	add_child(world)
 
+	# One shadow-free directional light replaces the old directional + two OmniLight3D setup.
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
 	key.light_color = Color("#ffe1b0")
-	key.light_energy = 1.15
+	key.light_energy = 1.05
 	key.shadow_enabled = false
 	add_child(key)
-
-	var fill := OmniLight3D.new()
-	fill.position = Vector3(0, 5, 5)
-	fill.light_color = Color("#9bcbff")
-	fill.light_energy = 2.0
-	fill.omni_range = 18.0
-	add_child(fill)
 
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -74,6 +82,7 @@ func _build_world() -> void:
 	ground.mesh = plane
 	ground.position.y = -0.12
 	ground.material_override = _material(Color("#d7e1ed"), 0.92)
+	ground.visibility_range_end = 70.0
 	add_child(ground)
 
 	pivot = Node3D.new()
@@ -81,37 +90,69 @@ func _build_world() -> void:
 	add_child(pivot)
 	camera = Camera3D.new()
 	camera.current = true
+	camera.position = Vector3(0, 0, distance)
+	camera.fov = 55.0
 	pivot.add_child(camera)
 
 func _build_tree() -> void:
 	var trunk := _cylinder(0.42, 3.2, Color("#49352c"), Vector3(0, 1.5, 0))
 	add_child(trunk)
+
+	# Seven cone layers are one mesh/one draw call; color is per MultiMesh instance.
+	var cone_mesh := CylinderMesh.new()
+	cone_mesh.top_radius = 0.05
+	cone_mesh.bottom_radius = 1.0
+	cone_mesh.height = 1.0
+	cone_mesh.radial_segments = 10
+	var cone_material := _vertex_material(0.86)
+	var cone_batch := MultiMesh.new()
+	cone_batch.transform_format = MultiMesh.TRANSFORM_3D
+	cone_batch.use_colors = true
+	cone_batch.mesh = cone_mesh
+	cone_batch.instance_count = 7
 	for layer in range(7):
 		var radius := 3.5 * (1.0 - float(layer) * 0.115)
 		var height := 3.0
 		var y := 2.2 + float(layer) * 1.12
-		var cone := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.05
-		mesh.bottom_radius = radius
-		mesh.height = height
-		mesh.radial_segments = 12
-		cone.mesh = mesh
-		cone.position.y = y
-		cone.material_override = _material(Color("#123c35").lerp(Color("#24634b"), float(layer) / 8.0), 0.86)
-		tree_cones.append(cone)
-		add_child(cone)
-		_add_garland_ring(radius * 0.76, y - 0.42, 32, layer)
+		cone_batch.set_instance_transform(layer, Transform3D(Basis().scaled(Vector3(radius, height, radius)), Vector3(0, y, 0)))
+		cone_batch.set_instance_color(layer, TREE_PALETTES["emerald"][layer % 4])
+	tree_batch = MultiMeshInstance3D.new()
+	tree_batch.multimesh = cone_batch
+	tree_batch.material_override = cone_material
+	tree_batch.visibility_range_end = 55.0
+	add_child(tree_batch)
 
-	var ornament_batch := MultiMeshInstance3D.new()
+	# All 224 garland beads share one mesh and one material batch.
+	var bead_mesh := SphereMesh.new()
+	bead_mesh.radius = 0.055
+	bead_mesh.height = 0.11
+	bead_mesh.radial_segments = 5
+	bead_mesh.rings = 3
+	var garland := MultiMesh.new()
+	garland.transform_format = MultiMesh.TRANSFORM_3D
+	garland.use_colors = true
+	garland.mesh = bead_mesh
+	garland.instance_count = 7 * 32
+	for layer in range(7):
+		var radius := 3.5 * (1.0 - float(layer) * 0.115) * 0.76
+		var y := 2.2 + float(layer) * 1.12 - 0.42
+		for i in range(32):
+			var index := layer * 32 + i
+			var angle := TAU * float(i) / 32.0
+			garland.set_instance_transform(index, Transform3D(Basis(), Vector3(cos(angle) * radius, y + sin(angle * 2.0) * 0.12, sin(angle) * radius)))
+			garland.set_instance_color(index, Color("#ffd36e") if (i + layer) % 3 == 0 else Color("#b83d4b"))
+	var garland_batch := MultiMeshInstance3D.new()
+	garland_batch.multimesh = garland
+	garland_batch.material_override = _vertex_material(0.5)
+	garland_batch.visibility_range_end = 55.0
+	add_child(garland_batch)
+
+	# Ornaments retain their existing saved/equipped mapping.
 	var ornament_mesh := SphereMesh.new()
 	ornament_mesh.radius = 0.11
 	ornament_mesh.height = 0.22
-	ornament_mesh.radial_segments = 8
-	ornament_mesh.rings = 6
-	var ornament_material := _material(Color.WHITE, 0.42)
-	ornament_material.vertex_color_use_as_albedo = true
-	ornament_mesh.material = ornament_material
+	ornament_mesh.radial_segments = 7
+	ornament_mesh.rings = 5
 	var ornaments := MultiMesh.new()
 	ornaments.transform_format = MultiMesh.TRANSFORM_3D
 	ornaments.use_colors = true
@@ -123,46 +164,53 @@ func _build_tree() -> void:
 		var local_radius := 3.45 * (1.0 - t) + 0.18
 		var angle := t * TAU * 8.0
 		var scale := 1.25 if i % 5 == 0 else 1.0
-		var ornament_transform := Transform3D(Basis().scaled(Vector3.ONE * scale), Vector3(cos(angle) * local_radius, y, sin(angle) * local_radius))
-		ornaments.set_instance_transform(i, ornament_transform)
-		ornament_base_transforms.append(ornament_transform)
+		ornaments.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * scale), Vector3(cos(angle) * local_radius, y, sin(angle) * local_radius)))
 		ornaments.set_instance_color(i, ORNAMENT_COLORS[i % ORNAMENT_COLORS.size()])
 	ornament_multimesh = ornaments
+	var ornament_batch := MultiMeshInstance3D.new()
 	ornament_batch.multimesh = ornaments
+	ornament_batch.material_override = _vertex_material(0.42)
+	ornament_batch.visibility_range_end = 55.0
 	add_child(ornament_batch)
 
-	var star := _sphere(0.34, Color("#ffd978"), Vector3(0, 9.6, 0))
+	# Emissive star replaces its dedicated OmniLight3D.
+	var star := MeshInstance3D.new()
+	var star_mesh := SphereMesh.new()
+	star_mesh.radius = 0.34
+	star_mesh.height = 0.68
+	star_mesh.radial_segments = 8
+	star_mesh.rings = 5
+	var star_material := StandardMaterial3D.new()
+	star_material.albedo_color = Color("#ffd978")
+	star_material.emission_enabled = true
+	star_material.emission = Color("#ffd978")
+	star_material.emission_energy_multiplier = 1.1
+	star_material.roughness = 0.4
+	star.mesh = star_mesh
+	star.material_override = star_material
+	star.position = Vector3(0, 9.6, 0)
 	add_child(star)
-	var star_light := OmniLight3D.new()
-	star_light.position = Vector3(0, 9.6, 0)
-	star_light.light_color = Color("#ffd978")
-	star_light.light_energy = 3.2
-	star_light.omni_range = 7.0
-	add_child(star_light)
-
-func _add_garland_ring(radius: float, y: float, count: int, layer: int) -> void:
-	var ring := MultiMeshInstance3D.new()
-	var bead_mesh := SphereMesh.new()
-	bead_mesh.radius = 0.055
-	bead_mesh.height = 0.11
-	bead_mesh.radial_segments = 6
-	bead_mesh.rings = 4
-	var bead_material := _material(Color.WHITE, 0.5)
-	bead_material.vertex_color_use_as_albedo = true
-	bead_mesh.material = bead_material
-	var beads := MultiMesh.new()
-	beads.transform_format = MultiMesh.TRANSFORM_3D
-	beads.use_colors = true
-	beads.mesh = bead_mesh
-	beads.instance_count = count
-	for i in range(count):
-		var a := TAU * float(i) / float(count)
-		beads.set_instance_transform(i, Transform3D(Basis(), Vector3(cos(a) * radius, y + sin(a * 2.0) * 0.12, sin(a) * radius)))
-		beads.set_instance_color(i, Color("#ffd36e") if (i + layer) % 3 == 0 else Color("#b83d4b"))
-	ring.multimesh = beads
-	add_child(ring)
 
 func _build_tanks() -> void:
+	# Static hulls, tracks and wheels are batched across all three tanks.
+	var hull_mesh := BoxMesh.new()
+	hull_mesh.size = Vector3(2.5, 0.72, 3.5)
+	var track_mesh := BoxMesh.new()
+	track_mesh.size = Vector3(0.48, 0.78, 3.7)
+	var wheel_mesh := CylinderMesh.new()
+	wheel_mesh.top_radius = 0.34
+	wheel_mesh.bottom_radius = 0.34
+	wheel_mesh.height = 0.16
+	wheel_mesh.radial_segments = 8
+	var hull_transforms: Array[Transform3D] = []
+	var hull_colors: Array[Color] = []
+	var track_transforms: Array[Transform3D] = []
+	var track_colors: Array[Color] = []
+	var wheel_transforms: Array[Transform3D] = []
+	var wheel_colors: Array[Color] = []
+	# Tiny reusable collider scene is loaded once when the sanctuary is opened.
+	var hit_area_scene := load("res://scenes/tank_pick_area.tscn") as PackedScene
+
 	for i in range(3):
 		var angle := TAU * float(i) / 3.0 + PI / 2.0
 		var root := Node3D.new()
@@ -170,57 +218,83 @@ func _build_tanks() -> void:
 		root.rotation.y = -angle + PI / 2.0
 		root.set_meta("tank_index", i)
 		add_child(root)
-		var body := StaticBody3D.new()
-		body.position.y = 0.9
-		var hit_shape := CollisionShape3D.new()
-		var hit_box := BoxShape3D.new()
-		hit_box.size = Vector3(3.2, 1.8, 4.2)
-		hit_shape.shape = hit_box
-		body.add_child(hit_shape)
-		root.add_child(body)
-		var paint: Color = TANK_COLORS[i]
-		var hull := _box(Vector3(2.5, 0.72, 3.5), paint, Vector3(0, 0.8, 0))
-		root.add_child(hull)
+
+		if hit_area_scene != null:
+			root.add_child(hit_area_scene.instantiate())
+
+		var tank_transform := Transform3D(Basis(Vector3.UP, root.rotation.y), root.position)
+		hull_transforms.append(tank_transform * Transform3D(Basis(), Vector3(0, 0.8, 0)))
+		hull_colors.append(TANK_COLORS[i])
+		for side in [-1.0, 1.0]:
+			track_transforms.append(tank_transform * Transform3D(Basis(), Vector3(side * 1.35, 0.55, 0)))
+			track_colors.append(Color("#252a30"))
+			for wheel_index in range(5):
+				var wheel_position := Vector3(side * 1.59, 0.55, -1.35 + float(wheel_index) * 0.67)
+				var wheel_basis := Basis(Vector3(0, 0, 1), PI / 2.0)
+				wheel_transforms.append(tank_transform * Transform3D(wheel_basis, wheel_position))
+				wheel_colors.append(Color("#65717a"))
+
+		# Turret assemblies remain separate so the cosmetic recoil animation is isolated.
 		var turret := Node3D.new()
 		turret.position = Vector3(0, 1.28, 0)
 		root.add_child(turret)
 		tank_turrets.append(turret)
-		tank_recoil.append(0.0)
-		var turret_mesh := _box(Vector3(1.65, 0.62, 1.7), paint.lightened(0.12), Vector3.ZERO)
+		var turret_mesh := _box(Vector3(1.65, 0.62, 1.7), TANK_COLORS[i].lightened(0.12), Vector3.ZERO)
 		turret.add_child(turret_mesh)
-		var barrel := _cylinder(0.12, 2.0, paint.darkened(0.25), Vector3(0, 0, -1.35))
+		var barrel := _cylinder(0.12, 2.0, TANK_COLORS[i].darkened(0.25), Vector3(0, 0, -1.35))
 		barrel.rotation.x = PI / 2.0
 		turret.add_child(barrel)
-		for side in [-1.0, 1.0]:
-			var track := _box(Vector3(0.48, 0.78, 3.7), Color("#252a30"), Vector3(side * 1.35, 0.55, 0))
-			root.add_child(track)
-			for wheel_index in range(5):
-				var wheel := _cylinder(0.34, 0.16, Color("#65717a"), Vector3(side * 1.59, 0.55, -1.35 + wheel_index * 0.67))
-				wheel.rotation.z = PI / 2.0
-				root.add_child(wheel)
+
+		var flash := MeshInstance3D.new()
+		var flash_mesh := SphereMesh.new()
+		flash_mesh.radius = 0.2
+		flash_mesh.height = 0.4
+		flash_mesh.radial_segments = 6
+		flash_mesh.rings = 4
+		var flash_material := StandardMaterial3D.new()
+		flash_material.albedo_color = Color("#ffe39a")
+		flash_material.emission_enabled = true
+		flash_material.emission = Color("#ffb64c")
+		flash_material.emission_energy_multiplier = 2.0
+		flash.mesh = flash_mesh
+		flash.material_override = flash_material
+		flash.position = Vector3(0, 0, -2.48)
+		flash.visible = false
+		turret.add_child(flash)
+		tank_flashes.append(flash)
+
+	_add_multimesh(hull_mesh, hull_transforms, hull_colors)
+	_add_multimesh(track_mesh, track_transforms, track_colors)
+	_add_multimesh(wheel_mesh, wheel_transforms, wheel_colors)
 
 func _build_snow() -> void:
-	var particles := GPUParticles3D.new()
-	snow_particles = particles
-	particles.amount = 96
-	particles.lifetime = 12.0
-	particles.position = Vector3(0, 8, 0)
-	particles.visibility_aabb = AABB(Vector3(-16, -3, -16), Vector3(32, 18, 32))
-	var process := ParticleProcessMaterial.new()
-	process.direction = Vector3(0.08, -1.0, 0.02)
-	process.spread = 18.0
-	process.initial_velocity_min = 0.35
-	process.initial_velocity_max = 1.1
-	process.gravity = Vector3(0, -0.08, 0)
-	process.scale_min = 0.025
-	process.scale_max = 0.07
-	particles.process_material = process
+	snow_particles = GPUParticles3D.new()
+	snow_particles.amount = 48
+	snow_particles.lifetime = 10.0
+	snow_particles.position = Vector3(0, 8, 0)
+	snow_particles.visibility_aabb = AABB(Vector3(-16, -3, -16), Vector3(32, 18, 32))
+	snow_particles.emitting = false
+	var process_material := ParticleProcessMaterial.new()
+	process_material.direction = Vector3(0.08, -1.0, 0.02)
+	process_material.spread = 18.0
+	process_material.initial_velocity_min = 0.35
+	process_material.initial_velocity_max = 0.9
+	process_material.gravity = Vector3(0, -0.08, 0)
+	process_material.scale_min = 0.025
+	process_material.scale_max = 0.06
+	snow_particles.process_material = process_material
 	var draw := SphereMesh.new()
 	draw.radius = 0.045
 	draw.height = 0.09
+	draw.radial_segments = 5
+	draw.rings = 3
 	draw.material = _material(Color("#f4f8ff"), 0.35)
-	particles.draw_pass_1 = draw
-	add_child(particles)
+	snow_particles.draw_pass_1 = draw
+	add_child(snow_particles)
+
+func _enable_snow_after_ready() -> void:
+	if is_instance_valid(snow_particles) and not paused:
+		snow_particles.emitting = true
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -237,7 +311,7 @@ func _build_hud() -> void:
 	title.add_theme_color_override("font_color", Color("#e8c77d"))
 	column.add_child(title)
 	status_label = Label.new()
-	status_label.text = "ПРОТОТИП ЛОКАЦИИ · GODOT 4.3+"
+	status_label.text = "МОБИЛЬНАЯ СЦЕНА · GODOT 4"
 	column.add_child(status_label)
 	unit_label = Label.new()
 	unit_label.text = "Выбери танк касанием или нажатием"
@@ -246,23 +320,16 @@ func _build_hud() -> void:
 	unit_label.add_theme_font_size_override("font_size", 19)
 
 func _process(delta: float) -> void:
-	if auto_rotate:
-		yaw += delta * 0.22
-		_update_camera()
-	var clock := Time.get_ticks_msec() * 0.00035
-	for index in range(tank_turrets.size()):
-		tank_turrets[index].rotation.y = sin(clock + float(index) * 2.0) * 0.18
-		if tank_recoil[index] > 0.0:
-			tank_turrets[index].rotation.x = -tank_recoil[index] * 0.08
-			tank_recoil[index] = maxf(0.0, tank_recoil[index] - delta * 4.5)
-		else:
-			tank_turrets[index].rotation.x = 0.0
+	# This loop runs only while auto-rotation is explicitly enabled.
+	if paused or not auto_rotate:
+		return
+	yaw += delta * 0.22
+	_update_camera()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			drag_active = true
-			last_pointer = event.position
 			_select_tank(event.position)
 		else:
 			drag_active = false
@@ -272,7 +339,6 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			drag_active = event.pressed
-			last_pointer = event.position
 			if event.pressed:
 				_select_tank(event.position)
 			else:
@@ -319,22 +385,29 @@ func _on_parent_message(args: Array) -> void:
 			yaw = 0.0
 			pitch = -0.16
 			distance = 21.0
-			auto_rotate = false
+			_set_auto_rotate(false)
 			_update_camera()
 		"tree.auto":
-			auto_rotate = bool(payload.get("enabled", false))
+			_set_auto_rotate(bool(payload.get("enabled", false)))
 		"tree.theme":
 			_apply_theme(str(payload.get("theme", "emerald")))
 		"tree.ornaments":
 			var ids: Array = payload.get("equipped", [])
 			_apply_ornaments(ids)
 		"tree.pause":
-			var paused := bool(payload.get("paused", false))
-			set_process(not paused)
-			if snow_particles:
-				snow_particles.emitting = not paused
+			_set_paused(bool(payload.get("paused", false)))
 		"tank.fire":
 			_fire_tank(int(payload.get("index", selected_tank)))
+
+func _set_auto_rotate(enabled: bool) -> void:
+	auto_rotate = enabled
+	set_process(enabled and not paused)
+
+func _set_paused(value: bool) -> void:
+	paused = value
+	set_process(auto_rotate and not paused)
+	if is_instance_valid(snow_particles):
+		snow_particles.emitting = not paused
 
 func _notify_parent(payload: Dictionary) -> void:
 	if not OS.has_feature("web"):
@@ -346,53 +419,44 @@ func _fire_tank(index: int) -> void:
 	if index < 0 or index >= tank_turrets.size():
 		return
 	selected_tank = index
-	tank_recoil[index] = 1.0
-	var flash := _sphere(0.2, Color("#ffe39a"), Vector3(0, 0, -2.48))
-	var flash_material := flash.material_override as StandardMaterial3D
-	if flash_material:
-		flash_material.emission_enabled = true
-		flash_material.emission = Color("#ffb64c")
-		flash_material.emission_energy_multiplier = 2.4
-	tank_turrets[index].add_child(flash)
+	var turret := tank_turrets[index]
+	var flash := tank_flashes[index]
+	flash.visible = true
+	var recoil := create_tween()
+	recoil.tween_property(turret, "rotation:x", -0.08, 0.045)
+	recoil.tween_property(turret, "rotation:x", 0.0, 0.12)
 	_notify_parent({"type": "tank.fired", "index": index, "name": TANK_NAMES[index]})
 	await get_tree().create_timer(0.14).timeout
 	if is_instance_valid(flash):
-		flash.queue_free()
+		flash.visible = false
 
 func _apply_theme(theme: String) -> void:
-	var palettes := {
-		"emerald": [Color("#123c35"), Color("#174b39"), Color("#1e5a42"), Color("#24634b")],
-		"gold": [Color("#51421e"), Color("#77602a"), Color("#9b7b32"), Color("#665020")],
-		"frost": [Color("#174052"), Color("#1e6177"), Color("#2d8198"), Color("#367f91")],
-		"crimson": [Color("#451522"), Color("#6e1d30"), Color("#92263c"), Color("#59172b")],
-		"neon": [Color("#123b39"), Color("#14615c"), Color("#16877c"), Color("#214d79")]
-	}
-	var colors: Array = palettes.get(theme, palettes["emerald"])
-	for i in range(tree_cones.size()):
-		var material := tree_cones[i].material_override as StandardMaterial3D
-		if material:
-			material.albedo_color = colors[i % colors.size()]
+	var colors: Array = TREE_PALETTES.get(theme, TREE_PALETTES["emerald"])
+	if tree_batch == null or tree_batch.multimesh == null:
+		return
+	for i in range(7):
+		tree_batch.multimesh.set_instance_color(i, colors[i % colors.size()])
 
 func _apply_ornaments(ids: Array) -> void:
 	if ornament_multimesh == null:
 		return
 	var selected := mini(ids.size(), 12)
-	for i in range(ornament_base_transforms.size()):
-		var base: Transform3D = ornament_base_transforms[i]
+	for i in range(ornament_multimesh.instance_count):
 		var is_selected := i < selected
-		var scale := 1.3 if is_selected else 1.0
-		ornament_multimesh.set_instance_transform(i, Transform3D(base.basis.scaled(Vector3.ONE * scale), base.origin))
-		if is_selected:
-			ornament_multimesh.set_instance_color(i, Color("#fff0a8") if i % 2 == 0 else Color("#8feaff"))
-		else:
-			ornament_multimesh.set_instance_color(i, ORNAMENT_COLORS[i % ORNAMENT_COLORS.size()])
+		var scale := 1.3 if is_selected else (1.25 if i % 5 == 0 else 1.0)
+		var t := float(i) / 95.0
+		var y := 2.0 + t * 7.0
+		var radius := 3.45 * (1.0 - t) + 0.18
+		var angle := t * TAU * 8.0
+		var base := Transform3D(Basis().scaled(Vector3.ONE * scale), Vector3(cos(angle) * radius, y, sin(angle) * radius))
+		ornament_multimesh.set_instance_transform(i, base)
+		ornament_multimesh.set_instance_color(i, (Color("#fff0a8") if i % 2 == 0 else Color("#8feaff")) if is_selected else ORNAMENT_COLORS[i % ORNAMENT_COLORS.size()])
 
 func _select_tank(screen_position: Vector2) -> void:
 	var from := camera.project_ray_origin(screen_position)
 	var direction := camera.project_ray_normal(screen_position)
 	var query := PhysicsRayQueryParameters3D.create(from, from + direction * 40.0)
-	var space := get_world_3d().direct_space_state
-	var hit := space.intersect_ray(query)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return
 	var collider: Object = hit.get("collider")
@@ -411,7 +475,29 @@ func _update_camera() -> void:
 		return
 	pivot.rotation = Vector3(pitch, yaw, 0.0)
 	camera.position = Vector3(0, 0, distance)
-	camera.look_at_from_position(camera.position, Vector3.ZERO, Vector3.UP)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
+
+func _add_multimesh(mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color]) -> void:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = mesh
+	batch.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		batch.set_instance_transform(i, transforms[i])
+		batch.set_instance_color(i, colors[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = batch
+	instance.material_override = _vertex_material(0.82)
+	instance.visibility_range_end = 55.0
+	add_child(instance)
+
+func _vertex_material(roughness: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.WHITE
+	material.vertex_color_use_as_albedo = true
+	material.roughness = roughness
+	return material
 
 func _material(color: Color, roughness: float = 0.7) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -426,7 +512,6 @@ func _box(size: Vector3, color: Color, position: Vector3) -> MeshInstance3D:
 	mesh.mesh = shape
 	mesh.position = position
 	mesh.material_override = _material(color)
-	mesh.set_meta("tank_index", -1)
 	return mesh
 
 func _cylinder(radius: float, height: float, color: Color, position: Vector3) -> MeshInstance3D:
@@ -435,20 +520,8 @@ func _cylinder(radius: float, height: float, color: Color, position: Vector3) ->
 	shape.top_radius = radius
 	shape.bottom_radius = radius
 	shape.height = height
-	shape.radial_segments = 16
+	shape.radial_segments = 10
 	mesh.mesh = shape
 	mesh.position = position
 	mesh.material_override = _material(color)
-	return mesh
-
-func _sphere(radius: float, color: Color, position: Vector3) -> MeshInstance3D:
-	var mesh := MeshInstance3D.new()
-	var shape := SphereMesh.new()
-	shape.radius = radius
-	shape.height = radius * 2.0
-	shape.radial_segments = 12
-	shape.rings = 8
-	mesh.mesh = shape
-	mesh.position = position
-	mesh.material_override = _material(color, 0.35)
 	return mesh

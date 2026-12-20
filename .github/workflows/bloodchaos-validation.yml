@@ -33,6 +33,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Godot 4.3 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Export current Godot sanctuary into Android assets
+        run: |
+          godot --headless --editor --path godot/christmas-sanctuary --import --quit
+          godot --headless --path godot/christmas-sanctuary --export-release "Web"
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

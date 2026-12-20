@@ -86,3 +86,39 @@ test('Godot mode preserves saved tree zoom, rotation, scene and auto-rotate stat
   assert.match(app, /bc-godot-tree-active/);
   assert.match(app, /bc-godot-tree-inactive/);
 });
+
+
+test('mobile render path batches repeated geometry and removes idle animation work', () => {
+  const script = fs.readFileSync(path.join(base, 'scripts/sanctuary.gd'), 'utf8');
+  const project = fs.readFileSync(path.join(base, 'project.godot'), 'utf8');
+  assert.match(script, /cone_batch\.instance_count = 7/);
+  assert.match(script, /garland\.instance_count = 7 \* 32/);
+  assert.match(script, /ornaments\.instance_count = 95/);
+  assert.match(script, /_add_multimesh\(hull_mesh, hull_transforms, hull_colors\)/);
+  assert.match(script, /_add_multimesh\(track_mesh, track_transforms, track_colors\)/);
+  assert.match(script, /_add_multimesh\(wheel_mesh, wheel_transforms, wheel_colors\)/);
+  assert.doesNotMatch(script, /OmniLight3D\.new\(\)/);
+  assert.match(script, /key\.shadow_enabled = false/);
+  assert.match(script, /environment\.glow_enabled = false/);
+  assert.match(script, /environment\.ssao_enabled = false/);
+  assert.match(script, /environment\.ssil_enabled = false/);
+  assert.match(script, /snow_particles\.amount = 48/);
+  assert.match(script, /snow_particles\.emitting = false/);
+  assert.match(script, /call_deferred\("_enable_snow_after_ready"\)/);
+  assert.match(script, /set_process\(false\)/);
+  assert.match(script, /set_process\(enabled and not paused\)/);
+  assert.doesNotMatch(script, /for index in range\(tank_turrets\.size\(\)\)/);
+  assert.match(script, /create_tween\(\)/);
+  assert.match(script, /load\("res:\/\/scenes\/tank_pick_area\.tscn"\)/);
+  assert.match(project, /viewport_width=640/);
+  assert.match(project, /viewport_height=1136/);
+  assert.match(project, /msaa_3d=0/);
+  assert.match(project, /screen_space_aa=0/);
+});
+
+test('tank picking collider is a reusable lightweight sub-scene', () => {
+  const scene = fs.readFileSync(path.join(base, 'scenes/tank_pick_area.tscn'), 'utf8');
+  assert.match(scene, /BoxShape3D/);
+  assert.match(scene, /StaticBody3D/);
+  assert.match(scene, /CollisionShape3D/);
+});

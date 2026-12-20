@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="BoxShape3D" id="TankPickBox"]
+size = Vector3(3.2, 1.8, 4.2)
+
+[node name="TankPickArea" type="Node3D"]
+
+[node name="StaticBody3D" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.9, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D"]
+shape = SubResource("TankPickBox")
