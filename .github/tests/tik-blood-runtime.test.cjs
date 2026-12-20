@@ -303,3 +303,18 @@ test('Tik Blood shows curated category and clip duration instead of generic Pixa
   assert.match(html, /CURATED VIDEO DISCOVERY/);
   assert.match(html, /НОВАЯ ПОДБОРКА/);
 });
+
+
+test('Tik Blood soundtrack manifest includes all 171 packaged source audio files', () => {
+  const musicRoot = path.join(root, 'bloodchaos-ban/app/src/main/assets/www/music');
+  const manifest = JSON.parse(read('bloodchaos-ban/app/src/main/assets/www/music/manifest.json'));
+  const sourceAudio = fs.readdirSync(musicRoot).filter(name => /\.(mp3|m4a)$/i.test(name)).sort();
+  assert.equal(sourceAudio.length, 171);
+  assert.equal(manifest.length, 171);
+  assert.equal(new Set(manifest).size, 171);
+  assert.deepEqual([...manifest].sort(), sourceAudio);
+  for (const name of manifest) assert.ok(fs.statSync(path.join(musicRoot, name)).isFile(), 'missing audio: ' + name);
+  const gradle = read('bloodchaos-ban/app/build.gradle');
+  assert.match(gradle, /sourceTrackNames = \(sourceTrackNames \+ requiredNewTracks \+ requiredTikBloodTracks\)\.unique\(\)/);
+  assert.match(gradle, /manifestNames\.size\(\) != packaged\.size\(\)/);
+});
