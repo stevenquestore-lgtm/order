@@ -936,13 +936,15 @@ if(window.BloodChaosAuth?.isAuthenticated&&isCommanderProfileActive())void refre
   };
   const job=refreshQueue.then(run,run);refreshQueue=job.catch(()=>false);return job;
  }
- window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated)refresh();else{requestSeq++;state=defaults();paint()}});
- window.addEventListener('bc:season-action',()=>refresh());
- window.addEventListener('focus',()=>refresh());
- document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',()=>refresh()));
+ function isMissionsPageActive(){const page=document.getElementById('missions');return !!page&&!page.classList.contains('hidden')}
+ window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated){if(isMissionsPageActive())void refresh()}else{requestSeq++;state=defaults();paint()}});
+ window.addEventListener('bc:season-action',()=>{if(isMissionsPageActive())void refresh()});
+ window.addEventListener('focus',()=>{if(isMissionsPageActive())void refresh()});
+ window.addEventListener('bc-view-changed',()=>{if(isMissionsPageActive()&&authenticated)void refresh()});
+ document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',()=>{if(isMissionsPageActive())void refresh()}));
  window.BloodSeasonPass={paint,paintProfile:renderProfile,refresh,getState:()=>({unlocked:state.unlocked.slice()})};
  authenticated=!!window.BloodChaosAuth?.isAuthenticated;
- if(authenticated)refresh();else paint();
+ if(authenticated&&isMissionsPageActive())void refresh();else paint();
 })(); 
 
 
