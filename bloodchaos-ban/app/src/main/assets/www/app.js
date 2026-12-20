@@ -1685,7 +1685,7 @@ if(window.BloodChaosAuth?.isAuthenticated&&isCommanderProfileActive())void refre
  $('petHomeOpen').addEventListener('click',()=>$('petNavButton')?.click());
   const petNav=document.querySelector('[data-tab="pet"]');if(petNav)petNav.id='petNavButton';
  if(!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated))restoreOfflineSnapshot('guest');
- render();if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer();
+ render();if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated&&isHikariPageActive())void loadPetServer();
  const idleMoves=['pet-idle-look','pet-idle-breathe','pet-idle-curious','pet-idle-drive'];let idleMotionTimer=null;setInterval(()=>{const page=$('pet'),wrap=$('petTankWrap');if(!page||page.classList.contains('hidden')||!wrap)return;const busy=['pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-tricking','pet-levelup','pet-speaking'].some(c=>wrap.classList.contains(c));if(busy)return;const move=pick(idleMoves);wrap.classList.remove(...idleMoves);void wrap.offsetWidth;wrap.classList.add(move);if(idleMotionTimer)clearTimeout(idleMotionTimer);idleMotionTimer=setTimeout(()=>wrap.classList.remove(move),2600+Math.random()*1800)},8200);
 })();
 
