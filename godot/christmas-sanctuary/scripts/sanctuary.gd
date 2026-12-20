@@ -8,11 +8,12 @@ const ORNAMENT_COLORS := [Color("#d9ad57"), Color("#a92d43"), Color("#8fcbd8"), 
 var camera: Camera3D
 var pivot: Node3D
 var selected_tank := -1
+var tank_turrets: Array[Node3D] = []
 var drag_active := false
 var last_pointer := Vector2.ZERO
 var yaw := 0.0
 var pitch := -0.16
-var distance := 16.0
+var distance := 21.0
 var status_label: Label
 var unit_label: Label
 
@@ -47,7 +48,7 @@ func _build_world() -> void:
 	key.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
 	key.light_color = Color("#ffe1b0")
 	key.light_energy = 1.15
-	key.shadow_enabled = true
+	key.shadow_enabled = false
 	add_child(key)
 
 	var fill := OmniLight3D.new()
@@ -91,13 +92,30 @@ func _build_tree() -> void:
 		add_child(cone)
 		_add_garland_ring(radius * 0.76, y - 0.42, 32, layer)
 
+	var ornament_batch := MultiMeshInstance3D.new()
+	var ornament_mesh := SphereMesh.new()
+	ornament_mesh.radius = 0.11
+	ornament_mesh.height = 0.22
+	ornament_mesh.radial_segments = 8
+	ornament_mesh.rings = 6
+	var ornament_material := _material(Color.WHITE, 0.42)
+	ornament_material.vertex_color_use_as_albedo = true
+	ornament_mesh.material = ornament_material
+	var ornaments := MultiMesh.new()
+	ornaments.transform_format = MultiMesh.TRANSFORM_3D
+	ornaments.use_colors = true
+	ornaments.mesh = ornament_mesh
+	ornaments.instance_count = 95
 	for i in range(95):
 		var t := float(i) / 95.0
 		var y := 2.0 + t * 7.0
 		var local_radius := 3.45 * (1.0 - t) + 0.18
 		var angle := t * TAU * 8.0
-		var ornament := _sphere(0.105 if i % 5 else 0.15, ORNAMENT_COLORS[i % ORNAMENT_COLORS.size()], Vector3(cos(angle) * local_radius, y, sin(angle) * local_radius))
-		add_child(ornament)
+		var scale := 1.25 if i % 5 == 0 else 1.0
+		ornaments.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * scale), Vector3(cos(angle) * local_radius, y, sin(angle) * local_radius)))
+		ornaments.set_instance_color(i, ORNAMENT_COLORS[i % ORNAMENT_COLORS.size()])
+	ornament_batch.multimesh = ornaments
+	add_child(ornament_batch)
 
 	var star := _sphere(0.34, Color("#ffd978"), Vector3(0, 9.6, 0))
 	add_child(star)
@@ -109,11 +127,26 @@ func _build_tree() -> void:
 	add_child(star_light)
 
 func _add_garland_ring(radius: float, y: float, count: int, layer: int) -> void:
+	var ring := MultiMeshInstance3D.new()
+	var bead_mesh := SphereMesh.new()
+	bead_mesh.radius = 0.055
+	bead_mesh.height = 0.11
+	bead_mesh.radial_segments = 6
+	bead_mesh.rings = 4
+	var bead_material := _material(Color.WHITE, 0.5)
+	bead_material.vertex_color_use_as_albedo = true
+	bead_mesh.material = bead_material
+	var beads := MultiMesh.new()
+	beads.transform_format = MultiMesh.TRANSFORM_3D
+	beads.use_colors = true
+	beads.mesh = bead_mesh
+	beads.instance_count = count
 	for i in range(count):
 		var a := TAU * float(i) / float(count)
-		var color := Color("#ffd36e") if (i + layer) % 3 == 0 else Color("#b83d4b")
-		var bead := _sphere(0.055, color, Vector3(cos(a) * radius, y + sin(a * 2.0) * 0.12, sin(a) * radius))
-		add_child(bead)
+		beads.set_instance_transform(i, Transform3D(Basis(), Vector3(cos(a) * radius, y + sin(a * 2.0) * 0.12, sin(a) * radius)))
+		beads.set_instance_color(i, Color("#ffd36e") if (i + layer) % 3 == 0 else Color("#b83d4b"))
+	ring.multimesh = beads
+	add_child(ring)
 
 func _build_tanks() -> void:
 	for i in range(3):
@@ -137,6 +170,7 @@ func _build_tanks() -> void:
 		var turret := Node3D.new()
 		turret.position = Vector3(0, 1.28, 0)
 		root.add_child(turret)
+		tank_turrets.append(turret)
 		var turret_mesh := _box(Vector3(1.65, 0.62, 1.7), paint.lightened(0.12), Vector3.ZERO)
 		turret.add_child(turret_mesh)
 		var barrel := _cylinder(0.12, 2.0, paint.darkened(0.25), Vector3(0, 0, -1.35))
@@ -152,7 +186,7 @@ func _build_tanks() -> void:
 
 func _build_snow() -> void:
 	var particles := GPUParticles3D.new()
-	particles.amount = 420
+	particles.amount = 96
 	particles.lifetime = 12.0
 	particles.position = Vector3(0, 8, 0)
 	particles.visibility_aabb = AABB(Vector3(-16, -3, -16), Vector3(32, 18, 32))
@@ -196,12 +230,9 @@ func _build_hud() -> void:
 	unit_label.add_theme_font_size_override("font_size", 19)
 
 func _process(delta: float) -> void:
-	for child in get_children():
-		if child.has_meta("tank_index"):
-			var index: int = child.get_meta("tank_index")
-			var turret := child.get_child(1) as Node3D
-			turret.rotation.y = sin(Time.get_ticks_msec() * 0.00035 + float(index) * 2.0) * 0.18
-	_update_camera()
+	var clock := Time.get_ticks_msec() * 0.00035
+	for index in range(tank_turrets.size()):
+		tank_turrets[index].rotation.y = sin(clock + float(index) * 2.0) * 0.18
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
