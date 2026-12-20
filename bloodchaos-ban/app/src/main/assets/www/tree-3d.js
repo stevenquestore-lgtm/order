@@ -24,6 +24,7 @@
   let autoRotate = false;
   let currentTheme = 'emerald';
   let currentScene = 'warm';
+  let fallbackTimer = 0;
 
   const setStatus = message => { if (status) status.textContent = message; };
   const post = payload => {
@@ -60,6 +61,20 @@
     toggle.setAttribute('aria-pressed', 'true');
     setStatus(ready ? 'GODOT 4 · МОБИЛЬНАЯ 3D-СЦЕНА' : 'ЗАГРУЗКА GODOT 4 · ЁЛКА ГОТОВИТСЯ…');
     if (!frame.src || frame.src === 'about:blank') frame.src = './godot-sanctuary/index.html';
+    if (!ready) {
+      window.clearTimeout(fallbackTimer);
+      fallbackTimer = window.setTimeout(() => {
+        if (!active || ready) return;
+        active = false;
+        frame.hidden = true;
+        frame.style.display = 'none';
+        stage.classList.remove('tree-stage-3d', 'godot-tree-active');
+        tree.classList.remove('tree-3d-hidden');
+        toggle.textContent = 'ПОКАЗАТЬ 3D ЁЛКУ';
+        toggle.setAttribute('aria-pressed', 'false');
+        setStatus('GODOT 3D НЕ ЗАГРУЗИЛАСЬ · ПОКАЗАНА ОБЫЧНАЯ ЁЛКА');
+      }, 20000);
+    }
     if (ready) {
       pause(false);
       syncTheme();
@@ -69,6 +84,7 @@
   function stop() {
     if (!active) return;
     pause(true);
+    window.clearTimeout(fallbackTimer);
     active = false;
     frame.hidden = true;
     frame.style.display = 'none';
@@ -84,6 +100,7 @@
   window.addEventListener('message', event => {
     if (event.source !== frame.contentWindow || event.data !== 'godot-tree-ready') return;
     ready = true;
+    window.clearTimeout(fallbackTimer);
     setStatus('GODOT 4 · МОБИЛЬНАЯ 3D-СЦЕНА');
     if (active) {
       pause(false);
