@@ -14,7 +14,7 @@ test('BLOODCHAOS preserves a static classic loading screen and the app identity'
  assert.ok(intro.includes('1150'));
  assert.ok(world.includes('.bc-classic-boot'));
  assert.ok(world.includes('#bootScreen .boot-vignette'));
- assert.doesNotMatch(intro,/BLOOD <em>EMPIRE<\\/em>/);
+ assert.ok(!intro.includes('BLOOD <em>EMPIRE</em>'));
 });
 test('BLOOD EMPIRE home tree is not hidden in a seasonal archive',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
