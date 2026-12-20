@@ -37,6 +37,9 @@ test('legacy XP season is retired while Season 2.0 uses verified activity points
   assert.match(season2, /when 5 then 'winter_frost_emblem'/);
   assert.match(season2, /when 10 then 'commander_gold_frame'/);
   assert.match(season2, /when 15 then 'winter_snow_globe'/);
+  assert.match(season2, /BCoin wallet -> Season 2\.0 account/);
+  assert.match(season2, /v_level_source_key/);
+  assert.match(season2, /not exists\(select 1 from public\.bc_coin_ledger/);
   assert.doesNotMatch(season2, /v_xp|daily_xp|xpRequired|dailyXp/);
   assert.doesNotMatch(season2, /public\.bc_coin_season_accounts\b/);
 });
@@ -55,6 +58,7 @@ test('BCOIN CENTRAL loads Season 2.0 activity progress without exposing XP', () 
   assert.match(central, /BloodChaosCoinSeason2API/);
   assert.match(central, /paintSeason2/);
   assert.match(central, /activityPoints/);
+  assert.match(central, /reward\.itemTitle/);
   assert.doesNotMatch(central, /state\.xp|dailyXp|xpRequired|bcCentralXp/);
   assert.match(online, /BloodChaosCoinSeason2API/);
   assert.match(online, /bc_coin_season_v2_action/);
