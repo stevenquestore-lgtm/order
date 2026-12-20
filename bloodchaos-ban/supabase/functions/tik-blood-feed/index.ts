@@ -56,12 +56,12 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
     source: String(hit.pageURL || "https://pixabay.com/videos/"), portrait: Boolean(portrait.length), category: group.id, categoryLabel: group.label,
   };
 }
-async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }) {
+async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
   const page = 2 + Math.floor(Math.random() * 2);
   const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
-  if (saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
+  if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;
   const pending = inFlight.get(flightKey);
   if (pending) return pending;
@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
     const groups = shuffle(CONTENT_GROUPS).slice(0, 5);
     const settled = await Promise.allSettled(groups.map((group, index) => {
       const term = group.terms[Math.floor(Math.random() * group.terms.length)];
-      return loadQuery(apiKey, term, index < 3 ? "latest" : "popular", group);
+      return loadQuery(apiKey, term, index < 3 ? "latest" : "popular", group, refresh);
     }));
     const selected: any[] = [];
     let successfulBuckets = 0, cachedBuckets = 0;
