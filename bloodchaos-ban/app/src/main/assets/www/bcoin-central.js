@@ -49,8 +49,11 @@
   $('bcCentralInventoryCount').textContent=money(Array.isArray(state.inventory)?state.inventory.length:0)+' ПРЕДМЕТОВ';
  }
 async function load(force=false){
-  if(!authenticated){locked();return false}
+  // Re-read the live auth snapshot on every entry; Central may be preloaded before session restore finishes.
+  authenticated=!!window.BloodChaosAuth?.isAuthenticated;
   const requestUserId=String(window.BloodChaosAuth?.userId||'');
+  if(!authenticated){locked();return false}
+  if(requestUserId&&requestUserId!==activeUserId)activeUserId=requestUserId;
   if(!requestUserId||requestUserId!==activeUserId)return false;
   if(busy)return false;
   if(!force&&state&&stateUserId===requestUserId&&lastLoadedUserId===requestUserId&&lastLoadedAt&&Date.now()-lastLoadedAt<45000)return true;
@@ -101,7 +104,7 @@ async function load(force=false){
    if(!walletReady){
     dashboard.classList.add('hidden');login.classList.add('hidden');
     lastLoadedAt=0;lastLoadedUserId='';
-    showCentralLoadError('Не удалось подключить счёт BCoin. Повтори загрузку.',true);
+    showCentralLoadError('Не удалось подключить счёт BCoin. '+(failures.length?failures.join(' · '):'Проверь соединение и повтори загрузку.'),true);
     return false;
    }
    // The wallet is the critical path. Keep Central interactive while optional panels
