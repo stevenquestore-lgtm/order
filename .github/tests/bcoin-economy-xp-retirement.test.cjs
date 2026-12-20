@@ -11,6 +11,7 @@ const online = fs.readFileSync(path.join(www, 'online.js'), 'utf8');
 const steel = fs.readFileSync(path.join(www, 'steel-arena.js'), 'utf8');
 const steelHtml = fs.readFileSync(path.join(www, 'steel-arena.html'), 'utf8');
 const steelMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql'), 'utf8');
+const bloodPassMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql'), 'utf8');
 const arcadeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql'), 'utf8');
 const commanderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
 
@@ -62,4 +63,14 @@ test('Steel Arena uses BCoin for its wallet, garage purchases and verified rewar
   assert.doesNotMatch(steel, /awardXp|awardCredits|xp_awarded|credits_awarded|resultXp|resultCredits/);
   assert.match(steelHtml, /BCoin/);
   assert.doesNotMatch(steelHtml, /КРЕДИТОВ|ОПЫТА|resultXp|resultCredits/);
+});
+
+test('Legacy Blood Pass XP listeners are detached while the old collection remains readable', () => {
+  assert.match(bloodPassMigration, /drop trigger if exists bc_commander_training_pass_xp/i);
+  assert.match(bloodPassMigration, /drop trigger if exists bc_underground_campaign_pass_xp/i);
+  assert.match(bloodPassMigration, /drop trigger if exists bc_season_casino_request_progress/i);
+  assert.match(bloodPassMigration, /bc_season_add_activity[\s\S]*?return;/);
+  assert.match(bloodPassMigration, /'unlocked',coalesce\(to_jsonb\(v_account\.unlocked\)/);
+  assert.doesNotMatch(bloodPassMigration, /drop table|truncate|delete from public\.bc_season/i);
+  assert.doesNotMatch(app, /XP ЗА ДЕЙСТВИЕ|seasonPassNext.*XP|state\.xp/);
 });
