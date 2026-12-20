@@ -74,3 +74,22 @@ test('Legacy Blood Pass XP listeners are detached while the old collection remai
   assert.doesNotMatch(bloodPassMigration, /drop table|truncate|delete from public\.bc_season/i);
   assert.doesNotMatch(app, /XP ЗА ДЕЙСТВИЕ|seasonPassNext.*XP|state\.xp/);
 });
+
+test('Legacy holiday unlocks migrate once to non-currency game milestones', () => {
+  assert.match(app, /legacyProgressMigration/);
+  assert.match(app, /legacyXpMigrated/);
+  assert.match(app, /saved\.unlockedLooks/);
+  assert.match(app, /Number\(s\.played\).*item\.played/);
+  assert.match(app, /СЫГРАНО '\+played\+' БОЁВ/);
+  assert.doesNotMatch(app, /item\.xp|stats\.xp|starXpSeen/);
+});
+
+test('Blood Pass client is a read-only collection archive without XP state', () => {
+  const passStart = app.indexOf('const defaults=()=>({lastVisit:');
+  const passEnd = app.indexOf('})();', passStart);
+  const passClient = app.slice(passStart, passEnd);
+  assert.ok(passStart >= 0 && passEnd > passStart);
+  assert.match(passClient, /unlocked:Array\.isArray\(data\.unlocked\)/);
+  assert.match(passClient, /ПОЛУЧЕННЫЕ НАГРАДЫ СОХРАНЕНЫ/);
+  assert.doesNotMatch(passClient, /\bxp\b|XP/);
+});
