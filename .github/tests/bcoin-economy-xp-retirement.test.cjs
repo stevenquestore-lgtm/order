@@ -16,6 +16,8 @@ const adminMigration = fs.readFileSync(path.join(root, 'supabase/migrations/2026
 const companionMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220135000_bc_retire_companion_xp.sql'), 'utf8');
 const companionOS = fs.readFileSync(path.join(www, 'pet-companion-os.js'), 'utf8');
 const casinoMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql'), 'utf8');
+const snowballMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220137000_bc_hikari_snowball_bcoin_reward.sql'), 'utf8');
+const snowball = fs.readFileSync(path.join(www, 'hikari-snowball.js'), 'utf8');
 const arcadeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql'), 'utf8');
 const commanderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
 
@@ -155,4 +157,15 @@ test('BLOOD Casino uses the unified BCoin wallet and archives old token balances
   assert.doesNotMatch(casinoClient, /жетон|ЖЕТОН/);
   assert.match(casinoClient, /balance:0/);
   assert.doesNotMatch(casinoClient, /Math\.max\(100/);
+});
+
+test('Hikari Winter Arcade claims one idempotent BCoin reward without pet XP stats', () => {
+  assert.match(snowballMigration, /bc_snowball_reward_action/);
+  assert.match(snowballMigration, /snowball-daily:/);
+  assert.match(snowballMigration, /'rewardBC',v_reward/);
+  assert.match(snowballMigration, /bc_coin_ledger/);
+  assert.match(app, /client\.rpc\('bc_snowball_reward_action'\)/);
+  assert.doesNotMatch(app, /BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);
+  assert.match(snowball, /x\.rewardBC/);
+  assert.doesNotMatch(snowball, /xpGain|XP|bondGain|happinessGain/);
 });
