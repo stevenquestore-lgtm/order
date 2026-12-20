@@ -31,8 +31,9 @@
     const label=document.createElement('span');label.textContent='УРОВЕНЬ '+Number(reward.level||0);
     const value=document.createElement('div');
     const amount=document.createElement('b');amount.textContent='+'+money(reward.amount)+' BC';
+    const itemTitle=document.createElement('small');itemTitle.textContent=reward.itemTitle||'BCoin награда';
     const stateLabel=document.createElement('small');stateLabel.textContent=reward.unlocked?'ПОЛУЧЕНО':'ЗАКРЫТО';
-    value.append(amount,stateLabel);item.append(label,value);host.append(item);
+    value.append(amount,itemTitle,stateLabel);item.append(label,value);host.append(item);
    });
   }
  }
