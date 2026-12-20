@@ -77,6 +77,8 @@ async function load(force=false){
   const loadPanel=async(label,api,args,apply,required=false)=>{
    if(request!==seq)return null;
    const controller=new AbortController();activePanelControllers.add(controller);
+   const panelStartedAt=Date.now();let panelResult='success';
+   const diagnosticPanel=({ 'Контракты':'contracts','Командир':'commander','Season 2.0':'season2','UNDERGROUND':'underground','Боссы':'bosses','Секретные комнаты':'rooms','Досье':'codex','Сюжет':'story','Тренировка':'training','Недельный экзамен':'weekly_exam' })[label];
    try{
     if(!api?.action)throw new Error('Сервис пока недоступен');
     const result=await withTimeout(Promise.resolve().then(()=>api.action(...args,{signal:controller.signal})),label,controller);
@@ -86,13 +88,17 @@ async function load(force=false){
     apply(result.data);
     return null;
    }catch(error){
+    panelResult=error?.message?.includes('превышено время ожидания')?'timeout':'failure';
     if(request===seq){
      if(required){const walletStatus=$('bcCentralWalletStatus');if(walletStatus){walletStatus.textContent='СЧЁТ НЕ ОБНОВИЛСЯ · '+String(error?.message||'ПОВТОРИ ЗАГРУЗКУ').slice(0,70);walletStatus.className='bc-central-wallet-status is-error'}}
      failures.push(label+': '+(error?.message||'ошибка загрузки'));
      console.warn('[BCOIN CENTRAL] panel load failed:',label,error);
     }
     return null;
-   }finally{activePanelControllers.delete(controller)}
+   }finally{
+    if(diagnosticPanel)window.BloodChaosDiagnostics?.log('central.panel',{panel:diagnosticPanel,result:panelResult,duration_ms:Date.now()-panelStartedAt});
+    activePanelControllers.delete(controller)
+   }
   };
   try{
    $('bcCentralDashboard').classList.remove('hidden');
