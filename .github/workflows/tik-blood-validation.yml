@@ -11,6 +11,15 @@ on:
       - 'bloodchaos-ban/supabase/functions/tik-blood-video/**'
       - '.github/tests/tik-blood-runtime.test.cjs'
       - '.github/workflows/tik-blood-validation.yml'
+  pull_request:
+    paths:
+      - 'bloodchaos-ban/app/src/main/assets/www/tik-blood.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/index.html'
+      - 'bloodchaos-ban/app/src/main/assets/www/style.css'
+      - 'bloodchaos-ban/supabase/functions/tik-blood-feed/**'
+      - 'bloodchaos-ban/supabase/functions/tik-blood-video/**'
+      - '.github/tests/tik-blood-runtime.test.cjs'
+      - '.github/workflows/tik-blood-validation.yml'
   workflow_dispatch:
 
 permissions:
