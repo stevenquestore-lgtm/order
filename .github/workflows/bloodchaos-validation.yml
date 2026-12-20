@@ -120,6 +120,9 @@ jobs:
       - name: Test RLS initplan performance migration
         run: node --test .github/tests/rls-initplan-performance.test.cjs
 
+      - name: Test Christmas Sanctuary tree restoration and visual upgrade
+        run: node --test .github/tests/christmas-sanctuary.test.cjs
+
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban
         run: |
