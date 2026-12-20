@@ -487,17 +487,18 @@ test('classic snow-goddess Hikari is the default and optional VRM imports stay l
   assert.doesNotMatch(vrm, /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|vtubeme\.com)/);
 });
 
-test('BLOOD EMPIRE keeps a cinematic boot screen and releases it after the intro', () => {
+test('BLOODCHAOS keeps a static boot screen and releases it promptly', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
   assert.ok(html.includes('id="bootScreen" class="boot-screen"'));
   assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
-  assert.ok(intro.includes('BLOOD <em>EMPIRE</em>'));
-  assert.ok(intro.includes('8200'));
+  assert.ok(intro.includes('BLOODCHAOS'));
+  assert.ok(intro.includes('1150'));
   assert.ok(intro.includes('boot-screen-out'));
-  for (const old of ['Wikimedia','SNOOP DOGG','2PAC','EMINEM','THE NOTORIOUS','https:']) assert.ok(!intro.includes(old));
+  for (const old of ['Wikimedia','SNOOP DOGG','2PAC','EMINEM','THE NOTORIOUS','https:','BLOOD <em>EMPIRE</em>']) assert.ok(!intro.includes(old));
+  assert.ok(!intro.includes('DOMContentLoaded'));
   assert.ok(!app.includes('main.inert = true'));
   assert.ok(!app.includes('stopImmediatePropagation()'));
   assert.ok(!css.includes('body.app-booting main{pointer-events:none'));
