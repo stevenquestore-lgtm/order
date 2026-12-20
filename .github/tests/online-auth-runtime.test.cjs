@@ -17,9 +17,10 @@ test('BCOIN CENTRAL scripts do not preload during app startup', () => {
 
 test('post-login optional services wait until their matching app section is opened', () => {
   const arcade = app.slice(app.indexOf('function isArcadePageActive'), app.indexOf('const dayKey='));
-  assert.ok(arcade.includes("if(isArcadePageActive())void loadArcadeServer()"));
-  assert.ok(arcade.includes("if(window.BloodChaosAuth?.isAuthenticated&&isArcadePageActive())void loadArcadeServer()"));
-  assert.ok(arcade.includes("window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())void loadArcadeServer()})"));
+  assert.ok(arcade.includes("if(e.detail?.authenticated)loadArcadeServer()"));
+  assert.ok(arcade.includes("if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer()"));
+  assert.ok(arcade.includes("window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())loadArcadeServer()})"));
+  assert.ok(arcade.includes("if(!isArcadePageActive())return;"));
   const casino = app.slice(app.indexOf('function isCasinoPageActive'), app.indexOf('const achievements='));
   assert.ok(casino.includes("if(isCasinoPageActive())void refreshServerState()"));
   assert.ok(casino.includes("if(isCasinoPageActive()&&window.BloodChaosAuth?.isAuthenticated)void refreshServerState()"));
