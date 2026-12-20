@@ -8,8 +8,8 @@
 
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v6";
-  const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5"];
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v7";
+  const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6"];
   const SEEN_KEY = "bc_tikblood_seen_v1";
   const SEEN_LIMIT = 10000;
   const SOUND_KEY = "bc_tikblood_sound_enabled_v2";
