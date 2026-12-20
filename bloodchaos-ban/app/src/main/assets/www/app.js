@@ -1628,7 +1628,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   window.dispatchEvent(new CustomEvent('bc:pet-action-complete',{detail:{action,offline:true}}));render();
   return {state:{level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,skin:pet.skin,accessory:pet.accessory},result,offline:true};
  }
- async function petRpc(action,payload,requestId,expectedUserId){if(!window.BloodChaosPetAPI||typeof window.BloodChaosPetAPI.action!=='function')throw new Error('Сервер питомца ещё не подключён.');const response=await withPetTimeout(window.BloodChaosPetAPI.action(action,payload||{},requestId),12000);if(response&&response.error){const error=new Error(response.error.message||'Ошибка сервера питомца.');error.code=response.error.code||null;throw error;}if(!response||!response.data||!response.data.state)throw new Error('Сервер вернул неполное состояние питомца.');if(expectedUserId&&(!window.BloodChaosAuth||window.BloodChaosAuth.userId!==expectedUserId))throw new Error('Аккаунт изменился во время синхронизации.');applyPetServerState(response.data.state);return response.data;}
+ async function petRpc(action,payload,requestId,expectedUserId){if(!window.BloodChaosPetAPI||typeof window.BloodChaosPetAPI.action!=='function')throw new Error('Сервер внешнего вида Хикари ещё не подключён.');const response=await withPetTimeout(window.BloodChaosPetAPI.action(action,payload||{},requestId),12000);if(response&&response.error){const error=new Error(response.error.message||'Ошибка сохранения внешнего вида Хикари.');error.code=response.error.code||null;throw error;}if(!response||!response.data||!response.data.state)throw new Error('Сервер вернул неполный внешний вид Хикари.');if(expectedUserId&&(!window.BloodChaosAuth||window.BloodChaosAuth.userId!==expectedUserId))throw new Error('Аккаунт изменился во время синхронизации.');applyPetServerState(response.data.state);return response.data;}
  function legacyPetStateForUser(uid){
   const legacyKey='bc_tank_pet_v1';let legacy=null,current=null;
   try{legacy=JSON.parse(localStorage.getItem(legacyKey)||'null')}catch(e){}
@@ -1718,13 +1718,13 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
    if(reloadAfter||petReloadRequested){petReloadRequested=false;loadPetServer()}
   }
  }
- window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};const uid=e.detail.userId;restoreOfflineSnapshot(uid);const task=(async()=>{await loadPetServer();const legacy=legacyPetStateForUser(uid);return !legacy||petLegacyImportSkippedUserId===uid})().catch(()=>false);e.detail.waitUntil?.(task)}}else{
+ window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory};const uid=e.detail.userId;restoreOfflineSnapshot(uid);const task=(async()=>{await loadPetServer();const legacy=legacyPetStateForUser(uid);return !legacy||petLegacyImportSkippedUserId===uid})().catch(()=>false);e.detail.waitUntil?.(task)}}else{
   petServerReady=false;petServerBusy=false;petServerUserId=null;petServerError=null;
   // Switching to guest must restore the guest's own local companion snapshot,
   // never leave the last authenticated commander state in memory.
   const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});
   restoreOfflineSnapshot('guest');
-  window.BloodChaosPetState={level:pet.level,xp:pet.xp,rations:pet.rations,bond:pet.bond,happiness:pet.happiness,energy:pet.energy,personality:pet.personality};
+  window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory};
   render();
  }});
  window.addEventListener('focus',()=>{if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer()});
@@ -1754,8 +1754,8 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   const connection=$('petConnectionStatus'),hint=$('petConnectionHint'),dot=$('petConnectionDot'),retry=$('petSyncRetry');
   const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated);
   if(connection){
-   connection.textContent=petServerBusy?'СИНХРОНИЗАЦИЯ ПРОГРЕССА':petServerReady?'ХИКАРИ СОХРАНЯЕТСЯ В ОБЛАКЕ':authenticated?'НЕТ СВЯЗИ С СЕРВЕРОМ':'ВОЙДИ В АККАУНТ';
-   if(hint)hint.textContent=petServerBusy?'Подожди завершения запроса. Награды не будут отправлены повторно.':petServerReady?'Все действия доступны. Прогресс привязан к твоему аккаунту.':petServerError||(!authenticated?'Войди в аккаунт BLOODCHAOS, чтобы включить действия и облачное сохранение.':'Проверь соединение и нажми повторную синхронизацию.');
+   connection.textContent=petServerBusy?'СИНХРОНИЗАЦИЯ ОБРАЗА':petServerReady?'ХИКАРИ СОХРАНЯЕТСЯ В ОБЛАКЕ':authenticated?'НЕТ СВЯЗИ С СЕРВЕРОМ':'ВОЙДИ В АККАУНТ';
+   if(hint)hint.textContent=petServerBusy?'Подожди завершения запроса. Награды не будут отправлены повторно.':petServerReady?'Наряды и аксессуары привязаны к твоему аккаунту.':petServerError||(!authenticated?'Войди в аккаунт BLOODCHAOS, чтобы включить действия и облачное сохранение.':'Проверь соединение и нажми повторную синхронизацию.');
    if(dot)dot.className='pet-connection-dot '+(petServerReady?'online':petServerError?'error':'');
    if(retry)retry.disabled=petServerBusy||!authenticated;
   }
@@ -1767,7 +1767,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   $('petMood').textContent='НАСТРОЕНИЕ: '+(h>=75?'БОЕВОЕ':h>=45?'ДОВОЛЬНОЕ':'ХОЧЕТ ВНИМАНИЯ');paintPersonality();
   const giftClaimed=!!pet.dailyGift;const giftStatus=$('petGiftStatus'),giftButton=$('petDailyGift');if(giftStatus)giftStatus.textContent=giftClaimed?'ПОЛУЧЕН':'ДОСТУПЕН';if(giftButton)giftButton.disabled=petServerBusy||giftClaimed;
   const routineCount=Array.isArray(pet.routineActions)?pet.routineActions.length:0;const missionState=$('petMissionState'),missionBar=$('petMissionBar'),missionText=$('petMissionText');if(missionState)missionState.textContent=Math.min(3,routineCount)+' / 3 действия';if(missionBar)missionBar.style.width=Math.min(100,routineCount/3*100)+'%';
-  if(missionText)missionText.textContent=pet.routineClaimed?'✓ Контракт выполнен! Награда получена.':petServerReady?'Выполни 3 разных действия: покорми, поиграй, станцуй, покажи трюк или отправь танк в патруль. Награда: 10 пайков + 3 связи.':'Войди в аккаунт, чтобы сохранять прогресс питомца.';
+  if(missionText)missionText.textContent=pet.routineClaimed?'✓ Контракт выполнен! Награда получена.':petServerReady?'Выполни 3 разных действия: покорми, поиграй, станцуй, покажи трюк или отправь танк в патруль. Награда: 10 пайков + 3 связи.':'Войди в аккаунт, чтобы сохранять образ Хикари.';
   $('petSkins').querySelectorAll('[data-skin]').forEach(b=>{const req=skinUnlocks[b.dataset.skin];b.classList.toggle('active',pet.skin===b.dataset.skin);b.classList.toggle('locked',lv<req);b.querySelector('small').textContent=lv>=req?(b.dataset.skin==='standard'?'СТАРТОВЫЙ':'ОТКРЫТ'):('УРОВЕНЬ '+req)});
   const stage=$('petStageCard');if(stage){stage.dataset.skin=pet.skin;stage.dataset.accessory=pet.accessory}
   const overlay=$('petAccessoryOverlay');if(overlay)overlay.textContent=accessoryIcons[pet.accessory]||'';
