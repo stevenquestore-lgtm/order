@@ -1,0 +1,180 @@
+\set ON_ERROR_STOP on
+
+-- Recreate the canonical application schema in an isolated PostgreSQL 17 test DB.
+create role anon nologin;
+create role authenticated nologin;
+create schema auth;
+create schema extensions;
+create extension if not exists pgcrypto with schema extensions;
+create table auth.users(
+  id uuid primary key,
+  email text,
+  raw_user_meta_data jsonb not null default '{}'::jsonb
+);
+create or replace function auth.uid()
+returns uuid language sql stable
+as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+
+\i bloodchaos-ban/supabase/schema.sql
+
+-- The BCoin wallet/ledger are provisioned by the prior production migration history,
+-- so define their canonical columns here before replaying this PR's migrations.
+create table public.bc_coin_accounts(
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  balance bigint not null default 0 check(balance>=0),
+  lifetime_earned bigint not null default 0 check(lifetime_earned>=0),
+  lifetime_spent bigint not null default 0 check(lifetime_spent>=0),
+  daily_date date not null default current_date,
+  daily_earned integer not null default 0 check(daily_earned>=0),
+  daily_claimed boolean not null default false,
+  daily_mission_claimed boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.bc_coin_ledger(
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  amount bigint not null,
+  balance_after bigint not null,
+  kind text not null,
+  source text not null,
+  source_key text not null,
+  description text not null default '',
+  created_at timestamptz not null default now(),
+  unique(user_id,source_key)
+);
+create table public.bc_coin_inventory(
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  item_id text not null,
+  price_paid integer not null default 0,
+  purchased_at timestamptz not null default now(),
+  unique(user_id,item_id)
+);
+create table public.bc_coin_catalog(
+  id text primary key,
+  title text not null,
+  description text not null default '',
+  price integer not null default 0,
+  category text not null default 'collectible',
+  rarity text not null default 'common',
+  reward_type text not null default 'collectible',
+  active boolean not null default false,
+  max_per_user integer not null default 1,
+  sort_order integer not null default 100,
+  created_at timestamptz not null default now()
+);
+create table public.bc_coin_game_events(
+  user_id uuid not null references auth.users(id) on delete cascade,
+  source text not null,
+  source_key text not null,
+  reward_requested integer not null,
+  reward_awarded integer not null default 0,
+  created_at timestamptz not null default clock_timestamp(),
+  primary key(user_id,source_key)
+);
+create table public.bc_coin_season_accounts(
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  season_key text not null default 'winter_2027',
+  xp integer not null default 0,
+  daily_xp integer not null default 0,
+  daily_date date not null default current_date,
+  unlocked_levels integer[] not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.bc_commander_weekly_exam_state(
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  week_start date not null,
+  attempt smallint not null default 1,
+  question_index smallint not null default 0,
+  answers jsonb not null default '[]'::jsonb,
+  completed boolean not null default false,
+  best_score smallint not null default 0,
+  passed boolean not null default false,
+  updated_at timestamptz not null default clock_timestamp()
+);
+alter table public.bc_pet_accounts add column if not exists legacy_imported_at timestamptz;
+
+-- Seed one realistic server-owned account and one clean account for legacy-import tests.
+insert into auth.users(id,email,raw_user_meta_data) values
+ ('00000000-0000-0000-0000-000000000001','commander1@example.test','{"username":"Commander1"}'::jsonb),
+ ('00000000-0000-0000-0000-000000000003','commander3@example.test','{"username":"Commander3"}'::jsonb);
+update public.profiles set xp=1300 where id='00000000-0000-0000-0000-000000000001';
+
+insert into public.bc_coin_accounts(user_id,balance,lifetime_earned,lifetime_spent)
+values ('00000000-0000-0000-0000-000000000001',485,1195,710);
+insert into public.bc_casino_accounts(user_id,balance)
+values ('00000000-0000-0000-0000-000000000001',530);
+insert into public.bc_steel_accounts(user_id,credits)
+values ('00000000-0000-0000-0000-000000000001',50);
+insert into public.bc_coin_inventory(user_id,item_id,price_paid) values
+ ('00000000-0000-0000-0000-000000000001','legacy_item_one',0),
+ ('00000000-0000-0000-0000-000000000001','legacy_item_two',0);
+insert into public.bc_coin_season_accounts(user_id,xp,daily_xp,unlocked_levels)
+values ('00000000-0000-0000-0000-000000000001',480,190,array[1,2,3]);
+insert into public.bc_pet_accounts(user_id,level,xp,skin,accessory,legacy_imported_at)
+values ('00000000-0000-0000-0000-000000000001',50,99,'royal','santa',clock_timestamp());
+
+-- Replay every new economy/retirement migration in production order.
+\i bloodchaos-ban/supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql
+\i bloodchaos-ban/supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql
+\i bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql
+\i bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql
+\i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
+\i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
+\i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
+\i bloodchaos-ban/supabase/migrations/20261220137000_bc_hikari_snowball_bcoin_reward.sql
+\i bloodchaos-ban/supabase/migrations/20261220138000_bc_mark_legacy_xp_archive.sql
+\i bloodchaos-ban/supabase/migrations/20261220139000_bc_season_2_activity_progress.sql
+\i bloodchaos-ban/supabase/migrations/20261220140000_bc_retire_legacy_season_xp_rpc_contracts.sql
+\i bloodchaos-ban/supabase/migrations/20261220141000_bc_season_2_verified_activity_independent_of_coin_cap.sql
+\i bloodchaos-ban/supabase/migrations/20261220142000_bc_retire_pet_progression_keep_hikari_appearance.sql
+
+do $wallet_conversion$
+declare v_balance bigint; v_earned bigint; v_spent bigint; v_casino bigint; v_steel bigint;
+begin
+  select balance,lifetime_earned,lifetime_spent into v_balance,v_earned,v_spent
+  from public.bc_coin_accounts where user_id='00000000-0000-0000-0000-000000000001';
+  select legacy_balance into v_casino from public.bc_casino_accounts where user_id='00000000-0000-0000-0000-000000000001';
+  select legacy_credits into v_steel from public.bc_steel_accounts where user_id='00000000-0000-0000-0000-000000000001';
+  if v_balance<>1065 or v_earned<>1775 or v_spent<>710 or v_casino<>530 or v_steel<>50 then
+    raise exception 'Server-owned legacy wallet conversion is incorrect: wallet %, earned %, spent %, casino archive %, steel archive %',
+      v_balance,v_earned,v_spent,v_casino,v_steel;
+  end if;
+  if (select count(*) from public.bc_coin_ledger
+      where user_id='00000000-0000-0000-0000-000000000001'
+      and source in ('casino_legacy_conversion','steel_legacy_conversion'))<>2 then
+    raise exception 'Expected exactly two idempotent legacy conversion ledger entries';
+  end if;
+  if (select xp from public.profiles where id='00000000-0000-0000-0000-000000000001')<>1300
+     or (select xp from public.bc_coin_season_accounts where user_id='00000000-0000-0000-0000-000000000001')<>480
+     or (select daily_xp from public.bc_coin_season_accounts where user_id='00000000-0000-0000-0000-000000000001')<>190
+     or (select level from public.bc_pet_accounts where user_id='00000000-0000-0000-0000-000000000001')<>50
+     or (select xp from public.bc_pet_accounts where user_id='00000000-0000-0000-0000-000000000001')<>99
+     or (select skin from public.bc_pet_accounts where user_id='00000000-0000-0000-0000-000000000001')<>'royal'
+     or (select accessory from public.bc_pet_accounts where user_id='00000000-0000-0000-0000-000000000001')<>'santa'
+     or (select count(*) from public.bc_coin_inventory where user_id='00000000-0000-0000-0000-000000000001')<>2 then
+    raise exception 'Legacy XP archive, Hikari appearance or BCoin inventory was changed';
+  end if;
+end;
+$wallet_conversion$;
+
+-- Re-run the two conversion migrations to prove the source-key guards prevent double credit.
+\i bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql
+\i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
+
+do $conversion_idempotency$
+begin
+  if (select balance from public.bc_coin_accounts where user_id='00000000-0000-0000-0000-000000000001')<>1065
+     or (select count(*) from public.bc_coin_ledger
+         where user_id='00000000-0000-0000-0000-000000000001'
+         and source in ('casino_legacy_conversion','steel_legacy_conversion'))<>2 then
+    raise exception 'Legacy server balances were converted more than once';
+  end if;
+end;
+$conversion_idempotency$;
+
+\i .github/tests/legacy-casino-steel-arcade-runtime.sql
+
+select 'Full BCoin wallet conversion, legacy imports, and server-confirmed Arcade runtime tests passed' as result;
