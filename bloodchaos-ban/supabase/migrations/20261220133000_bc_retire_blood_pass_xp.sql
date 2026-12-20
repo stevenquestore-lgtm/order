@@ -22,10 +22,21 @@ CREATE OR REPLACE FUNCTION public.bc_season_action(p_action text, p_payload json
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+declare
+  v_user uuid:=auth.uid();
+  v_account public.bc_season_accounts%rowtype;
 begin
-  if auth.uid() is null then raise exception 'Нужно войти в аккаунт.' using errcode='42501'; end if;
+  if v_user is null then raise exception 'Нужно войти в аккаунт.' using errcode='42501'; end if;
   if p_action not in ('load','daily_login') then raise exception 'Сезонный пропуск выведен из игры.'; end if;
-  return jsonb_build_object('retired',true,'message','Старая система сезонного пропуска выведена из игры.');
+  select * into v_account from public.bc_season_accounts where user_id=v_user;
+  return jsonb_build_object(
+    'retired',true,
+    'lastVisit',coalesce(to_char(v_account.last_visit_date,'YYYY-MM-DD'),''),
+    'visits',coalesce(v_account.visits,0),
+    'day',coalesce(to_char(v_account.task_day,'YYYY-MM-DD'),''),
+    'daily',coalesce(v_account.daily_tasks,'{}'::jsonb),
+    'unlocked',coalesce(to_jsonb(v_account.unlocked),'[]'::jsonb)
+  );
 end;
 $function$;
 
