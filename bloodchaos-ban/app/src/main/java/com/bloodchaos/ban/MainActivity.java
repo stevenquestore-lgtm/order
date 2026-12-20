@@ -377,7 +377,8 @@ public class MainActivity extends Activity {
         if (line == null || line.trim().isEmpty()) return;
         if (petSpeech == null || !petSpeechReady) {
             pendingPetSpeechText = line;
-            initPetSpeech();
+            // Voice engine startup is deferred until the WebView has rendered; TTS providers
+        // can block or stall on some Android devices and must never gate app startup.
             return;
         }
         try {
@@ -635,8 +636,7 @@ public class MainActivity extends Activity {
             }
         }
 
-        // Never leave an old cluster DNS tunnel running when the user reopens the app.
-        stopService(new Intent(MainActivity.this, FilterVpnService.class));
+        // resetClusterBanState("startup_recovery") above already requests VPN cleanup.
 
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
@@ -665,6 +665,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
         setContentView(web);
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
+        // Initialize optional speech services only after the first page has had time to render.
+        web.postDelayed(() -> { if (web != null) initPetSpeech(); }, 1800);
         IntentFilter statusFilter = new IntentFilter(FilterVpnService.ACTION_STATUS);
         IntentFilter downloadFilter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
