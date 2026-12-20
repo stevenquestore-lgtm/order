@@ -71,7 +71,7 @@ test('BCOIN Central does not preload during app startup and remains lazy-loaded 
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const loader = html.slice(html.indexOf('const groups='), html.indexOf('</script>', html.indexOf('const groups=')));
   assert.match(loader, /window\.addEventListener\('bc-view-changed',ensureActiveSection\)/);
-  assert.match(loader,/activeLoad=loadGroup\\(group\\)/,'manual retry must load the failed group');
+  assert.ok(loader.includes('activeLoad=loadGroup(group)'),'manual retry must load the failed group');
   assert.match(loader, /window\.setTimeout\(ensureActiveSection,120\)/);
   assert.doesNotMatch(loader, /Central preload/);
   assert.equal((loader.match(/activeLoad=loadGroup\('bcoin-central'\)/g) || []).length, 1, 'the only automatic Central load is triggered by section navigation');
