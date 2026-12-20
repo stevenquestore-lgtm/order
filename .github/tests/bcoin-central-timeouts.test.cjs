@@ -1,0 +1,44 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../../bloodchaos-ban/app/src/main/assets/www');
+const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
+
+test('every interactive BCOIN CENTRAL Supabase action has a hard 12-second deadline',()=>{
+ assert.match(central,/async function centralAction\(api,\.\.\.args\)/);
+ assert.match(central,/Promise\.race\(\[request,deadline\]\)/);
+ assert.match(central,/setTimeout\(\(\)=>\{controller\.abort\(\);reject\(new Error\('Сервер не ответил за 12 секунд/);
+ assert.match(central,/finally\{clearTimeout\(timer\)\}/);
+ for(const api of ['BloodChaosUndergroundStoryAPI','BloodChaosUndergroundRoomsAPI','BloodChaosUndergroundAPI','BloodChaosUndergroundBossAPI','BloodChaosCommanderTrainingAPI','BloodChaosCommanderWeeklyExamAPI','BloodChaosCoinContractsAPI']){
+  assert.ok(central.includes('centralAction(window.'+api+','),'missing deadline wrapper for '+api);
+  assert.equal(central.includes('window.'+api+'.action('),false,'unbounded direct action remains for '+api);
+ }
+});
+
+test('deferred UNDERGROUND and task panels cannot remain pending after a non-cooperative request',()=>{
+ const start=central.indexOf('const runDeferredJob=async');
+ const end=central.indexOf('deferredPending[group]=Promise',start);
+ const runner=central.slice(start,end);
+ assert.match(runner,/await centralAction\(api,\.\.\.args\)/);
+ assert.doesNotMatch(runner,/setTimeout\(\(\)=>controller\.abort\(\)/);
+ assert.match(central,/deferredPending\[group\]=null/);
+ assert.match(central,/Math\.min\(2,jobs\.length\)/);
+});
+
+test('essential wallet panels retain their independent timeout and failure isolation',()=>{
+ assert.match(central,/const withTimeout=\(promise,label,controller\)/);
+ assert.match(central,/const loadPanel=async/);
+ assert.match(central,/failures\.push\(label/);
+ assert.match(central,/Остальные разделы доступны/);
+ assert.match(central,/if\(request===seq\)busy=false/);
+});
+
+test('BCOIN reward and progression actions still rely on server-confirmed idempotent results',()=>{
+ assert.match(central,/reason!=='already_claimed'/);
+ assert.match(central,/result\?\.data\?\.claimed/);
+ assert.match(central,/type:'underground_operation_claimed'/);
+ assert.match(central,/type:'secret_room_opened'/);
+ assert.match(central,/type:'boss_victory'/);
+});
