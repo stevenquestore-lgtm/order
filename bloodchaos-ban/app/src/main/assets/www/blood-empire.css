@@ -270,3 +270,69 @@ body.bc-visual-rebirth .casino-bj-table{border:1px solid rgba(201,166,106,.3);bo
 body.bc-visual-rebirth .room-switch,body.bc-visual-rebirth .room-btn{border:1px solid rgba(201,166,106,.2);border-radius:12px;background:linear-gradient(145deg,#21131c,#0d090e);color:#d9c2b4}
 body.bc-visual-rebirth .room-btn.active{border-color:rgba(224,44,75,.5);background:linear-gradient(145deg,#74152e,#270d18);color:#fff2eb}
 @media(max-width:420px){body.bc-visual-rebirth .market-trust-row{gap:5px}body.bc-visual-rebirth .market-trust-row>div{padding:7px 5px}body.bc-visual-rebirth .hikari-vrm-stage{min-height:390px}}
+
+/* Phase 05 — deep-section finish: progression, operations, games, online and system. */
+body.bc-visual-rebirth .bc-season2-top,body.bc-visual-rebirth .bc-season2-next,body.bc-visual-rebirth .bc-season2-rewards{
+ border:1px solid rgba(201,166,106,.2);border-radius:17px;background:linear-gradient(145deg,#21121c,#0c090f);box-shadow:0 12px 28px rgba(0,0,0,.26)
+}
+body.bc-visual-rebirth .bc-season2-stats>div{border:1px solid rgba(201,166,106,.16);border-radius:12px;background:rgba(255,255,255,.025)}
+body.bc-visual-rebirth .bc-season2-stats b{color:#f3e5dc}
+body.bc-visual-rebirth .bc-season2-stats small{color:#ad999d}
+body.bc-visual-rebirth .bc-season2-progress{height:8px;border:1px solid rgba(201,166,106,.12);border-radius:20px;background:#ffffff12;overflow:hidden}
+body.bc-visual-rebirth .bc-season2-progress i{background:linear-gradient(90deg,#7e142d,#e14a61,#d9b783);box-shadow:0 0 12px rgba(224,44,75,.42)}
+body.bc-visual-rebirth .bc-underground-difficulty{display:flex;gap:7px;flex-wrap:wrap}
+body.bc-visual-rebirth .bc-underground-difficulty button{border:1px solid rgba(201,166,106,.2);border-radius:10px;background:linear-gradient(145deg,#21131c,#0d090e);color:#cdb9b4}
+body.bc-visual-rebirth .bc-underground-difficulty button.active{border-color:rgba(224,44,75,.55);background:linear-gradient(145deg,#74152e,#270d18);color:#fff1e9}
+body.bc-visual-rebirth .bc-underground-missions>*,body.bc-visual-rebirth .bc-underground-boss-list>*,body.bc-visual-rebirth .bc-underground-rooms>*,body.bc-visual-rebirth .bc-underground-dossier,body.bc-visual-rebirth .bc-underground-story-panel,body.bc-visual-rebirth .bc-underground-secret-codex{
+ border:1px solid rgba(201,166,106,.19);border-radius:15px;background:linear-gradient(145deg,#1d111a,#0c090e);box-shadow:0 10px 24px rgba(0,0,0,.24)
+}
+body.bc-visual-rebirth .bc-underground-battle{border:1px solid rgba(224,44,75,.32);border-radius:19px;background:radial-gradient(ellipse at 50% 0%,rgba(167,25,53,.2),transparent 60%),linear-gradient(145deg,#21111a,#09070b);box-shadow:0 18px 38px rgba(0,0,0,.4)}
+body.bc-visual-rebirth .bc-underground-health,body.bc-visual-rebirth .bc-underground-energy{border:1px solid rgba(201,166,106,.17);border-radius:10px;background:#ffffff0b}
+body.bc-visual-rebirth .bc-underground-battle-log{border:1px solid rgba(201,166,106,.15);border-radius:12px;background:#08070a;color:#cbb9b6}
+body.bc-visual-rebirth .bc-underground-battle-result{border:1px solid rgba(201,166,106,.3);border-radius:14px;background:linear-gradient(120deg,rgba(167,25,53,.18),rgba(255,255,255,.015))}
+body.bc-visual-rebirth .bc-cc-dashboard,body.bc-visual-rebirth .bc-cc-resources,body.bc-visual-rebirth .bc-cc-departments,body.bc-visual-rebirth .bc-cc-research,body.bc-visual-rebirth .bc-cc-missions,body.bc-visual-rebirth .bc-cc-weekly,body.bc-visual-rebirth .bc-cc-department-ops{
+ border:1px solid rgba(201,166,106,.18);border-radius:17px;background:linear-gradient(145deg,#1b1119,#0c090f);box-shadow:0 12px 28px rgba(0,0,0,.24)
+}
+body.bc-visual-rebirth .bc-cc-departments>*,body.bc-visual-rebirth .bc-cc-research>*,body.bc-visual-rebirth .bc-cc-missions>*{border-color:rgba(201,166,106,.15)}
+body.bc-visual-rebirth .bc-commander-card,body.bc-visual-rebirth .bc-weekly-exam,body.bc-visual-rebirth .bc-commander-training{border:1px solid rgba(201,166,106,.22);border-radius:17px;background:linear-gradient(145deg,#21121c,#0c090f)}
+body.bc-visual-rebirth .bc-coin-hero{position:relative;overflow:hidden;border:1px solid rgba(201,166,106,.34);border-radius:22px;background:radial-gradient(ellipse at 90% 0%,rgba(167,25,53,.27),transparent 55%),linear-gradient(145deg,#25131f,#0b080d);box-shadow:0 20px 44px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06)}
+body.bc-visual-rebirth .bc-coin-emblem{border:1px solid rgba(201,166,106,.7);border-radius:50%;background:radial-gradient(circle at 35% 25%,#8a2540,#1b0b13 70%);box-shadow:0 0 28px rgba(167,25,53,.28),inset 0 1px rgba(255,255,255,.13)}
+body.bc-visual-rebirth .bc-coin-balance-copy b{color:#f5d6a5;text-shadow:0 0 18px rgba(224,44,75,.2)}
+body.bc-visual-rebirth .bc-coin-daily,body.bc-visual-rebirth .bc-coin-mission,body.bc-visual-rebirth .bc-coin-metrics,body.bc-visual-rebirth .bc-case-section,body.bc-visual-rebirth .bc-case-history-wrap,body.bc-visual-rebirth .bc-coin-catalog,body.bc-visual-rebirth .bc-coin-collection{
+ border:1px solid rgba(201,166,106,.2);border-radius:16px;background:linear-gradient(145deg,#1d111a,#0c090e)
+}
+body.bc-visual-rebirth .bc-coin-metric{border:1px solid rgba(201,166,106,.15);border-radius:11px;background:rgba(255,255,255,.025)}
+body.bc-visual-rebirth .bc-coin-metric b{color:#f2dfd2}
+body.bc-visual-rebirth .bc-coin-metric small{color:#ac989d}
+body.bc-visual-rebirth .bc-case-grid>*,body.bc-visual-rebirth .bc-coin-earn-grid>*{border:1px solid rgba(201,166,106,.18);border-radius:13px;background:linear-gradient(145deg,#21131c,#0d090e)}
+body.bc-visual-rebirth .bc-coin-ledger{border:1px solid rgba(201,166,106,.15);border-radius:13px;background:#0d090e}
+body.bc-visual-rebirth .player-stats>div,body.bc-visual-rebirth .rank-progress-panel,body.bc-visual-rebirth .rank-stat{border:1px solid rgba(201,166,106,.17);border-radius:14px;background:linear-gradient(145deg,#1c1119,#0c090e)}
+body.bc-visual-rebirth .rank-emblem-large,body.bc-visual-rebirth .rank-mini-emblem{filter:drop-shadow(0 5px 12px rgba(167,25,53,.24))}
+body.bc-visual-rebirth .daily-mission,body.bc-visual-rebirth .daily-challenges,body.bc-visual-rebirth .mission-feature,body.bc-visual-rebirth .mission-list>*,body.bc-visual-rebirth .event{
+ border:1px solid rgba(201,166,106,.19);border-radius:15px;background:linear-gradient(145deg,#1c1119,#0c090e)
+}
+body.bc-visual-rebirth .daily-challenges-head,body.bc-visual-rebirth .daily-challenge-foot,body.bc-visual-rebirth .mission-foot{color:#d5b17d}
+body.bc-visual-rebirth .daily-challenge-list>*{border-bottom:1px solid rgba(201,166,106,.11)}
+body.bc-visual-rebirth .game-controls .game-btn,body.bc-visual-rebirth .steel-launch-button{border:1px solid rgba(201,166,106,.28);border-radius:11px;background:linear-gradient(110deg,#85172f,#3c0d1b);color:#fff3ec;box-shadow:0 8px 18px rgba(126,20,45,.2)}
+body.bc-visual-rebirth .arcade-board,body.bc-visual-rebirth .range-board,body.bc-visual-rebirth .quiz-visual,body.bc-visual-rebirth .tank-arena-card,body.bc-visual-rebirth .steel-launch-card{border:1px solid rgba(201,166,106,.2);border-radius:17px;background:linear-gradient(145deg,#1c1119,#0c090e)}
+body.bc-visual-rebirth .casino-suite{border:1px solid rgba(201,166,106,.18);border-radius:20px;background:linear-gradient(145deg,#1b1119,#09070b)}
+body.bc-visual-rebirth .casino-hero,body.bc-visual-rebirth .casino-lobby-feature{border:1px solid rgba(201,166,106,.28);border-radius:19px;background:radial-gradient(ellipse at 50% 0%,rgba(167,25,53,.2),transparent 58%),linear-gradient(145deg,#21121c,#0c090f)}
+body.bc-visual-rebirth .casino-lobby-card,body.bc-visual-rebirth .casino-machine-choice,body.bc-visual-rebirth .casino-machine-showcase{border:1px solid rgba(201,166,106,.18);border-radius:15px;background:linear-gradient(145deg,#21131c,#0d090e)}
+body.bc-visual-rebirth .casino-wallet,body.bc-visual-rebirth .casino-limit,body.bc-visual-rebirth .casino-daily-stats>div{border:1px solid rgba(201,166,106,.16);border-radius:11px;background:rgba(255,255,255,.025)}
+body.bc-visual-rebirth .network-intro,body.bc-visual-rebirth .activity-demo,body.bc-visual-rebirth .online-setup,body.bc-visual-rebirth .online-account,body.bc-visual-rebirth .duel-hub,body.bc-visual-rebirth .duel-lobby,body.bc-visual-rebirth .duel-room{
+ border:1px solid rgba(201,166,106,.2);border-radius:17px;background:radial-gradient(ellipse at 100% 0%,rgba(167,25,53,.14),transparent 55%),linear-gradient(145deg,#1d111a,#0c090e)
+}
+body.bc-visual-rebirth .network-emblem,body.bc-visual-rebirth .activity-orb{border-color:rgba(201,166,106,.38);box-shadow:0 0 24px rgba(167,25,53,.2)}
+body.bc-visual-rebirth .duel-hud,body.bc-visual-rebirth .duel-controls,body.bc-visual-rebirth .duel-room-actions{border-color:rgba(201,166,106,.17)}
+body.bc-visual-rebirth .profile-season-collection,body.bc-visual-rebirth .season-owned-grid,body.bc-visual-rebirth .profile-edit,body.bc-visual-rebirth .avatar-choices{border:1px solid rgba(201,166,106,.18);border-radius:15px;background:linear-gradient(145deg,#1b1119,#0c090e)}
+body.bc-visual-rebirth .avatar-choice{border:1px solid rgba(201,166,106,.2);border-radius:12px;background:#130c12}
+body.bc-visual-rebirth .avatar-choice.active{border-color:#d9b783;box-shadow:0 0 18px rgba(167,25,53,.22)}
+body.bc-visual-rebirth .system-settings,body.bc-visual-rebirth .system-update-card,body.bc-visual-rebirth .cloud-inbox,body.bc-visual-rebirth .system-notifications,body.bc-visual-rebirth .private-panel{
+ border:1px solid rgba(201,166,106,.2);border-radius:17px;background:linear-gradient(145deg,#1c1119,#0b080d);box-shadow:0 14px 32px rgba(0,0,0,.3)
+}
+body.bc-visual-rebirth .notifications-head,body.bc-visual-rebirth .system-update-heading{color:#e2c08c}
+body.bc-visual-rebirth .notification-list>*{border-bottom:1px solid rgba(201,166,106,.11)}
+body.bc-visual-rebirth .switch-control{border-color:rgba(201,166,106,.2)}
+body.bc-visual-rebirth .switch-control input:checked+span{background:linear-gradient(90deg,#85172f,#d9b783)}
+body.bc-visual-rebirth .system-note{border-left:2px solid #a71935;background:rgba(167,25,53,.08);color:#bda9a7}
+body.bc-visual-rebirth .telegram-bar{color:#d9b783}
