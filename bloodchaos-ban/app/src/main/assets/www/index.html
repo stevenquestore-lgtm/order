@@ -700,8 +700,6 @@ function ensureActiveSection(){
 }
 document.addEventListener('click',event=>{if(event.target.closest('#bcCentralRetryModules'))retryCentralModules()});
 window.addEventListener('bc-view-changed',ensureActiveSection);
-// Preload BCOIN CENTRAL's navigation and wallet controller before the first visit.
-activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>console.warn('[BLOODCHAOS] Central preload failed:',error)).finally(()=>{activeLoad=null});
 document.addEventListener('click',event=>{
  const tab=event.target.closest('[data-tab="bcoin-central"]');
  if(!tab)return;
