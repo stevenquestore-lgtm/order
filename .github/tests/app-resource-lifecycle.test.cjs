@@ -24,15 +24,11 @@ test('System event history is memory-only and bounded; old local event storage i
  assert.match(section,/bc:temporary-notice/);
 });
 
-test('Snow animation stops when hidden or disabled and uses a smaller particle budget',()=>{
+test('legacy snow and ambience animation are fully removed from app startup',()=>{
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
- assert.match(app,/Math\.min\(36,Math\.floor\(innerWidth\/9\)\)/);
- assert.match(app,/Math\.min\(1\.5,window\.devicePixelRatio\|\|1\)/);
- assert.match(app,/classList\.contains\('reduced-motion'\)/);
- assert.match(app,/document\.addEventListener\('visibilitychange',syncSnowLoop\)/);
- assert.match(app,/canvas\.style\.display==='none'/);
- assert.match(app,/cancelAnimationFrame\(snowFrame\)/);
- assert.match(app,/bc:visual-settings-changed/);
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ assert.doesNotMatch(app,/syncSnowLoop|drawSnow|getElementById\('snow'\)|snowFrame/);
+ assert.doesNotMatch(html,/id="snow"|class="aurora"|id="beSoundToggle"|blood-empire-world\.js/);
 });
 
 test('BCOIN CENTRAL limits concurrent server panels and lazy loader continues after an optional failure',()=>{
