@@ -3,12 +3,12 @@
 Audit date: 2026-12-20
 Branch: `feature/bc-economy-2-xp-retirement`
 Base: `main` at `fbb6eb6d94c47c7db91bafa5ca433150b09cf3e7`
-Scope: read-only repository and production Supabase inspection. No production writes.
+Scope: initial read-only repository and production Supabase inspection, followed by isolated feature-branch implementation. No production writes.
 
 ## Verified repository state
 
 - Repository: `stevenquestore-lgtm/order`; default branch: `main`.
-- Working branch exists and is exactly one commit ahead of main; no source-code changes yet. Its only change so far is the product/architecture plan.
+- Working branch contains an isolated draft implementation and PR #101; it is not merged into main.
 - Recursive tree at the working branch contains 398 files (tree response not truncated).
 - The repository contains two app surfaces: production Android app under `bloodchaos-ban/app/` and a separate root Vite/Three.js prototype. Economy changes must target the production Android app and its canonical Supabase migrations, not the prototype.
 - The production release workflow is `.github/workflows/bloodchaos-ban.yml`; validation workflow is `.github/workflows/bloodchaos-validation.yml`. Do not publish from this feature branch.
@@ -88,3 +88,37 @@ These trigger names and callers need body-level review before any detachment or 
 - Keep the existing BCoin RPC response payload (including `state.ledger`) until every client and test proves a compatible migration.
 - Keep Hikari in its existing location; preserve cosmetics and legacy companion state adapters.
 - No production deploy, Supabase migration apply, PR merge, or APK publication from this audit step.
+
+
+## Implementation findings and current status
+
+The initial dependency lists above record the state before implementation. The following items have since been addressed in the draft branch:
+
+- `bcoin-central.js`: Commander now uses verified rating points and preserves the 20-rank ladder/achievement identifiers.
+- `online.js`: XP reads, XP display, XP event listener and XP admin controls were removed; profile/ranking use Commander rating and the admin list uses `bc_admin_list_players_v2`.
+- `steel-arena.js`: wallet and garage purchases now use BCoin; client XP/credit reward payloads were removed.
+- `app.js`: Arcade local XP awards were removed; holiday tree cosmetics migrate once from legacy XP thresholds to game-count milestones; Blood Pass is read-only archive; casino local balance is no longer treated as spendable currency.
+- `hikari-learning.js`: Commander context reads rating, rank thresholds and achievements instead of XP.
+- `hikari-snowball.js`: server-confirmed daily reward is BCoin, not XP/bond/happiness.
+- `pet-brain.js` and `pet-companion-os.js`: XP-awarded listeners and XP milestone display were removed. The legacy companion XP value is frozen server-side for compatibility.
+- `blood-ai.js`: dormant help copy now describes BCoin and the retired XP system instead of teaching the old mechanics.
+
+Additional currency inventory:
+- Only two separate spendable secondary balances were found in the live schema: `bc_steel_accounts.credits` and `bc_casino_accounts.balance`.
+- Both are migrated to the shared BCoin wallet with one-time idempotent ledger entries; their old values are retained in `legacy_credits` and `legacy_balance`.
+- `commendation_points` and `expedition_score` are progression/score metrics, not spendable currencies.
+
+Important live/source drift:
+- The live `bc_casino_action` RPC is materially older than the server-authority implementation present in the repository source migration. The draft uses a new forward-only replacement based on the server-authoritative action contract, then routes all casino spend/earn deltas through BCoin.
+- The production app has both root `supabase/` and nested `bloodchaos-ban/supabase/` configs/migration directories. The canonical deployment working directory remains unresolved. The draft migrations are not applied.
+
+## Current safety status
+
+- Production Supabase: untouched.
+- `main`: untouched.
+- PR #101: draft only, not merged.
+- Production release workflow: not triggered.
+- APK: no release candidate published.
+- XP history/columns: retained and documented as archive-only.
+- BCoin RPC response including `state.ledger`: preserved.
+- SQL runtime behavior has not yet been validated against a disposable database; GitHub validation is still in progress.
