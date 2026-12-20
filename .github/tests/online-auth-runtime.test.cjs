@@ -16,6 +16,13 @@ test('temporary sanction verification failure preserves the authenticated sessio
   assert.match(check, /if\(error\|\|!Array\.isArray\(data\)\)[\s\S]*return true;/);
 });
 
+test('a stalled sanction RPC is bounded so restored sessions can reach the app', () => {
+  const check = online.slice(online.indexOf('async function checkAccountAccess'), online.indexOf('function renderCloudNotifications'));
+  assert.match(check, /Promise\\.race\\(\\[[\\s\\S]*bc_my_active_sanction[\\s\\S]*ACCOUNT_ACCESS_TIMEOUT[\\s\\S]*8000/);
+  assert.match(check, /ПРОВЕРКА ОГРАНИЧЕНИЙ ВРЕМЕННО НЕДОСТУПНА/);
+  assert.match(check, /if\\(error\\|\\|!Array\\.isArray\\(data\\)\\)[\\s\\S]*return true/);
+});
+
 test('only a confirmed active account lock signs out the commander', () => {
   const check = online.slice(online.indexOf('async function checkAccountAccess'), online.indexOf('function renderCloudNotifications'));
   assert.match(check, /const lock=data\.find\(x=>x\?\.kind==='account_lock'\)/);
