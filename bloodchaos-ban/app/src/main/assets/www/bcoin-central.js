@@ -54,6 +54,8 @@ async function load(force=false){
   if(!requestUserId||requestUserId!==activeUserId)return false;
   if(busy)return false;
   if(!force&&state&&stateUserId===requestUserId&&lastLoadedUserId===requestUserId&&lastLoadedAt&&Date.now()-lastLoadedAt<45000)return true;
+  // A manual refresh supersedes optional background panels from the previous load.
+  if(activePanelControllers.size)cancelPanelRequests();
   lastLoadedAt=0;lastLoadedUserId='';stateLoadedAt=0;contractsLoadedAt=0;trainingLoadedAt=0;
   const request=++seq;
   const hasCurrentWallet=!!state&&stateUserId===requestUserId;
@@ -95,20 +97,33 @@ async function load(force=false){
    $('bcCentralError').classList.add('hidden');
    await loadPanel('BCoin',window.BloodChaosCoinAPI,['load',{},null],data=>{state=data?.state||data;stateUserId=requestUserId;stateLoadedAt=Date.now();paint()},true);
    if(request!==seq)return;
+   const walletReady=!!state&&stateUserId===requestUserId;
+   if(!walletReady){
+    dashboard.classList.add('hidden');login.classList.add('hidden');
+    lastLoadedAt=0;lastLoadedUserId='';
+    showCentralLoadError('Не удалось подключить счёт BCoin. Повтори загрузку.',true);
+    return false;
+   }
+   // The wallet is the critical path. Keep Central interactive while optional panels
+   // load in the background; a slow contracts/commander/season endpoint must not
+   // hold the whole screen in a busy state.
+   dashboard.classList.remove('hidden');login.classList.add('hidden');
+   lastLoadedAt=Date.now();lastLoadedUserId=requestUserId;
    const panelJobs=[
     ()=>loadPanel('Контракты',window.BloodChaosCoinContractsAPI,['load',null],data=>paintContracts(data)),
     ()=>loadPanel('Командир',window.BloodChaosCommanderAPI,['load'],data=>{commanderState=data;commanderStateUserId=String(window.BloodChaosAuth?.userId||'');paintCommander(data)}),
     ()=>loadPanel('Season 2.0',window.BloodChaosCoinSeason2API,['load'],data=>paintSeason2(data))
    ];
-   // The UNDERGROUND snapshot is fetched only after its fold is opened.
-   await Promise.all(panelJobs.map(job=>job()));
-   if(request!==seq)return;
-   window.dispatchEvent(new Event('bc:central-daily-ready'));
-   const walletReady=!!state&&stateUserId===requestUserId;
-   if(walletReady&&(hasCurrentWallet||!failures.length)){dashboard.classList.remove('hidden');login.classList.add('hidden')}else{dashboard.classList.add('hidden');login.classList.add('hidden')}
-   if(failures.length){lastLoadedAt=walletReady?Date.now():0;lastLoadedUserId=walletReady?requestUserId:'';showCentralLoadError('Не удалось загрузить некоторые блоки: '+failures.join(' · ')+'. Остальные разделы доступны; можно повторить загрузку.',true)}
-   else if(walletReady){lastLoadedAt=Date.now();lastLoadedUserId=requestUserId;error.classList.add('hidden')}
-   else{lastLoadedAt=0;lastLoadedUserId='';showCentralLoadError('Не удалось подключить счёт BCoin. Повтори загрузку.',true)}
+   // UNDERGROUND remains lazy until its fold is opened.
+   void Promise.all(panelJobs.map(job=>job())).then(()=>{
+    if(request!==seq||String(window.BloodChaosAuth?.userId||'')!==requestUserId)return;
+    window.dispatchEvent(new Event('bc:central-daily-ready'));
+    if(failures.length)showCentralLoadError('Не удалось загрузить некоторые блоки: '+failures.join(' · ')+'. Остальные разделы доступны; можно повторить загрузку.',true);
+    else error.classList.add('hidden');
+   }).catch(error=>{
+    if(request===seq)showCentralLoadError(error?.message||'Не удалось загрузить дополнительные блоки BCOIN CENTRAL.',true);
+   });
+   return true;
   }catch(error){
    if(request===seq){
     const walletReady=!!state&&stateUserId===requestUserId;
