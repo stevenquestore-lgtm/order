@@ -57,7 +57,7 @@ test('Android WebView serves the Godot WebAssembly asset with its required MIME 
   const activity = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'), 'utf8');
   assert.match(activity, /endsWith\("\.wasm"\)/);
   assert.match(activity, /application\/wasm/);
-  assert.match(activity, /appAssetResponse\.apply\(request\.getUrl\(\)\)/);
+  assert.match(activity, /assetLoader\.shouldInterceptRequest\(uri\)/);
 });
 
 
