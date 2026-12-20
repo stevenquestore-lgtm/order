@@ -364,3 +364,62 @@ header{height:64px!important;display:flex!important;align-items:center!important
  .online-buttons{grid-template-columns:1fr!important}
 }
 @media(prefers-reduced-motion:reduce){.home-commander,.bc-central-hero,.be-seasonal-archive{animation:none!important;transition:none!important}}
+
+
+/* BLOOD EMPIRE · cross-screen art direction */
+.store{width:100%!important;margin:0 auto 18px!important;padding:0!important;background:transparent!important}
+.store-head{position:relative!important;overflow:hidden!important;margin:0 0 13px!important;padding:17px!important;border:1px solid rgba(231,199,125,.27)!important;border-radius:20px!important;background:radial-gradient(ellipse at 92% 0,rgba(169,45,73,.2),transparent 48%),linear-gradient(145deg,#1a202a,#10151d 74%,#21171e)!important;box-shadow:0 16px 38px #0007!important}
+.store-head:after{content:"";position:absolute;right:-28px;top:-44px;width:160px;height:160px;border:1px solid rgba(231,199,125,.12);border-radius:50%;box-shadow:0 0 0 17px rgba(231,199,125,.025),0 0 0 36px rgba(231,199,125,.018);pointer-events:none}
+.store-head>small{position:relative;z-index:1;color:#d4b775!important;font-size:8px!important;letter-spacing:1.9px!important}
+.store-head h2{position:relative;z-index:1;margin:7px 0 5px!important;color:#fff!important;font-size:clamp(28px,8vw,40px)!important;line-height:1!important;letter-spacing:1.3px!important}
+.store-head h2 em{color:#e5c27b!important;font-style:normal!important}
+.store-head p{position:relative;z-index:1;max-width:470px!important;margin:0!important;color:#aab5c2!important;font-size:12px!important;line-height:1.5!important}
+.store>.store-head+*{margin-top:12px}
+.game-card,.deal,.profile-overview,.commander-card,.network-intro,.activity-demo,.diagnostic-summary,.system-update-card,.featured-offer,.bc-coin-hero,.bc-player-card,.daily-challenges,.casino-lobby-card,.hikari-chat-box,.hikari-vrm-stage,.private-panel{
+ border:1px solid rgba(231,199,125,.2)!important;border-radius:17px!important;background:linear-gradient(145deg,#171e28,#10151c 76%,#1d171e)!important;box-shadow:0 12px 30px rgba(0,0,0,.3)!important
+}
+.game-card{position:relative!important;overflow:hidden!important;padding:14px!important}
+.game-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#e8ca85,#a62a47)!important;opacity:.8}
+.game-card h3,.deal h3,.featured-offer h3{color:#f3e7d2!important;letter-spacing:.55px!important}
+.game-card p,.deal p{color:#aab4c0!important;font-size:11px!important;line-height:1.5!important}
+.game-card button,.deal button,.game-btn,.online-link,.bc-coin-action{min-height:43px!important;border-radius:11px!important;font-weight:850!important;letter-spacing:.45px!important}
+.game-btn,.bc-coin-action{border:1px solid #d36a7e!important;background:linear-gradient(110deg,#81213a,#b93654)!important;color:#fff!important;box-shadow:0 7px 18px rgba(142,31,61,.2)!important}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #e8c77d!important;outline-offset:3px!important}
+.profile-overview,.commander-card{padding:16px!important}
+.profile-overview h2,.commander-card h2{color:#f2d18a!important;font-size:clamp(22px,6vw,30px)!important}
+.profile-overview small,.commander-card small{color:#b4a277!important;letter-spacing:1px!important}
+.profile-overview .profile-stat,.commander-card .commander-stat{border:1px solid rgba(255,255,255,.07)!important;border-radius:12px!important;background:#0d131b!important}
+.network-intro{display:grid!important;grid-template-columns:58px 1fr auto!important;align-items:center!important;gap:12px!important;padding:14px!important}
+.network-emblem{width:54px!important;height:54px!important;border:1px solid rgba(231,199,125,.48)!important;border-radius:16px!important;background:linear-gradient(145deg,#4a2030,#111821)!important;color:#f0d18a!important}
+.network-intro-copy small{color:#d4b878!important;font-size:8px!important;letter-spacing:1.5px!important}
+.network-intro-copy b{display:block;color:#fff!important;font-size:13px!important;letter-spacing:.45px!important}
+.network-intro-copy span{color:#9ba8b7!important;font-size:10px!important}
+.activity-demo{padding:12px!important;background:#101821!important}
+.activity-demo .demo-stamp{border:1px solid rgba(231,199,125,.25)!important;border-radius:8px!important;color:#e3c37d!important}
+.activity-explain{margin:8px 2px 12px!important;color:#83909e!important;font-size:9px!important;line-height:1.4!important}
+.online-account{margin:12px 0!important}
+#profile .profile-overview,#profile .commander-card{margin:10px 0!important}
+#pet .hikari-vrm-stage,.hikari-vrm-stage{position:relative!important;overflow:hidden!important;min-height:260px!important;background:radial-gradient(ellipse at 50% 30%,#3b2935,#151922 62%,#090d13)!important;border-color:rgba(231,199,125,.3)!important}
+#pet .hikari-chat-box,.hikari-chat-box{padding:14px!important;background:linear-gradient(145deg,#1b2029,#111821)!important}
+#pet .hikari-chat-box textarea,.hikari-chat-box textarea{min-height:74px!important;border:1px solid #394451!important;border-radius:12px!important;background:#0b1118!important;color:#f7f2e9!important}
+.hikari-chat-box button{min-height:43px!important;border-radius:11px!important}
+#tikblood .tb-viewer,.tb-viewer{overflow:hidden!important;border:1px solid rgba(231,199,125,.25)!important;border-radius:18px!important;background:#030405!important;box-shadow:0 18px 40px #000b!important}
+#tikblood .tb-controls button,.tb-controls button{min-height:42px!important;border:1px solid rgba(231,199,125,.23)!important;border-radius:11px!important;background:#1a222d!important;color:#f0e5d4!important}
+#music .bc-player-card,.bc-player-card{padding:15px!important}
+#music .music-track,.music-track{border-bottom:1px solid rgba(255,255,255,.07)!important;padding:11px 8px!important}
+#music .music-track.active,.music-track.active{border:1px solid rgba(231,199,125,.28)!important;border-radius:10px!important;background:rgba(169,45,73,.13)!important}
+#system .diagnostic-summary,.diagnostic-summary{padding:14px!important}
+#system .system-update-card,.system-update-card{padding:15px!important}
+#market .deal,.deal{padding:14px!important}
+#market .deal.featured,.deal.featured{border-color:rgba(231,199,125,.5)!important;background:radial-gradient(ellipse at 100% 0,rgba(169,45,73,.24),transparent 52%),linear-gradient(145deg,#211f28,#121820)!important}
+.private-panel{padding:20px!important;background:radial-gradient(ellipse at 50% 0,rgba(169,45,73,.24),transparent 55%),linear-gradient(145deg,#1c2029,#10151d)!important}
+.private-heading{color:#f1d18a!important;letter-spacing:5px!important}
+.private-lock-form input,.private-add-form input{min-height:48px!important;border:1px solid #3c4653!important;border-radius:11px!important;background:#0a1017!important;color:#fff!important}
+.private-lock-form button,.private-add-form button{min-height:45px!important;border-radius:11px!important;background:linear-gradient(110deg,#85213b,#b93654)!important;color:#fff!important}
+@media(max-width:390px){
+ .network-intro{grid-template-columns:48px 1fr!important;gap:9px!important}
+ .network-protocol{display:none!important}
+ .network-emblem{width:46px!important;height:46px!important}
+ .store-head{padding:14px!important}
+ .game-card{padding:12px!important}
+}
