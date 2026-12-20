@@ -154,7 +154,7 @@ function selectTank(tank){
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
   camera=new THREE.PerspectiveCamera(40,1,.1,60);camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia('(max-width: 600px)').matches?2.25:2.8));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
+  const mobileDevice=window.matchMedia('(max-width: 600px)').matches;renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileDevice?1.25:1.75));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
   renderer.domElement.className='tree-3d-canvas';renderer.domElement.setAttribute('aria-label','Интерактивная трёхмерная новогодняя ёлка');stage.appendChild(renderer.domElement);renderer.domElement.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();zoom=Math.max(6,Math.min(11,zoom+e.deltaY*.008));camera.position.z=zoom;camera.lookAt(0,2.85,0)},{passive:false});
   scene.add(new THREE.HemisphereLight(0xcfe8e0,0x18251d,2.05));
   const keyLight=new THREE.DirectionalLight(0xffdfb1,3.2);keyLight.position.set(-4,7,5);scene.add(keyLight);
