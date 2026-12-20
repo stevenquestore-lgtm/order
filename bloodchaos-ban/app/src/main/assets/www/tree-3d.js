@@ -167,7 +167,12 @@
     let message;
     try { message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data; } catch (_) { return; }
     if (!message || typeof message !== 'object') return;
-    if (message.type === 'tank.selected') {
+    if (message.type === 'tree.view') {
+      const turn = Math.max(-28, Math.min(28, Number(message.turn) || 0));
+      const distance = Math.max(8, Math.min(25, Number(message.distance) || 21));
+      const zoom = Math.round(85 + ((25 - distance) / 17) * 40);
+      saveTreeView({ turn, zoom });
+    } else if (message.type === 'tank.selected') {
       selectedTank = Number(message.index);
       inspectorTitle.textContent = String(message.name || 'ТАНК');
       inspectorDescription.textContent = 'Башня управляется отдельно. Нажми «ОГОНЬ», чтобы проверить орудие.';
