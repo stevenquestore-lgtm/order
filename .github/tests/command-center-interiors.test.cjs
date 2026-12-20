@@ -195,7 +195,6 @@ test('department operations use bounded, account-scoped RPCs and safe status ver
   assert.match(guard, /new AbortController\(\)/);
   assert.match(guard, /const timeout=setTimeout\(\(\)=>\{timedOut=true;controller\.abort\(\)\},ms\)/);
   assert.match(guard, /wait:promise=>Promise\.race\(\[Promise\.resolve\(promise\),aborted\]\)/);
-  assert.match(guard, /wait:promise=>Promise\.race\(\[Promise\.resolve\(promise\),aborted\]\)/);
   assert.match(guard, /bc:auth-identity/);
   const claim = commandCenter.slice(commandCenter.indexOf('async function claimDepartmentOperation'), commandCenter.indexOf('async function refreshArmory'));
   assert.match(claim, /BloodChaosDepartmentOperationsAPI\.action\('claim',id,\{signal:guard\.controller\.signal\}\)/);
