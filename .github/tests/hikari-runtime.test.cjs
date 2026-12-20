@@ -555,14 +555,15 @@ test('Hikari AI response is spoken with Alisa TTS and remains large beside the c
 });
 
 
-test('BLOODCHAOS tree removes legacy character ornaments and upgrades tank detailing', () => {
-  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
-  const holiday = tree.slice(tree.indexOf('function buildHolidayCharacters()'), tree.indexOf('function applySet(', tree.indexOf('function buildHolidayCharacters()')));
-  assert.doesNotMatch(holiday, /buildHolidayPerson\('santa'\)|buildHeroCharacter\('spider'\)|buildHeroCharacter\('bat'\)|buildHeroCharacter\('hulk'\)/);
-  assert.match(holiday, /buildHolidayPerson\('maiden'\)/);
-  assert.match(tree, /for\(let i=0;i<28;i\+\+\)/);
-  assert.match(tree, /new THREE\.TorusGeometry\(\.39,\.105,16,64\)/);
-  assert.match(tree, /Восемь катков|восемь катков/);
+test('BLOODCHAOS tree replaces the heavy Three.js scene with the Godot mobile tank scene', () => {
+  const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
+  assert.doesNotMatch(bridge, /buildHolidayPerson|buildHeroCharacter|THREE\.WebGLRenderer/);
+  assert.match(bridge, /godot-sanctuary\/index\.html/);
+  assert.match(godot, /TANK_NAMES/);
+  assert.match(godot, /for wheel_index in range\(5\)/);
+  assert.match(godot, /tank_turrets\.append/);
+  assert.match(godot, /MultiMeshInstance3D/);
 });
 
 test('BLOODCHAOS New Year event creates only one falling gift at a time', () => {
