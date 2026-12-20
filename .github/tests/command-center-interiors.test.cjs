@@ -6,6 +6,8 @@ const path = require('node:path');
 const root = path.join(__dirname, '..', '..');
 const interiors = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-command-center-interiors.js'), 'utf8');
 const commandCenter = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-command-center.js'), 'utf8');
+const expansion = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-command-center-expansion.js'), 'utf8');
+const campaign = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-campaign.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bcoin-central.css'), 'utf8');
 const online = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/online.js'), 'utf8');
@@ -238,4 +240,14 @@ test('transaction status controls have visible feedback and accessible touch tar
   assert.match(css, /\.bc-cc-action-feedback/);
   assert.match(css, /\[data-cc-upgrade\].*min-height:44px/);
   assert.match(css, /prefers-reduced-motion:reduce/);
+});
+
+test('all Command Center RPC paths have hard deadlines even when Supabase ignores AbortSignal',()=>{
+ for(const [name,source] of [['base',commandCenter],['expansion',expansion],['PROJECT BLOOD',campaign]]){
+  assert.match(source,/wait:promise=>Promise\\.race\\(\\[Promise\\.resolve\\(promise\\),aborted\\]\\)/,name+' must race RPCs against the abort deadline');
+  assert.match(source,/const timeout=setTimeout\\(\\(\\)=>\\{timedOut=true;controller\\.abort\\(\\)\\},ms\\)/,name+' must abort on deadline');
+  const actionLines=source.split('\\n').filter(line=>line.includes('.action(')&&line.includes('guard.controller.signal'));
+  assert.ok(actionLines.length>0,name+' must contain guarded API calls');
+  assert.ok(actionLines.every(line=>line.includes('guard.wait(')),name+' must settle every guarded API call with Promise.race');
+ }
 });
