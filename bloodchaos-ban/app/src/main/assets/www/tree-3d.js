@@ -80,10 +80,10 @@
     post({ type: 'tree.ornaments', equipped });
   };
   const syncTheme = () => {
-    try { currentTheme = localStorage.getItem('bc_tree_look') || currentTheme; } catch (_) {}
     const view = readTreeView();
     const sceneTheme = view.scene === 'aurora' ? 'neon' : view.scene === 'night' ? 'frost' : 'emerald';
-    post({ type: 'tree.theme', theme: currentTheme || sceneTheme });
+    try { currentTheme = localStorage.getItem('bc_tree_look') || sceneTheme; } catch (_) { currentTheme = sceneTheme; }
+    post({ type: 'tree.theme', theme: currentTheme });
     const turn = Math.max(-28, Math.min(28, Number(view.turn) || 0));
     const zoom = Math.max(85, Math.min(125, Number(view.zoom) || 100));
     post({ type: 'tree.rotate', delta: turn * Math.PI / 180 });
