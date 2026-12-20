@@ -59,3 +59,13 @@ test('the boot overlay never intercepts taps while its visual intro is running',
   assert.match(intro, /boot\.classList\.add\('boot-screen-out'\)/);
   assert.match(intro, /window\.setTimeout\(finish,\s*1150\)/);
 });
+
+
+test('boot overlay has an independent early fail-safe if the intro script does not run', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const early = html.slice(html.indexOf('id="bootScreen"'), html.indexOf('<main>'));
+  assert.match(early, /window\.setTimeout\(\(\)=>\{/);
+  assert.match(early, /boot\.classList\.add\('boot-screen-out'\)/);
+  assert.match(early, /boot\.remove\(\)/);
+  assert.match(early, /2200/);
+});
