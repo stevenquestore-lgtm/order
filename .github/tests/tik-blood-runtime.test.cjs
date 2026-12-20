@@ -57,17 +57,18 @@ test('Android WebView keeps network enabled and stops Tik Blood on app backgroun
   assert.match(java, /web\.resumeTimers\(\)/);
 });
 
-test('BLOOD EMPIRE uses a cinematic splash instead of meme cards', () => {
+test('BLOODCHAOS uses a static classic splash with no moving portraits', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
   assert.ok(html.includes('id="bootScreen"'));
   assert.ok(html.includes('id="bootSnoopFinale"'));
-  assert.ok(html.includes('id="bootCountdown"'));
+  assert.ok(!html.includes('id="bootCountdown"'));
   assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
-  assert.ok(intro.includes('BLOOD <em>EMPIRE</em>'));
-  assert.ok(intro.includes('8200'));
+  assert.ok(intro.includes('BLOODCHAOS'));
+  assert.ok(intro.includes('1150'));
   assert.ok(!intro.includes('SNOOP DOGG'));
   assert.ok(!intro.includes('Wikimedia'));
+  assert.ok(!intro.includes('https://'));
   assert.ok(!html.includes('id="bootMemeText"'));
   assert.ok(!html.includes('class="boot-tanks"'));
   assert.ok(!html.includes('id="snow"'));
@@ -117,13 +118,14 @@ test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS prefli
 test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
   assert.ok(edge.includes('const CACHE_TTL = 24 * 60 * 60 * 1000;')); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
-test('BLOODCHAOS boot overlay has a bounded timed exit and no meme crew message', () => {
+test('BLOODCHAOS boot overlay has a short static exit and no countdown or meme crew', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
   assert.ok(html.includes('id="bootScreen"'));
-  assert.ok(html.includes('class="boot-countdown-row"'));
+  assert.ok(!html.includes('class="boot-countdown-row"'));
   assert.ok(intro.includes('boot-screen-out'));
-  assert.ok(intro.includes('8200'));
+  assert.ok(intro.includes('1150'));
+  assert.ok(!intro.includes('8200'));
   assert.ok(!html.includes('id="bootMemeText"'));
 });
 

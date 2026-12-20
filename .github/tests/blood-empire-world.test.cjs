@@ -1,19 +1,20 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const root=path.resolve(__dirname,'../..');const read=f=>fs.readFileSync(path.join(root,f),'utf8');
-test('BLOOD EMPIRE keeps the loading screen and replaces meme cards with a local cinematic intro',()=>{
+test('BLOODCHAOS keeps a short static loading screen with no moving portraits',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const intro=read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
  assert.ok(html.includes('id="bootScreen" class="boot-screen"'));
  assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
  assert.ok(intro.includes("getElementById('bootScreen')"));
- assert.ok(intro.includes("getElementById('bootCountdown')"));
- assert.ok(intro.includes('BLOOD <em>EMPIRE</em>'));
- assert.ok(intro.includes('beSplashProgress'));
+ assert.ok(intro.includes('BLOODCHAOS'));
+ assert.ok(intro.includes('1150'));
+ assert.ok(!intro.includes('getElementById(\'bootCountdown\')'));
+ assert.ok(!intro.includes('BLOOD <em>EMPIRE</em>'));
  for(const old of ['Wikimedia','SNOOP DOGG','2PAC','EMINEM','THE NOTORIOUS','https://'])assert.ok(!intro.includes(old),'legacy remote intro removed: '+old);
- assert.ok(css.includes('#bootScreen .be-splash-panel'));
- assert.ok(css.includes('blood-empire-fortress.svg'));
+ assert.ok(css.includes('.bc-classic-boot'));
+ assert.ok(css.includes('#bootScreen .boot-vignette'));
 });
 test('winter tree is a visible home-screen centerpiece above the commander card',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
