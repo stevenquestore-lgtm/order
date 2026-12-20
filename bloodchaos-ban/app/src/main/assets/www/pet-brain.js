@@ -183,5 +183,5 @@
  if(!pet.brainLastInteractionAt)pet.brainLastInteractionAt=Number(pet.lastSeenAt)||now();
  persist();
  window.setInterval(update,18000);
- window.addEventListener('bc:xp-awarded',()=>{pet.brainLastAction='battle';pet.brainLastInteractionAt=now();remember('Командир получил боевой опыт. Я горжусь нашей командой!');persist()});
+
 })();
