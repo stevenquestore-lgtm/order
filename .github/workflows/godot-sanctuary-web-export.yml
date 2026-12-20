@@ -40,7 +40,7 @@ jobs:
       - name: Export mobile Web build
         run: |
           mkdir -p bloodchaos-ban/app/src/main/assets/www/godot-sanctuary
-          godot --headless --path godot/christmas-sanctuary --export-release "Web" bloodchaos-ban/app/src/main/assets/www/godot-sanctuary/index.html
+          godot --headless --path godot/christmas-sanctuary --export-release "Web"
 
       - name: Upload Web export artifact
         uses: actions/upload-artifact@v4
