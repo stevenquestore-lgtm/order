@@ -35,6 +35,8 @@ test('the home-page 3D toggle uses the lazy Godot Web scene instead of the heavy
   assert.match(bridge, /godot-sanctuary\/index\.html/);
   assert.match(bridge, /postMessage\(JSON\.stringify/);
   assert.match(bridge, /bc-tree-3d-change/);
+  assert.match(bridge, /20000/);
+  assert.match(bridge, /GODOT 3D НЕ ЗАГРУЗИЛАСЬ/);
   assert.doesNotMatch(bridge, /THREE\.WebGLRenderer|powerPreference:\s*['"]high-performance/);
   assert.match(html, /godot-sanctuary\.css/);
   assert.match(css, /\.godot-tree-frame/);
