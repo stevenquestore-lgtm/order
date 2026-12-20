@@ -34,6 +34,20 @@ test('a Supabase request that ignores AbortSignal still rejects on the hard dead
  assert.equal(api.args[3].signal.aborted,true,'deadline must abort the Supabase request');
 });
 
+test('account cancellation is propagated into the timed request and settles immediately',async()=>{
+ const start=central.indexOf('async function centralAction(api,...args){');
+ const end=central.indexOf('const money=n=>',start);
+ const helper=central.slice(start,end).replace('12000','150');
+ const api={action(...args){this.args=args;return new Promise(()=>{});}};
+ const window={BloodChaosUndergroundStoryAPI:{},BloodChaosUndergroundCodexAPI:{},BloodChaosUndergroundRoomsAPI:api,BloodChaosUndergroundAPI:{},BloodChaosUndergroundBossAPI:{},BloodChaosCommanderTrainingAPI:{},BloodChaosCommanderWeeklyExamAPI:{},BloodChaosCoinContractsAPI:{}};
+ const call=vm.runInNewContext(helper+';centralAction',{window,AbortController,setTimeout,clearTimeout,Promise,Map,Object,Array,Error});
+ const external=new AbortController();
+ const pending=call(api,'claim','room01',{signal:external.signal});
+ external.abort();
+ await assert.rejects(pending,/Запрос отменён/);
+ assert.equal(api.args[3].signal.aborted,true);
+});
+
 test('deferred UNDERGROUND and task panels cannot remain pending after a non-cooperative request',()=>{
  const start=central.indexOf('const runDeferredJob=async');
  const end=central.indexOf('deferredPending[group]=Promise',start);
