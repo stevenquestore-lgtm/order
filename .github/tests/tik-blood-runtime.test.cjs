@@ -57,16 +57,11 @@ test('Android WebView keeps network enabled and stops Tik Blood on app backgroun
   assert.match(java, /web\.resumeTimers\(\)/);
 });
 
-test('boot meme sits in a centered full-width block beside the tank intro without a countdown numeral', () => {
+test('BLOOD EMPIRE no longer injects the meme-heavy boot screen', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(html, /boot-countdown-row[\s\S]*bootMemeText/);
-  assert.doesNotMatch(html, /id="bootCountdown"/);
-  assert.match(css, /\.boot-countdown-row\s*\{[^}]*display:flex/);
-  assert.match(css, /\.boot-countdown-row\{[^}]*justify-content:center/);
-  assert.match(css, /\.boot-countdown-row .boot-meme-card\{[^}]*text-align:center/);
+  assert.doesNotMatch(html, /bootScreen|bootMemeText|boot-countdown-row|boot-tanks|boot-snoop-finale/);
+  assert.doesNotMatch(html, /app-booting|id="snow"|class="aurora"/);
 });
-
 
 test('Tik Blood recovers from prolonged buffering and removes broken clips from its cache', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
