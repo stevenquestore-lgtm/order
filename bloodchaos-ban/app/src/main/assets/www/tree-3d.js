@@ -35,11 +35,12 @@
  function tankMesh(name,paint,scale=1){
   const root=new THREE.Group();root.userData.tankId=name;const hull=makeMat(paint,.76,.48),dark=makeMat(0x171c1e,.94,.16),rubber=makeMat(0x090c0e,.98,0),metal=makeMat(0x747d7e,.42,.82),lamp=makeMat(0xffd58a,.2,.32);
   const part=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.userData.tankId=name;root.add(m);return m};
+  const trackWheels=[];
   part(new THREE.BoxGeometry(1.02,.34,1.55),hull,0,.48,0);part(new THREE.BoxGeometry(.96,.22,.62),hull,0,.68,.53,-.18);part(new THREE.BoxGeometry(.96,.2,.62),hull,0,.67,-.5,.12);part(new THREE.BoxGeometry(.92,.22,.7),dark,0,.36,0);
   for(const side of [-1,1]){
    part(new THREE.BoxGeometry(.12,.28,1.22),hull,side*.55,.55,-.02,0,0,side*-.12);part(new THREE.BoxGeometry(.1,.12,1.36),metal,side*.615,.4,0,0,0,side*-.08);
    const track=new THREE.Mesh(new THREE.TorusGeometry(.39,.105,16,64),dark);track.rotation.y=Math.PI/2;track.scale.set(1,1.72,1);track.position.set(side*.61,.39,0);track.userData.tankId=name;root.add(track);
-   for(let i=0;i<7;i++){const z=-.66+i*.19;part(new THREE.CylinderGeometry(.145,.145,.105,24),rubber,side*.62,.38,z,0,0,Math.PI/2);part(new THREE.CylinderGeometry(.073,.073,.112,20),metal,side*.68,.38,z,0,0,Math.PI/2)}
+   for(let i=0;i<7;i++){const z=-.66+i*.19,wheel=part(new THREE.CylinderGeometry(.145,.145,.105,24),rubber,side*.62,.38,z,0,0,Math.PI/2);trackWheels.push(wheel);part(new THREE.CylinderGeometry(.073,.073,.112,20),metal,side*.68,.38,z,0,0,Math.PI/2)}
    for(let i=0;i<24;i++){const a=i/24*Math.PI*2,y=.39+Math.sin(a)*.39,z=Math.cos(a)*.67;part(new THREE.BoxGeometry(.12,.045,.105),metal,side*.69,y,z,Math.cos(a)*.16,0,0)}
    for(let i=0;i<3;i++)part(new THREE.BoxGeometry(.035,.06,.24),dark,side*.57,.68,-.42+i*.38,0,0,side*.08);
   }
@@ -51,7 +52,7 @@
   for(const side of [-1,1]){
    for(let i=0;i<8;i++){
     const z=-.66+i*.19;
-    part(new THREE.CylinderGeometry(.132,.132,.112,24),rubber,side*.625,.385,z,0,0,Math.PI/2);
+    const wheel=part(new THREE.CylinderGeometry(.132,.132,.112,24),rubber,side*.625,.385,z,0,0,Math.PI/2);trackWheels.push(wheel);
     part(new THREE.CylinderGeometry(.076,.076,.12,20),metal,side*.697,.385,z,0,0,Math.PI/2);
     part(new THREE.CylinderGeometry(.026,.026,.124,12),dark,side*.762,.385,z,0,0,Math.PI/2);
    }
@@ -79,32 +80,35 @@
   }
   // Башенный погон, люки, смотровые приборы и детали маски орудия.
   part(new THREE.TorusGeometry(.405,.035,10,48),metal,0,.83,-.02,Math.PI/2,0,0);
-  part(new THREE.CylinderGeometry(.19,.2,.055,24),dark,0,1.39,-.22);
-  part(new THREE.CylinderGeometry(.145,.16,.065,24),hull,0,1.43,-.22);
-  part(new THREE.TorusGeometry(.15,.014,8,28),metal,0,1.47,-.22);
-  part(new THREE.BoxGeometry(.22,.07,.2),dark,0,1.49,-.22);
+  const turret=new THREE.Group();root.add(turret);root.userData.turret=turret;
+  const turretPart=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.userData.tankId=name;turret.add(m);return m};
+  turretPart(new THREE.CylinderGeometry(.19,.2,.055,24),dark,0,1.39,-.22);
+  turretPart(new THREE.CylinderGeometry(.145,.16,.065,24),hull,0,1.43,-.22);
+  turretPart(new THREE.TorusGeometry(.15,.014,8,28),metal,0,1.47,-.22);
+  turretPart(new THREE.BoxGeometry(.22,.07,.2),dark,0,1.49,-.22);
   for(const side of [-1,1]){
-   part(new THREE.BoxGeometry(.12,.075,.16),metal,side*.28,1.34,-.34);
-   part(new THREE.BoxGeometry(.085,.05,.12),lamp,side*.29,1.38,-.34);
-   part(new THREE.CylinderGeometry(.035,.04,.11,12),dark,side*.25,1.38,.14,Math.PI/2,0,0);
-   part(new THREE.SphereGeometry(.04,12,10),lamp,side*.25,1.38,.2);
+   turretPart(new THREE.BoxGeometry(.12,.075,.16),metal,side*.28,1.34,-.34);
+   turretPart(new THREE.BoxGeometry(.085,.05,.12),lamp,side*.29,1.38,-.34);
+   turretPart(new THREE.CylinderGeometry(.035,.04,.11,12),dark,side*.25,1.38,.14,Math.PI/2,0,0);
+   turretPart(new THREE.SphereGeometry(.04,12,10),lamp,side*.25,1.38,.2);
   }
   // Выхлопные решётки, кормовые фонари и буксировочные скобы.
   for(const side of [-1,1]){
-   part(new THREE.BoxGeometry(.2,.1,.24),dark,side*.3,.72,-.79);
-   for(let i=0;i<5;i++)part(new THREE.BoxGeometry(.025,.012,.19),metal,side*.3,.78+i*.012,-.79);
-   part(new THREE.BoxGeometry(.095,.07,.055),lamp,side*.34,.53,-.805);
-   part(new THREE.TorusGeometry(.07,.018,8,18),metal,side*.35,.39,-.82,Math.PI/2,0,0);
+   turretPart(new THREE.BoxGeometry(.2,.1,.24),dark,side*.3,.72,-.79);
+   for(let i=0;i<5;i++)turretPart(new THREE.BoxGeometry(.025,.012,.19),metal,side*.3,.78+i*.012,-.79);
+   turretPart(new THREE.BoxGeometry(.095,.07,.055),lamp,side*.34,.53,-.805);
+   turretPart(new THREE.TorusGeometry(.07,.018,8,18),metal,side*.35,.39,-.82,Math.PI/2,0,0);
   }
   // Антенна и низкопрофильные приборы наблюдения.
-  const antenna=part(new THREE.CylinderGeometry(.008,.012,.48,8),metal,.32,1.58,-.36);
+  const antenna=turretPart(new THREE.CylinderGeometry(.008,.012,.48,8),metal,.32,1.58,-.36);
   antenna.rotation.z=-.12;
-  part(new THREE.BoxGeometry(.17,.045,.12),dark,-.27,1.37,-.3);
-  part(new THREE.SphereGeometry(.035,12,10),lamp,-.27,1.4,-.3);
+  turretPart(new THREE.BoxGeometry(.17,.045,.12),dark,-.27,1.37,-.3);
+  turretPart(new THREE.SphereGeometry(.035,12,10),lamp,-.27,1.4,-.3);
   // Сегментированные кольца на стволе и массивная маска орудия.
-  part(new THREE.CylinderGeometry(.115,.13,.22,24),dark,0,1.14,.35,Math.PI/2);
-  part(new THREE.TorusGeometry(.078,.018,8,24),metal,0,1.14,.54,Math.PI/2,0,0);
-  part(new THREE.BoxGeometry(.3,.2,.22),hull,0,1.16,.31);
+  turretPart(new THREE.CylinderGeometry(.115,.13,.22,24),dark,0,1.14,.35,Math.PI/2);
+  turretPart(new THREE.TorusGeometry(.078,.018,8,24),metal,0,1.14,.54,Math.PI/2,0,0);
+  turretPart(new THREE.BoxGeometry(.3,.2,.22),hull,0,1.16,.31);
+  root.userData.trackWheels=trackWheels;root.userData.baseY=root.position.y;root.userData.baseRoll=root.rotation.z;
   root.scale.setScalar(scale);return root;
  }
  function buildTanks(){tankGroup=new THREE.Group();treeGroup.add(tankGroup);tankModels=[];const specs=[['СТАЛЬНОЙ ВОЛК',0x424b43,.51,-1.62,.08,1.32,-.48],['ЛЕДЯНОЙ КЛЫК',0x384654,.49,0,.08,2.32,0],['ПУСТЫННЫЙ ГРОМ',0x8b7049,.52,1.62,.08,1.32,.48]];for(const [name,paint,scale,x,y,z,rotation] of specs){const tank=tankMesh(name,paint,scale);tank.position.set(x,y,z);tank.rotation.y=rotation;tankGroup.add(tank);tankModels.push(tank)}}
