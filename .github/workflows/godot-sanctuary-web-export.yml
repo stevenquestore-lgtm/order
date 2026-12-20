@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/godot-sanctuary-mobile-optimization
+      - 'perf/**'
     paths:
       - 'godot/christmas-sanctuary/**'
       - '.github/workflows/godot-sanctuary-web-export.yml'
