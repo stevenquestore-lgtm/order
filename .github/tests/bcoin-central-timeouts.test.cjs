@@ -11,6 +11,7 @@ test('every interactive BCOIN CENTRAL Supabase action has a hard 12-second deadl
  assert.match(central,/Promise\.race\(\[request,deadline\]\)/);
  assert.match(central,/setTimeout\(\(\)=>\{controller\.abort\(\);reject\(new Error\('Сервер не ответил за 12 секунд/);
  assert.match(central,/finally\{clearTimeout\(timer\)\}/);
+ for(const mapping of ['BloodChaosUndergroundCodexAPI,0','BloodChaosUndergroundStoryAPI,2','BloodChaosUndergroundRoomsAPI,3','BloodChaosUndergroundAPI,3','BloodChaosUndergroundBossAPI,4','BloodChaosCommanderTrainingAPI,3','BloodChaosCommanderWeeklyExamAPI,2','BloodChaosCoinContractsAPI,2'])assert.ok(central.includes(mapping),'signal options must use the final API parameter: '+mapping);
  for(const api of ['BloodChaosUndergroundStoryAPI','BloodChaosUndergroundRoomsAPI','BloodChaosUndergroundAPI','BloodChaosUndergroundBossAPI','BloodChaosCommanderTrainingAPI','BloodChaosCommanderWeeklyExamAPI','BloodChaosCoinContractsAPI']){
   assert.ok(central.includes('centralAction(window.'+api+','),'missing deadline wrapper for '+api);
   assert.equal(central.includes('window.'+api+'.action('),false,'unbounded direct action remains for '+api);
