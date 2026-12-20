@@ -9,6 +9,13 @@ var camera: Camera3D
 var pivot: Node3D
 var selected_tank := -1
 var tank_turrets: Array[Node3D] = []
+var tree_cones: Array[MeshInstance3D] = []
+var ornament_multimesh: MultiMesh
+var ornament_base_transforms: Array[Transform3D] = []
+var snow_particles: GPUParticles3D
+var auto_rotate := false
+var js_window: JavaScriptObject
+var message_callback: JavaScriptObject
 var drag_active := false
 var last_pointer := Vector2.ZERO
 var yaw := 0.0
@@ -24,6 +31,7 @@ func _ready() -> void:
 	_build_snow()
 	_build_hud()
 	_update_camera()
+	_setup_web_bridge()
 
 func _build_world() -> void:
 	var world := WorldEnvironment.new()
@@ -89,6 +97,7 @@ func _build_tree() -> void:
 		cone.mesh = mesh
 		cone.position.y = y
 		cone.material_override = _material(Color("#123c35").lerp(Color("#24634b"), float(layer) / 8.0), 0.86)
+		tree_cones.append(cone)
 		add_child(cone)
 		_add_garland_ring(radius * 0.76, y - 0.42, 32, layer)
 
@@ -112,8 +121,11 @@ func _build_tree() -> void:
 		var local_radius := 3.45 * (1.0 - t) + 0.18
 		var angle := t * TAU * 8.0
 		var scale := 1.25 if i % 5 == 0 else 1.0
-		ornaments.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * scale), Vector3(cos(angle) * local_radius, y, sin(angle) * local_radius)))
+		var ornament_transform := Transform3D(Basis().scaled(Vector3.ONE * scale), Vector3(cos(angle) * local_radius, y, sin(angle) * local_radius))
+		ornaments.set_instance_transform(i, ornament_transform)
+		ornament_base_transforms.append(ornament_transform)
 		ornaments.set_instance_color(i, ORNAMENT_COLORS[i % ORNAMENT_COLORS.size()])
+	ornament_multimesh = ornaments
 	ornament_batch.multimesh = ornaments
 	add_child(ornament_batch)
 
@@ -186,6 +198,7 @@ func _build_tanks() -> void:
 
 func _build_snow() -> void:
 	var particles := GPUParticles3D.new()
+	snow_particles = particles
 	particles.amount = 96
 	particles.lifetime = 12.0
 	particles.position = Vector3(0, 8, 0)
@@ -230,6 +243,9 @@ func _build_hud() -> void:
 	unit_label.add_theme_font_size_override("font_size", 19)
 
 func _process(delta: float) -> void:
+	if auto_rotate:
+		yaw += delta * 0.22
+		_update_camera()
 	var clock := Time.get_ticks_msec() * 0.00035
 	for index in range(tank_turrets.size()):
 		tank_turrets[index].rotation.y = sin(clock + float(index) * 2.0) * 0.18
@@ -263,6 +279,75 @@ func _rotate_camera(relative: Vector2) -> void:
 	yaw -= relative.x * 0.005
 	pitch = clampf(pitch - relative.y * 0.003, -0.65, 0.28)
 	_update_camera()
+
+func _setup_web_bridge() -> void:
+	if not OS.has_feature("web"):
+		return
+	js_window = JavaScriptBridge.get_interface("window")
+	message_callback = JavaScriptBridge.create_callback(_on_parent_message)
+	js_window.addEventListener("message", message_callback)
+	JavaScriptBridge.eval("window.parent.postMessage('godot-tree-ready', '*');")
+
+func _on_parent_message(args: Array) -> void:
+	if args.is_empty():
+		return
+	var event: JavaScriptObject = args[0]
+	var payload = JSON.parse_string(str(event.data))
+	if typeof(payload) != TYPE_DICTIONARY:
+		return
+	match str(payload.get("type", "")):
+		"tree.rotate":
+			yaw += float(payload.get("delta", 0.0))
+			_update_camera()
+		"tree.zoom":
+			distance = clampf(float(payload.get("distance", distance)), 8.0, 25.0)
+			_update_camera()
+		"tree.reset":
+			yaw = 0.0
+			pitch = -0.16
+			distance = 21.0
+			auto_rotate = false
+			_update_camera()
+		"tree.auto":
+			auto_rotate = bool(payload.get("enabled", false))
+		"tree.theme":
+			_apply_theme(str(payload.get("theme", "emerald")))
+		"tree.ornaments":
+			var ids: Array = payload.get("equipped", [])
+			_apply_ornaments(ids)
+		"tree.pause":
+			var paused := bool(payload.get("paused", false))
+			set_process(not paused)
+			if snow_particles:
+				snow_particles.emitting = not paused
+
+func _apply_theme(theme: String) -> void:
+	var palettes := {
+		"emerald": [Color("#123c35"), Color("#174b39"), Color("#1e5a42"), Color("#24634b")],
+		"gold": [Color("#51421e"), Color("#77602a"), Color("#9b7b32"), Color("#665020")],
+		"frost": [Color("#174052"), Color("#1e6177"), Color("#2d8198"), Color("#367f91")],
+		"crimson": [Color("#451522"), Color("#6e1d30"), Color("#92263c"), Color("#59172b")],
+		"neon": [Color("#123b39"), Color("#14615c"), Color("#16877c"), Color("#214d79")]
+	}
+	var colors: Array = palettes.get(theme, palettes["emerald"])
+	for i in range(tree_cones.size()):
+		var material := tree_cones[i].material_override as StandardMaterial3D
+		if material:
+			material.albedo_color = colors[i % colors.size()]
+
+func _apply_ornaments(ids: Array) -> void:
+	if ornament_multimesh == null:
+		return
+	var selected := mini(ids.size(), 12)
+	for i in range(ornament_base_transforms.size()):
+		var base: Transform3D = ornament_base_transforms[i]
+		var is_selected := i < selected
+		var scale := 1.3 if is_selected else 1.0
+		ornament_multimesh.set_instance_transform(i, Transform3D(base.basis.scaled(Vector3.ONE * scale), base.origin))
+		if is_selected:
+			ornament_multimesh.set_instance_color(i, Color("#fff0a8") if i % 2 == 0 else Color("#8feaff"))
+		else:
+			ornament_multimesh.set_instance_color(i, ORNAMENT_COLORS[i % ORNAMENT_COLORS.size()])
 
 func _select_tank(screen_position: Vector2) -> void:
 	var from := camera.project_ray_origin(screen_position)
