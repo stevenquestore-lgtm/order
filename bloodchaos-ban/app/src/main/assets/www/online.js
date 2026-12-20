@@ -118,7 +118,7 @@ function createBoundedSupabaseFetch(baseUrl){
   }
   const isRefreshToken=/\/auth\/v1\/token(?:\?|$)/.test(requestUrl);
   const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
-  const timeoutMs=isRefreshToken?12000:(isAuthProfile?15000:25000);
+  const timeoutMs=isRefreshToken?12000:(isAuthProfile?8000:25000);
   const makeTimeoutError=()=>{const error=new Error(isRefreshToken
    ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь VPN и подключение.'
    : 'Сервер BLOODCHAOS не ответил за '+Math.round(timeoutMs/1000)+' секунд. Сессия не сброшена; проверь соединение и повтори попытку.');error.name='TimeoutError';return error};
@@ -509,6 +509,7 @@ async function syncProfileForUser(requestedUserId,epoch){
  // Render the authenticated account immediately. A delayed profile/sanction lookup must
  // never leave the sign-in screen looking frozen; no profile or save row is written here.
  profile={id:requestedUserId,username:fallbackName};
+ let profileTimer=0;
  const profileRequest=client.from('profiles').select('id,username').eq('id',requestedUserId).maybeSingle();
  const [accessResult,profileResult]=await Promise.allSettled([
   checkAccountAccess(),
