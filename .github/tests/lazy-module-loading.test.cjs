@@ -61,7 +61,7 @@ test('BCOIN CENTRAL loads only essential panels on entry and defers heavy panels
  assert.match(initial,/BloodChaosCoinContractsAPI/);
  assert.match(initial,/BloodChaosCommanderAPI/);
  assert.doesNotMatch(initial,/BloodChaosUndergroundAPI|BloodChaosUndergroundBossAPI|BloodChaosUndergroundRoomsAPI|BloodChaosUndergroundCodexAPI|BloodChaosUndergroundStoryAPI|BloodChaosCommanderTrainingAPI|BloodChaosCommanderWeeklyExamAPI/);
- const deferred=central.slice(central.indexOf("const jobs=group==='underground'?"),central.indexOf("deferredPending[group]=Promise"));
+ const deferred=central.slice(central.indexOf("const jobs=group==='underground'?"),central.indexOf('const pending=(async()=>{'));
  assert.match(deferred,/BloodChaosUndergroundAPI/);
  assert.match(deferred,/BloodChaosUndergroundBossAPI/);
  assert.match(central,/Array\.from\(\{length:Math\.min\(2,jobs\.length\)\}/,'deferred sections must cap concurrent RPCs at two');
