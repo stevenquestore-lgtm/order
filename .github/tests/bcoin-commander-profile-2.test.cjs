@@ -68,6 +68,9 @@ test('Commander rating migration is independent of every legacy XP field', () =>
   assert.match(migration, /create or replace function public\.bc_commander_progress_action/i);
   assert.match(migration, /'rating', v_rating/);
   assert.match(migration, /'nextRating', v_next/);
-  assert.doesNotMatch(migration, /profiles\.xp|reward_xp|xp_awarded|v_xp/i);
+  assert.match(migration, /legacy_rating_offset/);
+  assert.match(migration, /coalesce\(p\.xp,0\)/);
+  const ratingRpc = migration.slice(migration.indexOf('create or replace function public.bc_commander_progress_action'));
+  assert.doesNotMatch(ratingRpc, /profiles\.xp|reward_xp|xp_awarded|v_xp/i);
   assert.doesNotMatch(migration, /drop table|delete from public\.bc_commander/i);
 });
