@@ -89,7 +89,7 @@ values ('00000000-0000-0000-0000-000000000001',current_date,7,current_date,'{"da
 
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 
-do $$
+do $test$
 declare v jsonb;
 begin
   v:=public.bc_coin_season_v2_action('load');
@@ -103,7 +103,7 @@ end $test$;
 select public.bc_coin_award_verified_game('00000000-0000-0000-0000-000000000001','mini_game','arcade-session:runtime-1',5,'Arcade runtime test');
 select public.bc_coin_award_verified_game('00000000-0000-0000-0000-000000000001','mini_game','arcade-session:runtime-1',5,'Duplicate Arcade runtime test');
 
-do $$
+do $test$
 declare v jsonb;
 begin
   v:=public.bc_coin_season_v2_action('load');
@@ -127,7 +127,7 @@ select public.bc_coin_award_verified_game('00000000-0000-0000-0000-000000000001'
 select public.bc_coin_award_verified_game('00000000-0000-0000-0000-000000000001','mini_game','arcade-session:runtime-8',5,'Arcade runtime test');
 select public.bc_coin_award_verified_game('00000000-0000-0000-0000-000000000001','mini_game','arcade-session:runtime-9',5,'Arcade runtime test');
 
-do $$
+do $test$
 declare v jsonb;
 begin
   v:=public.bc_coin_season_v2_action('load');
@@ -137,7 +137,7 @@ begin
   if not (v->'unlockedLevels' @> '[1]'::jsonb) then raise exception 'Level 1 unlock missing: %',v; end if;
   if (v->>'balance')::integer<>4 then raise exception 'Level 1 should award 4 BC: %',v; end if;
   if not (v->'rewards'->0->>'unlocked')::boolean then raise exception 'Level 1 reward state missing: %',v; end if;
-end $;
+end $test$;
 
 -- A fresh daily window reaches level 5 through verified Underground operations and unlocks the cosmetic.
 update public.bc_coin_season_v2_accounts
@@ -159,7 +159,7 @@ begin
     raise exception 'Season 2.0 level 5 cosmetic was not granted.';
   end if;
   if not (v->'unlockedLevels' @> '[5]'::jsonb) then raise exception 'Season 2.0 level 5 unlock missing: %',v; end if;
-end $;
+end $test$;
 
 do $test$
 declare v jsonb;
