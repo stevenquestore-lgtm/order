@@ -56,3 +56,6 @@ body.bc-visual-rebirth .home-commander,body.bc-visual-rebirth .pet-home-card,bod
 body.bc-visual-rebirth button{ -webkit-tap-highlight-color:transparent}
 body.bc-visual-rebirth button:disabled{filter:saturate(.45);opacity:.62}
 @media(max-width:390px){body.bc-visual-rebirth .online-buttons{grid-template-columns:1fr 1fr;gap:7px}body.bc-visual-rebirth .online-account{padding:14px 11px}body.bc-visual-rebirth .store-head{padding-inline:3px}}
+
+/* Never let the new component skin override app visibility states. */
+body.bc-visual-rebirth .hidden,body.bc-visual-rebirth .online-hidden{display:none!important}
