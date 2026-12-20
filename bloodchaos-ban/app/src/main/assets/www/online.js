@@ -588,7 +588,7 @@ async function init(){
   await ensureSupabaseLibrary();
   client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
   const {data}=await client.auth.getSession();
-  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);window.BloodChaosDiagnostics?.log('auth.restore',{result:'session',duration_ms:Date.now()-startedAt});await syncProfile()}
+  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.log('auth.restore',{result:'session',duration_ms:Date.now()-startedAt});await syncProfile()}
   else{window.BloodChaosDiagnostics?.log('auth.restore',{result:'empty',duration_ms:Date.now()-startedAt});bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
  }catch(e){window.BloodChaosDiagnostics?.log('auth.restore',{result:'failure',duration_ms:Date.now()-startedAt});
   console.error('BLOODCHAOS Supabase initialization failed:',e);
@@ -604,13 +604,13 @@ window.addEventListener('online',async()=>{
  try{
   const {data,error}=await client.auth.getSession();
   if(error)throw error;
-  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);await syncProfile()}
+  if(data.session){user=data.session.user;await syncProfile()}
  }catch(error){
   console.warn('BLOODCHAOS auth recovery is waiting for network:',error);
  }finally{authRecoveryInProgress=false}
 });
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
-$('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
+$('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
 let signInBusy=false;
 $('signIn').onclick=async()=>{
  if(signInBusy)return;
@@ -629,7 +629,7 @@ $('signIn').onclick=async()=>{
   if(error){say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
   if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
   user=data.user;
-  window.BloodChaosDiagnostics?.configure(client,user.id,null);
+  
   say('authStatus','ВХОД ПОДТВЕРЖДЁН · ЗАГРУЖАЮ ПРОФИЛЬ И ПРОВЕРЯЮ ДОСТУП…');
   const ready=await syncProfile();
   if(!ready)say('authStatus','СЕССИЯ СОХРАНЕНА. ПРОВЕРКА ДОСТУПА НЕ ЗАВЕРШЕНА — ПОВТОРИ ПОПЫТКУ ЧЕРЕЗ НЕСКОЛЬКО СЕКУНД. ПРОГРЕСС НЕ СБРОШЕН.');
