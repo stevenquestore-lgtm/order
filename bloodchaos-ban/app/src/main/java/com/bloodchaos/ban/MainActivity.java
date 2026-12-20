@@ -635,7 +635,8 @@ public class MainActivity extends Activity {
             }
         }
 
-        // resetClusterBanState("startup_recovery") above already requests VPN cleanup.
+        // Keep explicit cleanup here as a defensive guard for stale Android service instances.
+        stopService(new Intent(MainActivity.this, FilterVpnService.class));
 
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
