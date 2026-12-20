@@ -731,5 +731,5 @@ async function load(force=false){
   window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden')){cancelPanelRequests();stopContractClock()}else{startContractClock();load()}});
   window.addEventListener('focus',()=>{if(!root.classList.contains('hidden')&&document.visibilityState!=='hidden'){startContractClock();load()}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopContractClock();else if(!root.classList.contains('hidden')){startContractClock();load()}});
- if(authenticated)load(true);else{locked();stopContractClock()}
+ if(!authenticated)locked();else if(!root.classList.contains('hidden'))load(true);else stopContractClock();
 })();
