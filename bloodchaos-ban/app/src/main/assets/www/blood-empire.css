@@ -140,3 +140,79 @@ body.bc-visual-rebirth .update-banner button{border-radius:10px;background:linea
 body.bc-visual-rebirth .telegram-bar{border:1px solid rgba(201,166,106,.2);border-radius:13px;background:linear-gradient(100deg,#1d1119,#0b090d);color:#d8b783}
 body.bc-visual-rebirth footer{color:#806f75;letter-spacing:2.5px}
 @media(prefers-reduced-motion:reduce){body.bc-visual-rebirth .home-commander,body.bc-visual-rebirth .pet-home-card,body.bc-visual-rebirth .game-card{scroll-behavior:auto}}
+
+/* Phase 04 — full section treatment and permanent navigation identity. */
+body.bc-visual-rebirth .tabs{
+ position:sticky;top:0;z-index:80;display:flex;align-items:stretch;gap:5px;padding:8px 8px 9px;
+ border:1px solid rgba(201,166,106,.16);border-radius:0 0 19px 19px;
+ background:linear-gradient(180deg,rgba(18,11,16,.97),rgba(8,7,10,.96));
+ box-shadow:0 13px 30px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.035);backdrop-filter:blur(16px)
+}
+body.bc-visual-rebirth .tabs>.tab{
+ position:relative;display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ padding:8px 3px;border:1px solid transparent;border-radius:12px;background:transparent;
+ color:#a9989d;font-size:9px;letter-spacing:.65px;transition:background .22s,border-color .22s,color .22s
+}
+body.bc-visual-rebirth .tabs>.tab>span{font-size:17px;color:#c5a27c}
+body.bc-visual-rebirth .tabs>.tab.active{border-color:rgba(201,166,106,.3);background:linear-gradient(145deg,rgba(139,22,49,.34),rgba(36,12,22,.58));color:#fff3ec;box-shadow:inset 0 1px rgba(255,255,255,.06),0 5px 16px rgba(0,0,0,.2)}
+body.bc-visual-rebirth .tabs>.tab.active:after{content:"";position:absolute;bottom:3px;left:34%;right:34%;height:2px;border-radius:2px;background:linear-gradient(90deg,#9e1b39,#e7bd83);box-shadow:0 0 10px rgba(224,44,75,.55)}
+body.bc-visual-rebirth .more-toggle{display:flex;flex:0 0 48px;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid rgba(201,166,106,.18);border-radius:12px;background:linear-gradient(145deg,#21131c,#0d090e);color:#e0c397;font-size:8px;letter-spacing:.6px}
+body.bc-visual-rebirth .more-menu{top:calc(100% + 7px);right:7px;min-width:210px;padding:8px;border:1px solid rgba(201,166,106,.28);border-radius:17px;background:linear-gradient(145deg,#21131c,#0b080d);box-shadow:0 20px 50px rgba(0,0,0,.65)}
+body.bc-visual-rebirth .more-menu .tab{display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;color:#c9b8b5;font-size:10px;letter-spacing:.8px}
+body.bc-visual-rebirth .more-menu .tab>span{width:20px;color:#d4ae7b;font-size:15px}
+body.bc-visual-rebirth .store{position:relative}
+body.bc-visual-rebirth .store:not(#homeDashboard){animation:be-section-enter .34s ease both}
+@keyframes be-section-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+body.bc-visual-rebirth .store-head{position:relative;margin:7px 0 18px;padding:12px 8px 17px;border-bottom:1px solid rgba(201,166,106,.2);text-align:left}
+body.bc-visual-rebirth .store-head:after{content:"";position:absolute;bottom:-1px;left:8px;width:62px;height:2px;background:linear-gradient(90deg,#a71935,#d9b783);box-shadow:0 0 12px rgba(167,25,53,.5)}
+body.bc-visual-rebirth .store-head small{font-size:9px;letter-spacing:2.5px}
+body.bc-visual-rebirth .store-head h2{margin:8px 0 5px;font-size:clamp(25px,7vw,34px);letter-spacing:1.2px}
+body.bc-visual-rebirth .store-head p{max-width:560px;line-height:1.55}
+body.bc-visual-rebirth .profile-overview{padding:14px;border:1px solid rgba(201,166,106,.22);border-radius:21px;background:radial-gradient(ellipse at 100% 0%,rgba(167,25,53,.18),transparent 54%),linear-gradient(145deg,#1d1119,#0b090d);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+body.bc-visual-rebirth .profile-overview-label{color:#d5b17d;letter-spacing:1.5px}
+body.bc-visual-rebirth .commander-card{border:1px solid rgba(201,166,106,.25);border-radius:17px;background:linear-gradient(120deg,rgba(130,20,45,.2),rgba(255,255,255,.018));box-shadow:inset 0 1px rgba(255,255,255,.04)}
+body.bc-visual-rebirth .commander-avatar{border:1px solid rgba(201,166,106,.65);border-radius:15px;background:linear-gradient(145deg,#7c1933,#180a12);box-shadow:0 0 24px rgba(167,25,53,.2)}
+body.bc-visual-rebirth .commander-identity b{color:#fff4ed}
+body.bc-visual-rebirth .commander-identity span,body.bc-visual-rebirth .commander-level b{color:#e4c18c}
+body.bc-visual-rebirth .profile-progress{border-color:rgba(201,166,106,.15)}
+body.bc-visual-rebirth .profile-progress .progress-track{background:rgba(255,255,255,.08)}
+body.bc-visual-rebirth .profile-progress .progress-track i{background:linear-gradient(90deg,#82152e,#e23b58,#d9b783);box-shadow:0 0 12px rgba(224,44,75,.4)}
+body.bc-visual-rebirth .profile-stats>div{border:1px solid rgba(201,166,106,.15);border-radius:12px;background:rgba(255,255,255,.025)}
+body.bc-visual-rebirth .profile-stats small{color:#a99598}
+body.bc-visual-rebirth .profile-stats b{color:#f7e8df}
+body.bc-visual-rebirth .profile-commander-record,body.bc-visual-rebirth .profile-shortcuts{border:1px solid rgba(201,166,106,.16);border-radius:14px;background:linear-gradient(110deg,rgba(167,25,53,.12),rgba(255,255,255,.015))}
+body.bc-visual-rebirth .bc-central-hero,body.bc-visual-rebirth .bc-cc-hero,body.bc-visual-rebirth .bc-underground-hero{
+ border:1px solid rgba(201,166,106,.3);border-radius:22px;
+ background:radial-gradient(ellipse at 92% 0%,rgba(167,25,53,.23),transparent 52%),linear-gradient(145deg,#21121c,#0b080d);
+ box-shadow:0 18px 40px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.055)
+}
+body.bc-visual-rebirth .bc-central-kicker,body.bc-visual-rebirth .bc-cc-kicker,body.bc-visual-rebirth .bc-underground-kicker{color:#d5b17d;letter-spacing:1.5px}
+body.bc-visual-rebirth .bc-central-season-title,body.bc-visual-rebirth .bc-cc-hero h3,body.bc-visual-rebirth .bc-underground-title{color:#fff2eb;text-shadow:0 6px 24px rgba(167,25,53,.2)}
+body.bc-visual-rebirth .bc-central-season-title b,body.bc-visual-rebirth .bc-underground-title em{color:#e14a61}
+body.bc-visual-rebirth .bc-central-stats>div,body.bc-visual-rebirth .bc-underground-stats>div{border:1px solid rgba(201,166,106,.15);border-radius:12px;background:rgba(255,255,255,.025)}
+body.bc-visual-rebirth .bc-central-stats small,body.bc-visual-rebirth .bc-underground-stats small{color:#b29da0}
+body.bc-visual-rebirth .bc-central-stats b,body.bc-visual-rebirth .bc-underground-stats b{color:#f6e8df}
+body.bc-visual-rebirth .bc-central-heading,body.bc-visual-rebirth .bc-underground-section-head,body.bc-visual-rebirth .bc-cc-section-title{color:#e3c18d;border-color:rgba(201,166,106,.2)}
+body.bc-visual-rebirth .bc-central-login,body.bc-visual-rebirth .bc-coin-login{border:1px solid rgba(201,166,106,.25);border-radius:18px;background:linear-gradient(145deg,#21121b,#0c090e)}
+body.bc-visual-rebirth .bc-player-card{border:1px solid rgba(201,166,106,.28);border-radius:22px;background:radial-gradient(ellipse at 50% 0%,rgba(167,25,53,.19),transparent 58%),linear-gradient(145deg,#21121b,#0b080d);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+body.bc-visual-rebirth .bc-player-art{border:1px solid rgba(201,166,106,.28);border-radius:18px;background:linear-gradient(145deg,#7e1934,#160a12);box-shadow:0 0 28px rgba(167,25,53,.18)}
+body.bc-visual-rebirth .bc-player-now b{color:#fff1e9}
+body.bc-visual-rebirth .bc-player-now small,body.bc-visual-rebirth .bc-library-head small{color:#d2ae7b;letter-spacing:1.6px}
+body.bc-visual-rebirth .bc-player-controls button,body.bc-visual-rebirth .bc-player-options button{border:1px solid rgba(201,166,106,.22);background:linear-gradient(145deg,#27141e,#100a10);color:#e9d1b3}
+body.bc-visual-rebirth .bc-player-controls .bc-play-main{border-color:rgba(235,111,127,.55);background:linear-gradient(145deg,#a51e3d,#4b1022);color:white;box-shadow:0 0 22px rgba(167,25,53,.28)}
+body.bc-visual-rebirth .tb-viewer{border:1px solid rgba(201,166,106,.25);border-radius:21px;background:linear-gradient(145deg,#1c1119,#09080b);box-shadow:0 18px 38px rgba(0,0,0,.38)}
+body.bc-visual-rebirth .tb-nav-button,body.bc-visual-rebirth .tb-sound-button,body.bc-visual-rebirth .tb-refresh-button{border:1px solid rgba(201,166,106,.3);border-radius:12px;background:linear-gradient(145deg,#32121f,#100a10);color:#f1ddc6}
+body.bc-visual-rebirth .tb-next-button,body.bc-visual-rebirth .tb-refresh-button{background:linear-gradient(110deg,#8b1832,#42101f);border-color:rgba(232,100,123,.48);color:#fff2eb}
+body.bc-visual-rebirth .mission-feature,body.bc-visual-rebirth .mission-list>*,body.bc-visual-rebirth .event,body.bc-visual-rebirth .game-card,body.bc-visual-rebirth .player-stats>div,body.bc-visual-rebirth .daily-mission,body.bc-visual-rebirth .daily-challenges{
+ border-color:rgba(201,166,106,.2);border-radius:16px;background:linear-gradient(145deg,#1c1119,#0d090e);box-shadow:0 12px 28px rgba(0,0,0,.25)
+}
+body.bc-visual-rebirth .diagnostic-summary,body.bc-visual-rebirth .diagnostic-row,body.bc-visual-rebirth .system-notifications{border-color:rgba(201,166,106,.18);border-radius:14px;background:linear-gradient(120deg,rgba(167,25,53,.1),rgba(255,255,255,.015))}
+body.bc-visual-rebirth .holiday-flight,body.bc-visual-rebirth .holiday-lights,body.bc-visual-rebirth .holiday-glow-orbs{opacity:0;pointer-events:none}
+body.bc-visual-rebirth .hero{min-height:230px}
+@media(max-width:390px){
+ body.bc-visual-rebirth .tabs{gap:3px;padding:6px 5px 7px}
+ body.bc-visual-rebirth .tabs>.tab{font-size:8px;letter-spacing:.2px}
+ body.bc-visual-rebirth .tabs>.tab>span{font-size:15px}
+ body.bc-visual-rebirth .more-toggle{flex-basis:42px}
+ body.bc-visual-rebirth .profile-overview{padding:10px}
+}
