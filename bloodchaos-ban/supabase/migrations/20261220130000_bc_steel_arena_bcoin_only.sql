@@ -315,7 +315,7 @@ begin
   insert into public.bc_steel_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
   select * into v_account from public.bc_steel_accounts where user_id=v_user for update;
   if v_account.legacy_imported_at is not null then return jsonb_build_object('imported',false,'reason','already_imported'); end if;
-  if v_account.credits<>0 or v_account.unlocked_classes<>'{"medium":true,"scout":false,"heavy":false}'::jsonb
+  if v_account.credits<>0 or v_account.legacy_credits<>0 or v_account.unlocked_classes<>'{"medium":true,"scout":false,"heavy":false}'::jsonb
      or v_account.unlocked_paints<>'{"olive":true,"desert":false,"arctic":false,"digital":false,"overlord":false,"wraith":false,"abyss":false,"toxin":false}'::jsonb
      or v_account.selected_class<>'medium' or v_account.selected_paint<>'olive'
      or v_account.best_kills<>0 or v_account.daily_credits<>0 or v_account.daily_xp<>0
