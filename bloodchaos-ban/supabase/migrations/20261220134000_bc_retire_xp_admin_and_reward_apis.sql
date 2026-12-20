@@ -59,4 +59,5 @@ revoke execute on function public.bc_add_xp(integer) from public, anon, authenti
 revoke execute on function public.bc_admin_adjust_xp(uuid,bigint,text) from public, anon, authenticated;
 revoke execute on function public.bc_admin_list_players() from public, anon, authenticated;
 revoke execute on function public.bc_season_unlock_rewards(uuid) from public, anon, authenticated;
+revoke all on function public.bc_admin_list_players_v2() from public, anon;
 grant execute on function public.bc_admin_list_players_v2() to authenticated;
