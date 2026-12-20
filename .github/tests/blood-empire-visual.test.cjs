@@ -20,6 +20,9 @@ test('BLOOD EMPIRE visual layer is linked and enabled without replacing app stru
   assert.match(css, /\.pet-home-card\{/);
   assert.match(css, /\.hero\{/);
   assert.match(css, /\.game-card\{/);
+  assert.match(css, /input:not/);
+  assert.match(css, /role=\\\"dialog\\\"/);
+  assert.match(css, /\.more-menu \.tab/);
 });
 
 test('BLOOD EMPIRE boot treatment removes legacy dancing-tank and meme clutter', () => {
