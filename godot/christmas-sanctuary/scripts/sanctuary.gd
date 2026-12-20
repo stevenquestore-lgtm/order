@@ -123,6 +123,14 @@ func _build_tanks() -> void:
 		root.rotation.y = -angle + PI / 2.0
 		root.set_meta("tank_index", i)
 		add_child(root)
+		var body := StaticBody3D.new()
+		body.position.y = 0.9
+		var hit_shape := CollisionShape3D.new()
+		var hit_box := BoxShape3D.new()
+		hit_box.size = Vector3(3.2, 1.8, 4.2)
+		hit_shape.shape = hit_box
+		body.add_child(hit_shape)
+		root.add_child(body)
 		var paint := TANK_COLORS[i]
 		var hull := _box(Vector3(2.5, 0.72, 3.5), paint, Vector3(0, 0.8, 0))
 		root.add_child(hull)
