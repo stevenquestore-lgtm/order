@@ -662,6 +662,8 @@ test('guest Hikari state is restored after leaving an authenticated session', ()
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const handler = app.slice(app.indexOf("window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated)"), app.indexOf("const stage=()=>stageNames[stageIndex()]"));
   assert.match(handler, /restoreOfflineSnapshot\('guest'\)/);
+  assert.match(handler, /resetHikariAppearanceState\(\)/);
+  assert.match(app, /const resetHikariAppearanceState=\(\)=>\{const reset=defaults\(\);for\(const key of Object\.keys\(reset\)\)/);
   assert.match(handler, /petServerUserId=null;petServerError=null/);
   assert.match(handler, /window\.BloodChaosPetState=\{skin:pet\.skin,accessory:pet\.accessory\}/);
   assert.doesNotMatch(handler, /BloodChaosPetState=\{[^}]*xp/);
