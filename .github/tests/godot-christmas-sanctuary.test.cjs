@@ -57,3 +57,13 @@ test('Android WebView serves the Godot WebAssembly asset with its required MIME 
   assert.match(activity, /application\/wasm/);
   assert.match(activity, /appAssetResponse\.apply\(request\.getUrl\(\)\)/);
 });
+
+
+test('Android assets contain a complete Godot Web export, not only the editor project', () => {
+  const output = path.join(root, 'bloodchaos-ban/app/src/main/assets/www/godot-sanctuary');
+  for (const file of ['index.html', 'index.js', 'index.wasm', 'index.pck']) {
+    const target = path.join(output, file);
+    assert.ok(fs.existsSync(target), 'missing Godot runtime asset ' + file);
+    assert.ok(fs.statSync(target).size > 1024, 'Godot runtime asset is unexpectedly empty: ' + file);
+  }
+});
