@@ -119,6 +119,9 @@ BEGIN
   IF (v_result->>'rating')::integer<>1300 OR (v_result->>'rank')::integer<>6 THEN
     RAISE EXCEPTION 'Legacy Commander rank was not preserved: %',v_result;
   END IF;
+  IF NOT ((v_result->'leaderboard') @> '[{"username":"SecondTest","rating":1300,"rank":6}]'::jsonb) THEN
+    RAISE EXCEPTION 'Commander leaderboard does not use the preserved rating: %',v_result->'leaderboard';
+  END IF;
 END
 $legacy_rank$;
 RESET ROLE;
