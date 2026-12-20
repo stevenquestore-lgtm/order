@@ -160,3 +160,6 @@ begin
   );
 end;
 $function$;
+
+revoke all on function public.bc_commander_progress_action(text) from public, anon;
+grant execute on function public.bc_commander_progress_action(text) to authenticated;
