@@ -208,6 +208,8 @@ func _build_tanks() -> void:
 	var track_colors: Array[Color] = []
 	var wheel_transforms: Array[Transform3D] = []
 	var wheel_colors: Array[Color] = []
+	# Tiny reusable collider scene is loaded once when the sanctuary is opened.
+	var hit_area_scene := load("res://scenes/tank_pick_area.tscn") as PackedScene
 
 	for i in range(3):
 		var angle := TAU * float(i) / 3.0 + PI / 2.0
@@ -217,7 +219,6 @@ func _build_tanks() -> void:
 		root.set_meta("tank_index", i)
 		add_child(root)
 
-		var hit_area_scene := load("res://scenes/tank_pick_area.tscn") as PackedScene
 		if hit_area_scene != null:
 			root.add_child(hit_area_scene.instantiate())
 
