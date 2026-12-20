@@ -58,6 +58,18 @@ jobs:
           console.log(`Android release version selected: ${nextName} (versionCode ${nextCode}); latest published code: ${publishedCode}`);
           NODE
 
+      - name: Install Godot 4.3 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Export current Godot sanctuary into Android assets
+        run: |
+          godot --headless --editor --path godot/christmas-sanctuary --import --quit
+          godot --headless --path godot/christmas-sanctuary --export-release "Web"
+
       - name: Validate web JavaScript syntax
         run: |
           node --check bloodchaos-ban/app/src/main/assets/www/app.js
