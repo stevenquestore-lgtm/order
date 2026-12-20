@@ -104,8 +104,6 @@ begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.'; end if;
   perform 1 from public.profiles p where p.id=v_user for update;
   if not found then raise exception 'Профиль пользователя не найден.'; end if;
-  insert into public.bc_coin_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
-  select * into v_coin_account from public.bc_coin_accounts where user_id=v_user for update;
   v_now:=clock_timestamp();
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_request_id is null then raise exception 'Missing casino request id'; end if;
@@ -115,6 +113,8 @@ begin
     raise exception 'Unknown casino action';
   end if;
 
+  insert into public.bc_coin_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
+  select * into v_coin_account from public.bc_coin_accounts where user_id=v_user for update;
   insert into public.bc_casino_accounts(user_id) values(v_user)
   on conflict(user_id) do nothing;
   select * into v_account from public.bc_casino_accounts where user_id=v_user for update;
@@ -467,8 +467,7 @@ begin
   if v_action<>'load' then
     insert into public.bc_casino_requests(user_id,request_id,action,response)
     values(v_user,p_request_id,v_action,v_response);
-    -- The AFTER INSERT season trigger may add token rewards and refresh the cached balance.
-    -- Return the final cached response so the first client result matches the account balance.
+    -- Cache the final server-owned response for safe retries. Legacy season XP listeners are detached.
     select response into v_response
     from public.bc_casino_requests
     where user_id=v_user and request_id=p_request_id;
