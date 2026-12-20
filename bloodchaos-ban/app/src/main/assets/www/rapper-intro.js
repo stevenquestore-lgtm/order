@@ -23,7 +23,7 @@
   };
 
   // This file is loaded at the end of index.html, so the boot DOM already exists.
-  // Start immediately instead of waiting for DOMContentLoaded and remote font requests.
+  // Start immediately; do not wait for remote resources or other page-ready work.
   window.requestAnimationFrame(() => {
     const progress = host.querySelector('.bc-classic-boot-progress i');
     if (progress) progress.style.width = '100%';
