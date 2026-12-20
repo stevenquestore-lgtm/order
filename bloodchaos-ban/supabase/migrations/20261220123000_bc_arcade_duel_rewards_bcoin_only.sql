@@ -150,8 +150,6 @@ begin
 end;
 $function$;
 
+-- Keep the existing bc_coin_duel_reward trigger attached; this migration replaces
+-- its trigger function only, avoiding a duplicate BCoin payout.
 revoke all on function public.bc_coin_award_tank_duel() from public,anon,authenticated;
-drop trigger if exists bc_coin_award_tank_duel on public.duel_rewards;
-create trigger bc_coin_award_tank_duel
-after insert on public.duel_rewards
-for each row execute function public.bc_coin_award_tank_duel();
