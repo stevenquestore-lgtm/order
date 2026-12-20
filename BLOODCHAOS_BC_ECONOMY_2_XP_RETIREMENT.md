@@ -75,6 +75,7 @@ New forward-only migration files currently in the branch:
 - `20261220138000_bc_mark_legacy_xp_archive.sql`
 - `20261220139000_bc_season_2_activity_progress.sql`
 - `20261220140000_bc_retire_legacy_season_xp_rpc_contracts.sql`
+- `20261220141000_bc_season_2_verified_activity_independent_of_coin_cap.sql`
 - `20261219010000_bc_coin_preserve_client_ledger_payload.sql` (intentional no-op compatibility migration)
 
 Important: XP columns and the XP ledger are deliberately retained as historical archive fields. No XP is converted to BCoin. Existing server-owned Steel/Casino spendable balances are converted to BCoin exactly once with idempotent ledger entries.
@@ -102,7 +103,7 @@ No production SQL has been applied, no PR has been merged, and no APK has been p
 
 Season 2.0 is a fresh activity track, separate from the archived XP-based season account:
 - 30 levels; 100 activity points per level; 3,000 total points.
-- Daily activity cap: 100 points.
+- Daily activity cap: 100 points. Verified Arcade/Duel/Steel activity advances the season even when the daily BCoin payout cap is exhausted.
 - Verified sources: mini_game 10, tank_duel 20, steel_arena 15, contract_reward 10, underground_reward 25, underground_boss 25, underground_room 15, winter_wonder 25, hikari_snowball 5, daily_login 5.
 - Casino gambling, store purchases, legacy balance conversion and season reward ledger entries do not generate activity points.
 - Level rewards are credited automatically as BCoin; old season unlocks and cosmetics remain in the legacy account/inventory.
