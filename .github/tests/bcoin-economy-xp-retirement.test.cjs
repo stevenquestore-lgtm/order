@@ -93,3 +93,13 @@ test('Blood Pass client is a read-only collection archive without XP state', () 
   assert.match(passClient, /ПОЛУЧЕННЫЕ НАГРАДЫ СОХРАНЕНЫ/);
   assert.doesNotMatch(passClient, /\bxp\b|XP/);
 });
+
+test('Dormant BCoin season track no longer exposes XP but retains claimed reward levels', () => {
+  const start = bloodPassMigration.indexOf('CREATE OR REPLACE FUNCTION public.bc_coin_season_action');
+  const end = bloodPassMigration.indexOf('CREATE OR REPLACE FUNCTION public.bc_coin_season_award_from_ledger', start);
+  const fn = bloodPassMigration.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(fn, /'unlockedLevels'/);
+  assert.match(fn, /'retired',true/);
+  assert.doesNotMatch(fn, /'xp'|'dailyXp'|daily_xp|xpRequired/);
+});
