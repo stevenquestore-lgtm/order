@@ -127,3 +127,13 @@ Validation:
 - Commander rating, Hikari retirement/appearance import, and Season 2.0 PostgreSQL runtime jobs all passed in GitHub Actions run 50634740816.
 - The Android/JS validation job was still building the debug APK at the time of this note.
 - Production Supabase, main, and production release workflow remain untouched.
+
+
+## Final validation checkpoint — 2026-12-20
+
+- Latest full GitHub Actions run: 50635844866 — all four jobs succeeded: JS/SQL/regression validation and Android build, Commander rating PostgreSQL runtime, Season 2.0 PostgreSQL runtime, and Hikari-only pet retirement PostgreSQL runtime.
+- Signed candidate: BLOODCHAOS 1.7.294. Release signature/metadata checks passed; old-to-new package ID, versionCode and signing-certificate compatibility check passed. Candidate artifact ID: 17370281733.
+- Hikari client now syncs only skin/accessory; retired gameplay actions are blocked client-side and server-side. Old queued/pending gameplay actions are discarded during account sync; only pending cosmetic updates are replayed. The old connection-status label is removed. Hikari chat/voice assistant, wardrobe, accessories and Winter Arcade remain.
+- Season 2.0 includes verified Commander training (5 activity points per ledger event) and weekly exam pass (20 points), with idempotent event keys. Runtime tests passed.
+- Production snapshot remains unchanged; no Supabase migrations were applied. `main` remains unchanged. PR #101 remains open and draft; no release was published.
+- Candidate artifact ZIP is approximately 381 MB. Treat it as an internal test candidate for now; review bundled asset weight before wider distribution.
