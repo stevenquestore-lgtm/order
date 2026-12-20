@@ -10,6 +10,7 @@ var camera: Camera3D
 var pivot: Node3D
 var selected_tank := -1
 var tank_turrets: Array[Node3D] = []
+var tank_recoil: Array[float] = []
 var tree_cones: Array[MeshInstance3D] = []
 var ornament_multimesh: MultiMesh
 var ornament_base_transforms: Array[Transform3D] = []
@@ -184,6 +185,7 @@ func _build_tanks() -> void:
 		turret.position = Vector3(0, 1.28, 0)
 		root.add_child(turret)
 		tank_turrets.append(turret)
+		tank_recoil.append(0.0)
 		var turret_mesh := _box(Vector3(1.65, 0.62, 1.7), paint.lightened(0.12), Vector3.ZERO)
 		turret.add_child(turret_mesh)
 		var barrel := _cylinder(0.12, 2.0, paint.darkened(0.25), Vector3(0, 0, -1.35))
@@ -250,6 +252,11 @@ func _process(delta: float) -> void:
 	var clock := Time.get_ticks_msec() * 0.00035
 	for index in range(tank_turrets.size()):
 		tank_turrets[index].rotation.y = sin(clock + float(index) * 2.0) * 0.18
+		if tank_recoil[index] > 0.0:
+			tank_turrets[index].rotation.x = -tank_recoil[index] * 0.08
+			tank_recoil[index] = maxf(0.0, tank_recoil[index] - delta * 4.5)
+		else:
+			tank_turrets[index].rotation.x = 0.0
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -321,6 +328,29 @@ func _on_parent_message(args: Array) -> void:
 			set_process(not paused)
 			if snow_particles:
 				snow_particles.emitting = not paused
+		"tank.fire":
+			_fire_tank(int(payload.get("index", selected_tank)))
+
+func _notify_parent(payload: Dictionary) -> void:
+	if not OS.has_feature("web"):
+		return
+	var encoded := JSON.stringify(JSON.stringify(payload))
+	JavaScriptBridge.eval("window.parent.postMessage(" + encoded + ", '*');")
+
+func _fire_tank(index: int) -> void:
+	if index < 0 or index >= tank_turrets.size():
+		return
+	selected_tank = index
+	tank_recoil[index] = 1.0
+	var flash := _sphere(0.2, Color("#ffe39a"), Vector3(0, 0, -2.48))
+	flash.material_override.emission_enabled = true
+	flash.material_override.emission = Color("#ffb64c")
+	flash.material_override.emission_energy_multiplier = 2.4
+	tank_turrets[index].add_child(flash)
+	_notify_parent({"type": "tank.fired", "index": index, "name": TANK_NAMES[index]})
+	await get_tree().create_timer(0.14).timeout
+	if is_instance_valid(flash):
+		flash.queue_free()
 
 func _apply_theme(theme: String) -> void:
 	var palettes := {
@@ -365,6 +395,7 @@ func _select_tank(screen_position: Vector2) -> void:
 			if node.has_meta("tank_index"):
 				selected_tank = int(node.get_meta("tank_index"))
 				unit_label.text = "ВЫБРАНО: " + TANK_NAMES[selected_tank]
+				_notify_parent({"type": "tank.selected", "index": selected_tank, "name": TANK_NAMES[selected_tank]})
 				return
 			node = node.get_parent()
 
