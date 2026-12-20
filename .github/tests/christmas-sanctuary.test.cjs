@@ -44,3 +44,20 @@ test('Christmas Sanctuary visual layer keeps the home tree and respects reduced 
   assert.match(css, /beTreeStarPulse/);
   assert.match(css, /prefers-reduced-motion:reduce/);
 });
+
+
+test('Godot sanctuary batches repeated decorations and keeps mobile rendering lightweight', () => {
+  const scene = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
+  const project = read('godot/christmas-sanctuary/project.godot');
+  assert.match(scene, /MultiMeshInstance3D/);
+  assert.match(scene, /ornaments\.instance_count = 95/);
+  assert.match(scene, /beads\.instance_count = count/);
+  assert.match(scene, /particles\.amount = 96/);
+  assert.match(scene, /key\.shadow_enabled = false/);
+  assert.match(scene, /var tank_turrets: Array\[Node3D\]/);
+  assert.doesNotMatch(scene, /for child in get_children\(\)/);
+  assert.match(scene, /_update_camera\(\)/);
+  assert.match(project, /viewport_width=720/);
+  assert.match(project, /viewport_height=1280/);
+  assert.match(project, /renderer\/rendering_method\.mobile="gl_compatibility"/);
+});
