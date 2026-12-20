@@ -102,11 +102,8 @@ BEGIN
      OR (v_result->'stats') ? 'xp' THEN
     RAISE EXCEPTION 'Commander rating calculation is incorrect or leaks XP: %',v_result;
   END IF;
-  IF NOT EXISTS(
-    SELECT 1 FROM public.bc_commander_achievement_unlocks
-    WHERE user_id='00000000-0000-0000-0000-000000000001' AND achievement_id='first_duel'
-  ) THEN
-    RAISE EXCEPTION 'Verified duel did not unlock the first-duel achievement';
+  IF NOT ((v_result->'achievements') @> '[{"id":"first_duel","unlocked":true}]'::jsonb) THEN
+    RAISE EXCEPTION 'Verified duel did not unlock the first-duel achievement: %',v_result->'achievements';
   END IF;
 END
 $test$;
