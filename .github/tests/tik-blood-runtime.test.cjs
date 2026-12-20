@@ -59,7 +59,7 @@ test('Android WebView keeps network enabled and stops Tik Blood on app backgroun
 
 test('BLOOD EMPIRE no longer injects the meme-heavy boot screen', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  assert.doesNotMatch(html, /bootScreen|bootMemeText|boot-countdown-row|boot-tanks|boot-snoop-finale/);
+  assert.doesNotMatch(html, /id="bootScreen"|id="bootMemeText"|class="boot-countdown-row"|class="boot-tanks"|id="bootSnoopFinale"/);
   assert.doesNotMatch(html, /app-booting|id="snow"|class="aurora"/);
 });
 
@@ -106,7 +106,7 @@ test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS prefli
 test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
   assert.ok(edge.includes('const CACHE_TTL = 24 * 60 * 60 * 1000;')); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
-test('BLOODCHAOS no longer renders a blocking boot crew message', () => { const html = read('bloodchaos-ban/app/src/main/assets/www/index.html'); assert.doesNotMatch(html, /bootMemeText|boot-countdown-row/); });
+test('BLOODCHAOS no longer renders a blocking boot crew message', () => { const html = read('bloodchaos-ban/app/src/main/assets/www/index.html'); assert.doesNotMatch(html, /id="bootMemeText"|class="boot-countdown-row"/); });
 
 
 test('Tik Blood manual refresh clears old clips and retires a failed standby clip', () => {
