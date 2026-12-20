@@ -40,6 +40,8 @@ jobs:
 
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
+      - name: Test stable Tik Blood foundation and 20-second entry
+        run: node --test .github/tests/stable-foundation-entry.test.cjs
 
       - name: Test HIKARI 2.0 contextual guide and teacher
         run: node --test .github/tests/hikari-guide-runtime.test.cjs
