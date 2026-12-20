@@ -10,6 +10,8 @@ const online = fs.readFileSync(path.join(assets, 'online.js'), 'utf8');
 const navigation = fs.readFileSync(path.join(assets, 'bcoin-central-navigation.js'), 'utf8');
 const retirement = fs.readFileSync(path.join(root, 'supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql'), 'utf8');
 const season2 = fs.readFileSync(path.join(root, 'supabase/migrations/20261220139000_bc_season_2_activity_progress.sql'), 'utf8');
+const ledgerMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261219010000_bc_coin_preserve_client_ledger_payload.sql'), 'utf8');
+const coinClient = fs.readFileSync(path.join(assets, 'bloodchaos-coins.js'), 'utf8');
 
 test('legacy XP season is retired while Season 2.0 uses verified activity points', () => {
   assert.match(retirement, /drop trigger if exists bc_coin_season_progress on public\.bc_coin_ledger/i);
@@ -50,12 +52,13 @@ test('BCOIN CENTRAL loads Season 2.0 activity progress without exposing XP', () 
   assert.match(html, /НАГРАДЫ СЕЗОНА/);
 });
 
-test('BCOIN CENTRAL no longer renders or transfers transaction history',()=>{
- const ledgerMigration=fs.readFileSync(path.join(root,'supabase/migrations/20261219010000_bc_coin_remove_client_ledger_payload.sql'),'utf8');
- assert.doesNotMatch(central,/state\.ledger|ledger\.slice|bcCentralLedger/);
+test('BCoin ledger response remains compatible with the installed client',()=>{
+ assert.match(ledgerMigration,/intentionally no-op/i);
+ assert.match(ledgerMigration,/state\.ledger/);
+ assert.doesNotMatch(ledgerMigration,/create or replace function public\.bc_coin_action|drop function|drop column/i);
+ assert.match(coinClient,/state\.ledger/,'the installed client still consumes the server ledger payload');
+ assert.doesNotMatch(central,/state\.ledger|ledger\.slice|bcCentralLedger/,'the compact Central overview does not render a large transaction list');
  assert.doesNotMatch(html,/bcCentralLedgerPanel|id="bcCentralLedger"|СЕРВЕРНЫЙ ЖУРНАЛ/);
- assert.match(ledgerMigration,/insert into public\.bc_coin_ledger/,'the authoritative server ledger remains intact');
- assert.doesNotMatch(ledgerMigration,/jsonb_build_object\('ledger'/,'ledger rows must not be sent to the client');
 });
 
 test('BCOIN CENTRAL navigation includes the new season destination and no dead legacy destinations',()=>{
