@@ -8,6 +8,8 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('tank turrets rotate as independent assemblies and cannon follows turret aim', () => {
   const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
   assert.match(tree, /root\.userData\.turret=turret/);
+  assert.match(tree, /turret\.position\.set\(0,\.83,-\.02\)/);
+  assert.match(tree, /new THREE\.Vector3\(0,\.31,1\.45\)/);
   assert.match(tree, /turretPart\(new THREE\.CylinderGeometry\(\.34,\.4/);
   assert.match(tree, /turretPart\(new THREE\.CylinderGeometry\(\.052,\.073,1\.02/);
   assert.match(tree, /tank\.userData\.turret\?\.rotation\.y/);
