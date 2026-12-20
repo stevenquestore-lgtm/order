@@ -38,14 +38,15 @@ test('Snow animation stops when hidden or disabled and uses a smaller particle b
 test('BCOIN CENTRAL limits concurrent server panels and lazy loader continues after an optional failure',()=>{
  const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- assert.match(central,/await Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/,'wallet panels are awaited together after the wallet snapshot');
+ assert.match(central,/void Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/,'optional panels continue in the background after the wallet snapshot');
+ assert.match(central,/const walletReady=!!state&&stateUserId===requestUserId/,'wallet availability is resolved before optional panels');
  assert.match(central,/Array\.from\(\{length:Math\.min\(2,jobs\.length\)\}/,'deferred tasks and underground RPCs are capped at two concurrent requests');
  assert.match(central,/while\(cursor<jobs\.length\)/,'deferred loader drains every queued job after optional failures');
  assert.match(html,/Тайм-аут загрузки модуля/);
  assert.match(html,/catch\(error\)\{report\.failed\.push\(file\)/);
  assert.match(html,/bc:lazy-modules-loaded/);
  assert.match(html,/bcCentralRetryModules/);
- assert.match(html,/function retryCentralModules\(\)/);
+ assert.match(html,/function retryCentralModules\(group='bcoin-central'\)/);
 });
 
 test('BCOIN CENTRAL loads the actual wallet API instead of the retired season XP API',()=>{
@@ -97,7 +98,7 @@ test('BCOIN CENTRAL aborts Supabase RPCs when panels time out or the user leaves
  assert.match(central,/api\.action\(\.\.\.args,\{signal:controller\.signal\}\)/);
  assert.match(central,/controller\.abort\(\)/);
  assert.match(central,/cancelPanelRequests\(\)/);
- assert.match(central,/await Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/);
+ assert.match(central,/void Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/);
  assert.match(central,/if\(request!==seq\)return/);
  assert.match(central,/activePanelControllers\.add\(controller\)/);
  assert.match(central,/activePanelControllers\.delete\(controller\)/);
