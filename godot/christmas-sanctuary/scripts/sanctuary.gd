@@ -252,14 +252,17 @@ func _input(event: InputEvent) -> void:
 				_select_tank(event.position)
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			distance = maxf(8.0, distance - 0.8)
+			_update_camera()
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			distance = minf(25.0, distance + 0.8)
+			_update_camera()
 	elif event is InputEventMouseMotion and drag_active:
 		_rotate_camera(event.relative)
 
 func _rotate_camera(relative: Vector2) -> void:
 	yaw -= relative.x * 0.005
 	pitch = clampf(pitch - relative.y * 0.003, -0.65, 0.28)
+	_update_camera()
 
 func _select_tank(screen_position: Vector2) -> void:
 	var from := camera.project_ray_origin(screen_position)
