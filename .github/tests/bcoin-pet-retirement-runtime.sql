@@ -26,6 +26,7 @@ CREATE TABLE public.bc_pet_accounts(
   skin text NOT NULL DEFAULT 'standard',
   accessory text NOT NULL DEFAULT 'none',
   achievements text[] NOT NULL DEFAULT '{}',
+  legacy_imported_at timestamptz,
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 CREATE TABLE public.bc_pet_requests(
@@ -103,6 +104,32 @@ $test$;
 
 RESET ROLE;
 
+INSERT INTO public.profiles(id) VALUES ('00000000-0000-0000-0000-000000000002');
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+DO $appearance_import$
+DECLARE v_result jsonb; v_row public.bc_pet_accounts%rowtype;
+BEGIN
+  v_result:=public.bc_pet_import_legacy(
+    '{"skin":"royal","accessory":"crown","level":50,"xp":999999,"rations":0,"bond":999,"happiness":0,"energy":0,"achievements":["level50"]}'::jsonb
+  );
+  SELECT * INTO v_row FROM public.bc_pet_accounts
+  WHERE user_id='00000000-0000-0000-0000-000000000002';
+  IF v_result->>'imported'<>'true'
+     OR v_row.skin<>'royal' OR v_row.accessory<>'crown'
+     OR v_row.level<>1 OR v_row.xp<>0 OR v_row.rations<>25
+     OR v_row.bond<>0 OR v_row.happiness<>82 OR v_row.energy<>100
+     OR cardinality(v_row.achievements)<>0 THEN
+    RAISE EXCEPTION 'Legacy Hikari import changed more than appearance: % / %',v_result,row_to_json(v_row);
+  END IF;
+  IF (v_result->'state') ? 'xp' OR v_result ? 'xp' THEN
+    RAISE EXCEPTION 'Appearance-only importer exposed legacy XP: %',v_result;
+  END IF;
+END
+$appearance_import$;
+RESET ROLE;
+
 DO $archive$
 DECLARE v_row public.bc_pet_accounts%rowtype;
 BEGIN
@@ -125,6 +152,10 @@ BEGIN
   END IF;
   IF has_table_privilege('authenticated','public.bc_pet_accounts','SELECT') THEN
     RAISE EXCEPTION 'authenticated can directly read archived companion state';
+  END IF;
+  IF has_function_privilege('anon','public.bc_pet_import_legacy(jsonb)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.bc_pet_import_legacy(jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'Hikari appearance-only importer permissions are incorrect';
   END IF;
 END
 $security$;
