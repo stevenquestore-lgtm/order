@@ -142,7 +142,7 @@ test('Hikari answers requested from BCOIN CENTRAL appear beside her portrait and
  assert.match(ai,/renderCentralGuide=text=>/);
  assert.match(ai,/central\.appendChild\(card\)/);
  assert.match(ai,/centralGuideCard\?\.remove\(\);centralGuideCard=null/,'switching away or changing account must clear stale central replies');
- assert.match(ai,/hikari-snow-goddess-v2\.svg/);
+ assert.match(ai,/hikari-snow-goddess\.webp/);
  assert.match(ai,/aria-live','polite'/);
  assert.match(ai,/window\.HikariVoice\.speakDynamic\(answer,bubble/);
  assert.match(nav,/Хикари, что мне делать дальше в BCOIN CENTRAL/);
@@ -427,7 +427,7 @@ test('cluster VPN shutdown is explicit and DNS forwarding has multiple failover 
 test('BLOODCHAOS 1.4.1 accepts ordinary VRM filenames and shows Hikari fallback art on failure',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
- assert.match(html,/id="hikariVrmFallback"[^>]+hikari-snow-goddess-v2\.svg/);
+ assert.match(html,/id="hikariVrmFallback"[^>]+hikari-snow-goddess\.webp/);
  assert.match(vrm,/!\/\\.vrm\$\/i\.test\(file\.name\)/);
  assert.match(vrm,/fallbackNode\.classList\.remove\('is-hidden'\)/);
  assert.match(vrm,/fallbackNode\.classList\.add\('is-hidden'\)/);
@@ -478,7 +478,7 @@ test('classic snow-goddess Hikari is the default and optional VRM imports stay l
   const vrm = read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
   assert.match(gradle, /downloadHikari3dRuntime/);
   assert.doesNotMatch(gradle, /vtubeme\.com\/media\/free\/sky/);
-  assert.match(html, /src="\.\/hikari-snow-goddess-v2\.svg"/);
+  assert.match(html, /src="\.\/hikari-snow-goddess\.webp"/);
   assert.match(html, /"three":"\.\/vendor\/three\.module\.min\.js"/);
   assert.match(html, /"three\/addons\/":"\.\/vendor\/three-addons\/"/);
   assert.match(html, /"@pixiv\/three-vrm":"\.\/vendor\/three-vrm\.bundle\.js"/);
