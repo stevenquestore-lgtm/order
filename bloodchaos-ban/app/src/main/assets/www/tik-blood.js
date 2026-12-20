@@ -43,8 +43,10 @@
   } catch (_) {}
   soundtrack.volume = soundtrackVolume;
   soundtrack.addEventListener("playing", () => {
+    syncSoundUI();
     if (soundEnabled && isPageActive()) setStatus("♫ МУЗЫКА ИГРАЕТ");
   });
+  soundtrack.addEventListener("pause", syncSoundUI);
   soundtrack.addEventListener("error", () => {
     if (soundEnabled && isPageActive()) {
       soundEnabled = false;
@@ -200,7 +202,8 @@
     try { localStorage.setItem(SOUND_VOLUME_KEY, String(soundtrackVolume)); } catch (_) {}
   });
   function syncSoundUI() {
-    if (soundButton) { soundButton.textContent = soundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК"; soundButton.setAttribute("aria-pressed", soundEnabled ? "true" : "false"); }
+    const soundtrackPlaying = soundEnabled && !soundtrack.paused;
+    if (soundButton) { soundButton.textContent = soundtrackPlaying ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК"; soundButton.setAttribute("aria-pressed", soundtrackPlaying ? "true" : "false"); }
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
