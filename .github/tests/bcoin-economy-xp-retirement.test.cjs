@@ -137,7 +137,7 @@ test('BLOOD Casino uses the unified BCoin wallet and archives old token balances
   assert.match(casinoMigration, /casino-legacy-conversion:/);
   assert.match(casinoMigration, /alter column balance set default 0/);
   assert.match(casinoMigration, /bc_coin_ledger/);
-  assert.match(casinoMigration, /source_key,'casino:'/);
+  assert.match(casinoMigration, /'casino','casino:'\|\|p_request_id::text/);
   assert.match(casinoMigration, /v_balance:=v_coin_account\.balance/);
   assert.match(casinoMigration, /v_prizes integer\[\] := array\[1,2,0,5,2,10,3,1,7,0,3,20\]/);
   const actionStart = casinoMigration.indexOf('create or replace function public.bc_casino_action');
