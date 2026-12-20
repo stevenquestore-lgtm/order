@@ -218,3 +218,19 @@ test('Tik Blood defaults to soundtrack on and starts it on the first permitted u
   assert.match(tikBlood, /soundEnabled && soundtrack\.paused && soundtrackFiles\.length/);
   assert.doesNotMatch(tikBlood, /soundEnabled = false;\s*try \{ localStorage\.setItem\(SOUND_KEY, "0"\); \} catch \(_\) \{\}\s*syncSoundUI\(\);\s*loadSoundtrackLibrary/);
 });
+
+const hikariRetirementMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220142000_bc_retire_pet_progression_keep_hikari_appearance.sql'), 'utf8');
+
+test('Old pet gameplay is retired while Hikari chat, snowball and cosmetics remain', () => {
+  assert.match(hikariRetirementMigration, /v_action not in \('load','cosmetic_update'\)/);
+  assert.match(hikariRetirementMigration, /Система питомца выведена из игры/);
+  assert.match(hikariRetirementMigration, /'skin',v_skin/);
+  assert.match(hikariRetirementMigration, /'accessory',v_accessory/);
+  assert.match(hikariRetirementMigration, /grant execute on function public\.bc_pet_action\(text,jsonb,uuid\) to authenticated/i);
+  assert.match(html, /id="hikariChatForm"/);
+  assert.match(html, /id="hikariListenButton"/);
+  assert.match(html, /id="hikariSnowballDrawer"/);
+  assert.match(html, /АКСЕССУАРЫ ДЛЯ ХИКАРИ/);
+  assert.match(html, /КОЛЛЕКЦИЯ НАРЯДОВ/);
+  assert.doesNotMatch(html, /id="petFeedButton"|id="petPlayButton"|id="petPatrolButton"|id="petTrainingButton"/);
+});
