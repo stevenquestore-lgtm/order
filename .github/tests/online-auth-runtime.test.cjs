@@ -15,6 +15,30 @@ test('BCOIN CENTRAL scripts do not preload during app startup', () => {
   assert.match(index, /loadGroup\('bcoin-central'\)/);
 });
 
+test('post-login optional services wait until their matching app section is opened', () => {
+  const arcade = app.slice(app.indexOf('function isArcadePageActive'), app.indexOf('const dayKey='));
+  assert.ok(arcade.includes("if(isArcadePageActive())void loadArcadeServer()"));
+  assert.ok(arcade.includes("if(window.BloodChaosAuth?.isAuthenticated&&isArcadePageActive())void loadArcadeServer()"));
+  assert.ok(arcade.includes("window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())void loadArcadeServer()})"));
+  const casino = app.slice(app.indexOf('function isCasinoPageActive'), app.indexOf('const achievements='));
+  assert.ok(casino.includes("if(isCasinoPageActive())void refreshServerState()"));
+  assert.ok(casino.includes("if(isCasinoPageActive()&&window.BloodChaosAuth?.isAuthenticated)void refreshServerState()"));
+  assert.doesNotMatch(casino, /waitUntil/);
+  const commander = app.slice(app.indexOf('function isCommanderProfileActive'), app.indexOf('const challengeDefs='));
+  assert.ok(commander.includes("if(isCommanderProfileActive())void refreshCommanderRating()"));
+  assert.ok(commander.includes("if(isCommanderProfileActive()&&window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating()"));
+  const pet = app.slice(app.indexOf('function isHikariPageActive'), app.indexOf('const stage=()=>stageNames'));
+  assert.ok(pet.includes("if(isHikariPageActive())"));
+  assert.ok(pet.includes("window.addEventListener('bc-view-changed',()=>{if(isHikariPageActive()"));
+  assert.ok(pet.includes("if(isHikariPageActive()&&window.BloodChaosAuth?.isAuthenticated)void loadPetServer()"));
+});
+
+test('legacy backup warning is shown only when backup preparation failed', () => {
+  const sync = online.slice(online.indexOf('async function syncProfileForUser'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.ok(sync.includes("if(legacyMigrationReadyForBackup)await syncLocalBackup();\n  else say('authStatus'"));
+  assert.ok(sync.indexOf("else say('authStatus','Перенос старых сохранений ещё не подтверждён") < sync.indexOf("if(!user||user.id!==postLoginUid)return false"));
+});
+
 test('temporary sanction verification failure preserves the authenticated session', () => {
   const check = online.slice(online.indexOf('async function checkAccountAccess'), online.indexOf('function renderCloudNotifications'));
   assert.match(check, /ПРОВЕРКА ОГРАНИЧЕНИЙ ВРЕМЕННО НЕДОСТУПНА/);
