@@ -465,24 +465,24 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 
 
 <div class="casino-suite" id="bloodCasino">
- <div class="casino-hero"><div><small>VIRTUAL ARCADE · NO REAL MONEY</small><h3>BLOOD <em>CASINO</em></h3><p>Игровые автоматы, призовое колесо и коллекционные кейсы. Только виртуальные жетоны.</p></div><div class="casino-chip-mark">BC<br><i>✦</i></div></div>
+ <div class="casino-hero"><div><small>VIRTUAL ARCADE · NO REAL MONEY</small><h3>BLOOD <em>CASINO</em></h3><p>Игровые автоматы, призовое колесо и коллекционные кейсы. Все операции используют общий BCoin баланс.</p></div><div class="casino-chip-mark">BC<br><i>✦</i></div></div>
  <div class="casino-daily-stats"><div><small>СЕГОДНЯ ПОЛУЧЕНО</small><b id="casinoEarned">0</b></div><div><small>ПРЕДМЕТОВ НАЙДЕНО</small><b id="casinoFoundToday">0</b></div><button type="button" id="casinoSound" aria-pressed="true">ЗВУК: ВКЛ</button></div>
- <div class="casino-wallet"><div><small>ТВОЙ БАЛАНС</small><b><span id="casinoBalance">100</span> <i>ЖЕТОНОВ</i></b><small id="casinoDailyGrant">Стартовый бесплатный запас</small></div><div class="casino-limit"><small>СЛОТЫ</small><b id="casinoPlays">0</b><small>вращений · без лимита</small></div></div>
+ <div class="casino-wallet"><div><small>ТВОЙ БАЛАНС</small><b><span id="casinoBalance">0</span> <i>BC</i></b><small id="casinoDailyGrant">Единый BCoin баланс</small></div><div class="casino-limit"><small>СЛОТЫ</small><b id="casinoPlays">0</b><small>вращений · без лимита</small></div></div>
  <section class="casino-lobby" id="casinoLobby">
-  <div class="casino-lobby-feature"><div class="casino-lobby-feature-copy"><small>WELCOME TO THE FLOOR</small><b>ТВОЙ ИГРОВОЙ ЗАЛ</b><p>Выбирай режим, забирай ежедневный бесплатный приз и собирай коллекцию. Только виртуальные жетоны.</p><div class="casino-lobby-actions"><button type="button" data-casino-tab="slots">▶ ИГРАТЬ В СЛОТЫ</button><button type="button" class="secondary" data-casino-tab="wheel">ЕЖЕДНЕВНЫЙ ПРИЗ</button></div></div><div class="casino-lobby-emblem"><span>BC</span><i>✦</i></div></div>
+  <div class="casino-lobby-feature"><div class="casino-lobby-feature-copy"><small>WELCOME TO THE FLOOR</small><b>ТВОЙ ИГРОВОЙ ЗАЛ</b><p>Выбирай режим, забирай ежедневный бесплатный приз и собирай коллекцию. Только BCoin, без реальных денег.</p><div class="casino-lobby-actions"><button type="button" data-casino-tab="slots">▶ ИГРАТЬ В СЛОТЫ</button><button type="button" class="secondary" data-casino-tab="wheel">ЕЖЕДНЕВНЫЙ ПРИЗ</button></div></div><div class="casino-lobby-emblem"><span>BC</span><i>✦</i></div></div>
   <div class="casino-lobby-section-head"><b>ВЫБЕРИ РАЗВЛЕЧЕНИЕ</b><small>5 РЕЖИМОВ</small></div>
   <div class="casino-lobby-grid">
    <button type="button" class="casino-lobby-card featured" data-casino-tab="slots"><span class="casino-lobby-card-icon">🎰</span><span class="casino-lobby-card-copy"><b>NEON SLOTS</b><small>Три барабана · шанс на джекпот</small><em id="casinoLobbySlotsMeta">10 вращений в день</em></span><i>↗</i></button>
-   <button type="button" class="casino-lobby-card" data-casino-tab="wheel"><span class="casino-lobby-card-icon">◉</span><span class="casino-lobby-card-copy"><b>WHEEL OF FORTUNE</b><small>Бесплатный ежедневный спин</small><em id="casinoLobbyWheelMeta">ПРИЗ ДО +50</em></span><i>↗</i></button>
+   <button type="button" class="casino-lobby-card" data-casino-tab="wheel"><span class="casino-lobby-card-icon">◉</span><span class="casino-lobby-card-copy"><b>WHEEL OF FORTUNE</b><small>Бесплатный ежедневный спин</small><em id="casinoLobbyWheelMeta">ПРИЗ ДО +20 BC</em></span><i>↗</i></button>
    <button type="button" class="casino-lobby-card" data-casino-tab="cases"><span class="casino-lobby-card-icon">▣</span><span class="casino-lobby-card-copy"><b>CASE DROP</b><small>Три уровня кейсов и редкие находки</small><em id="casinoLobbyCasesMeta">3 ОТКРЫТИЯ В ДЕНЬ</em></span><i>↗</i></button>
    <button type="button" class="casino-lobby-card" data-casino-tab="collection"><span class="casino-lobby-card-icon">✧</span><span class="casino-lobby-card-copy"><b>PERSONAL VAULT</b><small>Собери все восемь предметов</small><em id="casinoLobbyCollectionMeta">0 / 8 ПРЕДМЕТОВ</em></span><i>↗</i></button>
-   <button type="button" class="casino-lobby-card blackjack-entry" data-casino-tab="blackjack"><span class="casino-lobby-card-icon">♠</span><span class="casino-lobby-card-copy"><b>BLACKJACK 21</b><small>Выбирай ставку · играй против дилера</small><em>СТАВКА ОТ 5 ЖЕТОНОВ</em></span><i>↗</i></button>
+   <button type="button" class="casino-lobby-card blackjack-entry" data-casino-tab="blackjack"><span class="casino-lobby-card-icon">♠</span><span class="casino-lobby-card-copy"><b>BLACKJACK 21</b><small>Выбирай ставку · играй против дилера</small><em>СТАВКА ОТ 5 BC</em></span><i>↗</i></button>
   </div>
   <div class="casino-lobby-progress"><div><small>ПРОГРЕСС КОЛЛЕКЦИИ</small><b id="casinoLobbyProgressLabel">0 / 8</b><span class="casino-lobby-progress-track"><i id="casinoLobbyProgressBar"></i></span></div><div class="casino-lobby-daily"><small>БЕСПЛАТНОЕ КОЛЕСО</small><b id="casinoLobbyDaily">0 / 5</b><span>вращений использовано сегодня</span></div></div>
  </section>
  <div class="casino-tabs" role="tablist" aria-label="Разделы BLOOD Casino"><button type="button" class="casino-tab active" data-casino-tab="lobby">ЗАЛ</button><button type="button" class="casino-tab" data-casino-tab="slots">СЛОТЫ</button><button type="button" class="casino-tab" data-casino-tab="wheel">КОЛЕСО</button><button type="button" class="casino-tab" data-casino-tab="blackjack">БЛЭКДЖЕК</button><button type="button" class="casino-tab" data-casino-tab="cases">КЕЙСЫ</button><button type="button" class="casino-tab" data-casino-tab="collection">КОЛЛЕКЦИЯ</button><button type="button" class="casino-tab" data-casino-tab="market">BLACK MARKET</button></div>
  <section class="casino-panel hidden" id="casinoSlots">
-  <div class="casino-panel-head"><div><small>01 / THREE REELS</small><b>NEON SLOTS</b></div><span>10 ЖЕТОНОВ ЗА ВРАЩЕНИЕ · БЕЗ ЛИМИТА</span></div>
+  <div class="casino-panel-head"><div><small>01 / THREE REELS</small><b>NEON SLOTS</b></div><span>10 BC ЗА ВРАЩЕНИЕ · БЕЗ ЛИМИТА</span></div>
   <div class="casino-machine-showcase" role="group" aria-label="Витрина автоматов">
    <button type="button" class="casino-machine-choice active" data-casino-machine="neon"><span class="machine-art machine-art-neon">◆<i>●</i><b>✦</b></span><b>NEON</b><small>КЛАССИКА</small></button>
    <button type="button" class="casino-machine-choice" data-casino-machine="frost"><span class="machine-art machine-art-frost">❄<i>✧</i><b>●</b></span><b>FROST</b><small>СЕВЕРНЫЙ СВЕТ</small></button>
@@ -490,14 +490,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   </div>
   <div class="casino-machine" id="casinoMachine" aria-live="polite"><div class="casino-reel" id="casinoReel1">◆</div><div class="casino-reel" id="casinoReel2">●</div><div class="casino-reel" id="casinoReel3">✦</div></div>
   <div class="casino-jackpot" id="casinoJackpot" role="status" aria-live="polite"><span>✦ JACKPOT ✦</span><b id="casinoJackpotValue">+100</b><small>ТРИ ОДИНАКОВЫХ СИМВОЛА</small></div>
-  <div class="casino-result" id="casinoSlotResult">Совпадение символов приносит виртуальные жетоны. Шансы указаны ниже.</div>
-  <button type="button" class="game-btn casino-play" id="casinoSpin">КРУТИТЬ · 10 ЖЕТОНОВ</button>
-  <div class="casino-odds"><b>ТАБЛИЦА ВЕРОЯТНОСТЕЙ</b><span>Три одинаковых — 5% · пара — 25% · без совпадений — 70%</span><small>Выплаты: 100 / 20 / 0 жетонов. Вращай сколько хочешь, пока хватает жетонов.</small></div>
+  <div class="casino-result" id="casinoSlotResult">Совпадение символов приносит виртуальные BC. Шансы указаны ниже.</div>
+  <button type="button" class="game-btn casino-play" id="casinoSpin">КРУТИТЬ · 10 BC</button>
+  <div class="casino-odds"><b>ТАБЛИЦА ВЕРОЯТНОСТЕЙ</b><span>Три одинаковых — 5% · пара — 25% · без совпадений — 70%</span><small>Выплаты: 100 / 20 / 0 BC. Вращай сколько хочешь, пока хватает BC.</small></div>
  </section>
  <section class="casino-panel hidden" id="casinoWheel">
   <div class="casino-panel-head"><div><small>02 / DAILY PRIZE</small><b>WHEEL OF FORTUNE</b></div><span>5 БЕСПЛАТНЫХ СПИНОВ В ДЕНЬ</span></div>
-  <div class="casino-wheel-wrap"><div class="casino-wheel-pointer">▼</div><div class="casino-wheel" id="casinoWheelVisual"><span>+10</span><span>+20</span><span>+0</span><span>+50</span><span>+15</span><span>+100</span><span>+25</span><span>+5</span><span>+75</span><span>+0</span><span>+30</span><span>+200</span></div></div>
-  <div class="casino-wheel-prize-list"><b>СЕКТОРЫ И ПРИЗЫ</b><span>+5 · +10 · +15 · +20 · +25 · +30 · +50 · +75 · +100 · +200 · 0 · 0 жетонов</span><small>Каждый спин бесплатный. Шанс на каждый сектор одинаковый.</small></div>
+  <div class="casino-wheel-wrap"><div class="casino-wheel-pointer">▼</div><div class="casino-wheel" id="casinoWheelVisual"><span>+1</span><span>+2</span><span>+0</span><span>+5</span><span>+2</span><span>+10</span><span>+3</span><span>+1</span><span>+7</span><span>+0</span><span>+3</span><span>+20</span></div></div>
+  <div class="casino-wheel-prize-list"><b>СЕКТОРЫ И ПРИЗЫ</b><span>+1 · +2 · +0 · +5 · +2 · +10 · +3 · +1 · +7 · +0 · +3 · +20 BC</span><small>Каждый спин бесплатный. Шанс на каждый сектор одинаковый.</small></div>
   <div class="casino-result" id="casinoWheelResult">У тебя пять бесплатных вращений сегодня.</div>
   <button type="button" class="game-btn casino-play" id="casinoWheelSpin">КРУТИТЬ БЕСПЛАТНОЕ КОЛЕСО</button>
   <small class="casino-note" id="casinoWheelStatus">0 / 5 вращений использовано сегодня.</small>
@@ -509,24 +509,24 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
    <div class="casino-bj-divider"><span>21</span><small>BLACKJACK</small></div>
    <div class="casino-bj-side player"><small>ТВОЯ РУКА</small><div class="casino-bj-cards" id="casinoBJPlayerHand"><span class="casino-bj-empty">ТВОИ КАРТЫ</span></div><b id="casinoBJPlayerScore">—</b></div>
   </div>
-  <div class="casino-bj-controls"><label for="casinoBJBet">ТВОЯ СТАВКА</label><div class="casino-bj-bet-row"><input id="casinoBJBet" type="number" min="5" max="1000" step="5" value="10" inputmode="numeric"><span>ЖЕТОНОВ</span><button type="button" data-bj-bet="10">10</button><button type="button" data-bj-bet="25">25</button><button type="button" data-bj-bet="50">50</button><button type="button" data-bj-bet="100">100</button></div>
+  <div class="casino-bj-controls"><label for="casinoBJBet">ТВОЯ СТАВКА</label><div class="casino-bj-bet-row"><input id="casinoBJBet" type="number" min="5" max="1000" step="5" value="10" inputmode="numeric"><span>BC</span><button type="button" data-bj-bet="10">10</button><button type="button" data-bj-bet="25">25</button><button type="button" data-bj-bet="50">50</button><button type="button" data-bj-bet="100">100</button></div>
    <div class="casino-bj-actions"><button type="button" class="game-btn casino-play" id="casinoBJDeal">РАЗДАТЬ КАРТЫ</button><button type="button" id="casinoBJHit" disabled>ЕЩЁ КАРТУ</button><button type="button" id="casinoBJStand" disabled>ХВАТИТ</button></div>
   </div>
-  <div class="casino-result" id="casinoBJResult">Выбери ставку от 5 жетонов и начни раунд.</div>
+  <div class="casino-result" id="casinoBJResult">Выбери ставку от 5 BC и начни раунд.</div>
   <div class="casino-bj-payout"><span>ПОБЕДА · x2</span><span>BLACKJACK · x2,5</span><span>НИЧЬЯ · ВОЗВРАТ СТАВКИ</span></div>
-  <small class="casino-note">Дилер берёт карту до 17. Туз считается за 1 или 11. Только виртуальные жетоны.</small>
+  <small class="casino-note">Дилер берёт карту до 17. Туз считается за 1 или 11. Только виртуальные BC.</small>
  </section>
  <section class="casino-panel hidden" id="casinoCases">
-  <div class="casino-panel-head"><div><small>03 / COLLECTION DROP</small><b>SUPPLY CASES</b></div><span>25 ЖЕТОНОВ ЗА КЕЙС</span></div>
+  <div class="casino-panel-head"><div><small>03 / COLLECTION DROP</small><b>SUPPLY CASES</b></div><span>25 BC ЗА КЕЙС</span></div>
   <div class="casino-case-options" role="group" aria-label="Выбор кейса">
-   <button type="button" class="casino-case-choice active" data-case-type="standard"><span>▣</span><b>SUPPLY</b><small>25 ЖЕТОНОВ</small><em>БАЗОВЫЙ ДРОП</em></button>
-   <button type="button" class="casino-case-choice" data-case-type="premium"><span>◈</span><b>ELITE</b><small>50 ЖЕТОНОВ</small><em>БОЛЬШЕ РЕДКОГО</em></button>
-   <button type="button" class="casino-case-choice" data-case-type="legendary"><span>✦</span><b>RELIC</b><small>80 ЖЕТОНОВ</small><em>АКЦЕНТ НА ЭПИКУ</em></button>
+   <button type="button" class="casino-case-choice active" data-case-type="standard"><span>▣</span><b>SUPPLY</b><small>25 BC</small><em>БАЗОВЫЙ ДРОП</em></button>
+   <button type="button" class="casino-case-choice" data-case-type="premium"><span>◈</span><b>ELITE</b><small>50 BC</small><em>БОЛЬШЕ РЕДКОГО</em></button>
+   <button type="button" class="casino-case-choice" data-case-type="legendary"><span>✦</span><b>RELIC</b><small>80 BC</small><em>АКЦЕНТ НА ЭПИКУ</em></button>
   </div>
   <small class="casino-case-odds" id="casinoCaseOdds">Вероятности зависят от выбранного кейса и оставшихся предметов.</small>
   <div class="casino-case-visual" id="casinoCaseVisual"><span>BC</span><i>✦</i></div>
   <div class="casino-rarity-reveal" id="casinoRarityReveal" aria-live="polite"><small>ПОСЛЕДНЯЯ НАХОДКА</small><b id="casinoRarityName">ОЖИДАНИЕ</b><span id="casinoRarityType">Открой кейс, чтобы получить предмет</span></div><div class="casino-result" id="casinoCaseResult">Открывай кейсы ради виртуальных предметов коллекции.</div>
-  <button type="button" class="game-btn casino-play" id="casinoOpenCase">ОТКРЫТЬ КЕЙС · 25 ЖЕТОНОВ</button>
+  <button type="button" class="game-btn casino-play" id="casinoOpenCase">ОТКРЫТЬ КЕЙС · 25 BC</button>
   <small class="casino-note">Не более 3 кейсов в день. Предметы только косметические, без продажи и обмена.</small>
  </section>
  <section class="casino-panel hidden" id="casinoCollection">
@@ -535,14 +535,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
  </section>
  <section class="casino-panel hidden" id="casinoMarket">
   <div class="casino-panel-head"><div><small>05 / COMMANDER CUSTOMIZATION</small><b>BLACK MARKET</b></div><span>ПОКУПКИ НАВСЕГДА</span></div>
-  <div class="bc-market-intro"><b>ПОТРАТЬ ЖЕТОНЫ С ПОЛЬЗОЙ</b><p>Открывай косметику для профиля или запускай короткие визуальные события. Всё оплачивается только виртуальными жетонами.</p></div>
+  <div class="bc-market-intro"><b>ПОТРАТЬ BCoin С ПОЛЬЗОЙ</b><p>Открывай косметику для профиля или запускай короткие визуальные события. Всё оплачивается BCoin.</p></div>
   <div class="bc-market-items" id="casinoMarketItems"></div>
   <div class="bc-market-status" id="casinoMarketStatus">Купленные предметы можно надевать и снимать. Они сохраняются на этом устройстве.</div>
   <div class="bc-market-events"><div><small>ONE-SHOT SHOWS</small><b>ЗАПУСТИ СОБЫТИЕ</b><p>Эффект появится поверх твоего экрана на несколько секунд.</p></div>
    <div class="bc-market-event-buttons" id="casinoMarketEventButtons">
-    <button type="button" data-market-event="rain"><span>☄</span><b>КРОВАВЫЙ ДОЖДЬ</b><small>120 ЖЕТОНОВ</small></button>
-    <button type="button" data-market-event="skulls"><span>☠</span><b>SKULL PARADE</b><small>180 ЖЕТОНОВ</small></button>
-    <button type="button" data-market-event="alert"><span>⚠</span><b>RED ALERT</b><small>90 ЖЕТОНОВ</small></button>
+    <button type="button" data-market-event="rain"><span>☄</span><b>КРОВАВЫЙ ДОЖДЬ</b><small>120 BC</small></button>
+    <button type="button" data-market-event="skulls"><span>☠</span><b>SKULL PARADE</b><small>180 BC</small></button>
+    <button type="button" data-market-event="alert"><span>⚠</span><b>RED ALERT</b><small>90 BC</small></button>
    </div>
    <small id="casinoMarketEventStatus" class="bc-market-status">Выбери эффект для запуска.</small>
   </div>
@@ -553,7 +553,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
   <p>Результаты сохраняются только на этом устройстве.</p>
  </div>
  <div class="casino-history"><div><b>ПОСЛЕДНИЕ РЕЗУЛЬТАТЫ</b><button type="button" id="casinoClearHistory">ОЧИСТИТЬ</button></div><div id="casinoHistoryList"><small>История пока пуста.</small></div></div>
- <div class="casino-responsible"><b>ИГРАЙ В СВОЁМ ТЕМПЕ</b><p>Здесь нет реальных денег, покупок жетонов, вывода средств или обмена призов. Слоты доступны без лимита вращений, бесплатное колесо обновляется пять раз в день, кейсы — до трёх раз в день.</p></div>
+ <div class="casino-responsible"><b>ИГРАЙ В СВОЁМ ТЕМПЕ</b><p>Здесь нет реальных денег, покупки BCoin за реальные деньги, вывода средств или обмена призов. Слоты доступны без лимита вращений, бесплатное колесо обновляется пять раз в день, кейсы — до трёх раз в день.</p></div>
 </div>
 <div class="game-foot"><span>🏅 Очки сохраняются на этом устройстве.</span><button id="shareScore" class="share-score">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ ↗</button></div></section>
 
