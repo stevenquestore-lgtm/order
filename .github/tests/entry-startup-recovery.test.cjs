@@ -39,7 +39,7 @@ test('boot screen is static, local and no longer waits eight seconds or remote p
 test('startup no longer depends on Google Fonts network access', () => {
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.doesNotMatch(css, /@import\s+url\(['"]https:\/\/fonts\.googleapis\.com/i);
-  assert.match(css, /STARTUP RELIABILITY/);
+  assert.match(css, /body\\{font-family:Rajdhani,"Arial Narrow",Arial,sans-serif\\}/);
 });
 
 test('classic login presentation uses local CSS and preserves the online view', () => {
@@ -48,4 +48,11 @@ test('classic login presentation uses local CSS and preserves the online view', 
   assert.match(css, /#online \.online-account/);
   assert.match(css, /#online \.online-account input/);
   assert.match(css, /#online \.online-account \.online-buttons button/);
+});
+
+
+test('boot intro cannot intercept taps while its animation is visible', () => {
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(css, /\.boot-screen\{[^}]*pointer-events:none!important/);
+  assert.match(css, /\.boot-screen-out\{[^}]*pointer-events:none!important/);
 });
