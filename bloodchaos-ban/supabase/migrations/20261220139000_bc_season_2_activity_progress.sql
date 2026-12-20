@@ -36,6 +36,7 @@ declare
   v_inserted text;
   v_level integer;
   v_reward integer;
+  v_item_id text;
   v_account public.bc_coin_season_v2_accounts%rowtype;
 begin
   if new.kind<>'earn' or new.amount<=0 then return new; end if;
@@ -90,6 +91,18 @@ begin
              'Награда Season 2.0 · уровень '||v_level::text
       from public.bc_coin_accounts a where a.user_id=new.user_id
       on conflict(user_id,source_key) do nothing;
+      v_item_id:=case v_level
+        when 5 then 'winter_frost_emblem'
+        when 10 then 'commander_gold_frame'
+        when 15 then 'winter_snow_globe'
+        else null
+      end;
+      if v_item_id is not null and not exists(
+        select 1 from public.bc_coin_inventory i where i.user_id=new.user_id and i.item_id=v_item_id
+      ) then
+        insert into public.bc_coin_inventory(user_id,item_id,price_paid)
+        values(new.user_id,v_item_id,0);
+      end if;
       update public.bc_coin_season_v2_accounts
       set unlocked_levels=array_append(unlocked_levels,v_level),updated_at=clock_timestamp()
       where user_id=new.user_id;
@@ -135,7 +148,12 @@ begin
     'dailyActivityCap',100,
     'unlockedLevels',to_jsonb(v_account.unlocked_levels),
     'balance',v_balance,
-    'rewards',(select coalesce(jsonb_agg(jsonb_build_object('level',n,'pointsRequired',n*100,'amount',public.bc_coin_season_reward_amount(n),'unlocked',n=any(v_account.unlocked_levels)) order by n),'[]'::jsonb) from generate_series(1,30) n)
+    'rewards',(select coalesce(jsonb_agg(jsonb_build_object(
+      'level',n,'pointsRequired',n*100,'amount',public.bc_coin_season_reward_amount(n),
+      'unlocked',n=any(v_account.unlocked_levels),
+      'itemId',case n when 5 then 'winter_frost_emblem' when 10 then 'commander_gold_frame' when 15 then 'winter_snow_globe' else null end,
+      'itemTitle',(select c.title from public.bc_coin_catalog c where c.id=case n when 5 then 'winter_frost_emblem' when 10 then 'commander_gold_frame' when 15 then 'winter_snow_globe' else null end)
+    ) order by n),'[]'::jsonb) from generate_series(1,30) n)
   );
 end;
 $function$;
