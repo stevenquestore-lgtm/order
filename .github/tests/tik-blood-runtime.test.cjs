@@ -217,7 +217,7 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
-  assert.ok(edge.includes('const key = "fresh-v3-min20|" + term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "curated-v4-min30|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
@@ -254,7 +254,7 @@ test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous pa
 
 test('Tik Blood feed excludes clips shorter than 20 seconds and uses a fresh cache namespace', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
-  assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 20'));
+  assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 30'));
   assert.ok(edge.includes('video.duration >= MIN_VIDEO_DURATION_SECONDS'));
   assert.ok(edge.includes('fresh-v3-min20|'));
 });
@@ -269,4 +269,37 @@ test('Tik Blood music excludes the duplicate Dora upload and normalizes numbered
   assert.match(js, /function uniqueSoundtrackNames\(names\)/);
   assert.ok(js.includes('soundtrackFiles = uniqueSoundtrackNames('));
   assert.ok(js.includes('soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))'));
+});
+
+
+test('Tik Blood discovery rotates balanced interest groups and rejects short clips', () => {
+  const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  assert.match(edge, /const CONTENT_GROUPS = \[/);
+  for (const id of ['cars', 'action', 'sports', 'tech', 'people', 'travel', 'wildlife', 'lifestyle']) {
+    assert.ok(edge.includes('id: "' + id + '"'), 'missing curated group: ' + id);
+  }
+  assert.match(edge, /const MIN_VIDEO_DURATION_SECONDS = 30/);
+  assert.match(edge, /const MAX_VIDEOS_PER_GROUP = 24/);
+  assert.match(edge, /category: group\.id, categoryLabel: group\.label/);
+  assert.match(edge, /const groups = shuffle\(CONTENT_GROUPS\)\.slice\(0, 5\)/);
+  assert.match(edge, /categories: Array\.from\(new Map/);
+  assert.doesNotMatch(edge, /const TERMS = \[/);
+});
+
+test('Tik Blood rotates the next soundtrack on each next clip and on manual refresh', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const next = js.slice(js.indexOf('function next('), js.indexOf('async function fetchFeed'));
+  assert.match(next, /if \(direction > 0 && soundEnabled\) startSoundtrack\(true\)/);
+  assert.match(next, /if \(soundEnabled && soundtrackFiles\.length\) startSoundtrack\(true\)/);
+  const refresh = js.slice(js.indexOf('\\$\("tbRefresh"\)'), js.indexOf('soundButton\?\.addEventListener'));
+  assert.match(refresh, /startSoundtrack\(true\)/);
+});
+
+test('Tik Blood shows curated category and clip duration instead of generic Pixabay tags', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  assert.match(js, /item\.categoryLabel \|\| "ПОДБОРКА"/);
+  assert.match(js, /Math\.round\(item\.duration\) \+ " СЕК"/);
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  assert.match(html, /CURATED VIDEO DISCOVERY/);
+  assert.match(html, /НОВАЯ ПОДБОРКА/);
 });
