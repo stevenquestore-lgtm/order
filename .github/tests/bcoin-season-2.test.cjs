@@ -7,24 +7,42 @@ const assets = path.join(root, 'app/src/main/assets/www');
 const central = fs.readFileSync(path.join(assets, 'bcoin-central.js'), 'utf8');
 const html = fs.readFileSync(path.join(assets, 'index.html'), 'utf8');
 const online = fs.readFileSync(path.join(assets, 'online.js'), 'utf8');
-const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql'), 'utf8');
+const navigation = fs.readFileSync(path.join(assets, 'bcoin-central-navigation.js'), 'utf8');
+const retirement = fs.readFileSync(path.join(root, 'supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql'), 'utf8');
+const season2 = fs.readFileSync(path.join(root, 'supabase/migrations/20261220139000_bc_season_2_activity_progress.sql'), 'utf8');
 
-test('retired season XP trigger is detached without deleting historical progress or cosmetics', () => {
-  assert.match(migration, /drop trigger if exists bc_coin_season_progress on public\.bc_coin_ledger/i);
-  assert.doesNotMatch(migration, /\b(delete\s+from|truncate|drop\s+table)\b/i);
-  assert.match(migration, /historical season records and already-earned cosmetics remain untouched/i);
+test('legacy XP season is retired while Season 2.0 uses verified activity points', () => {
+  assert.match(retirement, /drop trigger if exists bc_coin_season_progress on public\.bc_coin_ledger/i);
+  assert.doesNotMatch(retirement, /\b(delete\s+from|truncate|drop\s+table)\b/i);
+  assert.match(retirement, /historical season records and already-earned cosmetics remain untouched/i);
+  assert.match(season2, /create table if not exists public\.bc_coin_season_v2_accounts/);
+  assert.match(season2, /create table if not exists public\.bc_coin_season_v2_activity/);
+  assert.match(season2, /activity_points integer not null default 0/);
+  assert.match(season2, /when 'mini_game' then 10/);
+  assert.match(season2, /when 'tank_duel' then 20/);
+  assert.match(season2, /when 'steel_arena' then 15/);
+  assert.match(season2, /when 'hikari_snowball' then 5/);
+  assert.match(season2, /when 'daily_login' then 5/);
+  assert.match(season2, /create trigger bc_coin_season_progress after insert on public\.bc_coin_ledger/);
+  assert.match(season2, /'season_pass','season_2_2027:level:'/);
+  assert.doesNotMatch(season2, /v_xp|daily_xp|xpRequired|dailyXp/);
+  assert.doesNotMatch(season2, /public\.bc_coin_season_accounts\b/);
 });
 
-test('BCOIN CENTRAL reads the real BCoin wallet and never loads the retired XP season RPC', () => {
-  assert.match(central, /BloodChaosCoinAPI/);
-  assert.match(central, /\['load',\{\},null\]/);
-  assert.doesNotMatch(central, /BloodChaosCoinSeasonAPI/);
-  assert.doesNotMatch(online, /BloodChaosCoinSeasonAPI|bc_coin_season_action/);
+test('BCOIN CENTRAL loads Season 2.0 activity progress without exposing XP', () => {
+  assert.match(central, /BloodChaosCoinSeason2API/);
+  assert.match(central, /paintSeason2/);
+  assert.match(central, /activityPoints/);
   assert.doesNotMatch(central, /state\.xp|dailyXp|xpRequired|bcCentralXp/);
-  for (const id of ['bcCentralBalance','bcCentralEarned','bcCentralSpent','bcCentralDaily','bcCentralInventoryCount']) {
+  assert.match(online, /BloodChaosCoinSeason2API/);
+  assert.match(online, /bc_coin_season_v2_action/);
+  assert.doesNotMatch(online, /BloodChaosCoinSeasonAPI|bc_coin_season_action\(/);
+  for (const id of ['bcCentralBalance','bcCentralEarned','bcCentralSpent','bcCentralDaily','bcCentralInventoryCount','bcCentralSeason2','bcSeason2Level','bcSeason2Points','bcSeason2Daily','bcSeason2Rewards']) {
     assert.match(html, new RegExp('id="'+id+'"'));
   }
-  assert.doesNotMatch(html, /bcCentralSeasonTrack|bcCentralXp|ОПЫТ СЕЗОНА|За каждые заработанные 1 BC начисляется 2 XP/);
+  assert.doesNotMatch(html, /bcCentralXp|ОПЫТ СЕЗОНА|За каждые заработанные 1 BC начисляется 2 XP/);
+  assert.match(html, /ОЧКИ АКТИВНОСТИ/);
+  assert.match(html, /НАГРАДЫ СЕЗОНА/);
 });
 
 test('BCOIN CENTRAL no longer renders or transfers transaction history',()=>{
@@ -35,8 +53,8 @@ test('BCOIN CENTRAL no longer renders or transfers transaction history',()=>{
  assert.doesNotMatch(ledgerMigration,/jsonb_build_object\('ledger'/,'ledger rows must not be sent to the client');
 });
 
-test('BCOIN CENTRAL navigation contains no dead season-reward destination',()=>{
- const navigation=fs.readFileSync(path.join(assets,'bcoin-central-navigation.js'),'utf8');
+test('BCOIN CENTRAL navigation includes the new season destination and no dead legacy destinations',()=>{
+ assert.match(navigation,/data-bc-central-jump="bcCentralSeason2"/);
  assert.doesNotMatch(navigation,/bcCentralRewardsFold|СЕЗОННЫЕ НАГРАДЫ|награды за сезонный опыт/i);
  assert.doesNotMatch(navigation,/bcCentralLedgerPanel|ОПЕРАЦИИ/);
 });
