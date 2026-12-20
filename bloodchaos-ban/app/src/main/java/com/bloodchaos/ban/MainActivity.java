@@ -377,8 +377,7 @@ public class MainActivity extends Activity {
         if (line == null || line.trim().isEmpty()) return;
         if (petSpeech == null || !petSpeechReady) {
             pendingPetSpeechText = line;
-            // Voice engine startup is deferred until the WebView has rendered; TTS providers
-        // can block or stall on some Android devices and must never gate app startup.
+            initPetSpeech();
             return;
         }
         try {
