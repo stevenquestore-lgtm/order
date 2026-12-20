@@ -42,7 +42,7 @@ test('Hikari AI requests time out instead of leaving the companion thinking fore
 test('Supabase auth refresh and profile requests have shorter bounded timeouts', () => {
   assert.match(online, /function createBoundedSupabaseFetch/);
   assert.match(online, /isRefreshToken/);
-  assert.match(online, /timeoutMs=isRefreshToken\?12000:\(isAuthProfile\?15000:25000\)/);
+  assert.match(online, /timeoutMs=isRefreshToken?12000:(isAuthProfile?8000:25000)/);
   assert.match(online, /Сессия сохранена; проверь VPN и подключение/);
   assert.match(online, /window\.addEventListener\('online'/);
   assert.match(online, /authRecoveryInProgress/);
@@ -157,7 +157,7 @@ test('profile synchronization is single-flight per account and ignores stale acc
   assert.match(online, /const profileSyncByUser=new Map\(\)/);
   assert.match(online, /async function syncProfile\(\)[\s\S]*const epoch=profileSyncEpoch,existing=profileSyncByUser\.get\(uid\);if\(existing\)return existing/);
   assert.match(online, /async function syncProfileForUser\(requestedUserId,epoch\)[\s\S]*profileSyncEpoch!==epoch\|\|!user\|\|user\.id!==requestedUserId/);
-  assert.match(online, /\.eq\('id',requestedUserId\)\.single\(\)/);
+  assert.match(online, /\.eq\('id',requestedUserId\)\.maybeSingle\(\)/);
   assert.match(online, /profileSyncEpoch\+\+;profileSyncActiveUserId=null;profileSyncByUser\.clear\(\)/);
   const postLogin = online.slice(online.indexOf('const postLoginUid=requestedUserId'), online.indexOf('async function ensureSupabaseLibrary'));
   assert.match(postLogin, /if\(!user\|\|user\.id!==postLoginUid\)return false/);
