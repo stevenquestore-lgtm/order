@@ -425,7 +425,7 @@ begin
     update public.bc_coin_accounts set balance=v_balance,
       lifetime_earned=lifetime_earned+greatest(v_delta,0),
       lifetime_spent=lifetime_spent+greatest(-v_delta,0),
-      daily_earned=case when daily_date=current_date then daily_earned+greatest(v_delta,0) else greatest(v_delta,0) end,
+      daily_earned=case when daily_date=current_date then daily_earned+greatest(v_delta,0)::integer else greatest(v_delta,0)::integer end,
       daily_date=current_date,updated_at=v_now
     where user_id=v_user returning * into v_coin_account;
     insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
