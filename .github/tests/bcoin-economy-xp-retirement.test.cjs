@@ -21,6 +21,8 @@ const archiveMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20
 const snowball = fs.readFileSync(path.join(www, 'hikari-snowball.js'), 'utf8');
 const hikariLearning = fs.readFileSync(path.join(www, 'hikari-learning.js'), 'utf8');
 const bloodAi = fs.readFileSync(path.join(www, 'blood-ai.js'), 'utf8');
+const privateClient = fs.readFileSync(path.join(www, 'private.js'), 'utf8');
+const privateCss = fs.readFileSync(path.join(www, 'private.css'), 'utf8');
 const arcadeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql'), 'utf8');
 const commanderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
 
@@ -191,4 +193,19 @@ test('Retired XP and secondary-currency columns are explicitly marked archive-on
   assert.match(archiveMigration, /legacy_credits/);
   assert.match(archiveMigration, /not a spendable currency|not spendable/i);
   assert.doesNotMatch(archiveMigration, /drop column|drop table|truncate/i);
+});
+
+test('Private room prototype is integrated without unsafe HTML injection', () => {
+  assert.match(html, /href="private\.css"/);
+  assert.match(html, /src="private\.js"/);
+  assert.match(html, /id="privateOverlay"/);
+  assert.match(html, /id="privatePasswordForm"/);
+  assert.match(privateClient, /homeDashboard/);
+  assert.match(privateClient, /petHomeOpen/);
+  assert.match(privateClient, /drive\.google\.com/);
+  assert.match(privateClient, /\/preview/);
+  assert.match(privateClient, /client-side passcode is only a prototype/);
+  assert.doesNotMatch(privateClient, /innerHTML|document\.write|eval\(|fetch\(/);
+  assert.match(privateCss, /private-home-card/);
+  assert.match(privateCss, /private-overlay/);
 });
