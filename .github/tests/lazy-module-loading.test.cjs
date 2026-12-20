@@ -23,7 +23,7 @@ test('BCOIN CENTRAL core loads on navigation while feature modules stay deferred
  const core=html.slice(html.indexOf("'bcoin-central':"),html.indexOf("'bc-underground':"));
  assert.ok(core.indexOf('bcoin-central-navigation.js')<core.indexOf('bcoin-central.js'),'navigation loads before central controller');
  assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"));
- assert.doesNotMatch(html,/activeLoad=loadGroup\\('bcoin-central'\\)\\.then\\(showModuleFailures\\)/,'BCOIN CENTRAL must not preload during app startup');
+ assert.equal(html.includes("activeLoad=loadGroup('bcoin-central').then(showModuleFailures)"),false,'BCOIN CENTRAL must not preload during app startup');
  assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"),'BCOIN CENTRAL modules load when the section is opened');
  assert.ok(html.includes("window.BloodChaosLoadCentralModules=async name=>"));
 });
