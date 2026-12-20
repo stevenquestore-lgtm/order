@@ -36,11 +36,14 @@ test('boot screen is static, local and no longer waits eight seconds or remote p
   assert.match(css, /#bootScreen \.boot-art\{display:none!important\}/);
 });
 
-test('Android speech engine cannot block initial WebView creation', () => {
+test('Android speech engine initializes only on the first Hikari utterance, not during startup', () => {
   const activity = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const onCreate = activity.slice(activity.indexOf('@Override public void onCreate(Bundle state)'), activity.indexOf('private class Bridge'));
-  assert.ok(onCreate.indexOf('web.loadUrl(') < onCreate.indexOf('web.postDelayed(() -> { if (web != null) initPetSpeech(); }, 1800)'));
-  assert.doesNotMatch(onCreate.slice(0, onCreate.indexOf('web.loadUrl(')), /initPetSpeech\(\)/);
+  const speak = activity.slice(activity.indexOf('private void speakPetLine'), activity.indexOf('private class Bridge'));
+  assert.ok(onCreate.includes('web.loadUrl('));
+  assert.doesNotMatch(onCreate, /initPetSpeech\(\)/);
+  assert.match(speak, /pendingPetSpeechText = line/);
+  assert.match(speak, /initPetSpeech\(\)/);
   assert.match(onCreate, /resetClusterBanState\("startup_recovery"\)/);
 });
 
