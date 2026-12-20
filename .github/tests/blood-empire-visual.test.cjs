@@ -34,6 +34,12 @@ test('BLOOD EMPIRE boot treatment removes legacy dancing-tank and meme clutter',
   assert.match(css, /\.boot-mark/);
 });
 
+test('Empire interaction layer preserves keyboard focus and touch feedback', () => {
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /::selection/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
+
 test('visual effects respect reduced-motion accessibility preferences', () => {
   assert.match(css, /prefers-reduced-motion:reduce/);
 });
