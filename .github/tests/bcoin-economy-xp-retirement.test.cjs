@@ -59,7 +59,12 @@ test('Steel Arena uses BCoin for its wallet, garage purchases and verified rewar
   assert.match(steelMigration, /balance=balance-v_cost/);
   assert.match(steelMigration, /'steel_garage'/);
   assert.match(steelMigration, /'reward_bc',v_coin_reward/);
-  assert.doesNotMatch(steelMigration, /v_xp_raw|v_credits_raw|v_profile_xp|v_account\.credits|profiles\.xp/i);
+  const actionStart = steelMigration.indexOf('CREATE OR REPLACE FUNCTION public.bc_steel_action');
+  const importStart = steelMigration.indexOf('CREATE OR REPLACE FUNCTION public.bc_steel_import_legacy', actionStart);
+  const steelAction = steelMigration.slice(actionStart, importStart);
+  assert.ok(actionStart >= 0 && importStart > actionStart);
+  assert.doesNotMatch(steelAction, /v_xp_raw|v_credits_raw|v_profile_xp|v_account\.credits|profiles\.xp/i);
+  assert.match(steelMigration, /legacy_credits=legacy_credits\+v_credits/);
   assert.match(steelMigration, /xp_awarded=0,credits_awarded=0/);
   assert.match(steel, /Number\(s\.balance\)/);
   assert.match(steel, /data\.reward_bc/);
@@ -80,7 +85,7 @@ test('Legacy Blood Pass XP listeners are detached while the old collection remai
 
 test('Legacy holiday unlocks migrate once to non-currency game milestones', () => {
   assert.match(app, /legacyProgressMigration/);
-  assert.match(app, /legacyXpMigrated/);
+  assert.match(app, /legacyProgressMigrated/);
   assert.match(app, /saved\.unlockedLooks/);
   assert.match(app, /Number\(s\.played\).*item\.played/);
   assert.match(app, /СЫГРАНО '\+played\+' БОЁВ/);
