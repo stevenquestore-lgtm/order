@@ -420,7 +420,10 @@ async function checkAccountAccess(){
  accountAccessCheckPromise=(async()=>{
   let response;
   try{
-   response=await client.rpc('bc_my_active_sanction');
+   response=await Promise.race([
+    client.rpc('bc_my_active_sanction'),
+    new Promise((_,reject)=>window.setTimeout(()=>reject(new Error('ACCOUNT_ACCESS_TIMEOUT')),8000))
+   ]);
   }catch(error){
    console.error('BLOODCHAOS sanction verification threw:',error);
    say('authStatus','ПРОВЕРКА ОГРАНИЧЕНИЙ ВРЕМЕННО НЕДОСТУПНА. ВХОД НЕ БЛОКИРУЮ; ПОВТОРНАЯ ПРОВЕРКА БУДЕТ ВЫПОЛНЕНА ПОСЛЕ ПОДКЛЮЧЕНИЯ.');
