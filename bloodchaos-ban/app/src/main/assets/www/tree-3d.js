@@ -81,6 +81,8 @@
 
   function start() {
     if (active) return;
+    selectedTank = -1;
+    inspector.hidden = true;
     active = true;
     stage.classList.add('tree-stage-3d', 'godot-tree-active');
     tree.classList.add('tree-3d-hidden');
@@ -95,6 +97,8 @@
       fallbackTimer = window.setTimeout(() => {
         if (!active || ready) return;
         active = false;
+        inspector.hidden = true;
+        selectedTank = -1;
         frame.hidden = true;
         frame.style.display = 'none';
         stage.classList.remove('tree-stage-3d', 'godot-tree-active');
@@ -114,6 +118,8 @@
     if (!active) return;
     pause(true);
     window.clearTimeout(fallbackTimer);
+    inspector.hidden = true;
+    selectedTank = -1;
     active = false;
     frame.hidden = true;
     frame.style.display = 'none';
