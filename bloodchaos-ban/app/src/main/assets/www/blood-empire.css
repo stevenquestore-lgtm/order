@@ -106,3 +106,10 @@ body.bc-visual-rebirth .game-card p{color:#b3a4a8}
  body.bc-visual-rebirth .home-commander-avatar{width:50px;height:50px;flex-basis:50px}
  body.bc-visual-rebirth .home-commander-identity b{font-size:16px}
 }
+
+body.bc-visual-rebirth .boot-subtitle{display:flex;flex-direction:column;align-items:center;gap:8px}
+body.bc-visual-rebirth .boot-subtitle:after{content:"THE EMPIRE AWAKENS";display:block;color:rgba(230,193,141,.72);font:700 8px Oswald;letter-spacing:4.2px}
+body.bc-visual-rebirth .boot-content{position:relative}
+body.bc-visual-rebirth .boot-content:before{content:"";position:absolute;top:3px;left:50%;width:210px;height:210px;transform:translateX(-50%);border:1px solid rgba(201,166,106,.12);border-radius:50%;box-shadow:0 0 0 18px rgba(201,166,106,.025),0 0 0 38px rgba(224,44,75,.025),inset 0 0 55px rgba(167,25,53,.12);pointer-events:none}
+body.bc-visual-rebirth .boot-mark{position:relative;z-index:1}
+@media(max-height:700px){body.bc-visual-rebirth .boot-content:before{top:-8px;width:175px;height:175px}}
