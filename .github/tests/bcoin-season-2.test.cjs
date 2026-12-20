@@ -11,6 +11,7 @@ const navigation = fs.readFileSync(path.join(assets, 'bcoin-central-navigation.j
 const retirement = fs.readFileSync(path.join(root, 'supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql'), 'utf8');
 const season2 = fs.readFileSync(path.join(root, 'supabase/migrations/20261220139000_bc_season_2_activity_progress.sql'), 'utf8');
 const legacyRpcRetirement = fs.readFileSync(path.join(root, 'supabase/migrations/20261220140000_bc_retire_legacy_season_xp_rpc_contracts.sql'), 'utf8');
+const seasonActivityIndependent = fs.readFileSync(path.join(root, 'supabase/migrations/20261220141000_bc_season_2_verified_activity_independent_of_coin_cap.sql'), 'utf8');
 const ledgerMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261219010000_bc_coin_preserve_client_ledger_payload.sql'), 'utf8');
 const coinClient = fs.readFileSync(path.join(assets, 'bloodchaos-coins.js'), 'utf8');
 
@@ -42,6 +43,14 @@ test('legacy XP season is retired while Season 2.0 uses verified activity points
   assert.match(season2, /not exists\(select 1 from public\.bc_coin_ledger/);
   assert.doesNotMatch(season2, /v_xp|daily_xp|xpRequired|dailyXp/);
   assert.doesNotMatch(season2, /public\.bc_coin_season_accounts\b/);
+});
+
+test('verified game activity advances Season 2.0 even when the BCoin daily cap is exhausted',()=>{
+  assert.match(seasonActivityIndependent,/create or replace function public\.bc_coin_season_award_verified_activity/);
+  assert.match(seasonActivityIndependent,/perform public\.bc_coin_season_award_verified_activity\(p_user,p_source,p_source_key\)/);
+  assert.ok(seasonActivityIndependent.indexOf('perform public.bc_coin_season_award_verified_activity(p_user,p_source,p_source_key)') < seasonActivityIndependent.indexOf('v_award:=least(p_reward'));
+  assert.match(seasonActivityIndependent,/Activity is independent of the BCoin daily payout cap/);
+  assert.match(seasonActivityIndependent,/create or replace function public\.bc_coin_season_award_from_ledger/);
 });
 
 test('legacy Blood Pass and old coin season RPCs remain read-only without returning XP',()=>{
