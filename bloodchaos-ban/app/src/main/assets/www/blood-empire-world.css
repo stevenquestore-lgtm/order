@@ -615,3 +615,43 @@ body.bc-visual-rebirth .be-seasonal-home .tree-workshop{
  .tree-tank-inspector-description{font-size:9px}
  .tree-tank-fire{min-width:72px;min-height:40px;padding:0 9px}
 }
+
+
+/* CLASSIC BLOODCHAOS ENTRY — restore the original compact blue-steel account panel. */
+#online .online-account{
+ padding:12px!important;margin:10px 0!important;
+ border:1px solid #394d62!important;border-radius:10px!important;
+ background:#111c2a!important;box-shadow:none!important;
+}
+#online .online-account>b{
+ display:block!important;margin:0 0 10px!important;
+ color:#f0d18d!important;font:700 13px Oswald,Arial,sans-serif!important;
+ letter-spacing:1px!important;
+}
+#online .online-account input{
+ display:block!important;width:100%!important;min-height:0!important;
+ margin-top:5px!important;padding:12px!important;
+ border:1px solid #3c5269!important;border-radius:7px!important;
+ background:#0a111b!important;color:#fff!important;
+ font:500 14px Rajdhani,Arial,sans-serif!important;
+ box-shadow:none!important;
+}
+#online .online-account input:focus{
+ border-color:#78aeb2!important;box-shadow:0 0 0 2px #79b8b21c!important;
+}
+#online .online-account input::placeholder{color:#91a4ba!important;opacity:1}
+#online .online-account>b~.online-buttons{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:8px!important}
+#online .online-account .online-buttons button{
+ min-height:42px!important;border-radius:7px!important;
+ border:1px solid #50647a!important;background:#172536!important;
+ color:#e4edf5!important;font:700 11px Oswald,Arial,sans-serif!important;
+ box-shadow:none!important;
+}
+#online .online-account #authStatus{
+ display:block!important;margin-top:8px!important;padding:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ color:#9aadc0!important;font:500 11px/1.45 Rajdhani,Arial,sans-serif!important;
+}
+#bootScreen .boot-art{display:none!important}
+#bootScreen:before,#bootScreen:after{display:none!important}
+#bootScreen .boot-content{animation:none!important;transform:none!important}
