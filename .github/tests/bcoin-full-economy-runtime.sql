@@ -122,6 +122,81 @@ create table public.bc_commander_weekly_exam_state(
 );
 alter table public.bc_pet_accounts add column if not exists legacy_imported_at timestamptz;
 
+-- These three reward triggers predate this PR in production; schema.sql is an older
+-- baseline and does not include them. Recreate their existing names/contracts here.
+create or replace function public.bc_coin_award_arcade()
+returns trigger language plpgsql security definer set search_path to ''
+as $function$
+declare
+  v_reward integer;
+  v_daily_sessions integer := 0;
+  v_account public.bc_coin_accounts%rowtype;
+  v_balance bigint;
+begin
+  if old.status is distinct from new.status and new.status='completed' then
+    v_reward:=case new.game when 'range' then 5 when 'quiz' then 7 else 0 end;
+    if v_reward>0 then
+      perform public.bc_coin_award_verified_game(new.user_id,'mini_game',
+        'arcade-session:'||new.id::text,v_reward,
+        case new.game when 'range' then 'Завершение боевого тира' else 'Завершение тактической викторины' end);
+    end if;
+    select coalesce(a.daily_sessions,0) into v_daily_sessions
+    from public.bc_arcade_accounts a where a.user_id=new.user_id and a.daily_date=current_date;
+    insert into public.bc_coin_accounts(user_id) values(new.user_id) on conflict(user_id) do nothing;
+    select * into v_account from public.bc_coin_accounts where user_id=new.user_id for update;
+    if v_account.daily_date<>current_date then
+      update public.bc_coin_accounts set daily_date=current_date,daily_earned=0,
+        daily_claimed=false,daily_mission_claimed=false,updated_at=clock_timestamp()
+      where user_id=new.user_id returning * into v_account;
+    end if;
+    if coalesce(v_daily_sessions,0)>=3 and not v_account.daily_mission_claimed then
+      update public.bc_coin_accounts set balance=balance+15,lifetime_earned=lifetime_earned+15,
+        daily_mission_claimed=true,updated_at=clock_timestamp()
+      where user_id=new.user_id returning balance into v_balance;
+      insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
+      values(new.user_id,15,v_balance,'earn','daily_mission','mission:three-games:'||current_date::text,
+        'Ежедневное задание: 3 мини-игры') on conflict(user_id,source_key) do nothing;
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+create trigger bc_coin_arcade_reward
+after update of status on public.bc_arcade_sessions
+for each row when(old.status is distinct from new.status and new.status='completed')
+execute function public.bc_coin_award_arcade();
+
+create or replace function public.bc_coin_award_steel_arena()
+returns trigger language plpgsql security definer set search_path to ''
+as $function$
+declare
+  v_run public.bc_steel_runs%rowtype;
+  v_min_seconds integer;
+begin
+  select * into v_run from public.bc_steel_runs
+  where id=new.run_id and user_id=new.user_id;
+  if not found or v_run.status<>'finished' then return new; end if;
+  v_min_seconds:=case v_run.mode when 'capture' then 45 when 'defense' then 90 else 60 end;
+  if v_run.elapsed_seconds>=v_min_seconds then
+    perform public.bc_coin_award_verified_game(new.user_id,'steel_arena',
+      'steel-run:'||new.run_id::text,5,'Завершение операции: Стальная арена');
+  end if;
+  return new;
+end;
+$function$;
+create trigger bc_coin_steel_arena_reward
+after insert on public.bc_steel_rewards
+for each row execute function public.bc_coin_award_steel_arena();
+
+-- The existing duel trigger is preserved by the PR migration; it will receive
+-- the replaced trigger function once migration 20261220123000 is replayed.
+create or replace function public.bc_coin_award_tank_duel()
+returns trigger language plpgsql security definer set search_path to ''
+as $function$ begin return new; end; $function$;
+create trigger bc_coin_duel_reward
+after insert on public.duel_rewards
+for each row execute function public.bc_coin_award_tank_duel();
+
 -- Seed one realistic server-owned account and one clean account for legacy-import tests.
 insert into auth.users(id,email,raw_user_meta_data) values
  ('00000000-0000-0000-0000-000000000001','commander1@example.test','{"username":"Commander1"}'::jsonb),
