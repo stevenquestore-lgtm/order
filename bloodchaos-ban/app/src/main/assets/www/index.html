@@ -3,10 +3,9 @@
 </head>
 <body class="bc-v14-shell bc-visual-rebirth">
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
- <div class="boot-art" aria-hidden="true"></div><div class="boot-vignette" aria-hidden="true"></div>
+ <div class="boot-vignette" aria-hidden="true"></div>
  <div class="boot-content">
   <div id="bootSnoopFinale"></div>
-  <div class="boot-countdown-row"><small>ПОДГОТОВКА ШТАБА</small><b id="bootCountdown">8</b></div>
  </div>
 </div>
 <main>
@@ -547,7 +546,7 @@
 <div class="activity-explain">Это анимированный демонстрационный счётчик, а не число реальных подключённых игроков. Реальный онлайн после подключения Supabase отображается отдельно ниже.</div>
 <div class="online-setup" id="onlineSetup"><b>СВЯЗЬ С ИМПЕРИЕЙ</b><p>Укажи адрес проекта и публичный ключ доступа. Настройки сохраняются только на этом устройстве.</p><label>Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" autocomplete="url"></label><label>Publishable / anon key<input id="sbKey" placeholder="sb_publishable_... или eyJ..." autocomplete="off"></label><button class="game-btn" id="saveSupabase">ПОДКЛЮЧИТЬ BLOODCHAOS</button><small id="setupStatus">Параметры хранятся только на этом устройстве.</small></div>
 <div id="onlineApp" class="online-hidden">
-<div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" placeholder="EMAIL КОМАНДИРА"><input id="authPassword" type="password" placeholder="ПАРОЛЬ ДОСТУПА"><input id="authUsername" maxlength="20" placeholder="ИМЯ КОМАНДИРА · ПРИ РЕГИСТРАЦИИ"><div class="online-buttons"><button class="game-btn" id="signUp">СОЗДАТЬ АККАУНТ</button><button class="game-btn" id="signIn">ВОЙТИ В ИМПЕРИЮ</button></div><small id="authStatus">Создай профиль командира или войди в свой аккаунт.</small></div>
+<div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" placeholder="Email"><input id="authPassword" type="password" placeholder="Пароль (не менее 8 символов)"><input id="authUsername" maxlength="20" placeholder="Игровой ник (при регистрации)"><div class="online-buttons"><button class="game-btn" id="signUp">РЕГИСТРАЦИЯ</button><button class="game-btn" id="signIn">ВОЙТИ</button></div><small id="authStatus">Создай аккаунт или войди в существующий.</small></div>
 <div class="online-profile online-hidden" id="profilePanel"><div><small>ТЫ В СЕТИ КАК</small><b id="myNickname">Командир</b></div><button class="online-link" id="signOut">ВЫЙТИ</button></div>
 <div class="online-stats"><div><small>ИГРОКОВ В СЕТИ</small><b id="onlineCount">—</b></div><div><small>МЕСТО В РЕЙТИНГЕ</small><b id="myRank">—</b></div><div><small>РЕЙТИНГ КОМАНДИРА</small><b id="myOnlineRating">0</b></div></div>
 <div class="duel-hub">
