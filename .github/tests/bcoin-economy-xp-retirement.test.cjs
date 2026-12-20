@@ -1,0 +1,47 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '../../bloodchaos-ban');
+const www = path.join(root, 'app/src/main/assets/www');
+const app = fs.readFileSync(path.join(www, 'app.js'), 'utf8');
+const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
+const central = fs.readFileSync(path.join(www, 'bcoin-central.js'), 'utf8');
+const online = fs.readFileSync(path.join(www, 'online.js'), 'utf8');
+const arcadeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql'), 'utf8');
+const commanderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
+
+test('Arcade completion is server-confirmed and returns BCoin, not XP', () => {
+  assert.match(arcadeMigration, /create or replace function public\.bc_arcade_action/i);
+  assert.match(arcadeMigration, /'reward_bc'/);
+  assert.match(arcadeMigration, /arcade-session:/);
+  assert.doesNotMatch(arcadeMigration, /verified_xp|daily_xp|reward_xp|verifiedXp|dailyXp/i);
+  assert.match(app, /response\.data\.reward_bc/);
+  assert.doesNotMatch(app, /bc:xp-awarded/);
+  assert.doesNotMatch(app.match(/function award\(points\)[^\n]*/)?.[0] || '', /arcadeData\.xp|XP/);
+});
+
+test('Duel rewards use the existing idempotent BCoin game-reward ledger', () => {
+  assert.match(arcadeMigration, /insert into public\.duel_rewards\(room_id,user_id,xp_awarded\)[\s\S]*?select p_room_id,e\.user_id,0/);
+  assert.match(arcadeMigration, /bc_coin_award_verified_game\(new\.user_id,'tank_duel'/);
+  assert.match(arcadeMigration, /duel-room:/);
+});
+
+test('Commander ranks and Online leaderboard use server combat rating', () => {
+  assert.match(commanderMigration, /'rating', v_rating/);
+  assert.match(commanderMigration, /'nextRating', v_next/);
+  assert.doesNotMatch(commanderMigration, /profiles\.xp|reward_xp|xp_awarded|v_xp/i);
+  assert.match(central, /function commanderRank\(rating\)/);
+  assert.match(central, /Number\(data\.rating\)/);
+  assert.match(online, /bc_commander_progress_action/);
+  assert.doesNotMatch(online, /select\('id,username,xp|myOnlineXp|bc_admin_adjust_xp|data-xp-action/);
+});
+
+test('Commander and Arcade UI no longer presents XP as a currency or progression value', () => {
+  assert.match(html, /id="homeCommanderRating"/);
+  assert.match(html, /id="playerRating"/);
+  assert.match(html, /id="commanderRatingLabel"/);
+  assert.match(html, /id="profileRating"/);
+  assert.doesNotMatch(html, /ОЧКИ ОПЫТА|ВСЕГО XP|НАГРАДА BLOOD PASS XP|XP И РОЛИ|\+25 XP|\+12 XP/);
+  assert.match(app, /BCoin начисляется за подтверждённые сервером игры/);
+});
