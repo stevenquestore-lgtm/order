@@ -282,6 +282,8 @@ test('Tik Blood discovery rotates balanced interest groups and rejects short cli
   assert.match(edge, /const MAX_VIDEOS_PER_GROUP = 24/);
   assert.match(edge, /category: group\.id, categoryLabel: group\.label/);
   assert.match(edge, /const groups = shuffle\(CONTENT_GROUPS\)\.slice\(0, 5\)/);
+  assert.match(edge, /if \(!forceFresh && saved && saved\.until > Date\.now\(\)\)/);
+  assert.match(edge, /group, refresh\)/);
   assert.match(edge, /categories: Array\.from\(new Map/);
   assert.doesNotMatch(edge, /const TERMS = \[/);
 });
