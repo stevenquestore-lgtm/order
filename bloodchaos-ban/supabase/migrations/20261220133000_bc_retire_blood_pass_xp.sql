@@ -149,9 +149,7 @@ begin
     'medals',v_medals
   );
 end;
-$function$
-
-
+$function$;
 
 -- The dormant BCoin season track also exposed XP as its progression currency.
 -- Keep claimed levels/reward history readable, but disable its XP response contract.
