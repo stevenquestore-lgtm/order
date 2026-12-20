@@ -1,0 +1,27 @@
+/* BLOOD EMPIRE — Living World layer. Isolated from app feature styles. */
+:root{--be-world-gold:#e5c28a;--be-world-red:#d72d50}
+#snow{display:none!important}
+#beWorldCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;opacity:.92}
+body.be-world-paused #beWorldCanvas{display:none}
+#beSoundToggle{position:fixed;right:13px;bottom:max(14px,env(safe-area-inset-bottom));z-index:120;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 13px;border:1px solid rgba(218,180,128,.42);border-radius:24px;background:linear-gradient(145deg,rgba(46,15,28,.94),rgba(8,7,11,.96));color:#e9cfaa;font:700 9px/1 system-ui,sans-serif;letter-spacing:1.15px;box-shadow:0 8px 26px #0009,inset 0 1px #ffffff12;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#beSoundToggle:before{content:"";width:7px;height:7px;border-radius:50%;background:#82616a;box-shadow:0 0 0 3px #ffffff0a}
+#beSoundToggle[aria-pressed=true]:before{background:#e5bd7f;box-shadow:0 0 12px #e5bd7f,0 0 0 3px #e5bd7f20}
+#beSoundToggle:focus-visible{outline:2px solid #e5bd7f;outline-offset:3px}
+body.bc-visual-rebirth .boot-screen{overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#451426 0%,#1a0b15 36%,#050407 78%)!important}
+body.bc-visual-rebirth .boot-art{position:absolute;inset:0;opacity:.5;mask-image:linear-gradient(180deg,#000 5%,#0008 58%,transparent 100%)}
+body.bc-visual-rebirth .boot-art img{width:100%;height:100%;object-fit:cover;object-position:center 36%;filter:contrast(1.2) saturate(.72) brightness(.42)!important;transform:scale(1.08)!important;animation:beWorldReveal 18s ease-in-out both!important}
+body.bc-visual-rebirth .boot-vignette{background:linear-gradient(180deg,#05040718 0%,#09050bd9 68%,#050407 100%),radial-gradient(ellipse at 50% 42%,#c1284b42,transparent 58%)!important}
+body.bc-visual-rebirth .boot-content{position:relative;z-index:5;width:min(90vw,460px);padding:30px 18px 36px}
+body.bc-visual-rebirth .boot-mark{width:76px;height:76px;border:1px solid #e5c28a99;border-radius:24px;background:linear-gradient(145deg,#8e1c3b,#180912 74%);font:900 27px/1 system-ui,sans-serif;letter-spacing:-2px;color:#fff4e8;box-shadow:0 0 0 7px #d9b36b0c,0 0 55px #d52d5059,inset 0 1px #ffffff30;animation:beWorldSigil 5s ease-in-out infinite}
+body.bc-visual-rebirth .boot-title{margin-top:22px;font:900 clamp(34px,10vw,48px)/.98 system-ui,sans-serif;letter-spacing:clamp(3px,1vw,6px);color:#fff7f0;text-shadow:0 4px 30px #000,0 0 35px #d72d5045}
+body.bc-visual-rebirth .boot-subtitle{margin-top:15px;color:#e6c18d;font:700 9px/1.6 system-ui,sans-serif;letter-spacing:3.5px}
+body.bc-visual-rebirth .boot-tanks,body.bc-visual-rebirth .boot-countdown-row,body.bc-visual-rebirth .boot-snoop-finale,body.bc-visual-rebirth .boot-early-access,body.bc-visual-rebirth .boot-content>small{display:none!important}
+body.bc-visual-rebirth .boot-track{width:min(54vw,180px);height:2px;margin-top:42px;background:#ffffff20;overflow:hidden}
+body.bc-visual-rebirth .boot-track i{width:32%;background:linear-gradient(90deg,#9a1d3c,#e85a6b,#e5c28a);box-shadow:0 0 18px #e85a6b;animation:beWorldLine 2.4s ease-in-out infinite}
+body.bc-visual-rebirth .boot-screen-out{transition:opacity .9s ease,visibility .9s ease!important}
+body.be-world-ready .aurora{opacity:.72}
+@keyframes beWorldReveal{0%{transform:scale(1.16);filter:contrast(1.1) saturate(.55) brightness(.25)}100%{transform:scale(1.04);filter:contrast(1.2) saturate(.75) brightness(.44)}}
+@keyframes beWorldSigil{50%{transform:translateY(-3px);box-shadow:0 0 0 10px #d9b36b0c,0 0 72px #d52d5070,inset 0 1px #ffffff35}}
+@keyframes beWorldLine{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
+@media(max-height:650px){body.bc-visual-rebirth .boot-content{padding:16px 14px}body.bc-visual-rebirth .boot-mark{width:60px;height:60px;border-radius:19px}body.bc-visual-rebirth .boot-title{margin-top:14px}body.bc-visual-rebirth .boot-track{margin-top:25px}}
+@media(prefers-reduced-motion:reduce){#beWorldCanvas{display:none!important}body.bc-visual-rebirth .boot-mark,body.bc-visual-rebirth .boot-art img,body.bc-visual-rebirth .boot-track i{animation:none!important}}
