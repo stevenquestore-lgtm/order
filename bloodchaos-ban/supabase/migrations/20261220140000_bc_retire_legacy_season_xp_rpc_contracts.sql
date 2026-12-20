@@ -17,7 +17,7 @@ begin
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_action is distinct from 'load' then raise exception 'Старая сезонная система доступна только для чтения.'; end if;
   select * into v_account from public.bc_coin_season_accounts where user_id=v_user;
-  select coalesce(balance,0) into v_balance from public.bc_coin_accounts where user_id=v_user;
+  select coalesce((select balance from public.bc_coin_accounts where user_id=v_user),0) into v_balance;
   return jsonb_build_object(
     'archived',true,
     'seasonKey',coalesce(v_account.season_key,''),
