@@ -448,3 +448,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .bc-central-intro-steps span{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;padding:9px!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:10px!important;background:#0b1118!important;color:#dce1e6!important;font-size:9px!important;line-height:1.35!important}
 .bc-central-intro-steps b{color:#e7c77d!important;font-size:13px!important}
 @media(max-width:390px){.bc-central-intro-steps{grid-template-columns:1fr!important}.bc-central-intro-steps span{flex-direction:row!important;align-items:center!important}}
+
+
+.home-commander{background-image:linear-gradient(90deg,rgba(8,11,16,.96) 0%,rgba(8,11,16,.83) 46%,rgba(8,11,16,.42) 100%),url('./blood-empire-fortress.svg')!important;background-size:cover,cover!important;background-position:center,68% 58%!important}
+.home-commander:after{inset:0!important;right:auto!important;top:auto!important;width:100%!important;height:100%!important;border:0!important;border-radius:inherit!important;background:url('./blood-empire-fortress.svg') 68% 58%/cover no-repeat!important;opacity:.22!important;box-shadow:none!important;z-index:0!important}
+.home-commander>*{position:relative;z-index:1}
+.home-commander-top{position:relative!important;z-index:1!important}
+.home-commander-stats,.home-commander-actions,.home-commander-progress{position:relative!important;z-index:1!important}
