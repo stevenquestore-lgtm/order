@@ -21,6 +21,11 @@ test('legacy XP season is retired while Season 2.0 uses verified activity points
   assert.match(season2, /when 'mini_game' then 10/);
   assert.match(season2, /when 'tank_duel' then 20/);
   assert.match(season2, /when 'steel_arena' then 15/);
+  assert.match(season2, /when 'contract_reward' then 10/);
+  assert.match(season2, /when 'underground_reward' then 25/);
+  assert.match(season2, /when 'underground_boss' then 25/);
+  assert.match(season2, /when 'underground_room' then 15/);
+  assert.match(season2, /when 'winter_wonder' then 25/);
   assert.match(season2, /when 'hikari_snowball' then 5/);
   assert.match(season2, /when 'daily_login' then 5/);
   assert.match(season2, /create trigger bc_coin_season_progress after insert on public\.bc_coin_ledger/);
