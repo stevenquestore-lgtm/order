@@ -17,7 +17,8 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO PUBLIC;
 CREATE TABLE public.profiles(
   id uuid PRIMARY KEY,
   username text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  xp integer NOT NULL DEFAULT 0
 );
 CREATE TABLE public.bc_arcade_sessions(
   id uuid PRIMARY KEY,
@@ -56,8 +57,8 @@ RETURNS boolean LANGUAGE sql STABLE
 AS $restricted$ SELECT false $restricted$;
 
 INSERT INTO public.profiles(id,username) VALUES
- ('00000000-0000-0000-0000-000000000001','CommanderTest'),
- ('00000000-0000-0000-0000-000000000002','SecondTest');
+ ('00000000-0000-0000-0000-000000000001','CommanderTest',0),
+ ('00000000-0000-0000-0000-000000000002','SecondTest',1300);
 INSERT INTO public.bc_arcade_sessions(id,user_id,status,finished_at) VALUES
  ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','completed',now()),
  ('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','completed',now());
@@ -109,4 +110,17 @@ END
 $test$;
 RESET ROLE;
 
-SELECT 'Commander rating runtime and authenticated-only RPC checks passed.' AS result;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+DO $legacy_rank$
+DECLARE v_result jsonb;
+BEGIN
+  v_result:=public.bc_commander_progress_action('load');
+  IF (v_result->>'rating')::integer<>1300 OR (v_result->>'rank')::integer<>6 THEN
+    RAISE EXCEPTION 'Legacy Commander rank was not preserved: %',v_result;
+  END IF;
+END
+$legacy_rank$;
+RESET ROLE;
+
+SELECT 'Commander rating runtime, legacy rank preservation and authenticated-only RPC checks passed.' AS result;
