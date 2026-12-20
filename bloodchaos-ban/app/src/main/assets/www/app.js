@@ -967,7 +967,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
 /* BOOT · 15-second cinematic entry + Snoop chill-show finale */
 (()=>{
  const bootScreen=document.getElementById('bootScreen');
- const duration=15000,started=Date.now();let timer=0,finished=false,memeTimer=0,snoopTimer=0,snoopShown=false;
+ const duration=20000,started=Date.now();let timer=0,finished=false,memeTimer=0,snoopTimer=0,snoopShown=false;
  const meme=document.getElementById('bootMemeText');
  if(!window.BC_BOOT_MEME_ACTIVE){const fallback='BLOODCHAOS ЗАГРУЖАЕТСЯ. ПРИГОТОВЬСЯ К ХАОСУ.';if(meme)meme.textContent=fallback;}
  function selectedTrack(){
@@ -1065,16 +1065,16 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   if(!soundEnabled())return;
   const audio=new Audio();
   audio.preload='auto';audio.volume=1;audio.loop=false;audio.playbackRate=1;
-  audio.src=new URL('music/tracks/'+encodeURIComponent('Candy Shop - 50 Cent Feat. Olivia.mp3'),document.baseURI).href;
+  audio.src=new URL('music/tracks/'+encodeURIComponent('Da_budet_sneg.mp3'),document.baseURI).href;
   window.__bcBootAudio=audio;let stopped=false,cutoff=0;
   const stop=()=>{if(stopped)return;stopped=true;window.clearTimeout(cutoff);audio.pause();try{audio.currentTime=0}catch(e){}audio.removeAttribute('src');audio.load();document.removeEventListener('pointerdown',retry,true);document.removeEventListener('keydown',retry,true);if(window.__bcBootAudio===audio)window.__bcBootAudio=null};
-  const retry=()=>{if(stopped||!audio.paused)return;audio.play().then(()=>{window.__bcBootAudioError='';if(!cutoff)cutoff=window.setTimeout(stop,10500)}).catch(error=>{window.__bcBootAudioError=String(error&&error.name||'playback_blocked')})};
+  const retry=()=>{if(stopped||!audio.paused)return;audio.play().then(()=>{window.__bcBootAudioError='';if(!cutoff)cutoff=window.setTimeout(stop,20000)}).catch(error=>{window.__bcBootAudioError=String(error&&error.name||'playback_blocked')})};
   audio.addEventListener('ended',stop,{once:true});
   audio.addEventListener('error',()=>{window.__bcBootAudioError='Не удалось прочитать музыкальный файл: '+(audio.error&&audio.error.code||'unknown')},{once:true});
   audio.load();retry();
   document.addEventListener('pointerdown',retry,{once:true,capture:true});
   document.addEventListener('keydown',retry,{once:true,capture:true});
-  window.setTimeout(()=>{if(!stopped)stop()},11500);
+  window.setTimeout(()=>{if(!stopped)stop()},20500);
  }
  window.setTimeout(()=>playCandyShopAtBoot(),350);
  // The launch overlay alone blocks taps while visible. Never inert the main app.
