@@ -111,8 +111,7 @@ begin
   update public.bc_arcade_requests set response=v_response where user_id=v_user and request_id=p_request_id;
   return v_response;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.bc_award_duel_rewards(p_room_id uuid, p_host_id uuid, p_guest_id uuid, p_winner_id uuid)
  RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
