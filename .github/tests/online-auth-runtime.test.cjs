@@ -45,10 +45,10 @@ test('password sign-in is single-flight and reports profile sync failures withou
 test('BCoin Central records allowlisted latency and failures for each independent panel', () => {
   const diagnostics = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-diagnostics.js'), 'utf8');
   const central = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bcoin-central.js'), 'utf8');
-  assert.match(diagnostics, /'central\\.panel':\\{panel:\\['contracts','commander','season2','underground','bosses','rooms','codex','story','training','weekly_exam'\\],result:\\['success','failure','timeout'\\],duration_ms:'number'\\}/);
-  assert.match(central, /window\\.BloodChaosDiagnostics\\?\\.log\\('central\\.panel'/);
-  assert.match(central, /panelResult=error\\?\\.message\\?\\.includes\\('превышено время ожидания'\\)\\?'timeout':'failure'/);
-  assert.match(central, /diagnosticPanel\\)window\\.BloodChaosDiagnostics\\?\\.log/);
+  assert.ok(diagnostics.includes("'central.panel':{panel:['contracts','commander','season2','underground','bosses','rooms','codex','story','training','weekly_exam'],result:['success','failure','timeout'],duration_ms:'number'}"));
+  assert.ok(central.includes("window.BloodChaosDiagnostics?.log('central.panel'"));
+  assert.ok(central.includes("panelResult=error?.message?.includes('превышено время ожидания')?'timeout':'failure'"));
+  assert.ok(central.includes("if(diagnosticPanel)window.BloodChaosDiagnostics?.log"));
 });
 
 test('Hikari AI requests time out instead of leaving the companion thinking forever', () => {
