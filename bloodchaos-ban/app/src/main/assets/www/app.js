@@ -276,9 +276,9 @@ async function finishArcadeServerSession(game){
   paintArcadeServer();
  }catch(e){paintArcadeServer()}
 }
-window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcadeServer();else{arcadeServerState={verifiedSessions:0,dailySessions:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
-window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())loadArcadeServer()});
-if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer();
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated){if(isArcadePageActive())void loadArcadeServer()}else{arcadeServerState={verifiedSessions:0,dailySessions:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
+window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())void loadArcadeServer()});
+if(window.BloodChaosAuth?.isAuthenticated&&isArcadePageActive())void loadArcadeServer();
 
 const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ СЕГОДНЯ ИГРА УЖЕ БЫЛА':'НАГРАДА ЗА ПОДТВЕРЖДЁННУЮ СЕССИЮ · BCoin'}paintDaily();
 const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
@@ -471,15 +471,14 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   else{serverReady=false;serverStatus=response?.error?.message||'Не удалось загрузить баланс с сервера.'}
   serverBusy=false;paint();
  }
+ function isCasinoPageActive(){const page=document.getElementById('games');return !!page&&!page.classList.contains('hidden')}
  window.addEventListener('bc:auth-state',e=>{
-  if(e.detail?.authenticated){
-   const uid=e.detail.userId;
-   const task=(async()=>{await refreshServerState();const legacy=legacyCasinoStateForUser(uid);return !legacy||casinoLegacyImportSkippedUserId===uid})().catch(()=>false);
-   e.detail.waitUntil?.(task);
-  }else{serverReady=false;serverBusy=false;casinoLoadedUserId=null;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint()}
+  if(e.detail?.authenticated){serverReady=false;serverBusy=false;casinoLoadedUserId=null;serverStatus='ОТКРОЙ ИГРЫ ДЛЯ ПОДКЛЮЧЕНИЯ КАЗИНО';paint();if(isCasinoPageActive())void refreshServerState()}
+  else{serverReady=false;serverBusy=false;casinoLoadedUserId=null;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint()}
  });
- // Retry the isolated legacy casino import after connectivity returns; its archive stays local until server confirmation.
- window.addEventListener('online',()=>{if(window.BloodChaosAuth?.isAuthenticated)void refreshServerState()});
+ window.addEventListener('bc-view-changed',()=>{if(isCasinoPageActive()&&window.BloodChaosAuth?.isAuthenticated)void refreshServerState()});
+ // Casino state and legacy recovery are fetched only when the Games section is opened.
+ window.addEventListener('online',()=>{if(window.BloodChaosAuth?.isAuthenticated&&isCasinoPageActive())void refreshServerState()});
  const achievements=[
   {id:'spin1',name:'ПЕРВЫЙ ЗАПУСК',desc:'Сделай первое вращение слотов',reward:15,ok:()=>state.totalSpins>=1,icon:'▶'},
   {id:'spin5',name:'НА РАЗГОНЕ',desc:'Сделай 5 вращений слотов',reward:25,ok:()=>state.totalSpins>=5,icon:'✦'},
@@ -728,9 +727,11 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
- window.addEventListener('bc:commander-rating-updated',()=>{void refreshCommanderRating()});
-window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)void refreshCommanderRating();else{commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile()}});
-if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
+ function isCommanderProfileActive(){const page=document.getElementById('profile');return !!page&&!page.classList.contains('hidden')}
+window.addEventListener('bc:commander-rating-updated',()=>{if(isCommanderProfileActive())void refreshCommanderRating()});
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated){if(isCommanderProfileActive())void refreshCommanderRating()}else{commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile()}});
+window.addEventListener('bc-view-changed',()=>{if(isCommanderProfileActive()&&window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating()});
+if(window.BloodChaosAuth?.isAuthenticated&&isCommanderProfileActive())void refreshCommanderRating();
   paintProfile();paintMissions();
 })();
 
@@ -1560,7 +1561,8 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
    if(reloadAfter||petReloadRequested){petReloadRequested=false;loadPetServer()}
   }
  }
- window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){resetHikariAppearanceState();const uid=e.detail.userId;restoreOfflineSnapshot(uid);const task=(async()=>{await loadPetServer();const legacy=legacyPetStateForUser(uid);return !legacy||petLegacyImportSkippedUserId===uid})().catch(()=>false);e.detail.waitUntil?.(task)}}else{
+ function isHikariPageActive(){const page=document.getElementById('pet');return !!page&&!page.classList.contains('hidden')}
+ window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){resetHikariAppearanceState();const uid=e.detail.userId;restoreOfflineSnapshot(uid);if(isHikariPageActive()){const task=(async()=>{await loadPetServer();const legacy=legacyPetStateForUser(uid);return !legacy||petLegacyImportSkippedUserId===uid})().catch(()=>false);e.detail.waitUntil?.(task)}}}else{
   petServerReady=false;petServerBusy=false;petServerUserId=null;petServerError=null;
   // Switching to guest must restore the guest's own local companion snapshot,
   // never leave the last authenticated commander state in memory.
@@ -1568,8 +1570,9 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   restoreOfflineSnapshot('guest');
   render();
  }});
- window.addEventListener('focus',()=>{if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer()});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer()});
+ window.addEventListener('bc-view-changed',()=>{if(isHikariPageActive()&&window.BloodChaosAuth?.isAuthenticated)void loadPetServer()});
+ window.addEventListener('focus',()=>{if(isHikariPageActive()&&window.BloodChaosAuth?.isAuthenticated)void loadPetServer()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isHikariPageActive()&&window.BloodChaosAuth?.isAuthenticated)void loadPetServer()});
  const stage=()=>stageNames[stageIndex()];
  function animate(kind,message,duration=2600){const w=$('petTankWrap');if(!w)return;w.classList.remove('pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop','pet-tricking','pet-levelup','pet-speaking','pet-idle-look','pet-idle-breathe','pet-idle-curious','pet-idle-drive');void w.offsetWidth;w.classList.add(kind);if(animationTimer)clearTimeout(animationTimer);animationTimer=setTimeout(()=>w.classList.remove(kind),duration);if(message)say(message)}
  const skinUnlocks={standard:1,carbon:1,frost:1,inferno:1,royal:1},accessoryUnlocks={none:1,crown:1,glasses:1,armor:1,santa:1},accessoryIcons={none:'',crown:'👑',glasses:'🥂',armor:'🎀',santa:'❄️'};
