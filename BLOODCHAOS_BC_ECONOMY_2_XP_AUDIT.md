@@ -121,8 +121,9 @@ Important live/source drift:
 - APK: no release candidate published.
 - XP history/columns: retained and documented as archive-only.
 - BCoin RPC response including `state.ledger`: preserved.
-- PostgreSQL 17 runtime migration tests passed in GitHub Actions run `50627324134`.
-- Full validation workflow passed on commit `045129c8847ee8598a423baf581b3595ec5ba2b6`, including JavaScript syntax, SQL syntax, regression suites, debug APK build, signed release-candidate build, APK signature/metadata verification, and old-to-new APK upgrade compatibility.
+- PostgreSQL 17 runtime tests passed in GitHub Actions run `50629811517` for Season 2.0 activity/rewards, Commander rating/achievement unlocks, and Hikari-only appearance with retired pet actions.
+- Full validation workflow passed on commit `08ca7af863702e68f40038959438dc90fd326f34`, including JavaScript syntax, SQL syntax, regression suites, debug APK build, signed release-candidate build, APK signature/metadata verification, and old-to-new APK upgrade compatibility.
+- Security review explicitly restricts the Commander rating RPC and XP-free admin player listing to authenticated users; PostgreSQL runtime coverage confirms anonymous callers cannot execute the Commander RPC.
 - Validation artifacts were uploaded as `BLOODCHAOS-debug-validation-only` and `BLOODCHAOS-1.7.294-signed-candidate`; these are CI artifacts only, not a production release or auto-update publication.
 - PR #101 remains open and mergeable but intentionally unmerged; no production migration or release workflow was run.
 
