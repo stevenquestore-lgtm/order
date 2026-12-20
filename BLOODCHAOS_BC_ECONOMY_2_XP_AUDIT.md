@@ -86,7 +86,7 @@ These trigger names and callers need body-level review before any detachment or 
 - Do not drop `profiles.xp`, `xp_ledger`, or XP columns in the first migration.
 - Preserve all BCoin balances, ledger rows, inventory, purchase history, profile/account data, Command Center rooms/upgrades, research, Underground progress, medals, achievements, rewards, and collections.
 - Keep the existing BCoin RPC response payload (including `state.ledger`) until every client and test proves a compatible migration.
-- Keep Hikari in its existing location; preserve cosmetics and legacy companion state adapters.
+- Keep Hikari in its existing location; preserve her wardrobe/accessories and dedicated Winter Arcade. Retire the old pet gameplay API; retain its historical database rows without exposing pet progression.
 - No production deploy, Supabase migration apply, PR merge, or APK publication from this audit step.
 
 
@@ -100,7 +100,7 @@ The initial dependency lists above record the state before implementation. The f
 - `app.js`: Arcade local XP awards were removed; holiday tree cosmetics migrate once from legacy XP thresholds to game-count milestones; Blood Pass is read-only archive; casino local balance is no longer treated as spendable currency.
 - `hikari-learning.js`: Commander context reads rating, rank thresholds and achievements instead of XP.
 - `hikari-snowball.js`: server-confirmed daily reward is BCoin, not XP/bond/happiness.
-- `pet-brain.js` and `pet-companion-os.js`: XP-awarded listeners and XP milestone display were removed. The legacy companion XP value is frozen server-side for compatibility.
+- `pet-brain.js` and `pet-companion-os.js` are not loaded by the current Hikari page. The final forward migration `20261220142000` retires all old pet gameplay RPC actions and leaves only Hikari appearance load/update (skin and accessory). Existing companion rows and old progression values remain stored and unchanged as archive data.
 - `blood-ai.js`: dormant help copy now describes BCoin and the retired XP system instead of teaching the old mechanics.
 
 Additional currency inventory:
