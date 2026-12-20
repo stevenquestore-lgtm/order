@@ -667,17 +667,12 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 Log.i("BLOODCHAOS-WEBVIEW", "Page finished: " + url);
             }
-            @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest request, android.webkit.WebResourceError error) {
-                if (request != null && request.isForMainFrame()) {
-                    Log.e("BLOODCHAOS-WEBVIEW", "Main frame load error: " + request.getUrl() + " code=" + error.getErrorCode() + " description=" + error.getDescription());
-                }
-            }
         });
         web.setWebChromeClient(new android.webkit.WebChromeClient() {
             @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
-                String line = message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR ? Log.ERROR : Log.INFO;
+                boolean isError = message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR;
                 String detail = message.sourceId() + ":" + message.lineNumber() + " " + message.message();
-                if (line == Log.ERROR) Log.e("BLOODCHAOS-JS", detail);
+                if (isError) Log.e("BLOODCHAOS-JS", detail);
                 else Log.i("BLOODCHAOS-JS", detail);
                 return true;
             }
