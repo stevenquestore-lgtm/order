@@ -1,6 +1,6 @@
 # BLOODCHAOS — BC Economy 2.0 / XP Retirement
 
-Status: implementation branch created; read-only audit in progress.
+Status: draft implementation in PR #101; automated validation in progress. Production Supabase and main remain untouched.
 Branch: `feature/bc-economy-2-xp-retirement`
 Base: `main` at `fbb6eb6d94c47c7db91bafa5ca433150b09cf3e7`
 
@@ -43,3 +43,46 @@ BCoin is the only spendable/earnable game currency. XP is retired from player-fa
 - Do not remove Commander rank/medal/achievement features with XP.
 - Do not modify the existing BCoin ledger response contract as part of this work without a separate verified client migration.
 - Do not replay old migrations on production.
+
+
+## Implementation checkpoint — 2026-12-20
+
+Draft PR: https://github.com/stevenquestore-lgtm/order/pull/101
+
+Implemented in the isolated feature branch so far:
+
+- Commander rank now derives from verified Arcade, Duel and Steel Arena results as a rating, preserving the existing 20-rank ladder and achievement IDs.
+- Commander UI, online profile/ranking and Hikari's read-only Commander context now use rating rather than XP.
+- Arcade and Duel completion paths no longer award XP; verified BCoin reward paths are used.
+- Steel Arena garage purchases now use the shared BCoin wallet. Existing server-owned garage credits are converted once to BCoin and archived; untrusted client-imported legacy credits are archived, not minted.
+- BLOOD Casino is moved onto the shared BCoin wallet. The previous server token balance is converted once and archived; client-imported legacy balances are archived. Daily wheel prizes have been reduced to a controlled BCoin scale, and the old daily free token balance grant is removed.
+- Hikari Winter Arcade now claims one fixed, server-authoritative 5 BC daily reward, with a unique daily ledger key; no XP/bond/happiness reward is emitted from that minigame.
+- Legacy Blood Pass progression is retired. Previously unlocked collection rewards remain readable in a read-only archive; season XP actions and listeners are disabled.
+- XP award/admin endpoints are retired, and the admin player list now uses an XP-free RPC.
+- Legacy companion XP progression is frozen; Hikari stays in its current place and its Commander guidance uses rating.
+- Holiday tree unlocks migrate once from old XP thresholds to non-currency game-count milestones, preserving previously unlocked cosmetics.
+- New automated tests cover BCoin-only rewards, legacy-balance conversion/archive, Blood Pass retirement, Hikari guidance and XP-free client contracts.
+
+New forward-only migration files currently in the branch:
+- `20261220120000_bc_commander_rating_replaces_xp.sql`
+- `20261220123000_bc_arcade_duel_rewards_bcoin_only.sql`
+- `20261220130000_bc_steel_arena_bcoin_only.sql`
+- `20261220133000_bc_retire_blood_pass_xp.sql`
+- `20261220134000_bc_retire_xp_admin_and_reward_apis.sql`
+- `20261220135000_bc_retire_companion_xp.sql`
+- `20261220136000_bc_casino_unified_bcoin.sql`
+- `20261220137000_bc_hikari_snowball_bcoin_reward.sql`
+- `20261220138000_bc_mark_legacy_xp_archive.sql`
+
+Important: XP columns and the XP ledger are deliberately retained as historical archive fields. No XP is converted to BCoin. Existing server-owned Steel/Casino spendable balances are converted to BCoin exactly once with idempotent ledger entries.
+
+## Remaining deployment gates
+
+1. Complete full repository and Supabase function/trigger/ACL dependency scan, including Underground, Command Center, Research, Tasks, Events, backups and Edge Functions.
+2. Finish Store 2.0 and a new challenge/activity-based Season 2.0 design; do not revive the XP-based pass.
+3. Resolve the canonical Supabase CLI working directory: the repository contains both root `supabase/` and `bloodchaos-ban/supabase/` configs/migration folders. Do not apply migrations until this is verified.
+4. Obtain a clean full GitHub validation run, including JS syntax, all regression tests, SQL parse checks and Android debug build.
+5. Perform SQL runtime validation on an isolated disposable database/branch before any production migration. No disposable Supabase branch has been created.
+6. Review the complete diff, verify all legacy balances and progress preservation, then prepare one combined release candidate.
+
+No production SQL has been applied, no PR has been merged, and no APK has been published.
