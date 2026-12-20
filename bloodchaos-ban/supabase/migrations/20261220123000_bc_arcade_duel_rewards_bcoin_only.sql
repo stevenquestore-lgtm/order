@@ -149,3 +149,9 @@ begin
   return new;
 end;
 $function$;
+
+revoke all on function public.bc_coin_award_tank_duel() from public,anon,authenticated;
+drop trigger if exists bc_coin_award_tank_duel on public.duel_rewards;
+create trigger bc_coin_award_tank_duel
+after insert on public.duel_rewards
+for each row execute function public.bc_coin_award_tank_duel();
