@@ -23,6 +23,7 @@ const hikariLearning = fs.readFileSync(path.join(www, 'hikari-learning.js'), 'ut
 const bloodAi = fs.readFileSync(path.join(www, 'blood-ai.js'), 'utf8');
 const privateClient = fs.readFileSync(path.join(www, 'private.js'), 'utf8');
 const privateCss = fs.readFileSync(path.join(www, 'private.css'), 'utf8');
+const tikBlood = fs.readFileSync(path.join(www, 'tik-blood.js'), 'utf8');
 const arcadeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql'), 'utf8');
 const commanderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
 
@@ -208,4 +209,12 @@ test('Private room prototype is integrated without unsafe HTML injection', () =>
   assert.doesNotMatch(privateClient, /innerHTML|document\.write|eval\(|fetch\(/);
   assert.match(privateCss, /private-home-card/);
   assert.match(privateCss, /private-overlay/);
+});
+
+test('Tik Blood defaults to soundtrack on and starts it on the first permitted user gesture', () => {
+  assert.match(tikBlood, /bc_tikblood_sound_enabled_v2/);
+  assert.match(tikBlood, /saved === null \? true : saved === "1"/);
+  assert.match(tikBlood, /ЗВУК ВКЛЮЧЁН · НАЖМИ НА ЛЕНТУ ДЛЯ СТАРТА МУЗЫКИ/);
+  assert.match(tikBlood, /soundEnabled && soundtrack\.paused && soundtrackFiles\.length/);
+  assert.doesNotMatch(tikBlood, /soundEnabled = false;\s*try \{ localStorage\.setItem\(SOUND_KEY, "0"\); \} catch \(_\) \{\}\s*syncSoundUI\(\);\s*loadSoundtrackLibrary/);
 });
