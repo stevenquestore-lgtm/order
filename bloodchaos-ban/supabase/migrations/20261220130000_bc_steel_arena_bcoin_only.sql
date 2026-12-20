@@ -283,9 +283,7 @@ begin
   where user_id=v_user and request_id=p_request_id;
   return v_response;
 end;
-$function$
-
-
+$function$;
 
 -- Client-provided legacy balances are archived, never minted into spendable BCoin.
 CREATE OR REPLACE FUNCTION public.bc_steel_import_legacy(p_state jsonb)
@@ -345,5 +343,4 @@ begin
   where user_id=v_user;
   return jsonb_build_object('imported',true,'reason','imported');
 end;
-$function$
-
+$function$;
