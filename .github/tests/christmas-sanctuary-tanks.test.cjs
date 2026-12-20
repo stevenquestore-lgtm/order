@@ -12,7 +12,7 @@ test('tank turrets rotate as independent assemblies and cannon follows turret ai
   assert.match(tree, /new THREE\.Vector3\(0,\.31,1\.45\)/);
   assert.match(tree, /turretPart\(new THREE\.CylinderGeometry\(\.34,\.4/);
   assert.match(tree, /turretPart\(new THREE\.CylinderGeometry\(\.052,\.073,1\.02/);
-  assert.match(tree, /tank\.userData\.turret\?\.rotation\.y/);
+  assert.match(tree, /t\.userData\.turret\.rotation\.y/);
   assert.match(tree, /turret\.localToWorld\(muzzle\)/);
   assert.match(tree, /turret\.getWorldQuaternion/);
 });
