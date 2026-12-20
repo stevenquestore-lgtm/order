@@ -1590,6 +1590,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  const save=()=>{try{const local={};localPetKeys.forEach(k=>{if(pet[k]!==undefined)local[k]=pet[k]});localStorage.setItem(STORE,JSON.stringify(local));return true}catch(e){say('Не удалось сохранить настройки питомца.',false);return false}};
  let petServerReady=false,petServerBusy=false,petServerUserId=null,petReloadRequested=false,petServerError=null;
  const petServerKeys=['skin','accessory'];
+ const resetHikariAppearanceState=()=>{const reset=defaults();for(const key of Object.keys(reset)){if(!['voiceEnabled','voiceAutofixV1','personality'].includes(key))pet[key]=reset[key]}window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory}};
  window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory};
  const petUuid=()=>window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
  function applyPetServerState(state){if(!state||typeof state!=='object')return;petServerKeys.forEach(k=>{if(Object.prototype.hasOwnProperty.call(state,k))pet[k]=state[k]});window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory};}
@@ -1718,13 +1719,12 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
    if(reloadAfter||petReloadRequested){petReloadRequested=false;loadPetServer()}
   }
  }
- window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory};const uid=e.detail.userId;restoreOfflineSnapshot(uid);const task=(async()=>{await loadPetServer();const legacy=legacyPetStateForUser(uid);return !legacy||petLegacyImportSkippedUserId===uid})().catch(()=>false);e.detail.waitUntil?.(task)}}else{
+ window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated){if(e.detail.userId!==petServerUserId){resetHikariAppearanceState();const uid=e.detail.userId;restoreOfflineSnapshot(uid);const task=(async()=>{await loadPetServer();const legacy=legacyPetStateForUser(uid);return !legacy||petLegacyImportSkippedUserId===uid})().catch(()=>false);e.detail.waitUntil?.(task)}}else{
   petServerReady=false;petServerBusy=false;petServerUserId=null;petServerError=null;
   // Switching to guest must restore the guest's own local companion snapshot,
   // never leave the last authenticated commander state in memory.
-  const reset=defaults();petServerKeys.forEach(k=>{if(reset[k]!==undefined)pet[k]=reset[k]});
+  resetHikariAppearanceState();
   restoreOfflineSnapshot('guest');
-  window.BloodChaosPetState={skin:pet.skin,accessory:pet.accessory};
   render();
  }});
  window.addEventListener('focus',()=>{if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer()});
