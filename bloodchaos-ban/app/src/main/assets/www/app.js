@@ -1690,7 +1690,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
    }catch(importError){say('Старое сохранение питомца оставлено в резерве. Перенос повторится после восстановления связи.',false)}}
   }
   petServerUserId=uid;petServerReady=true;petServerError=null;pet.lastSeenAt=now();save();if(loaded&&loaded.state)applyPetServerState(loaded.state)}catch(e){restoreOfflineSnapshot(uid);petServerReady=false;petServerError=e.message||'Не удалось загрузить прогресс питомца.';say('Не удалось загрузить прогресс питомца: '+e.message,false)}finally{petServerBusy=false;render();if(petReloadRequested){petReloadRequested=false;loadPetServer()}else if(petServerReady&&petServerUserId===uid){setTimeout(()=>flushOfflinePetQueue(uid),0)}}}
- window.BloodChaosSnowballReward=async()=>{const data=await petAction('play');return data?{ok:true,result:data.result||{},state:data.state||{}}:{ok:false,error:petServerError||'Награда пока недоступна. Проверь подключение и попробуй позже.'}};
+ window.BloodChaosSnowballReward=async()=>{try{if(!client)throw new Error('Сервер недоступен.');const {data,error}=await client.rpc('bc_snowball_reward_action');if(error)throw error;window.dispatchEvent(new Event('bc:coins-updated'));return {ok:true,result:data||{}}}catch(e){return {ok:false,error:e.message||'Награда пока недоступна. Проверь подключение и попробуй позже.'}}};
  async function petAction(action,payload={}){
   if(petServerBusy){say('Подожди завершения синхронизации Хикари.',false);return null}
   const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=authenticated?String(window.BloodChaosAuth.userId||''):'guest';
