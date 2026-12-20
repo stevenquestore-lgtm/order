@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
-do $ begin create role anon nologin; exception when duplicate_object then null; end $;
-do $ begin create role authenticated nologin; exception when duplicate_object then null; end $;
+do $role$ begin create role anon nologin; exception when duplicate_object then null; end $role$;
+do $role$ begin create role authenticated nologin; exception when duplicate_object then null; end $role$;
 create schema if not exists auth;
 create table if not exists auth.users(id uuid primary key);
 create or replace function auth.uid() returns uuid language sql stable as $$
