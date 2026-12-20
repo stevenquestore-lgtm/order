@@ -21,6 +21,7 @@ godot --headless --path godot/christmas-sanctuary --export-release "Web"
 - The home-page **ПОКАЗАТЬ 3D ЁЛКУ** control loads the local Godot Web scene inside an iframe on demand.
 - The original SVG tree remains the instant fallback. If Godot does not signal ready within 20 seconds, the app restores the SVG tree.
 - Theme, zoom, rotation, auto-rotation, and equipped ornament display snapshots are sent from the parent app to Godot.
+- Tapping one of the three tanks opens the existing tank inspector in the parent app; its **ОГОНЬ** control sends a local fire/recoil effect to the selected Godot tank.
 - Godot does not read or write account data, BCoin, rewards, research, rooms, or save files. The parent app remains the owner of all saved state.
 
 ## Mobile performance choices
