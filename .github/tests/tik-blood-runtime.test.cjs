@@ -259,7 +259,7 @@ test('Tik Blood feed excludes clips shorter than 30 seconds and uses a curated c
   assert.ok(edge.includes('curated-v4-min30|'));
 });
 
-test('Tik Blood music excludes the duplicate Dora upload and normalizes numbered copies before shuffle', () => {
+test('Tik Blood keeps all separately uploaded music filenames in the shuffled library', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const gradle = read('bloodchaos-ban/app/build.gradle');
   const manifest = JSON.parse(read('bloodchaos-ban/app/src/main/assets/www/music/manifest.json'));
@@ -268,6 +268,8 @@ test('Tik Blood music excludes the duplicate Dora upload and normalizes numbered
   assert.match(js, /function soundtrackTrackKey\(name\)/);
   assert.match(js, /function uniqueSoundtrackNames\(names\)/);
   assert.ok(js.includes('soundtrackFiles = uniqueSoundtrackNames('));
+  assert.ok(js.includes('return String(name || "").trim().toLowerCase();'));
+  assert.doesNotMatch(js, /replace\(\/\\s\*\\\\\(\\\\d\+\\\\\)\//);
   assert.ok(js.includes('soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))'));
 });
 
