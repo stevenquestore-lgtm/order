@@ -79,6 +79,8 @@ test('Godot mode preserves saved tree zoom, rotation, scene and auto-rotate stat
   assert.match(bridge, /tree\.reset/);
   assert.match(bridge, /tree\.zoom/);
   assert.match(bridge, /tree\.auto/);
+  assert.match(bridge, /tree\.view/);
+  assert.match(godot, /"type": "tree\.view"/);
   assert.match(app, /bc-godot-tree-active/);
   assert.match(app, /bc-godot-tree-inactive/);
 });
