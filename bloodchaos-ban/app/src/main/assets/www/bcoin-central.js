@@ -4,6 +4,16 @@
  let busy=false,authenticated=!!window.BloodChaosAuth?.isAuthenticated,state=null,seq=0,commanderState=null,season2State=null,undergroundState=null,roomState=null,trainingState=null,examState=null,contractsState=null,contractsLoadedAt=0,contractsUserId='',trainingLoadedAt=0,trainingUserId='',activeRoomId='room01',roomNotice='',activeUserId=String(window.BloodChaosAuth?.userId||''),stateUserId='',stateLoadedAt=0,lastLoadedAt=0,lastLoadedUserId='';
   const activePanelControllers=new Set();
   function cancelPanelRequests(){seq++;if(busy){lastLoadedAt=0;lastLoadedUserId=''}for(const controller of activePanelControllers){try{controller.abort()}catch(e){}}activePanelControllers.clear();busy=false;const refreshButton=$('bcCentralRefresh');if(refreshButton)refreshButton.disabled=false;}
+ async function centralAction(api,...args){
+  if(!api || !api.action) throw new Error('Сервис пока недоступен');
+  const controller=new AbortController(); let timer=0;
+  const last=args[args.length-1];
+  if(last && typeof last==='object' && !Array.isArray(last)) args[args.length-1]=Object.assign({},last,{signal:controller.signal});
+  else args.push({signal:controller.signal});
+  const request=Promise.resolve().then(()=>api.action(...args));
+  const deadline=new Promise((resolve,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('Сервер не ответил за 12 секунд. Повтори попытку.'));},12000);});
+  try { return await Promise.race([request,deadline]); } finally { clearTimeout(timer); }
+ }
  const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
  const commanderRankThresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
  const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
@@ -155,16 +165,13 @@ async function load(force=false){
    ['Недельный экзамен',window.BloodChaosCommanderWeeklyExamAPI,['load',null],data=>paintCommanderWeeklyExam(data)]
   ];
   const runDeferredJob=async([label,api,args,apply])=>{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
    try{
-    if(!api?.action)throw new Error('Сервис пока недоступен');
-    const result=await api.action(...args,{signal:controller.signal});
+    const result=await centralAction(api,...args);
     if(String(window.BloodChaosAuth?.userId||'')!==uid||uid!==activeUserId)return false;
     if(result?.error)throw result.error;
     if(!result?.data)throw new Error('Сервер не вернул данные');
     apply(result.data);return true;
    }catch(error){if(String(window.BloodChaosAuth?.userId||'')===uid)console.warn('[BCOIN CENTRAL] deferred panel failed:',label,error);return false}
-   finally{clearTimeout(timer)}
   };
   deferredPending[group]=(async()=>{
    const results=new Array(jobs.length);let cursor=0;
@@ -358,7 +365,7 @@ async function load(force=false){
   const accountId=String(window.BloodChaosAuth?.userId||'');
   button.disabled=true;button.classList.add('is-loading');
   try{
-   const result=await window.BloodChaosUndergroundStoryAPI.action('choose',choiceId);
+   const result=await centralAction(window.BloodChaosUndergroundStoryAPI,'choose',choiceId);
    if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data)throw new Error('Сервер не подтвердил решение.');
@@ -391,7 +398,7 @@ async function load(force=false){
  }
 
  async function refreshSecretRooms(){
-  const r=await window.BloodChaosUndergroundRoomsAPI.action('load');
+  const r=await centralAction(window.BloodChaosUndergroundRoomsAPI,'load');
   if(r?.error)throw r.error;
   roomState=r.data;paintSecretRooms(roomState);
  }
@@ -399,7 +406,7 @@ async function load(force=false){
   if(!activeRoomId||!itemId||button.disabled)return;
   button.disabled=true;button.textContent='ИЗУЧЕНИЕ…';
   try{
-   const r=await window.BloodChaosUndergroundRoomsAPI.action('search',activeRoomId,itemId);
+   const r=await centralAction(window.BloodChaosUndergroundRoomsAPI,'search',activeRoomId,itemId);
    if(r?.error)throw r.error;
    roomNotice=r?.data?.message||'Объект исследован.';
    await refreshSecretRooms();
@@ -413,7 +420,7 @@ async function load(force=false){
   const accountId=String(window.BloodChaosAuth?.userId||'');
   button.disabled=true;button.textContent='ПРОВЕРКА…';
   try{
-   const r=await window.BloodChaosUndergroundRoomsAPI.action('claim',roomId);
+   const r=await centralAction(window.BloodChaosUndergroundRoomsAPI,'claim',roomId);
    if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(r?.error)throw r.error;
    if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Тайник ещё не готов к открытию.');
@@ -431,7 +438,7 @@ async function load(force=false){
   if(!authenticated||!['normal','hard','nightmare'].includes(difficulty)||button?.disabled)return;
   document.querySelectorAll('[data-underground-difficulty]').forEach(b=>b.disabled=true);
   try{
-   const result=await window.BloodChaosUndergroundAPI.action('difficulty',difficulty);
+   const result=await centralAction(window.BloodChaosUndergroundAPI,'difficulty',difficulty);
    if(result?.error)throw result.error;
    await load(true);
   }catch(error){
@@ -443,7 +450,7 @@ async function load(force=false){
   const accountId=String(window.BloodChaosAuth?.userId||'');
   button.disabled=true;button.textContent='ПРОВЕРКА…';
   try{
-   const result=await window.BloodChaosUndergroundAPI.action('claim',null,id);
+   const result=await centralAction(window.BloodChaosUndergroundAPI,'claim',null,id);
    if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data?.claimed&&result?.data?.reason!=='already_claimed')throw new Error('Операция пока не подтверждена сервером.');
@@ -497,13 +504,13 @@ async function load(force=false){
   }
  }
  async function refreshBosses(){
-  const result=await window.BloodChaosUndergroundBossAPI.action('load');
+  const result=await centralAction(window.BloodChaosUndergroundBossAPI,'load');
   if(result?.error)throw result.error;
   paintBosses(result.data);
  }
  async function startBoss(id,button){
   if(button.disabled)return;button.disabled=true;button.textContent='ЗАПУСК…';
-  try{const r=await window.BloodChaosUndergroundBossAPI.action('start',id);if(r?.error)throw r.error;await refreshBosses();}
+  try{const r=await centralAction(window.BloodChaosUndergroundBossAPI,'start',id);if(r?.error)throw r.error;await refreshBosses();}
   catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';const host=$('bcCentralError');host.textContent=e?.message||'Не удалось начать бой.';host.classList.remove('hidden')}
  }
  async function bossTurn(action,button){
@@ -511,12 +518,12 @@ async function load(force=false){
   const active=window.__bcUndergroundActiveBattle;
   if(!active?.id||button.disabled)return;
   $('bcUndergroundBattleActions').querySelectorAll('button').forEach(b=>b.disabled=true);
-  try{const r=await window.BloodChaosUndergroundBossAPI.action('turn',null,active.id,action);if(r?.error)throw r.error;await refreshBosses();}
+  try{const r=await centralAction(window.BloodChaosUndergroundBossAPI,'turn',null,active.id,action);if(r?.error)throw r.error;await refreshBosses();}
   catch(e){const host=$('bcCentralError');host.textContent=e?.message||'Ход не выполнен.';host.classList.remove('hidden');$('bcUndergroundBattleActions').querySelectorAll('button').forEach(b=>b.disabled=false)}
  }
  async function claimBoss(id,button){
   if(button.disabled)return;const accountId=String(window.BloodChaosAuth?.userId||'');button.disabled=true;button.textContent='ПРОВЕРКА…';
-  try{const r=await window.BloodChaosUndergroundBossAPI.action('claim',null,id);if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;if(r?.error)throw r.error;if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Победа ещё не подтверждена.');if(r?.data?.reason!=='already_claimed')window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'boss_victory',label:bossTitle(id)}}));window.dispatchEvent(new Event('bc:coins-updated'));await load(true);}
+  try{const r=await centralAction(window.BloodChaosUndergroundBossAPI,'claim',null,id);if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;if(r?.error)throw r.error;if(!r?.data?.claimed&&r?.data?.reason!=='already_claimed')throw new Error('Победа ещё не подтверждена.');if(r?.data?.reason!=='already_claimed')window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'boss_victory',label:bossTitle(id)}}));window.dispatchEvent(new Event('bc:coins-updated'));await load(true);}
   catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';const host=$('bcCentralError');host.textContent=e?.message||'Не удалось забрать награду.';host.classList.remove('hidden')}
  }
 
@@ -539,7 +546,7 @@ async function load(force=false){
   const accountId=String(window.BloodChaosAuth?.userId||'');
   const host=$('bcCommanderTraining');host.querySelectorAll('button[data-training-challenge]').forEach(b=>b.disabled=true);
   try{
-   const result=await window.BloodChaosCommanderTrainingAPI.action('answer',challengeId,answerId);
+   const result=await centralAction(window.BloodChaosCommanderTrainingAPI,'answer',challengeId,answerId);
    if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data)throw new Error('Сервер не подтвердил ответ.');
@@ -578,7 +585,7 @@ async function load(force=false){
   if(!answerId||!button||button.disabled)return;
   const host=$('bcCommanderWeeklyExam');host.querySelectorAll('button[data-exam-answer]').forEach(b=>b.disabled=true);
   try{
-   const result=await window.BloodChaosCommanderWeeklyExamAPI.action('answer',answerId);
+   const result=await centralAction(window.BloodChaosCommanderWeeklyExamAPI,'answer',answerId);
    if(result?.error)throw result.error;
    if(!result?.data)throw new Error('Сервер не подтвердил ответ.');
    examState=result.data;paintCommanderWeeklyExam(examState);
@@ -591,7 +598,7 @@ async function load(force=false){
  async function retryCommanderExam(button){
   if(!button||button.disabled)return;button.disabled=true;button.textContent='ПОДГОТОВКА…';
   try{
-   const result=await window.BloodChaosCommanderWeeklyExamAPI.action('retry');
+   const result=await centralAction(window.BloodChaosCommanderWeeklyExamAPI,'retry');
    if(result?.error)throw result.error;
    if(!result?.data)throw new Error('Не удалось начать повторную попытку.');
    examState=result.data;paintCommanderWeeklyExam(examState);
@@ -654,7 +661,7 @@ async function load(force=false){
   button.disabled=true;button.textContent='ПРОВЕРЯЕМ…';
   const oldFeedback=button.parentElement?.querySelector('.bc-contract-feedback');if(oldFeedback)oldFeedback.textContent='';
   try{
-   const result=await window.BloodChaosCoinContractsAPI.action('claim',id,{signal:controller.signal});
+   const result=await centralAction(window.BloodChaosCoinContractsAPI,'claim',id,{signal:controller.signal});
    if(String(window.BloodChaosAuth?.userId||'')!==accountId)return;
    if(result?.error)throw result.error;
    if(!result?.data?.claimed&&result?.data?.reason!=='already_claimed')throw new Error('Контракт пока нельзя забрать.');
