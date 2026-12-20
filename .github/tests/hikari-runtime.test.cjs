@@ -663,7 +663,8 @@ test('guest Hikari state is restored after leaving an authenticated session', ()
   const handler = app.slice(app.indexOf("window.addEventListener('bc:auth-state',e=>{if(e.detail&&e.detail.authenticated)"), app.indexOf("const stage=()=>stageNames[stageIndex()]"));
   assert.match(handler, /restoreOfflineSnapshot\('guest'\)/);
   assert.match(handler, /petServerUserId=null;petServerError=null/);
-  assert.match(handler, /window\.BloodChaosPetState=\{level:pet\.level/);
+  assert.match(handler, /window\.BloodChaosPetState=\{skin:pet\.skin,accessory:pet\.accessory\}/);
+  assert.doesNotMatch(handler, /BloodChaosPetState=\{[^}]*xp/);
 });
 
 test('Hikari no longer loads the retired autonomous pet brain or unsolicited voice loops',()=>{
