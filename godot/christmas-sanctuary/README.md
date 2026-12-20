@@ -13,7 +13,7 @@ godot --headless --editor --path godot/christmas-sanctuary --import --quit
 godot --headless --path godot/christmas-sanctuary --export-release "Web"
 ```
 
-The Web preset writes to `bloodchaos-ban/app/src/main/assets/www/godot-sanctuary/`. GitHub Actions validates the project, exports the matching `.pck`/`.wasm` pair, and uploads a `BLOODCHAOS-GODOT-SANCTUARY-WEB` artifact. The Android app loads the local Godot Web runtime only after the user opens 3D mode; the SVG tree remains the instant fallback. No engine, model, texture, or sound is downloaded from a CDN.
+The Web preset writes to `bloodchaos-ban/app/src/main/assets/www/godot-sanctuary/`. GitHub Actions validates the project, exports the matching `.pck`/`.wasm` pair, and uploads a `BLOODCHAOS-GODOT-SANCTUARY-WEB` artifact. The export workflow also commits regenerated runtime binaries back to the same PR/source branch so Android packaging cannot silently use a stale scene. The Android app loads the local Godot Web runtime only after the user opens 3D mode; the SVG tree remains the instant fallback. No engine, model, texture, or sound is downloaded from a CDN.
 
 ## Profiling baseline and optimization
 The original procedural scene had approximately 63 visible mesh instances/draw submissions in the fully populated view (tree, 224 individual garland beads across seven separately-instanced rings, ornaments, ground and three detailed tanks). It also had one directional light, two OmniLight3D lights, 96 GPU snow particles, and an always-running `_process` loop that animated all three tank turrets even when auto-rotation was off.
