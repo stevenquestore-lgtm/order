@@ -39,7 +39,7 @@ test('boot screen is static, local and no longer waits eight seconds or remote p
 test('startup no longer depends on Google Fonts network access', () => {
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.doesNotMatch(css, /@import\s+url\(['"]https:\/\/fonts\.googleapis\.com/i);
-  assert.match(css, /body\\{font-family:Rajdhani,"Arial Narrow",Arial,sans-serif\\}/);
+  assert.match(css, /body\{font-family:Rajdhani,"Arial Narrow",Arial,sans-serif\}/);
 });
 
 test('classic login presentation uses local CSS and preserves the online view', () => {
