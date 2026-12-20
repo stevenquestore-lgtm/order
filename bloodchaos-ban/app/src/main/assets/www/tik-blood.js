@@ -81,7 +81,7 @@
   }
   function videoKey(item) { return String(item && (item.id || item.url) || ""); }
   function soundtrackTrackKey(name) {
-    return String(name || "").trim().replace(/\s*\(\d+\)(?=\.(?:mp3|m4a)$)/i, "").toLowerCase();
+    return String(name || "").trim().toLowerCase();
   }
   function uniqueSoundtrackNames(names) {
     const seen = new Set();
