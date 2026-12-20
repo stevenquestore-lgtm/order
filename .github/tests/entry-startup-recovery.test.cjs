@@ -66,3 +66,11 @@ test('boot overlay has an independent early fail-safe if the intro script does n
   assert.match(early, /boot\.remove\(\)/);
   assert.match(early, /2200/);
 });
+
+test('BCOIN Central does not preload during app startup and remains lazy-loaded on navigation', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const loader = html.slice(html.indexOf('const groups='), html.indexOf('</script>', html.indexOf('const groups=')));
+  assert.match(loader, /window\.addEventListener\('bc-view-changed',ensureActiveSection\)/);
+  assert.match(loader, /window\.setTimeout\(ensureActiveSection,120\)/);
+  assert.doesNotMatch(loader, /Central preload|activeLoad=loadGroup\('bcoin-central'\)/);
+});
