@@ -23,7 +23,7 @@ test('Christmas Sanctuary uses the optimized Godot tank trio and lightweight sce
   const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
   const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
   for (const name of ['СТАЛЬНОЙ ВОЛК', 'ЛЕДЯНОЙ КЛЫК', 'ПУСТЫННЫЙ ГРОМ']) assert.ok(godot.includes(name));
-  assert.match(godot, /particles\.amount = 96/);
+  assert.match(godot, /snow_particles\\.amount = 48/);
   assert.match(godot, /MultiMeshInstance3D/);
   assert.match(godot, /key\.shadow_enabled = false/);
   assert.match(godot, /for wheel_index in range\(5\)/);
@@ -48,13 +48,21 @@ test('Godot sanctuary batches repeated decorations and keeps mobile rendering li
   const project = read('godot/christmas-sanctuary/project.godot');
   assert.match(scene, /MultiMeshInstance3D/);
   assert.match(scene, /ornaments\.instance_count = 95/);
-  assert.match(scene, /beads\.instance_count = count/);
-  assert.match(scene, /particles\.amount = 96/);
+  assert.match(scene, /garland\\.instance_count = 7 \\* 32/);
+  assert.match(scene, /snow_particles\\.amount = 48/);
   assert.match(scene, /key\.shadow_enabled = false/);
   assert.match(scene, /var tank_turrets: Array\[Node3D\]/);
+  assert.match(scene, /_add_multimesh\\(wheel_mesh, wheel_transforms, wheel_colors\\)/);
+  assert.doesNotMatch(scene, /OmniLight3D\\.new\\(\\)/);
+  assert.match(scene, /set_process\\(false\\)/);
+  assert.match(scene, /create_tween\\(\\)/);
+  assert.match(scene, /load\\("res:\\/\\/scenes\\/tank_pick_area\\.tscn"\\)/);
+  const pickScene = read('godot/christmas-sanctuary/scenes/tank_pick_area.tscn');
+  assert.match(pickScene, /CollisionShape3D/);
+
   assert.doesNotMatch(scene, /for child in get_children\(\)/);
   assert.match(scene, /_update_camera\(\)/);
-  assert.match(project, /viewport_width=720/);
-  assert.match(project, /viewport_height=1280/);
+  assert.match(project, /viewport_width=640/);
+  assert.match(project, /viewport_height=1136/);
   assert.match(project, /renderer\/rendering_method\.mobile="gl_compatibility"/);
 });
