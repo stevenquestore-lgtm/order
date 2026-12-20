@@ -68,7 +68,7 @@ These trigger names and callers need body-level review before any detachment or 
 - `20261216231412_bc_commander_2_progression_weekly_exam_medals_pass_xp.sql` awards verified BLOOD PASS XP.
 - `20261217045200_bc_coin_season_pass_v1.sql` implements a season account whose level and rewards are calculated from XP derived from trusted positive BCoin ledger entries.
 - `20261218220000_retire_legacy_coin_season_xp_trigger.sql` detaches one legacy season-XP listener but leaves its function for compatibility.
-- Existing migration `20261219010000_bc_coin_remove_client_ledger_payload.sql` changes the BCoin RPC response contract. Do not apply it blindly: the client must be checked for ledger consumption and the live RPC contract must be compared before any adoption.
+- The un-applied ledger-removal draft was replaced by `20261219010000_bc_coin_preserve_client_ledger_payload.sql`, an intentional no-op. The live client still consumes `state.ledger`; keep that RPC payload until every installed client is migrated.
 
 ## Required next inspections before implementation
 
@@ -110,7 +110,7 @@ Additional currency inventory:
 
 Important live/source drift:
 - The live `bc_casino_action` RPC is materially older than the server-authority implementation present in the repository source migration. The draft uses a new forward-only replacement based on the server-authoritative action contract, then routes all casino spend/earn deltas through BCoin.
-- The production app has both root `supabase/` and nested `bloodchaos-ban/supabase/` configs/migration directories. The canonical deployment working directory remains unresolved. The draft migrations are not applied.
+- Live migration history and the nested config point to `bloodchaos-ban/supabase/` as the current migration source; root `supabase/` appears legacy. Verify the CLI project link and working directory before applying anything. The draft migrations are not applied.
 
 ## Current safety status
 
