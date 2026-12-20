@@ -7,7 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../../bloodchaos-ban/app/src/main/assets/www');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-test('BCOIN CENTRAL core preloads in dependency order while feature modules stay deferred',()=>{
+test('BCOIN CENTRAL core loads on navigation while feature modules stay deferred',()=>{
  const groups={
   'bcoin-central':['bcoin-central-navigation.js','bcoin-central.js'],
   'bc-underground':['bc-underground-2.js'],
@@ -23,7 +23,8 @@ test('BCOIN CENTRAL core preloads in dependency order while feature modules stay
  const core=html.slice(html.indexOf("'bcoin-central':"),html.indexOf("'bc-underground':"));
  assert.ok(core.indexOf('bcoin-central-navigation.js')<core.indexOf('bcoin-central.js'),'navigation loads before central controller');
  assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"));
- assert.ok(html.includes("activeLoad=loadGroup('bcoin-central').then(showModuleFailures)"),'BCOIN CENTRAL navigation and wallet controller preload before first visit');
+ assert.doesNotMatch(html,/activeLoad=loadGroup\\('bcoin-central'\\)\\.then\\(showModuleFailures\\)/,'BCOIN CENTRAL must not preload during app startup');
+ assert.ok(html.includes("window.addEventListener('bc-view-changed',ensureActiveSection)"),'BCOIN CENTRAL modules load when the section is opened');
  assert.ok(html.includes("window.BloodChaosLoadCentralModules=async name=>"));
 });
 
