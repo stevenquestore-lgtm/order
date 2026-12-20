@@ -42,7 +42,7 @@ test('account cancellation is propagated into the timed request and settles imme
  const window={BloodChaosUndergroundStoryAPI:{},BloodChaosUndergroundCodexAPI:{},BloodChaosUndergroundRoomsAPI:api,BloodChaosUndergroundAPI:{},BloodChaosUndergroundBossAPI:{},BloodChaosCommanderTrainingAPI:{},BloodChaosCommanderWeeklyExamAPI:{},BloodChaosCoinContractsAPI:{}};
  const call=vm.runInNewContext(helper+';centralAction',{window,AbortController,setTimeout,clearTimeout,Promise,Map,Object,Array,Error});
  const external=new AbortController();
- const pending=call(api,'claim','room01',{signal:external.signal});
+ const pending=call(api,'claim','room01',null,{signal:external.signal});
  external.abort();
  await assert.rejects(pending,/Запрос отменён/);
  assert.equal(api.args[3].signal.aborted,true);
