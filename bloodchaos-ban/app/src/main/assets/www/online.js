@@ -506,6 +506,7 @@ async function syncProfile(){
  try{return await task}finally{if(profileSyncByUser.get(uid)===task)profileSyncByUser.delete(uid)}
 }
 async function syncProfileForUser(requestedUserId,epoch){
+ const syncStartedAt=Date.now();window.BloodChaosDiagnostics?.log('auth.profile',{result:'start',duration_ms:0});
  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
  const account=user;
  const fallbackName=String(account.user_metadata?.username||account.user_metadata?.full_name||account.email?.split('@')[0]||'КОМАНДИР').trim().slice(0,20)||'КОМАНДИР';
@@ -522,7 +523,7 @@ async function syncProfileForUser(requestedUserId,epoch){
   ])
  ]);
  if(accessResult.status==='rejected')console.warn('BLOODCHAOS account access check deferred:',accessResult.reason);
- if(accessResult.status==='fulfilled'&&accessResult.value===false)return false;
+ if(accessResult.status==='fulfilled'&&accessResult.value===false){window.BloodChaosDiagnostics?.log('auth.profile',{result:'blocked',duration_ms:Date.now()-syncStartedAt});return false}
  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
  if(profileResult.status==='fulfilled'&&!profileResult.value?.error&&profileResult.value?.data?.username){
   profile=profileResult.value.data;
@@ -531,6 +532,7 @@ async function syncProfileForUser(requestedUserId,epoch){
   console.warn('BLOODCHAOS profile lookup deferred; keeping authenticated session visible:',reason||'Profile row not found');
   say('authStatus','ВХОД ВЫПОЛНЕН. ПРОФИЛЬ СИНХРОНИЗИРУЕТСЯ В ФОНОВОМ РЕЖИМЕ; СОХРАНЕНИЯ НЕ ИЗМЕНЕНЫ.');
  }
+ window.BloodChaosDiagnostics?.log('auth.profile',{result:profileResult.status==='fulfilled'&&!profileResult.value?.error&&profileResult.value?.data?.username?'success':'fallback',duration_ms:Date.now()-syncStartedAt});
  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||fallbackName,userId:requestedUserId}}));
  say('myNickname',profile.username||fallbackName);
  void window.BloodChaosOnline?.syncCommanderRating?.();
@@ -579,15 +581,16 @@ async function ensureSupabaseLibrary(){
  throw new Error('Встроенная библиотека Supabase не загрузилась из ресурсов приложения. Обнови BLOODCHAOS.');
 }
 async function init(){
+ const startedAt=Date.now();window.BloodChaosDiagnostics?.log('auth.restore',{result:'start',duration_ms:0});
  const c=config();if(!c){showSetup();return}
  showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
  try{
   await ensureSupabaseLibrary();
   client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
   const {data}=await client.auth.getSession();
-  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);await syncProfile()}
-  else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
- }catch(e){
+  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);window.BloodChaosDiagnostics?.log('auth.restore',{result:'session',duration_ms:Date.now()-startedAt});await syncProfile()}
+  else{window.BloodChaosDiagnostics?.log('auth.restore',{result:'empty',duration_ms:Date.now()-startedAt});bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
+ }catch(e){window.BloodChaosDiagnostics?.log('auth.restore',{result:'failure',duration_ms:Date.now()-startedAt});
   console.error('BLOODCHAOS Supabase initialization failed:',e);
   say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
   say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Сессия и локальные данные не сброшены; после восстановления сети подключение будет повторено.');
