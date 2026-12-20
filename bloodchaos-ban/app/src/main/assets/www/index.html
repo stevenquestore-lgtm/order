@@ -313,7 +313,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 </section>
 <section id="bcoin-central" class="store hidden bc-central">
  <div class="store-head"><small>BLOODCHAOS ECONOMY · SERVER ACCOUNT</small><h2>BCOIN <em>CENTRAL</em></h2><p>Баланс, операции, контракты и игровые системы. Единая валюта — BCoin.</p></div>
- <div id="bcCentralLogin" class="bc-central-login hidden"><b>ВОЙДИ В АККАУНТ КОМАНДИРА</b><p>Баланс BCoin, история операций и инвентарь привязаны к аккаунту и доступны на устройствах после входа.</p><button type="button" id="bcCentralOpenOnline">ОТКРЫТЬ ONLINE</button></div>
+ <div id="bcCentralLogin" class="bc-central-login hidden"><b>ВОЙДИ В ДОСТУП КОМАНДИРА</b><p>Баланс BCoin, история операций и инвентарь привязаны к аккаунту и доступны на устройствах после входа.</p><button type="button" id="bcCentralOpenOnline">ОТКРЫТЬ ONLINE</button></div>
  <div id="bcCentralDashboard">
   <div class="bc-central-hero" id="bcCentralWalletPanel">
     <div class="bc-central-kicker"><span>● СЕРВЕРНЫЙ СЧЁТ КОМАНДИРА</span><span>BCOIN · LIVE</span></div>
@@ -572,7 +572,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
 </div>
 <div class="game-foot"><span>🏅 Очки сохраняются на этом устройстве.</span><button id="shareScore" class="share-score">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ ↗</button></div></section>
 
-<section id="online" class="store hidden"><div class="store-head"><small>GLOBAL COMMANDER NETWORK</small><h2>BLOODCHAOS <em>ONLINE</em></h2><p>Общайся, находи напарников и поднимайся в рейтинге.</p></div>
+<section id="online" class="store hidden"><div class="store-head"><small>BLOOD EMPIRE · COMMANDER NETWORK</small><h2>BLOODCHAOS <em>ONLINE</em></h2><p>Общайся, находи напарников и поднимайся в рейтинге.</p></div>
 <div class="network-intro">
  <div class="network-emblem"><span>BC</span><i></i></div>
  <div class="network-intro-copy"><small>ЕДИНАЯ СЕТЬ КОМАНДИРОВ</small><b>ТВОЙ ЭКИПАЖ НА СВЯЗИ</b><span>Чат · дуэли · личные сообщения · рейтинг</span></div>
@@ -584,9 +584,9 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},15000);
  <span class="demo-stamp">НЕ LIVE</span>
 </div>
 <div class="activity-explain">Это анимированный демонстрационный счётчик, а не число реальных подключённых игроков. Реальный онлайн после подключения Supabase отображается отдельно ниже.</div>
-<div class="online-setup" id="onlineSetup"><b>ПОДКЛЮЧЕНИЕ К СЕРВЕРУ</b><p>Вставь URL проекта Supabase и публичный anon key. Эти данные можно найти в настройках API проекта.</p><label>Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" autocomplete="url"></label><label>Publishable / anon key<input id="sbKey" placeholder="sb_publishable_... или eyJ..." autocomplete="off"></label><button class="game-btn" id="saveSupabase">ПОДКЛЮЧИТЬ BLOODCHAOS</button><small id="setupStatus">Параметры хранятся только на этом устройстве.</small></div>
+<div class="online-setup" id="onlineSetup"><b>СВЯЗЬ С ИМПЕРИЕЙ</b><p>Укажи адрес проекта и публичный ключ доступа. Настройки сохраняются только на этом устройстве.</p><label>Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" autocomplete="url"></label><label>Publishable / anon key<input id="sbKey" placeholder="sb_publishable_... или eyJ..." autocomplete="off"></label><button class="game-btn" id="saveSupabase">ПОДКЛЮЧИТЬ BLOODCHAOS</button><small id="setupStatus">Параметры хранятся только на этом устройстве.</small></div>
 <div id="onlineApp" class="online-hidden">
-<div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" placeholder="Email"><input id="authPassword" type="password" placeholder="Пароль (не менее 8 символов)"><input id="authUsername" maxlength="20" placeholder="Игровой ник (при регистрации)"><div class="online-buttons"><button class="game-btn" id="signUp">РЕГИСТРАЦИЯ</button><button class="game-btn" id="signIn">ВОЙТИ</button></div><small id="authStatus">Создай аккаунт или войди в существующий.</small></div>
+<div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" placeholder="EMAIL КОМАНДИРА"><input id="authPassword" type="password" placeholder="ПАРОЛЬ ДОСТУПА"><input id="authUsername" maxlength="20" placeholder="ИМЯ КОМАНДИРА · ПРИ РЕГИСТРАЦИИ"><div class="online-buttons"><button class="game-btn" id="signUp">СОЗДАТЬ АККАУНТ</button><button class="game-btn" id="signIn">ВОЙТИ В ИМПЕРИЮ</button></div><small id="authStatus">Создай профиль командира или войди в свой аккаунт.</small></div>
 <div class="online-profile online-hidden" id="profilePanel"><div><small>ТЫ В СЕТИ КАК</small><b id="myNickname">Командир</b></div><button class="online-link" id="signOut">ВЫЙТИ</button></div>
 <div class="online-stats"><div><small>ИГРОКОВ В СЕТИ</small><b id="onlineCount">—</b></div><div><small>МЕСТО В РЕЙТИНГЕ</small><b id="myRank">—</b></div><div><small>РЕЙТИНГ КОМАНДИРА</small><b id="myOnlineRating">0</b></div></div>
 <div class="duel-hub">
