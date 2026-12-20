@@ -50,7 +50,7 @@ test('account cancellation is propagated into the timed request and settles imme
 
 test('deferred UNDERGROUND and task panels cannot remain pending after a non-cooperative request',()=>{
  const start=central.indexOf('const runDeferredJob=async');
- const end=central.indexOf('deferredPending[group]=Promise',start);
+ const end=central.indexOf('const tracked=pending.finally',start);
  const runner=central.slice(start,end);
  assert.match(runner,/await centralAction\(api,\.\.\.args\)/);
  assert.doesNotMatch(runner,/setTimeout\(\(\)=>controller\.abort\(\)/);
