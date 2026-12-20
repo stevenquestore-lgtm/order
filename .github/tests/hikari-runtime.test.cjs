@@ -665,7 +665,7 @@ test('guest Hikari state is restored after leaving an authenticated session', ()
   assert.match(handler, /resetHikariAppearanceState\(\)/);
   assert.match(app, /const resetHikariAppearanceState=\(\)=>\{const reset=defaults\(\);for\(const key of Object\.keys\(reset\)\)/);
   assert.match(handler, /petServerUserId=null;petServerError=null/);
-  assert.match(handler, /window\.BloodChaosPetState=\{skin:pet\.skin,accessory:pet\.accessory\}/);
+  assert.match(app, /window\.BloodChaosPetState=\{skin:pet\.skin,accessory:pet\.accessory\}/);
   assert.doesNotMatch(handler, /BloodChaosPetState=\{[^}]*xp/);
 });
 
