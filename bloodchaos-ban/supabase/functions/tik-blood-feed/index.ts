@@ -5,11 +5,18 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
-const TERMS = [
-  "nature","animals","cars","travel","sports","ocean","city","food","dance","technology","space","funny","music","people","mountains","flowers","architecture","wildlife","motorcycle","extreme sports","night city","street food","adventure","waterfall","snow",
-  "fitness","skateboarding","surfing","basketball","football","soccer","tennis","gaming","robots","drones","aviation","trains","boats","underwater","camping","hiking","forest","desert","beach","sunset","sunrise","rain","storm","city traffic","supercars","fashion","painting","cooking","coffee","pets","dogs","cats","birds","horses","aquarium","macro","abstract","neon","cyberpunk","science","laboratory","planets","stars","construction","factory","machinery","interior design","winter","spring","autumn","summer","landscapes","river","lake","mountain biking","snowboarding","skiing","parkour","boxing","yoga","swimming","running","cycling","car racing","animation","timelapse","slow motion","aerial footage","street photography","urban life","wild animals","ocean waves","space exploration","architecture","technology gadgets","street dance","concert","festival","travel city","island","water sports","wildlife safari","motor sports","drifting","skate park","fitness workout","cooking food","art studio","home design","night sky","northern lights","waterfall nature"
+const CONTENT_GROUPS = [
+  { id: "cars", label: "АВТО", terms: ["supercars", "car drifting", "rally racing", "sports cars", "motorcycle racing"] },
+  { id: "action", label: "ЭКСТРИМ", terms: ["parkour", "skateboarding tricks", "BMX freestyle", "snowboarding", "surfing", "motocross"] },
+  { id: "sports", label: "СПОРТ", terms: ["basketball dunk", "football match", "boxing training", "martial arts", "tennis match", "fitness workout"] },
+  { id: "tech", label: "ТЕХНОЛОГИИ", terms: ["robotics", "science experiment", "space launch", "engineering machines", "drone flight", "technology demonstration"] },
+  { id: "people", label: "ЛЮДИ", terms: ["street dance", "breakdance", "concert crowd", "street performance", "magic trick", "funny people"] },
+  { id: "travel", label: "ПУТЕШЕСТВИЯ", terms: ["city night timelapse", "aerial city", "underwater diving", "train journey", "travel adventure", "famous landmarks"] },
+  { id: "wildlife", label: "ЖИВОТНЫЕ", terms: ["wildlife safari", "predator animals", "ocean wildlife", "sharks underwater", "birds of prey", "wild animals"] },
+  { id: "lifestyle", label: "СТИЛЬ ЖИЗНИ", terms: ["street food cooking", "chef cooking", "luxury interior", "fashion runway", "craftsmanship", "extreme cooking"] }
 ];
-const MIN_VIDEO_DURATION_SECONDS = 20;
+const MIN_VIDEO_DURATION_SECONDS = 30;
+const MAX_VIDEOS_PER_GROUP = 24;
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 const QUERY_TIMEOUT = 9000;
 const cache = new Map<string, { until: number; videos: any[] }>();
@@ -29,7 +36,7 @@ function json(body: unknown, status = 200, extraHeaders: Record<string, string> 
     "Cache-Control": "no-store, max-age=0", "Pragma": "no-cache", ...extraHeaders,
   }});
 }
-function selectVideo(hit: any) {
+function selectVideo(hit: any, group: { id: string; label: string }) {
   const variants = Object.values(hit?.videos || {}).filter((v: any) =>
     v && typeof v.url === "string" && v.url.startsWith("https://") &&
     Number(v.width) > 0 && Number(v.height) > 0
@@ -46,15 +53,15 @@ function selectVideo(hit: any) {
     id: String(hit.id), url: selected.url, width: Number(selected.width), height: Number(selected.height),
     thumbnail: String(selected.thumbnail || ""), tags: String(hit.tags || "Pixabay video"),
     duration: Number(hit.duration || 0), author: String(hit.user || "Pixabay creator"),
-    source: String(hit.pageURL || "https://pixabay.com/videos/"), portrait: Boolean(portrait.length),
+    source: String(hit.pageURL || "https://pixabay.com/videos/"), portrait: Boolean(portrait.length), category: group.id, categoryLabel: group.label,
   };
 }
-async function loadQuery(apiKey: string, term: string, order: string) {
+async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
   const page = 2 + Math.floor(Math.random() * 2);
-  const key = "fresh-v3-min20|" + term + "|" + page + "|" + order;
+  const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
-  if (saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
+  if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;
   const pending = inFlight.get(flightKey);
   if (pending) return pending;
@@ -74,7 +81,7 @@ async function loadQuery(apiKey: string, term: string, order: string) {
         throw new Error(upstream.status === 429 ? "Pixabay rate limit reached" : "Pixabay request failed");
       }
       const data = await upstream.json();
-      const videos = (Array.isArray(data.hits) ? data.hits : []).map(selectVideo).filter((video: any) => video && video.duration >= MIN_VIDEO_DURATION_SECONDS);
+      const videos = (Array.isArray(data.hits) ? data.hits : []).map((hit: any) => selectVideo(hit, group)).filter((video: any) => video && video.duration >= MIN_VIDEO_DURATION_SECONDS);
       const vertical = videos.filter((v: any) => v.portrait);
       const result = vertical.length >= 5 ? vertical : videos;
       if (!result.length) return { videos: [], cached: false };
@@ -116,11 +123,12 @@ Deno.serve(async (req: Request) => {
       } catch (_) {}
     }
 
-    // A bounded fan-out samples five independent query buckets in parallel.
-    const terms = shuffle(TERMS).slice(0, 5);
-    const settled = await Promise.allSettled(terms.map((term, index) =>
-      loadQuery(apiKey, term, index < 3 ? "latest" : "popular")
-    ));
+    // A balanced fan-out samples five different interests in parallel.
+    const groups = shuffle(CONTENT_GROUPS).slice(0, 5);
+    const settled = await Promise.allSettled(groups.map((group, index) => {
+      const term = group.terms[Math.floor(Math.random() * group.terms.length)];
+      return loadQuery(apiKey, term, index < 3 ? "latest" : "popular", group, refresh);
+    }));
     const selected: any[] = [];
     let successfulBuckets = 0, cachedBuckets = 0;
     for (const result of settled) {
@@ -130,7 +138,7 @@ Deno.serve(async (req: Request) => {
       }
       successfulBuckets++;
       if (result.value.cached) cachedBuckets++;
-      selected.push(...result.value.videos.filter((item: any) => !excludeIds.has(String(item.id))));
+      selected.push(...shuffle(result.value.videos.filter((item: any) => !excludeIds.has(String(item.id)))).slice(0, MAX_VIDEOS_PER_GROUP));
     }
     const unique = Array.from(new Map(selected.map(item => [String(item.id), item])).values());
     if (!unique.length) {
@@ -139,6 +147,7 @@ Deno.serve(async (req: Request) => {
     }
     return json({
       videos: shuffle(unique).slice(0, 120),
+      categories: Array.from(new Map(unique.map((item: any) => [item.category, item.categoryLabel])).entries()).map(([id, label]) => ({ id, label })),
       cached: successfulBuckets > 0 && cachedBuckets === successfulBuckets,
       count: Math.min(unique.length, 120),
       generatedAt: new Date().toISOString(),

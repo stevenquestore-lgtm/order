@@ -3867,3 +3867,29 @@ html,body{margin:0}
 .hikari-central-guide-text{margin:0;color:#f2f4f8;font-size:13px;line-height:1.48;white-space:pre-line;overflow-wrap:anywhere;max-height:190px;overflow:auto}
 .hikari-central-guide-close{position:absolute;top:7px;right:9px;width:28px;height:28px;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:rgba(255,255,255,.07);color:#fff;font-size:20px;line-height:1;cursor:pointer}
 @media(max-width:520px){.hikari-central-guide-card{gap:9px;padding:10px 38px 10px 10px;border-radius:13px}.hikari-central-guide-portrait{width:52px;height:66px;flex-basis:52px}.hikari-central-guide-text{font-size:12px;max-height:150px}}
+
+
+/* TIK BLOOD GLOBAL UPDATE · clean, consistent controls */
+.bc-tikblood-page .store-head p{max-width:620px;margin-inline:auto;line-height:1.55;color:#aeb8c6}
+.bc-tikblood-page .tb-status{width:min(94%,460px);min-height:34px;padding:8px 14px;border:1px solid #293744;border-radius:12px;background:#0d141d;color:#c8d3df;font:600 10px/1.45 Arial,sans-serif;letter-spacing:.55px;box-shadow:none}
+.bc-tikblood-page .tb-viewer{width:min(100%,460px);padding:9px;border:1px solid #34404e;border-radius:18px;background:#0b1017;box-shadow:0 14px 36px #0008}
+.bc-tikblood-page .tb-player-wrap{border:1px solid #202b36;border-radius:12px;max-height:min(70vh,740px);background:#030609}
+.bc-tikblood-page .tb-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(74px,auto) minmax(0,1fr);gap:8px;padding:11px 1px 3px}
+.bc-tikblood-page .tb-controls button,.bc-tikblood-page .tb-action-row button{min-width:0;min-height:44px;padding:0 12px;border:1px solid #344252;border-radius:11px;background:#18222e;color:#edf2f7;font:700 10px/1 Arial,sans-serif;letter-spacing:.65px;text-shadow:none;box-shadow:0 3px 10px #0005;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.bc-tikblood-page .tb-controls .tb-next-button{background:#64263b;border-color:#a34a65;color:#fff}
+.bc-tikblood-page .tb-controls>span{min-width:74px;padding:9px 7px;border:1px solid #293744;border-radius:9px;background:#101821;color:#c8d3df;font:700 9px/1 Arial,sans-serif;letter-spacing:.45px;text-shadow:none}
+.bc-tikblood-page .tb-action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 1px 1px}
+.bc-tikblood-page .tb-action-row .tb-sound-button{background:#153a35;border-color:#397e70;color:#c8fff0}
+.bc-tikblood-page .tb-action-row .tb-refresh-button{background:#202b39;border-color:#52657e;color:#e3edff}
+.bc-tikblood-page .tb-controls button:hover,.bc-tikblood-page .tb-action-row button:hover{filter:brightness(1.13);border-color:#8296aa;box-shadow:0 5px 14px #0006}
+.bc-tikblood-page .tb-controls button:focus-visible,.bc-tikblood-page .tb-action-row button:focus-visible{outline:2px solid #f17b9a;outline-offset:3px}
+.bc-tikblood-page .tb-music-volume{border:1px solid #293744;border-radius:10px;background:#101821;box-shadow:none}
+.bc-tikblood-page .tb-music-volume label{color:#c1ccd8;font:700 9px/1.2 Arial,sans-serif;letter-spacing:.5px}
+.bc-tikblood-page .tb-music-volume label b{color:#f0b5c5}
+.bc-tikblood-page .tb-foot{color:#8290a0}
+@media(max-width:520px){
+ .bc-tikblood-page .tb-viewer{width:min(100%,430px);padding:7px;border-radius:15px}
+ .bc-tikblood-page .tb-player-wrap{max-height:68vh}
+ .bc-tikblood-page .tb-controls{gap:6px}
+ .bc-tikblood-page .tb-controls button,.bc-tikblood-page .tb-action-row button{min-height:42px;padding:0 8px;font-size:9px;letter-spacing:.35px}
+}
