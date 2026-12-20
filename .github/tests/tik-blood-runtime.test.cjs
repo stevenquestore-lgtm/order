@@ -269,7 +269,7 @@ test('Tik Blood keeps all separately uploaded music filenames in the shuffled li
   assert.match(js, /function uniqueSoundtrackNames\(names\)/);
   assert.ok(js.includes('soundtrackFiles = uniqueSoundtrackNames('));
   assert.ok(js.includes('return String(name || "").trim().toLowerCase();'));
-  assert.doesNotMatch(js, /replace\(\/\\s\*\\\\\(\\\\d\+\\\\\)\//);
+  assert.ok(!js.includes('(?=\\.(?:mp3|m4a)$)'));
   assert.ok(js.includes('soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))'));
 });
 
