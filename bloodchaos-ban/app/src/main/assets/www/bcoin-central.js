@@ -189,7 +189,7 @@ async function load(force=false){
     apply(result.data);return true;
    }catch(error){if(String(window.BloodChaosAuth?.userId||'')===uid){console.warn('[BCOIN CENTRAL] deferred panel failed:',label,error);showDeferredFailure(group,label,error)}return false}
   };
-  deferredPending[group]=(async()=>{
+  const pending=(async()=>{
    const results=new Array(jobs.length);let cursor=0;
    await Promise.all(Array.from({length:Math.min(2,jobs.length)},async()=>{
     while(cursor<jobs.length){const index=cursor++;results[index]=await runDeferredJob(group,jobs[index])}
@@ -200,8 +200,14 @@ async function load(force=false){
    const ok=results.every(Boolean);if(ok)deferredLoaded[group]=uid;
    window.dispatchEvent(new CustomEvent('bc:central-deferred-ready',{detail:{group,ok}}));
    return ok;
-  }).finally(()=>{deferredPending[group]=null});
-  return deferredPending[group];
+  });
+  const tracked=pending.finally(()=>{
+   if(deferredPending[group]!==tracked)return;
+   deferredPending[group]=null;
+   document.querySelectorAll('[data-bc-central-retry-deferred="'+group+'"]').forEach(button=>button.disabled=false);
+  });
+  deferredPending[group]=tracked;
+  return tracked;
  };
  window.BloodChaosCentralReload=load;
  function showCentralLoadError(message,retry){
