@@ -52,7 +52,7 @@ test('lazy loader preserves dependencies and supports deferred module retries',(
 test('BCOIN CENTRAL loads only essential panels on entry and defers heavy panels',()=>{
  const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
  const nav=fs.readFileSync(path.join(root,'bcoin-central-navigation.js'),'utf8');
- const initial=central.slice(central.indexOf('const panelJobs=['),central.indexOf('if(request!==seq)return;',central.indexOf('const panelJobs=[')));
+ const panelStart=central.indexOf('const panelJobs=['); const initial=central.slice(panelStart,central.indexOf('// UNDERGROUND remains lazy',panelStart));
  assert.match(initial,/BloodChaosCoinContractsAPI/);
  assert.match(initial,/BloodChaosCommanderAPI/);
  assert.doesNotMatch(initial,/BloodChaosUndergroundAPI|BloodChaosUndergroundBossAPI|BloodChaosUndergroundRoomsAPI|BloodChaosUndergroundCodexAPI|BloodChaosUndergroundStoryAPI|BloodChaosCommanderTrainingAPI|BloodChaosCommanderWeeklyExamAPI/);
@@ -87,7 +87,7 @@ test('BCOIN CENTRAL hides the previous account dashboard until the new account d
  const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
  assert.match(central,/function resetAccountState\(\)[\s\S]*undergroundState=null;roomState=null;trainingState=null;examState=null/);
  assert.match(central,/if\(hasCurrentWallet\)\{dashboard\.classList\.remove\('hidden'\)/);
- assert.match(central,/if\(walletReady&&\(hasCurrentWallet\|\|!failures\.length\)\)/);
+ assert.match(central,/if\(!walletReady\)\{dashboard\.classList\.add\('hidden'\)/);
  assert.match(central,/bcCentralRetryWallet/);
 });
 
@@ -251,11 +251,11 @@ test('BCOIN CENTRAL loads only core panels first and bounds deferred requests',(
  assert.match(central,/const withTimeout=\(promise,label,controller\)/);
  assert.match(central,/const loadPanel=async/);
  assert.match(central,/12000/);
- const initial=central.slice(central.indexOf('const panelJobs=['),central.indexOf('if(request!==seq)return;',central.indexOf('const panelJobs=[')));
+ const panelStart=central.indexOf('const panelJobs=['); const initial=central.slice(panelStart,central.indexOf('// UNDERGROUND remains lazy',panelStart));
  assert.match(initial,/BloodChaosCoinContractsAPI/);
  assert.match(initial,/BloodChaosCommanderAPI/);
  assert.doesNotMatch(initial,/BloodChaosUndergroundAPI|BloodChaosCommanderTrainingAPI|BloodChaosCommanderWeeklyExamAPI/);
- assert.match(central,/await Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/);
+ assert.match(central,/void Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/);
  assert.match(central,/Array\.from\(\{length:Math\.min\(2,jobs\.length\)\}/);
  assert.match(central,/Не удалось загрузить некоторые блоки/);
  assert.match(central,/if\(request===seq\)busy=false/);
