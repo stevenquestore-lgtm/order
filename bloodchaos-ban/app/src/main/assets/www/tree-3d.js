@@ -82,6 +82,7 @@
   const syncTheme = () => {
     const view = readTreeView();
     const sceneTheme = view.scene === 'aurora' ? 'neon' : view.scene === 'night' ? 'frost' : 'emerald';
+    post({ type: 'tree.reset' });
     try { currentTheme = localStorage.getItem('bc_tree_look') || sceneTheme; } catch (_) { currentTheme = sceneTheme; }
     post({ type: 'tree.theme', theme: currentTheme });
     const turn = Math.max(-28, Math.min(28, Number(view.turn) || 0));
