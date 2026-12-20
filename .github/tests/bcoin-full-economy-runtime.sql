@@ -3,6 +3,7 @@
 -- Recreate the canonical application schema in an isolated PostgreSQL 17 test DB.
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin;
 create schema auth;
 create schema extensions;
 create extension if not exists pgcrypto with schema extensions;
