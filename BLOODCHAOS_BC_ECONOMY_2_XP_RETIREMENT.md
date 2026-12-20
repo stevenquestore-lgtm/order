@@ -74,13 +74,15 @@ New forward-only migration files currently in the branch:
 - `20261220137000_bc_hikari_snowball_bcoin_reward.sql`
 - `20261220138000_bc_mark_legacy_xp_archive.sql`
 - `20261220139000_bc_season_2_activity_progress.sql`
+- `20261220140000_bc_retire_legacy_season_xp_rpc_contracts.sql`
+- `20261219010000_bc_coin_preserve_client_ledger_payload.sql` (intentional no-op compatibility migration)
 
 Important: XP columns and the XP ledger are deliberately retained as historical archive fields. No XP is converted to BCoin. Existing server-owned Steel/Casino spendable balances are converted to BCoin exactly once with idempotent ledger entries.
 
 ## Remaining deployment gates
 
 1. Complete full repository and Supabase function/trigger/ACL dependency scan, including Underground, Command Center, Research, Tasks, Events, backups and Edge Functions.
-2. Finish the Store 2.0 redesign. Season 2.0 now has a separate verified-activity backend and compact BCOIN CENTRAL panel; complete runtime validation and balance tuning. The XP-based pass remains retired.
+2. Finish the Store 2.0 redesign. Season 2.0 now has a separate verified-activity backend and compact BCOIN CENTRAL panel; complete runtime validation and balance tuning. The XP-based pass remains retired. Old Blood Pass/coin-season RPCs return only archived unlocks and cosmetics; Season 2.0 uses a separate activity account and rewards.
 3. Resolve the canonical Supabase CLI working directory: the repository contains both root `supabase/` and `bloodchaos-ban/supabase/` configs/migration folders. Do not apply migrations until this is verified.
 4. Obtain a clean full GitHub validation run, including JS syntax, all regression tests, SQL parse checks and Android debug build.
 5. Perform SQL runtime validation on an isolated disposable database/branch before any production migration. No disposable Supabase branch has been created.
