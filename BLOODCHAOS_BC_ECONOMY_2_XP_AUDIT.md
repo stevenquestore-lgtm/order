@@ -133,3 +133,23 @@ Additional integration completed after the initial checkpoint:
 - Tik Blood sound preference now defaults ON under a new preference key; playback is started on the first user gesture to respect mobile autoplay restrictions.
 - Hikari remains in place; the optional Winter Arcade now awards one server-authoritative 5 BC daily claim.
 - Season 2.0 is separate from the archived legacy season table: 30 levels, 100 activity points per level, daily cap 100. Verified sources include Arcade, Duel, Steel Arena, contracts, Underground operations/bosses/secret rooms, Winter Wonder, Hikari Winter Arcade and daily login. Casino and store transactions do not generate season activity.
+
+
+## Additional audit checkpoint — 2026-12-20
+
+Read-only production snapshot (values may change if the app continues to be used before deployment):
+- BCoin wallet: balance 485; lifetime earned 1,195; lifetime spent 710; ledger entries 23; inventory rows 2.
+- Existing server-owned casino balance: 530; existing Steel Arena credits: 50. The forward migrations convert these two server balances exactly once into BCoin. At the snapshot values, the resulting wallet balance would be 1,065 (485 + 530 + 50), before any intervening transactions. Both old balances remain in non-spendable archive columns.
+- Existing progress rows: 9 Steel runs / 6 Steel rewards; 4 Arcade sessions; 1 Command Center state; 1 Underground profile / 3 story rows; 1 Hikari appearance row.
+- Existing XP archive totals: profile 1,300; old coin-season 480; Blood Pass 222; Arcade daily 10 / verified 30 / session rewards 30; Steel daily 200 / reward 600 / run 600; retired pet 99. These values are not converted to BCoin and are not deleted.
+
+Additional fixes from the dependency audit:
+- The old Hikari importer now accepts only appearance fields (skin/accessory). A PostgreSQL runtime test confirms imported level, XP, needs, and pet achievements remain unchanged.
+- Season 2.0 now counts verified Commander-training ledger events (5 points) and a passed weekly exam (20 points), using unique event keys and an idempotent weekly-exam trigger.
+- Confirmed legacy Commander-training and Underground-story XP triggers are dropped by the retirement migration; medals and other verified progression remain.
+- The BCoin state.ledger response remains unchanged for installed-client compatibility.
+
+Validation:
+- Commander rating, Hikari retirement/appearance import, and Season 2.0 PostgreSQL runtime jobs all passed in GitHub Actions run 50634740816.
+- The Android/JS validation job was still building the debug APK at the time of this note.
+- Production Supabase, main, and production release workflow remain untouched.
