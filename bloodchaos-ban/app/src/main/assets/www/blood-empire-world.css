@@ -438,3 +438,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tree-workshop .workshop-head b{color:#f0d18a!important;letter-spacing:1px!important}
 .tree-wardrobe{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
 .tree-wardrobe>button{min-height:62px!important;border:1px solid rgba(231,199,125,.17)!important;border-radius:11px!important;background:#19212a!important;color:#e8e2d7!important}
+
+
+.bc-central-intro{margin:12px 0!important;padding:15px!important;border:1px solid rgba(231,199,125,.22)!important;border-radius:17px!important;background:linear-gradient(145deg,#17212a,#10151c)!important;box-shadow:0 12px 28px #0005!important}
+.bc-central-intro-kicker{color:#d8bc7c!important;font-size:8px!important;letter-spacing:1.6px!important}
+.bc-central-intro h3{margin:5px 0 6px!important;color:#f5ead7!important;font-size:19px!important;letter-spacing:1px!important}
+.bc-central-intro p{margin:0!important;color:#aab5c2!important;font-size:11px!important;line-height:1.5!important}
+.bc-central-intro-steps{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin-top:12px!important}
+.bc-central-intro-steps span{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;padding:9px!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:10px!important;background:#0b1118!important;color:#dce1e6!important;font-size:9px!important;line-height:1.35!important}
+.bc-central-intro-steps b{color:#e7c77d!important;font-size:13px!important}
+@media(max-width:390px){.bc-central-intro-steps{grid-template-columns:1fr!important}.bc-central-intro-steps span{flex-direction:row!important;align-items:center!important}}
