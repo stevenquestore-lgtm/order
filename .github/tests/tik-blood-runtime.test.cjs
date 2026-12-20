@@ -57,17 +57,18 @@ test('Android WebView keeps network enabled and stops Tik Blood on app backgroun
   assert.match(java, /web\.resumeTimers\(\)/);
 });
 
-test('BLOOD EMPIRE uses a cinematic splash instead of meme cards', () => {
+test('BLOODCHAOS uses a static classic splash with no moving portraits', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
   assert.ok(html.includes('id="bootScreen"'));
   assert.ok(html.includes('id="bootSnoopFinale"'));
-  assert.ok(html.includes('id="bootCountdown"'));
+  assert.ok(!html.includes('id="bootCountdown"'));
   assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
-  assert.ok(intro.includes('BLOOD <em>EMPIRE</em>'));
-  assert.ok(intro.includes('8200'));
+  assert.ok(intro.includes('BLOODCHAOS'));
+  assert.ok(intro.includes('1150'));
   assert.ok(!intro.includes('SNOOP DOGG'));
   assert.ok(!intro.includes('Wikimedia'));
+  assert.ok(!intro.includes('https://'));
   assert.ok(!html.includes('id="bootMemeText"'));
   assert.ok(!html.includes('class="boot-tanks"'));
   assert.ok(!html.includes('id="snow"'));
