@@ -276,9 +276,9 @@ async function finishArcadeServerSession(game){
   paintArcadeServer();
  }catch(e){paintArcadeServer()}
 }
-window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated){if(isArcadePageActive())void loadArcadeServer()}else{arcadeServerState={verifiedSessions:0,dailySessions:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
-window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())void loadArcadeServer()});
-if(window.BloodChaosAuth?.isAuthenticated&&isArcadePageActive())void loadArcadeServer();
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcadeServer();else{arcadeServerState={verifiedSessions:0,dailySessions:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
+window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())loadArcadeServer()});
+if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer();
 
 const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ СЕГОДНЯ ИГРА УЖЕ БЫЛА':'НАГРАДА ЗА ПОДТВЕРЖДЁННУЮ СЕССИЮ · BCoin'}paintDaily();
 const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
