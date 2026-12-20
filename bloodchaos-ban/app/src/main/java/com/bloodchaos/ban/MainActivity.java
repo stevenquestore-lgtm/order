@@ -592,7 +592,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         // Recover cleanly from a stale cluster-filter service left by an interrupted session.
         resetClusterBanState("startup_recovery");
-        initPetSpeech();
+        // Optional TTS initialization is deferred until after WebView first render.
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(8,10,17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,10,17));
