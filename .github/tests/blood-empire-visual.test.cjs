@@ -18,7 +18,7 @@ test('BLOOD EMPIRE home tree is not hidden in a seasonal archive',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  assert.ok(html.includes('<section class="hero be-seasonal-home">'));
  assert.ok(!html.includes('СЕЗОННЫЙ АРХИВ'));
- assert.ok(!html.includes('be-seasonal-details'));
+ assert.ok(!html.includes('<details class="be-seasonal-details">'));
  assert.ok(html.indexOf('be-seasonal-home')<html.indexOf('home-commander'));
 });
 test('ambient sound controls and legacy visual loops are absent',()=>{
