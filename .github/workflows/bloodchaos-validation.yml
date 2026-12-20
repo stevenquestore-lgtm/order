@@ -157,6 +157,7 @@ jobs:
           Path("bloodchaos-ban/supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql"),
           Path("bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql"),
           Path("bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql"),
+          Path("bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql"),
           Path("bloodchaos-ban/supabase/schema.sql"),
               Path("bloodchaos-ban/supabase/duel-rooms.sql"),
               Path("bloodchaos-ban/supabase/account-backup.sql"),
