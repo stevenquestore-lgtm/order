@@ -49,3 +49,14 @@ test('classic login presentation uses local CSS and preserves the online view', 
   assert.match(css, /#online \.online-account input/);
   assert.match(css, /#online \.online-account \.online-buttons button/);
 });
+
+
+test('the boot overlay never intercepts taps while its visual intro is running', () => {
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  const finalRule = css.slice(css.lastIndexOf('#bootScreen.boot-screen'));
+  assert.match(finalRule, /\.boot-screen\{[^}]*pointer-events:none!important/);
+  assert.match(finalRule, /\.boot-screen-out\{[^}]*pointer-events:none!important/);
+  const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
+  assert.match(intro, /boot\.classList\.add\('boot-screen-out'\)/);
+  assert.match(intro, /window\.setTimeout\(finish,\s*1150\)/);
+});
