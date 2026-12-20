@@ -216,3 +216,27 @@ body.bc-visual-rebirth .hero{min-height:230px}
  body.bc-visual-rebirth .more-toggle{flex-basis:42px}
  body.bc-visual-rebirth .profile-overview{padding:10px}
 }
+
+/* Empire arrival screen — retain boot timing and status semantics, replace legacy presentation. */
+body.bc-visual-rebirth .boot-screen{
+ background:radial-gradient(ellipse at 50% 42%,rgba(109,12,35,.28),transparent 34%),radial-gradient(ellipse at 50% 100%,rgba(167,25,53,.13),transparent 55%),#050407;
+ color:#f8eee8
+}
+body.bc-visual-rebirth .boot-art{opacity:.13;filter:grayscale(1) sepia(.35) hue-rotate(300deg) saturate(1.7);transform:scale(1.04)}
+body.bc-visual-rebirth .boot-vignette{background:radial-gradient(ellipse at center,transparent 15%,rgba(0,0,0,.68) 78%,#030204 100%)}
+body.bc-visual-rebirth .boot-content{gap:13px}
+body.bc-visual-rebirth .boot-mark{
+ display:grid;place-items:center;width:92px;height:92px;margin:0 auto 5px;
+ border:1px solid rgba(218,181,125,.78);border-radius:26px;
+ background:radial-gradient(circle at 35% 20%,rgba(224,44,75,.38),transparent 55%),linear-gradient(145deg,#4b1023,#10070d 72%);
+ color:#f5d6ad;font:900 32px Oswald;letter-spacing:1px;
+ box-shadow:0 0 0 7px rgba(201,166,106,.045),0 0 42px rgba(167,25,53,.32),inset 0 1px rgba(255,255,255,.17);
+ text-shadow:0 3px 18px rgba(224,44,75,.4)
+}
+body.bc-visual-rebirth .boot-title{color:#fff4ed;font:800 clamp(28px,8vw,40px) Oswald;letter-spacing:5px;text-shadow:0 7px 35px #000,0 0 30px rgba(167,25,53,.28)}
+body.bc-visual-rebirth .boot-subtitle{color:#d9b783;font:700 9px Oswald;letter-spacing:3px}
+body.bc-visual-rebirth .boot-early-access,body.bc-visual-rebirth .boot-snoop-finale,body.bc-visual-rebirth .boot-countdown-row{display:none!important}
+body.bc-visual-rebirth .boot-track{width:min(230px,66vw);height:2px;margin:10px auto 4px;background:rgba(255,255,255,.1);box-shadow:0 0 14px rgba(167,25,53,.16)}
+body.bc-visual-rebirth .boot-track i{background:linear-gradient(90deg,#7e142d,#e14a61,#d9b783);box-shadow:0 0 12px rgba(224,44,75,.55)}
+body.bc-visual-rebirth .boot-content>small{color:#a9908c;font:700 8px Oswald;letter-spacing:2.6px}
+@media(max-height:650px){body.bc-visual-rebirth .boot-mark{width:72px;height:72px;border-radius:20px;font-size:26px}body.bc-visual-rebirth .boot-content{gap:9px}}
