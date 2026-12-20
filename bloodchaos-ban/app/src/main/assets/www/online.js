@@ -854,7 +854,7 @@ const bcAdminCanManage=()=>['owner','admin'].includes(adminRole);
 async function bcAdminLoad(){
  if(!adminRole)return;
  bcAdminStatus('Загружаем данные…');
- const base=[client.rpc('bc_admin_list_players'),client.rpc('bc_admin_list_reports')];
+ const base=[client.rpc('bc_admin_list_players_v2'),client.rpc('bc_admin_list_reports')];
  const privileged=bcAdminCanManage()?[client.rpc('bc_admin_list_chat'),client.rpc('bc_admin_list_direct_messages'),client.rpc('bc_admin_list_sanctions'),client.rpc('bc_admin_list_audit')]:[];
  const results=await Promise.all([...base,...privileged]);
  for(const result of results){if(result.error){bcAdminStatus('Ошибка загрузки: '+result.error.message);return}}
