@@ -1693,6 +1693,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   petServerUserId=uid;petServerReady=true;petServerError=null;pet.lastSeenAt=now();save();if(loaded&&loaded.state)applyPetServerState(loaded.state)}catch(e){restoreOfflineSnapshot(uid);petServerReady=false;petServerError=e.message||'Не удалось загрузить внешний вид Хикари.';say('Не удалось загрузить внешний вид Хикари: '+e.message,false)}finally{petServerBusy=false;render();if(petReloadRequested){petReloadRequested=false;loadPetServer()}else if(petServerReady&&petServerUserId===uid){setTimeout(()=>flushOfflinePetQueue(uid),0)}}}
  window.BloodChaosSnowballReward=async()=>{try{if(!client)throw new Error('Сервер недоступен.');const {data,error}=await client.rpc('bc_snowball_reward_action');if(error)throw error;window.dispatchEvent(new Event('bc:coins-updated'));return {ok:true,result:data||{}}}catch(e){return {ok:false,error:e.message||'Награда пока недоступна. Проверь подключение и попробуй позже.'}}};
  async function petAction(action,payload={}){
+  if(action!=='cosmetic_update'){say('Старые действия питомца отключены. Хикари остаётся помощником.',false);return null}
   if(petServerBusy){say('Подожди завершения синхронизации Хикари.',false);return null}
   const authenticated=!!(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated),uid=authenticated?String(window.BloodChaosAuth.userId||''):'guest';
   if(!petServerReady&&authenticated&&(!petServerError||now()-petLastLoadStartedAt>30000))await loadPetServer();
