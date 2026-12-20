@@ -503,16 +503,33 @@ async function syncProfile(){
  try{return await task}finally{if(profileSyncByUser.get(uid)===task)profileSyncByUser.delete(uid)}
 }
 async function syncProfileForUser(requestedUserId,epoch){
- if(!await checkAccountAccess())return false;
  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
- const {data,error}=await client.from('profiles').select('id,username').eq('id',requestedUserId).single();
- if(error)throw error;
+ const account=user;
+ const fallbackName=String(account.user_metadata?.username||account.user_metadata?.full_name||account.email?.split('@')[0]||'КОМАНДИР').trim().slice(0,20)||'КОМАНДИР';
+ // Render the authenticated account immediately. A delayed profile/sanction lookup must
+ // never leave the sign-in screen looking frozen; no profile or save row is written here.
+ profile={id:requestedUserId,username:fallbackName};
+ const profileRequest=client.from('profiles').select('id,username').eq('id',requestedUserId).maybeSingle();
+ const [accessResult,profileResult]=await Promise.allSettled([
+  checkAccountAccess(),
+  Promise.race([
+   profileRequest,
+   new Promise(resolve=>window.setTimeout(()=>resolve({data:null,error:{message:'PROFILE_LOOKUP_TIMEOUT'}}),8000))
+  ])
+ ]);
+ if(accessResult.status==='rejected')console.warn('BLOODCHAOS account access check deferred:',accessResult.reason);
+ if(accessResult.status==='fulfilled'&&accessResult.value===false)return false;
  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
- profile=data;
- window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||'КОМАНДИР',userId:user?.id||null}}));
- say('myNickname',profile.username);
+ if(profileResult.status==='fulfilled'&&!profileResult.value?.error&&profileResult.value?.data?.username){
+  profile=profileResult.value.data;
+ }else{
+  const reason=profileResult.status==='rejected'?profileResult.reason:profileResult.value?.error;
+  console.warn('BLOODCHAOS profile lookup deferred; keeping authenticated session visible:',reason||'Profile row not found');
+  say('authStatus','ВХОД ВЫПОЛНЕН. ПРОФИЛЬ СИНХРОНИЗИРУЕТСЯ В ФОНОВОМ РЕЖИМЕ; СОХРАНЕНИЯ НЕ ИЗМЕНЕНЫ.');
+ }
+ window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||fallbackName,userId:requestedUserId}}));
+ say('myNickname',profile.username||fallbackName);
  void window.BloodChaosOnline?.syncCommanderRating?.();
- // Keep the profile screen responsive; account-scoped background startup is single-flight per user.
  $('authPanel').classList.add('online-hidden');
  $('profilePanel').classList.remove('online-hidden');
  showApp();
@@ -523,15 +540,12 @@ async function syncProfileForUser(requestedUserId,epoch){
   legacyMigrationReadyForBackup=false;
   const legacyBackupReady=await prepareLegacyBackupForImport();
   if(!user||user.id!==postLoginUid)return false;
-  // The casino legacy import has its own server-authoritative storage and is excluded from the general account backup.
-  // Do not let an optional/slow casino migration hold unrelated commander-save recovery hostage.
   legacyMigrationReadyForBackup=!!legacyBackupReady;
   const legacyImportsPromise=bloodAuthChanged();
   void legacyImportsPromise.then(ready=>{if(!ready&&user?.id===postLoginUid)say('authStatus','Профиль открыт. Перенос старых данных казино ожидает связи; старый архив сохранён отдельно.')}).catch(error=>console.warn('BLOODCHAOS legacy feature import is waiting for network:',error));
   if(!legacyBackupReady)say('authStatus','Профиль открыт. Перенос старых сохранений не подтверждён; старые данные не изменены.');
   void bcAdminCheck().catch(error=>console.warn('BLOODCHAOS admin role check is waiting for network:',error));
   if(!user||user.id!==postLoginUid)return false;
-  // Save recovery stays on the critical login path; chat, presence and ranking wait for the Online section.
   if(legacyMigrationReadyForBackup)await syncLocalBackup();
   if(!user||user.id!==postLoginUid)return false;
   else say('authStatus','Перенос старых сохранений ещё не подтверждён. Облачная синхронизация поставлена на паузу для защиты прогресса.');
