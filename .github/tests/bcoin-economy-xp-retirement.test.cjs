@@ -15,6 +15,7 @@ const bloodPassMigration = fs.readFileSync(path.join(root, 'supabase/migrations/
 const adminMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql'), 'utf8');
 const companionMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220135000_bc_retire_companion_xp.sql'), 'utf8');
 const companionOS = fs.readFileSync(path.join(www, 'pet-companion-os.js'), 'utf8');
+const casinoMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql'), 'utf8');
 const arcadeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql'), 'utf8');
 const commanderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
 
@@ -129,4 +130,29 @@ test('Legacy companion XP is frozen in server and offline fallback paths', () =>
   assert.doesNotMatch(app, /pet\.xp=Math|pet\.xp\+=25/);
   assert.doesNotMatch(app, /\+.*XP!/);
   assert.doesNotMatch(companionOS, /ОПЫТ|XP|bc:xp-awarded/);
+});
+
+test('BLOOD Casino uses the unified BCoin wallet and archives old token balances', () => {
+  assert.match(casinoMigration, /legacy_balance bigint not null default 0/);
+  assert.match(casinoMigration, /casino-legacy-conversion:/);
+  assert.match(casinoMigration, /alter column balance set default 0/);
+  assert.match(casinoMigration, /bc_coin_ledger/);
+  assert.match(casinoMigration, /source_key,'casino:'/);
+  assert.match(casinoMigration, /v_balance:=v_coin_account\.balance/);
+  assert.match(casinoMigration, /v_prizes integer\[\] := array\[1,2,0,5,2,10,3,1,7,0,3,20\]/);
+  const actionStart = casinoMigration.indexOf('create or replace function public.bc_casino_action');
+  const importerStart = casinoMigration.indexOf('create or replace function public.bc_casino_import_legacy', actionStart);
+  const casinoAction = casinoMigration.slice(actionStart, importerStart);
+  assert.ok(actionStart >= 0 && importerStart > actionStart);
+  assert.doesNotMatch(casinoAction, /v_account\.balance|balance=greatest\(balance,100\)/i);
+  assert.match(casinoMigration, /legacy_balance=legacy_balance\+v_balance/);
+  assert.doesNotMatch(html, /ЖЕТОНОВ|жетонов|жетоны|жетон/);
+  assert.match(html, /id="casinoBalance">0/);
+  assert.match(html, /ПРИЗ ДО \+20 BC/);
+  const casinoStart = app.indexOf('/* BLOOD CASINO UPDATE 5');
+  const casinoEnd = app.indexOf('/* DEMO VISITOR COUNTER', casinoStart);
+  const casinoClient = app.slice(casinoStart, casinoEnd);
+  assert.doesNotMatch(casinoClient, /жетон|ЖЕТОН/);
+  assert.match(casinoClient, /balance:0/);
+  assert.doesNotMatch(casinoClient, /Math\.max\(100/);
 });
