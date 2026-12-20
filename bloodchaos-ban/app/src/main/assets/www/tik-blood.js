@@ -324,8 +324,9 @@
     syncSoundUI();
     playActive();
     counter.textContent = "РОЛИК " + (index + 1) + " / " + videos.length;
-    setStatus((item.portrait ? "ВЕРТИКАЛЬНОЕ ВИДЕО" : "ВИДЕО · АДАПТИРОВАНО ПОД ЭКРАН") +
-      " · " + (item.tags || "PIXABAY") + (soundEnabled ? " · ЗВУК ВКЛЮЧЁН" : " · ЗВУК ВЫКЛЮЧЕН"));
+    setStatus((item.categoryLabel || "ПОДБОРКА") +
+      " · " + (item.duration ? Math.round(item.duration) + " СЕК" : "PIXABAY") +
+      (soundEnabled ? " · МУЗЫКА ВКЛЮЧЕНА" : " · МУЗЫКА ВЫКЛЮЧЕНА"));
     const attribution = $("tbAttribution");
     if (attribution) attribution.textContent = "PIXABAY · " + (item.author || "CREATOR");
     preloadNext();
@@ -346,7 +347,8 @@
   function next(direction = 1) {
     if (!videos.length) { fetchFeed(false); return; }
     if (direction > 0 && index >= videos.length - 1) {
-      setStatus("ЭТА ПОДБОРКА ЗАКОНЧИЛАСЬ · ИЩУ НЕПРОСМОТРЕННЫЕ ВИДЕО…");
+      setStatus("ПОДБОРКА ЗАКОНЧИЛАСЬ · ИЩУ СВЕЖИЕ ВИДЕО…");
+      if (soundEnabled && soundtrackFiles.length) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
       fetchFeed(true);
       return;
     }
@@ -357,7 +359,7 @@
     }
     index = target;
     showCurrent();
-    if (soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
+    if (direction > 0 && soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
     if (direction > 0 && index >= Math.max(0, videos.length - 8) && (!lastFeedAt || Date.now() - lastFeedAt >= REFRESH_GAP)) fetchFeed(false);
   }
 
@@ -663,7 +665,8 @@
     clearMedia(video);
     clearMedia(standby);
     counter.textContent = "ПОЛУЧАЮ НОВЫЕ РОЛИКИ…";
-    setStatus("ЗАГРУЖАЮ НОВУЮ ЛЕНТУ…");
+    setStatus("СОБИРАЮ НОВУЮ ПОДБОРКУ…");
+    if (soundEnabled && soundtrackFiles.length) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
     fetchFeed(true);
   });
   soundButton?.addEventListener("click", () => {
