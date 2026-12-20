@@ -571,5 +571,9 @@ function selectTank(tank){
  }
  function pointerUp(e){if(drag&&Math.hypot((e.clientX??drag.x)-drag.startX,(e.clientY??drag.y)-drag.startY)<9){if(drag.tank){const tank=tankModels.find(t=>t.userData.tankId===drag.tank);if(tank){selectTank(tank);fireTank(tank)}}else if(!drag.ornament&&window.BloodChaosCycleTreeLook){window.BloodChaosCycleTreeLook();if(window.BloodChaosLaunchFireworks)window.BloodChaosLaunchFireworks()}}drag=null}
  stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);stage.addEventListener('pointerup',pointerUp);stage.addEventListener('pointercancel',pointerUp);
- setStatus('3D · ЗАГРУЗКА РЕАЛИСТИЧНОЙ ЁЛКИ…');toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');start();
+ // Keep the expensive WebGL scene out of the app's startup path. The lightweight
+ // sanctuary remains visible; the full interactive 3D scene starts only on user request.
+ setStatus('ЁЛКА ГОТОВА · НАЖМИ «ОТКРЫТЬ 3D» ДЛЯ ПОЛНОЙ СЦЕНЫ');
+ toggle.textContent='ОТКРЫТЬ 3D';
+ toggle.setAttribute('aria-pressed','false');
 })();
