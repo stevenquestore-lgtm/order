@@ -121,7 +121,10 @@ Important live/source drift:
 - APK: no release candidate published.
 - XP history/columns: retained and documented as archive-only.
 - BCoin RPC response including `state.ledger`: preserved.
-- SQL runtime behavior has not yet been validated against a disposable database; GitHub validation is still in progress.
+- PostgreSQL 17 runtime migration tests passed in GitHub Actions run `50627324134`.
+- Full validation workflow passed on commit `045129c8847ee8598a423baf581b3595ec5ba2b6`, including JavaScript syntax, SQL syntax, regression suites, debug APK build, signed release-candidate build, APK signature/metadata verification, and old-to-new APK upgrade compatibility.
+- Validation artifacts were uploaded as `BLOODCHAOS-debug-validation-only` and `BLOODCHAOS-1.7.294-signed-candidate`; these are CI artifacts only, not a production release or auto-update publication.
+- PR #101 remains open and mergeable but intentionally unmerged; no production migration or release workflow was run.
 
 
 Additional integration completed after the initial checkpoint:
