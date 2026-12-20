@@ -61,6 +61,13 @@
     frame.contentWindow.postMessage(JSON.stringify(payload), '*');
     return true;
   };
+  const readTreeView = () => {
+    try { const value = JSON.parse(localStorage.getItem('bc_tree_view_v1') || '{}'); return value && typeof value === 'object' ? value : {}; }
+    catch (_) { return {}; }
+  };
+  const saveTreeView = patch => {
+    try { localStorage.setItem('bc_tree_view_v1', JSON.stringify({ ...readTreeView(), ...patch })); } catch (_) {}
+  };
   const getGarage = () => {
     try {
       const value = JSON.parse(localStorage.getItem('bc_tree_garage') || '{}');
@@ -74,7 +81,15 @@
   };
   const syncTheme = () => {
     try { currentTheme = localStorage.getItem('bc_tree_look') || currentTheme; } catch (_) {}
-    post({ type: 'tree.theme', theme: currentTheme });
+    const view = readTreeView();
+    const sceneTheme = view.scene === 'aurora' ? 'neon' : view.scene === 'night' ? 'frost' : 'emerald';
+    post({ type: 'tree.theme', theme: currentTheme || sceneTheme });
+    const turn = Math.max(-28, Math.min(28, Number(view.turn) || 0));
+    const zoom = Math.max(85, Math.min(125, Number(view.zoom) || 100));
+    post({ type: 'tree.rotate', delta: turn * Math.PI / 180 });
+    post({ type: 'tree.zoom', distance: 25 - ((zoom - 85) / 40) * 17 });
+    post({ type: 'tree.auto', enabled: !!view.auto });
+    autoRotate = !!view.auto;
     post({ type: 'tree.ornaments', equipped: getGarage().equipped || [] });
   };
   const pause = paused => post({ type: 'tree.pause', paused: !!paused });
@@ -83,7 +98,9 @@
     if (active) return;
     selectedTank = -1;
     inspector.hidden = true;
+    autoRotate = !!readTreeView().auto;
     active = true;
+    window.dispatchEvent(new Event('bc-godot-tree-active'));
     stage.classList.add('tree-stage-3d', 'godot-tree-active');
     tree.classList.add('tree-3d-hidden');
     frame.hidden = false;
@@ -99,6 +116,7 @@
         active = false;
         inspector.hidden = true;
         selectedTank = -1;
+        window.dispatchEvent(new Event('bc-godot-tree-inactive'));
         frame.hidden = true;
         frame.style.display = 'none';
         stage.classList.remove('tree-stage-3d', 'godot-tree-active');
@@ -121,6 +139,7 @@
     inspector.hidden = true;
     selectedTank = -1;
     active = false;
+    window.dispatchEvent(new Event('bc-godot-tree-inactive'));
     frame.hidden = true;
     frame.style.display = 'none';
     stage.classList.remove('tree-stage-3d', 'godot-tree-active');
@@ -173,16 +192,18 @@
     }, true);
   };
 
-  bind('treeRotateLeft', () => post({ type: 'tree.rotate', delta: -0.32 }));
-  bind('treeRotateRight', () => post({ type: 'tree.rotate', delta: 0.32 }));
+  bind('treeRotateLeft', () => { const turn = Math.max(-28, (Number(readTreeView().turn) || 0) - 8); saveTreeView({ turn }); post({ type: 'tree.rotate', delta: -8 * Math.PI / 180 }); });
+  bind('treeRotateRight', () => { const turn = Math.min(28, (Number(readTreeView().turn) || 0) + 8); saveTreeView({ turn }); post({ type: 'tree.rotate', delta: 8 * Math.PI / 180 }); });
   bind('treeResetView', element => {
     autoRotate = false;
+    saveTreeView({ turn: 0, zoom: 100, scene: 'warm', auto: false });
     element.setAttribute('aria-pressed', 'false');
     post({ type: 'tree.reset' });
     setStatus('GODOT 4 · РАКУРС СБРОШЕН');
   });
   bind('treeAutoRotate', element => {
     autoRotate = !autoRotate;
+    saveTreeView({ auto: autoRotate });
     element.setAttribute('aria-pressed', String(autoRotate));
     element.textContent = 'АВТОПОВОРОТ: ' + (autoRotate ? 'ВКЛ' : 'ВЫКЛ');
     post({ type: 'tree.auto', enabled: autoRotate });
@@ -193,6 +214,7 @@
     if (!active) return;
     event.stopImmediatePropagation();
     const value = Number(event.target.value);
+    saveTreeView({ zoom: value });
     const distance = 25 - ((value - 85) / 40) * 17;
     post({ type: 'tree.zoom', distance });
   }, true);
@@ -201,6 +223,7 @@
     button.addEventListener('click', () => {
       if (!active) return;
       currentScene = button.dataset.treeScene || 'warm';
+      saveTreeView({ scene: currentScene });
       const theme = currentScene === 'aurora' ? 'neon' : currentScene === 'night' ? 'frost' : 'emerald';
       post({ type: 'tree.theme', theme });
     }, true);
