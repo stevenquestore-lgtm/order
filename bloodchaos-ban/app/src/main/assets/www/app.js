@@ -87,11 +87,11 @@ window.BloodChaosResetClusterBan=()=>{
 };
 render();
 const treeLooks=[
- {id:'emerald',cls:'look-emerald',name:'ИЗУМРУД',unlock:0,desc:'Классическая ель'},
- {id:'gold',cls:'look-gold',name:'ЗОЛОТО',unlock:200,desc:'Тёплое золото'},
- {id:'frost',cls:'look-frost',name:'ЛЁД',unlock:400,desc:'Северный иней'},
- {id:'crimson',cls:'look-crimson',name:'РУБИН',unlock:700,desc:'Красный бархат'},
- {id:'neon',cls:'look-neon',name:'СИЯНИЕ',unlock:1100,desc:'Полярный свет'}
+ {id:'emerald',cls:'look-emerald',name:'ИЗУМРУД',legacyXp:0,games:0,desc:'Классическая ель'},
+ {id:'gold',cls:'look-gold',name:'ЗОЛОТО',legacyXp:200,games:2,desc:'Тёплое золото'},
+ {id:'frost',cls:'look-frost',name:'ЛЁД',legacyXp:400,games:4,desc:'Северный иней'},
+ {id:'crimson',cls:'look-crimson',name:'РУБИН',legacyXp:700,games:7,desc:'Красный бархат'},
+ {id:'neon',cls:'look-neon',name:'СИЯНИЕ',legacyXp:1100,games:11,desc:'Полярный свет'}
 ];
 let treeLookIndex=0;
 const treeLookSaved=(()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})();
@@ -772,50 +772,62 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  const tree=document.getElementById('tree'),layer=document.getElementById('treeAddonLayer');
  if(!tree||!layer)return;
  const items=[
-  {id:'ruby',name:'РУБИНОВЫЙ ШАР',kind:'bauble ruby',xp:25,icon:'●',rarity:'ОБЫЧНЫЙ'},
-  {id:'gold',name:'ЗОЛОТОЙ ШАР',kind:'bauble gold',xp:100,icon:'●',rarity:'РЕДКИЙ'},
-  {id:'ice',name:'ЛЕДЯНОЙ КРИСТАЛЛ',kind:'crystal',xp:250,icon:'✧',rarity:'РЕДКИЙ'},
+  {id:'ruby',name:'РУБИНОВЫЙ ШАР',kind:'bauble ruby',legacyXp:25,played:1,icon:'●',rarity:'ОБЫЧНЫЙ'},
+  {id:'gold',name:'ЗОЛОТОЙ ШАР',kind:'bauble gold',legacyXp:100,played:1,icon:'●',rarity:'РЕДКИЙ'},
+  {id:'ice',name:'ЛЕДЯНОЙ КРИСТАЛЛ',kind:'crystal',legacyXp:250,played:1,icon:'✧',rarity:'РЕДКИЙ'},
   {id:'bell',name:'ЗОЛОТОЙ КОЛОКОЛЬЧИК',kind:'bell',played:3,icon:'♟',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'candy',name:'СЕВЕРНАЯ КОНФЕТА',kind:'candy',xp:450,icon:'❄',rarity:'РЕДКИЙ'},
+  {id:'candy',name:'СЕВЕРНАЯ КОНФЕТА',kind:'candy',legacyXp:450,played:2,icon:'❄',rarity:'РЕДКИЙ'},
   {id:'snow',name:'СНЕЖИНКА',kind:'snowflake',played:5,icon:'❄',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'sapphire',name:'САПФИРОВАЯ КАПЛЯ',kind:'sapphire',xp:700,icon:'♦',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'halo',name:'СЕВЕРНОЕ СИЯНИЕ',kind:'halo',xp:1000,icon:'✧',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'redstar',name:'КРАСНАЯ ЗВЕЗДА · УР. 15',kind:'topper',xp:1400,icon:'★',topper:true,rarity:'МИФИЧЕСКИЙ'},
-  {id:'comet',name:'ЗОЛОТОЙ КОМЕТНЫЙ ШАР',kind:'comet',xp:1800,icon:'✦',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'crown',name:'КОРОНА ПОЛЯРНОЙ НОЧИ',kind:'crown',xp:2200,icon:'♛',rarity:'МИФИЧЕСКИЙ'},
-  {id:'lantern',name:'СЕВЕРНЫЙ ФОНАРЬ',kind:'lantern',xp:2500,icon:'🏮',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'snowglobe',name:'СНЕЖНЫЙ ШАР',kind:'snowglobe',xp:5000,icon:'❄',rarity:'ЭПИЧЕСКИЙ'},
-  {id:'sapphirestar',name:'САПФИРОВАЯ ЗВЕЗДА',kind:'sapphirestar',xp:7500,icon:'✦',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'moon',name:'ЛУННЫЙ ПОДВЕС',kind:'moon',xp:10000,icon:'☾',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'rubyheart',name:'РУБИНОВОЕ СЕРДЦЕ',kind:'rubyheart',xp:12500,icon:'♥',rarity:'ЛЕГЕНДАРНЫЙ'},
-  {id:'icecrown',name:'ЛЕДЯНАЯ КОРОНА',kind:'icecrown',xp:15000,icon:'♛',rarity:'МИФИЧЕСКИЙ'},
-  {id:'goldenbell',name:'КОЛОКОЛ ПРАВИТЕЛЯ',kind:'goldenbell',xp:17500,icon:'♟',rarity:'МИФИЧЕСКИЙ'},
-  {id:'auroraring',name:'КОЛЬЦО СИЯНИЯ',kind:'auroraring',xp:20000,icon:'◉',rarity:'МИФИЧЕСКИЙ'},
-  {id:'crystalwing',name:'КРИСТАЛЬНОЕ КРЫЛО',kind:'crystalwing',xp:25000,icon:'❖',rarity:'МИФИЧЕСКИЙ'},
-  {id:'bloodorb',name:'BLOOD ORB',kind:'bloodorb',xp:30000,icon:'✹',rarity:'МИФИЧЕСКИЙ'},
-  {id:'frostfire',name:'МОРОЗНОЕ ПЛАМЯ',kind:'frostfire',xp:35000,icon:'♨',rarity:'МИФИЧЕСКИЙ'},
-  {id:'royalcrest',name:'ГЕРБ КОМАНДИРА',kind:'royalcrest',xp:40000,icon:'⚜',rarity:'МИФИЧЕСКИЙ'},
-  {id:'polarstar',name:'ПОЛЯРНАЯ ЗВЕЗДА',kind:'polarstar',xp:45000,icon:'✧',rarity:'МИФИЧЕСКИЙ'},
-  {id:'bloodcrown',name:'КОРОНА BLOODCHAOS · УР. 500',kind:'bloodcrown',xp:49900,icon:'♛',rarity:'МИФИЧЕСКИЙ'}
+  {id:'sapphire',name:'САПФИРОВАЯ КАПЛЯ',kind:'sapphire',legacyXp:700,played:3,icon:'♦',rarity:'ЭПИЧЕСКИЙ'},
+  {id:'halo',name:'СЕВЕРНОЕ СИЯНИЕ',kind:'halo',legacyXp:1000,played:4,icon:'✧',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'redstar',name:'КРАСНАЯ ЗВЕЗДА · УР. 15',kind:'topper',legacyXp:1400,played:5,icon:'★',topper:true,rarity:'МИФИЧЕСКИЙ'},
+  {id:'comet',name:'ЗОЛОТОЙ КОМЕТНЫЙ ШАР',kind:'comet',legacyXp:1800,played:6,icon:'✦',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'crown',name:'КОРОНА ПОЛЯРНОЙ НОЧИ',kind:'crown',legacyXp:2200,played:8,icon:'♛',rarity:'МИФИЧЕСКИЙ'},
+  {id:'lantern',name:'СЕВЕРНЫЙ ФОНАРЬ',kind:'lantern',legacyXp:2500,played:9,icon:'🏮',rarity:'ЭПИЧЕСКИЙ'},
+  {id:'snowglobe',name:'СНЕЖНЫЙ ШАР',kind:'snowglobe',legacyXp:5000,played:17,icon:'❄',rarity:'ЭПИЧЕСКИЙ'},
+  {id:'sapphirestar',name:'САПФИРОВАЯ ЗВЕЗДА',kind:'sapphirestar',legacyXp:7500,played:25,icon:'✦',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'moon',name:'ЛУННЫЙ ПОДВЕС',kind:'moon',legacyXp:10000,played:34,icon:'☾',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'rubyheart',name:'РУБИНОВОЕ СЕРДЦЕ',kind:'rubyheart',legacyXp:12500,played:42,icon:'♥',rarity:'ЛЕГЕНДАРНЫЙ'},
+  {id:'icecrown',name:'ЛЕДЯНАЯ КОРОНА',kind:'icecrown',legacyXp:15000,played:50,icon:'♛',rarity:'МИФИЧЕСКИЙ'},
+  {id:'goldenbell',name:'КОЛОКОЛ ПРАВИТЕЛЯ',kind:'goldenbell',legacyXp:17500,played:59,icon:'♟',rarity:'МИФИЧЕСКИЙ'},
+  {id:'auroraring',name:'КОЛЬЦО СИЯНИЯ',kind:'auroraring',legacyXp:20000,played:67,icon:'◉',rarity:'МИФИЧЕСКИЙ'},
+  {id:'crystalwing',name:'КРИСТАЛЬНОЕ КРЫЛО',kind:'crystalwing',legacyXp:25000,played:84,icon:'❖',rarity:'МИФИЧЕСКИЙ'},
+  {id:'bloodorb',name:'BLOOD ORB',kind:'bloodorb',legacyXp:30000,played:100,icon:'✹',rarity:'МИФИЧЕСКИЙ'},
+  {id:'frostfire',name:'МОРОЗНОЕ ПЛАМЯ',kind:'frostfire',legacyXp:35000,played:117,icon:'♨',rarity:'МИФИЧЕСКИЙ'},
+  {id:'royalcrest',name:'ГЕРБ КОМАНДИРА',kind:'royalcrest',legacyXp:40000,played:134,icon:'⚜',rarity:'МИФИЧЕСКИЙ'},
+  {id:'polarstar',name:'ПОЛЯРНАЯ ЗВЕЗДА',kind:'polarstar',legacyXp:45000,played:150,icon:'✧',rarity:'МИФИЧЕСКИЙ'},
+  {id:'bloodcrown',name:'КОРОНА BLOODCHAOS · УР. 500',kind:'bloodcrown',legacyXp:49900,played:167,icon:'♛',rarity:'МИФИЧЕСКИЙ'}
  ];
  const $=id=>document.getElementById(id);
  const readStats=()=>{try{return JSON.parse(localStorage.getItem('bc_arcade')||'{}')}catch(e){return{}}};
  const readSaved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
  let saved=readSaved(),previewId=null,equipped=Array.isArray(saved.equipped)?saved.equipped.filter(id=>['ruby','gold','ice','bell','candy','snow','sapphire','halo','comet','crown','lantern','snowglobe','sapphirestar','moon','rubyheart','icecrown','goldenbell','auroraring','crystalwing','bloodorb','frostfire','royalcrest','polarstar','bloodcrown'].includes(id)).slice(0,12):[],placements=saved.placements&&typeof saved.placements==='object'?saved.placements:{};
- const unlocked=item=>{const s=readStats(),qualified=(Number(s.xp)||0)>=(item.xp||0)&&(Number(s.played)||0)>=(item.played||0)&&(Number(s.duelWins)||0)>=(item.wins||0),owned=Array.isArray(saved.unlocked)?saved.unlocked:[];if(qualified&&!owned.includes(item.id)){saved.unlocked=[...owned,item.id];save();return true}return qualified||owned.includes(item.id)};
+ const unlocked=item=>{const s=readStats(),qualified=(Number(s.played)||0)>=(item.played||0)&&(Number(s.duelWins)||0)>=(item.wins||0),owned=Array.isArray(saved.unlocked)?saved.unlocked:[];if(qualified&&!owned.includes(item.id)){saved.unlocked=[...owned,item.id];save();return true}return qualified||owned.includes(item.id)};
  const save=()=>{saved.equipped=equipped;saved.placements=placements;try{const current=JSON.parse(localStorage.getItem('bc_tree_garage')||'{}');saved.showroomSet=current.showroomSet||saved.showroomSet;localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}};
- let lastStarXp=Number(saved.starXpSeen)||0;
+ const legacyProgressMigration=()=>{
+  if(saved.legacyProgressMigrated)return;
+  const legacyXp=Math.max(0,Number(readStats().xp)||0);
+  const unlocked=Array.isArray(saved.unlocked)?saved.unlocked.slice():[];
+  items.forEach(item=>{if(item.legacyXp!==undefined&&legacyXp>=item.legacyXp&&!unlocked.includes(item.id))unlocked.push(item.id)});
+  const unlockedLooks=Array.isArray(saved.unlockedLooks)?saved.unlockedLooks.slice():[];
+  treeLooks.forEach(look=>{if(legacyXp>=look.legacyXp&&!unlockedLooks.includes(look.id))unlockedLooks.push(look.id)});
+  saved.unlocked=unlocked;saved.unlockedLooks=unlockedLooks;saved.legacyProgressMigrated=true;
+  if(legacyXp>=1400)saved.starUnlockSeen=false;
+  save();
+ };
+ legacyProgressMigration();
+ let starUnlockSeen=!!saved.starUnlockSeen;
  const icon=item=>'<i class="wardrobe-emoji '+item.kind+'">'+item.icon+'</i>';
  function render(){
-  const stats=readStats(),xp=Number(stats.xp)||0,played=Number(stats.played)||0,wins=Number(stats.duelWins)||0;
-  $('treeWardrobe').innerHTML=items.map(item=>{const open=unlocked(item),on=item.topper?open:equipped.includes(item.id),preview=previewId===item.id,need=item.topper?'ОТКРОЕТСЯ НА 15 УРОВНЕ':item.xp?'НУЖНО УР. '+Math.min(500,1+Math.floor(item.xp/100))+' · '+item.xp+' XP':item.played?'НУЖНО '+item.played+' БОЁВ':'НУЖНО '+item.wins+' ПОБЕД';return '<button type="button" class="wardrobe-item rarity-'+(item.rarity||'common').toLowerCase().replace('ё','e')+' '+(on?'equipped':'')+' '+(preview?'previewing':'')+' '+(!open?'locked':'')+'" data-tree-item="'+item.id+'" aria-pressed="'+(on?'true':'false')+'" '+(!open?'disabled':'')+'><span class="wardrobe-icon">'+icon(item)+(on?'<em class="wardrobe-equipped-mark">✓</em>':'')+'</span><b>'+item.name+'</b><small>'+(open?(preview?(on?'НА ЁЛКЕ · ПРОСМОТР':'ПРЕДПРОСМОТР'):on?'✓ УСТАНОВЛЕНО':'ПОСМОТРЕТЬ')+' · '+(item.rarity||'ОБЫЧНЫЙ'):need+' · '+(item.rarity||'ОБЫЧНЫЙ'))+'</small></button>'}).join('');
+  const stats=readStats(),played=Number(stats.played)||0,wins=Number(stats.duelWins)||0;
+  $('treeWardrobe').innerHTML=items.map(item=>{const open=unlocked(item),on=item.topper?open:equipped.includes(item.id),preview=previewId===item.id,need=item.topper?'ОТКРОЕТСЯ ПОСЛЕ 5 БОЁВ':item.played?'НУЖНО '+item.played+' БОЁВ':'НУЖНО '+item.wins+' ПОБЕД';return '<button type="button" class="wardrobe-item rarity-'+(item.rarity||'common').toLowerCase().replace('ё','e')+' '+(on?'equipped':'')+' '+(preview?'previewing':'')+' '+(!open?'locked':'')+'" data-tree-item="'+item.id+'" aria-pressed="'+(on?'true':'false')+'" '+(!open?'disabled':'')+'><span class="wardrobe-icon">'+icon(item)+(on?'<em class="wardrobe-equipped-mark">✓</em>':'')+'</span><b>'+item.name+'</b><small>'+(open?(preview?(on?'НА ЁЛКЕ · ПРОСМОТР':'ПРЕДПРОСМОТР'):on?'✓ УСТАНОВЛЕНО':'ПОСМОТРЕТЬ')+' · '+(item.rarity||'ОБЫЧНЫЙ'):need+' · '+(item.rarity||'ОБЫЧНЫЙ'))+'</small></button>'}).join('');
   if(previewId){const selected=items.find(x=>x.id===previewId),isOn=selected&&(selected.topper?unlocked(selected):equipped.includes(previewId));$('treePreviewName').textContent=selected?selected.name:'ПРЕДПРОСМОТР';$('treePreviewState').textContent=selected&&selected.topper?'ЗВЕЗДА ОТКРЫВАЕТСЯ АВТОМАТИЧЕСКИ':isOn?'СЕЙЧАС УСТАНОВЛЕНО НА ЁЛКЕ':'СЕЙЧАС НЕ УСТАНОВЛЕНО';$('treePreviewApply').textContent=selected&&selected.topper?'АВТОНАГРАДА':isOn?'СНЯТЬ С ЁЛКИ':'УСТАНОВИТЬ';$('treePreviewApply').disabled=!!(selected&&selected.topper);$('treePreviewApply').classList.toggle('remove-mode',!!isOn&&!selected.topper);}
   $('treeSlots').textContent=equipped.length+' / 12';$('treeUnlockHint').textContent='УРОВЕНЬ '+Math.min(500,1+Math.floor(xp/100))+' / 500 · '+xp+' XP';
-  const themePicker=$('treeThemePicker');themePicker.innerHTML=treeLooks.map(t=>{const open=xp>=t.unlock,active=tree.classList.contains(t.cls);return '<button type="button" class="tree-theme-chip '+(active?'active':'')+' '+(!open?'locked':'')+'" data-tree-theme="'+t.id+'" '+(!open?'disabled':'')+'><span class="theme-swatch '+t.id+'"></span><b>'+t.name+'</b>'+(open?'':'<small>УР. '+(1+Math.floor(t.unlock/100))+'</small>')+'</button>'}).join('');
+  const themePicker=$('treeThemePicker');themePicker.innerHTML=treeLooks.map(t=>{const open=(saved.unlockedLooks||[]).includes(t.id)||played>=t.games,active=tree.classList.contains(t.cls);return '<button type="button" class="tree-theme-chip '+(active?'active':'')+' '+(!open?'locked':'')+'" data-tree-theme="'+t.id+'" '+(!open?'disabled':'')+'><span class="theme-swatch '+t.id+'"></span><b>'+t.name+'</b>'+(open?'':'<small>БОЁВ: '+t.games+'</small>')+'</button>'}).join('');
   const displayIds=equipped.filter(id=>id!=='redstar');if(previewId&&!displayIds.includes(previewId)&&previewId!=='redstar')displayIds.push(previewId);layer.innerHTML=displayIds.map((id,index)=>{const item=items.find(x=>x.id===id);if(!item)return'';const isPreview=id===previewId&&!equipped.includes(id),position=isPreview&&equipped.length>=5?5:index+1,placed=placements[id]||{},left=Number.isFinite(placed.x)?Math.max(8,Math.min(92,placed.x)):null,top=Number.isFinite(placed.y)?Math.max(8,Math.min(88,placed.y)):null,style=left!==null&&top!==null?' style="left:'+left+'%;top:'+top+'%"':'';return '<span class="tree-addon addon-pos-'+position+' '+item.kind+' rarity-'+(item.rarity||'common').toLowerCase().replace('ё','e')+(isPreview?' preview-addon':'')+'" data-tree-ornament="'+id+'" role="button" tabindex="0" aria-label="Переместить украшение '+item.name+'"'+style+'><i>'+item.icon+'</i><span class="ornament-glint"></span></span>'}).join('');
-  const starUnlocked=xp>=1400;const starEquipped=starUnlocked;
+  const starUnlocked=unlocked(items.find(x=>x.id==='redstar'));const starEquipped=starUnlocked;
   const redStar=document.getElementById('treeRedStar'),defaultStar=tree.querySelector('.tree-default-star');
-  if(starUnlocked){redStar.setAttribute('opacity','1');defaultStar.style.opacity='0';if(lastStarXp<1400){tree.classList.remove('star-unlock-burst');void tree.offsetWidth;tree.classList.add('star-unlock-burst');const toast=$('treeUnlockToast');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3600)}lastStarXp=Math.max(lastStarXp,xp);saved.starXpSeen=lastStarXp;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}}
+  if(starUnlocked){redStar.setAttribute('opacity','1');defaultStar.style.opacity='0';if(!starUnlockSeen){tree.classList.remove('star-unlock-burst');void tree.offsetWidth;tree.classList.add('star-unlock-burst');const toast=$('treeUnlockToast');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3600)}starUnlockSeen=true;saved.starUnlockSeen=true;try{localStorage.setItem('bc_tree_garage',JSON.stringify(saved))}catch(e){}}
   else{redStar.setAttribute('opacity','0');defaultStar.style.opacity='1';}
   tree.classList.toggle('tree-decorated',equipped.length>0);
   window.dispatchEvent(new Event('bc-tree-3d-change'));
