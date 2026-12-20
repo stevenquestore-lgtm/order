@@ -150,6 +150,7 @@ begin
 
   with activity as (
     select p.id, p.username,
+      coalesce((select a.legacy_rating_offset from public.bc_commander_rating_accounts a where a.user_id=p.id),0) as legacy_offset,
       (select count(*)::integer from public.bc_arcade_sessions s
        where s.user_id=p.id and s.status='completed' and s.finished_at is not null) as arcade,
       (select count(*)::integer from public.duel_rewards d
@@ -161,7 +162,7 @@ begin
        and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end) as steel
     from public.profiles p where p.username is not null
   ), scored as (
-    select username, least(100000,arcade*10+duels*40+steel*20)::integer as rating
+    select username, least(100000,legacy_offset+arcade*10+duels*40+steel*20)::integer as rating
     from activity
   ), ranked as (
     select username,rating,
