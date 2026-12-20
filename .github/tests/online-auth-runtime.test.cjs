@@ -36,6 +36,7 @@ test('post-login optional services wait until their matching app section is open
   assert.ok(pet.includes("if(isHikariPageActive())"));
   assert.ok(pet.includes("window.addEventListener('bc-view-changed',()=>{if(isHikariPageActive()"));
   assert.ok(pet.includes("if(isHikariPageActive()&&window.BloodChaosAuth?.isAuthenticated)void loadPetServer()"));
+  assert.ok(pet.includes('render();if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated&&isHikariPageActive())void loadPetServer()'));
 });
 
 test('legacy backup warning is shown only when backup preparation failed', () => {
