@@ -2,8 +2,10 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const root=path.resolve(__dirname,'../..');const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 test('BLOOD EMPIRE keeps the loading screen and replaces meme cards with a local cinematic intro',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const intro=read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
- const css=read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
+ const css('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
+ assert.match(html,/id="bootScreen" class="boot-screen"/);assert.match(html,/<script src="rapper-intro\.js"><\/script>/);
  assert.match(intro,/getElementById\('bootScreen'\)/);assert.match(intro,/getElementById\('bootCountdown'\)/);
  assert.match(intro,/BLOOD <em>EMPIRE<\/em>/);assert.match(intro,/beSplashProgress/);
  assert.doesNotMatch(intro,/Wikimedia|SNOOP DOGG|2PAC|EMINEM|THE NOTORIOUS|https:\/\//);
