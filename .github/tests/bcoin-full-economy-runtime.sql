@@ -18,6 +18,13 @@ as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 
 \i bloodchaos-ban/supabase/schema.sql
 
+-- Production's already-applied compatibility migration widened this RPC to bigint.
+-- Match that live signature before replaying the retirement migration.
+drop function public.bc_add_xp(integer);
+create function public.bc_add_xp(p_amount integer)
+returns bigint language plpgsql security definer set search_path to ''
+as $ begin return 0; end $;
+
 -- The BCoin wallet/ledger are provisioned by the prior production migration history,
 -- so define their canonical columns here before replaying this PR's migrations.
 -- Duel tables are provisioned by a separate historical migration in production.
