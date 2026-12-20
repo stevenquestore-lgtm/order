@@ -151,3 +151,47 @@ begin
 end;
 $function$
 
+
+
+-- The dormant BCoin season track also exposed XP as its progression currency.
+-- Keep claimed levels/reward history readable, but disable its XP response contract.
+CREATE OR REPLACE FUNCTION public.bc_coin_season_action(p_action text DEFAULT 'load'::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_user uuid:=auth.uid();
+  v_account public.bc_coin_season_accounts%rowtype;
+  v_balance bigint:=0;
+begin
+  if v_user is null then raise exception 'Войди в аккаунт, чтобы открыть BCOIN CENTRAL.' using errcode='42501'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if p_action<>'load' then raise exception 'Старая сезонная система выведена из игры.'; end if;
+  select * into v_account from public.bc_coin_season_accounts where user_id=v_user;
+  select coalesce(balance,0) into v_balance from public.bc_coin_accounts where user_id=v_user;
+  return jsonb_build_object(
+    'retired',true,'seasonKey',v_account.season_key,
+    'unlockedLevels',coalesce(to_jsonb(v_account.unlocked_levels),'[]'::jsonb),
+    'balance',v_balance,
+    'rewards',(select coalesce(jsonb_agg(jsonb_build_object(
+      'level',n,'amount',public.bc_coin_season_reward_amount(n),
+      'unlocked',n=any(coalesce(v_account.unlocked_levels,'{}'::integer[])),
+      'itemId',case n when 5 then 'winter_frost_emblem' when 10 then 'commander_gold_frame' when 15 then 'winter_snow_globe' else null end,
+      'itemTitle',(select c.title from public.bc_coin_catalog c where c.id=case n when 5 then 'winter_frost_emblem' when 10 then 'commander_gold_frame' when 15 then 'winter_snow_globe' else null end)
+    ) order by n),'[]'::jsonb) from generate_series(1,30) n)
+  );
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.bc_coin_season_award_from_ledger()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  return new;
+end;
+$function$;
