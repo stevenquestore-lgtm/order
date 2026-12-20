@@ -74,6 +74,7 @@ test('Android assets contain a complete Godot Web export, not only the editor pr
 test('Godot mode preserves saved tree zoom, rotation, scene and auto-rotate state', () => {
   const bridge = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/tree-3d.js'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/app.js'), 'utf8');
+  const godot = fs.readFileSync(path.join(root, 'godot/christmas-sanctuary/scripts/sanctuary.gd'), 'utf8');
   assert.match(bridge, /bc_tree_view_v1/);
   assert.match(bridge, /saveTreeView/);
   assert.match(bridge, /tree\.reset/);
