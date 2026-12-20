@@ -33,7 +33,7 @@ test('boot screen is static, local and no longer waits eight seconds or remote p
   assert.doesNotMatch(intro, /DOMContentLoaded|https?:\/\/|<img/);
   assert.match(css, /\.bc-classic-boot/);
   assert.match(css, /#bootScreen:before,#bootScreen:after\{display:none!important\}/);
-  assert.doesNotMatch(css, /\.boot-art img\{[^}]*animation:[^}]*!important/);
+  assert.match(css, /#bootScreen \.boot-art\{display:none!important\}/);
 });
 
 test('startup no longer depends on Google Fonts network access', () => {
