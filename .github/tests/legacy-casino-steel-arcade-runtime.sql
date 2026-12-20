@@ -21,7 +21,7 @@ END $$;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $$
-DECLARE v_result jsonb; v_state jsonb; v_retry jsonb; v_payload jsonb; v_legacy_credits bigint;
+DECLARE v_result jsonb; v_state jsonb; v_retry jsonb; v_payload jsonb; v_legacy_credits bigint; v_legacy_casino_balance bigint;
 BEGIN
   v_payload:=jsonb_build_object(
     'balance',1234,'totalSpins',8,'totalWheels',3,'totalCases',4,'totalBlackjack',2,
@@ -36,12 +36,13 @@ BEGIN
   v_result:=public.bc_casino_import_legacy(v_payload);
   IF v_result->>'imported'<>'true' THEN RAISE EXCEPTION 'casino import failed: %',v_result; END IF;
   v_state:=public.bc_casino_action('load','{}'::jsonb,'40000000-0000-0000-0000-000000000001'::uuid)->'state';
-  IF (v_state->>'balance')::integer<>1234 OR (v_state->>'totalSpins')::integer<>8
+  SELECT legacy_balance INTO v_legacy_casino_balance FROM public.bc_casino_accounts WHERE user_id='00000000-0000-0000-0000-000000000001';
+  IF (v_state->>'balance')::integer<>0 OR v_legacy_casino_balance<>1234 OR (v_state->>'totalSpins')::integer<>8
      OR (v_state->>'wheelSpins')::integer<>3 OR (v_state->>'cases')::integer<>2
      OR jsonb_array_length(v_state->'collection')<>2 OR jsonb_array_length(v_state->'marketOwned')<>1
      OR jsonb_array_length(v_state->'marketEquipped')<>1 OR v_state->'achievements'->>'spin1'<>'true'
      OR v_state->'achievements'->>'fake' IS NOT NULL THEN
-    RAISE EXCEPTION 'casino legacy state was not safely imported: %',v_state;
+    RAISE EXCEPTION 'casino legacy state was not safely archived: %',v_state;
   END IF;
   v_retry:=public.bc_casino_import_legacy('{"balance":9999}'::jsonb);
   IF v_retry->>'imported'<>'false' OR v_retry->>'reason'<>'already_imported' THEN RAISE EXCEPTION 'casino import was not one-time: %',v_retry; END IF;
