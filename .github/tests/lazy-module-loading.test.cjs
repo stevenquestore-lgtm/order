@@ -87,7 +87,7 @@ test('BCOIN CENTRAL hides the previous account dashboard until the new account d
  const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
  assert.match(central,/function resetAccountState\(\)[\s\S]*undergroundState=null;roomState=null;trainingState=null;examState=null/);
  assert.match(central,/if\(hasCurrentWallet\)\{dashboard\.classList\.remove\('hidden'\)/);
- assert.match(central,/if\(!walletReady\)\{dashboard\.classList\.add\('hidden'\)/);
+ assert.match(central,/if\(!walletReady\)\{\s*dashboard\.classList\.add\('hidden'\)/);
  assert.match(central,/bcCentralRetryWallet/);
 });
 
