@@ -6,6 +6,8 @@ const path = require('node:path');
 const root = path.join(__dirname, '..', '..');
 const interiors = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-command-center-interiors.js'), 'utf8');
 const commandCenter = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-command-center.js'), 'utf8');
+const expansion = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-command-center-expansion.js'), 'utf8');
+const campaign = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-campaign.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/bcoin-central.css'), 'utf8');
 const online = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/online.js'), 'utf8');
@@ -191,7 +193,8 @@ test('department operations provide HIKARI guidance without claiming rewards', (
 test('department operations use bounded, account-scoped RPCs and safe status verification', () => {
   const guard = commandCenter.slice(commandCenter.indexOf('function makeRpcGuard'), commandCenter.indexOf('const fmt='));
   assert.match(guard, /new AbortController\(\)/);
-  assert.match(guard, /setTimeout\(\(\)=>controller\.abort\(\),ms\)/);
+  assert.match(guard, /const timeout=setTimeout\(\(\)=>\{timedOut=true;controller\.abort\(\)\},ms\)/);
+  assert.match(guard, /wait:promise=>Promise\.race\(\[Promise\.resolve\(promise\),aborted\]\)/);
   assert.match(guard, /bc:auth-identity/);
   const claim = commandCenter.slice(commandCenter.indexOf('async function claimDepartmentOperation'), commandCenter.indexOf('async function refreshArmory'));
   assert.match(claim, /BloodChaosDepartmentOperationsAPI\.action\('claim',id,\{signal:guard\.controller\.signal\}\)/);
@@ -230,6 +233,32 @@ test('department upgrades and research actions verify server state before any re
   assert.match(actions, /ПРОВЕРИТЬ СТАТУС/);
   assert.match(actions, /Не повторяй действие/);
   assert.match(online, /BloodChaosCommandCenterAPI=\{action:\(action='load',department=null,missionId=null,options=\{\}\).*withAbortSignal/);
+});
+
+test('armory and defense mutations are account-scoped and carry hard request cancellation signals',()=>{
+ const armory=commandCenter.slice(commandCenter.indexOf('async function armoryAction'),commandCenter.indexOf('async function refreshDefense'));
+ const defense=commandCenter.slice(commandCenter.indexOf('async function defenseAction'),commandCenter.indexOf('function updateResearchTimers'));
+ assert.match(armory,/const guard=makeRpcGuard\(\)/);
+ assert.match(armory,/BloodChaosArmoryAPI\.action\(action,kitId\|\|null,\{signal:guard\.controller\.signal\}\)/);
+ assert.match(armory,/guard\.controller\.signal\.aborted/);
+ assert.match(armory,/finally\{guard\.finish\(\)\}/);
+ assert.match(defense,/const guard=makeRpcGuard\(\)/);
+ assert.match(defense,/BloodChaosDefenseAPI\.action\(action,module\|\|null,\{signal:guard\.controller\.signal\}\)/);
+ assert.match(defense,/BloodChaosCommandCenterAPI\.action\('load',null,null,\{signal:guard\.controller\.signal\}\)/);
+ assert.match(defense,/guard\.accountChanged\(\)/);
+ assert.match(defense,/finally\{guard\.finish\(\);defenseBusy=false\}/);
+ assert.doesNotMatch(armory,/BloodChaosArmoryAPI\.action\(action,kitId\|\|null\)/);
+ assert.doesNotMatch(defense,/BloodChaosDefenseAPI\.action\(action,module\|\|null\)\)/);
+});
+
+test('all Command Center RPC paths have hard deadlines even if Supabase ignores AbortSignal',()=>{
+ for(const [name,source] of [['base',commandCenter],['expansion',expansion],['PROJECT BLOOD',campaign]]){
+  assert.match(source,/wait:promise=>Promise\.race\(\[Promise\.resolve\(promise\),aborted\]\)/,name+' must race RPCs against the abort deadline');
+  assert.match(source,/const timeout=setTimeout\(\(\)=>\{timedOut=true;controller\.abort\(\)\},ms\)/,name+' must abort on deadline');
+  const actionLines=source.split('\n').filter(line=>line.includes('.action(')&&line.includes('guard.controller.signal'));
+  assert.ok(actionLines.length>0,name+' must contain guarded API calls');
+  assert.ok(actionLines.every(line=>line.includes('guard.wait(')),name+' must settle every guarded API call with Promise.race');
+ }
 });
 
 test('transaction status controls have visible feedback and accessible touch targets', () => {
