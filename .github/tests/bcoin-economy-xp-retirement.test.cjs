@@ -48,7 +48,9 @@ test('Commander ranks and Online leaderboard use server combat rating', () => {
   assert.match(commanderMigration, /'nextRating', v_next/);
   assert.match(commanderMigration, /revoke all on function public\.bc_commander_progress_action\(text\) from public, anon/i);
   assert.match(commanderMigration, /grant execute on function public\.bc_commander_progress_action\(text\) to authenticated/i);
-  assert.doesNotMatch(commanderMigration, /profiles\.xp|reward_xp|xp_awarded|v_xp/i);
+  assert.match(commanderMigration, /legacy_rating_offset/);
+  const commanderRatingRpc = commanderMigration.slice(commanderMigration.indexOf('create or replace function public.bc_commander_progress_action'));
+  assert.doesNotMatch(commanderRatingRpc, /profiles\.xp|reward_xp|xp_awarded|v_xp/i);
   assert.match(central, /function commanderRank\(rating\)/);
   assert.match(central, /Number\(data\.rating\)/);
   assert.match(online, /bc_commander_progress_action/);
