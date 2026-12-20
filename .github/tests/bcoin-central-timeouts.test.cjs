@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const root=path.resolve(__dirname,'../../bloodchaos-ban/app/src/main/assets/www');
 const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
 
@@ -16,6 +17,21 @@ test('every interactive BCOIN CENTRAL Supabase action has a hard 12-second deadl
   assert.ok(central.includes('centralAction(window.'+api+','),'missing deadline wrapper for '+api);
   assert.equal(central.includes('window.'+api+'.action('),false,'unbounded direct action remains for '+api);
  }
+});
+
+test('a Supabase request that ignores AbortSignal still rejects on the hard deadline',async()=>{
+ const start=central.indexOf('async function centralAction(api,...args){');
+ const end=central.indexOf('const money=n=>',start);
+ const helper=central.slice(start,end).replace('12000','15')+';centralAction';
+ const api={action(...args){this.args=args;return new Promise(()=>{});}};
+ const window={BloodChaosUndergroundStoryAPI:{},BloodChaosUndergroundCodexAPI:{},BloodChaosUndergroundRoomsAPI:api,BloodChaosUndergroundAPI:{},BloodChaosUndergroundBossAPI:{},BloodChaosCommanderTrainingAPI:{},BloodChaosCommanderWeeklyExamAPI:{},BloodChaosCoinContractsAPI:{}};
+ const call=vm.runInNewContext(helper,{window,AbortController,setTimeout,clearTimeout,Promise,Map,Object,Array,Error});
+ await assert.rejects(call(api,'load'),/12 секунд/);
+ assert.equal(api.args.length,4,'room API must receive its three domain arguments and options');
+ assert.equal(api.args[0],'load');
+ assert.equal(api.args[1],null);
+ assert.equal(api.args[2],null);
+ assert.equal(api.args[3].signal.aborted,true,'deadline must abort the Supabase request');
 });
 
 test('deferred UNDERGROUND and task panels cannot remain pending after a non-cooperative request',()=>{
