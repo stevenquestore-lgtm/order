@@ -27,7 +27,8 @@ test('post-login optional services wait until their matching app section is open
   const season = app.slice(app.indexOf('function isMissionsPageActive'), app.indexOf('/* STEEL ARENA'));
   assert.ok(season.includes('if(isMissionsPageActive())void refresh()'));
   assert.ok(season.includes("if(isMissionsPageActive()&&authenticated)void refresh()"));
-  const commander = app.slice(app.indexOf('function isCommanderProfileActive'), app.indexOf('const challengeDefs='));
+  const commanderStart = app.indexOf('function isCommanderProfileActive');
+  const commander = app.slice(commanderStart, app.indexOf('/* Temporary event inbox', commanderStart));
   assert.ok(commander.includes("if(isCommanderProfileActive())void refreshCommanderRating()"));
   assert.ok(commander.includes("if(isCommanderProfileActive()&&window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating()"));
   const pet = app.slice(app.indexOf('function isHikariPageActive'), app.indexOf('const stage=()=>stageNames'));
@@ -39,7 +40,8 @@ test('post-login optional services wait until their matching app section is open
 test('legacy backup warning is shown only when backup preparation failed', () => {
   const sync = online.slice(online.indexOf('async function syncProfileForUser'), online.indexOf('async function ensureSupabaseLibrary'));
   assert.ok(sync.includes("if(legacyMigrationReadyForBackup)await syncLocalBackup();\n  else say('authStatus'"));
-  assert.ok(sync.indexOf("else say('authStatus','Перенос старых сохранений ещё не подтверждён") < sync.indexOf("if(!user||user.id!==postLoginUid)return false"));
+  const warningAt = sync.indexOf("else say('authStatus','Перенос старых сохранений ещё не подтверждён");
+  assert.ok(warningAt >= 0 && sync.indexOf("if(!user||user.id!==postLoginUid)return false", warningAt) > warningAt);
 });
 
 test('temporary sanction verification failure preserves the authenticated session', () => {
@@ -224,7 +226,7 @@ test('optional casino legacy import cannot block unrelated cloud-save recovery a
   assert.match(sync, /const legacyImportsPromise=bloodAuthChanged\(\)/);
   assert.match(sync, /void legacyImportsPromise\.then\(ready=>/);
   assert.match(sync, /legacyMigrationReadyForBackup=!!legacyBackupReady/);
-  assert.match(app, /window\.addEventListener\('online',\(\)=>\{if\(window\.BloodChaosAuth\?\.isAuthenticated\)void refreshServerState\(\)\}\)/);
+  assert.match(app, /window\.addEventListener\('online',\(\)=>\{if\(window\.BloodChaosAuth\?\.isAuthenticated&&isCasinoPageActive\(\)\)void refreshServerState\(\)\}\)/);
   assert.match(app, /bc_casino_v1/);
 });
 
