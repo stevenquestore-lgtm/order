@@ -52,8 +52,9 @@ test('no click collection or permanent polling timer',()=>{
 test('module loads before online auth and diagnostics reset on auth transitions',()=>{
  assert.ok(index.includes('<script src="bc-diagnostics.js"></script><script src="online.js"></script>'));
  assert.ok(online.includes('BloodChaosDiagnostics?.configure(client,uid,adminRole)'));
+ assert.ok(online.indexOf('BloodChaosDiagnostics?.configure(client,uid,adminRole)')>online.indexOf("client.rpc('bc_current_admin_role')"));
  assert.ok(online.includes('BloodChaosDiagnostics?.configure(null,null,null)'));
- assert.ok(online.includes('BloodChaosDiagnostics?.configure(client,user.id,null)'));
+ assert.ok(!online.includes('BloodChaosDiagnostics?.configure(client,user.id,null)'));
 });
 test('network diagnostics classify requests without recording URL paths or response bodies',()=>{
  assert.ok(online.includes("BloodChaosDiagnostics?.log('network.response'"));
