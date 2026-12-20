@@ -26,6 +26,8 @@ begin
     when 'underground_room' then 15
     when 'winter_wonder' then 25
     when 'hikari_snowball' then 5
+    when 'commander_training' then 5
+    when 'commander_exam' then 20
     when 'daily_login' then 5
     else 0
   end;
@@ -91,6 +93,32 @@ begin
 end;
 $function$;
 revoke all on function public.bc_coin_season_award_verified_activity(uuid,text,text) from public,anon,authenticated;
+
+-- Weekly Commander exam is a verified activity even though its reward is a medal, not BCoin.
+create or replace function public.bc_coin_season_award_weekly_exam()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  if new.passed and (not old.passed or new.week_start is distinct from old.week_start) then
+    perform public.bc_coin_season_award_verified_activity(
+      new.user_id,
+      'commander_exam',
+      'commander-exam:'||new.user_id::text||':'||new.week_start::text
+    );
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function public.bc_coin_season_award_weekly_exam() from public,anon,authenticated;
+drop trigger if exists bc_coin_season_weekly_exam_progress on public.bc_commander_weekly_exam_state;
+create trigger bc_coin_season_weekly_exam_progress
+after update of passed,week_start on public.bc_commander_weekly_exam_state
+for each row execute function public.bc_coin_season_award_weekly_exam();
+
+
 
 create or replace function public.bc_coin_season_award_from_ledger()
 returns trigger
