@@ -1027,7 +1027,7 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 
 
 /* BLOODCHAOS CLIENT FEEL — boot sequence and fluid section transitions */
-.boot-screen{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 42%,#173b4c 0%,#0a1823 42%,#070b12 100%);opacity:1;visibility:visible;transition:opacity .38s ease,visibility .38s ease}
+.boot-screen{position:fixed;inset:0;z-index:9999;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 42%,#173b4c 0%,#0a1823 42%,#070b12 100%);opacity:1;visibility:visible;transition:opacity .38s ease,visibility .38s ease}
 .boot-mark{display:grid;place-items:center;width:66px;height:66px;border:1px solid #78c9d6;border-radius:20px;background:linear-gradient(145deg,#24566a,#102534);box-shadow:0 0 34px #5bd8eb33;color:#f0d99d;font:800 25px Oswald;animation:bootPulse 1.5s ease-in-out infinite}
 .boot-title{color:#eaf1ed;font:700 17px Oswald;letter-spacing:2px}.boot-title i{color:#78d6e3;font-style:normal}
 .boot-track{width:142px;height:3px;overflow:hidden;border-radius:9px;background:#233a45}.boot-track i{display:block;width:45%;height:100%;border-radius:9px;background:linear-gradient(90deg,#7ccbd1,#e4cb8e);animation:bootLoad 1.05s ease-in-out infinite}
@@ -1829,7 +1829,7 @@ header{border-color:#702638;background:linear-gradient(112deg,#260b14f2,#09080cf
 .brand .sigil{border-color:#c42a43;background:linear-gradient(145deg,#641629,#170910);color:#fff;box-shadow:0 0 24px #e11d3b55}
 .brand i{color:#ff4058}
 body.app-booting{overflow:hidden!important;background:#050306!important}
-.boot-screen{position:fixed!important;inset:0!important;z-index:999999!important;display:grid!important;place-items:center!important;overflow:hidden!important;background:#050306!important;color:#fff!important;opacity:1;visibility:visible}
+.boot-screen{position:fixed!important;inset:0!important;z-index:999999!important;pointer-events:none!important;display:grid!important;place-items:center!important;overflow:hidden!important;background:#050306!important;color:#fff!important;opacity:1;visibility:visible}
 .boot-screen-out{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .5s ease,visibility .5s ease}
 .boot-art,.boot-vignette{position:absolute;inset:0}
 .boot-art img{width:100%;height:100%;object-fit:cover;object-position:center 24%;filter:contrast(1.12) saturate(1.22);transform:scale(1.06);animation:bootArtPulse 15s ease-in-out both}
