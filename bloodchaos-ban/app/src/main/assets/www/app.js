@@ -129,23 +129,7 @@ window.setFilterStatus=(s,detail='')=>{
  render();
 };
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const end=new Date('2027-01-01T00:00:00');const days=Math.max(0,Math.ceil((end-d)/86400000));document.getElementById('days').textContent=days+' ДНЕЙ'}tick();setInterval(tick,1000);render();
-const treeTankerTips=[
- 'ТЯЖЁЛЫЙ ТАНК: ИГРАЙ ОТ БАШНИ И УКРЫТИЙ. НЕ ПОДСТАВЛЯЙ НИЖНЮЮ ЛОБОВУЮ ДЕТАЛЬ.',
- 'СРЕДНИЙ ТАНК: ИЩИ ФЛАНГ И ПОДДЕРЖИВАЙ СОЮЗНИКОВ. НЕ ВЪЕЗЖАЙ ОДИН ПРОТИВ ВСЕЙ КОМАНДЫ.',
- 'ПТ-САУ: ЗАНИМАЙ ПОЗИЦИЮ С ОБЗОРОМ И ПУТЁМ ОТХОДА. НЕ СТОЙ В ОДНОМ КУСТЕ ВЕСЬ БОЙ.',
- 'ВЫСТРЕЛИЛ — ОТКАТИСЬ ЗА УКРЫТИЕ, ПОКА ИДЁТ ПЕРЕЗАРЯДКА. НЕ ОТДАВАЙ ПРОЧНОСТЬ БЕСПЛАТНО.',
- 'СЛЕДИ ЗА МИНИ-КАРТОЙ: ЕСЛИ ФЛАНГ ПРОСЕЛ, ПОМОГИ КОМАНДЕ ЗАРАНЕЕ.',
- 'НЕ ВЫЕЗЖАЙ ПОД ОГОНЬ НЕСКОЛЬКИХ ПРОТИВНИКОВ. ИЩИ УГОЛ, ГДЕ ТЕБЯ МОЖЕТ ПОДДЕРЖАТЬ СОЮЗНИК.',
- 'НЕ СПЕШИ С ВЫСТРЕЛОМ: ДАЙ ПРИЦЕЛУ СВЕСТИСЬ, ОСОБЕННО НА ДАЛЬНЕЙ ДИСТАНЦИИ.',
- 'ФУГАСЫ ИСПОЛЬЗУЙ ПО ТОНКОЙ БРОНЕ И БОРТАМ. ПО КРЕПКОЙ БРОНЕ ВЫБИРАЙ СНАРЯД С НУЖНЫМ ПРОБИТИЕМ.',
- 'ЕСЛИ НЕ ПРОБИВАЕШЬ В ЛОБ — НЕ СПАМИ. СМЕНИ УГОЛ, ИЩИ БОРТ ИЛИ УЯЗВИМУЮ ЗОНУ.',
- 'БЕРЕГИ ПРОЧНОСТЬ В НАЧАЛЕ БОЯ. МЕНЯЙ ЕЁ НА УРОН ИЛИ ПОЗИЦИЮ ТОЛЬКО С ПОНЯТНОЙ ВЫГОДОЙ.',
- 'СБИТАЯ ГУСЕНИЦА ОСТАНАВЛИВАЕТ ВРАГА: В НУЖНЫЙ МОМЕНТ ВЫСТРЕЛ ПО ГУСЕНИЦЕ ПОМОЖЕТ КОМАНДЕ.',
- 'ПОСЛЕ ПОБЕДЫ НА ФЛАНГЕ НЕ СТОЙ. ПЕРЕЕЗЖАЙ ПОМОЧЬ ЦЕНТРУ ИЛИ ЗАЩИТИТЬ БАЗУ.'
-];
-let treeTipIndex=Math.floor(Math.random()*treeTankerTips.length);
-function paintTreeTip(){const node=document.getElementById('treeMemeText');if(!node)return;node.classList.remove('meme-pop');void node.offsetWidth;node.textContent=treeTankerTips[treeTipIndex%treeTankerTips.length];treeTipIndex++;node.classList.add('meme-pop')}
-paintTreeTip();window.setInterval(paintTreeTip,6200);
+
 
 
 const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getElementById('homeDashboard'),moreToggle=document.getElementById('moreToggle'),moreMenu=document.getElementById('moreMenu');
