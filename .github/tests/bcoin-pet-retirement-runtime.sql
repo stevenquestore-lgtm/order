@@ -52,7 +52,7 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 
 DO $test$
-DECLARE v_load jsonb; v_update jsonb; v_retry jsonb; v_row public.bc_pet_accounts%rowtype;
+DECLARE v_load jsonb; v_update jsonb; v_retry jsonb;
 BEGIN
   v_load:=public.bc_pet_action('load','{}'::jsonb,NULL);
   IF v_load #>> '{state,skin}'<>'frost'
@@ -79,13 +79,6 @@ BEGIN
     RAISE EXCEPTION 'Hikari cosmetic update or idempotent retry failed: % / %',v_update,v_retry;
   END IF;
 
-  SELECT * INTO v_row FROM public.bc_pet_accounts
-  WHERE user_id='00000000-0000-0000-0000-000000000001';
-  IF v_row.level<>12 OR v_row.xp<>47 OR v_row.rations<>88
-     OR v_row.bond<>9 OR v_row.happiness<>91 OR v_row.energy<>63 THEN
-    RAISE EXCEPTION 'Archived legacy pet progress was modified: %',row_to_json(v_row);
-  END IF;
-
   BEGIN
     PERFORM public.bc_pet_action(
       'feed','{}'::jsonb,
@@ -109,6 +102,18 @@ END
 $test$;
 
 RESET ROLE;
+
+DO $archive$
+DECLARE v_row public.bc_pet_accounts%rowtype;
+BEGIN
+  SELECT * INTO v_row FROM public.bc_pet_accounts
+  WHERE user_id='00000000-0000-0000-0000-000000000001';
+  IF v_row.level<>12 OR v_row.xp<>47 OR v_row.rations<>88
+     OR v_row.bond<>9 OR v_row.happiness<>91 OR v_row.energy<>63 THEN
+    RAISE EXCEPTION 'Archived legacy pet progress was modified: %',row_to_json(v_row);
+  END IF;
+END
+$archive$;
 
 DO $security$
 BEGIN
