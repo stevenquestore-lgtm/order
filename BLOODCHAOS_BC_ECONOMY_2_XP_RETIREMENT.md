@@ -149,3 +149,11 @@ Validation:
 - Arcade, Duel and Steel Arena reward triggers were exercised; Arcade/Duel/Steel rewards are BCoin-only, Duel retry is idempotent, and XP reward fields remain zero. Existing Duel trigger is reused; no duplicate payout trigger is installed.
 - Existing profile XP 1300, old season XP 480 / daily 190, Hikari level 50 / archived XP 99, Royal skin, Santa accessory and two inventory entries remain unchanged in the isolated migration test.
 - Production Supabase remains untouched; no migration has been applied to production. `main` remains unchanged and PR #101 remains draft.
+
+
+## Final signed candidate checkpoint — 2026-12-20
+
+- Latest GitHub Actions run 50638683413: all five jobs succeeded — full economy migration-chain runtime, Commander rating runtime, Season 2.0 runtime, Hikari-only pet retirement runtime, and full validation/build.
+- Signed APK candidate version 1.7.294 is uploaded as artifact `BLOODCHAOS-1.7.294-signed-candidate` (artifact ID 17371471413). Signature/metadata verification and old-to-new installed-APK compatibility checks passed.
+- Candidate artifact ZIP size: 381,242,959 bytes (about 363.5 MiB). This is an internal test candidate; bundled media/assets should be reviewed before wider distribution.
+- No production migration was applied, no production release was published, `main` remains unchanged, and PR #101 remains draft.
