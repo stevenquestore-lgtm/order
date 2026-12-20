@@ -241,6 +241,7 @@ test('Old pet gameplay is retired while Hikari chat, snowball and cosmetics rema
 
 
 test('Hikari client sync retains only appearance and discards queued retired pet gameplay', () => {
+  assert.doesNotMatch(html, /ХИКАРИ НА СВЯЗИ/);
   assert.match(app, /const petServerKeys=\['skin','accessory'\]/);
   assert.match(app, /if\(action!=='cosmetic_update'\)/);
   assert.match(app, /queued\.filter\(entry=>entry\.userId!==uid\|\|entry\.action==='cosmetic_update'\)/);
