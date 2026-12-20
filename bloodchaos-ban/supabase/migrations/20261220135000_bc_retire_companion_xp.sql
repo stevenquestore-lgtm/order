@@ -318,5 +318,4 @@ begin
   end if;
   return v_response;
 end;
-$function$
-
+$function$;
