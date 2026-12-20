@@ -38,6 +38,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Test classic login restoration and startup reliability
+        run: node --test .github/tests/entry-startup-recovery.test.cjs
+
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
 
