@@ -8,10 +8,10 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('Godot tank turrets remain independent and expose a working fire command', () => {
   const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
   assert.match(godot, /tank_turrets\.append\(turret\)/);
-  assert.match(godot, /tank_flashes: Array\\[MeshInstance3D\\]/);
-  assert.match(godot, /create_tween\\(\\)/);
-  assert.match(godot, /tween_property\\(turret, \"rotation:x\"/);
-  assert.match(godot, /flash\\.visible = true/);
+  assert.ok(godot.includes('tank_flashes: Array[MeshInstance3D]'));
+  assert.ok(godot.includes('create_tween()'));
+  assert.ok(godot.includes('tween_property(turret, "rotation:x"'));
+  assert.ok(godot.includes('flash.visible = true'));
   assert.match(godot, /"tank\.fire"/);
   assert.match(godot, /func _fire_tank\(index: int\)/);
   assert.match(godot, /emission_enabled = true/);
