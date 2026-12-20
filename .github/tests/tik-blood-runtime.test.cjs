@@ -252,11 +252,11 @@ test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous pa
 });
 
 
-test('Tik Blood feed excludes clips shorter than 20 seconds and uses a fresh cache namespace', () => {
+test('Tik Blood feed excludes clips shorter than 30 seconds and uses a curated cache namespace', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 30'));
   assert.ok(edge.includes('video.duration >= MIN_VIDEO_DURATION_SECONDS'));
-  assert.ok(edge.includes('fresh-v3-min20|'));
+  assert.ok(edge.includes('curated-v4-min30|'));
 });
 
 test('Tik Blood music excludes the duplicate Dora upload and normalizes numbered copies before shuffle', () => {
@@ -291,7 +291,7 @@ test('Tik Blood rotates the next soundtrack on each next clip and on manual refr
   const next = js.slice(js.indexOf('function next('), js.indexOf('async function fetchFeed'));
   assert.match(next, /if \(direction > 0 && soundEnabled\) startSoundtrack\(true\)/);
   assert.match(next, /if \(soundEnabled && soundtrackFiles\.length\) startSoundtrack\(true\)/);
-  const refresh = js.slice(js.indexOf('\\$\("tbRefresh"\)'), js.indexOf('soundButton\?\.addEventListener'));
+  const refresh = js.slice(js.indexOf('tbRefresh'), js.indexOf('soundButton\?\.addEventListener'));
   assert.match(refresh, /startSoundtrack\(true\)/);
 });
 
