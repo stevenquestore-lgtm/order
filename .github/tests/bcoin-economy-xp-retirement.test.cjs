@@ -238,3 +238,12 @@ test('Old pet gameplay is retired while Hikari chat, snowball and cosmetics rema
   assert.match(html, /КОЛЛЕКЦИЯ НАРЯДОВ/);
   assert.doesNotMatch(html, /id="petFeedButton"|id="petPlayButton"|id="petPatrolButton"|id="petTrainingButton"/);
 });
+
+
+test('Hikari client sync retains only appearance and discards queued retired pet gameplay', () => {
+  assert.match(app, /const petServerKeys=\['skin','accessory'\]/);
+  assert.match(app, /queued\.filter\(entry=>entry\.userId!==uid\|\|entry\.action==='cosmetic_update'\)/);
+  assert.match(app, /if\(pending\.action==='cosmetic_update'\)/);
+  assert.doesNotMatch(app, /BloodChaosPetState=\{level:pet\.level,xp:pet\.xp/);
+  assert.match(online, /bc_pet_import_legacy/);
+});
