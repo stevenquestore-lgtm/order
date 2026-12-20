@@ -39,6 +39,15 @@ test('post-login optional services wait until their matching app section is open
   assert.ok(app.includes('render();if(window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated&&isHikariPageActive())void loadPetServer()'));
 });
 
+test('authenticated UI does not wait for the optional profile display-name query', () => {
+  const sync = online.slice(online.indexOf('async function syncProfileForUser'), online.indexOf('async function ensureSupabaseLibrary'));
+  assert.ok(sync.includes('const accessResult=await Promise.allSettled([checkAccountAccess()])'));
+  assert.ok(sync.includes('void profilePromise.then(profileResult=>'));
+  assert.ok(sync.indexOf('showApp();') < sync.indexOf('void profilePromise.then(profileResult=>'));
+  assert.ok(sync.includes("new Promise(resolve=>{profileTimer=window.setTimeout(()=>resolve({data:null,error:{message:'PROFILE_LOOKUP_TIMEOUT'}}),8000)})"));
+  assert.match(sync, /profileSyncEpoch!==epoch\|\|!user\|\|user\.id!==requestedUserId/);
+});
+
 test('legacy backup warning is shown only when backup preparation failed', () => {
   const sync = online.slice(online.indexOf('async function syncProfileForUser'), online.indexOf('async function ensureSupabaseLibrary'));
   assert.ok(sync.includes("if(legacyMigrationReadyForBackup)await syncLocalBackup();\n  else say('authStatus'"));
