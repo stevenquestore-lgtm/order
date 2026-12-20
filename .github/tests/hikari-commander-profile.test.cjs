@@ -36,27 +36,27 @@ function harness(profile){
 
 test('HIKARI context explains actual commander rank, all rank thresholds, achievement conditions and medals',async()=>{
  const window=harness({
-  xp:260,rank:{number:3,name:'СЕРЖАНТ',nextXp:450,remainingXp:190,max:false},
-  ranks:[{number:1,name:'РЕКРУТ',requiredXp:0},{number:2,name:'БОЕЦ',requiredXp:100},{number:3,name:'СЕРЖАНТ',requiredXp:250}],
+  rating:260,rank:{number:3,name:'СЕРЖАНТ',nextRating:450,remainingRating:190,max:false},
+  ranks:[{number:1,name:'РЕКРУТ',requiredRating:0},{number:2,name:'БОЕЦ',requiredRating:100},{number:3,name:'СЕРЖАНТ',requiredRating:250}],
   stats:{arcade:12,duelWins:4,steel:7},unlockedAchievementCount:1,
   achievements:[{title:'ПЕРВЫЙ БОЙ',description:'Заверши первую аркадную сессию.',unlocked:true},{title:'ДУЭЛЯНТ',description:'Победи в пяти дуэлях.',unlocked:false}],
   medals:[{title:'ЭКЗАМЕН СДАН',description:'Набери минимум 4 правильных ответа.'}],
   weeklyExam:{passed:true,bestScore:4,attempt:1,canRetry:false}
  });
  const context=await window.HikariLearning.getContext();
- assert.match(context,/260 XP/);
+ assert.match(context,/260 очков рейтинга/);
  assert.match(context,/СЕРЖАНТ/);
- assert.match(context,/190 XP/);
- assert.match(context,/РЕКРУТ — 0 XP/);
+ assert.match(context,/190 очков рейтинга/);
+ assert.match(context,/РЕКРУТ — 0 очков/);
  assert.match(context,/Заверши первую аркадную сессию/);
  assert.match(context,/Победи в пяти дуэлях/);
  assert.match(context,/ЭКЗАМЕН СДАН/);
- assert.match(context,/не подменяй XP командира сезонным XP/i);
+ assert.match(context,/не подменяй рейтинг командира сезонным прогрессом/i);
 });
 
 test('HIKARI answers commander-profile questions from the cached snapshot without calling commander actions',async()=>{
  let commanderActionCalls=0;
- const window=harness({xp:100,rank:{number:2,name:'БОЕЦ',nextXp:250,remainingXp:150},ranks:[],stats:{},achievements:[],medals:[]});
+ const window=harness({rating:100,rank:{number:2,name:'БОЕЦ',nextRating:250,remainingRating:150},ranks:[],stats:{},achievements:[],medals:[]});
  window.BloodChaosCommanderAPI={action(){commanderActionCalls++;throw Error('must not call')}};
  const result=await window.HikariLearning.handleRequest('Какие у меня достижения командира?');
  assert.equal(result.handled,true);
