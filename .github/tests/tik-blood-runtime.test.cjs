@@ -57,10 +57,21 @@ test('Android WebView keeps network enabled and stops Tik Blood on app backgroun
   assert.match(java, /web\.resumeTimers\(\)/);
 });
 
-test('BLOOD EMPIRE no longer injects the meme-heavy boot screen', () => {
+test('BLOOD EMPIRE uses a cinematic splash instead of meme cards', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  assert.doesNotMatch(html, /id="bootScreen"|id="bootMemeText"|class="boot-countdown-row"|class="boot-tanks"|id="bootSnoopFinale"/);
-  assert.doesNotMatch(html, /app-booting|id="snow"|class="aurora"/);
+  const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
+  assert.ok(html.includes('id="bootScreen"'));
+  assert.ok(html.includes('id="bootSnoopFinale"'));
+  assert.ok(html.includes('id="bootCountdown"'));
+  assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
+  assert.ok(intro.includes('BLOOD <em>EMPIRE</em>'));
+  assert.ok(intro.includes('8200'));
+  assert.ok(!intro.includes('SNOOP DOGG'));
+  assert.ok(!intro.includes('Wikimedia'));
+  assert.ok(!html.includes('id="bootMemeText"'));
+  assert.ok(!html.includes('class="boot-tanks"'));
+  assert.ok(!html.includes('id="snow"'));
+  assert.ok(!html.includes('class="aurora"'));
 });
 
 test('Tik Blood recovers from prolonged buffering and removes broken clips from its cache', () => {
@@ -106,8 +117,15 @@ test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS prefli
 test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
   assert.ok(edge.includes('const CACHE_TTL = 24 * 60 * 60 * 1000;')); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
-test('BLOODCHAOS no longer renders a blocking boot crew message', () => { const html = read('bloodchaos-ban/app/src/main/assets/www/index.html'); assert.doesNotMatch(html, /id="bootMemeText"|class="boot-countdown-row"/); });
-
+test('BLOODCHAOS boot overlay has a bounded timed exit and no meme crew message', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
+  assert.ok(html.includes('id="bootScreen"'));
+  assert.ok(html.includes('class="boot-countdown-row"'));
+  assert.ok(intro.includes('boot-screen-out'));
+  assert.ok(intro.includes('8200'));
+  assert.ok(!html.includes('id="bootMemeText"'));
+});
 
 test('Tik Blood manual refresh clears old clips and retires a failed standby clip', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
