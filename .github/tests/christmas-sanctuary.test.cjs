@@ -1,0 +1,41 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('Christmas Sanctuary restores saved ornaments into the 3D tree', () => {
+  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  assert.match(tree, /const equippedIds=\(\)=>\{const ids=saved\(\)\.equipped/);
+  assert.match(tree, /filter\(id=>ornamentCatalogIds\.includes\(id\)\)/);
+  assert.match(tree, /equippedIds\(\)\.forEach/);
+  assert.match(app, /saved\.equipped=equipped/);
+  assert.match(app, /localStorage\.getItem\('bc_tree_garage'\)/);
+  for (const id of ['ruby','gold','ice','bell','candy','snow','sapphire','halo','comet','crown','lantern','snowglobe','sapphirestar','moon','rubyheart','icecrown','goldenbell','auroraring','crystalwing','bloodorb','frostfire','royalcrest','polarstar','bloodcrown']) {
+    assert.ok(tree.includes("'" + id + "'"), '3D catalog contains ' + id);
+  }
+});
+
+test('Christmas Sanctuary keeps the existing tank trio and upgrades tree detail', () => {
+  const tree = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+  assert.match(tree, /СТАЛЬНОЙ ВОЛК/);
+  assert.match(tree, /ЛЕДЯНОЙ КЛЫК/);
+  assert.match(tree, /ПУСТЫННЫЙ ГРОМ/);
+  assert.match(tree, /snowCount=mobileTree\?260:520/);
+  assert.match(tree, /needleCount=mobileTree\?1900:2900/);
+  assert.match(tree, /ExtrudeGeometry\(starShape/);
+  assert.match(tree, /buildHolidayCharacters\(\);buildTanks\(\)/);
+});
+
+test('Christmas Sanctuary visual layer keeps the home tree and respects reduced motion', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
+  assert.ok(html.includes('<section class="hero be-seasonal-home">'));
+  assert.ok(html.includes('id="tree"'));
+  assert.ok(html.includes('id="tree3dToggle"'));
+  assert.match(css, /CHRISTMAS SANCTUARY 2\.0 · Phase 1/);
+  assert.match(css, /beTreeStarPulse/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
