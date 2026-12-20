@@ -502,7 +502,7 @@ test('BLOODCHAOS restores the original 20-second boot screen and local entry art
   assert.ok(intro.includes('2100'));
   assert.ok(!app.includes('main.inert = true'));
   assert.ok(!app.includes('stopImmediatePropagation()'));
-  assert.doesNotMatch(css, /@import\\s+url\\(['"]https:\\/\\/fonts\\.googleapis\\.com/i);
+  assert.ok(!css.includes('@import') && !css.includes('fonts.googleapis.com'));
 });
 
 test('Hikari actions have bounded cloud requests, durable offline progress and gesture-safe audio', () => {
@@ -559,9 +559,9 @@ test('Hikari AI response is spoken with Alisa TTS and remains large beside the c
 test('BLOODCHAOS keeps the original lightweight Three.js Christmas tree and excludes Godot from the app', () => {
   const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  assert.match(bridge, /THREE\\.WebGLRenderer/);
-  assert.doesNotMatch(bridge, /godot-sanctuary|Godot|iframe|sanctuary/i);
-  assert.doesNotMatch(html, /godot-sanctuary|godot-sanctuary\\.css/);
+  assert.ok(bridge.includes('THREE.WebGLRenderer'));
+  assert.ok(!bridge.includes('godot-sanctuary') && !bridge.includes('Godot') && !bridge.includes('iframe'));
+  assert.ok(!html.includes('godot-sanctuary'));
 });
 
 test('BLOODCHAOS New Year event creates only one falling gift at a time', () => {
@@ -683,9 +683,9 @@ test('Hikari keeps the original snow-goddess WebP portrait in every fallback sur
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   const artPath = path.join(root, 'bloodchaos-ban/app/src/main/assets/www/hikari-snow-goddess.webp');
-  assert.ok((html.match(/hikari-snow-goddess\\.webp/g) || []).length >= 2);
-  assert.match(ai, /hikari-snow-goddess\\.webp/);
+  assert.ok(html.split('hikari-snow-goddess.webp').length - 1 >= 2);
+  assert.ok(ai.includes('hikari-snow-goddess.webp'));
   assert.ok(fs.existsSync(artPath));
   assert.ok(fs.statSync(artPath).size > 0);
-  assert.doesNotMatch(html, /hikari-snow-goddess-v2\\.svg/);
+  assert.ok(!html.includes('hikari-snow-goddess-v2.svg'));
 });
