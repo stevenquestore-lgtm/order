@@ -56,7 +56,7 @@ CREATE FUNCTION public.bc_user_is_restricted(p_kind text)
 RETURNS boolean LANGUAGE sql STABLE
 AS $restricted$ SELECT false $restricted$;
 
-INSERT INTO public.profiles(id,username) VALUES
+INSERT INTO public.profiles(id,username,xp) VALUES
  ('00000000-0000-0000-0000-000000000001','CommanderTest',0),
  ('00000000-0000-0000-0000-000000000002','SecondTest',1300);
 INSERT INTO public.bc_arcade_sessions(id,user_id,status,finished_at) VALUES
