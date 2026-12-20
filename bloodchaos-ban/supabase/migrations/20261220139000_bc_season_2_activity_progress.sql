@@ -37,6 +37,7 @@ declare
   v_level integer;
   v_reward integer;
   v_item_id text;
+  v_level_source_key text;
   v_account public.bc_coin_season_v2_accounts%rowtype;
 begin
   if new.kind<>'earn' or new.amount<=0 then return new; end if;
@@ -83,14 +84,17 @@ begin
   for v_level in 1..least(30,floor(v_account.activity_points/100.0)::integer) loop
     if not (v_level=any(v_account.unlocked_levels)) then
       v_reward:=public.bc_coin_season_reward_amount(v_level);
-      update public.bc_coin_accounts
-      set balance=balance+v_reward,lifetime_earned=lifetime_earned+v_reward,updated_at=clock_timestamp()
-      where user_id=new.user_id;
-      insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
-      select new.user_id,v_reward,a.balance,'earn','season_pass','season_2_2027:level:'||v_level::text,
-             'Награда Season 2.0 · уровень '||v_level::text
-      from public.bc_coin_accounts a where a.user_id=new.user_id
-      on conflict(user_id,source_key) do nothing;
+      v_level_source_key:='season_2_2027:level:'||v_level::text;
+      if not exists(select 1 from public.bc_coin_ledger l where l.user_id=new.user_id and l.source_key=v_level_source_key) then
+        update public.bc_coin_accounts
+        set balance=balance+v_reward,lifetime_earned=lifetime_earned+v_reward,updated_at=clock_timestamp()
+        where user_id=new.user_id;
+        insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
+        select new.user_id,v_reward,a.balance,'earn','season_pass',v_level_source_key,
+               'Награда Season 2.0 · уровень '||v_level::text
+        from public.bc_coin_accounts a where a.user_id=new.user_id
+        on conflict(user_id,source_key) do nothing;
+      end if;
       v_item_id:=case v_level
         when 5 then 'winter_frost_emblem'
         when 10 then 'commander_gold_frame'
@@ -124,21 +128,22 @@ as $function$
 declare
   v_user uuid:=auth.uid();
   v_account public.bc_coin_season_v2_accounts%rowtype;
-  v_balance bigint:=0;
+  v_coin_account public.bc_coin_accounts%rowtype;
 begin
   if v_user is null then raise exception 'Войди в аккаунт, чтобы открыть BCOIN CENTRAL.' using errcode='42501'; end if;
   perform 1 from public.profiles p where p.id=v_user for update;
   if not found then raise exception 'Профиль командира не найден.'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
   if p_action<>'load' then raise exception 'Неизвестное действие Season 2.0.'; end if;
+  -- Match reward-trigger lock order: profile -> BCoin wallet -> Season 2.0 account.
+  insert into public.bc_coin_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
+  select * into v_coin_account from public.bc_coin_accounts where user_id=v_user for update;
   insert into public.bc_coin_season_v2_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
   select * into v_account from public.bc_coin_season_v2_accounts where user_id=v_user for update;
   if v_account.daily_date<>current_date then
     update public.bc_coin_season_v2_accounts set daily_date=current_date,daily_activity_points=0,updated_at=clock_timestamp()
     where user_id=v_user returning * into v_account;
   end if;
-  insert into public.bc_coin_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
-  select coalesce(balance,0) into v_balance from public.bc_coin_accounts where user_id=v_user;
   return jsonb_build_object(
     'seasonKey',v_account.season_key,
     'activityPoints',v_account.activity_points,
@@ -147,7 +152,7 @@ begin
     'dailyActivityPoints',v_account.daily_activity_points,
     'dailyActivityCap',100,
     'unlockedLevels',to_jsonb(v_account.unlocked_levels),
-    'balance',v_balance,
+    'balance',v_coin_account.balance,
     'rewards',(select coalesce(jsonb_agg(jsonb_build_object(
       'level',n,'pointsRequired',n*100,'amount',public.bc_coin_season_reward_amount(n),
       'unlocked',n=any(v_account.unlocked_levels),
