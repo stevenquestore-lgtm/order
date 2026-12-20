@@ -98,6 +98,9 @@ jobs:
       - name: Test COMMANDER PROFILE 2.0 ranks, achievements and medals
         run: node --test .github/tests/bcoin-commander-profile-2.test.cjs
 
+      - name: Test BCoin-only rewards and XP retirement
+        run: node --test .github/tests/bcoin-economy-xp-retirement.test.cjs
+
       - name: Test Tik Blood video playback and feed lifecycle
         run: node --test .github/tests/tik-blood-runtime.test.cjs
 
@@ -153,13 +156,14 @@ jobs:
 
           files = sorted(Path("supabase/migrations").glob("202612*.sql"))
           files += [
-              Path("bloodchaos-ban/supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql"),\n          Path("bloodchaos-ban/supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql"),
-          Path("bloodchaos-ban/supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql"),
-          Path("bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql"),
-          Path("bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql"),
-          Path("bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql"),
-          Path("bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql"),
-          Path("bloodchaos-ban/supabase/schema.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql"),
+              Path("bloodchaos-ban/supabase/schema.sql"),
               Path("bloodchaos-ban/supabase/duel-rooms.sql"),
               Path("bloodchaos-ban/supabase/account-backup.sql"),
           ]
