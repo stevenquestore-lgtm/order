@@ -134,7 +134,7 @@ begin
   perform 1 from public.profiles p where p.id=v_user for update;
   if not found then raise exception 'Профиль командира не найден.'; end if;
   if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
-  if p_action<>'load' then raise exception 'Неизвестное действие Season 2.0.'; end if;
+  if p_action is distinct from 'load' then raise exception 'Неизвестное действие Season 2.0.'; end if;
   -- Match reward-trigger lock order: profile -> BCoin wallet -> Season 2.0 account.
   insert into public.bc_coin_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
   select * into v_coin_account from public.bc_coin_accounts where user_id=v_user for update;
