@@ -130,3 +130,20 @@ body.bc-visual-rebirth .online-account #signIn{background:linear-gradient(145deg
 body.bc-visual-rebirth .online-account #authStatus{display:block;margin:12px 0 0;padding:10px 11px;border:1px solid #d6ad7622;border-radius:10px;background:#08070a88;color:#bba9aa;font-size:10px;line-height:1.5}
 body.bc-visual-rebirth .online-account input:focus-visible,body.bc-visual-rebirth .online-setup input:focus-visible{outline:2px solid #e3bd83;outline-offset:2px;border-color:#e3bd83}
 body.bc-visual-rebirth .online-account button:focus-visible,body.bc-visual-rebirth .online-setup button:focus-visible{outline:2px solid #f1d29e;outline-offset:3px}
+
+/* Empire palette and primary navigation: five clear destinations, no cramped three-column wrap. */
+body.bc-visual-rebirth{background-color:#07060a;background-image:radial-gradient(ellipse at 50% -8%,#54172a66 0%,transparent 42%),radial-gradient(ellipse at 100% 58%,#5c182016 0%,transparent 42%),linear-gradient(155deg,#09070c,#100a11 52%,#07060a)}
+body.bc-visual-rebirth .aurora{background:conic-gradient(from 180deg at 50% 50%,transparent,#b52b4a12,transparent,#e0ad6b0c,transparent);filter:blur(58px);opacity:.72}
+body.bc-visual-rebirth main{max-width:560px;padding-top:16px}
+body.bc-visual-rebirth nav.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:16px 0 12px;padding:7px;border:1px solid #c99e7133;border-radius:16px;background:linear-gradient(145deg,#1b1019ed,#0a080df5);box-shadow:0 12px 30px #0007,inset 0 1px #ffffff0d}
+body.bc-visual-rebirth nav.tabs>.tab,body.bc-visual-rebirth nav.tabs>.more-toggle{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:0;min-height:54px;padding:6px 2px;border:1px solid #c99e712b;border-radius:11px;background:linear-gradient(145deg,#21131d,#100b12);color:#c3b0ae;font:800 8px/1.1 system-ui,sans-serif;letter-spacing:.55px}
+body.bc-visual-rebirth nav.tabs>.tab span,body.bc-visual-rebirth nav.tabs>.more-toggle span{font-size:17px;color:#d8b27f}
+body.bc-visual-rebirth nav.tabs>.tab.active,body.bc-visual-rebirth nav.tabs>.more-toggle.active{border-color:#e1b978a6;background:linear-gradient(145deg,#6e1b34,#2a101d);color:#fff1df;box-shadow:0 0 18px #a3264530,inset 0 1px #ffffff20}
+body.bc-visual-rebirth nav.tabs>.tab.active span,body.bc-visual-rebirth nav.tabs>.more-toggle.active span{color:#ffe0a6}
+body.bc-visual-rebirth nav.tabs>.more-toggle{background:linear-gradient(145deg,#2c211c,#140e12);color:#e8c99a}
+body.bc-visual-rebirth nav.tabs>.more-toggle span{letter-spacing:2px;color:#e8c99a}
+body.bc-visual-rebirth nav.tabs .more-menu{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding-top:9px;border-top:1px solid #c99e7133}
+body.bc-visual-rebirth nav.tabs .more-menu .tab{min-height:48px;border:1px solid #c99e712b;border-radius:10px;background:#120d13;color:#d7c3b8;font:700 8px/1.2 system-ui,sans-serif}
+body.bc-visual-rebirth nav.tabs .more-menu .tab span{font-size:15px;color:#d8b27f}
+body.bc-visual-rebirth nav.tabs .more-menu .tab.active{border-color:#e1b978a6;background:#51182b;color:#fff1df}
+@media(max-width:390px){body.bc-visual-rebirth main{padding-left:12px;padding-right:12px}body.bc-visual-rebirth nav.tabs{gap:4px;padding:5px}body.bc-visual-rebirth nav.tabs>.tab,body.bc-visual-rebirth nav.tabs>.more-toggle{min-height:49px;font-size:7px;letter-spacing:.2px}}
