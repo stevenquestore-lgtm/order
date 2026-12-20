@@ -44,7 +44,7 @@ test('HIKARI context explains actual commander rank, all rank thresholds, achiev
   weeklyExam:{passed:true,bestScore:4,attempt:1,canRetry:false}
  });
  const context=await window.HikariLearning.getContext();
- assert.match(context,/260 очков рейтинга/);
+ assert.match(context,/Рейтинг командира: 260 очков/);
  assert.match(context,/СЕРЖАНТ/);
  assert.match(context,/190 очков рейтинга/);
  assert.match(context,/РЕКРУТ — 0 очков/);
