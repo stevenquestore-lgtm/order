@@ -10,6 +10,7 @@ const online = fs.readFileSync(path.join(assets, 'online.js'), 'utf8');
 const navigation = fs.readFileSync(path.join(assets, 'bcoin-central-navigation.js'), 'utf8');
 const retirement = fs.readFileSync(path.join(root, 'supabase/migrations/20261218220000_retire_legacy_coin_season_xp_trigger.sql'), 'utf8');
 const season2 = fs.readFileSync(path.join(root, 'supabase/migrations/20261220139000_bc_season_2_activity_progress.sql'), 'utf8');
+const legacyRpcRetirement = fs.readFileSync(path.join(root, 'supabase/migrations/20261220140000_bc_retire_legacy_season_xp_rpc_contracts.sql'), 'utf8');
 const ledgerMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261219010000_bc_coin_preserve_client_ledger_payload.sql'), 'utf8');
 const coinClient = fs.readFileSync(path.join(assets, 'bloodchaos-coins.js'), 'utf8');
 
@@ -32,8 +33,22 @@ test('legacy XP season is retired while Season 2.0 uses verified activity points
   assert.match(season2, /when 'daily_login' then 5/);
   assert.match(season2, /create trigger bc_coin_season_progress after insert on public\.bc_coin_ledger/);
   assert.match(season2, /'season_pass','season_2_2027:level:'/);
+  assert.match(season2, /insert into public\.bc_coin_inventory/);
+  assert.match(season2, /when 5 then 'winter_frost_emblem'/);
+  assert.match(season2, /when 10 then 'commander_gold_frame'/);
+  assert.match(season2, /when 15 then 'winter_snow_globe'/);
   assert.doesNotMatch(season2, /v_xp|daily_xp|xpRequired|dailyXp/);
   assert.doesNotMatch(season2, /public\.bc_coin_season_accounts\b/);
+});
+
+test('legacy Blood Pass and old coin season RPCs remain read-only without returning XP',()=>{
+  assert.match(legacyRpcRetirement,/create or replace function public\.bc_season_action/);
+  assert.match(legacyRpcRetirement,/create or replace function public\.bc_coin_season_action/);
+  assert.match(legacyRpcRetirement,/'archived',true/);
+  assert.match(legacyRpcRetirement,/'unlocked',coalesce/);
+  assert.match(legacyRpcRetirement,/'unlockedLevels',to_jsonb/);
+  assert.doesNotMatch(legacyRpcRetirement,/'xp'|'dailyXp'|'xpRequired'|'xpIntoLevel'/i);
+  assert.doesNotMatch(legacyRpcRetirement,/update public\.bc_season_accounts|insert into public\.bc_season_accounts|update public\.bc_coin_season_accounts|insert into public\.bc_coin_season_accounts/i);
 });
 
 test('BCOIN CENTRAL loads Season 2.0 activity progress without exposing XP', () => {
