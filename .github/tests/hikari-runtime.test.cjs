@@ -487,14 +487,19 @@ test('classic snow-goddess Hikari is the default and optional VRM imports stay l
   assert.doesNotMatch(vrm, /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|vtubeme\.com)/);
 });
 
-test('BLOOD EMPIRE starts without the old meme splash or blocking boot overlay', () => {
+test('BLOOD EMPIRE keeps a cinematic boot screen and releases it after the intro', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.doesNotMatch(html, /bootScreen|bootSnoop|bootMemeText|app-booting|boot-screen/);
-  assert.doesNotMatch(app, /elapsed>=5000&&finale&&!snoopShown|snoopTimer=window\.setInterval/);
-  assert.doesNotMatch(app, /main\.inert\s*=\s*true|stopImmediatePropagation\(\)/);
-  assert.doesNotMatch(css, /body\.app-booting main\{pointer-events:none/);
+  const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
+  assert.match(html, /id="bootScreen" class="boot-screen"/);
+  assert.match(html, /rapper-intro\\.js/);
+  assert.match(intro, /BLOOD <em>EMPIRE/);
+  assert.match(intro, /8200/);
+  assert.match(intro, /boot-screen-out/);
+  assert.doesNotMatch(intro, /Wikimedia|SNOOP DOGG|2PAC|EMINEM|THE NOTORIOUS|https:\\/\\//);
+  assert.doesNotMatch(app, /main\\.inert\\s*=\\s*true|stopImmediatePropagation\\(\\)/);
+  assert.doesNotMatch(css, /body\\.app-booting main\\{pointer-events:none/);
 });
 
 test('Hikari actions have bounded cloud requests, durable offline progress and gesture-safe audio', () => {
