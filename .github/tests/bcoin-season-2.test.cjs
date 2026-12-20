@@ -33,7 +33,8 @@ test('legacy XP season is retired while Season 2.0 uses verified activity points
   assert.match(season2, /when 'hikari_snowball' then 5/);
   assert.match(season2, /when 'daily_login' then 5/);
   assert.match(season2, /create trigger bc_coin_season_progress after insert on public\.bc_coin_ledger/);
-  assert.match(season2, /'season_pass','season_2_2027:level:'/);
+  assert.match(season2, /v_level_source_key:='season_2_2027:level:'/);
+  assert.match(season2, /'season_pass',v_level_source_key/);
   assert.match(season2, /insert into public\.bc_coin_inventory/);
   assert.match(season2, /when 5 then 'winter_frost_emblem'/);
   assert.match(season2, /when 10 then 'commander_gold_frame'/);
