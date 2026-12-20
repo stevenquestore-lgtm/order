@@ -41,6 +41,10 @@ test('deferred UNDERGROUND and task panels cannot remain pending after a non-coo
  assert.match(runner,/await centralAction\(api,\.\.\.args\)/);
  assert.doesNotMatch(runner,/setTimeout\(\(\)=>controller\.abort\(\)/);
  assert.match(central,/deferredPending\[group\]=null/);
+ assert.match(central,/showDeferredFailure\(group,label,error\)/);
+ assert.match(central,/data-bc-central-retry-deferred/);
+ assert.match(central,/const tracked=pending\.finally/);
+ assert.match(central,/document\.querySelectorAll\('\[data-bc-central-retry-deferred=/);
  assert.match(central,/Math\.min\(2,jobs\.length\)/);
 });
 
