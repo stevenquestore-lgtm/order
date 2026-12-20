@@ -94,7 +94,7 @@ These trigger names and callers need body-level review before any detachment or 
 
 The initial dependency lists above record the state before implementation. The following items have since been addressed in the draft branch:
 
-- `bcoin-central.js`: Commander now uses verified rating points and preserves the 20-rank ladder/achievement identifiers.
+- `bcoin-central.js`: Commander now uses verified rating points and preserves the 20-rank ladder/achievement identifiers. A one-time legacy rating offset is seeded from existing XP minus already-counted verified results, so the existing rank is not downgraded; the runtime Commander RPC never reads XP.
 - `online.js`: XP reads, XP display, XP event listener and XP admin controls were removed; profile/ranking use Commander rating and the admin list uses `bc_admin_list_players_v2`.
 - `steel-arena.js`: wallet and garage purchases now use BCoin; client XP/credit reward payloads were removed.
 - `app.js`: Arcade local XP awards were removed; holiday tree cosmetics migrate once from legacy XP thresholds to game-count milestones; Blood Pass is read-only archive; casino local balance is no longer treated as spendable currency.
@@ -123,7 +123,7 @@ Important live/source drift:
 - BCoin RPC response including `state.ledger`: preserved.
 - PostgreSQL 17 runtime tests passed in GitHub Actions run `50629811517` for Season 2.0 activity/rewards, Commander rating/achievement unlocks, and Hikari-only appearance with retired pet actions.
 - Full validation workflow passed on commit `08ca7af863702e68f40038959438dc90fd326f34`, including JavaScript syntax, SQL syntax, regression suites, debug APK build, signed release-candidate build, APK signature/metadata verification, and old-to-new APK upgrade compatibility.
-- Security review explicitly restricts the Commander rating RPC and XP-free admin player listing to authenticated users; PostgreSQL runtime coverage confirms anonymous callers cannot execute the Commander RPC.
+- Security review explicitly restricts the Commander rating RPC and XP-free admin player listing to authenticated users; PostgreSQL runtime coverage confirms anonymous callers cannot execute the Commander RPC and verifies that a 1300-point legacy Commander remains at rating 1300 / rank 6 after the one-time snapshot.
 - Validation artifacts were uploaded as `BLOODCHAOS-debug-validation-only` and `BLOODCHAOS-1.7.294-signed-candidate`; these are CI artifacts only, not a production release or auto-update publication.
 - PR #101 remains open and mergeable but intentionally unmerged; no production migration or release workflow was run.
 
