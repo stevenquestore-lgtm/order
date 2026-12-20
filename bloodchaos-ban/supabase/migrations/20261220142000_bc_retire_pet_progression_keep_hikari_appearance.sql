@@ -81,3 +81,61 @@ end;
 $function$;
 revoke all on function public.bc_pet_action(text,jsonb,uuid) from public,anon;
 grant execute on function public.bc_pet_action(text,jsonb,uuid) to authenticated;
+
+
+-- Retire the old broad legacy importer as well. Only Hikari cosmetics may cross
+-- from a pre-retirement local save; companion level, XP, needs and gameplay state
+-- remain untouched in the historical archive.
+create or replace function public.bc_pet_import_legacy(p_state jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_user uuid:=auth.uid();
+  v_account public.bc_pet_accounts%rowtype;
+  v_skin text;
+  v_accessory text;
+begin
+  if v_user is null then raise exception 'Нужно войти в аккаунт.' using errcode='42501'; end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if p_state is null or jsonb_typeof(p_state)<>'object' or pg_column_size(p_state)>16384 then
+    raise exception 'Некорректные данные внешнего вида Hikari.';
+  end if;
+
+  insert into public.bc_pet_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
+  select * into v_account from public.bc_pet_accounts where user_id=v_user for update;
+
+  if v_account.legacy_imported_at is not null then
+    return jsonb_build_object('imported',false,'reason','already_imported');
+  end if;
+  if v_account.skin<>'standard' or v_account.accessory<>'none' then
+    update public.bc_pet_accounts set legacy_imported_at=clock_timestamp()
+    where user_id=v_user;
+    return jsonb_build_object('imported',false,'reason','server_progress_exists');
+  end if;
+
+  v_skin:=coalesce(p_state->>'skin','standard');
+  v_accessory:=coalesce(p_state->>'accessory','none');
+  if v_skin not in ('standard','carbon','frost','inferno','royal') then
+    v_skin:='standard';
+  end if;
+  if v_accessory not in ('none','crown','glasses','armor','santa') then
+    v_accessory:='none';
+  end if;
+
+  update public.bc_pet_accounts
+  set skin=v_skin,accessory=v_accessory,legacy_imported_at=clock_timestamp(),updated_at=clock_timestamp()
+  where user_id=v_user;
+
+  return jsonb_build_object(
+    'imported',true,
+    'state',jsonb_build_object('skin',v_skin,'accessory',v_accessory)
+  );
+end;
+$function$;
+revoke all on function public.bc_pet_import_legacy(jsonb) from public,anon;
+grant execute on function public.bc_pet_import_legacy(jsonb) to authenticated;
