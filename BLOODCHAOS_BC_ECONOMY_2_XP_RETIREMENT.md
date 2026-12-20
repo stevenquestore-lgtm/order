@@ -51,7 +51,7 @@ Draft PR: https://github.com/stevenquestore-lgtm/order/pull/101
 
 Implemented in the isolated feature branch so far:
 
-- Commander rank now derives from verified Arcade, Duel and Steel Arena results as a rating, preserving the existing 20-rank ladder and achievement IDs.
+- Commander rank now derives from verified Arcade, Duel and Steel Arena results as a rating, preserving the existing 20-rank ladder and achievement IDs. A one-time legacy rating offset preserves each existing rank without minting BCoin or retaining XP as a runtime dependency.
 - Commander UI, online profile/ranking and Hikari's read-only Commander context now use rating rather than XP.
 - Arcade and Duel completion paths no longer award XP; verified BCoin reward paths are used.
 - Steel Arena garage purchases now use the shared BCoin wallet. Existing server-owned garage credits are converted once to BCoin and archived; untrusted client-imported legacy credits are archived, not minted.
@@ -64,7 +64,7 @@ Implemented in the isolated feature branch so far:
 - New automated tests cover BCoin-only rewards, legacy-balance conversion/archive, Blood Pass retirement, Hikari guidance, Private room prototype, Tik Blood default-on soundtrack and Season 2.0 activity progression.
 
 New forward-only migration files currently in the branch:
-- `20261220120000_bc_commander_rating_replaces_xp.sql`
+- `20261220120000_bc_commander_rating_replaces_xp.sql` (includes a one-time rank-preservation snapshot; runtime rank calculation is XP-free)
 - `20261220123000_bc_arcade_duel_rewards_bcoin_only.sql`
 - `20261220130000_bc_steel_arena_bcoin_only.sql`
 - `20261220133000_bc_retire_blood_pass_xp.sql`
