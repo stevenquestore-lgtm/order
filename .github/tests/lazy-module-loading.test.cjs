@@ -49,6 +49,9 @@ test('lazy loader preserves dependencies and supports deferred module retries',(
  assert.ok(html.includes('bc:lazy-modules-loaded'));
  assert.ok(html.includes('task.then(()=>pending.delete(src),()=>pending.delete(src))'));
  assert.ok(html.includes('activeLoad=null'));
+ assert.ok(html.includes('retry.dataset.bcCentralRetryGroup=group'),'module retry must remember which department failed');
+ assert.ok(html.includes("retryCentralModules(retry.dataset.bcCentralRetryGroup||'bcoin-central')"),'retry must target the failed lazy group');
+ assert.ok(html.includes("if(group!=='bcoin-central'){window.BloodChaosLoadCentralModules?.(group);return}"),'retrying an optional department must not reload only the wallet group');
 });
 
 test('BCOIN CENTRAL loads only essential panels on entry and defers heavy panels',()=>{
