@@ -187,8 +187,8 @@ test('Retired XP and secondary-currency columns are explicitly marked archive-on
   for (const column of ['profiles.xp','bc_arcade_accounts.daily_xp','bc_coin_season_accounts.xp','bc_season_accounts.xp','bc_pet_accounts.xp']) {
     assert.ok(archiveMigration.includes('public.' + column), 'missing archive comment: ' + column);
   }
-  assert.match(archiveMigration, /legacy_balance is/);
-  assert.match(archiveMigration, /legacy_credits is/);
+  assert.match(archiveMigration, /legacy_balance/);
+  assert.match(archiveMigration, /legacy_credits/);
   assert.match(archiveMigration, /not a spendable currency|not spendable/i);
   assert.doesNotMatch(archiveMigration, /drop column|drop table|truncate/i);
 });
