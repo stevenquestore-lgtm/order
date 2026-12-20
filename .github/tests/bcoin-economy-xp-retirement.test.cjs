@@ -18,6 +18,8 @@ const companionOS = fs.readFileSync(path.join(www, 'pet-companion-os.js'), 'utf8
 const casinoMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql'), 'utf8');
 const snowballMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220137000_bc_hikari_snowball_bcoin_reward.sql'), 'utf8');
 const snowball = fs.readFileSync(path.join(www, 'hikari-snowball.js'), 'utf8');
+const hikariLearning = fs.readFileSync(path.join(www, 'hikari-learning.js'), 'utf8');
+const bloodAi = fs.readFileSync(path.join(www, 'blood-ai.js'), 'utf8');
 const arcadeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220123000_bc_arcade_duel_rewards_bcoin_only.sql'), 'utf8');
 const commanderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220120000_bc_commander_rating_replaces_xp.sql'), 'utf8');
 
@@ -168,4 +170,14 @@ test('Hikari Winter Arcade claims one idempotent BCoin reward without pet XP sta
   assert.doesNotMatch(app, /BloodChaosSnowballReward=async\(\)=>\{const data=await petAction\('play'\)/);
   assert.match(snowball, /x\.rewardBC/);
   assert.doesNotMatch(snowball, /xpGain|XP|bondGain|happinessGain/);
+});
+
+test('Hikari guidance uses Commander rating and does not teach retired XP mechanics', () => {
+  assert.match(hikariLearning, /profile\.rating/);
+  assert.match(hikariLearning, /remainingRating/);
+  assert.match(hikariLearning, /requiredRating/);
+  assert.doesNotMatch(hikariLearning, /profile\.xp|remainingXp|requiredXp|XP/);
+  assert.match(bloodAi, /XP выведен из игры/);
+  assert.match(bloodAi, /BCoin — единственная игровая валюта/);
+  assert.doesNotMatch(bloodAi, /XP начисляется|25 XP|управлять XP|набирать XP/);
 });
