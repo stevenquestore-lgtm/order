@@ -4,12 +4,15 @@ DO $$
 BEGIN
   IF has_function_privilege('anon','public.bc_casino_import_legacy(jsonb)','EXECUTE')
      OR has_function_privilege('anon','public.bc_steel_import_legacy(jsonb)','EXECUTE')
-     OR has_function_privilege('anon','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE') THEN
+     OR has_function_privilege('anon','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE')
+     OR has_function_privilege('anon','public.bc_award_duel_rewards(uuid,uuid,uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute a legacy import or arcade RPC';
   END IF;
   IF NOT has_function_privilege('authenticated','public.bc_casino_import_legacy(jsonb)','EXECUTE')
      OR NOT has_function_privilege('authenticated','public.bc_steel_import_legacy(jsonb)','EXECUTE')
-     OR NOT has_function_privilege('authenticated','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated','public.bc_arcade_action(text,jsonb,uuid)','EXECUTE')
+     OR has_function_privilege('authenticated','public.bc_award_duel_rewards(uuid,uuid,uuid,uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.bc_award_duel_rewards(uuid,uuid,uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated cannot execute a migration RPC';
   END IF;
   IF has_table_privilege('authenticated','public.bc_arcade_accounts','SELECT')
