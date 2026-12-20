@@ -17,6 +17,7 @@ const companionMigration = fs.readFileSync(path.join(root, 'supabase/migrations/
 const companionOS = fs.readFileSync(path.join(www, 'pet-companion-os.js'), 'utf8');
 const casinoMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql'), 'utf8');
 const snowballMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220137000_bc_hikari_snowball_bcoin_reward.sql'), 'utf8');
+const archiveMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220138000_bc_mark_legacy_xp_archive.sql'), 'utf8');
 const snowball = fs.readFileSync(path.join(www, 'hikari-snowball.js'), 'utf8');
 const hikariLearning = fs.readFileSync(path.join(www, 'hikari-learning.js'), 'utf8');
 const bloodAi = fs.readFileSync(path.join(www, 'blood-ai.js'), 'utf8');
@@ -180,4 +181,14 @@ test('Hikari guidance uses Commander rating and does not teach retired XP mechan
   assert.match(bloodAi, /XP выведен из игры/);
   assert.match(bloodAi, /BCoin — единственная игровая валюта/);
   assert.doesNotMatch(bloodAi, /XP начисляется|25 XP|управлять XP|набирать XP/);
+});
+
+test('Retired XP and secondary-currency columns are explicitly marked archive-only', () => {
+  for (const column of ['profiles.xp','bc_arcade_accounts.daily_xp','bc_coin_season_accounts.xp','bc_season_accounts.xp','bc_pet_accounts.xp']) {
+    assert.ok(archiveMigration.includes('public.' + column), 'missing archive comment: ' + column);
+  }
+  assert.match(archiveMigration, /legacy_balance is/);
+  assert.match(archiveMigration, /legacy_credits is/);
+  assert.match(archiveMigration, /not a spendable currency|not spendable/i);
+  assert.doesNotMatch(archiveMigration, /drop column|drop table|truncate/i);
 });
