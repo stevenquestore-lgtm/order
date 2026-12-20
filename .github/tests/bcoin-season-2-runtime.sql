@@ -97,7 +97,7 @@ begin
     raise exception 'New Season 2.0 account should start at zero: %',v;
   end if;
   if v ? 'xp' or v ? 'dailyXp' then raise exception 'Season 2.0 exposed XP fields: %',v; end if;
-end $$;
+end $test$;
 
 -- Daily BCoin cap is already exhausted. Verified gameplay must still advance Season 2.0.
 select public.bc_coin_award_verified_game('00000000-0000-0000-0000-000000000001','mini_game','arcade-session:runtime-1',5,'Arcade runtime test');
@@ -111,7 +111,7 @@ begin
   if (select reward_awarded from public.bc_coin_game_events where source_key='arcade-session:runtime-1')<>0 then
     raise exception 'BCoin daily cap should keep game payout at zero in this test.';
   end if;
-end $$;
+end $test$;
 
 -- Contract reward ledger entries also award activity points, independent of wallet spending.
 insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
@@ -148,7 +148,7 @@ select public.bc_coin_season_award_verified_activity('00000000-0000-0000-0000-00
 select public.bc_coin_season_award_verified_activity('00000000-0000-0000-0000-000000000001','underground_reward','underground:runtime-3');
 select public.bc_coin_season_award_verified_activity('00000000-0000-0000-0000-000000000001','underground_reward','underground:runtime-4');
 
-do $
+do $test$
 declare v jsonb;
 begin
   v:=public.bc_coin_season_v2_action('load');
@@ -161,7 +161,7 @@ begin
   if not (v->'unlockedLevels' @> '[5]'::jsonb) then raise exception 'Season 2.0 level 5 unlock missing: %',v; end if;
 end $;
 
-do $
+do $test$
 declare v jsonb;
 begin
   v:=public.bc_coin_season_action('load');
@@ -170,6 +170,6 @@ begin
   v:=public.bc_season_action('load','{}'::jsonb);
   if v ? 'xp' or v ? 'dailyXp' then raise exception 'Archived Blood Pass RPC exposed XP: %',v; end if;
   if not (v->'unlocked' @> '["legacy-medal"]'::jsonb) then raise exception 'Legacy Blood Pass unlocks were not preserved: %',v; end if;
-end $$;
+end $test$;
 
 select 'Season 2.0 PostgreSQL runtime checks passed' as result;
