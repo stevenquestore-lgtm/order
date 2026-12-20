@@ -494,3 +494,99 @@ body.bc-visual-rebirth .be-seasonal-home .tree-theme-picker,body.bc-visual-rebir
 #bootScreen .be-splash-foot span{color:#e5c28a;padding:0 5px}
 @media(max-height:650px){#bootScreen .be-splash-panel{padding:14px 14px 13px;margin-top:6px}#bootScreen .be-splash-emblem{width:54px;height:54px;margin-bottom:9px}#bootScreen .be-splash-title{font-size:34px;margin-top:9px}#bootScreen .be-splash-subtitle{margin-bottom:12px}}
 @media(prefers-reduced-motion:reduce){body.bc-visual-rebirth .be-seasonal-home .tree{animation:none}}
+
+
+/* CHRISTMAS SANCTUARY 2.0 · Phase 1: premium tree presentation */
+body.bc-visual-rebirth .be-seasonal-home{
+  border-color:rgba(225,190,119,.62)!important;
+  background:
+    radial-gradient(ellipse at 50% 34%,rgba(153,35,57,.28),transparent 48%),
+    radial-gradient(ellipse at 50% 100%,rgba(54,116,91,.2),transparent 54%),
+    linear-gradient(160deg,#1b1018 0%,#0b0c12 54%,#101b1a 100%)!important;
+  box-shadow:0 24px 60px #000b,inset 0 1px #fff3,0 0 34px rgba(199,151,78,.09)!important;
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-stage{
+  position:relative!important;
+  isolation:isolate;
+  width:min(100%,460px)!important;
+  min-height:370px;
+  margin:12px auto 0!important;
+  overflow:hidden!important;
+  border:1px solid rgba(220,190,129,.32)!important;
+  border-radius:24px!important;
+  background:
+    radial-gradient(ellipse at 50% 78%,rgba(211,179,111,.2),transparent 24%),
+    radial-gradient(ellipse at 50% 44%,rgba(33,91,66,.52),transparent 57%),
+    linear-gradient(180deg,#101820 0%,#101b1b 58%,#080d12 100%)!important;
+  box-shadow:inset 0 0 55px #0009,inset 0 -18px 34px rgba(211,179,111,.08),0 18px 38px #0009!important;
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-stage:before{
+  content:"";
+  position:absolute;z-index:0;left:8%;right:8%;bottom:4%;height:19%;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(210,226,217,.23),rgba(145,178,162,.08) 42%,transparent 72%);
+  filter:blur(8px);pointer-events:none;
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-stage:after{
+  content:"✦      ·       ✧        ·       ✦";
+  position:absolute;z-index:1;inset:8% 0 auto;
+  color:rgba(247,220,165,.55);font:500 14px/1 Georgia,serif;
+  letter-spacing:clamp(8px,4vw,18px);text-align:center;
+  text-shadow:0 0 12px rgba(255,218,147,.65);
+  pointer-events:none;animation:beSanctuaryStarlight 5s ease-in-out infinite alternate;
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-svg{
+  position:relative;z-index:2;display:block;width:min(100%,430px)!important;height:auto!important;
+  margin:0 auto;overflow:visible;
+  filter:drop-shadow(0 16px 24px rgba(0,0,0,.62)) drop-shadow(0 0 17px rgba(92,161,120,.12))!important;
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-default-star{
+  transform-box:fill-box;transform-origin:center;
+  animation:beTreeStarPulse 3.2s ease-in-out infinite;
+  filter:drop-shadow(0 0 8px rgba(255,221,151,.9));
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-garland-lights circle{
+  animation:beTreeLightPulse 2.8s ease-in-out infinite;
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-garland-lights circle:nth-child(3n){animation-delay:-.9s}
+body.bc-visual-rebirth .be-seasonal-home .tree-garland-lights circle:nth-child(3n + 1){animation-delay:-1.8s}
+body.bc-visual-rebirth .be-seasonal-home .tree-red-star{
+  filter:drop-shadow(0 0 10px rgba(255,45,75,.9));
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-experience{
+  border-color:rgba(223,190,124,.34)!important;
+  background:linear-gradient(150deg,rgba(23,25,30,.96),rgba(9,12,16,.96))!important;
+  box-shadow:inset 0 1px #ffffff0b,0 12px 30px #0007!important;
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-toolbar{
+  border-color:rgba(223,190,124,.24)!important;
+}
+body.bc-visual-rebirth .be-seasonal-home .tree-workshop{
+  border-color:rgba(223,190,124,.32)!important;
+  background:linear-gradient(150deg,#17151b,#0c1115)!important;
+}
+.tree-stage-3d{
+  border-color:rgba(226,194,133,.62)!important;
+  background:
+    radial-gradient(ellipse at 50% 88%,rgba(226,191,120,.2),transparent 28%),
+    radial-gradient(ellipse at 50% 34%,rgba(42,112,83,.38),transparent 48%),
+    linear-gradient(180deg,#111a23,#10221f 58%,#080c12)!important;
+  box-shadow:inset 0 0 75px #000a,inset 0 0 22px rgba(224,192,132,.12),0 20px 48px #000b,0 0 30px rgba(118,186,148,.1)!important;
+}
+.tree-stage-3d:after{
+  content:"";position:absolute;z-index:3;inset:auto 8% 3%;height:18%;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(224,233,224,.22),rgba(170,197,183,.08) 42%,transparent 72%);
+  pointer-events:none;
+}
+@keyframes beSanctuaryStarlight{from{opacity:.42;transform:translateY(0)}to{opacity:.9;transform:translateY(4px)}}
+@keyframes beTreeStarPulse{0%,100%{opacity:.88;transform:scale(.96)}50%{opacity:1;transform:scale(1.07)}}
+@keyframes beTreeLightPulse{0%,100%{opacity:.62}50%{opacity:1}}
+@media(max-width:420px){
+ body.bc-visual-rebirth .be-seasonal-home .tree-stage{min-height:320px;border-radius:19px!important}
+ body.bc-visual-rebirth .be-seasonal-home .tree-svg{width:100%!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.bc-visual-rebirth .be-seasonal-home .tree-default-star,
+ body.bc-visual-rebirth .be-seasonal-home .tree-garland-lights circle,
+ body.bc-visual-rebirth .be-seasonal-home .tree-stage:after{animation:none!important}
+}
