@@ -8,6 +8,25 @@
   <div id="bootSnoopFinale"></div>
  </div>
 </div>
+<script>
+/* Emergency boot fail-safe: execute before any external app scripts can stall parsing. */
+(function(){
+  'use strict';
+  var screen=document.getElementById('bootScreen');
+  if(!screen)return;
+  var done=false;
+  function release(){
+    if(done)return;
+    done=true;
+    screen.classList.add('boot-screen-out');
+    screen.setAttribute('aria-hidden','true');
+    window.setTimeout(function(){if(screen.parentNode)screen.parentNode.removeChild(screen);},420);
+  }
+  window.setTimeout(release,1400);
+  window.addEventListener('error',function(){window.setTimeout(release,0);},{once:true});
+  window.addEventListener('pageshow',function(){window.setTimeout(release,1400);},{once:true});
+})();
+</script>
 <main>
 <header><div class="brand"><span class="sigil" aria-hidden="true">BC</span><div><small>BLOOD EMPIRE · COMMAND CENTER</small><b>BLOODCHAOS</b></div></div><button type="button" class="bc-notification-bell" id="bcNotificationBell" aria-label="Открыть уведомления">♢<span id="bcNotificationBadge" class="bc-notification-badge hidden">0</span></button><button type="button" class="bc-coin-header" id="bcCoinHeader" aria-label="Открыть витрину BCoin">◈ <b id="bcCoinHeaderValue">—</b></button><div class="clock" id="clock">07:56</div></header>
 
