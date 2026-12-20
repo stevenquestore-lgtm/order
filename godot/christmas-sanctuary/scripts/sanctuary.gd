@@ -343,9 +343,11 @@ func _fire_tank(index: int) -> void:
 	selected_tank = index
 	tank_recoil[index] = 1.0
 	var flash := _sphere(0.2, Color("#ffe39a"), Vector3(0, 0, -2.48))
-	flash.material_override.emission_enabled = true
-	flash.material_override.emission = Color("#ffb64c")
-	flash.material_override.emission_energy_multiplier = 2.4
+	var flash_material := flash.material_override as StandardMaterial3D
+	if flash_material:
+		flash_material.emission_enabled = true
+		flash_material.emission = Color("#ffb64c")
+		flash_material.emission_energy_multiplier = 2.4
 	tank_turrets[index].add_child(flash)
 	_notify_parent({"type": "tank.fired", "index": index, "name": TANK_NAMES[index]})
 	await get_tree().create_timer(0.14).timeout
