@@ -82,6 +82,8 @@ jobs:
         run: node --test .github/tests/command-center-interiors.test.cjs
       - name: Test lazy command center module loading
         run: node --test .github/tests/lazy-module-loading.test.cjs
+      - name: Test BCOIN CENTRAL hard request deadlines and failure isolation
+        run: node --test .github/tests/bcoin-central-timeouts.test.cjs
 
       - name: Test BCOIN UNDERGROUND 2.0 progression and navigation
         run: node --test .github/tests/bcoin-underground-2.test.cjs
