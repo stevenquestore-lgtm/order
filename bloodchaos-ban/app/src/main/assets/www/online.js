@@ -513,32 +513,42 @@ async function syncProfileForUser(requestedUserId,epoch){
  // Render the authenticated account immediately. A delayed profile/sanction lookup must
  // never leave the sign-in screen looking frozen; no profile or save row is written here.
  profile={id:requestedUserId,username:fallbackName};
- let profileTimer=0;
  const profileRequest=client.from('profiles').select('id,username').eq('id',requestedUserId).maybeSingle();
- const [accessResult,profileResult]=await Promise.allSettled([
-  checkAccountAccess(),
-  Promise.race([
-   profileRequest,
-   new Promise(resolve=>window.setTimeout(()=>resolve({data:null,error:{message:'PROFILE_LOOKUP_TIMEOUT'}}),8000))
-  ])
- ]);
- if(accessResult.status==='rejected')console.warn('BLOODCHAOS account access check deferred:',accessResult.reason);
- if(accessResult.status==='fulfilled'&&accessResult.value===false){window.BloodChaosDiagnostics?.log('auth.profile',{result:'blocked',duration_ms:Date.now()-syncStartedAt});return false}
+ let profileTimer=0;
+ const profilePromise=Promise.race([
+  profileRequest,
+  new Promise(resolve=>{profileTimer=window.setTimeout(()=>resolve({data:null,error:{message:'PROFILE_LOOKUP_TIMEOUT'}}),8000)})
+ ]).finally(()=>window.clearTimeout(profileTimer));
+ const accessResult=await Promise.allSettled([checkAccountAccess()]);
+ if(accessResult[0].status==='rejected')console.warn('BLOODCHAOS account access check deferred:',accessResult[0].reason);
+ if(accessResult[0].status==='fulfilled'&&accessResult[0].value===false){window.BloodChaosDiagnostics?.log('auth.profile',{result:'blocked',duration_ms:Date.now()-syncStartedAt});return false}
  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
- if(profileResult.status==='fulfilled'&&!profileResult.value?.error&&profileResult.value?.data?.username){
-  profile=profileResult.value.data;
- }else{
-  const reason=profileResult.status==='rejected'?profileResult.reason:profileResult.value?.error;
-  console.warn('BLOODCHAOS profile lookup deferred; keeping authenticated session visible:',reason||'Profile row not found');
-  say('authStatus','ВХОД ВЫПОЛНЕН. ПРОФИЛЬ СИНХРОНИЗИРУЕТСЯ В ФОНОВОМ РЕЖИМЕ; СОХРАНЕНИЯ НЕ ИЗМЕНЕНЫ.');
- }
- window.BloodChaosDiagnostics?.log('auth.profile',{result:profileResult.status==='fulfilled'&&!profileResult.value?.error&&profileResult.value?.data?.username?'success':'fallback',duration_ms:Date.now()-syncStartedAt});
- window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile?.username||fallbackName,userId:requestedUserId}}));
- say('myNickname',profile.username||fallbackName);
- void window.BloodChaosOnline?.syncCommanderRating?.();
+ // The profile row contains only a display name. Do not hold the authenticated UI
+ // behind this optional read; render the safe auth-metadata fallback immediately.
+ window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:fallbackName,userId:requestedUserId}}));
+ say('myNickname',fallbackName);
  $('authPanel').classList.add('online-hidden');
  $('profilePanel').classList.remove('online-hidden');
  showApp();
+ void profilePromise.then(profileResult=>{
+  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return;
+  if(!profileResult?.error&&profileResult?.data?.username){
+   profile=profileResult.data;
+   window.BloodChaosDiagnostics?.log('auth.profile',{result:'success',duration_ms:Date.now()-syncStartedAt});
+   window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:profile.username,userId:requestedUserId}}));
+   say('myNickname',profile.username);
+  }else{
+   console.warn('BLOODCHAOS profile lookup deferred; keeping authenticated session visible:',profileResult?.error||'Profile row not found');
+   window.BloodChaosDiagnostics?.log('auth.profile',{result:'fallback',duration_ms:Date.now()-syncStartedAt});
+   say('authStatus','ВХОД ВЫПОЛНЕН. ПРОФИЛЬ СИНХРОНИЗИРУЕТСЯ В ФОНОВОМ РЕЖИМЕ; СОХРАНЕНИЯ НЕ ИЗМЕНЕНЫ.');
+  }
+ }).catch(error=>{
+  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return;
+  console.warn('BLOODCHAOS profile lookup deferred; keeping authenticated session visible:',error);
+  window.BloodChaosDiagnostics?.log('auth.profile',{result:'fallback',duration_ms:Date.now()-syncStartedAt});
+  say('authStatus','ВХОД ВЫПОЛНЕН. ПРОФИЛЬ СИНХРОНИЗИРУЕТСЯ В ФОНОВОМ РЕЖИМЕ; СОХРАНЕНИЯ НЕ ИЗМЕНЕНЫ.');
+ });
+ void window.BloodChaosOnline?.syncCommanderRating?.();
  const postLoginUid=requestedUserId;
  if(postLoginUserId!==postLoginUid){postLoginUserId=postLoginUid;postLoginPromise=null;postLoginReadyUserId=null}
  if(postLoginReadyUserId===postLoginUid||postLoginPromise)return true;
