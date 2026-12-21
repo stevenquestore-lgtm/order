@@ -26,13 +26,13 @@ test('wardrobe previews use Hikari HeyGen voice only and never invoke Android sp
   assert.match(app, /chooseAccessory\(look\.accessory,\{silent:true\}\)/);
 });
 
-test('dance studio exposes four named routines and a stop control', () => {
+test('dance studio exposes one automatic choreography and a stop control', () => {
   const html = read('index.html');
   const app = read('app.js');
-  for (const style of ['aurora','ballet','pop','victory']) {
-    assert.match(html, new RegExp('data-hikari-dance="' + style + '"'));
-    assert.match(app, new RegExp('\\b' + style + ':'));
-  }
+  assert.match(html, /data-hikari-dance="auto"/);
+  assert.equal((html.match(/data-hikari-dance="/g) || []).length, 1);
+  assert.match(app, /playDance\('auto', 18000\)/);
+  assert.match(app, /aurora:|ballet:|pop:|victory:/);
   assert.match(html, /data-hikari-dance-stop/);
   assert.match(app, /stopDance/);
 });
@@ -45,9 +45,10 @@ test('VRM runtime animates normalized full-body bones and exposes a bounded danc
   assert.match(vrm, /playDance\(style='aurora', duration=18000\)/);
   assert.match(vrm, /clamp\(Number\(duration\)\|\|18000,5000,45000\)/);
   assert.match(vrm, /stopDance\(\)/);
-  assert.match(vrm, /danceName === 'ballet'/);
-  assert.match(vrm, /danceName === 'pop'/);
-  assert.match(vrm, /danceName === 'victory'/);
+  assert.match(vrm, /danceName === 'auto' \? \['aurora','pop','ballet','victory'\]/);
+  assert.match(vrm, /danceStyle === 'ballet'/);
+  assert.match(vrm, /danceStyle === 'pop'/);
+  assert.match(vrm, /danceStyle === 'victory'/);
   assert.match(vrm, /if \(!reducedMotion\)/);
   assert.match(vrm, /function isStageVisible/);
   assert.match(vrm, /if \(!renderer \|\| !vrm \|\| !isStageVisible\(\)\) return/);
@@ -56,8 +57,8 @@ test('VRM runtime animates normalized full-body bones and exposes a bounded danc
 test('HIKARI 4.0 does not change account cosmetics, Supabase schema or economy', () => {
   const gradle = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/build.gradle'), 'utf8');
   const app = read('app.js');
-  assert.match(gradle, /versionCode 439/);
-  assert.match(gradle, /versionName '1\.7\.323'/);
+  assert.match(gradle, /versionCode 440/);
+  assert.match(gradle, /versionName '1\.7\.324'/);
   assert.match(app, /const HIKARI_LOOKS_KEY='bc_hikari_saved_looks_v1'/);
   assert.match(app, /const petServerKeys=\['skin','accessory'\]/);
   assert.doesNotMatch(app, /HIKARI_LOOKS_KEY[\s\S]{0,300}BloodChaosCoins/);
