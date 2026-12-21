@@ -122,7 +122,7 @@ function mount(){
      <small id="steelProgressionStatus" class="steel-progression-status" aria-live="polite">ЗАГРУЗКА ПРОГРЕССА…</small>
     </div>
     <div class="sa-panel" data-sa-panel="appearance" hidden>
-     <div class="sa-panel-title"><span>МАСКИРОВКА И СТИЛЬ</span><small>ВНЕШНИЙ ВИД МАШИНЫ</small></div>
+     <div class="sa-panel-title"><span>КОЛЛЕКЦИЯ КОМАНДИРА</span><small>КАМУФЛЯЖ · ЭМБЛЕМЫ · ТРОФЕИ · ДЕКОР</div>
      <div id="saPaintSlot"></div>
      <div class="steel-cosmetic-collection"><div class="steel-cosmetic-intro"><b>КОЛЛЕКЦИЯ КОМАНДИРА</b><span>ЭМБЛЕМЫ · ТРОФЕИ · ДЕКОР · ПОКУПКА ЗА BCOIN</span></div><div id="steelCosmeticGrid" class="steel-cosmetic-grid"></div><small id="steelCosmeticStatus" class="steel-cosmetic-status" aria-live="polite">ЗАГРУЗКА КОЛЛЕКЦИИ…</small></div>
     </div>
