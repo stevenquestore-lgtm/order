@@ -81,7 +81,9 @@ test('Commander dossier shortcut waits for the lazy profile fold and opens it be
   assert.match(app,/const deadline=Date\.now\(\)\+6000/);
   assert.doesNotMatch(app,/setTimeout\(\(\)=>document\.getElementById\('bcCommanderRankTree'\)\?\.scrollIntoView\(\{behavior:'smooth',block:'start'\}\),180\)/);
   assert.match(navigation,/window\.BloodChaosOpenCommanderProfile=\(\)=>/);
-  const opener=navigation.slice(navigation.indexOf('window.BloodChaosOpenCommanderProfile'),navigation.indexOf('navButtons.forEach'));
+  const openerStart=navigation.indexOf('window.BloodChaosOpenCommanderProfile');
+  const openerEnd=navigation.indexOf('navButtons.forEach(button=>',openerStart);
+  const opener=navigation.slice(openerStart,openerEnd);
   assert.ok(opener.indexOf('fold.open=true')>=0,'profile details must be expanded');
   assert.ok(opener.indexOf('fold.open=true')<opener.indexOf('target.scrollIntoView'),'scroll must happen only after the hidden fold is opened');
 });
