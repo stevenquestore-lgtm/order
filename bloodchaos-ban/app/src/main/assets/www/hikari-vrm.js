@@ -99,7 +99,11 @@ function applySkin(name) {
   if (stageCard && stageCard.dataset.skin !== skin) stageCard.dataset.skin = skin;
   if (!vrm) return;
   const target = new THREE.Color(SKINS[skin]);
-  if (outfitRig && outfitRig.material) outfitRig.material.color.copy(target);
+  if (outfitRig) {
+    Object.entries(outfitRig.variants).forEach(([key,variant]) => { variant.visible = key === skin; });
+    const garmentMaterial = outfitRig.materials[skin];
+    if (garmentMaterial) garmentMaterial.color.copy(target);
+  }
   const excluded = /skin|face|eye|hair|lash|brow|mouth|teeth|tongue|nail|eyelash/i;
   vrm.scene.traverse(object => {
     if (!object.isMesh) return;
@@ -134,24 +138,47 @@ function createIceWardrobe() {
   const anchor = rig.chest || rig.spine || rig.upperChest;
   if (!anchor) return;
   const group = new THREE.Group();
-  const material = new THREE.MeshPhysicalMaterial({
-    color:0xdff6ff, metalness:.16, roughness:.28, clearcoat:1, clearcoatRoughness:.2,
-    transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false
+  const variants = {}, materials = {};
+  const styles = {
+    standard:{height:.46,top:.12,bottom:.205},
+    carbon:{height:.42,top:.115,bottom:.185},
+    frost:{height:.58,top:.13,bottom:.255},
+    inferno:{height:.52,top:.14,bottom:.23},
+    royal:{height:.67,top:.15,bottom:.31}
+  };
+  Object.entries(styles).forEach(([name,shape]) => {
+    const variant = new THREE.Group();
+    const material = new THREE.MeshPhysicalMaterial({
+      color:SKINS[name], metalness:.16, roughness:.28, clearcoat:1, clearcoatRoughness:.2,
+      transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false
+    });
+    const mantle = new THREE.Mesh(
+      new THREE.CylinderGeometry(shape.top,shape.bottom,shape.height,36,2,true,Math.PI*.18,Math.PI*1.64),
+      material
+    );
+    mantle.position.set(0,-shape.height*.38,-.045);
+    mantle.rotation.y = Math.PI;
+    variant.add(mantle);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(.14,.024,10,48),material);
+    collar.rotation.x = Math.PI/2;
+    collar.position.set(0,.105,.018);
+    variant.add(collar);
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(shape.bottom*.94,.006,6,48),material);
+    hem.rotation.x = Math.PI/2;
+    hem.position.set(0,-shape.height*.88,-.045);
+    variant.add(hem);
+    if (name === 'royal' || name === 'frost') {
+      const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(.035,0),new THREE.MeshPhysicalMaterial({color:0xe8fbff,metalness:.65,roughness:.14,clearcoat:1}));
+      clasp.position.set(0,.06,.12);
+      variant.add(clasp);
+    }
+    group.add(variant);
+    variants[name] = variant;
+    materials[name] = material;
+    variant.visible = name === 'frost';
   });
-  // A light, open-backed mantle is real garment geometry attached to the chest rig.
-  const mantle = new THREE.Mesh(
-    new THREE.CylinderGeometry(.13,.255,.58,36,2,true,Math.PI*.18,Math.PI*1.64),
-    material
-  );
-  mantle.position.set(0,-.22,-.045);
-  mantle.rotation.y = Math.PI;
-  group.add(mantle);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(.14,.024,10,48),material);
-  collar.rotation.x = Math.PI/2;
-  collar.position.set(0,.105,.018);
-  group.add(collar);
   anchor.add(group);
-  outfitRig = { group, material };
+  outfitRig = { group, variants, materials };
 }
 function createIceAccessories() {
   const makeCrystal = (size, color=0xc9f7ff) => new THREE.Mesh(
