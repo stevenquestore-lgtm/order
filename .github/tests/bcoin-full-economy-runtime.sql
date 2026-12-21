@@ -223,7 +223,12 @@ values ('00000000-0000-0000-0000-000000000001',50,99,'royal','santa',clock_times
 revoke all on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to service_role;
 \i bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql
+\i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
 \i bloodchaos-ban/supabase/migrations/20261221041406_20261221100000_bc_steel_arena_permanent_upgrades_v1.sql
+\i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
+\i bloodchaos-ban/supabase/migrations/20261221140000_bc_steel_arena_tactical_equipment.sql
+\i bloodchaos-ban/supabase/migrations/20261221160000_bc_steel_arena_progression_contracts.sql
+\i bloodchaos-ban/supabase/migrations/20261221180000_bc_steel_arena_collection_cosmetics.sql
 \i bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
@@ -267,6 +272,8 @@ $wallet_conversion$;
 -- Re-run the two conversion migrations to prove the source-key guards prevent double credit.
 \i bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql
 \i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
+\i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
+\i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
 
 do $conversion_idempotency$
 begin
@@ -393,3 +400,271 @@ $steel_wave_reward_runtime$;
 \i .github/tests/legacy-casino-steel-arcade-runtime.sql
 
 select 'Full BCoin wallet conversion, legacy imports, and server-confirmed Arcade runtime tests passed' as result;
+
+
+-- Modular parts are scoped to a tank, charged by the server, and retry-safe.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+do $steel_module_runtime$
+declare
+  v_before bigint;
+  v_spent_before bigint;
+  v_after bigint;
+  v_spent bigint;
+  v_buy jsonb;
+  v_retry jsonb;
+  v_equip jsonb;
+  v_load jsonb;
+  v_ledger integer;
+begin
+  select balance,lifetime_spent into v_before,v_spent_before from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000004';
+  v_buy:=public.bc_steel_module_action(
+    'purchase','medium','weapon','weapon_mk2',
+    '66666666-6666-4666-8666-666666666666'
+  );
+  if coalesce(v_buy->>'purchased','false')<>'true'
+     or coalesce((v_buy->>'cost')::bigint,0)<>450 then
+    raise exception 'Steel Arena module purchase returned an invalid response: %',v_buy;
+  end if;
+  v_retry:=public.bc_steel_module_action(
+    'purchase','medium','weapon','weapon_mk2',
+    '66666666-6666-4666-8666-666666666666'
+  );
+  if v_retry<>v_buy then raise exception 'Steel Arena module purchase retry was not idempotent'; end if;
+  v_equip:=public.bc_steel_module_action(
+    'equip','medium','weapon','weapon_mk2',
+    '77777777-7777-4777-8777-777777777777'
+  );
+  if coalesce(v_equip->>'equipped','false')<>'true' then
+    raise exception 'Steel Arena module equip failed: %',v_equip;
+  end if;
+  v_load:=public.bc_steel_module_action('load','medium',null,null,null);
+  if v_load #>> '{state,loadout,weapon}'<>'weapon_mk2'
+     or not ((v_load #> '{state,owned}') @> '["weapon_mk2"]'::jsonb) then
+    raise exception 'Steel Arena module state did not persist owned/equipped parts: %',v_load;
+  end if;
+  select balance,lifetime_spent into v_after,v_spent from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000004';
+  select count(*) into v_ledger from public.bc_coin_ledger
+  where user_id='00000000-0000-0000-0000-000000000004'
+    and source='steel_modules'
+    and source_key='steel-module:66666666-6666-4666-8666-666666666666';
+  if v_after<>v_before-450 or v_spent<>v_spent_before+450 or v_ledger<>1 then
+    raise exception 'Steel Arena module BCoin/ledger/idempotency invariant failed: balance %, spent %, ledger %',
+      v_after,v_spent,v_ledger;
+  end if;
+  begin
+    perform public.bc_steel_module_action(
+      'equip','medium','armor','armor_mk2',
+      '88888888-8888-4888-8888-888888888888'
+    );
+    raise exception 'An unowned module was equipped';
+  exception when others then
+    if sqlerrm='An unowned module was equipped' then raise; end if;
+    if sqlerrm not like 'Сначала приобрети этот модуль%' then raise; end if;
+  end;
+end;
+$steel_module_runtime$;
+
+-- Tactical equipment is independently owned per tank, slot-validated, and retry-safe.
+insert into auth.users(id,email,raw_user_meta_data)
+values('00000000-0000-0000-0000-000000000005','steel-equipment@example.test','{"username":"SteelEquipmentTest"}'::jsonb);
+insert into public.bc_coin_accounts(user_id,balance,lifetime_earned,lifetime_spent)
+values('00000000-0000-0000-0000-000000000005',5000,5000,0);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
+do $steel_equipment_runtime$
+declare
+  v_before bigint;
+  v_after bigint;
+  v_spent bigint;
+  v_buy jsonb;
+  v_retry jsonb;
+  v_equip jsonb;
+  v_load jsonb;
+  v_ledger integer;
+begin
+  select balance into v_before from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000005';
+  v_buy:=public.bc_steel_equipment_action(
+    'purchase','medium','targeting','targeting_optics',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  );
+  if coalesce(v_buy->>'purchased','false')<>'true'
+     or coalesce((v_buy->>'cost')::bigint,0)<>650 then
+    raise exception 'Steel Arena equipment purchase returned an invalid response: %',v_buy;
+  end if;
+  v_retry:=public.bc_steel_equipment_action(
+    'purchase','medium','targeting','targeting_optics',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  );
+  if v_retry<>v_buy then raise exception 'Steel Arena equipment purchase retry was not idempotent'; end if;
+  v_equip:=public.bc_steel_equipment_action(
+    'equip','medium','targeting','targeting_optics',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  );
+  if coalesce(v_equip->>'equipped','false')<>'true' then
+    raise exception 'Steel Arena equipment equip failed: %',v_equip;
+  end if;
+  v_load:=public.bc_steel_equipment_action('load','medium',null,null,null);
+  if v_load #>> '{state,loadout,targeting}'<>'targeting_optics'
+     or not ((v_load #> '{state,owned}') @> '["targeting_optics"]'::jsonb) then
+    raise exception 'Steel Arena equipment state did not persist owned/equipped gear: %',v_load;
+  end if;
+  select balance,lifetime_spent into v_after,v_spent from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000005';
+  select count(*) into v_ledger from public.bc_coin_ledger
+  where user_id='00000000-0000-0000-0000-000000000005'
+    and source='steel_equipment'
+    and source_key='steel-equipment:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  if v_after<>v_before-650 or v_spent<>650 or v_ledger<>1 then
+    raise exception 'Steel Arena equipment BCoin/ledger/idempotency invariant failed: balance %, spent %, ledger %',
+      v_after,v_spent,v_ledger;
+  end if;
+  begin
+    perform public.bc_steel_equipment_action(
+      'equip','medium','mobility','targeting_optics',
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+    );
+    raise exception 'Equipment was accepted in an incompatible slot';
+  exception when others then
+    if sqlerrm='Equipment was accepted in an incompatible slot' then raise; end if;
+    if sqlerrm not like 'Оборудование не подходит%' then raise; end if;
+  end;
+  begin
+    perform public.bc_steel_equipment_action(
+      'equip','medium','survival','field_repair',
+      'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+    );
+    raise exception 'Unowned equipment was equipped';
+  exception when others then
+    if sqlerrm='Unowned equipment was equipped' then raise; end if;
+    if sqlerrm not like 'Сначала приобрети это оборудование%' then raise; end if;
+  end;
+end;
+$steel_equipment_runtime$;
+
+
+-- Stage 5: verified daily contracts and retry-safe BCoin claims.
+insert into auth.users(id,email,raw_user_meta_data)
+values('00000000-0000-0000-0000-000000000006','steelprogression@example.test','{"username":"SteelProgressionTest"}'::jsonb);
+insert into public.bc_coin_accounts(user_id,balance,lifetime_earned,lifetime_spent)
+values('00000000-0000-0000-0000-000000000006',1000,1000,0);
+insert into public.bc_steel_runs(id,user_id,mode,map,tank_class,started_at,status,finished_at,elapsed_seconds)
+values
+ ('60000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '10 minutes','finished',now()-interval '8 minutes',120),
+ ('60000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '9 minutes','finished',now()-interval '7 minutes',120),
+ ('60000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '8 minutes','finished',now()-interval '6 minutes',120);
+insert into public.bc_steel_rewards(run_id,user_id,credits,xp,kills,wave,bosses,won)
+values
+ ('60000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000006',0,0,2,5,1,false),
+ ('60000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000006',0,0,2,4,0,false),
+ ('60000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000006',0,0,2,3,0,false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',false);
+do $steel_progression_runtime$
+declare
+  v_load jsonb;
+  v_claim jsonb;
+  v_retry jsonb;
+  v_balance bigint;
+  v_ledger integer;
+  v_blocked boolean:=false;
+begin
+  v_load:=public.bc_steel_progression_action('load',null,null);
+  if v_load #>> '{state,rank}'<>'НОВИЧОК'
+     or (v_load #>> '{state,today,runs}')::integer<>3
+     or (v_load #>> '{state,today,kills}')::integer<>6
+     or (v_load #>> '{state,today,best_wave}')::integer<>5 then
+    raise exception 'Steel Arena progression did not derive verified run metrics: %',v_load;
+  end if;
+  v_claim:=public.bc_steel_progression_action('claim','first_deployment',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  v_retry:=public.bc_steel_progression_action('claim','first_deployment',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  if v_claim<>v_retry then raise exception 'Steel Arena contract claim retry was not idempotent'; end if;
+  if coalesce((v_claim->>'reward_bc')::bigint,0)<>25 then
+    raise exception 'Steel Arena contract returned the wrong BCoin reward: %',v_claim;
+  end if;
+  select balance into v_balance from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000006';
+  select count(*) into v_ledger from public.bc_coin_ledger
+  where user_id='00000000-0000-0000-0000-000000000006'
+    and source='steel_contract' and amount=25;
+  if v_balance<>1040 or v_ledger<>1 then
+    raise exception 'Steel Arena contract BCoin ledger invariant failed: balance %, ledger %',v_balance,v_ledger;
+  end if;
+  begin
+    perform public.bc_steel_progression_action('claim','steel_hunter',
+      'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+  exception when others then
+    if position('Условия контракта ещё не выполнены' in sqlerrm)>0 then v_blocked:=true;
+    else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Steel Arena contract cannot be claimed before completion'; end if;
+end;
+$steel_progression_runtime$;
+
+-- Stage 8: persistent commander cosmetics, server BCoin debit, and retry-safe ownership.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',false);
+do $steel_cosmetic_runtime$
+declare
+  v_buy jsonb;
+  v_retry jsonb;
+  v_equip jsonb;
+  v_load jsonb;
+  v_balance bigint;
+  v_spent bigint;
+  v_ledger integer;
+  v_blocked boolean:=false;
+begin
+  v_buy:=public.bc_steel_cosmetic_action(
+    'purchase','emblem','emblem_wolf',
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+  );
+  v_retry:=public.bc_steel_cosmetic_action(
+    'purchase','emblem','emblem_wolf',
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+  );
+  if v_buy<>v_retry then raise exception 'Steel Arena cosmetic purchase retry was not idempotent'; end if;
+  if coalesce((v_buy->>'cost')::bigint,0)<>450 then
+    raise exception 'Steel Arena cosmetic purchase returned the wrong BCoin price: %',v_buy;
+  end if;
+  v_equip:=public.bc_steel_cosmetic_action(
+    'equip','emblem','emblem_wolf',
+    'ffffffff-ffff-4fff-8fff-ffffffffffff'
+  );
+  v_load:=public.bc_steel_cosmetic_action('load',null,null,null);
+  if not (v_load #> '{state,owned}' ? 'emblem_wolf')
+     or v_load #>> '{state,equipped,emblem}'<>'emblem_wolf' then
+    raise exception 'Steel Arena cosmetic inventory/loadout did not persist: %',v_load;
+  end if;
+  select balance,lifetime_spent into v_balance,v_spent from public.bc_coin_accounts
+    where user_id='00000000-0000-0000-0000-000000000006';
+  select count(*) into v_ledger from public.bc_coin_ledger
+    where user_id='00000000-0000-0000-0000-000000000006'
+      and source='steel_cosmetic'
+      and source_key='steel-cosmetic:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  if v_balance<>590 or v_spent<>450 or v_ledger<>1 then
+    raise exception 'Steel Arena cosmetic BCoin ledger invariant failed: balance %, spent %, ledger %',v_balance,v_spent,v_ledger;
+  end if;
+  begin
+    perform public.bc_steel_cosmetic_action(
+      'equip','trophy','emblem_wolf',
+      '11111111-1111-4111-8111-111111111111'
+    );
+    raise exception 'Cosmetic item was accepted in an incompatible slot';
+  exception when others then
+    if sqlerrm='Cosmetic item was accepted in an incompatible slot' then raise; end if;
+    if sqlerrm not like 'Предмет не подходит%' then raise; end if;
+  end;
+  begin
+    perform public.bc_steel_cosmetic_action(
+      'equip','trophy','trophy_crystal',
+      '22222222-2222-4222-8222-222222222222'
+    );
+    raise exception 'Unowned cosmetic was equipped';
+  exception when others then
+    if sqlerrm='Unowned cosmetic was equipped' then raise; end if;
+    if sqlerrm not like 'Сначала приобрети этот предмет коллекции%' then raise; end if;
+  end;
+end;
+$steel_cosmetic_runtime$;

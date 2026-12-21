@@ -3,20 +3,21 @@ const $=id=>document.getElementById(id);
 const root=$('gameRoot'),viewport=$('gameViewport');
 if(!window.THREE){$('loadingScreen').classList.add('hidden');$('errorScreen').classList.remove('hidden');$('errorText').textContent='Не загрузился 3D-движок Three.js. Проверь интернет-соединение и повтори запуск.';return}
 const THREE=window.THREE;
-let renderer,scene,camera,clock,shotAudio=null,arenaGroup=null,weatherGroup=null,selectedMap='depot',selectedWeather='clear',selectedMode='survival',waveKills=0,waveTarget=4,waveBreak=0,objectiveProgress=0,objectiveTime=90,operationWon=false,objectiveMarker=null;
+let renderer,scene,camera,clock,shotAudio=null,arenaGroup=null,weatherGroup=null,selectedMap='depot',selectedWeather='snow',selectedMode='survival',waveKills=0,waveTarget=4,waveBreak=0,objectiveProgress=0,objectiveTime=90,operationWon=false,objectiveMarker=null;
 let state='menu',raf=0,player=null,enemies=[],allies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,bossKills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null,cameraYaw=0,aimInputX=0,dodgeSide=1,steelOnline=false,activeRunId=null,activeRunUserId=null,finishRequestId=null,finishPromise=null,finishPending=false;
 const upgradePool=[{id:'armor',name:'УСИЛЕННАЯ БРОНЯ',desc:'+30 к максимальной прочности и ремонт',icon:'▰'},{id:'gun',name:'ПЕРЕЗАРЯЖАНИЕ',desc:'Орудие перезаряжается на 18% быстрее',icon:'◉'},{id:'caliber',name:'ТЯЖЁЛЫЙ СНАРЯД',desc:'+20% урона основного орудия',icon:'✦'},{id:'engine',name:'ТУРБОДВИГАТЕЛЬ',desc:'+15% скорости и быстрее разгон',icon:'➤'},{id:'field',name:'ПОЛЕВОЙ РЕМКОМПЛЕКТ',desc:'Восстановление 45 единиц прочности',icon:'✚'},{id:'shield',name:'ЭНЕРГОЩИТ',desc:'+45 единиц поглощаемого урона',icon:'⬡'},{id:'drone',name:'РЕМОНТНЫЙ ДРОН',desc:'Постепенно восстанавливает 2.5 HP/сек',icon:'✧'},{id:'critical',name:'КРИТИЧЕСКИЙ ПРИЦЕЛ',desc:'+8% шанс критического выстрела',icon:'◎'},{id:'piercing',name:'БРОНЕБОЙНЫЕ СНАРЯДЫ',desc:'+15% урона по всем противникам',icon:'➤'}];
 const eliteUpgradePool=[{id:'overdrive',name:'ЛЕГЕНДАРНЫЙ · ПЕРЕГРУЗКА',desc:'+25% урона и +20% скорости',icon:'⚡'},{id:'fortress',name:'ЛЕГЕНДАРНЫЙ · КРЕПОСТЬ',desc:'+40 HP и +75 единиц щита',icon:'⬡'},{id:'precision',name:'ЛЕГЕНДАРНЫЙ · АБСОЛЮТНЫЙ ПРИЦЕЛ',desc:'+20% критического шанса',icon:'✦'}];
 let upgradeLevels={armor:0,gun:0,caliber:0,engine:0,field:0,shield:0,drone:0,critical:0,piercing:0,overdrive:0,fortress:0,precision:0};
 const STEEL_PENDING_KEY='bc_steel_pending_run_v1';
 const currentSteelUserId=()=>window.parent.BloodChaosAuth?.userId||null;
-const stats={medium:{hp:100,speed:9,turn:2.25,damage:34,reload:480,color:0x9e9a72},scout:{hp:75,speed:13,turn:2.8,damage:24,reload:360,color:0x769c82},heavy:{hp:145,speed:6.5,turn:1.55,damage:52,reload:700,color:0xb39a69}};
+const stats={medium:{hp:100,speed:9,turn:2.25,damage:34,reload:480,color:0x9e9a72},scout:{hp:75,speed:13,turn:2.8,damage:24,reload:360,color:0x769c82},heavy:{hp:145,speed:6.5,turn:1.55,damage:52,reload:700,color:0xb39a69},assault:{hp:125,speed:8,turn:2.05,damage:42,reload:550,color:0x8c7658},destroyer:{hp:90,speed:7,turn:1.75,damage:58,reload:900,color:0x6f7774},artillery:{hp:70,speed:6,turn:1.2,damage:72,reload:1100,color:0x9b8064}};
 const mats={ground:new THREE.MeshStandardMaterial({color:0x38483d,roughness:.96}),dark:new THREE.MeshStandardMaterial({color:0x202a27,roughness:.9}),metal:new THREE.MeshStandardMaterial({color:0x65746a,metalness:.55,roughness:.55}),sand:new THREE.MeshStandardMaterial({color:0x81785f,roughness:1}),red:new THREE.MeshStandardMaterial({color:0x9d4439,roughness:.7}),glass:new THREE.MeshStandardMaterial({color:0x9bc2b1,metalness:.4,roughness:.25}),track:new THREE.MeshStandardMaterial({color:0x171d1c,roughness:1}),gold:new THREE.MeshStandardMaterial({color:0xd9ad62,metalness:.55,roughness:.3})};
 function mat(color,metalness=.2,roughness=.7){return new THREE.MeshStandardMaterial({color,metalness,roughness})}
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,r1,r2,h,material,x,y,z,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 
 const villainTextures={};
+const collectionBadgeTextures={};
 function makeVillainTexture(style){
  if(villainTextures[style])return villainTextures[style];
  const palettes={overlord:{bg:'#160e12',main:'#8d2732',light:'#e5b46d',eye:'#ffe4a3',dark:'#25151b'},wraith:{bg:'#0b1118',main:'#a8b7c0',light:'#e7edf0',eye:'#b6f4ff',dark:'#26313c'},abyss:{bg:'#100d20',main:'#59458f',light:'#7ee3e5',eye:'#b5ffff',dark:'#17142b'},toxin:{bg:'#0c1710',main:'#4b8c43',light:'#c5e65e',eye:'#eaff9b',dark:'#1b3020'}};
@@ -36,6 +37,51 @@ function addVillainInsignia(turret,style){
  for(const side of [-1,1]){const badge=new THREE.Mesh(new THREE.PlaneGeometry(.58,.58),material);badge.position.set(side*.704,.31,.06);badge.rotation.y=side*Math.PI/2;turret.add(badge)}
 }
 
+function addCollectionCosmetics(group,hull,turret){
+ const equipped=window.BCSteelCollection?.getEquipped?.()||{};
+ const emblem=equipped.emblem, trophy=equipped.trophy, trim=equipped.trim;
+ if(emblem){
+  const palette={emblem_wolf:{bg:'#17271f',fg:'#d8bd7d',mark:'狼'},emblem_skull:{bg:'#29191b',fg:'#e2d4c3',mark:'☠'},emblem_frost:{bg:'#172a35',fg:'#b9e8f4',mark:'✦'}};
+  const p=palette[emblem];if(p){
+   let texture=collectionBadgeTextures[emblem];
+   if(!texture){const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d');
+    ctx.fillStyle=p.bg;ctx.beginPath();ctx.arc(64,64,59,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=p.fg;ctx.lineWidth=5;ctx.stroke();
+    ctx.fillStyle=p.fg;ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.mark,64,68);
+    texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;collectionBadgeTextures[emblem]=texture;
+   }
+   const material=new THREE.MeshStandardMaterial({map:texture,metalness:.25,roughness:.5,side:THREE.DoubleSide});
+   for(const side of [-1,1]){const badge=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),material);badge.position.set(side*1.185,1.02,.52);badge.rotation.y=side*Math.PI/2;hull.add(badge)}
+  }
+ }
+ if(trophy==='trophy_pennant'){
+  const pole=cylinder(turret,.025,.025,1.25,mats.gold,-.48,1.03,.22,8);
+  const flag=new THREE.Mesh(new THREE.PlaneGeometry(.62,.36),mat(0xb83c36,.15,.55));flag.position.set(-.19,1.42,.22);flag.rotation.y=Math.PI/2;turret.add(flag);
+  box(turret,.12,.08,.12,mats.gold,-.48,1.68,.22);
+ }else if(trophy==='trophy_snowglobe'){
+  cylinder(turret,.28,.32,.13,mats.gold,0,.91,.2,12);
+  const globe=new THREE.Mesh(new THREE.SphereGeometry(.28,14,12),new THREE.MeshPhysicalMaterial({color:0xb8dbe5,transparent:true,opacity:.38,roughness:.12,metalness:.05}));
+  globe.position.set(0,1.22,.2);turret.add(globe);
+  const miniTree=new THREE.Mesh(new THREE.ConeGeometry(.12,.32,7),mat(0x28734c,.05,.8));miniTree.position.set(0,1.2,.2);turret.add(miniTree);
+  const glow=new THREE.PointLight(0x9bd9f1,.55,4);glow.position.set(0,1.4,.2);turret.add(glow);
+ }else if(trophy==='trophy_crystal'){
+  const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.42,0),new THREE.MeshPhysicalMaterial({color:0x9be5f1,metalness:.35,roughness:.12,emissive:0x1c6577,emissiveIntensity:.45}));
+  crystal.position.set(0,1.25,.18);crystal.scale.set(.72,1.35,.72);turret.add(crystal);
+  cylinder(turret,.25,.3,.12,mats.gold,0,.91,.18,12);
+ }
+ if(trim==='trim_gold'||trim==='trim_crimson'){
+  const accent=trim==='trim_gold'?mats.gold:mat(0xa73536,.3,.5);
+  for(const side of [-1,1]){const stripe=box(hull,.055,.12,2.7,accent,side*1.19,1.05,0);stripe.rotation.z=side*-.025}
+  for(const side of [-1,1])box(turret,.9,.045,.06,accent,side*.02,.68,.38);
+ }else if(trim==='trim_winter_lights'){
+  const colors=[0xd94a42,0xf1c66d,0x78b8a0,0xdbe8ed];
+  for(let side of [-1,1])for(let i=0;i<5;i++){
+   const bulb=new THREE.Mesh(new THREE.SphereGeometry(.075,7,6),new THREE.MeshStandardMaterial({color:colors[i%colors.length],emissive:colors[i%colors.length],emissiveIntensity:.55}));
+   bulb.position.set(side*1.2,1.28,-1.05+i*.52);hull.add(bulb);
+  }
+  const lamp=new THREE.PointLight(0xffd18a,.35,4);lamp.position.set(0,1.8,.2);turret.add(lamp);
+ }
+}
 function buildTank(color,isPlayer=false,scale=1){
  const group=new THREE.Group(),paint=mat(isPlayer?(garagePaintColors[garageSave.paint]||color):color,.35,.64),trim=mat(0x29332f,.25,.85),steel=mat(0x718078,.7,.42),dark= mats.track,camouflage=mat(isPlayer?(garagePaintAccents[garageSave.paint]||0x59644b):0x59644b,.18,.82);
  const hull=new THREE.Group();group.add(hull);
@@ -46,6 +92,16 @@ function buildTank(color,isPlayer=false,scale=1){
  if(isPlayer&&selectedClass==='heavy'){for(const side of [-1,1]){const plate=box(hull,.18,.48,1.45,steel,side*1.23,1.05,.05);plate.rotation.z=side*-.08;box(hull,.2,.16,.72,camouflage,side*1.34,1.18,-.15)}}
  if(isPlayer&&selectedClass==='scout'){for(const side of [-1,1]){const pod=box(hull,.34,.3,.78,camouflage,side*1.08,1.22,.55);pod.rotation.y=side*.08}const sensor=cylinder(hull,.11,.14,.28,mats.gold,0,1.55,.8,10);sensor.rotation.x=Math.PI/2}
  if(isPlayer&&selectedClass==='medium'){for(const side of [-1,1]){const pack=box(hull,.42,.34,.48,camouflage,side*.82,1.32,.82);pack.rotation.y=side*.12}}
+ if(isPlayer&&selectedClass==='assault'){
+  const blade=box(hull,2.72,.38,.2,steel,0,.72,-1.84);blade.rotation.x=-.08;
+  for(const side of [-1,1]){const plate=box(hull,.24,.68,1.2,paint,side*1.12,1.24,-.58);plate.rotation.z=side*-.12}
+ }
+ if(isPlayer&&selectedClass==='destroyer'){
+  for(const side of [-1,1]){const casemate=box(hull,.36,.38,1.48,steel,side*.82,1.38,-.2);casemate.rotation.z=side*-.08}
+ }
+ if(isPlayer&&selectedClass==='artillery'){
+  for(const side of [-1,1]){const ammo=box(hull,.48,.48,.86,camouflage,side*.82,1.35,.78);ammo.rotation.y=side*.08}
+ }
  if(isPlayer){for(let i=0;i<3;i++){const stripe=box(hull,.18,.035,.68,camouflage,-.58+i*.58,1.415,-.22);stripe.rotation.y=-.12}}
  for(const side of [-1,1]){
   box(hull,.42,.9,3.8,dark,side*1.25,.78,0);
@@ -65,6 +121,7 @@ function buildTank(color,isPlayer=false,scale=1){
  const hatch=box(turret,.38,.12,.4,trim,.4,.59,.1);hatch.rotation.z=-.1;
  const antenna=cylinder(turret,.018,.018,.8,steel,-.48,.78,.28,6);antenna.rotation.z=-.12;
  const lamps=box(hull,.35,.14,.12,mats.gold,0,.92,-1.79);
+ if(isPlayer)addCollectionCosmetics(group,hull,turret);
  let healthBar=null,healthFill=null;if(isPlayer){const marker=new THREE.PointLight(0x9dd8ae,1.2,5);marker.position.set(0,2.4,0);group.add(marker)}else{healthBar=new THREE.Group();healthBar.position.set(0,3.15,0);const bg=box(healthBar,1.9,.13,.08,mats.dark,0,0,0);healthFill=box(healthBar,1.78,.075,.1,mat(0xc95b48,.1,.6),0,.015,-.015);group.add(healthBar)}
  group.scale.setScalar(scale);group.userData={hull,turret,barrel,healthBar,healthFill,hp:100,maxHp:100,fireCd:0,isPlayer};return group;
 }
@@ -72,7 +129,7 @@ function makeEnvironment(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x91a49a);scene.fog=new THREE.Fog(0x91a49a,32,105);
  camera=new THREE.PerspectiveCamera(64,1,.1,220);camera.position.set(0,15,19);
  const hemi=new THREE.HemisphereLight(0xcbded0,0x29352f,2.1);scene.add(hemi);
- const sun=new THREE.DirectionalLight(0xffe3b4,2.3);sun.position.set(-18,32,15);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffe3b4,2.3);sun.position.set(-18,32,15);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=48;sun.shadow.camera.bottom=-48;scene.add(sun);
  buildArena();
  garagePlatform=new THREE.Group();garagePlatform.position.set(12,0,0);scene.add(garagePlatform);
  cylinder(garagePlatform,4.35,4.35,.32,mats.dark,0,.16,0,64);
@@ -86,33 +143,89 @@ function buildArena(){
  obstacles=[];destructibles=[];crateSpawns=[];
  arenaGroup=new THREE.Group();scene.add(arenaGroup);
  const maps={
- depot:{ground:0x38483d,sky:0x91a49a,fog:0x91a49a,obstacles:[[-13,-11,8,2,3],[11,-13,9,2,3],[-17,10,3,3,8],[16,12,8,2.2,3],[-1,-19,10,2,3],[0,13,7,2,3],[-24,-1,3,2,10],[24,0,3,2,10],[-8,23,10,2,3],[12,24,7,2,3]]},
- canyon:{ground:0x76664e,sky:0xc2a27b,fog:0xb39470,obstacles:[[-17,-15,4,5,15],[17,-15,4,5,15],[-17,14,4,5,15],[17,14,4,5,15],[-5,-8,10,2,3],[6,9,11,2,3],[0,22,18,3,3],[-28,0,3,4,18],[28,0,3,4,18]]},
- arctic:{ground:0x87938d,sky:0xaebfc4,fog:0x9eafb4,obstacles:[[-14,-13,8,2.8,4],[13,-13,8,2.8,4],[-20,8,4,3,12],[20,8,4,3,12],[-2,-21,12,2,3],[0,15,12,2,3],[-27,-2,3,3,12],[27,-2,3,3,12],[-9,24,9,2,3],[10,23,9,2,3]]}
+ depot:{ground:0x38483d,sky:0x91a49a,fog:0x91a49a,obstacles:[[-13,-11,8,2,3],[11,-13,9,2,3],[-17,10,3,3,8],[16,12,8,2.2,3],[-1,-19,10,2,3],[0,13,7,2,3],[-24,-1,3,2,10],[24,0,3,2,10],[-8,23,10,2,3],[12,24,7,2,3],[-36,-25,7,2.2,3],[36,25,7,2.2,3],[-39,0,3,3,9],[39,0,3,3,9]]},
+ canyon:{ground:0x76664e,sky:0xc2a27b,fog:0xb39470,obstacles:[[-17,-15,4,5,15],[17,-15,4,5,15],[-17,14,4,5,15],[17,14,4,5,15],[-5,-8,10,2,3],[6,9,11,2,3],[0,22,18,3,3],[-28,0,3,4,18],[28,0,3,4,18],[-39,-25,7,4,4],[39,25,7,4,4],[-40,0,3,5,14],[40,0,3,5,14]]},
+ arctic:{ground:0x87938d,sky:0xaebfc4,fog:0x9eafb4,obstacles:[[-14,-13,8,2.8,4],[13,-13,8,2.8,4],[-20,8,4,3,12],[20,8,4,3,12],[-2,-21,12,2,3],[0,15,12,2,3],[-27,-2,3,3,12],[27,-2,3,3,12],[-9,24,9,2,3],[10,23,9,2,3],[-39,-25,7,3,4],[39,25,7,3,4],[-40,0,3,3.5,13],[40,0,3,3.5,13]]}
  };
  const map=maps[selectedMap]||maps.depot;mats.ground.color.setHex(map.ground);scene.background.setHex(map.sky);scene.fog.color.setHex(map.fog);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(110,110),mats.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;arenaGroup.add(floor);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(132,132),mats.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;arenaGroup.add(floor);
  if(selectedMode==='capture'){objectiveMarker=new THREE.Group();objectiveMarker.position.set(0,.08,0);const zone=new THREE.Mesh(new THREE.CylinderGeometry(7.2,7.2,.08,48),new THREE.MeshBasicMaterial({color:0x9fbd83,transparent:true,opacity:.13}));objectiveMarker.add(zone);const ring=new THREE.Mesh(new THREE.TorusGeometry(7.1,.16,8,64),new THREE.MeshBasicMaterial({color:0xc9d99b,transparent:true,opacity:.9}));ring.rotation.x=Math.PI/2;ring.position.y=.12;objectiveMarker.add(ring);const beacon=new THREE.PointLight(0xb8d98b,1.8,13);beacon.position.y=2.2;objectiveMarker.add(beacon);box(objectiveMarker,.12,3,.12,mats.gold,0,1.5,0);const flag=box(objectiveMarker,.9,.42,.06,mat(0x9fbd83,.1,.4),.48,2.55,0);flag.rotation.y=.08;arenaGroup.add(objectiveMarker)}
- const grid=new THREE.GridHelper(100,50,0x6d806f,0x526653);grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.16;arenaGroup.add(grid);
- const borderMat=mat(0x27332c,.15,.9);for(let i=-1;i<=1;i+=2){box(arenaGroup,100,2,1,borderMat,0,1,i*34);box(arenaGroup,1,2,68,borderMat,i*49,1,0)}
+ const grid=new THREE.GridHelper(130,65,0x6d806f,0x526653);grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.16;arenaGroup.add(grid);
+ const borderMat=mat(0x27332c,.15,.9);for(let i=-1;i<=1;i+=2){box(arenaGroup,122,2,1,borderMat,0,1,i*44);box(arenaGroup,1,2,88,borderMat,i*61,1,0)}
  for(const [x,z,w,h,d] of map.obstacles){const material=selectedMap==='canyon'?mats.sand:selectedMap==='arctic'?mats.metal:(Math.random()>.5?mats.sand:mats.metal);box(arenaGroup,w,h,d,material,x,h/2,z);obstacles.push({x,z,w,d});for(let n=0;n<3;n++){const side=Math.random()<.5?-1:1,cx=x+(w>=d?side*(w/2+.95):(Math.random()-.5)*w*.55),cz=z+(d>w?side*(d/2+.95):(Math.random()-.5)*d*.55),rot=Math.random()*.5,crate=box(arenaGroup,.82,1.3,.82,mats.dark,cx,.65,cz);crate.rotation.y=rot;destructibles.push({mesh:crate,hp:2});crateSpawns.push({x:cx,z:cz,rotation:rot})}}
  for(let i=0;i<32;i++){const x=(Math.random()-.5)*84,z=(Math.random()-.5)*58;if(Math.abs(x)<7&&Math.abs(z)<7)continue;const color=selectedMap==='arctic'?0x9daead:selectedMap==='canyon'?0x806c51:(i%2?0x626e61:0x4a584e),rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.3+Math.random()*.65,0),mat(color,.1,1));rock.position.set(x,.35,z);rock.scale.y=.5+Math.random();rock.castShadow=true;arenaGroup.add(rock)}
  const beacon=new THREE.Group();beacon.position.set(0,0,-27);arenaGroup.add(beacon);cylinder(beacon,2.2,2.2,.12,mats.dark,0,.08,0,32);cylinder(beacon,.08,.08,5,mats.metal,0,2.5,0,10);const lamp=new THREE.PointLight(0xd7b16d,2,14);lamp.position.set(0,4.7,0);beacon.add(lamp);
+
+ addSeasonalLandmarks(arenaGroup,selectedMap);
+ addHolidayDecorations(arenaGroup);
  applyWeather();
+}
+function addSeasonalLandmarks(parent,mapName){
+ const accent=mat(0xd6b36f,.55,.35),steel=mat(0x39463f,.65,.45),ice=mat(0x9fc2cb,.25,.25);
+ if(mapName==='depot'){
+  const gantry=new THREE.Group();gantry.position.set(0,0,-37);parent.add(gantry);
+  for(const x of [-14,14]){box(gantry,.65,6,.65,steel,x,3,0);box(gantry,.9,.35,.9,accent,x,6.1,0)}
+  box(gantry,29,.55,.7,steel,0,6.2,0);box(gantry,8,.22,.25,accent,0,5.75,0);
+  for(let x=-10;x<=10;x+=5){const lamp=new THREE.PointLight(0xffd98a,.55,8);lamp.position.set(x,5.3,1);gantry.add(lamp)}
+ }else if(mapName==='canyon'){
+  for(const [x,z,h] of [[-45,-30,8],[45,-30,7],[-45,30,7],[45,30,9]]){
+   const spire=new THREE.Mesh(new THREE.DodecahedronGeometry(2.8,1),mat(0x80694d,.05,1));
+   spire.position.set(x,h*.38,z);spire.scale.set(.8,h/5,.85);spire.rotation.y=x*.03;spire.castShadow=true;parent.add(spire);
+   const cap=new THREE.Mesh(new THREE.DodecahedronGeometry(1.35,0),mat(0xa58a65,.05,1));cap.position.set(x,h*.82,z);cap.scale.set(.8,.65,.8);parent.add(cap);
+  }
+ }else{
+  const mast=new THREE.Group();mast.position.set(0,0,-34);parent.add(mast);
+  cylinder(mast,.28,.42,8,steel,0,4,0,10);cylinder(mast,2.1,2.1,.22,ice,0,.2,0,20);
+  const dish=new THREE.Mesh(new THREE.SphereGeometry(1.45,16,10,0,Math.PI*2,0,Math.PI*.52),ice);dish.position.set(0,7.7,0);dish.rotation.x=-.3;mast.add(dish);
+  const tip=new THREE.PointLight(0x9ed9ef,1.3,15);tip.position.y=8.2;mast.add(tip);
+  for(let y=1;y<7;y+=2)box(mast,.12,.12,.12,accent,.45,y,0);
+ }
+}
+function addHolidayDecorations(parent){
+ const green=mat(0x164d36,.08,.9),lightGreen=mat(0x26724b,.08,.85),trunk=mat(0x62432e,.05,1),red=mat(0xb83c36,.15,.55),gold=mat(0xe4c078,.55,.3),white=mat(0xe8eef0,.05,.35);
+ const trunkGeo=new THREE.CylinderGeometry(.3,.22,1.05,8),layerGeometries=[new THREE.ConeGeometry(1.35,1.55,9),new THREE.ConeGeometry(1.05,1.3,9),new THREE.ConeGeometry(.72,1.05,9)],starGeo=new THREE.OctahedronGeometry(.22),bulbGeo=new THREE.SphereGeometry(.095,7,6);
+ const tree=(x,z,scale=1)=>{
+  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);parent.add(g);
+  const base=new THREE.Mesh(trunkGeo,trunk);base.position.y=.52;base.castShadow=true;g.add(base);
+  const heights=[.775,1.4,1.945];
+  for(let i=0;i<layerGeometries.length;i++){const cone=new THREE.Mesh(layerGeometries[i],i%2?lightGreen:green);cone.position.y=heights[i];cone.castShadow=true;g.add(cone)}
+  const star=new THREE.Mesh(starGeo,gold);star.position.y=3.05;g.add(star);
+  const colors=[red,gold,white];
+  for(let i=0;i<9;i++){const a=i*2.4,y=.7+(i%3)*.72,r=.92-(i%3)*.19,b=new THREE.Mesh(bulbGeo,colors[i%3]);b.position.set(Math.cos(a)*r,y,Math.sin(a)*r);g.add(b)}
+  return g;
+ };
+ const treeSpots=[[-54,-27],[-54,0],[-54,27],[54,-27],[54,0],[54,27],[-36,-41],[0,-41],[36,-41],[-36,41],[0,41],[36,41]];
+ treeSpots.forEach(([x,z],i)=>{const g=tree(x,z,i%3===0?1.08:.92);if(i%3===0){const glow=new THREE.PointLight(0xffd18a,.75,9);glow.position.set(0,2.4,0);g.add(glow)}});
+ const cablePoints=[];
+ for(let i=0;i<=24;i++){const x=-57+i*4.75;cablePoints.push(new THREE.Vector3(x,5.6-Math.sin(i/24*Math.PI)*1.25,-42))}
+ const cable=new THREE.Line(new THREE.BufferGeometry().setFromPoints(cablePoints),new THREE.LineBasicMaterial({color:0x273b32}));parent.add(cable);
+ const bulbColors=[0xd94a42,0xf1c66d,0x78b8a0,0xdbe8ed];
+ for(let i=0;i<=24;i+=2){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:bulbColors[(i/2)%4]}));bulb.position.copy(cablePoints[i]);bulb.position.y-=.18;parent.add(bulb)}
+ const giftSpots=[[-47,-34],[-47,34],[47,-34],[47,34],[-32,-39],[32,-39],[-32,39],[32,39]];
+ const giftBodyGeo=new THREE.BoxGeometry(.9,.72,.82),giftRibbonGeo=new THREE.BoxGeometry(.16,.76,.86),giftTopGeo=new THREE.BoxGeometry(.92,.13,.16),giftBowGeo=new THREE.TorusGeometry(.18,.045,6,12);
+ giftSpots.forEach(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=i*.72;parent.add(g);const body=new THREE.Mesh(giftBodyGeo,i%2?red:green);body.position.y=.38;body.castShadow=true;g.add(body);const ribbon=new THREE.Mesh(giftRibbonGeo,gold);ribbon.position.y=.38;g.add(ribbon);const lid=new THREE.Mesh(giftTopGeo,gold);lid.position.y=.78;g.add(lid);const bow=new THREE.Mesh(giftBowGeo,gold);bow.position.set(0,.88,0);g.add(bow)});
+ const snowman=new THREE.Group();snowman.position.set(45,0,0);parent.add(snowman);
+ const lower=new THREE.Mesh(new THREE.SphereGeometry(.72,14,12),white);lower.position.y=.72;snowman.add(lower);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.48,14,12),white);head.position.y=1.72;snowman.add(head);
+ cylinder(snowman,.38,.38,.18,red,0,2.16,0,12);cylinder(snowman,.23,.23,.62,mat(0x202a29,.1,.7),0,2.52,0,12);
+ const eyes=mat(0x18201e,.05,.4);for(const x of [-.16,.16]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),eyes);eye.position.set(x,1.82,.42);snowman.add(eye)}
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(.1,.42,8),mat(0xe58b48,.05,.6));nose.position.set(0,1.68,.64);nose.rotation.x=Math.PI/2;snowman.add(nose);
+ for(let y=.62;y<1.2;y+=.25){const button=new THREE.Mesh(new THREE.SphereGeometry(.07,7,6),eyes);button.position.set(0,y,.68);snowman.add(button)}
+ const lantern=new THREE.PointLight(0xffd18a,1.1,10);lantern.position.set(0,2.7,0);snowman.add(lantern);
 }
 function applyWeather(){
  if(weatherGroup)scene.remove(weatherGroup);weatherGroup=new THREE.Group();scene.add(weatherGroup);
  const presets={clear:{count:0,fog:105,hemi:2.1,sun:2.3,color:0xa9c5d0,size:.08,opacity:.5},rain:{count:190,fog:68,hemi:1.55,sun:.85,color:0xa9c5d0,size:.075,opacity:.65},snow:{count:145,fog:76,hemi:1.9,sun:1.15,color:0xe5edf0,size:.14,opacity:.8},dust:{count:110,fog:52,hemi:1.35,sun:1.4,color:0xc9a879,size:.12,opacity:.35}};
  const p=presets[selectedWeather]||presets.clear;scene.fog.near=selectedWeather==='clear'?32:18;scene.fog.far=p.fog;
  const hemi=scene.children.find(o=>o.isHemisphereLight),sun=scene.children.find(o=>o.isDirectionalLight);if(hemi)hemi.intensity=p.hemi;if(sun)sun.intensity=p.sun;
- if(p.count){const geo=new THREE.BufferGeometry(),positions=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){positions[i*3]=(Math.random()-.5)*90;positions[i*3+1]=Math.random()*22+2;positions[i*3+2]=(Math.random()-.5)*70}geo.setAttribute('position',new THREE.BufferAttribute(positions,3));const points=new THREE.Points(geo,new THREE.PointsMaterial({color:p.color,size:p.size,transparent:true,opacity:p.opacity}));weatherGroup.add(points);weatherGroup.userData.points=points;weatherGroup.userData.kind=selectedWeather}
+ if(p.count){const geo=new THREE.BufferGeometry(),positions=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){positions[i*3]=(Math.random()-.5)*110;positions[i*3+1]=Math.random()*22+2;positions[i*3+2]=(Math.random()-.5)*90}geo.setAttribute('position',new THREE.BufferAttribute(positions,3));const points=new THREE.Points(geo,new THREE.PointsMaterial({color:p.color,size:p.size,transparent:true,opacity:p.opacity}));weatherGroup.add(points);weatherGroup.userData.points=points;weatherGroup.userData.kind=selectedWeather}
 }
-function updateWeather(dt){if(!weatherGroup?.userData.points||state!=='playing')return;const attr=weatherGroup.userData.points.geometry.attributes.position,kind=weatherGroup.userData.kind;for(let i=0;i<attr.count;i++){let y=attr.getY(i)-(kind==='snow'?dt*2.2:kind==='dust'?dt*.55:dt*17),x=attr.getX(i)+(kind==='snow'?Math.sin(clock.elapsedTime+i)*dt*.6:kind==='dust'?dt*1.1:dt*.8);if(y<0){y=22;x=(Math.random()-.5)*90}attr.setY(i,y);attr.setX(i,x)}attr.needsUpdate=true}
-function blocked(x,z,r=1.6){if(Math.abs(x)>46-r||Math.abs(z)>31-r)return true;return obstacles.some(o=>Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)||destructibles.some(d=>Math.abs(x-d.mesh.position.x)<.65+r&&Math.abs(z-d.mesh.position.z)<.65+r)}
+function updateWeather(dt){if(!weatherGroup?.userData.points||state!=='playing')return;const attr=weatherGroup.userData.points.geometry.attributes.position,kind=weatherGroup.userData.kind;for(let i=0;i<attr.count;i++){let y=attr.getY(i)-(kind==='snow'?dt*2.2:kind==='dust'?dt*.55:dt*17),x=attr.getX(i)+(kind==='snow'?Math.sin(clock.elapsedTime+i)*dt*.6:kind==='dust'?dt*1.1:dt*.8);if(y<0){y=22;x=(Math.random()-.5)*110}attr.setY(i,y);attr.setX(i,x)}attr.needsUpdate=true}
+function blocked(x,z,r=1.6){if(Math.abs(x)>56-r||Math.abs(z)>40-r)return true;return obstacles.some(o=>Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)||destructibles.some(d=>Math.abs(x-d.mesh.position.x)<.65+r&&Math.abs(z-d.mesh.position.z)<.65+r)}
 function hasLineOfSight(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,dist=Math.hypot(dx,dz),steps=Math.ceil(dist/1.1);for(let i=2;i<steps-1;i++){const t=i/steps,x=x1+dx*t,z=z1+dz*t;if(obstacles.some(o=>Math.abs(x-o.x)<o.w/2+.2&&Math.abs(z-o.z)<o.d/2+.2))return false}return true}
 function chooseEnemyHeading(e,goalAngle,step){const offsets=[0,.55,-.55,1.05,-1.05,1.65,-1.65,2.3,-2.3,Math.PI];let best=e.rotation.y,bestScore=Infinity;for(const offset of offsets){const a=goalAngle+offset,x=e.position.x-Math.sin(a)*step*2.5,z=e.position.z-Math.cos(a)*step*2.5;if(blocked(x,z,1.65))continue;const score=Math.abs(offset)*1.25+Math.hypot(x-player.position.x,z-player.position.z)*.035;if(score<bestScore){bestScore=score;best=a}}return best}
 function keepTanksApart(){for(let i=0;i<enemies.length;i++){const e=enemies[i],dx=e.position.x-player.position.x,dz=e.position.z-player.position.z,d=Math.hypot(dx,dz);if(d<2.8&&d>.01){const push=(2.8-d)*.5;e.position.x+=dx/d*push;e.position.z+=dz/d*push;const px=player.position.x-e.position.x,pz=player.position.z-e.position.z;if(Math.hypot(px,pz)<2.8){player.position.x-=dx/d*push;player.position.z-=dz/d*push}}for(let j=i+1;j<enemies.length;j++){const other=enemies[j],ox=e.position.x-other.position.x,oz=e.position.z-other.position.z,od=Math.hypot(ox,oz);if(od<2.8&&od>.01){const push=(2.8-od)*.25;e.position.x+=ox/od*push;e.position.z+=oz/od*push;other.position.x-=ox/od*push;other.position.z-=oz/od*push}}}}
-function spawnPlayer(preview=false){if(player)scene.remove(player);const s=stats[selectedClass];player=buildTank(s.color,true);player.position.set(preview?12:0,preview?.32:0,preview?0:17);player.rotation.y=preview?-.55:0;player.userData.maxHp=s.hp+(permanentUpgrades.armor||0)*8;player.userData.hp=player.userData.maxHp;player.userData.damageBonus=(permanentUpgrades.cannon||0)*.05;player.userData.reloadBonus=(permanentUpgrades.reload||0)*.035;player.userData.speedBonus=(permanentUpgrades.engine||0)*.025;player.userData.specialLevel=permanentUpgrades.special||0;player.userData.fireCd=0;player.userData.driveVelocity=0;player.userData.prevDriveVelocity=0;player.userData.hullAngle=player.rotation.y;player.userData.turretAngle=0;player.userData.aimAngle=0;player.userData.recoil=0;player.userData.dodgeTime=0;scene.add(player);garagePreview=preview;paintHud();if(preview)setGarageCamera()}
+function spawnPlayer(preview=false){if(player)scene.remove(player);const s=stats[selectedClass],moduleBonus=window.BCSteelModules?.getBonuses?.()||{},equipmentBonus=window.BCSteelEquipment?.getBonuses?.()||{};player=buildTank(s.color,true);player.position.set(preview?12:0,preview?.32:0,preview?0:17);player.rotation.y=preview?-.55:0;player.userData.maxHp=s.hp+(permanentUpgrades.armor||0)*8+(moduleBonus.hp||0)+(equipmentBonus.hp||0);player.userData.hp=player.userData.maxHp;player.userData.damageBonus=(permanentUpgrades.cannon||0)*.05+(moduleBonus.damage||0)+(equipmentBonus.damage||0);player.userData.reloadBonus=(permanentUpgrades.reload||0)*.035+(moduleBonus.reload||0)+(equipmentBonus.reload||0);player.userData.speedBonus=(permanentUpgrades.engine||0)*.025+(moduleBonus.speed||0)+(equipmentBonus.speed||0);player.userData.aimBonus=(moduleBonus.aim||0)+(equipmentBonus.aim||0);player.userData.critChance=equipmentBonus.critChance||0;player.userData.damageReduction=equipmentBonus.damageReduction||0;player.userData.specialLevel=permanentUpgrades.special||0;player.userData.fireCd=0;player.userData.driveVelocity=0;player.userData.prevDriveVelocity=0;player.userData.hullAngle=player.rotation.y;player.userData.turretAngle=0;player.userData.aimAngle=0;player.userData.recoil=0;player.userData.dodgeTime=0;scene.add(player);garagePreview=preview;paintHud();if(preview)setGarageCamera()}
 function setGarageCamera(){if(!camera)return;camera.position.set(13.5,6.6,10.5);camera.lookAt(12,1.05,0)}
 function spawnAllies(){
  allies=[];const squad=[{color:0x718f9b,side:-1},{color:0x8e9b79,side:1}];
@@ -143,12 +256,14 @@ function updateAllies(dt){
  }
 }
 
-const garageCosts={medium:0,scout:350,heavy:700};
+const garageCosts={medium:0,scout:350,heavy:700,assault:1100,destroyer:1600,artillery:2200};
 const garagePaintCosts={olive:0,desert:250,arctic:250,digital:500,overlord:650,wraith:700,abyss:800,toxin:650};
 const garagePaintColors={olive:0x9e9a72,desert:0xb39a69,arctic:0xaebfc0,digital:0x65745d,overlord:0x672b32,wraith:0x8c9ca8,abyss:0x493a79,toxin:0x477b3c};
 const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital:0x303d31,overlord:0x24171d,wraith:0x27343e,abyss:0x17142c,toxin:0x192b1b};
-let garageSave={balance:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
+let garageSave={balance:0,unlocked:{medium:true,scout:false,heavy:false,assault:false,destroyer:false,artillery:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
 let permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};
+window.addEventListener('bc-steel-modules-updated',()=>{if(state==='menu'&&player)spawnPlayer(true)});
+window.addEventListener('bc-steel-cosmetics-updated',()=>{if(state==='menu'&&player)spawnPlayer(true)});
 let garageLegacyImportSkippedUserId=null;
 function legacyGarageStateForUser(uid){
  let legacy;try{legacy=JSON.parse(localStorage.getItem('bc_steel_garage_v1')||'null')}catch(e){legacy=null}
@@ -159,7 +274,7 @@ function legacyGarageStateForUser(uid){
  if(!legacy._bcLegacyOwnerId){legacy._bcLegacyOwnerId=uid;try{localStorage.setItem('bc_steel_garage_v1',JSON.stringify(legacy))}catch(e){}}
  const state={...legacy};delete state._bcLegacyOwnerId;return state;
 }
-function resetGarageLocal(){permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};garageSave.balance=0;garageSave.unlocked={medium:true,scout:false,heavy:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
+function resetGarageLocal(){permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};garageSave.balance=0;garageSave.unlocked={medium:true,scout:false,heavy:false,assault:false,destroyer:false,artillery:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
 function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
 async function steelAction(action,payload={},requestId=null){
  let timer,storageKey=null,effectiveRequestId=requestId;
@@ -188,7 +303,7 @@ async function steelAction(action,payload={},requestId=null){
 }
 function setGarageStatus(message){const el=$('garageStatus');if(el)el.textContent=message}
 function isTerminalSteelFinishError(error){return String(error?.message||'').includes('Операция уже закрыта или не принадлежит аккаунту.')}
-function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.balance=Math.max(0,Number(s.balance)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected;try{window.parent.postMessage({type:'bc-steel-wallet-updated'},'*')}catch(e){}}
+function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.balance=Math.max(0,Number(s.balance)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy,assault:!!s.unlocked?.assault,destroyer:!!s.unlocked?.destroyer,artillery:!!s.unlocked?.artillery};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected;try{window.parent.postMessage({type:'bc-steel-wallet-updated'},'*')}catch(e){}}
 async function retryPendingSteelFinish(){
  let pending;try{pending=JSON.parse(localStorage.getItem(STEEL_PENDING_KEY)||'null')}catch(e){localStorage.removeItem(STEEL_PENDING_KEY);return false}
  if(!pending)return false;
@@ -228,7 +343,7 @@ async function loadGarage(){
 function refreshGarage(){
  const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.balance);
  document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
- document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=(name==='medium'?'01':name==='scout'?'02':'03')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
+ document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=({medium:'01',scout:'02',heavy:'03',assault:'04',destroyer:'05',artillery:'06'}[name]||'--')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
 }
 const steelUpgradeCatalog=[
  {id:'armor',title:'УСИЛЕНИЕ БРОНИ',description:'+8 к максимальной прочности за уровень',base:140},
@@ -279,10 +394,10 @@ async function selectGarageClass(name){
  const action=garageSave.unlocked[name]?'select_class':'buy_class';
  const res=await steelAction(action,{class:name},makeSteelRequestId());
  if(res.error){const hint=$('garageCredits');if(hint){hint.classList.remove('garage-pulse');void hint.offsetWidth;hint.classList.add('garage-pulse')}setGarageStatus(res.error.message||'Не удалось обновить ангар.');return false}
- applyGarageState(res.data?.state);refreshGarage();spawnPlayer(true);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');return true
+ applyGarageState(res.data?.state);refreshGarage();await window.BCSteelModules?.load?.();spawnPlayer(true);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');return true
 }
 function spawnEnemy(){
- let x=0,z=0;for(let attempt=0;attempt<30;attempt++){const side=Math.floor(Math.random()*4);x=side===0?-38:side===1?38:(Math.random()-.5)*68;z=side===2?-27:side===3?27:(Math.random()-.5)*48;if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22)break}
+ let x=0,z=0;for(let attempt=0;attempt<30;attempt++){const side=Math.floor(Math.random()*4);x=side===0?-48:side===1?48:(Math.random()-.5)*84;z=side===2?-37:side===3?37:(Math.random()-.5)*66;if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22)break}
  const boss=wave%5===0&&bossSpawnedWave!==wave;if(boss)bossSpawnedWave=wave;
  let type;
  if(boss){
@@ -443,7 +558,17 @@ async function finish(){
 }
 let radarClock=0,waveTimer=15,waveDuration=15;
 function getWaveDuration(n){if(n===1)return 15;if(n===2)return 20;if(n===3)return 30;return 30+(n-3)*7;}
-function damagePlayer(amount){if(!player||!Number.isFinite(amount)||amount<=0)return;const u=player.userData;let remaining=amount;if((u.shieldPoints||0)>0){const absorbed=Math.min(u.shieldPoints,remaining);u.shieldPoints-=absorbed;remaining-=absorbed}if(remaining>0)u.hp=Math.max(0,u.hp-remaining)}
+function getArmorImpact(target,incomingDir,isPlayerTarget=false){
+ if(!target||!incomingDir||!Number.isFinite(incomingDir.x)||!Number.isFinite(incomingDir.z))return{zone:'side',multiplier:1};
+ const forward=new THREE.Vector3(0,0,-1).applyAxisAngle(new THREE.Vector3(0,1,0),target.rotation?.y||0);
+ const towardShooter=new THREE.Vector3(-incomingDir.x,0,-incomingDir.z);
+ if(towardShooter.lengthSq()<.0001)return{zone:'side',multiplier:1};
+ const alignment=forward.dot(towardShooter.normalize());
+ if(alignment>.55)return{zone:'front',multiplier:isPlayerTarget ? .72 : (target.userData?.role==='boss'||target.userData?.role==='heavy' ? .62 : .78)};
+ if(alignment<-.55)return{zone:'rear',multiplier:isPlayerTarget?1.25:(target.userData?.role==='boss'||target.userData?.role==='heavy'?1.5:1.3)};
+ return{zone:'side',multiplier:1};
+}
+function damagePlayer(amount,incomingDir=null){if(!player||!Number.isFinite(amount)||amount<=0)return;const u=player.userData,armor=getArmorImpact(player,incomingDir,true);let remaining=amount*armor.multiplier*(1-Math.max(0,Math.min(.2,u.damageReduction||0)));if((u.shieldPoints||0)>0){const absorbed=Math.min(u.shieldPoints,remaining);u.shieldPoints-=absorbed;remaining-=absorbed}if(remaining>0)u.hp=Math.max(0,u.hp-remaining);u.lastArmorImpact=armor.zone}
 function update(dt){
  if(state!=='playing')return;const s=stats[selectedClass],u=player.userData;
  const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),turn=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);u.dodgeTime=Math.max(0,(u.dodgeTime||0)-dt);const dodgeButton=$('dodgeButton');if(dodgeButton){dodgeButton.disabled=false;dodgeButton.classList.remove('cooling');dodgeButton.querySelector('small').textContent='БЕЗ ПЕРЕЗАРЯДКИ';}
@@ -462,7 +587,7 @@ function update(dt){
  // Slide along walls so a small collision does not freeze all movement.
  if(!blocked(player.position.x+dx,player.position.z+dz,1.5)&&!blockedByTank(player.position.x+dx,player.position.z+dz)){player.position.x+=dx;player.position.z+=dz}
  else {if(!blocked(player.position.x+dx,player.position.z,1.5)&&!blockedByTank(player.position.x+dx,player.position.z))player.position.x+=dx;if(!blocked(player.position.x,player.position.z+dz,1.5)&&!blockedByTank(player.position.x,player.position.z+dz))player.position.z+=dz;u.driveVelocity*=.35}
- u.aimAngle=THREE.MathUtils.clamp((u.aimAngle||0)+aimInputX*dt*2.35,-1.35,1.35);
+ u.aimAngle=THREE.MathUtils.clamp((u.aimAngle||0)+aimInputX*dt*2.35*(1+(u.aimBonus||0)),-1.35,1.35);
  if((u.repairRate||0)>0)u.hp=Math.min(u.maxHp,u.hp+u.repairRate*dt);
  u.turret.rotation.y=u.aimAngle;
  if(u.barrel){u.recoil=Math.max(0,(u.recoil||0)-dt*1.9);u.barrel.position.z=-.34+(u.recoil||0);}
@@ -472,6 +597,7 @@ function update(dt){
   const eu=e.userData;
   if(eu.healthBar){eu.healthBar.quaternion.copy(camera.quaternion);const ratio=THREE.MathUtils.clamp(eu.hp/eu.maxHp,0,1);eu.healthFill.scale.x=ratio;eu.healthFill.position.x=-(1-ratio)*.89;eu.healthFill.material.color.set(ratio>.55?0x75b77c:ratio>.25?0xd4a451:0xd45b4b)}
   if(eu.boss){const ratio=THREE.MathUtils.clamp(eu.hp/eu.maxHp,0,1),bar=$('bossHpBar'),label=$('bossHpText');if(bar)bar.style.width=(ratio*100)+'%';if(label)label.textContent=Math.ceil(ratio*100)+'%';}
+  if(eu.boss&&eu.hp/eu.maxHp<=.35&&!eu.enraged){eu.enraged=true;eu.speed*=1.24;eu.rate=Math.max(.85,eu.rate*.82);eu.damage*=1.12;burst(e.position.clone().add(new THREE.Vector3(0,1.1,0)),0xff7048,2.1);const notice=$('waveNotice');if(notice){notice.textContent='БОСС · КРИТИЧЕСКАЯ ФАЗА';notice.classList.add('boss-notice','show');setTimeout(()=>notice.classList.remove('show','boss-notice'),2600)}}
   const dxp=player.position.x-e.position.x,dzp=player.position.z-e.position.z,dist=Math.hypot(dxp,dzp),ang=Math.atan2(-dxp,-dzp),visible=hasLineOfSight(e.position.x,e.position.z,player.position.x,player.position.z);
   eu.fireCd=Math.max(0,eu.fireCd-dt);
   let targetX=player.position.x,targetZ=player.position.z;
@@ -506,10 +632,10 @@ function update(dt){
   const firingRange=eu.role==='scout'?23:eu.role==='flanker'?26:eu.role==='heavy'?34:eu.role==='boss'?36:29;
   const aimWindow=eu.role==='heavy'?.2:eu.role==='boss'?.26:.34;
   if(dist<firingRange&&visible&&eu.fireCd<=0&&Math.abs(turretDelta)<aimWindow){if(eu.bossKind==='artillery')fireBossSalvo(e);else fire(e,true)}
-  if(dist<3.2&&Math.random()<dt*.5){damagePlayer(8*dt);paintHud()}
+  if(dist<3.2&&Math.random()<dt*.5){damagePlayer(8*dt,new THREE.Vector3(player.position.x-e.position.x,0,player.position.z-e.position.z).normalize());paintHud()}
  }
  keepTanksApart();
- for(let i=shells.length-1;i>=0;i--){const sh=shells[i];sh.life-=dt;sh.mesh.position.addScaledVector(sh.dir,(sh.speed||(sh.enemy?24:36))*dt);let crateHit=-1;for(let ci=destructibles.length-1;ci>=0;ci--){const crate=destructibles[ci].mesh;if(Math.abs(sh.mesh.position.x-crate.position.x)<.58&&Math.abs(sh.mesh.position.z-crate.position.z)<.58&&Math.abs(sh.mesh.position.y-crate.position.y)<1.05){crateHit=ci;break}}if(crateHit>=0){const item=destructibles[crateHit];item.hp--;burst(sh.mesh.position,0xd7b16c,.7);if(item.hp<=0){const pos=item.mesh.position.clone();scene.remove(item.mesh);destructibles.splice(crateHit,1);burst(pos,0xc49b62,1.35)}scene.remove(sh.mesh);shells.splice(i,1);continue}if(blocked(sh.mesh.position.x,sh.mesh.position.z,.25)){burst(sh.mesh.position,0x9b9b80,.65);scene.remove(sh.mesh);shells.splice(i,1);continue}let hitTarget=null;if(sh.enemy){if((u.dodgeTime||0)<=0&&sh.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1,0)))<1.5)hitTarget=player;else for(const a of allies){if(sh.mesh.position.distanceTo(a.position.clone().add(new THREE.Vector3(0,1,0)))<1.8){hitTarget=a;break}}}else{for(const e of enemies){if(sh.mesh.position.distanceTo(e.position.clone().add(new THREE.Vector3(0,1,0)))<2.1){hitTarget=e;break}}}if(hitTarget){if(hitTarget!==player){hitTarget.userData.hp-=sh.damage;if(!hitTarget.userData.ally)showHitMarker(hitTarget.userData.hp<=0)}burst(sh.mesh.position,sh.enemy?0xe35b43:0xe4b978);scene.remove(sh.mesh);shells.splice(i,1);if(hitTarget===player){damagePlayer(sh.damage);const flash=$('damageFlash');if(flash){flash.classList.remove('hit');void flash.offsetWidth;flash.classList.add('hit')}paintHud()}else if(hitTarget.userData.ally){if(hitTarget.userData.hp<=0){const ai=allies.indexOf(hitTarget);if(ai>=0)allies.splice(ai,1);scene.remove(hitTarget);updateAllyCount();burst(hitTarget.position,0x829b9b,1.2)}}else if(hitTarget.userData.hp<=0){const wasBoss=!!hitTarget.userData.boss;const idx=enemies.indexOf(hitTarget);if(idx>=0)enemies.splice(idx,1);scene.remove(hitTarget);kills++;waveKills++;if(wasBoss){bossKills++;hideBossIntro();burst(hitTarget.position,0xf0a65a,1.8)}paintHud()}continue}if(sh.life<=0||Math.abs(sh.mesh.position.x)>53||Math.abs(sh.mesh.position.z)>38){scene.remove(sh.mesh);shells.splice(i,1)}}
+ for(let i=shells.length-1;i>=0;i--){const sh=shells[i];sh.life-=dt;sh.mesh.position.addScaledVector(sh.dir,(sh.speed||(sh.enemy?24:36))*dt);let crateHit=-1;for(let ci=destructibles.length-1;ci>=0;ci--){const crate=destructibles[ci].mesh;if(Math.abs(sh.mesh.position.x-crate.position.x)<.58&&Math.abs(sh.mesh.position.z-crate.position.z)<.58&&Math.abs(sh.mesh.position.y-crate.position.y)<1.05){crateHit=ci;break}}if(crateHit>=0){const item=destructibles[crateHit];item.hp--;burst(sh.mesh.position,0xd7b16c,.7);if(item.hp<=0){const pos=item.mesh.position.clone();scene.remove(item.mesh);destructibles.splice(crateHit,1);burst(pos,0xc49b62,1.35)}scene.remove(sh.mesh);shells.splice(i,1);continue}if(blocked(sh.mesh.position.x,sh.mesh.position.z,.25)){burst(sh.mesh.position,0x9b9b80,.65);scene.remove(sh.mesh);shells.splice(i,1);continue}let hitTarget=null;if(sh.enemy){if((u.dodgeTime||0)<=0&&sh.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1,0)))<1.5)hitTarget=player;else for(const a of allies){if(sh.mesh.position.distanceTo(a.position.clone().add(new THREE.Vector3(0,1,0)))<1.8){hitTarget=a;break}}}else{for(const e of enemies){if(sh.mesh.position.distanceTo(e.position.clone().add(new THREE.Vector3(0,1,0)))<2.1){hitTarget=e;break}}}if(hitTarget){const armorImpact=getArmorImpact(hitTarget,sh.dir,hitTarget===player);if(hitTarget!==player){hitTarget.userData.hp-=sh.damage*armorImpact.multiplier;hitTarget.userData.lastArmorImpact=armorImpact.zone;if(!hitTarget.userData.ally)showHitMarker(hitTarget.userData.hp<=0)}const impactColor=armorImpact.zone==='front'?0x9bb7c8:armorImpact.zone==='rear'?0xffd18a:(sh.enemy?0xe35b43:0xe4b978);burst(sh.mesh.position,impactColor,armorImpact.zone==='rear'?1.15:.85);scene.remove(sh.mesh);shells.splice(i,1);if(hitTarget===player){damagePlayer(sh.damage,sh.dir);const flash=$('damageFlash');if(flash){flash.classList.remove('hit');void flash.offsetWidth;flash.classList.add('hit')}paintHud()}else if(hitTarget.userData.ally){if(hitTarget.userData.hp<=0){const ai=allies.indexOf(hitTarget);if(ai>=0)allies.splice(ai,1);scene.remove(hitTarget);updateAllyCount();burst(hitTarget.position,0x829b9b,1.2)}}else if(hitTarget.userData.hp<=0){const wasBoss=!!hitTarget.userData.boss;const idx=enemies.indexOf(hitTarget);if(idx>=0)enemies.splice(idx,1);scene.remove(hitTarget);kills++;waveKills++;if(wasBoss){bossKills++;hideBossIntro();burst(hitTarget.position,0xf0a65a,1.8)}paintHud()}continue}if(sh.life<=0||Math.abs(sh.mesh.position.x)>53||Math.abs(sh.mesh.position.z)>38){scene.remove(sh.mesh);shells.splice(i,1)}}
  updateWeather(dt);
  for(let i=effects.length-1;i>=0;i--){const f=effects[i];f.life-=dt;if(f.burst){for(const p of f.particles||[]){p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.vy-=9.5*dt;p.mesh.material.opacity=Math.max(0,f.life/.72)}f.object.scale.multiplyScalar(1+dt*.35)}if(f.life<=0){scene.remove(f.object);effects.splice(i,1)}}
  if(selectedMode==='capture'){const inZone=Math.hypot(player.position.x,player.position.z)<7.1,contested=enemies.some(e=>Math.hypot(e.position.x,e.position.z)<9);if(inZone&&!contested)objectiveProgress=Math.min(100,objectiveProgress+dt*2.6);else if(contested)objectiveProgress=Math.max(0,objectiveProgress-dt*1.1);if(objectiveProgress>=100){operationWon=true;finish()}}
@@ -549,7 +675,7 @@ rendererPointer();
 function rendererPointer(){
  let dragCamera=false,lastX=0;
  viewport.addEventListener('click',()=>{if(state==='playing'&&document.pointerLockElement!==viewport&&viewport.requestPointerLock)viewport.requestPointerLock()});
- document.addEventListener('mousemove',e=>{if(state!=='playing')return;if(document.pointerLockElement===viewport){cameraYaw-=e.movementX*.0032;if(player)player.userData.aimAngle=THREE.MathUtils.clamp((player.userData.aimAngle||0)-e.movementX*.0032,-1.35,1.35);return}if(dragCamera){const dx=e.clientX-lastX;cameraYaw-=dx*.006;if(player)player.userData.aimAngle=THREE.MathUtils.clamp((player.userData.aimAngle||0)-dx*.004,-1.35,1.35);lastX=e.clientX}});
+ document.addEventListener('mousemove',e=>{if(state!=='playing')return;if(document.pointerLockElement===viewport){cameraYaw-=e.movementX*.0032;if(player)player.userData.aimAngle=THREE.MathUtils.clamp((player.userData.aimAngle||0)-e.movementX*.0032*(1+(player.userData.aimBonus||0)),-1.35,1.35);return}if(dragCamera){const dx=e.clientX-lastX;cameraYaw-=dx*.006;if(player)player.userData.aimAngle=THREE.MathUtils.clamp((player.userData.aimAngle||0)-dx*.004*(1+(player.userData.aimBonus||0)),-1.35,1.35);lastX=e.clientX}});
  viewport.addEventListener('pointerdown',e=>{if(state==='menu'&&e.pointerType==='mouse'){garageDragging=true;garageLastX=e.clientX;viewport.setPointerCapture(e.pointerId);return}if(state!=='playing')return;if(e.pointerType==='mouse'&&e.button===2){dragCamera=true;lastX=e.clientX;viewport.setPointerCapture(e.pointerId);e.preventDefault();return}if(e.pointerType==='mouse'&&e.button===0){fireHeld=true;viewport.setPointerCapture(e.pointerId)}});
  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>viewport.addEventListener(n,e=>{if(state==='menu')garageDragging=false;if(e.pointerType==='mouse'){fireHeld=false;dragCamera=false}}));
  viewport.addEventListener('contextmenu',e=>e.preventDefault());

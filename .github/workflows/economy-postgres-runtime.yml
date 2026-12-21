@@ -62,6 +62,13 @@ jobs:
           psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214210210_steel_arena_server_authority.sql
           psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214212539_legacy_pet_progress_import.sql
           psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214212544_legacy_casino_garage_and_arcade_confirmation.sql
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
+          # Replaying the migration must preserve state and keep the RPC patch idempotent.
+          psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
+      - name: Verify six-class Steel Arena schema and authenticated BCoin pricing
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d bloodchaos_test -v ON_ERROR_STOP=1 -f .github/tests/steel-arena-vehicle-roster-runtime.sql
       - name: Exercise authenticated RPCs, randomness, retries, rate limits and sanctions
         env:
           PGPASSWORD: postgres

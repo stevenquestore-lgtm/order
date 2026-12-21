@@ -33,11 +33,11 @@
  <div class="mobile-controls" id="mobileControls"><div class="stick-wrap move-stick-wrap"><small>ДВИЖЕНИЕ</small><div class="stick" id="moveStick" aria-label="Джойстик движения"><i></i></div></div><div class="stick-wrap aim-stick-wrap"><small>ПРИЦЕЛ / БАШНЯ</small><div class="stick aim-stick" id="aimStick" aria-label="Джойстик прицеливания"><i></i></div></div></div>
  <div id="loadingScreen" class="screen-layer loading-screen"><div class="loading-brand">BC <span>TACTICAL SYSTEMS</span></div><div class="panel loading-panel"><small>ИНИЦИАЛИЗАЦИЯ ПОЛЯ БОЯ</small><h1>STEEL <em>ARENA</em></h1><p id="loadStatus">Загрузка 3D-движка и боевой среды…</p><div class="load-line"><i></i></div></div></div>
  <div id="menuScreen" class="screen-layer menu-screen hidden">
-  <div class="menu-topline"><span><i></i> СИСТЕМА ГОТОВА К РАЗВЁРТЫВАНИЮ</span><span>СЕКТОР 09 <b> / </b> RUINED DEPOT</span></div>
+  <div class="menu-topline"><span><i></i> СИСТЕМА ГОТОВА К РАЗВЁРТЫВАНИЮ</span><span>ЗИМНЯЯ ОПЕРАЦИЯ <b> / </b> SECTOR 09</span></div>
   <div class="menu-layout">
-   <section class="menu-copy"><div class="eyebrow">BLOODCHAOS <b>·</b> ARMORED WARFARE</div><h1>STEEL<br><em>ARENA</em></h1><p class="menu-description">Поле боя не прощает ошибок. Выбери машину, оцени характеристики и выходи на операцию.</p><div class="operation-line"><span>ОПЕРАЦИЯ 001</span><b>ПОЛИГОН «ДЕПО»</b><span class="live-dot">LIVE</span></div>
+   <section class="menu-copy"><div class="eyebrow">BLOODCHAOS <b>·</b> ARMORED WARFARE</div><h1>STEEL<br><em>ARENA</em></h1><p class="menu-description">Поле боя стало просторнее. Выбери машину, оцени характеристики и выходи на зимнюю операцию.</p><div class="operation-line"><span>ОПЕРАЦИЯ 001</span><b>ПОЛИГОН «ДЕПО»</b><span class="live-dot">LIVE</span></div><div class="season-brief"><span>✦ НОВОГОДНЯЯ ОПЕРАЦИЯ</span><b>РАСШИРЕННАЯ АРЕНА · СНЕГОПАД · ЁЛКИ И ОГНИ</b></div>
     <div class="class-heading"><span>ВЫБОР БОЕВОЙ МАШИНЫ</span><small>01 — 03</small></div>
-    <div class="arena-select"><div class="class-heading"><span>РЕЖИМ ОПЕРАЦИИ</span><small>3 СЦЕНАРИЯ</small></div><div class="choice-row"><button class="choice-chip selected" data-mode="survival">ВЫЖИВАНИЕ</button><button class="choice-chip" data-mode="capture">ЗАХВАТ</button><button class="choice-chip" data-mode="defense">ОБОРОНА</button></div><div class="class-heading"><span>БОЕВАЯ КАРТА</span><small>03 СЕКТОРА</small></div><div class="choice-row"><button class="choice-chip selected" data-map="depot">ДЕПО</button><button class="choice-chip" data-map="canyon">КАНЬОН</button><button class="choice-chip" data-map="arctic">АРКТИКА</button></div><div class="class-heading"><span>ПОГОДА</span><small>УСЛОВИЯ БОЯ</small></div><div class="choice-row"><button class="choice-chip selected" data-weather="clear">ЯСНО</button><button class="choice-chip" data-weather="rain">ДОЖДЬ</button><button class="choice-chip" data-weather="snow">СНЕГ</button><button class="choice-chip" data-weather="dust">ПЫЛЬ</button></div></div>
+    <div class="arena-select"><div class="class-heading"><span>РЕЖИМ ОПЕРАЦИИ</span><small>3 СЦЕНАРИЯ</small></div><div class="choice-row"><button class="choice-chip selected" data-mode="survival">ВЫЖИВАНИЕ</button><button class="choice-chip" data-mode="capture">ЗАХВАТ</button><button class="choice-chip" data-mode="defense">ОБОРОНА</button></div><div class="class-heading"><span>БОЕВАЯ КАРТА</span><small>03 СЕКТОРА</small></div><div class="choice-row"><button class="choice-chip selected" data-map="depot">ДЕПО</button><button class="choice-chip" data-map="canyon">КАНЬОН</button><button class="choice-chip" data-map="arctic">АРКТИКА</button></div><div class="class-heading"><span>ПОГОДА</span><small>УСЛОВИЯ БОЯ</small></div><div class="choice-row"><button class="choice-chip" data-weather="clear">ЯСНО</button><button class="choice-chip" data-weather="rain">ДОЖДЬ</button><button class="choice-chip selected" data-weather="snow">СНЕГ</button><button class="choice-chip" data-weather="dust">ПЫЛЬ</button></div></div>
     <div class="garage-balance"><span>АНГАР · ВАШ АВТОПАРК</span><b><i>◆</i> <strong id="garageCredits">0</strong> BCoin</b><small id="garageStatus" aria-live="polite">ЗАГРУЗКА АНГАРА…</small></div>
     <div class="workshop-entry"><div><b>ПОСТОЯННОЕ РАЗВИТИЕ ТЕХНИКИ</b><small>5 ВЕТОК · 10 УРОВНЕЙ</small></div><button id="workshopOpen" type="button">МАСТЕРСКАЯ <span>↗</span></button></div>
     <section id="workshopPanel" class="workshop-panel" hidden aria-label="Мастерская танка"><div class="workshop-head"><div><small>BCOIN · PERMANENT UPGRADES</small><h2>МАСТЕРСКАЯ</h2></div><button id="workshopClose" type="button" aria-label="Закрыть мастерскую">✕</button></div><p>Постоянные улучшения сохраняются на сервере и действуют в каждой следующей операции.</p><div id="workshopUpgrades" class="workshop-upgrades"></div><small id="workshopStatus" class="workshop-status" aria-live="polite">СИНХРОНИЗАЦИЯ УЛУЧШЕНИЙ…</small></section>
@@ -45,6 +45,9 @@
      <button class="selected" data-class="medium"><span class="class-index">01 · ДОСТУПЕН</span><b>СРЕДНИЙ</b><small>УНИВЕРСАЛЬНЫЙ</small><i>100 <small>HP</small></i></button>
      <button data-class="scout"><span class="class-index">02 · <span class="garage-lock">ЗА 350 ◆</span></span><b>РАЗВЕДЧИК</b><small>МОБИЛЬНЫЙ</small><i>75 <small>HP</small></i></button>
      <button data-class="heavy"><span class="class-index">03 · <span class="garage-lock">ЗА 700 ◆</span></span><b>ТЯЖЁЛЫЙ</b><small>БРОНИРОВАННЫЙ</small><i>145 <small>HP</small></i></button>
+     <button data-class="assault"><span class="class-index">04 · <span class="garage-lock">ЗА 1 100 ◆</span></span><b>ШТУРМОВОЙ</b><small>ПРОРЫВ ЛИНИИ</small><i>125 <small>HP</small></i></button>
+     <button data-class="destroyer"><span class="class-index">05 · <span class="garage-lock">ЗА 1 600 ◆</span></span><b>ПТ-САУ</b><small>ТОЧНЫЙ УРОН</small><i>90 <small>HP</small></i></button>
+     <button data-class="artillery"><span class="class-index">06 · <span class="garage-lock">ЗА 2 200 ◆</span></span><b>АРТИЛЛЕРИЯ</b><small>ТЯЖЁЛЫЙ ЗАЛП</small><i>70 <small>HP</small></i></button>
     </div>
     <div class="paint-heading"><span>КАМУФЛЯЖ МАШИНЫ</span><small>ВИЗУАЛЬНАЯ МОДИФИКАЦИЯ</small></div>
     <div class="paint-choice" id="paintChoice">
@@ -68,4 +71,9 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="steel-arena.js"></script>
+<script src="steel-arena-modules.js"></script>
+<script src="steel-arena-equipment.js"></script>
+<script src="steel-arena-progression.js"></script>
+<script src="steel-arena-collection.js"></script>
+<script src="steel-arena-hangar.js"></script>
 </body></html>
