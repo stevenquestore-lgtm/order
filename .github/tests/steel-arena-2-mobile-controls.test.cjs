@@ -59,6 +59,8 @@ test('Steel Arena permanent upgrades are server-owned and paid only through BCoi
   assert.match(online, /bc_steel_wave_reward_action/);
   assert.match(js, /claimWaveReward\(\)/);
   assert.match(js, /retryPendingWaveRewards/);
+  assert.match(js, /pending\.kills/);
+  assert.match(js, /api\.action\(activeRunId,wave,pending\.kills,pending\.requestId\)/);
   assert.match(upgradeMigration, /security definer/i);
   assert.match(upgradeMigration, /enable row level security/i);
   assert.match(upgradeMigration, /steel-upgrade:/);
@@ -67,6 +69,7 @@ test('Steel Arena permanent upgrades are server-owned and paid only through BCoi
   assert.match(upgradeMigration, /bc_steel_wave_reward_action/);
   assert.match(upgradeMigration, /steel-wave:/);
   assert.match(upgradeMigration, /v_max_wave/);
+  assert.match(upgradeMigration, /v_required_kills:=4\+p_wave\*2/);
   assert.match(upgradeMigration, /rewarded between 0 and 250/);
   assert.match(schema, /bc_steel_upgrade_action/);
   assert.match(duelSchema, /bc_steel_upgrade_action/);
