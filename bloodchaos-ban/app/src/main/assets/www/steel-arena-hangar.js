@@ -170,6 +170,7 @@ function mount(){
  if(originalStatus)syncWallet();
  renderVehicle();setTab('garage');syncWallet();
  window.BCSteelModules?.load?.();
+ window.BCSteelEquipment?.load?.();
 }
 const observer=new MutationObserver(mount);
 observer.observe(root,{subtree:true,attributes:true,attributeFilter:['class']});
