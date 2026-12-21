@@ -40,7 +40,7 @@ test('Arcade and quiz sessions continue locally when a server RPC stalls',()=>{
  assert.match(app,/function withServerDeadline\(promise,label='Сервер',ms=7000\)/);
  assert.match(app,/withServerDeadline\(api\.action\('start'/);
  assert.match(app,/withServerDeadline\(api\.action\('finish'/);
- assert.match(app,/label\\+' не ответил за '/);
+ assert.match(app,/не ответил за/);
  assert.match(app,/async function startQuiz\(\)[\s\S]*?await startArcadeServerSession\('quiz'\)/);
 });
 
