@@ -15,6 +15,8 @@ test('wardrobe previews use Hikari HeyGen voice only and never invoke Android sp
   assert.match(voice, /HeyGen Alisa TTS only/);
   assert.match(app, /const speakHikariOwnVoice=/);
   assert.match(app, /window\.HikariVoice\.speakDynamic\(line,el,'happy'\)/);
+  const helper = app.slice(app.indexOf('const speakHikariOwnVoice='), app.indexOf('const localPetKeys='));
+  assert.doesNotMatch(helper, /BloodChaos\\.speak|BloodPetSpeak|speechSynthesis|speakBrowserFallback/);
   assert.match(app, /Я примерила новый образ/);
   assert.match(app, /Я добавила украшение/);
   assert.match(app, /Готово! Я надела сохранённый образ/);
