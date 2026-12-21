@@ -1426,6 +1426,8 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   const speakBrowserFallback=text=>{try{if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined')return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text));u.lang='ru-RU';u.rate=.92;u.pitch=1.08;u.volume=1;const voices=window.speechSynthesis.getVoices();const voice=voices.find(v=>/^ru(-|$)/i.test(v.lang)&&/female|жен/i.test(v.name))||voices.find(v=>/^ru(-|$)/i.test(v.lang));if(voice)u.voice=voice;window.speechSynthesis.speak(u)}catch(e){}};
   const say=(t,speak=true)=>{const el=$('petSpeech');if(el)el.textContent=t;if(!speak||!pet.voiceEnabled)return;try{if(window.HikariVoice&&window.HikariVoice.speak(String(t),el))return}catch(e){}let native=false,baseline=0;try{if(window.BloodChaos&&typeof window.BloodChaos.speak==='function'){baseline=Number(window.BloodChaos.petSpeechLastStartedAt&&window.BloodChaos.petSpeechLastStartedAt())||0;window.BloodChaos.speak(String(t));native=true}}catch(e){}if(!native){try{if(typeof window.BloodPetSpeak==='function'){window.BloodPetSpeak(String(t));native=true}}catch(e){}}window.setTimeout(()=>{if(!native){speakBrowserFallback(t);return}try{const started=Number(window.BloodChaos&&window.BloodChaos.petSpeechLastStartedAt&&window.BloodChaos.petSpeechLastStartedAt())||0;const status=window.BloodChaos&&window.BloodChaos.petSpeechStatus?window.BloodChaos.petSpeechStatus():'';if(started<=baseline||['engine_init_failed','russian_voice_missing','engine_start_error','init_error','speak_error'].includes(status))speakBrowserFallback(t)}catch(e){speakBrowserFallback(t)}},1800)};
+  // Wardrobe previews deliberately use Hikari's HeyGen voice only; never fall back to Android TTS.
+  const speakHikariOwnVoice=(text)=>{const line=String(text||'').trim();const el=$('petSpeech');if(el)el.textContent=line;if(!line||!pet.voiceEnabled)return false;try{if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){window.HikariVoice.speakDynamic(line,el,'happy').catch(error=>console.warn('[Hikari] Outfit voice preview unavailable:',error));return true}}catch(error){console.warn('[Hikari] Outfit voice preview unavailable:',error)}return false};
  const localPetKeys=['voiceEnabled','voiceAutofixV1','personality'];
  const save=()=>{try{const local={};localPetKeys.forEach(k=>{if(pet[k]!==undefined)local[k]=pet[k]});localStorage.setItem(STORE,JSON.stringify(local));return true}catch(e){say('Не удалось сохранить настройки питомца.',false);return false}};
  let petServerReady=false,petServerBusy=false,petServerUserId=null,petReloadRequested=false,petServerError=null;
@@ -1623,7 +1625,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  async function dance(){const started=window.BloodChaosPlayDanceTrack?window.BloodChaosPlayDanceTrack():false;const data=await petAction('dance');if(!data){if(!petServerBusy)animate('pet-dancing','Я станцую для тебя!');if(!started)say('Музыка не загрузилась, но шоу продолжается!');return}addMemory('Я устроил танцевальное шоу для командира.');const moves=['pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop'];animate(pick(moves),pick(voiceLines.dance),6500);if(!started)say('Музыка не загрузилась, но шоу продолжается!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
  async function sing(){const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{const ac=new AC(),notes=[392,494,587,494,440,523,659,587];const start=()=>{let t=ac.currentTime;notes.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.2);t+=.2})};if(ac.state==='suspended')await ac.resume();start();setTimeout(()=>ac.close().catch(()=>{}),2200)}catch(e){}}const data=await petAction('sing');animate('pet-dancing','Это мой фирменный сигнал экипажу! Понравилось?',2500);if(data&&data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
  async function gift(){if(pet.dailyGift){say('Сегодня подарок уже получен. Загляни завтра — будет новый!');return}const data=await petAction('gift');if(!data)return;say(pick(voiceLines.gift)+' +'+(data.result&&data.result.rationsGain||12)+' пайков!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
- async function chooseSkin(id){
+ async function chooseSkin(id,options={}){
   if(!Object.prototype.hasOwnProperty.call(skinUnlocks,id))return;
   const payload={skin:id,accessory:pet.accessory},uid=window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated?String(window.BloodChaosAuth.userId||''):'guest';
   pet.skin=id;save();const stageCard=$('petStageCard');if(stageCard)stageCard.dataset.skin=id;
@@ -1631,10 +1633,10 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   render();
   const data=petServerBusy?offlinePetAction('cosmetic_update',payload,uid,petUuid()):await petAction('cosmetic_update',payload);
   if(data&&data.state)applyPetServerState(data.state);
-  render();say('Ледяной образ применён! Как тебе мой стиль?');
+  render();if(!options.silent)speakHikariOwnVoice('Я примерила новый образ. Как тебе мой стиль?');
   if(uid!=='guest')setTimeout(()=>{if(petServerReady&&!petServerBusy)flushOfflinePetQueue(uid)},1200);
  }
- async function chooseAccessory(id){
+ async function chooseAccessory(id,options={}){
   if(!Object.prototype.hasOwnProperty.call(accessoryUnlocks,id))return;
   const payload={skin:pet.skin,accessory:id},uid=window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated?String(window.BloodChaosAuth.userId||''):'guest';
   pet.accessory=id;save();const stageCard=$('petStageCard');if(stageCard)stageCard.dataset.accessory=id;
@@ -1643,7 +1645,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   render();
   const data=petServerBusy?offlinePetAction('cosmetic_update',payload,uid,petUuid()):await petAction('cosmetic_update',payload);
   if(data&&data.state)applyPetServerState(data.state);
-  render();say('Кристаллический аксессуар установлен!');
+  render();if(!options.silent)speakHikariOwnVoice('Я добавила украшение. Теперь образ завершён!');
   if(!petServerBusy&&uid!=='guest'&&petServerReady)setTimeout(()=>flushOfflinePetQueue(uid),900);
  }
  async function secretEvent(){const data=await petAction('secret_event');if(!data)return;const r=data.result||{};if(r.rationsGain)say(pick(voiceLines.secret)+' Нашёл '+r.rationsGain+' пайков!');else if(r.bondGain)say('Пока тебя не было, я тренировался. Наша связь стала крепче: +'+r.bondGain+'!');else if(r.bondGain)say('Я нашёл старую фотографию нашего экипажа. Связь стала крепче: +'+r.bondGain+'!');else if(r.happinessGain){say('Я устроил маленькое шоу в ангаре! +'+r.happinessGain+' к настроению.');animate('pet-dance-bounce',null,2200)}else{say('Секретный сигнал принят! Включаю танец победителя.');animate('pet-dance-spin',null,2400);if(window.BloodChaosPlayDanceTrack)window.BloodChaosPlayDanceTrack()}if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
@@ -1700,13 +1702,35 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   }
   if(loadButton&&!loadButton.disabled){
    const look=readHikariLooks()[slot];if(!look)return;
-   await chooseSkin(look.skin);
-   await chooseAccessory(look.accessory);
+   await chooseSkin(look.skin,{silent:true});
+   await chooseAccessory(look.accessory,{silent:true});
    if(status)status.textContent='Образ из слота '+slot+' применён.';
+   speakHikariOwnVoice('Готово! Я надела сохранённый образ. Тебе нравится?');
    paintHikariLooks();
   }
  });
  paintHikariLooks();
+ const hikariDanceStudio=$('hikariDanceStudio');
+ hikariDanceStudio?.addEventListener('click',event=>{
+  const danceButton=event.target.closest('[data-hikari-dance]');
+  const stopButton=event.target.closest('[data-hikari-dance-stop]');
+  const status=$('hikariDanceStatus');
+  if(stopButton){
+   window.HikariVRM?.stopDance?.();
+   if(status)status.textContent='Танец остановлен. Хикари возвращается в спокойную позу.';
+   return;
+  }
+  if(!danceButton)return;
+  const style=danceButton.dataset.hikariDance;
+  const names={aurora:'Танец «Северное сияние»',ballet:'Ледяной балет',pop:'Ритм Авроры',victory:'Танец победы'};
+  const started=window.HikariVRM?.playDance?.(style,18000);
+  if(started){
+   if(status)status.textContent=names[style]+' · 18 секунд';
+   speakHikariOwnVoice(style==='ballet'?'Для тебя — мой ледяной балет.':style==='pop'?'Поймала ритм! Давай танцевать!':style==='victory'?'Этот танец — наша победа!':'Смотри, как танцует северное сияние!');
+  }else if(status){
+   status.textContent=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?'Включено системное уменьшение анимации. Отключи его, чтобы увидеть танец.':'3D-модель пока не готова. Повтори после её загрузки.';
+  }
+ });
  bindPetAction('petSyncRetry',loadPetServer);
  document.querySelector('.pet-personality-options')?.addEventListener('click',e=>{const b=e.target.closest('[data-pet-personality]');if(b)choosePersonality(b.dataset.petPersonality)});
  $('petTrainingStart')?.addEventListener('click',startTraining);$('petTrainingTargets')?.addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(b)shootTrainingTarget(Number(b.dataset.target))});$('petExpeditionStart')?.addEventListener('click',startExpedition);$('petExpeditionChoices')?.addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)chooseExpedition(b.dataset.expedition)});
