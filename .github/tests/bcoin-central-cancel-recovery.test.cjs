@@ -13,7 +13,7 @@ function getWithTimeout(source=central){
  const end=source.indexOf('const loadPanel=',start);
  assert.ok(start>=0&&end>start,'wallet loader must define its bounded request helper');
  const helper=source.slice(start,end);
- return vm.runInNewContext(helper+'\\nwithTimeout',{Promise,setTimeout,clearTimeout,Error});
+ return vm.runInNewContext(helper+'\nwithTimeout',{Promise,setTimeout,clearTimeout,Error});
 }
 
 test('BCOIN CENTRAL cancels a non-cooperative RPC immediately when its section closes',async()=>{
@@ -27,7 +27,7 @@ test('BCOIN CENTRAL cancels a non-cooperative RPC immediately when its section c
 });
 
 test('BCOIN CENTRAL still enforces a hard deadline when an RPC ignores AbortSignal',async()=>{
- const helperSource=central.replace('},12000);\\n   Promise.resolve(promise)', '},15);\\n   Promise.resolve(promise)');
+ const helperSource=central.replace('},12000);\n   Promise.resolve(promise)', '},15);\n   Promise.resolve(promise)');
  const withTimeout=getWithTimeout(helperSource);
  const controller=new AbortController();
  await assert.rejects(withTimeout(new Promise(()=>{}),'BCoin',controller),/BCoin · превышено время ожидания/);
