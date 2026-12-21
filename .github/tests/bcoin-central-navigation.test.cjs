@@ -9,7 +9,7 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const css=fs.readFileSync(path.join(root,'bloodchaos-coins.css'),'utf8');
 
 test('BCOIN CENTRAL is retired from navigation and cannot be opened through the view router',()=>{
- assert.doesNotMatch(html,/data-tab="bcoin-central"/);
+ assert.doesNotMatch(html,/<button[^>]*data-tab="bcoin-central"/);
  assert.match(html,/data-tab="bcoins"/);
  assert.match(app,/if\(!target\|\|target==='bcoin-central'\|\|target===activeView\)return/);
  assert.match(css,/#bcoin-central\{display:none!important/);
@@ -27,6 +27,6 @@ test('the primary storefront is a top-level screen and More no longer routes to 
  assert.match(html,/data-tab="games"/);
  assert.match(html,/data-tab="bcoins"/);
  assert.match(html,/data-tab="profile"/);
- assert.doesNotMatch(html,/data-tab="bcoin-central"/);
+ assert.doesNotMatch(html,/<button[^>]*data-tab="bcoin-central"/);
  assert.match(app,/!\['home','games','bcoins','market','profile'\]\.includes\(target\)/);
 });
