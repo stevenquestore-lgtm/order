@@ -99,7 +99,7 @@ test('wallet status and refresh control recover after request cancellation', () 
 });
 
 test('BCOIN CENTRAL quick navigation covers the wallet and active game sections without a ledger shortcut', () => {
-  for (const id of ['bcCentralWalletPanel','bcCentralUndergroundFold','bcCentralCommandFold','bcCentralTasksFold','bcCentralProfileFold']) {
+  for (const id of ['bcCentralWalletPanel','bcCentralUndergroundFold','bcCommandCenter','bcCommanderWeeklyExam','bcCommanderRankTree']) {
     assert.ok(navigation.includes('data-bc-central-jump="'+id+'"'), id);
   }
   assert.doesNotMatch(navigation,/bcCentralLedgerPanel|ОПЕРАЦИИ/,'the retired transaction-history destination must stay removed');
