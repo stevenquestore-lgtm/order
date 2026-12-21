@@ -69,7 +69,7 @@ test('Presented event IDs are isolated per account',()=>{
 });
 
 test('Stale game events are ignored and voice-off preference is respected',()=>{
- const stale=harness();stale.setEvent({...stale.event('boss_victory','Старое событие.'),at:Date.now()-13*60*60*1000});
+ const stale=harness(),oldEvent=stale.event('boss_victory','Старое событие.');stale.advance(13*60*60*1000);stale.setEvent(oldEvent);
  stale.setTab('pet');stale.dispatch('bc-view-changed');stale.flush();
  assert.match(stale.status.textContent,/командир/);
  const silent=harness({voiceEnabled:false});silent.setTab('pet');silent.setEvent(silent.event('winter_gift_claimed','Подарок подтверждён сервером.'));silent.flush();
