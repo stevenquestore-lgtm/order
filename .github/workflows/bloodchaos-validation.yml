@@ -49,6 +49,24 @@ jobs:
 
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
+      - name: Test HIKARI 4.0 dance studio and voice-only wardrobe previews
+        run: node --test .github/tests/hikari-4-living-companion.test.cjs
+      - name: Test HIKARI 4.1 expressive reactions and idle companion behavior
+        run: node --test .github/tests/hikari-4-1-reactions.test.cjs
+      - name: Test HIKARI 4.2 voice sequencing and retry behavior
+        run: node --test .github/tests/hikari-4-2-voice.test.cjs
+      - name: Test HIKARI 4.3 modular wardrobe and saved-ID outfit presets
+        run: node --test .github/tests/hikari-4-3-wardrobe.test.cjs
+      - name: Test HIKARI 4.4 random dance music from packaged library
+        run: node --test .github/tests/hikari-4-4-dance-music.test.cjs
+      - name: Test HIKARI 4.5 autonomous presence and account isolation
+        run: node --test .github/tests/hikari-4-5-autonomy.test.cjs
+      - name: Test HIKARI 4.6 music-reactive dance and audio cleanup
+        run: node --test .github/tests/hikari-4-6-dance-sync.test.cjs
+      - name: Test HIKARI 4.7 contextual companion game-event reactions
+        run: node --test .github/tests/hikari-4-7-companion-events.test.cjs
+      - name: Syntax-check HIKARI runtime and app integration
+        run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-autonomy.js
       - name: Test Hikari local Three.js and VRM dependency integrity
         run: node --test .github/tests/hikari-vrm-assets.test.cjs
       - name: Test stable Tik Blood entry, tree and Hikari restoration

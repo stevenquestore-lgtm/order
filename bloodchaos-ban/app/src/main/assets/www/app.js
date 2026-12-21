@@ -1256,6 +1256,90 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  let tracks=[];
  let current=-1,shuffle=true,repeat=false,restorePosition=0,bag=[],history=[];
  let giftPlayback=false;
+ let hikariDanceAudio=null,hikariDancePrevious=null,hikariDanceTimer=0,hikariDanceBag=[],hikariDanceLastTrack='';
+ let hikariDanceContext=null,hikariDanceSource=null,hikariDanceAnalyser=null,hikariDanceFrame=0;
+ function stopHikariDanceMusic(resumeBackground=true,preservePrevious=false){
+  if(hikariDanceTimer){clearTimeout(hikariDanceTimer);hikariDanceTimer=0}
+  if(hikariDanceFrame){cancelAnimationFrame(hikariDanceFrame);hikariDanceFrame=0}
+  try{hikariDanceSource?.disconnect()}catch(e){}hikariDanceSource=null;
+  try{hikariDanceAnalyser?.disconnect()}catch(e){}hikariDanceAnalyser=null;
+  if(hikariDanceContext){const context=hikariDanceContext;hikariDanceContext=null;try{context.close().catch(()=>{})}catch(e){}}
+  try{window.HikariVRM?.setDanceAudio?.(0,0)}catch(e){}
+  if(hikariDanceAudio){try{hikariDanceAudio.pause();hikariDanceAudio.removeAttribute('src');hikariDanceAudio.load()}catch(e){}hikariDanceAudio=null}
+  const previous=hikariDancePrevious;if(!preservePrevious)hikariDancePrevious=null;
+  if(resumeBackground&&previous&&previous.wasPlaying&&audio.src===previous.src&&audio.paused){
+   try{audio.currentTime=previous.time||0;audio.play().catch(error=>console.warn('[Hikari Dance] Background music resume failed',error))}catch(e){}
+  }
+ }
+ function connectHikariDanceAnalyser(player){
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return false;
+  let context;
+  try{context=new AudioContextClass();hikariDanceContext=context}catch(error){return false}
+  let attached=false;
+  const attach=()=>{
+   if(attached||context!==hikariDanceContext||player!==hikariDanceAudio||context.state!=='running')return;
+   try{
+    const source=context.createMediaElementSource(player),analyser=context.createAnalyser();
+    analyser.fftSize=256;analyser.smoothingTimeConstant=.72;
+    source.connect(analyser);analyser.connect(context.destination);
+    hikariDanceSource=source;hikariDanceAnalyser=analyser;attached=true;
+    const data=new Uint8Array(analyser.frequencyBinCount);let smoothed=0,lastBeat=0;
+    const sample=now=>{
+     if(player!==hikariDanceAudio||context!==hikariDanceContext||!hikariDanceAnalyser)return;
+     analyser.getByteFrequencyData(data);
+     const end=Math.min(18,data.length);let sum=0;
+     for(let i=2;i<end;i++)sum+=data[i];
+     const raw=sum/Math.max(1,end-2)/255,previous=smoothed;
+     smoothed=previous*.72+raw*.28;
+     let beat=0;
+     if(raw>.2&&raw>previous*1.35&&now-lastBeat>260){beat=Math.min(1,(raw-previous)*3.2);lastBeat=now}
+     try{window.HikariVRM?.setDanceAudio?.(smoothed,beat)}catch(e){}
+     hikariDanceFrame=requestAnimationFrame(sample);
+    };
+    sample(performance.now());
+   }catch(error){console.warn('[Hikari Dance] Audio-reactive sync unavailable; choreography will use its default timing.',error)}
+  };
+  try{
+   context.addEventListener?.('statechange',attach);
+   const resumed=context.resume();
+   if(resumed&&typeof resumed.then==='function')resumed.then(attach).catch(error=>console.warn('[Hikari Dance] Audio analysis could not start; normal playback remains available.',error));
+   else attach();
+  }catch(error){console.warn('[Hikari Dance] Audio analysis could not start; normal playback remains available.',error)}
+  return true;
+ }
+ function pickHikariDanceTrack(){
+  if(!tracks.length)return null;
+  if(!hikariDanceBag.length){
+   hikariDanceBag=tracks.map((_,index)=>index).filter(index=>tracks[index].name!==hikariDanceLastTrack);
+   for(let i=hikariDanceBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[hikariDanceBag[i],hikariDanceBag[j]]=[hikariDanceBag[j],hikariDanceBag[i]]}
+  }
+  const index=hikariDanceBag.pop();
+  if(index===undefined)return null;
+  const track=tracks[index];hikariDanceLastTrack=track.name;return track;
+ }
+ window.BloodChaosHikariDanceMusic={
+  start(duration=18000){
+   if(!tracks.length)return false;
+   stopHikariDanceMusic(false,true);
+   const track=pickHikariDanceTrack();if(!track)return false;
+   if(!hikariDancePrevious)hikariDancePrevious={src:audio.src,time:audio.currentTime||0,wasPlaying:!audio.paused};
+   audio.pause();
+   const player=new Audio();hikariDanceAudio=player;
+   player.preload='auto';player.loop=true;player.volume=.68;
+   player.src=new URL(track.url,document.baseURI).href;
+   connectHikariDanceAnalyser(player);
+   player.addEventListener('error',()=>{if(hikariDanceAudio!==player)return;console.warn('[Hikari Dance] Library track failed to play');stopHikariDanceMusic(true)},{once:true});
+   const playback=player.play();
+   if(playback&&typeof playback.catch==='function')playback.catch(error=>{if(hikariDanceAudio!==player)return;console.warn('[Hikari Dance] Autoplay was blocked',error);stopHikariDanceMusic(true)});
+   const ms=Math.max(5000,Math.min(45000,Number(duration)||18000));
+   hikariDanceTimer=setTimeout(()=>stopHikariDanceMusic(true),ms);
+   return true;
+  },
+  stop(){stopHikariDanceMusic(true);return true},
+  isPlaying(){return !!hikariDanceAudio&&!hikariDanceAudio.paused}
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){window.HikariVRM?.stopDance?.();stopHikariDanceMusic(true)}});
  const visualizer=$('bcMusicVisualizer');let visualizerContext=null,visualizerAnalyser=null,visualizerSource=null,visualizerFrame=0,visualizerData=null;
  const visualizerCanvas=visualizer&&visualizer.getContext?visualizer.getContext('2d'):null;
  function stopVisualizer(){if(visualizerFrame){cancelAnimationFrame(visualizerFrame);visualizerFrame=0}}
@@ -1426,6 +1510,8 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   const speakBrowserFallback=text=>{try{if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined')return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text));u.lang='ru-RU';u.rate=.92;u.pitch=1.08;u.volume=1;const voices=window.speechSynthesis.getVoices();const voice=voices.find(v=>/^ru(-|$)/i.test(v.lang)&&/female|жен/i.test(v.name))||voices.find(v=>/^ru(-|$)/i.test(v.lang));if(voice)u.voice=voice;window.speechSynthesis.speak(u)}catch(e){}};
   const say=(t,speak=true)=>{const el=$('petSpeech');if(el)el.textContent=t;if(!speak||!pet.voiceEnabled)return;try{if(window.HikariVoice&&window.HikariVoice.speak(String(t),el))return}catch(e){}let native=false,baseline=0;try{if(window.BloodChaos&&typeof window.BloodChaos.speak==='function'){baseline=Number(window.BloodChaos.petSpeechLastStartedAt&&window.BloodChaos.petSpeechLastStartedAt())||0;window.BloodChaos.speak(String(t));native=true}}catch(e){}if(!native){try{if(typeof window.BloodPetSpeak==='function'){window.BloodPetSpeak(String(t));native=true}}catch(e){}}window.setTimeout(()=>{if(!native){speakBrowserFallback(t);return}try{const started=Number(window.BloodChaos&&window.BloodChaos.petSpeechLastStartedAt&&window.BloodChaos.petSpeechLastStartedAt())||0;const status=window.BloodChaos&&window.BloodChaos.petSpeechStatus?window.BloodChaos.petSpeechStatus():'';if(started<=baseline||['engine_init_failed','russian_voice_missing','engine_start_error','init_error','speak_error'].includes(status))speakBrowserFallback(t)}catch(e){speakBrowserFallback(t)}},1800)};
+  // Wardrobe previews deliberately use Hikari's HeyGen voice only; never fall back to Android TTS.
+  const speakHikariOwnVoice=(text)=>{const line=String(text||'').trim();const el=$('petSpeech');if(el)el.textContent=line;if(!line||!pet.voiceEnabled)return false;try{if(window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){window.HikariVoice.speakDynamic(line,el,'happy').catch(error=>console.warn('[Hikari] Outfit voice preview unavailable:',error));return true}}catch(error){console.warn('[Hikari] Outfit voice preview unavailable:',error)}return false};
  const localPetKeys=['voiceEnabled','voiceAutofixV1','personality'];
  const save=()=>{try{const local={};localPetKeys.forEach(k=>{if(pet[k]!==undefined)local[k]=pet[k]});localStorage.setItem(STORE,JSON.stringify(local));return true}catch(e){say('Не удалось сохранить настройки питомца.',false);return false}};
  let petServerReady=false,petServerBusy=false,petServerUserId=null,petReloadRequested=false,petServerError=null;
@@ -1623,27 +1709,27 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  async function dance(){const started=window.BloodChaosPlayDanceTrack?window.BloodChaosPlayDanceTrack():false;const data=await petAction('dance');if(!data){if(!petServerBusy)animate('pet-dancing','Я станцую для тебя!');if(!started)say('Музыка не загрузилась, но шоу продолжается!');return}addMemory('Я устроил танцевальное шоу для командира.');const moves=['pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop'];animate(pick(moves),pick(voiceLines.dance),6500);if(!started)say('Музыка не загрузилась, но шоу продолжается!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
  async function sing(){const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{const ac=new AC(),notes=[392,494,587,494,440,523,659,587];const start=()=>{let t=ac.currentTime;notes.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.2);t+=.2})};if(ac.state==='suspended')await ac.resume();start();setTimeout(()=>ac.close().catch(()=>{}),2200)}catch(e){}}const data=await petAction('sing');animate('pet-dancing','Это мой фирменный сигнал экипажу! Понравилось?',2500);if(data&&data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
  async function gift(){if(pet.dailyGift){say('Сегодня подарок уже получен. Загляни завтра — будет новый!');return}const data=await petAction('gift');if(!data)return;say(pick(voiceLines.gift)+' +'+(data.result&&data.result.rationsGain||12)+' пайков!');if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
- async function chooseSkin(id){
+ async function chooseSkin(id,options={}){
   if(!Object.prototype.hasOwnProperty.call(skinUnlocks,id))return;
   const payload={skin:id,accessory:pet.accessory},uid=window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated?String(window.BloodChaosAuth.userId||''):'guest';
   pet.skin=id;save();const stageCard=$('petStageCard');if(stageCard)stageCard.dataset.skin=id;
   if(window.HikariVRM&&typeof window.HikariVRM.setOutfit==='function')window.HikariVRM.setOutfit(id);
-  render();
+  render();if(!options.silent)speakHikariOwnVoice('Я примерила новый образ. Как тебе мой стиль?');
   const data=petServerBusy?offlinePetAction('cosmetic_update',payload,uid,petUuid()):await petAction('cosmetic_update',payload);
   if(data&&data.state)applyPetServerState(data.state);
-  render();say('Ледяной образ применён! Как тебе мой стиль?');
+  render();
   if(uid!=='guest')setTimeout(()=>{if(petServerReady&&!petServerBusy)flushOfflinePetQueue(uid)},1200);
  }
- async function chooseAccessory(id){
+ async function chooseAccessory(id,options={}){
   if(!Object.prototype.hasOwnProperty.call(accessoryUnlocks,id))return;
   const payload={skin:pet.skin,accessory:id},uid=window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated?String(window.BloodChaosAuth.userId||''):'guest';
   pet.accessory=id;save();const stageCard=$('petStageCard');if(stageCard)stageCard.dataset.accessory=id;
   const overlay=$('petAccessoryOverlay');if(overlay)overlay.textContent=accessoryIcons[id]||'';
   if(window.HikariVRM&&typeof window.HikariVRM.setAccessory==='function')window.HikariVRM.setAccessory(id);
-  render();
+  render();if(!options.silent)speakHikariOwnVoice('Я добавила украшение. Теперь образ завершён!');
   const data=petServerBusy?offlinePetAction('cosmetic_update',payload,uid,petUuid()):await petAction('cosmetic_update',payload);
   if(data&&data.state)applyPetServerState(data.state);
-  render();say('Кристаллический аксессуар установлен!');
+  render();
   if(!petServerBusy&&uid!=='guest'&&petServerReady)setTimeout(()=>flushOfflinePetQueue(uid),900);
  }
  async function secretEvent(){const data=await petAction('secret_event');if(!data)return;const r=data.result||{};if(r.rationsGain)say(pick(voiceLines.secret)+' Нашёл '+r.rationsGain+' пайков!');else if(r.bondGain)say('Пока тебя не было, я тренировался. Наша связь стала крепче: +'+r.bondGain+'!');else if(r.bondGain)say('Я нашёл старую фотографию нашего экипажа. Связь стала крепче: +'+r.bondGain+'!');else if(r.happinessGain){say('Я устроил маленькое шоу в ангаре! +'+r.happinessGain+' к настроению.');animate('pet-dance-bounce',null,2200)}else{say('Секретный сигнал принят! Включаю танец победителя.');animate('pet-dance-spin',null,2400);if(window.BloodChaosPlayDanceTrack)window.BloodChaosPlayDanceTrack()}if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
@@ -1674,6 +1760,26 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  const bindPetAction=(id,handler)=>{const el=$(id);if(el)el.addEventListener('click',handler)};bindPetAction('petFeed',feed);bindPetAction('petPlay',play);bindPetAction('petPatrol',patrol);bindPetAction('petDance',dance);bindPetAction('petSing',sing);bindPetAction('petDailyGift',gift);
  $('petSkins').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)chooseSkin(b.dataset.skin)});
  $('petAccessories').addEventListener('click',e=>{const b=e.target.closest('[data-accessory]');if(b)chooseAccessory(b.dataset.accessory)});
+ const hikariOutfitPresets=[
+  {id:'aurora',skin:'frost',accessory:'crown',name:'АУРОРА',line:'Я выбрала сияющий образ Авроры.'},
+  {id:'midnight',skin:'carbon',accessory:'glasses',name:'ПОЛЯРНАЯ НОЧЬ',line:'Сегодня я в образе Полярной ночи.'},
+  {id:'crimson',skin:'inferno',accessory:'armor',name:'АЛЫЙ РАССВЕТ',line:'Этот алый образ создан для выхода на сцену.'},
+  {id:'queen',skin:'royal',accessory:'santa',name:'ЛЕДЯНАЯ КОРОЛЕВА',line:'Королевский образ готов. Как тебе мои крылья?'},
+  {id:'classic',skin:'standard',accessory:'none',name:'ЛЕДЯНАЯ БОГИНЯ',line:'Возвращаюсь к своему классическому образу.'}
+ ];
+ $('hikariOutfitPresets')?.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-hikari-outfit-preset]');if(!button)return;
+  const requested=button.dataset.hikariOutfitPreset;
+  const preset=requested==='random'?hikariOutfitPresets[Math.floor(Math.random()*hikariOutfitPresets.length)]:hikariOutfitPresets.find(item=>item.id===requested);
+  if(!preset)return;
+  button.disabled=true;
+  try{
+   await chooseSkin(preset.skin,{silent:true});
+   await chooseAccessory(preset.accessory,{silent:true});
+   const status=$('hikariLookStatus');if(status)status.textContent='Комплект «'+preset.name+'» применён и сохранён в текущем образе.';
+   speakHikariOwnVoice(preset.line);
+  }finally{button.disabled=false}
+ });
  const HIKARI_LOOKS_KEY='bc_hikari_saved_looks_v1';
  function readHikariLooks(){try{const value=JSON.parse(localStorage.getItem(HIKARI_LOOKS_KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch(_){return{}}}
  function paintHikariLooks(){
@@ -1700,13 +1806,47 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   }
   if(loadButton&&!loadButton.disabled){
    const look=readHikariLooks()[slot];if(!look)return;
-   await chooseSkin(look.skin);
-   await chooseAccessory(look.accessory);
+   await chooseSkin(look.skin,{silent:true});
+   await chooseAccessory(look.accessory,{silent:true});
    if(status)status.textContent='Образ из слота '+slot+' применён.';
+   speakHikariOwnVoice('Готово! Я надела сохранённый образ. Тебе нравится?');
    paintHikariLooks();
   }
  });
  paintHikariLooks();
+ const hikariDanceStudio=$('hikariDanceStudio');
+ hikariDanceStudio?.addEventListener('click',event=>{
+  const danceButton=event.target.closest('[data-hikari-dance]');
+  const stopButton=event.target.closest('[data-hikari-dance-stop]');
+  const status=$('hikariDanceStatus');
+  if(stopButton){
+   window.HikariVRM?.stopDance?.();
+   window.BloodChaosHikariDanceMusic?.stop?.();
+   if(status)status.textContent='Танец и музыка остановлены. Хикари возвращается в спокойную позу.';
+   return;
+  }
+  if(!danceButton)return;
+  const style=danceButton.dataset.hikariDance;
+  const names={aurora:'Танец «Северное сияние»',ballet:'Ледяной балет',pop:'Ритм Авроры',victory:'Танец победы'};
+  const started=window.HikariVRM?.playDance?.(style,18000);
+  if(started){
+   const musicStarted=window.BloodChaosHikariDanceMusic?.start?.(18000)===true;
+   if(status)status.textContent=names[style]+' · 18 секунд'+(musicStarted?' · случайный трек из библиотеки':' · музыкальная библиотека ещё загружается');
+   speakHikariOwnVoice(style==='ballet'?'Для тебя — мой ледяной балет.':style==='pop'?'Поймала ритм! Давай танцевать!':style==='victory'?'Этот танец — наша победа!':'Смотри, как танцует северное сияние!');
+  }else if(status){
+   status.textContent=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?'Включено системное уменьшение анимации. Отключи его, чтобы увидеть танец.':'3D-модель пока не готова. Повтори после её загрузки.';
+  }
+ });
+ const hikariReactionStudio=$('hikariReactionStudio');
+ hikariReactionStudio?.addEventListener('click',event=>{
+  const button=event.target.closest('[data-hikari-reaction]');if(!button)return;
+  const action=button.dataset.hikariReaction;
+  const copy={smile:['Улыбка','Я рада, что ты заглянул.'],curious:['Любопытство','А что мы сегодня будем делать?'],shy:['Смущение','Ой… ты меня немного смутил.'],heart:['Сердечко','Это маленькое сердечко — для тебя.'],bow:['Поклон','Командир, рада тебя видеть.'],laugh:['Радость','Ха! Вот это настроение!']};
+  const line=copy[action];if(!line)return;
+  window.HikariVRM?.react?.(action);
+  const status=$('hikariReactionStatus');if(status)status.textContent=line[0]+': '+line[1];
+  speakHikariOwnVoice(line[1]);
+ });
  bindPetAction('petSyncRetry',loadPetServer);
  document.querySelector('.pet-personality-options')?.addEventListener('click',e=>{const b=e.target.closest('[data-pet-personality]');if(b)choosePersonality(b.dataset.petPersonality)});
  $('petTrainingStart')?.addEventListener('click',startTraining);$('petTrainingTargets')?.addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(b)shootTrainingTarget(Number(b.dataset.target))});$('petExpeditionStart')?.addEventListener('click',startExpedition);$('petExpeditionChoices')?.addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)chooseExpedition(b.dataset.expedition)});
