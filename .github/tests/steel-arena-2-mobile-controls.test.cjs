@@ -70,6 +70,7 @@ test('Steel Arena permanent upgrades are server-owned and paid only through BCoi
   assert.match(upgradeMigration, /lifetime_spent=lifetime_spent\+v_cost/);
   assert.match(upgradeMigration, /bc_steel_upgrade_requests/);
   assert.match(upgradeMigration, /bc_steel_wave_reward_action/);
+  assert.match(upgradeMigration, /grant execute on function public\.bc_steel_wave_reward_action\(uuid,integer,integer,uuid\) to authenticated/);
   assert.match(upgradeMigration, /steel-wave:/);
   assert.match(upgradeMigration, /v_max_wave/);
   assert.match(upgradeMigration, /v_required_kills:=4\+p_wave\*2/);
