@@ -198,6 +198,8 @@ jobs:
         run: node --test .github/tests/steel-arena-map-rework.test.cjs
       - name: Test Steel Arena 2.0 hangar redesign, combat controls and tank navigation
         run: node --test .github/tests/steel-arena-2-redesign.test.cjs
+      - name: Test Steel Arena 2.1 fixed-forward cannon and wave director
+        run: node --test .github/tests/steel-arena-wave-director.test.cjs
       - name: Syntax-check Steel Arena progression runtime
         run: node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-progression.js
 
