@@ -21,6 +21,7 @@ function setTab(tab){
  }
  if(tab==='modules')window.BCSteelModules?.openPanel?.();
  if(tab==='equipment')window.BCSteelEquipment?.openPanel?.();
+ if(tab==='progression')window.BCSteelProgression?.open?.();
 }
 function selectedVehicle(){
  const selected=document.querySelector('[data-class].selected');
@@ -78,6 +79,7 @@ function mount(){
      <button type="button" data-sa-tab="upgrades"><span>02</span> МОДЕРНИЗАЦИЯ</button>
      <button type="button" data-sa-tab="modules"><span>03</span> МОДУЛИ</button>
      <button type="button" data-sa-tab="equipment"><span>04</span> ОСНАЩЕНИЕ</button>
+     <button type="button" data-sa-tab="progression"><span>05</span> ПРОГРЕСС</button>
      <button type="button" data-sa-tab="appearance"><span>05</span> ВНЕШНИЙ ВИД</button>
      <button type="button" data-sa-tab="mission"><span>06</span> ВЫХОД В БОЙ</button>
     </nav>
@@ -113,6 +115,11 @@ function mount(){
      <div class="sa-panel-title"><span>ТАКТИЧЕСКИЙ АРСЕНАЛ</span><small>3 СЛОТА · 9 АКСЕССУАРОВ · СОБСТВЕННЫЙ КОМПЛЕКТ ДЛЯ КАЖДОГО ТАНКА</small></div>
      <div class="steel-equipment-grid" id="steelEquipmentGrid"></div>
      <small class="steel-equipment-status" id="steelEquipmentStatus" aria-live="polite">ЗАГРУЗКА ТАКТИЧЕСКОГО ОСНАЩЕНИЯ…</small>
+    </div>
+    <div class="sa-panel" id="saPanelProgression" data-sa-panel="progression" hidden>
+     <div class="sa-panel-title"><span>БОЕВАЯ ПРОГРЕССИЯ</span><small>РАНГИ · ЕЖЕДНЕВНЫЕ КОНТРАКТЫ · ТОЛЬКО BCOIN</small></div>
+     <div id="steelProgressionGrid" class="steel-progression-grid"></div>
+     <small id="steelProgressionStatus" class="steel-progression-status" aria-live="polite">ЗАГРУЗКА ПРОГРЕССА…</small>
     </div>
     <div class="sa-panel" data-sa-panel="appearance" hidden>
      <div class="sa-panel-title"><span>МАСКИРОВКА И СТИЛЬ</span><small>ВНЕШНИЙ ВИД МАШИНЫ</small></div>
