@@ -24,6 +24,7 @@ let booting = false, loaded = false, modelYaw = 0, baseYaw = 0, dragPointer = nu
 let resizeObserver = null, stageObserver = null, moodTimer = null;
 let gestureName = 'idle', gestureUntil = 0, gestureStarted = 0;
 let danceName = '', danceStarted = 0, danceUntil = 0, danceLoop = false;
+let danceAudioLevel = 0, danceBeatPulse = 0, danceBeatUntil = 0;
 let activeMood = 'neutral', moodUntil = 0, nextIdleAt = 0;
 let rig = {}, accessoryRig = {}, outfitRig = null;
 let snowPoints = null, snowGeometry = null;
@@ -366,10 +367,11 @@ function frame(now) {
       const rate = danceName === 'ballet' ? 1.45 : danceName === 'pop' ? 2.45 : danceName === 'victory' ? 1.9 : 1.05;
       const beat = elapsed * Math.PI * 2 * rate;
       const sway = Math.sin(beat);
-      const bounce = Math.abs(Math.sin(beat * .5));
+      const beatPulse = now < danceBeatUntil ? danceBeatPulse : 0;
+      const bounce = Math.min(1, Math.abs(Math.sin(beat * .5)) + beatPulse * .16);
       const fadeIn = Math.min(1, elapsed / .55);
       const fadeOut = danceLoop ? 1 : Math.min(1, Math.max(0, (danceUntil - now) / .7));
-      const strength = fadeIn * fadeOut;
+      const strength = fadeIn * fadeOut * (1 + Math.min(.18, danceAudioLevel * .18) + beatPulse * .2);
       const pose = (name, x=0, y=0, z=0) => {
         const node = rig[name], base = rig[name + 'Base'];
         if (!node || !base) return;
@@ -555,6 +557,7 @@ function showClassicHikari() {
   status('3D-МОДЕЛЬ НЕДОСТУПНА', 'Хикари показывает портрет. Можно повторить загрузку 3D-модели.', true);
   window.HikariVRM = {
     setMood() { return 'neutral'; },
+    setDanceAudio() { return 0; },
     perform() {},
     react() { return false; },
     getMood() { return 'neutral'; },
@@ -713,6 +716,13 @@ async function boot() {
       },
       react(action='smile') { return this.perform(action); },
       getMood() { return activeMood; },
+      setDanceAudio(level=0,beat=0) {
+        danceAudioLevel=clamp(Number(level)||0,0,1);
+        const pulse=clamp(Number(beat)||0,0,1);
+        if(pulse){danceBeatPulse=pulse;danceBeatUntil=performance.now()+240;}
+        else if(performance.now()>=danceBeatUntil)danceBeatPulse=0;
+        return danceAudioLevel;
+      },
       playDance(style='aurora', duration=18000) {
         const allowed = ['aurora','ballet','pop','victory'];
         if (!loaded || !vrm || reducedMotion || !allowed.includes(style)) return false;
@@ -725,7 +735,7 @@ async function boot() {
         this.setMood('happy');
         return true;
       },
-      stopDance() { danceName=''; danceUntil=0; danceLoop=false; gestureName='idle'; gestureUntil=0; return true; },
+      stopDance() { danceName=''; danceUntil=0; danceLoop=false; danceAudioLevel=0; danceBeatPulse=0; danceBeatUntil=0; gestureName='idle'; gestureUntil=0; return true; },
       speak(ms=1800) { speakingUntil = performance.now() + clamp(Number(ms) || 1800, 250, 12000); },
       stopSpeaking() { speakingUntil = 0; clearMouth(); },
       setOutfit(name) { applySkin(name); },
