@@ -296,7 +296,7 @@ async function loadCommanderRatingSnapshot(force=false){
  const uid=String(window.BloodChaosAuth?.userId||''),api=window.BloodChaosCommanderAPI,now=Date.now();
  if(!window.BloodChaosAuth?.isAuthenticated||!uid||!api?.action)return {data:null,error:{message:'Войди в аккаунт командира.'}};
  if(commanderRatingRequest&&commanderRatingRequestUserId===uid)return commanderRatingRequest;
- if(commanderRatingCache&&commanderRatingCacheUserId===uid&&now-commanderRatingCacheAt<12000)return {data:commanderRatingCache};
+ if(!force&&commanderRatingCache&&commanderRatingCacheUserId===uid&&now-commanderRatingCacheAt<12000)return {data:commanderRatingCache};
  if(force&&commanderRatingCache&&commanderRatingCacheUserId===uid&&now-commanderRatingLastForcedAt<2500)return {data:commanderRatingCache};
  if(force)commanderRatingLastForcedAt=now;
  const task=(async()=>{
