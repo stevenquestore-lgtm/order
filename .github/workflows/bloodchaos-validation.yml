@@ -59,8 +59,10 @@ jobs:
         run: node --test .github/tests/hikari-4-3-wardrobe.test.cjs
       - name: Test HIKARI 4.4 random dance music from packaged library
         run: node --test .github/tests/hikari-4-4-dance-music.test.cjs
+      - name: Test HIKARI 4.5 autonomous presence and account isolation
+        run: node --test .github/tests/hikari-4-5-autonomy.test.cjs
       - name: Syntax-check HIKARI runtime and app integration
-        run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js
+        run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-autonomy.js
       - name: Test Hikari local Three.js and VRM dependency integrity
         run: node --test .github/tests/hikari-vrm-assets.test.cjs
       - name: Test stable Tik Blood entry, tree and Hikari restoration
