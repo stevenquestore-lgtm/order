@@ -308,6 +308,14 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
             if (!target.isFile() || target.length() < (item.min as long)) {
                 throw new GradleException('Hikari 3D asset verification failed: ' + target)
             }
+            def sha256Digest = java.security.MessageDigest.getInstance('SHA-256')
+            target.withInputStream { input ->
+                byte[] buffer = new byte[16384]
+                int count
+                while ((count = input.read(buffer)) > 0) sha256Digest.update(buffer, 0, count)
+            }
+            def sha256 = sha256Digest.digest().collect { String.format('%02x', it & 0xff) }.join()
+            println('HIKARI 3D SHA-256 ' + target.name + ' ' + sha256)
         }
         println('HIKARI 3D: local runtime packaged for optional user-imported VRM models.')
     }
