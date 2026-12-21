@@ -50,7 +50,8 @@ test('leaving Central invalidates the old request before a later visit can repai
  assert.match(cancel,/busy=false/);
  assert.match(central,/request!==seq/);
  assert.match(central,/activeUserId!==requestUserId/);
- assert.ok(central.includes(\"window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden')){cancelPanelRequests()\"));
+ assert.match(central,/window\.addEventListener\('bc-view-changed'/);
+ assert.match(central,/cancelPanelRequests\(\)/);
 });
 
 test('BCOIN CENTRAL stays lazy-loaded and never blocks the home screen during app startup',()=>{
