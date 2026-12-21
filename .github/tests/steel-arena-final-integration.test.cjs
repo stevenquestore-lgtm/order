@@ -85,7 +85,7 @@ test('winter maps retain the three original arenas and include seasonal assets',
  assert.match(arena,/addSeasonalLandmarks\(arenaGroup,selectedMap\)/);
  assert.match(arena,/addHolidayDecorations\(arenaGroup\)/);
  assert.match(arena,/selectedWeather='snow'/);
- assert.match(arena,/new THREE\.PlaneGeometry\(132,132\)/);
+ assert.match(arena,/new THREE\.PlaneGeometry\(168,128\)/);
  assert.match(arena,/function blocked\(x,z/);
  assert.match(css,/@media/);
 });
