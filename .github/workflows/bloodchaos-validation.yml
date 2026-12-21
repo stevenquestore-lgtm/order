@@ -55,6 +55,8 @@ jobs:
         run: node --test .github/tests/hikari-4-1-reactions.test.cjs
       - name: Test HIKARI 4.2 voice sequencing and retry behavior
         run: node --test .github/tests/hikari-4-2-voice.test.cjs
+      - name: Test HIKARI 4.3 modular wardrobe and saved-ID outfit presets
+        run: node --test .github/tests/hikari-4-3-wardrobe.test.cjs
       - name: Syntax-check HIKARI runtime and app integration
         run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js
       - name: Test Hikari local Three.js and VRM dependency integrity
