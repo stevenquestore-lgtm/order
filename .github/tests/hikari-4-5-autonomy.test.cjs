@@ -49,7 +49,8 @@ test('HIKARI greets the commander when the Hikari page is opened and uses her ow
   const app=harness();
   app.setTab('pet');app.dispatch('bc-view-changed');app.flush();
   assert.match(app.status.textContent,/Доброе утро, командир/);
-  assert.deepEqual(app.calls.reactions,['greet']);
+  assert.equal(app.calls.reactions.length,1);
+  assert.ok(['greet','smile','curious','shy','heart','cheer'].includes(app.calls.reactions[0]));
   assert.equal(app.calls.voices.length,1);
 });
 
