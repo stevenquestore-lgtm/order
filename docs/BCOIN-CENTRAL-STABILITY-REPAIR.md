@@ -4,7 +4,7 @@
 
 This work is isolated on `fix/bcoin-central-freeze-hardening`. It targets the Central entry/loading lifecycle only. It does not change Supabase schema or migrations, wallet arithmetic, BCoin ledger operations, claim identifiers, account progression, research, rooms, inventory, rewards, login, Tik Blood, music, or HIKARI.
 
-The production release and updater manifest are not changed by this branch. No merge or production publication is performed.
+The production release and updater manifest are not changed by this branch. The isolated Android candidate is version **1.7.315 / versionCode 431**, sequenced after the separate HIKARI 3.0 candidate 1.7.314 / code 430. No merge or production publication is performed.
 
 ## Stage 1 — audit
 
@@ -84,6 +84,7 @@ After CI passes, verify on Android:
 ## Project structure touched
 
 - `bloodchaos-ban/app/src/main/assets/www/bcoin-central.js` — abort-aware request deadline.
+- `bloodchaos-ban/app/build.gradle` — isolated candidate version 1.7.315 / code 431.
 - `.github/tests/bcoin-central-cancel-recovery.test.cjs` — cancellation, timeout, lazy-loading and data-safety regression tests.
 - `.github/workflows/bloodchaos-validation.yml` — runs the new test and enables full validation for isolated `fix/**` branches.
 - `docs/BCOIN-CENTRAL-STABILITY-REPAIR.md` — audit and acceptance record.
