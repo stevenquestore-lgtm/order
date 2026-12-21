@@ -398,9 +398,11 @@ select 'Full BCoin wallet conversion, legacy imports, and server-confirmed Arcad
 
 
 -- Modular parts are scoped to a tank, charged by the server, and retry-safe.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
 do $steel_module_runtime$
 declare
   v_before bigint;
+  v_spent_before bigint;
   v_after bigint;
   v_spent bigint;
   v_buy jsonb;
@@ -409,7 +411,7 @@ declare
   v_load jsonb;
   v_ledger integer;
 begin
-  select balance into v_before from public.bc_coin_accounts
+  select balance,lifetime_spent into v_before,v_spent_before from public.bc_coin_accounts
   where user_id='00000000-0000-0000-0000-000000000004';
   v_buy:=public.bc_steel_module_action(
     'purchase','medium','weapon','weapon_mk2',
@@ -442,7 +444,7 @@ begin
   where user_id='00000000-0000-0000-0000-000000000004'
     and source='steel_modules'
     and source_key='steel-module:66666666-6666-4666-8666-666666666666';
-  if v_after<>v_before-450 or v_spent<450 or v_ledger<>1 then
+  if v_after<>v_before-450 or v_spent<>v_spent_before+450 or v_ledger<>1 then
     raise exception 'Steel Arena module BCoin/ledger/idempotency invariant failed: balance %, spent %, ledger %',
       v_after,v_spent,v_ledger;
   end if;
