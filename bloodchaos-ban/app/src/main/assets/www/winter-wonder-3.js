@@ -106,7 +106,7 @@
   if(button&&!button.disabled)applyStyle(button.dataset.winterTreeStyle);
  });
  $('winterTree3Gifts').addEventListener('click',()=>{
-  const target=document.querySelector('[data-winter-gifts],#winterWonderCollection,#winterGiftButton,#newYearGiftButton');
+  const target=document.querySelector('[data-winter-gifts],.bc-ny-album-button,#winterWonderCollection,#winterGiftButton,#newYearGiftButton');
   if(target){target.click();return}
   const gift=document.querySelector('.gift,[data-open-gift],#gift');
   if(gift){gift.click();return}
