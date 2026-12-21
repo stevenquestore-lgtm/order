@@ -56,8 +56,8 @@ test('VRM runtime animates normalized full-body bones and exposes a bounded danc
 test('HIKARI 4.0 does not change account cosmetics, Supabase schema or economy', () => {
   const gradle = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/build.gradle'), 'utf8');
   const app = read('app.js');
-  assert.match(gradle, /versionCode 436/);
-  assert.match(gradle, /versionName '1\.7\.320'/);
+  assert.match(gradle, /versionCode 437/);
+  assert.match(gradle, /versionName '1\.7\.321'/);
   assert.match(app, /const HIKARI_LOOKS_KEY='bc_hikari_saved_looks_v1'/);
   assert.match(app, /const petServerKeys=\['skin','accessory'\]/);
   assert.doesNotMatch(app, /HIKARI_LOOKS_KEY[\s\S]{0,300}BloodChaosCoins/);

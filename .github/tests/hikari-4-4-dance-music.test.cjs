@@ -51,6 +51,6 @@ test('Starting or stopping a Hikari dance controls music automatically without a
 });
 
 test('HIKARI 4.4 advances the Android candidate version only', () => {
-  assert.match(gradle, /versionCode 436/);
-  assert.match(gradle, /versionName '1\.7\.320'/);
+  assert.match(gradle, /versionCode 437/);
+  assert.match(gradle, /versionName '1\.7\.321'/);
 });
