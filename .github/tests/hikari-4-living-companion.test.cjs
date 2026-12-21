@@ -29,7 +29,7 @@ test('dance studio exposes four named routines and a stop control', () => {
   const app = read('app.js');
   for (const style of ['aurora','ballet','pop','victory']) {
     assert.match(html, new RegExp('data-hikari-dance="' + style + '"'));
-    assert.match(app, new RegExp("'" + style + "':"));
+    assert.match(app, new RegExp('\\b' + style + ':'));
   }
   assert.match(html, /data-hikari-dance-stop/);
   assert.match(app, /stopDance/);
