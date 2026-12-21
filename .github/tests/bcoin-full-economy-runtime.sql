@@ -228,6 +228,7 @@ grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to s
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
+\i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_permanent_upgrades_v1.sql
 \i bloodchaos-ban/supabase/migrations/20261220137000_bc_hikari_snowball_bcoin_reward.sql
 \i bloodchaos-ban/supabase/migrations/20261220138000_bc_mark_legacy_xp_archive.sql
 \i bloodchaos-ban/supabase/migrations/20261220139000_bc_season_2_activity_progress.sql
