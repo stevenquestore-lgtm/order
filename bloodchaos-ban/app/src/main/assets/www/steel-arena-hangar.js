@@ -40,12 +40,15 @@ function renderVehicle(){
  if(name)name.textContent=v.name;
  if(role)role.textContent=v.role;
  if(hpNode)hpNode.textContent=String(hp);
- if(speedNode)speedNode.textContent=speed.toFixed(1).replace(/\\.0$/,'');
+ if(speedNode)speedNode.textContent=speed.toFixed(1).replace(/\.0$/,'');
  if(damageNode)damageNode.textContent=String(Math.round(damage));
  if(reloadNode)reloadNode.textContent=reload.toFixed(1)+' c';
  if(rank)rank.textContent='КЛАСС '+v.rank;
  document.querySelectorAll('[data-class]').forEach(button=>button.classList.toggle('sa-current',button.dataset.class===id));
 }
+window.addEventListener('bc-steel-modules-updated',renderVehicle);
+window.addEventListener('bc-steel-equipment-updated',renderVehicle);
+window.addEventListener('bc-steel-effective-stats-updated',renderVehicle);
 function syncWallet(){
  const oldBalance=byId('garageCredits'),oldStatus=byId('garageStatus'),balance=byId('saWalletValue'),status=byId('saConnection');
  if(balance&&oldBalance)balance.textContent=oldBalance.textContent;
