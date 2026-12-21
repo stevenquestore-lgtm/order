@@ -16,4 +16,7 @@ if (!edge.includes('searchParams.get("category")')) throw new Error("Edge Functi
 if (!edge.includes('chosenGroup ? [chosenGroup]')) throw new Error("Category selection is not isolated on server");
 if (!css.includes(".tb-category-strip button.is-active")) throw new Error("Category active state styling missing");
 if (!js.includes("window.BCTikBloodSetCategory = setFeedCategory")) throw new Error("Category controller missing");
+if (!html.includes('id="tbPlayPause"')) throw new Error("Explicit playback control missing");
+if (!js.includes('event.key === "ArrowRight"')) throw new Error("Keyboard navigation missing");
+if (!css.includes(".tb-play-toggle")) throw new Error("Playback control styling missing");
 console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category states, server filtering, client routing and responsive UI.");
