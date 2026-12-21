@@ -426,7 +426,7 @@ def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
     dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadHikariDefaultModel, downloadSupabaseBrowserLibrary)
     from(downloadHikariVoicePack) { into 'www/hikari' }
     from(downloadHikari3dRuntime) { into 'www' }
-    from(downloadHikariDefaultModel) { into 'www' }
+    from(downloadHikariDefaultModel) { into 'www/hikari' }
     from(downloadSupabaseBrowserLibrary) { into 'www/vendor' }
     from('src/main/assets') {
         // The generated 3D runtime is deliberately first in the Sync source order.
