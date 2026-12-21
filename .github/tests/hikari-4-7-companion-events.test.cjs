@@ -78,8 +78,8 @@ test('Stale game events are ignored and voice-off preference is respected',()=>{
 });
 
 test('HIKARI 4.7 advances the Android candidate version',()=>{
- assert.match(gradle,/versionCode 441/);
- assert.match(gradle,/versionName '1\.7\.325'/);
+ assert.match(gradle,/versionCode 442/);
+ assert.match(gradle,/versionName '1\.7\.326'/);
  assert.match(source,/bc:hikari-companion-update/);
  assert.match(source,/lastPresentedGameEvent/);
 });
