@@ -48,7 +48,7 @@
   topFolds.forEach(other=>{if(other!==fold)other.open=false});
   fold.open=true;
   const button=navButtons.find(item=>item.dataset.bcCentralJump===fold.id);if(button)setActive(button);
-  const scroll=()=>{if(fold.open&&!root.classList.contains('hidden'))target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+  const scroll=()=>{if(fold.open&&!root.classList.contains('hidden'))target.scrollIntoView({behavior:'auto',block:'start'})};
   if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(scroll);else window.setTimeout(scroll,0);
   return true;
  };
