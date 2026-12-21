@@ -24,11 +24,13 @@ test('System event history is memory-only and bounded; old local event storage i
  assert.match(section,/bc:temporary-notice/);
 });
 
-test('legacy snow and ambience animation are fully removed from app startup',()=>{
+test('original snow and aurora background is restored without the experimental ambient controls',()=>{
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  assert.doesNotMatch(app,/syncSnowLoop|drawSnow|getElementById\('snow'\)|snowFrame/);
- assert.doesNotMatch(html,/id="snow"|class="aurora"|id="beSoundToggle"|blood-empire-world\.js/);
+ assert.match(html,/id="snow"/);
+ assert.match(html,/class="aurora"/);
+ assert.doesNotMatch(html,/id="beSoundToggle"|blood-empire-world\.js|beWorldCanvas/);
 });
 
 test('BCOIN CENTRAL limits concurrent server panels and lazy loader continues after an optional failure',()=>{
