@@ -10,7 +10,7 @@ const eliteUpgradePool=[{id:'overdrive',name:'ЛЕГЕНДАРНЫЙ · ПЕРЕ
 let upgradeLevels={armor:0,gun:0,caliber:0,engine:0,field:0,shield:0,drone:0,critical:0,piercing:0,overdrive:0,fortress:0,precision:0};
 const STEEL_PENDING_KEY='bc_steel_pending_run_v1';
 const currentSteelUserId=()=>window.parent.BloodChaosAuth?.userId||null;
-const stats={medium:{hp:100,speed:9,turn:2.25,damage:34,reload:480,color:0x9e9a72},scout:{hp:75,speed:13,turn:2.8,damage:24,reload:360,color:0x769c82},heavy:{hp:145,speed:6.5,turn:1.55,damage:52,reload:700,color:0xb39a69}};
+const stats={medium:{hp:100,speed:9,turn:2.25,damage:34,reload:480,color:0x9e9a72},scout:{hp:75,speed:13,turn:2.8,damage:24,reload:360,color:0x769c82},heavy:{hp:145,speed:6.5,turn:1.55,damage:52,reload:700,color:0xb39a69},assault:{hp:125,speed:8,turn:2.05,damage:42,reload:550,color:0x8c7658},destroyer:{hp:90,speed:7,turn:1.75,damage:58,reload:900,color:0x6f7774},artillery:{hp:70,speed:6,turn:1.2,damage:72,reload:1100,color:0x9b8064}};
 const mats={ground:new THREE.MeshStandardMaterial({color:0x38483d,roughness:.96}),dark:new THREE.MeshStandardMaterial({color:0x202a27,roughness:.9}),metal:new THREE.MeshStandardMaterial({color:0x65746a,metalness:.55,roughness:.55}),sand:new THREE.MeshStandardMaterial({color:0x81785f,roughness:1}),red:new THREE.MeshStandardMaterial({color:0x9d4439,roughness:.7}),glass:new THREE.MeshStandardMaterial({color:0x9bc2b1,metalness:.4,roughness:.25}),track:new THREE.MeshStandardMaterial({color:0x171d1c,roughness:1}),gold:new THREE.MeshStandardMaterial({color:0xd9ad62,metalness:.55,roughness:.3})};
 function mat(color,metalness=.2,roughness=.7){return new THREE.MeshStandardMaterial({color,metalness,roughness})}
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -143,11 +143,11 @@ function updateAllies(dt){
  }
 }
 
-const garageCosts={medium:0,scout:350,heavy:700};
+const garageCosts={medium:0,scout:350,heavy:700,assault:1100,destroyer:1600,artillery:2200};
 const garagePaintCosts={olive:0,desert:250,arctic:250,digital:500,overlord:650,wraith:700,abyss:800,toxin:650};
 const garagePaintColors={olive:0x9e9a72,desert:0xb39a69,arctic:0xaebfc0,digital:0x65745d,overlord:0x672b32,wraith:0x8c9ca8,abyss:0x493a79,toxin:0x477b3c};
 const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital:0x303d31,overlord:0x24171d,wraith:0x27343e,abyss:0x17142c,toxin:0x192b1b};
-let garageSave={balance:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
+let garageSave={balance:0,unlocked:{medium:true,scout:false,heavy:false,assault:false,destroyer:false,artillery:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
 let permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};
 let garageLegacyImportSkippedUserId=null;
 function legacyGarageStateForUser(uid){
@@ -159,7 +159,7 @@ function legacyGarageStateForUser(uid){
  if(!legacy._bcLegacyOwnerId){legacy._bcLegacyOwnerId=uid;try{localStorage.setItem('bc_steel_garage_v1',JSON.stringify(legacy))}catch(e){}}
  const state={...legacy};delete state._bcLegacyOwnerId;return state;
 }
-function resetGarageLocal(){permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};garageSave.balance=0;garageSave.unlocked={medium:true,scout:false,heavy:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
+function resetGarageLocal(){permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};garageSave.balance=0;garageSave.unlocked={medium:true,scout:false,heavy:false,assault:false,destroyer:false,artillery:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
 function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
 async function steelAction(action,payload={},requestId=null){
  let timer,storageKey=null,effectiveRequestId=requestId;
@@ -188,7 +188,7 @@ async function steelAction(action,payload={},requestId=null){
 }
 function setGarageStatus(message){const el=$('garageStatus');if(el)el.textContent=message}
 function isTerminalSteelFinishError(error){return String(error?.message||'').includes('Операция уже закрыта или не принадлежит аккаунту.')}
-function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.balance=Math.max(0,Number(s.balance)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected;try{window.parent.postMessage({type:'bc-steel-wallet-updated'},'*')}catch(e){}}
+function applyGarageState(source){const s=source?.state||source;if(!s||typeof s!=='object')return;garageSave.balance=Math.max(0,Number(s.balance)||0);garageSave.unlocked={medium:true,scout:!!s.unlocked?.scout,heavy:!!s.unlocked?.heavy,assault:!!s.unlocked?.assault,destroyer:!!s.unlocked?.destroyer,artillery:!!s.unlocked?.artillery};garageSave.selected=garageSave.unlocked[s.selected]?s.selected:'medium';garageSave.unlockedPaints={olive:true,desert:!!s.unlockedPaints?.desert,arctic:!!s.unlockedPaints?.arctic,digital:!!s.unlockedPaints?.digital,overlord:!!s.unlockedPaints?.overlord,wraith:!!s.unlockedPaints?.wraith,abyss:!!s.unlockedPaints?.abyss,toxin:!!s.unlockedPaints?.toxin};garageSave.paint=garageSave.unlockedPaints[s.paint]?s.paint:'olive';garageSave.bestKills=Math.max(0,Number(s.bestKills)||0);selectedClass=garageSave.selected;try{window.parent.postMessage({type:'bc-steel-wallet-updated'},'*')}catch(e){}}
 async function retryPendingSteelFinish(){
  let pending;try{pending=JSON.parse(localStorage.getItem(STEEL_PENDING_KEY)||'null')}catch(e){localStorage.removeItem(STEEL_PENDING_KEY);return false}
  if(!pending)return false;
@@ -228,7 +228,7 @@ async function loadGarage(){
 function refreshGarage(){
  const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.balance);
  document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
- document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=(name==='medium'?'01':name==='scout'?'02':'03')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
+ document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=({medium:'01',scout:'02',heavy:'03',assault:'04',destroyer:'05',artillery:'06'}[name]||'--')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
 }
 const steelUpgradeCatalog=[
  {id:'armor',title:'УСИЛЕНИЕ БРОНИ',description:'+8 к максимальной прочности за уровень',base:140},
