@@ -92,8 +92,8 @@ test('Voice-off preference keeps the visual greeting and gesture without startin
 
 test('HIKARI 4.5 is packaged and advances the Android candidate version', () => {
   assert.match(html,/hikari-autonomy\.js/);
-  assert.match(gradle,/versionCode 442/);
-  assert.match(gradle,/versionName '1\.7\.326'/);
+  assert.match(gradle,/versionCode 443/);
+  assert.match(gradle,/versionName '1\.7\.327'/);
   assert.match(source,/bc_hikari_autonomy_v1:/);
   assert.match(source,/COOLDOWN=30\*60\*1000/);
 });
