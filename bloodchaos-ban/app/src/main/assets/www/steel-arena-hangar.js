@@ -19,6 +19,7 @@ function setTab(tab){
   const open=byId('workshopOpen'),panel=byId('workshopPanel');
   if(open&&panel&&panel.hidden)open.click();
  }
+ if(tab==='modules')window.BCSteelModules?.openPanel?.();
 }
 function selectedVehicle(){
  const selected=document.querySelector('[data-class].selected');
@@ -74,6 +75,7 @@ function mount(){
     <nav class="sa-tabs" aria-label="Разделы ангара">
      <button type="button" data-sa-tab="garage" class="active"><span>01</span> ТЕХНИКА</button>
      <button type="button" data-sa-tab="upgrades"><span>02</span> МОДЕРНИЗАЦИЯ</button>
+     <button type="button" data-sa-tab="modules"><span>03</span> МОДУЛИ</button>
      <button type="button" data-sa-tab="appearance"><span>03</span> ВНЕШНИЙ ВИД</button>
      <button type="button" data-sa-tab="mission"><span>04</span> ВЫХОД В БОЙ</button>
     </nav>
@@ -99,6 +101,11 @@ function mount(){
     <div class="sa-panel" data-sa-panel="upgrades" hidden>
      <div class="sa-panel-title"><span>ТЕХНИЧЕСКИЙ ОТСЕК</span><small>ПОСТОЯННОЕ РАЗВИТИЕ · BCOIN</small></div>
      <div id="saWorkshopSlot"></div>
+    </div>
+    <div class="sa-panel" data-sa-panel="modules" hidden>
+     <div class="sa-panel-title"><span>МОДУЛЬНЫЙ ЦЕХ</span><small>5 СЛОТОВ · 20 МОДУЛЕЙ · ОТДЕЛЬНО ДЛЯ КАЖДОГО ТАНКА</small></div>
+     <div id="steelModulesGrid" class="steel-modules-grid"></div>
+     <small id="steelModulesStatus" class="steel-modules-status" aria-live="polite">ЗАГРУЗКА МОДУЛЬНОЙ СИСТЕМЫ…</small>
     </div>
     <div class="sa-panel" data-sa-panel="appearance" hidden>
      <div class="sa-panel-title"><span>МАСКИРОВКА И СТИЛЬ</span><small>ВНЕШНИЙ ВИД МАШИНЫ</small></div>
