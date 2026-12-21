@@ -74,3 +74,23 @@ test('Commander rating migration is independent of every legacy XP field', () =>
   assert.doesNotMatch(ratingRpc, /profiles\.xp|reward_xp|xp_awarded|v_xp/i);
   assert.doesNotMatch(migration, /drop table|delete from public\.bc_commander/i);
 });
+
+
+test('Commander dossier shortcut waits for the lazy profile fold and opens it before scrolling',()=>{
+  assert.match(app,/window\.BloodChaosOpenCommanderProfile==='function'&&window\.BloodChaosOpenCommanderProfile\(\)/);
+  assert.match(app,/const deadline=Date\.now\(\)\+6000/);
+  assert.doesNotMatch(app,/setTimeout\(\(\)=>document\.getElementById\('bcCommanderRankTree'\)\?\.scrollIntoView\(\{behavior:'smooth',block:'start'\}\),180\)/);
+  assert.match(navigation,/window\.BloodChaosOpenCommanderProfile=\(\)=>/);
+  const opener=navigation.slice(navigation.indexOf('window.BloodChaosOpenCommanderProfile'),navigation.indexOf('navButtons.forEach'));
+  assert.ok(opener.indexOf('fold.open=true')>=0,'profile details must be expanded');
+  assert.ok(opener.indexOf('fold.open=true')<opener.indexOf('target.scrollIntoView'),'scroll must happen only after the hidden fold is opened');
+});
+
+test('home profile and BCOIN CENTRAL share one bounded Commander RPC snapshot',()=>{
+  assert.match(app,/let commanderRatingRequest=null,commanderRatingRequestUserId=''/);
+  assert.match(app,/async function loadCommanderRatingSnapshot\(force=false\)/);
+  assert.match(app,/commanderRatingCacheUserId===uid&&now-commanderRatingCacheAt<12000/);
+  assert.match(app,/window\.BloodChaosCommanderLoad=loadCommanderRatingSnapshot/);
+  assert.match(central,/api===window\.BloodChaosCommanderAPI&&typeof window\.BloodChaosCommanderLoad==='function'/);
+  assert.match(central,/window\.BloodChaosCommanderLoad\(false\)/);
+});
