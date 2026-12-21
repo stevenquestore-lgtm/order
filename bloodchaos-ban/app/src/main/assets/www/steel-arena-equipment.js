@@ -75,13 +75,16 @@ function render(){
 }
 async function load(){
  selected=vehicle();if(loading)return;loading=true;status('СИНХРОНИЗАЦИЯ СНАРЯЖЕНИЯ…');
- const service=api();if(!service?.action){status('ВОЙДИ В АККАУНТ ДЛЯ СОХРАНЕНИЯ СНАРЯЖЕНИЯ');loading=false;render();return}
- const result=await service.action('load',selected,null,null,null);
- if(result?.error){status(result.error.message||'НЕ УДАЛОСЬ ЗАГРУЗИТЬ СНАРЯЖЕНИЕ');loading=false;render();return}
- const state=result?.data?.state||{};owned=Array.isArray(state.owned)?state.owned:[];loadout=state.loadout&&typeof state.loadout==='object'?state.loadout:{};balance=Math.max(0,Number(state.balance)||0);
- const old=document.getElementById('garageCredits');if(old)old.textContent=String(balance);
- status('БОЕВОЙ КОМПЛЕКТ СОХРАНЁН · '+selected.toUpperCase());loading=false;render();
- window.dispatchEvent(new CustomEvent('bc-steel-equipment-updated'));
+ try{
+  const service=api();if(!service?.action)throw new Error('ВОЙДИ В АККАУНТ ДЛЯ СОХРАНЕНИЯ СНАРЯЖЕНИЯ');
+  const result=await service.action('load',selected,null,null,null);
+  if(result?.error)throw new Error(result.error.message||'НЕ УДАЛОСЬ ЗАГРУЗИТЬ СНАРЯЖЕНИЕ');
+  const state=result?.data?.state||{};owned=Array.isArray(state.owned)?state.owned:[];loadout=state.loadout&&typeof state.loadout==='object'?state.loadout:{};balance=Math.max(0,Number(state.balance)||0);
+  const old=document.getElementById('garageCredits');if(old)old.textContent=String(balance);
+  status('БОЕВОЙ КОМПЛЕКТ СОХРАНЁН · '+selected.toUpperCase());
+  window.dispatchEvent(new CustomEvent('bc-steel-equipment-updated'));
+ }catch(error){owned=[];loadout={};balance=0;status(error?.message||'ОШИБКА ЗАГРУЗКИ СНАРЯЖЕНИЯ');}
+ finally{loading=false;render()}
 }
 async function act(action,slot,equipment){
  if(loading)return;loading=true;render();status(action==='purchase'?'ПОКУПКА ОБОРУДОВАНИЯ…':'СБОРКА БОЕВОГО КОМПЛЕКТА…');
