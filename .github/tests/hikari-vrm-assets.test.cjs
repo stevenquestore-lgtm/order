@@ -9,9 +9,12 @@ const www = path.join(root, 'bloodchaos-ban/app/src/main/assets/www');
 const read = file => fs.readFileSync(path.join(www, file), 'utf8');
 
 function importMap(html) {
-  const match = html.match(/<script type="importmap">([\\s\\S]*?)<\\/script>/i);
-  assert.ok(match, 'Hikari must have an import map');
-  return JSON.parse(match[1]).imports;
+  const marker = '<script type="importmap">';
+  const start = html.indexOf(marker);
+  assert.notEqual(start, -1, 'Hikari must have an import map');
+  const end = html.indexOf('</script>', start + marker.length);
+  assert.notEqual(end, -1, 'Hikari import map script must close');
+  return JSON.parse(html.slice(start + marker.length, end)).imports;
 }
 
 test('Hikari Three.js r160 local loader dependencies are packaged and version-aligned', () => {
@@ -41,15 +44,15 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
   assert.equal(plugin.version, '2.1.2');
   assert.equal(plugin.path, 'vendor/three-vrm.bundle.js');
   assert.equal(plugin.verified, true);
-  assert.match(plugin.source, /@pixiv\\/three-vrm@2\\.1\\.2/);
-  assert.match(gradle, /@pixiv\\/three-vrm@2\\.1\\.2\\/lib\\/three-vrm\\.module\\.min\\.js/);
-  assert.match(gradle, /VRMLoaderPlugin/);
-  assert.match(gradle, /exclude 'www\\/vendor\\/three-addons\\/\\*\\*'/);
-  assert.match(gradle, /exclude 'www\\/vendor\\/three-vrm\\.bundle\\.js'/);
-  assert.match(runtime, /import\\('@pixiv\\/three-vrm'\\)/);
+  assert.ok(plugin.source.includes('@pixiv/three-vrm@2.1.2'));
+  assert.ok(gradle.includes('@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js'));
+  assert.ok(gradle.includes('VRMLoaderPlugin'));
+  assert.ok(gradle.includes("exclude 'www/vendor/three-addons/**'"));
+  assert.ok(gradle.includes("exclude 'www/vendor/three-vrm.bundle.js'"));
+  assert.ok(runtime.includes("import('@pixiv/three-vrm')"));
   assert.equal(manifest.policy.runtimeLoadsOnlyPackagedLocalFiles, true);
   assert.equal(manifest.policy.networkCdnRequired, false,
     'installed app must load the packaged local module rather than a runtime CDN');
   assert.equal(manifest.policy.defaultPortraitFallbackRequired, true);
-  assert.match(runtime, /catch \\(error\\)/);
+  assert.ok(runtime.includes('catch (error)'));
 });
