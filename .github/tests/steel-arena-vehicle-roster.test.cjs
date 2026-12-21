@@ -47,7 +47,7 @@ test('Server purchase RPC validates and charges new vehicle classes with BCoin',
   assert.match(migration, /v_class not in \(.*'assault'.*'destroyer'.*'artillery'/);
   assert.match(migration, /when ''assault'' then 1100 when ''destroyer'' then 1600 when ''artillery'' then 2200/);
   assert.ok(migration.includes("pg_get_functiondef('public.bc_steel_action"));
-  assert.match(migration, /execute v_updated/);
+  assert.match(migration, /execute v_definition/);
   assert.match(bcoinMigration, /bc_coin_accounts/);
   assert.match(bcoinMigration, /bc_coin_ledger/);
 });
