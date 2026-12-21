@@ -32,7 +32,7 @@ test('HIKARI dance music uses the packaged offline library, not a separate picke
 test('Dance playback shuffles without immediate repeats and restores the previous Blood Music state', () => {
   const music = between(app, '/* BLOODCHAOS MUSIC · shuffled offline mix', '/* BLOOD PET REBORN */');
   assert.match(music, /hikariDanceBag=tracks\.map\(\(_,index\)=>index\)\.filter\(index=>tracks\[index\]\.name!==hikariDanceLastTrack\)/);
-  assert.match(music, /hikariDancePrevious=\\{src:audio\\.src,time:audio\\.currentTime\\|\\|0,wasPlaying:!audio\\.paused\\}/);
+  assert.match(music, /hikariDancePrevious=\{src:audio\.src,time:audio\.currentTime\|\|0,wasPlaying:!audio\.paused\}/);
   assert.match(music, /audio\.pause\(\)/);
   assert.match(music, /audio\.play\(\)\.catch/);
   assert.match(music, /player\.loop=true/);
