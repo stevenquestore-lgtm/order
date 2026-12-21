@@ -13,7 +13,7 @@ for (const id of ids) {
 }
 if (!js.includes('feedRequestUrl.searchParams.set("category", activeCategory)')) throw new Error("Client does not pass selected category");
 if (!edge.includes('searchParams.get("category")')) throw new Error("Edge Function does not read selected category");
-if (!edge.includes('chosenGroup ? [chosenGroup]')) throw new Error("Category selection is not isolated on server");
+if (!edge.includes("chosenGroup ? shuffle(group.terms).slice(0, 2)")) throw new Error("Category feed does not sample multiple terms");
 if (!css.includes(".tb-category-strip button.is-active")) throw new Error("Category active state styling missing");
 if (!js.includes("window.BCTikBloodSetCategory = setFeedCategory")) throw new Error("Category controller missing");
 if (!html.includes('id="tbPlayPause"')) throw new Error("Explicit playback control missing");
