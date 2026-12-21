@@ -48,15 +48,17 @@ function render(){
  }
 }
 async function load(){
- if(busy)return;const api=API();if(!api?.action){status('СЕРВЕР КОЛЛЕКЦИИ НЕДОСТУПЕН');render();return}
- busy=true;status('СИНХРОНИЗАЦИЯ КОЛЛЕКЦИИ…');
+ if(busy)return;const api=API();state={balance:0,owned:[],equipped:{}};loaded=false;
+ if(!window.parent?.BloodChaosAuth?.userId){status('ВОЙДИ В АККАУНТ, ЧТОБЫ СОХРАНЯТЬ ПРЕДМЕТЫ КОЛЛЕКЦИИ');render();return}
+ if(!api?.action){status('СЕРВЕР КОЛЛЕКЦИИ НЕДОСТУПЕН');render();return}
+ busy=true;status('СИНХРОНИЗАЦИЯ КОЛЛЕКЦИИ…');render();
  try{
   const result=await api.action('load',null,null,null);
   if(result?.error)throw new Error(result.error.message||'Не удалось загрузить коллекцию.');
   const source=result?.data?.state||{};state={balance:Math.max(0,Number(source.balance)||0),owned:Array.isArray(source.owned)?source.owned:[],equipped:source.equipped&&typeof source.equipped==='object'?source.equipped:{}};
   loaded=true;status('КОЛЛЕКЦИЯ СИНХРОНИЗИРОВАНА · '+state.owned.length+' ПРЕДМЕТОВ');
-  render();window.dispatchEvent(new CustomEvent('bc-steel-cosmetics-updated'));
- }catch(error){status(error?.message||'ОШИБКА СИНХРОНИЗАЦИИ');}
+  window.dispatchEvent(new CustomEvent('bc-steel-cosmetics-updated'));
+ }catch(error){state={balance:0,owned:[],equipped:{}};status(error?.message||'ОШИБКА СИНХРОНИЗАЦИИ');}
  finally{busy=false;render()}
 }
 async function act(action,slot,item){
