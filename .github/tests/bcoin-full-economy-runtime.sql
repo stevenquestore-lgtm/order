@@ -338,7 +338,7 @@ begin
   insert into public.bc_steel_runs(user_id,mode,map,tank_class,status,started_at)
   values('00000000-0000-0000-0000-000000000001','survival','depot','medium','active',clock_timestamp()) returning id into v_early_run;
   begin
-    perform public.bc_steel_wave_reward_action(v_early_run,1,'55555555-5555-4555-8555-555555555555');
+    perform public.bc_steel_wave_reward_action(v_early_run,1,6,'55555555-5555-4555-8555-555555555555');
     raise exception 'An uncompleted first wave was rewarded';
   exception when others then
     if sqlerrm='An uncompleted first wave was rewarded' then raise; end if;
@@ -348,22 +348,22 @@ begin
   insert into public.bc_steel_runs(user_id,mode,map,tank_class,status,started_at)
   values('00000000-0000-0000-0000-000000000001','survival','depot','medium','active',clock_timestamp()-interval '30 seconds')
   returning id into v_run;
-  v_response:=public.bc_steel_wave_reward_action(v_run,1,'22222222-2222-4222-8222-222222222222');
+  v_response:=public.bc_steel_wave_reward_action(v_run,1,6,'22222222-2222-4222-8222-222222222222');
   if coalesce(v_response->>'confirmed','false')<>'true'
      or (v_response->>'reward_bc')::bigint<>10
      or (v_response->>'validated_wave')::integer<>1 then
     raise exception 'Steel Arena wave 1 reward was not validated: %',v_response;
   end if;
-  v_retry:=public.bc_steel_wave_reward_action(v_run,1,'22222222-2222-4222-8222-222222222222');
+  v_retry:=public.bc_steel_wave_reward_action(v_run,1,6,'22222222-2222-4222-8222-222222222222');
   if v_retry<>v_response then raise exception 'Steel Arena wave reward request retry was not idempotent'; end if;
   update public.bc_steel_runs set status='finished',finished_at=clock_timestamp() where id=v_run;
-  v_duplicate:=public.bc_steel_wave_reward_action(v_run,1,'33333333-3333-4333-8333-333333333333');
+  v_duplicate:=public.bc_steel_wave_reward_action(v_run,1,6,'33333333-3333-4333-8333-333333333333');
   if coalesce(v_duplicate->>'already_claimed','false')<>'true'
      or (v_duplicate->>'reward_bc')::bigint<>0 then
     raise exception 'A second request credited the same wave twice: %',v_duplicate;
   end if;
   begin
-    perform public.bc_steel_wave_reward_action(v_run,3,'44444444-4444-4444-8444-444444444444');
+    perform public.bc_steel_wave_reward_action(v_run,3,10,'44444444-4444-4444-8444-444444444444');
     raise exception 'A wave beyond elapsed-time validation was accepted';
   exception when others then
     if sqlerrm='A wave beyond elapsed-time validation was accepted' then raise; end if;
