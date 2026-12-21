@@ -5,7 +5,10 @@ if(!root)return;
 const vehicleInfo={
  medium:{name:'BC-01 VANGUARD',role:'СРЕДНИЙ ТАНК · УНИВЕРСАЛ',hp:100,speed:9,damage:34,reload:'4.8 c',rank:'I'},
  scout:{name:'BC-02 SPECTER',role:'ЛЁГКИЙ ТАНК · РАЗВЕДКА',hp:75,speed:13,damage:24,reload:'3.6 c',rank:'I'},
- heavy:{name:'BC-03 BASTION',role:'ТЯЖЁЛЫЙ ТАНК · ПРОРЫВ',hp:145,speed:6.5,damage:52,reload:'7.0 c',rank:'I'}
+ heavy:{name:'BC-03 BASTION',role:'ТЯЖЁЛЫЙ ТАНК · ПРОРЫВ',hp:145,speed:6.5,damage:52,reload:'7.0 c',rank:'I'},
+ assault:{name:'BC-04 BREAKER',role:'ШТУРМОВОЙ ТАНК · ПРОРЫВ ЛИНИИ',hp:125,speed:8,damage:42,reload:'5.5 c',rank:'II'},
+ destroyer:{name:'BC-05 HUNTER',role:'ПТ-САУ · ТОЧНЫЙ УРОН',hp:90,speed:7,damage:58,reload:'9.0 c',rank:'II'},
+ artillery:{name:'BC-06 THUNDER',role:'АРТИЛЛЕРИЯ · ТЯЖЁЛЫЙ ЗАЛП',hp:70,speed:6,damage:72,reload:'11.0 c',rank:'III'}
 };
 let mounted=false,activeTab='garage',launching=false;
 function setTab(tab){
