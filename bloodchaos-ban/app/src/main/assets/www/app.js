@@ -1257,13 +1257,56 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  let current=-1,shuffle=true,repeat=false,restorePosition=0,bag=[],history=[];
  let giftPlayback=false;
  let hikariDanceAudio=null,hikariDancePrevious=null,hikariDanceTimer=0,hikariDanceBag=[],hikariDanceLastTrack='';
+ let hikariDanceContext=null,hikariDanceSource=null,hikariDanceAnalyser=null,hikariDanceFrame=0;
  function stopHikariDanceMusic(resumeBackground=true,preservePrevious=false){
   if(hikariDanceTimer){clearTimeout(hikariDanceTimer);hikariDanceTimer=0}
+  if(hikariDanceFrame){cancelAnimationFrame(hikariDanceFrame);hikariDanceFrame=0}
+  try{hikariDanceSource?.disconnect()}catch(e){}hikariDanceSource=null;
+  try{hikariDanceAnalyser?.disconnect()}catch(e){}hikariDanceAnalyser=null;
+  if(hikariDanceContext){const context=hikariDanceContext;hikariDanceContext=null;try{context.close().catch(()=>{})}catch(e){}}
+  try{window.HikariVRM?.setDanceAudio?.(0,0)}catch(e){}
   if(hikariDanceAudio){try{hikariDanceAudio.pause();hikariDanceAudio.removeAttribute('src');hikariDanceAudio.load()}catch(e){}hikariDanceAudio=null}
   const previous=hikariDancePrevious;if(!preservePrevious)hikariDancePrevious=null;
   if(resumeBackground&&previous&&previous.wasPlaying&&audio.src===previous.src&&audio.paused){
    try{audio.currentTime=previous.time||0;audio.play().catch(error=>console.warn('[Hikari Dance] Background music resume failed',error))}catch(e){}
   }
+ }
+ function connectHikariDanceAnalyser(player){
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return false;
+  let context;
+  try{context=new AudioContextClass();hikariDanceContext=context}catch(error){return false}
+  let attached=false;
+  const attach=()=>{
+   if(attached||context!==hikariDanceContext||player!==hikariDanceAudio||context.state!=='running')return;
+   try{
+    const source=context.createMediaElementSource(player),analyser=context.createAnalyser();
+    analyser.fftSize=256;analyser.smoothingTimeConstant=.72;
+    source.connect(analyser);analyser.connect(context.destination);
+    hikariDanceSource=source;hikariDanceAnalyser=analyser;attached=true;
+    const data=new Uint8Array(analyser.frequencyBinCount);let smoothed=0,lastBeat=0;
+    const sample=now=>{
+     if(player!==hikariDanceAudio||context!==hikariDanceContext||!hikariDanceAnalyser)return;
+     analyser.getByteFrequencyData(data);
+     const end=Math.min(18,data.length);let sum=0;
+     for(let i=2;i<end;i++)sum+=data[i];
+     const raw=sum/Math.max(1,end-2)/255,previous=smoothed;
+     smoothed=previous*.72+raw*.28;
+     let beat=0;
+     if(raw>.2&&raw>previous*1.35&&now-lastBeat>260){beat=Math.min(1,(raw-previous)*3.2);lastBeat=now}
+     try{window.HikariVRM?.setDanceAudio?.(smoothed,beat)}catch(e){}
+     hikariDanceFrame=requestAnimationFrame(sample);
+    };
+    sample(performance.now());
+   }catch(error){console.warn('[Hikari Dance] Audio-reactive sync unavailable; choreography will use its default timing.',error)}
+  };
+  try{
+   context.addEventListener?.('statechange',attach);
+   const resumed=context.resume();
+   if(resumed&&typeof resumed.then==='function')resumed.then(attach).catch(error=>console.warn('[Hikari Dance] Audio analysis could not start; normal playback remains available.',error));
+   else attach();
+  }catch(error){console.warn('[Hikari Dance] Audio analysis could not start; normal playback remains available.',error)}
+  return true;
  }
  function pickHikariDanceTrack(){
   if(!tracks.length)return null;
@@ -1285,6 +1328,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
    const player=new Audio();hikariDanceAudio=player;
    player.preload='auto';player.loop=true;player.volume=.68;
    player.src=new URL(track.url,document.baseURI).href;
+   connectHikariDanceAnalyser(player);
    player.addEventListener('error',()=>{if(hikariDanceAudio!==player)return;console.warn('[Hikari Dance] Library track failed to play');stopHikariDanceMusic(true)},{once:true});
    const playback=player.play();
    if(playback&&typeof playback.catch==='function')playback.catch(error=>{if(hikariDanceAudio!==player)return;console.warn('[Hikari Dance] Autoplay was blocked',error);stopHikariDanceMusic(true)});
@@ -1295,7 +1339,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   stop(){stopHikariDanceMusic(true);return true},
   isPlaying(){return !!hikariDanceAudio&&!hikariDanceAudio.paused}
  };
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHikariDanceMusic(true)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){window.HikariVRM?.stopDance?.();stopHikariDanceMusic(true)}});
  const visualizer=$('bcMusicVisualizer');let visualizerContext=null,visualizerAnalyser=null,visualizerSource=null,visualizerFrame=0,visualizerData=null;
  const visualizerCanvas=visualizer&&visualizer.getContext?visualizer.getContext('2d'):null;
  function stopVisualizer(){if(visualizerFrame){cancelAnimationFrame(visualizerFrame);visualizerFrame=0}}

@@ -61,6 +61,8 @@ jobs:
         run: node --test .github/tests/hikari-4-4-dance-music.test.cjs
       - name: Test HIKARI 4.5 autonomous presence and account isolation
         run: node --test .github/tests/hikari-4-5-autonomy.test.cjs
+      - name: Test HIKARI 4.6 music-reactive dance and audio cleanup
+        run: node --test .github/tests/hikari-4-6-dance-sync.test.cjs
       - name: Syntax-check HIKARI runtime and app integration
         run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-autonomy.js
       - name: Test Hikari local Three.js and VRM dependency integrity
