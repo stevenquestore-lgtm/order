@@ -166,6 +166,11 @@ jobs:
       - name: Test isolated Godot Christmas Sanctuary prototype
         run: node --test .github/tests/godot-christmas-sanctuary.test.cjs
 
+      - name: Validate Steel Arena 2.0 mobile controls
+        run: |
+          node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
+          node --test .github/tests/steel-arena-2-mobile-controls.test.cjs
+
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban
         run: |
