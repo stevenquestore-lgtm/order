@@ -46,7 +46,7 @@ test('VRM runtime animates normalized full-body bones and exposes a bounded danc
   assert.match(vrm, /danceName === 'ballet'/);
   assert.match(vrm, /danceName === 'pop'/);
   assert.match(vrm, /danceName === 'victory'/);
-  assert.match(vrm, /if \(reducedMotion/);
+  assert.match(vrm, /if \(!reducedMotion\)/);
   assert.match(vrm, /function isStageVisible/);
   assert.match(vrm, /if \(!renderer \|\| !vrm \|\| !isStageVisible\(\)\) return/);
 });
