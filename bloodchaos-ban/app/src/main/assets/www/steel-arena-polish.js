@@ -19,10 +19,10 @@ function ensureBrief(){
 function syncBrief(){
  ensureBrief();if(!brief)return;
  const m=modeCopy[selected('mode')]||modeCopy.survival;
- for(const key of ['goal','support','enemy','win']){const node=brief.querySelector('[data-brief="'+key+'"]');if(node)node.textContent=m[key]}
+ for(const key of ['goal','support','enemy','win']){const node=brief.querySelector('[data-brief="'+key+'"]');if(node&&node.textContent!==m[key])node.textContent=m[key]}
  const mapNode=brief.querySelector('[data-brief="map"]'),weatherNode=brief.querySelector('[data-brief="weather"]');
- if(mapNode)mapNode.textContent=maps[selected('map')]||maps.depot;
- if(weatherNode)weatherNode.textContent=weather[selected('weather')]||weather.snow;
+ if(mapNode){const value=maps[selected('map')]||maps.depot;if(mapNode.textContent!==value)mapNode.textContent=value}
+ if(weatherNode){const value=weather[selected('weather')]||weather.snow;if(weatherNode.textContent!==value)weatherNode.textContent=value}
  const modeLabel=$('briefMode');if(modeLabel)modeLabel.textContent=m.name;
  document.querySelectorAll('[data-mode],[data-map],[data-weather]').forEach(button=>button.setAttribute('aria-pressed',String(button.classList.contains('selected'))));
 }
