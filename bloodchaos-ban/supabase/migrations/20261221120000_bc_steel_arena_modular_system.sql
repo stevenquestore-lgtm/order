@@ -169,4 +169,51 @@ $steel_modules$;
 
 revoke all on function public.bc_steel_module_action(text,text,text,text,uuid) from public,anon,authenticated;
 grant execute on function public.bc_steel_module_action(text,text,text,text,uuid) to authenticated;
+
+-- Stage 2 expanded the persisted class JSON with three false flags. Keep the
+-- one-time legacy importer compatible with that canonical six-class state.
+-- Also refuse legacy imports if modular data already exists.
+do $steel_legacy_import_compat$
+declare
+  v_definition text;
+  v_updated text;
+begin
+  v_definition:=pg_get_functiondef('public.bc_steel_import_legacy(jsonb)'::regprocedure);
+
+  if position('"assault":false,"destroyer":false,"artillery":false' in v_definition)=0 then
+    v_updated:=replace(v_definition,
+      $v_account.unlocked_classes<>'{"medium":true,"scout":false,"heavy":false}'::jsonb$,
+      $v_account.unlocked_classes<>'{"medium":true,"scout":false,"heavy":false,"assault":false,"destroyer":false,"artillery":false}'::jsonb$);
+    if v_updated=v_definition then
+      raise exception 'Steel Arena module migration stopped: legacy import class-state guard was not found.';
+    end if;
+    v_definition:=v_updated;
+  end if;
+
+  if position($'artillery',false$ in v_definition)=0 then
+    v_updated:=replace(v_definition,
+      $v_unlocked_classes:=jsonb_build_object('medium',true,'scout',coalesce(p_state #>> '{unlocked,scout}','false')='true','heavy',coalesce(p_state #>> '{unlocked,heavy}','false')='true');$,
+      $v_unlocked_classes:=jsonb_build_object('medium',true,'scout',coalesce(p_state #>> '{unlocked,scout}','false')='true','heavy',coalesce(p_state #>> '{unlocked,heavy}','false')='true','assault',false,'destroyer',false,'artillery',false);$);
+    if v_updated=v_definition then
+      raise exception 'Steel Arena module migration stopped: legacy import class-state builder was not found.';
+    end if;
+    v_definition:=v_updated;
+  end if;
+
+  if position('bc_steel_module_inventory' in v_definition)=0 then
+    v_updated:=replace(v_definition,
+      $or exists(select 1 from public.bc_steel_requests q where q.user_id=v_user) then$,
+      $or exists(select 1 from public.bc_steel_requests q where q.user_id=v_user)
+     or exists(select 1 from public.bc_steel_module_inventory i where i.user_id=v_user)
+     or exists(select 1 from public.bc_steel_module_loadouts l where l.user_id=v_user) then$);
+    if v_updated=v_definition then
+      raise exception 'Steel Arena module migration stopped: legacy import progress guard was not found.';
+    end if;
+    v_definition:=v_updated;
+  end if;
+
+  execute v_definition;
+end;
+$steel_legacy_import_compat$;
+
 commit;
