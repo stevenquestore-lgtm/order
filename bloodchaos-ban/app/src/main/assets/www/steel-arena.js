@@ -138,8 +138,17 @@ function makeEnvironment(){
  for(let i=0;i<4;i++){const a=i*Math.PI/2,light=new THREE.PointLight(0xd8b16c,1.3,9);light.position.set(Math.cos(a)*3.65,2.2,Math.sin(a)*3.65);garagePlatform.add(light);const marker=box(garagePlatform,.18,.08,.5,mats.gold,Math.cos(a)*3.65,.38,Math.sin(a)*3.65);marker.rotation.y=-a;}
  const garageSpot=new THREE.SpotLight(0xffe0ad,3.2,24,Math.PI/4,.45,1.2);garageSpot.position.set(10,12,5);garageSpot.target.position.set(12,0,0);scene.add(garageSpot,garageSpot.target);
 }
+function disposeArenaBranch(group){
+ if(!group)return;
+ const sharedMaterials=new Set(Object.values(mats));
+ group.traverse(object=>{
+  if(object.geometry&&typeof object.geometry.dispose==='function')object.geometry.dispose();
+  const materials=Array.isArray(object.material)?object.material:object.material?[object.material]:[];
+  for(const material of materials)if(material&&!sharedMaterials.has(material)&&typeof material.dispose==='function')material.dispose();
+ });
+}
 function buildArena(){
- if(arenaGroup)scene.remove(arenaGroup);if(weatherGroup)scene.remove(weatherGroup);objectiveMarker=null;
+ if(arenaGroup){disposeArenaBranch(arenaGroup);scene.remove(arenaGroup)}if(weatherGroup){disposeArenaBranch(weatherGroup);scene.remove(weatherGroup)}objectiveMarker=null;
  obstacles=[];destructibles=[];crateSpawns=[];
  arenaGroup=new THREE.Group();scene.add(arenaGroup);
  const maps={
