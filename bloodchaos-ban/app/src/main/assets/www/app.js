@@ -1676,6 +1676,26 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  const bindPetAction=(id,handler)=>{const el=$(id);if(el)el.addEventListener('click',handler)};bindPetAction('petFeed',feed);bindPetAction('petPlay',play);bindPetAction('petPatrol',patrol);bindPetAction('petDance',dance);bindPetAction('petSing',sing);bindPetAction('petDailyGift',gift);
  $('petSkins').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)chooseSkin(b.dataset.skin)});
  $('petAccessories').addEventListener('click',e=>{const b=e.target.closest('[data-accessory]');if(b)chooseAccessory(b.dataset.accessory)});
+ const hikariOutfitPresets=[
+  {id:'aurora',skin:'frost',accessory:'crown',name:'АУРОРА',line:'Я выбрала сияющий образ Авроры.'},
+  {id:'midnight',skin:'carbon',accessory:'glasses',name:'ПОЛЯРНАЯ НОЧЬ',line:'Сегодня я в образе Полярной ночи.'},
+  {id:'crimson',skin:'inferno',accessory:'armor',name:'АЛЫЙ РАССВЕТ',line:'Этот алый образ создан для выхода на сцену.'},
+  {id:'queen',skin:'royal',accessory:'santa',name:'ЛЕДЯНАЯ КОРОЛЕВА',line:'Королевский образ готов. Как тебе мои крылья?'},
+  {id:'classic',skin:'standard',accessory:'none',name:'ЛЕДЯНАЯ БОГИНЯ',line:'Возвращаюсь к своему классическому образу.'}
+ ];
+ $('hikariOutfitPresets')?.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-hikari-outfit-preset]');if(!button)return;
+  const requested=button.dataset.hikariOutfitPreset;
+  const preset=requested==='random'?hikariOutfitPresets[Math.floor(Math.random()*hikariOutfitPresets.length)]:hikariOutfitPresets.find(item=>item.id===requested);
+  if(!preset)return;
+  button.disabled=true;
+  try{
+   await chooseSkin(preset.skin,{silent:true});
+   await chooseAccessory(preset.accessory,{silent:true});
+   const status=$('hikariLookStatus');if(status)status.textContent='Комплект «'+preset.name+'» применён и сохранён в текущем образе.';
+   speakHikariOwnVoice(preset.line);
+  }finally{button.disabled=false}
+ });
  const HIKARI_LOOKS_KEY='bc_hikari_saved_looks_v1';
  function readHikariLooks(){try{const value=JSON.parse(localStorage.getItem(HIKARI_LOOKS_KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch(_){return{}}}
  function paintHikariLooks(){

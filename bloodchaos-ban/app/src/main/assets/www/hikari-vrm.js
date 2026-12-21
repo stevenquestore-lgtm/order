@@ -142,37 +142,79 @@ function createIceWardrobe() {
   const group = new THREE.Group();
   const variants = {}, materials = {};
   const styles = {
-    standard:{height:.46,top:.12,bottom:.205},
-    carbon:{height:.42,top:.115,bottom:.185},
-    frost:{height:.58,top:.13,bottom:.255},
-    inferno:{height:.52,top:.14,bottom:.23},
-    royal:{height:.67,top:.15,bottom:.31}
+    standard:{height:.46,top:.12,bottom:.205,trim:0xf1d8a1,accent:0xb52f49,fold:.9},
+    carbon:{height:.42,top:.115,bottom:.185,trim:0xd9c7a2,accent:0x8c7c62,fold:.82},
+    frost:{height:.58,top:.13,bottom:.255,trim:0xf4ffff,accent:0x8feaff,fold:1.12},
+    inferno:{height:.52,top:.14,bottom:.23,trim:0xffd0a6,accent:0xf28a55,fold:1.04},
+    royal:{height:.67,top:.15,bottom:.31,trim:0xf5dfaa,accent:0xc2a2ff,fold:1.2}
   };
+  const makeGem = (size,color) => new THREE.Mesh(
+    new THREE.OctahedronGeometry(size,0),
+    new THREE.MeshPhysicalMaterial({color,metalness:.68,roughness:.13,clearcoat:1,clearcoatRoughness:.08})
+  );
   Object.entries(styles).forEach(([name,shape]) => {
     const variant = new THREE.Group();
     const material = new THREE.MeshPhysicalMaterial({
-      color:SKINS[name], metalness:.16, roughness:.28, clearcoat:1, clearcoatRoughness:.2,
-      transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false
+      color:SKINS[name], metalness:.2, roughness:.3, clearcoat:1, clearcoatRoughness:.18,
+      transparent:true, opacity:.94, side:THREE.DoubleSide, depthWrite:false
     });
+    const trimMaterial = new THREE.MeshPhysicalMaterial({
+      color:shape.trim, metalness:.78, roughness:.2, clearcoat:1
+    });
+    const accentMaterial = new THREE.MeshPhysicalMaterial({
+      color:shape.accent, metalness:.38, roughness:.24, clearcoat:1
+    });
+    // Main layered mantle and a fitted inner bodice preserve the original silhouette.
     const mantle = new THREE.Mesh(
-      new THREE.CylinderGeometry(shape.top,shape.bottom,shape.height,36,2,true,Math.PI*.18,Math.PI*1.64),
+      new THREE.CylinderGeometry(shape.top,shape.bottom,shape.height,48,3,true,Math.PI*.18,Math.PI*1.64),
       material
     );
     mantle.position.set(0,-shape.height*.38,-.045);
     mantle.rotation.y = Math.PI;
     variant.add(mantle);
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(.14,.024,10,48),material);
+    const inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(shape.top*.94,shape.bottom*.76,shape.height*.78,40,2,true,Math.PI*.28,Math.PI*1.44),
+      accentMaterial
+    );
+    inner.position.set(0,-shape.height*.38,.012);
+    inner.rotation.y = Math.PI;
+    variant.add(inner);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(.14,.024,10,56),trimMaterial);
     collar.rotation.x = Math.PI/2;
     collar.position.set(0,.105,.018);
     variant.add(collar);
-    const hem = new THREE.Mesh(new THREE.TorusGeometry(shape.bottom*.94,.006,6,48),material);
+    const waist = new THREE.Mesh(new THREE.TorusGeometry(shape.bottom*.7,.012,8,56),trimMaterial);
+    waist.rotation.x = Math.PI/2;
+    waist.position.set(0,-.16,.025);
+    variant.add(waist);
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(shape.bottom*.94,.008,8,56),trimMaterial);
     hem.rotation.x = Math.PI/2;
     hem.position.set(0,-shape.height*.88,-.045);
     variant.add(hem);
+    // Shoulder pieces, front clasps and fine vertical trim make each look read as a distinct outfit.
+    [-1,1].forEach(side => {
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(.105,18,12),material);
+      shoulder.scale.set(1.05,.48,.72);
+      shoulder.position.set(side*.135,.065,-.012);
+      variant.add(shoulder);
+      const shoulderGem = makeGem(.025,shape.trim);
+      shoulderGem.position.set(side*.145,.085,.075);
+      variant.add(shoulderGem);
+      const piping = new THREE.Mesh(new THREE.CylinderGeometry(.004,.006,shape.height*.68,8),trimMaterial);
+      piping.position.set(side*.095,-shape.height*.34,.105);
+      piping.rotation.z=side*.035;
+      variant.add(piping);
+    });
+    const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(name==='royal'?.045:.032,1),trimMaterial);
+    clasp.position.set(0,.045,.13);
+    variant.add(clasp);
+    const centerGem=makeGem(name==='royal'?.04:.03,shape.accent);
+    centerGem.position.set(0,.045,.16);
+    variant.add(centerGem);
     if (name === 'royal' || name === 'frost') {
-      const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(.035,0),new THREE.MeshPhysicalMaterial({color:0xe8fbff,metalness:.65,roughness:.14,clearcoat:1}));
-      clasp.position.set(0,.06,.12);
-      variant.add(clasp);
+      const lowerGem=makeGem(.025,shape.trim);
+      lowerGem.position.set(0,-.22,.12);
+      variant.add(lowerGem);
     }
     group.add(variant);
     variants[name] = variant;
