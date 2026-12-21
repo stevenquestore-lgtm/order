@@ -5,35 +5,30 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('Godot tank turrets remain independent and expose a working fire command', () => {
-  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
-  assert.match(godot, /tank_turrets\.append\(turret\)/);
-  assert.match(godot, /tank_recoil\.append\(0\.0\)/);
-  assert.match(godot, /tank_turrets\[index\]\.rotation\.x/);
-  assert.match(godot, /"tank\.fire"/);
-  assert.match(godot, /func _fire_tank\(index: int\)/);
-  assert.match(godot, /emission_enabled = true/);
-  assert.match(godot, /"type": "tank\.fired"/);
-});
-
-test('tank division keeps the inspector and direct fire control in the parent app', () => {
+test('the original Three.js tree keeps its three tank models and direct fire interaction', () => {
   const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
-  const css = read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
-  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
-  assert.match(bridge, /tree-tank-inspector/);
-  assert.match(bridge, /tree-tank-fire/);
-  assert.match(bridge, /tank\.selected/);
-  assert.match(bridge, /tank\.fire/);
-  assert.match(godot, /"type": "tank\.selected"/);
-  assert.match(css, /\.tree-tank-inspector/);
-  assert.match(css, /\.tree-tank-fire/);
+  assert.match(bridge, /tankModels/);
+  assert.match(bridge, /tankGroup/);
+  assert.match(bridge, /fireTank/);
+  assert.match(bridge, /tankId/);
+  assert.match(bridge, /raycaster/);
+  assert.match(bridge, /window\.BloodChaosCycleTreeLook/);
 });
 
-test('Godot tank tracks and hull remain lightweight and all three named units are present', () => {
-  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
-  for (const name of ['СТАЛЬНОЙ ВОЛК','ЛЕДЯНОЙ КЛЫК','ПУСТЫННЫЙ ГРОМ']) assert.ok(godot.includes(name));
-  assert.match(godot, /for wheel_index in range\(5\)/);
-  assert.match(godot, /tank_turrets: Array\[Node3D\]/);
-  assert.match(godot, /MultiMeshInstance3D/);
-  assert.doesNotMatch(godot, /for child in get_children\(\)/);
+test('tree decorations and tank interaction stay in the original renderer, not a Godot bridge', () => {
+  const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  assert.match(bridge, /ornamentGroup/);
+  assert.match(bridge, /syncOrnaments/);
+  assert.match(bridge, /bc_tree_garage/);
+  assert.doesNotMatch(bridge, /godot-sanctuary|Godot|iframe/);
+  assert.doesNotMatch(html, /godot-sanctuary|godot-sanctuary\.css/);
+});
+
+test('no Godot tank scene or WebAssembly runtime is packaged in the Android app', () => {
+  const activity = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const gradle = read('bloodchaos-ban/app/build.gradle');
+  assert.doesNotMatch(activity, /application\/wasm|\.wasm/);
+  assert.doesNotMatch(gradle, /godot|Godot/);
+  assert.equal(fs.existsSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/godot-sanctuary')), false);
 });
