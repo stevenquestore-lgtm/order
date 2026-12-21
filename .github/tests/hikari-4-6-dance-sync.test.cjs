@@ -48,6 +48,7 @@ test('VRM audio response is bounded, adds beat accents, and resets on Stop',()=>
   assert.match(vrm,/const beatPulse = now < danceBeatUntil \? danceBeatPulse : 0/);
   assert.match(vrm,/danceAudioLevel \* \.18/);
   assert.match(vrm,/danceAudioLevel=0;danceBeatPulse=0;danceBeatUntil=0/);
+  assert.match(vrm,/danceName=style;\s*danceAudioLevel=0;danceBeatPulse=0;danceBeatUntil=0/);
 });
 
 test('HIKARI 4.6 advances the Android candidate version only',()=>{
