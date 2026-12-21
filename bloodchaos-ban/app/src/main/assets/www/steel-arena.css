@@ -350,6 +350,17 @@ html,body,#gameRoot{min-height:0}
 
 
 /* Steel Arena Reforged · Stage 3 modular workshop */
+
+.steel-equipment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.steel-equipment-slot{min-width:0;padding:11px;border:1px solid #9cad9238;background:linear-gradient(145deg,#111b15,#0a100d);box-shadow:inset 0 1px #ffffff08}
+.steel-equipment-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #d5bd8430}
+.steel-equipment-heading b{color:#e0c58f;font-size:9px;letter-spacing:1.1px}.steel-equipment-heading small{color:#839283;font-size:7px;letter-spacing:1px}
+.steel-equipment-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #a6b69b16}
+.steel-equipment-item:last-child{border-bottom:0}.steel-equipment-item>div{display:grid;gap:4px;min-width:0}
+.steel-equipment-item b{color:#d8e0d1;font-size:8px;letter-spacing:.3px}.steel-equipment-item small{color:#89988a;font-size:7px;line-height:1.35}
+.steel-equipment-item button{flex:0 0 auto;min-width:82px;padding:7px 8px;border:1px solid #9aab884d;background:#17231b;color:#d9c18e;font-size:7px;font-weight:900;letter-spacing:.4px}
+.steel-equipment-item button:disabled{opacity:.55}.steel-equipment-item.active{background:#d8b16c0d}.steel-equipment-item.active button{border-color:#d8b16c;background:#59472a;color:#ffe4ad}
+.steel-equipment-item.locked button{color:#aab8a7}.steel-equipment-status{display:block;margin-top:10px;color:#a8b99e;font-size:7px;letter-spacing:.8px}
 .steel-modules-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .steel-module-slot{min-width:0;padding:11px;border:1px solid #9cad9238;background:linear-gradient(145deg,#111b15,#0a100d);box-shadow:inset 0 1px #ffffff08}
 .steel-module-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #d5bd8430}
@@ -360,4 +371,4 @@ html,body,#gameRoot{min-height:0}
 .steel-module-part button{flex:0 0 auto;min-width:82px;padding:7px 8px;border:1px solid #9aab884d;background:#17231b;color:#d9c18e;font-size:7px;font-weight:900;letter-spacing:.5px}
 .steel-module-part button:disabled{opacity:.55}.steel-module-part.active{background:#d8b16c0d}.steel-module-part.active button{border-color:#d8b16c;background:#59472a;color:#ffe4ad}
 .steel-module-part.locked button{color:#aab8a7}.steel-modules-status{display:block;margin-top:10px;color:#a8b99e;font-size:7px;letter-spacing:.8px}
-@media(max-width:680px){.sa-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.steel-modules-grid{grid-template-columns:1fr;gap:7px}.steel-module-slot{padding:8px}.steel-module-heading{margin-bottom:5px}.steel-module-part{padding:6px 0}.steel-module-part b{font-size:7px}.steel-module-part small{font-size:6px}.steel-module-part button{min-width:75px;padding:6px;font-size:6px}}
+@media(max-width:680px){.sa-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.steel-modules-grid{grid-template-columns:1fr;gap:7px}.steel-module-slot{padding:8px}.steel-module-heading{margin-bottom:5px}.steel-module-part{padding:6px 0}.steel-module-part b{font-size:7px}.steel-module-part small{font-size:6px}.steel-module-part button{min-width:75px;padding:6px;font-size:6px}}
