@@ -461,6 +461,7 @@ function rendererPointer(){
 }
 $('fireButton').addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;$('fireButton').setPointerCapture(e.pointerId)});$('dodgeButton').addEventListener('pointerdown',e=>{e.preventDefault();tryDodge()});['pointerup','pointercancel','lostpointercapture'].forEach(n=>$('fireButton').addEventListener(n,()=>fireHeld=false));
 bindStick('moveStick',(x,y)=>{keys.KeyW=y<-.25;keys.KeyS=y>.25;keys.KeyA=x<-.25;keys.KeyD=x>.25});
+bindStick('aimStick',(x)=>{aimInputX=x});
 
 function resizeGameViewport(){if(!renderer||!camera||!viewport)return;const w=Math.max(1,viewport.clientWidth||innerWidth),h=Math.max(1,viewport.clientHeight||innerHeight);try{renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}catch(e){}}
 window.addEventListener('resize',resizeGameViewport,{passive:true});
