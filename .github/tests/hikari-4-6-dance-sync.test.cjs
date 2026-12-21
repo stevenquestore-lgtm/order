@@ -37,6 +37,7 @@ test('Audio analysis resources are released with the dance and music fallback st
   assert.match(music,/hikariDanceAnalyser\?\.disconnect\(\)/);
   assert.match(music,/context\.close\(\)\.catch/);
   assert.match(music,/window\.HikariVRM\?\.setDanceAudio\?\.\(0,0\)/);
+  assert.match(music,/if\(document\.hidden\)\{window\.HikariVRM\?\.stopDance\?\.\(\);stopHikariDanceMusic\(true\)\}/);
   assert.match(vrm,/setDanceAudio\(\) \{ return 0; \}/);
 });
 
