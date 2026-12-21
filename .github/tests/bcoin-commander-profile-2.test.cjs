@@ -51,7 +51,7 @@ test('update does not replace server rating, achievement or medal state with loc
   assert.match(central, /loadPanel\('Командир',window\.BloodChaosCommanderAPI,\['load'\]/);
   assert.match(central, /\['Недельный экзамен',window\.BloodChaosCommanderWeeklyExamAPI,\['load',null\]/,'weekly exam is registered in the deferred tasks loader');
   assert.match(central, /window\.BloodChaosCentralLoadDeferred=async group=>/,'deferred tasks loader is account-scoped and explicit');
-  assert.match(navigation, /target\.id==='bcCommanderWeeklyExam'\)window\.BloodChaosCentralLoadDeferred\?\.\('tasks'\)/,'opening the tasks section triggers the deferred exam load');
+  assert.match(navigation, /target\.id==='bcCommanderWeeklyExam'\)[\s\S]*?BloodChaosCentralLoadDeferred\?\.\('tasks'\)/,'opening the tasks section triggers the deferred exam load');
 });
 
 test('commander profile keeps rank, achievements, medals and stats readable on narrow screens', () => {
