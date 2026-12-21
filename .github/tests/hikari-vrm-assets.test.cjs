@@ -41,6 +41,9 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
   const plugin = manifest.runtime.pixivThreeVrm;
   const gradle = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/build.gradle'), 'utf8');
   const runtime = read('hikari-vrm.js');
+  const vrmLicense = read('vendor/THREE-VRM-LICENSE.txt');
+  assert.ok(vrmLicense.includes('Copyright (c) 2019-2026 pixiv Inc.'));
+  assert.ok(vrmLicense.includes('MIT License'));
   assert.ok(gradle.includes('versionCode 430'));
   assert.ok(gradle.includes("versionName '1.7.314'"));
   assert.equal(plugin.version, '2.1.2');
