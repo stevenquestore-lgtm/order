@@ -10,13 +10,15 @@
       "version": "0.160.0",
       "path": "vendor/three-addons/loaders/GLTFLoader.js",
       "verified": true,
-      "license": "MIT"
+      "license": "MIT",
+      "sha256": "d073b438e6a07e1359741dd5d6c76c953420cc0d4fd84eb1bdde94315540e6a3"
     },
     "bufferGeometryUtils": {
       "version": "0.160.0",
       "path": "vendor/three-addons/utils/BufferGeometryUtils.js",
       "verified": true,
-      "license": "MIT"
+      "license": "MIT",
+      "sha256": "9be041e96308775d00e2695cc607645b9a9b64fd7c0e759dd8f7c00a8d92becb"
     },
     "pixivThreeVrm": {
       "version": "2.1.2",
@@ -25,16 +27,17 @@
       "status": "pinned-official-npm-package-downloaded-and-validated-at-build",
       "license": "MIT",
       "source": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js",
-      "integrity": "Build verifies minimum size, VRMLoaderPlugin export, and app-local Three.js import; SHA-256 pinning remains required before production release."
+      "integrity": "Exact SHA-256 verified at Android build time; official pinned npm package and app-local Three.js import.",
+      "sha256": "ae24d17889bb6a4bedbe68ba6d4e743c7b7dc924703cf1eac73f0bf414994036"
     }
   },
   "policy": {
     "networkCdnRequired": false,
     "threeMustRemainOptionalToAppStartup": true,
     "defaultPortraitFallbackRequired": true,
-    "doNotEnableDefaultVrmUntilAllRuntimeEntriesVerified": true,
     "buildTimeNetworkRequired": true,
-    "runtimeLoadsOnlyPackagedLocalFiles": true
+    "runtimeLoadsOnlyPackagedLocalFiles": true,
+    "defaultVrmEnabledOnlyAfterAllRuntimeEntriesVerified": true
   },
   "defaultModel": {
     "name": "Vita",
@@ -47,6 +50,7 @@
     "license": "CC0",
     "licenseVerification": "Android build checks embedded VRM metadata for CC0, Everyone and commercial use Allow before packaging.",
     "appearance": "Silver hair; teal/navy suit. Ice palette and original crystal 3D accessories are applied by Hikari runtime.",
-    "status": "candidate-default-awaiting-device-visual-review"
+    "status": "candidate-default-awaiting-device-visual-review",
+    "enabledByDefault": true
   }
 }
