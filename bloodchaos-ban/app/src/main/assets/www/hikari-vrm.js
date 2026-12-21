@@ -727,6 +727,7 @@ async function boot() {
         const allowed = ['aurora','ballet','pop','victory'];
         if (!loaded || !vrm || reducedMotion || !allowed.includes(style)) return false;
         danceName=style;
+        danceAudioLevel=0;danceBeatPulse=0;danceBeatUntil=0;
         danceStarted=performance.now();
         danceUntil=danceStarted+clamp(Number(duration)||18000,5000,45000);
         danceLoop=false;
