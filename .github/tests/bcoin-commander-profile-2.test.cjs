@@ -81,6 +81,7 @@ test('Commander dossier shortcut waits for the lazy profile fold and opens it be
   assert.match(app,/const deadline=Date\.now\(\)\+6000/);
   assert.doesNotMatch(app,/setTimeout\(\(\)=>document\.getElementById\('bcCommanderRankTree'\)\?\.scrollIntoView\(\{behavior:'smooth',block:'start'\}\),180\)/);
   assert.match(navigation,/window\.BloodChaosOpenCommanderProfile=\(\)=>/);
+  assert.match(navigation,/target\.scrollIntoView\(\{behavior:'auto',block:'start'\}\)/);
   const openerStart=navigation.indexOf('window.BloodChaosOpenCommanderProfile');
   const openerEnd=navigation.indexOf('navButtons.forEach(button=>',openerStart);
   const opener=navigation.slice(openerStart,openerEnd);
