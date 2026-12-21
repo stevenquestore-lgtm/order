@@ -40,7 +40,7 @@ function renderVehicle(){
  if(name)name.textContent=v.name;
  if(role)role.textContent=v.role;
  if(hpNode)hpNode.textContent=String(hp);
- if(speedNode)speedNode.textContent=speed.toFixed(1).replace(/\.0$/,'');
+ if(speedNode)speedNode.textContent=(speed*7.2).toFixed(0);
  if(damageNode)damageNode.textContent=String(Math.round(damage));
  if(reloadNode)reloadNode.textContent=reload.toFixed(1)+' c';
  if(rank)rank.textContent='КЛАСС '+v.rank;
