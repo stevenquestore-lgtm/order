@@ -219,6 +219,6 @@ begin
 
   execute v_definition;
 end;
-$steel_legacy_import_compat$
+$steel_legacy_import_compat$;
 
 commit;
