@@ -460,7 +460,7 @@ function getArmorImpact(target,incomingDir,isPlayerTarget=false){
  const towardShooter=new THREE.Vector3(-incomingDir.x,0,-incomingDir.z);
  if(towardShooter.lengthSq()<.0001)return{zone:'side',multiplier:1};
  const alignment=forward.dot(towardShooter.normalize());
- if(alignment>.55)return{zone:'front',multiplier:isPlayerTarget?.72:(target.userData?.role==='boss'||target.userData?.role==='heavy'?.62:.78)};
+ if(alignment>.55)return{zone:'front',multiplier:isPlayerTarget ? .72 : (target.userData?.role==='boss'||target.userData?.role==='heavy' ? .62 : .78)};
  if(alignment<-.55)return{zone:'rear',multiplier:isPlayerTarget?1.25:(target.userData?.role==='boss'||target.userData?.role==='heavy'?1.5:1.3)};
  return{zone:'side',multiplier:1};
 }
