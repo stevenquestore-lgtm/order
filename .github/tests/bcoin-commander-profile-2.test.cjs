@@ -13,7 +13,8 @@ test('profile entry routes to the authoritative commander dossier', () => {
   assert.match(html, /COMMANDER PROFILE 2\.0/);
   assert.match(html, /id="profileOpenCommanderRecord"/);
   assert.match(app, /data-tab="bcoin-central"/);
-  assert.match(app, /bcCommanderRankTree/);
+  assert.match(app, /window\.BloodChaosOpenCommanderProfile/);
+  assert.match(navigation, /getElementById\('bcCommanderRankTree'\)/);
 });
 
 test('rank tree covers all 20 existing ranks and their combat-rating thresholds', () => {
@@ -73,4 +74,36 @@ test('Commander rating migration is independent of every legacy XP field', () =>
   const ratingRpc = migration.slice(migration.indexOf('create or replace function public.bc_commander_progress_action'));
   assert.doesNotMatch(ratingRpc, /profiles\.xp|reward_xp|xp_awarded|v_xp/i);
   assert.doesNotMatch(migration, /drop table|delete from public\.bc_commander/i);
+});
+
+
+test('Commander dossier shortcut waits for the lazy profile fold and opens it before scrolling',()=>{
+  assert.match(app,/window\.BloodChaosOpenCommanderProfile==='function'&&window\.BloodChaosOpenCommanderProfile\(\)/);
+  assert.match(app,/const deadline=Date\.now\(\)\+6000/);
+  assert.doesNotMatch(app,/setTimeout\(\(\)=>document\.getElementById\('bcCommanderRankTree'\)\?\.scrollIntoView\(\{behavior:'smooth',block:'start'\}\),180\)/);
+  assert.match(navigation,/window\.BloodChaosOpenCommanderProfile=\(\)=>/);
+  assert.match(navigation,/target\.scrollIntoView\(\{behavior:'auto',block:'start'\}\)/);
+  const openerStart=navigation.indexOf('window.BloodChaosOpenCommanderProfile');
+  const openerEnd=navigation.indexOf('navButtons.forEach(button=>',openerStart);
+  const opener=navigation.slice(openerStart,openerEnd);
+  assert.ok(opener.indexOf('fold.open=true')>=0,'profile details must be expanded');
+  assert.ok(opener.indexOf('fold.open=true')<opener.indexOf('target.scrollIntoView'),'scroll must happen only after the hidden fold is opened');
+});
+
+test('home profile and BCOIN CENTRAL share one bounded Commander RPC snapshot',()=>{
+  assert.match(app,/let commanderRatingRequest=null,commanderRatingRequestUserId=''/);
+  assert.match(app,/async function loadCommanderRatingSnapshot\(force=false\)/);
+  assert.match(app,/commanderRatingCacheUserId===uid&&now-commanderRatingCacheAt<12000/);
+  assert.match(app,/window\.BloodChaosCommanderLoad=loadCommanderRatingSnapshot/);
+  assert.match(central,/api===window\.BloodChaosCommanderAPI&&typeof window\.BloodChaosCommanderLoad==='function'/);
+  assert.match(central,/window\.BloodChaosCommanderLoad\(false\)/);
+});
+
+
+test('retired season rewards shown in the Commander profile do not refetch on every focus',()=>{
+  assert.match(app,/seasonRefreshPromise=null,seasonRefreshUserId='',seasonCacheUserId='',seasonCacheAt=0/);
+  assert.match(app,/seasonRefreshPromise&&seasonRefreshUserId===requestedUserId/);
+  assert.match(app,/seasonCacheUserId===requestedUserId&&Date\.now\(\)-seasonCacheAt<15000/);
+  assert.match(app,/window\.addEventListener\('focus',\(\)=>refresh\(false\)\)/);
+  assert.match(app,/window\.addEventListener\('bc:season-action',\(\)=>refresh\(true\)\)/);
 });

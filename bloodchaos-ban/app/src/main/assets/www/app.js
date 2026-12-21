@@ -288,15 +288,38 @@ if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer();
 const dayKey=new Date().toLocaleDateString('en-CA');let dailyData={date:dayKey,done:false};try{dailyData=JSON.parse(localStorage.getItem('bc_daily')||'null')||dailyData}catch(e){}if(dailyData.date!==dayKey)dailyData={date:dayKey,done:false};function paintDaily(){document.getElementById('dailyStatus').textContent=dailyData.done?'✓ СЕГОДНЯ ИГРА УЖЕ БЫЛА':'НАГРАДА ЗА ПОДТВЕРЖДЁННУЮ СЕССИЮ · BCoin'}paintDaily();
 const commanderRankNames=['РЕКРУТ','БОЕЦ','СЕРЖАНТ','ЛЕЙТЕНАНТ','КАПИТАН','МАЙОР','ПОЛКОВНИК','ГЕНЕРАЛ','ЭЛИТА','ВЕТЕРАН','ШТУРМОВИК','КОМАНДОР','ЧЕМПИОН','ЛЕГЕНДА','ПАЛАЧ','ВОЕВОДА','ВЕРХОВНЫЙ','КРОВАВЫЙ','ИМПЕРАТОР','BLOOD EMPEROR'];
 let commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};
-async function refreshCommanderRating(){
- const api=window.BloodChaosCommanderAPI;
- if(!window.BloodChaosAuth?.isAuthenticated||!api?.action)return false;
- try{
-  const result=await withServerDeadline(api.action('load'),'Загрузка рейтинга и сезонных наград');
-  if(result?.error||!result?.data)return false;
-  commanderRatingState={rating:Math.max(0,Number(result.data.rating)||0),rank:Math.max(1,Math.min(20,Number(result.data.rank)||1)),progress:Math.max(0,Math.min(100,Number(result.data.progress)||0)),nextRating:Math.max(0,Number(result.data.nextRating)||0),stats:result.data.stats||{}};
-  paintStats();paintProfile();return true;
- }catch(e){return false}
+// Commander rating is a shared read-only snapshot used by the home profile and BCOIN CENTRAL.
+// Coalesce concurrent callers and keep a short per-account cache so tab/focus/auth events
+// cannot flood the same RPC or make the WebView wait on duplicate renders.
+let commanderRatingRequest=null,commanderRatingRequestUserId='',commanderRatingCache=null,commanderRatingCacheUserId='',commanderRatingCacheAt=0,commanderRatingLastForcedAt=0;
+async function loadCommanderRatingSnapshot(force=false){
+ const uid=String(window.BloodChaosAuth?.userId||''),api=window.BloodChaosCommanderAPI,now=Date.now();
+ if(!window.BloodChaosAuth?.isAuthenticated||!uid||!api?.action)return {data:null,error:{message:'Войди в аккаунт командира.'}};
+ if(commanderRatingRequest&&commanderRatingRequestUserId===uid)return commanderRatingRequest;
+ if(!force&&commanderRatingCache&&commanderRatingCacheUserId===uid&&now-commanderRatingCacheAt<12000)return {data:commanderRatingCache};
+ if(force&&commanderRatingCache&&commanderRatingCacheUserId===uid&&now-commanderRatingLastForcedAt<2500)return {data:commanderRatingCache};
+ if(force)commanderRatingLastForcedAt=now;
+ const task=(async()=>{
+  try{
+   const result=await withServerDeadline(api.action('load'),'Загрузка рейтинга командира');
+   if(String(window.BloodChaosAuth?.userId||'')!==uid||!window.BloodChaosAuth?.isAuthenticated)return {data:null,error:{message:'Аккаунт изменился во время загрузки.'}};
+   if(result?.error||!result?.data)return result;
+   commanderRatingCache=result.data;commanderRatingCacheUserId=uid;commanderRatingCacheAt=Date.now();
+   return result;
+  }catch(error){return {data:null,error}}
+ })();
+ commanderRatingRequest=task;commanderRatingRequestUserId=uid;
+ try{return await task}
+ finally{if(commanderRatingRequest===task){commanderRatingRequest=null;commanderRatingRequestUserId=''}}
+}
+window.BloodChaosCommanderLoad=loadCommanderRatingSnapshot;
+async function refreshCommanderRating(force=false){
+ const result=await loadCommanderRatingSnapshot(force);
+ if(result?.error||!result?.data)return false;
+ const uid=String(window.BloodChaosAuth?.userId||'');
+ if(!uid||uid!==commanderRatingCacheUserId||!window.BloodChaosAuth?.isAuthenticated)return false;
+ commanderRatingState={rating:Math.max(0,Number(result.data.rating)||0),rank:Math.max(1,Math.min(20,Number(result.data.rank)||1)),progress:Math.max(0,Math.min(100,Number(result.data.progress)||0)),nextRating:Math.max(0,Number(result.data.nextRating)||0),stats:result.data.stats||{}};
+ paintStats();paintProfile();return true;
 }
 
 const challengeDefs=[{id:'games',title:'БОЕВАЯ АКТИВНОСТЬ',desc:'Заверши 3 игровых сессии',goal:3,unit:'сессии'},{id:'quiz',title:'ТАКТИЧЕСКИЙ ЭКЗАМЕН',desc:'Заверши одну викторину',goal:1,unit:'экзамен'},{id:'range',title:'МЕТКИЙ ОГОНЬ',desc:'Набери 100 очков на полигоне за сессию',goal:100,unit:'очков'},{id:'best',title:'РЕКОРД СМЕНЫ',desc:'Установи рекорд от 150 очков',goal:150,unit:'очков'},{id:'duels',title:'ТАНКОВАЯ ДУЭЛЬ',desc:'Одержи победу в дуэли',goal:1,unit:'победа'}];
@@ -681,8 +704,19 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  }
  const profileOpenCommanderRecord=$('profileOpenCommanderRecord');
  if(profileOpenCommanderRecord)profileOpenCommanderRecord.addEventListener('click',()=>{
-  document.querySelector('.tab[data-tab="bcoin-central"]')?.click();
-  setTimeout(()=>document.getElementById('bcCommanderRankTree')?.scrollIntoView({behavior:'smooth',block:'start'}),180);
+  const central=document.getElementById('bcoin-central'),tab=document.querySelector('.tab[data-tab="bcoin-central"]');
+  if(central?.classList.contains('hidden'))tab?.click();
+  // BCOIN CENTRAL and its Commander fold are lazy-loaded. Never scroll to a hidden
+  // descendant on a guessed 180ms timer; wait for the navigation module to expose
+  // the explicit opener, then expand the fold before moving the viewport.
+  const deadline=Date.now()+6000;
+  const openDossier=()=>{
+   if(typeof window.BloodChaosOpenCommanderProfile==='function'&&window.BloodChaosOpenCommanderProfile())return;
+   if(Date.now()<deadline){window.setTimeout(openDossier,60);return}
+   const error=document.getElementById('bcCentralModuleError');
+   if(error){error.textContent='Досье командира пока не загрузилось. Проверь соединение и нажми кнопку ещё раз.';error.classList.remove('hidden')}
+  };
+  openDossier();
  });
  const profileToGames=$('profileToGames');
  if(profileToGames)profileToGames.addEventListener('click',()=>document.querySelector('.tab[data-tab="games"]')?.click());
@@ -747,9 +781,15 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  snow.addEventListener('change',applyVisual);motion.addEventListener('change',applyVisual);applyVisual();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='profile')paintProfile();if(b.dataset.tab==='missions')paintMissions()}));
  window.addEventListener('focus',()=>{paintProfile();paintMissions()});
- window.addEventListener('bc:commander-rating-updated',()=>{void refreshCommanderRating()});
-window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)void refreshCommanderRating();else{commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile()}});
-if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
+ window.addEventListener('bc:commander-rating-updated',()=>{void refreshCommanderRating(true)});
+window.addEventListener('bc:auth-state',e=>{
+ if(e.detail?.authenticated)void refreshCommanderRating(true);
+ else{
+  commanderRatingCache=null;commanderRatingCacheUserId='';commanderRatingCacheAt=0;commanderRatingLastForcedAt=0;
+  commanderRatingState={rating:0,rank:1,progress:0,nextRating:100,stats:{}};paintStats();paintProfile();
+ }
+});
+if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   paintProfile();paintMissions();
 })();
 
@@ -882,7 +922,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
 (()=>{
  const root=document.getElementById('pass');if(!root)return;
  const defaults=()=>({lastVisit:'',visits:0,day:'',daily:{},unlocked:[]});
- let state=defaults(),authenticated=false,requestSeq=0,refreshQueue=Promise.resolve(),lastRefreshAt=0;
+ let state=defaults(),authenticated=false,requestSeq=0,refreshQueue=Promise.resolve(),lastRefreshAt=0,seasonRefreshPromise=null,seasonRefreshUserId='',seasonCacheUserId='',seasonCacheAt=0;
  const rewards=[
   {id:"frost_recruit",icon:"❄",name:"FROST RECRUIT",kind:"ЗНАЧОК",desc:"Первый сезонный знак"},
   {id:"tokens_100",icon:"◆",name:"100 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:100},
@@ -938,29 +978,40 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   if($('seasonDailyTasks'))$('seasonDailyTasks').hidden=true;
   renderProfile();
  }
- function refresh(){
+ function refresh(force=false){
   const requestedUserId=window.BloodChaosAuth?.userId||null;
+  if(!authenticated||!requestedUserId){state=defaults();paint();return Promise.resolve(false)}
+  if(seasonRefreshPromise&&seasonRefreshUserId===requestedUserId)return seasonRefreshPromise;
+  if(!force&&seasonCacheUserId===requestedUserId&&Date.now()-seasonCacheAt<15000){paint();return Promise.resolve(true)}
   const run=async()=>{
    if(!authenticated||requestedUserId!==(window.BloodChaosAuth?.userId||null)){if(!authenticated){state=defaults();paint()}return false}
    const api=window.BloodChaosSeasonAPI;if(!api||typeof api.action!=='function'){paint();return false}
    const seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
    try{
     const wait=Math.max(0,125-(Date.now()-lastRefreshAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));lastRefreshAt=Date.now();
-    const result=await withServerDeadline(api.action('load'),'Загрузка рейтинга и сезонных наград');
+    const result=await withServerDeadline(api.action('load'),'Загрузка сезонных наград');
     if(seq!==requestSeq||!authenticated||userId!==(window.BloodChaosAuth?.userId||null))return false;
     if(result?.error||!applyServerState(result?.data)){paint();return false}
+    seasonCacheUserId=userId;seasonCacheAt=Date.now();
     paint();return true;
    }catch(e){if(seq===requestSeq)paint();return false}
   };
-  const job=refreshQueue.then(run,run);refreshQueue=job.catch(()=>false);return job;
+  const job=refreshQueue.then(run,run);refreshQueue=job.catch(()=>false);
+  seasonRefreshPromise=job;seasonRefreshUserId=requestedUserId;
+  job.finally(()=>{if(seasonRefreshPromise===job){seasonRefreshPromise=null;seasonRefreshUserId=''}}).catch(()=>{});
+  return job;
  }
- window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated)refresh();else{requestSeq++;state=defaults();paint()}});
- window.addEventListener('bc:season-action',()=>refresh());
- window.addEventListener('focus',()=>refresh());
- document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',()=>refresh()));
+ window.addEventListener('bc:auth-state',e=>{
+  authenticated=!!e.detail?.authenticated;
+  if(authenticated)refresh(true);
+  else{requestSeq++;seasonCacheUserId='';seasonCacheAt=0;seasonRefreshPromise=null;seasonRefreshUserId='';state=defaults();paint()}
+ });
+ window.addEventListener('bc:season-action',()=>refresh(true));
+ window.addEventListener('focus',()=>refresh(false));
+ document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',()=>refresh(false)));
  window.BloodSeasonPass={paint,paintProfile:renderProfile,refresh,getState:()=>({unlocked:state.unlocked.slice()})};
  authenticated=!!window.BloodChaosAuth?.isAuthenticated;
- if(authenticated)refresh();else paint();
+ if(authenticated)refresh(true);else paint();
 })(); 
 
 
