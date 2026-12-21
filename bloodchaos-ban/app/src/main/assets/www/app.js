@@ -136,7 +136,7 @@ const tabButtons=document.querySelectorAll('.tab'),homeDashboard=document.getEle
 function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false')}
 let activeView='home',viewTransitionToken=0;
 function switchView(target,btn){
- if(!target||target===activeView)return;
+ if(!target||target==='bcoin-central'||target===activeView)return;
  const token=++viewTransitionToken;
  const current=activeView==='home'?homeDashboard:document.getElementById(activeView);
  const next=target==='home'?homeDashboard:document.getElementById(target);
@@ -155,7 +155,7 @@ function switchView(target,btn){
   document.documentElement.scrollTop=0;document.body.scrollTop=0;
   window.dispatchEvent(new Event('bc-view-changed'));
   tabButtons.forEach(b=>b.classList.toggle('active',b===btn));
-  moreToggle.classList.toggle('active',!['home','games','market','profile'].includes(target));
+  moreToggle.classList.toggle('active',!['home','games','bcoins','market','profile'].includes(target));
   closeMoreMenu();
   if(target==='profile'&&typeof paintProfile==='function')paintProfile();if(target==='profile'&&window.BloodSeasonPass)window.BloodSeasonPass.paintProfile();if(target==='pass'&&window.BloodSeasonPass)window.BloodSeasonPass.paint();
   if(target==='missions'&&typeof paintMissions==='function')paintMissions();
@@ -698,28 +698,18 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   $('commanderRank').textContent=rankFor(rank);$('commanderLevel').textContent=rank;
   $('commanderRatingLabel').textContent=rating.toLocaleString('ru-RU')+' ОЧКОВ РЕЙТИНГА';$('commanderRatingBar').style.width=(commanderRatingState.progress||0)+'%';
   $('profileRating').textContent=rating.toLocaleString('ru-RU');$('profilePlayed').textContent=s.played||0;$('profileBest').textContent=s.best||0;$('profileWins').textContent=s.duelWins||0;
+  const coin=window.BloodChaosCoinSnapshot?.();const fmt=n=>Math.max(0,Number(n)||0).toLocaleString('ru-RU');
+  $('profileCoinBalance').textContent=coin?fmt(coin.balance):'—';$('profileCoinEarned').textContent=coin?fmt(coin.earned):'—';$('profileCoinSpent').textContent=coin?fmt(coin.spent):'—';
   $('commanderNick').value=profile.nick||'';
   document.querySelectorAll('.avatar-choice').forEach(b=>b.classList.toggle('active',b.dataset.avatar===(profile.avatar||'BC')));
   paintHomeCommander();
  }
- const profileOpenCommanderRecord=$('profileOpenCommanderRecord');
- if(profileOpenCommanderRecord)profileOpenCommanderRecord.addEventListener('click',()=>{
-  const central=document.getElementById('bcoin-central'),tab=document.querySelector('.tab[data-tab="bcoin-central"]');
-  if(central?.classList.contains('hidden'))tab?.click();
-  // BCOIN CENTRAL and its Commander fold are lazy-loaded. Never scroll to a hidden
-  // descendant on a guessed 180ms timer; wait for the navigation module to expose
-  // the explicit opener, then expand the fold before moving the viewport.
-  const deadline=Date.now()+6000;
-  const openDossier=()=>{
-   if(typeof window.BloodChaosOpenCommanderProfile==='function'&&window.BloodChaosOpenCommanderProfile())return;
-   if(Date.now()<deadline){window.setTimeout(openDossier,60);return}
-   const error=document.getElementById('bcCentralModuleError');
-   if(error){error.textContent='Досье командира пока не загрузилось. Проверь соединение и нажми кнопку ещё раз.';error.classList.remove('hidden')}
-  };
-  openDossier();
- });
  const profileToGames=$('profileToGames');
  if(profileToGames)profileToGames.addEventListener('click',()=>document.querySelector('.tab[data-tab="games"]')?.click());
+ const profileToStore=$('profileToStore'),gamesOpenCoinStore=$('gamesOpenCoinStore');
+ if(profileToStore)profileToStore.addEventListener('click',()=>document.querySelector('.tab[data-tab="bcoins"]')?.click());
+ if(gamesOpenCoinStore)gamesOpenCoinStore.addEventListener('click',()=>document.querySelector('.tab[data-tab="bcoins"]')?.click());
+ window.addEventListener('bc:coin-snapshot-updated',()=>{if(!$('profile')?.classList.contains('hidden'))paintProfile()});
  const homeDeploy=$('homeDeploy'),homeAllGames=$('homeAllGames');
  if(homeDeploy)homeDeploy.addEventListener('click',()=>{const launch=$('launchSteelArena');if(launch)launch.click();else document.querySelector('.tab[data-tab="games"]')?.click()});
  if(homeAllGames)homeAllGames.addEventListener('click',()=>$('moreToggle')&&document.querySelector('.tab[data-tab="games"]')?.click());
