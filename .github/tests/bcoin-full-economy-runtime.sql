@@ -345,6 +345,7 @@ begin
   end if;
   v_retry:=public.bc_steel_wave_reward_action(v_run,1,'22222222-2222-4222-8222-222222222222');
   if v_retry<>v_response then raise exception 'Steel Arena wave reward request retry was not idempotent'; end if;
+  update public.bc_steel_runs set status='finished',finished_at=clock_timestamp() where id=v_run;
   v_duplicate:=public.bc_steel_wave_reward_action(v_run,1,'33333333-3333-4333-8333-333333333333');
   if coalesce(v_duplicate->>'already_claimed','false')<>'true'
      or (v_duplicate->>'reward_bc')::bigint<>0 then
