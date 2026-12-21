@@ -85,6 +85,7 @@ After CI passes, verify on Android:
 
 - `bloodchaos-ban/app/src/main/assets/www/bcoin-central.js` — abort-aware request deadline.
 - `.github/tests/bcoin-central-cancel-recovery.test.cjs` — cancellation, timeout, lazy-loading and data-safety regression tests.
+- `.github/workflows/bloodchaos-validation.yml` — runs the new test and enables full validation for isolated `fix/**` branches.
 - `docs/BCOIN-CENTRAL-STABILITY-REPAIR.md` — audit and acceptance record.
 
 ## Run locally
