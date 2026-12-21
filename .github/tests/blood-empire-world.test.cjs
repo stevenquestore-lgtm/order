@@ -47,7 +47,7 @@ test('login falls back to account metadata while profile lookup is delayed and n
  assert.ok(sync.includes('Promise.race(['));
  assert.ok(sync.includes('bc:auth-identity'));
  assert.ok(sync.includes('prepareLegacyBackupForImport()'));
- for(const write of ['.insert(','.upsert(','.update('))assert.ok(!sync.includes(write),'login fallback must not write profile data');
+ for(const write of ['.insert(','.upsert(','.update('])assert.ok(!sync.includes(write),'login fallback must not write profile data');
 });
 test('BCOIN CENTRAL is a primary navigation destination and Market remains available',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
