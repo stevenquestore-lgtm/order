@@ -3391,7 +3391,7 @@ declare
   v_elapsed_to_wave integer:=0;
   v_wave_duration integer;
   v_i integer;
-  v_max_wave integer:=1;
+  v_max_wave integer:=0;
   v_reward bigint;
   v_existing bigint;
   v_response jsonb;
@@ -3433,10 +3433,10 @@ begin
   end if;
   v_elapsed:=greatest(0,floor(extract(epoch from (clock_timestamp()-v_run.started_at)))::integer);
   for v_i in 1..50 loop
-    if v_elapsed<v_elapsed_to_wave then exit; end if;
-    v_max_wave:=v_i;
     v_wave_duration:=case when v_i=1 then 15 when v_i=2 then 20 when v_i=3 then 30 else 30+(v_i-3)*7 end;
     v_elapsed_to_wave:=v_elapsed_to_wave+v_wave_duration+5;
+    if v_elapsed<v_elapsed_to_wave then exit; end if;
+    v_max_wave:=v_i;
   end loop;
   if p_wave>v_max_wave then raise exception 'Эта волна ещё не подтверждена сервером.'; end if;
 
