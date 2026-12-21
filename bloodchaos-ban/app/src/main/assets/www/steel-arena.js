@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const root=$('gameRoot'),viewport=$('gameViewport');
 if(!window.THREE){$('loadingScreen').classList.add('hidden');$('errorScreen').classList.remove('hidden');$('errorText').textContent='Не загрузился 3D-движок Three.js. Проверь интернет-соединение и повтори запуск.';return}
 const THREE=window.THREE;
-let renderer,scene,camera,clock,shotAudio=null,arenaGroup=null,weatherGroup=null,selectedMap='depot',selectedWeather='clear',selectedMode='survival',waveKills=0,waveTarget=4,waveBreak=0,objectiveProgress=0,objectiveTime=90,operationWon=false,objectiveMarker=null;
+let renderer,scene,camera,clock,shotAudio=null,arenaGroup=null,weatherGroup=null,selectedMap='depot',selectedWeather='snow',selectedMode='survival',waveKills=0,waveTarget=4,waveBreak=0,objectiveProgress=0,objectiveTime=90,operationWon=false,objectiveMarker=null;
 let state='menu',raf=0,player=null,enemies=[],allies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,bossKills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null,cameraYaw=0,aimInputX=0,dodgeSide=1,steelOnline=false,activeRunId=null,activeRunUserId=null,finishRequestId=null,finishPromise=null,finishPending=false;
 const upgradePool=[{id:'armor',name:'УСИЛЕННАЯ БРОНЯ',desc:'+30 к максимальной прочности и ремонт',icon:'▰'},{id:'gun',name:'ПЕРЕЗАРЯЖАНИЕ',desc:'Орудие перезаряжается на 18% быстрее',icon:'◉'},{id:'caliber',name:'ТЯЖЁЛЫЙ СНАРЯД',desc:'+20% урона основного орудия',icon:'✦'},{id:'engine',name:'ТУРБОДВИГАТЕЛЬ',desc:'+15% скорости и быстрее разгон',icon:'➤'},{id:'field',name:'ПОЛЕВОЙ РЕМКОМПЛЕКТ',desc:'Восстановление 45 единиц прочности',icon:'✚'},{id:'shield',name:'ЭНЕРГОЩИТ',desc:'+45 единиц поглощаемого урона',icon:'⬡'},{id:'drone',name:'РЕМОНТНЫЙ ДРОН',desc:'Постепенно восстанавливает 2.5 HP/сек',icon:'✧'},{id:'critical',name:'КРИТИЧЕСКИЙ ПРИЦЕЛ',desc:'+8% шанс критического выстрела',icon:'◎'},{id:'piercing',name:'БРОНЕБОЙНЫЕ СНАРЯДЫ',desc:'+15% урона по всем противникам',icon:'➤'}];
 const eliteUpgradePool=[{id:'overdrive',name:'ЛЕГЕНДАРНЫЙ · ПЕРЕГРУЗКА',desc:'+25% урона и +20% скорости',icon:'⚡'},{id:'fortress',name:'ЛЕГЕНДАРНЫЙ · КРЕПОСТЬ',desc:'+40 HP и +75 единиц щита',icon:'⬡'},{id:'precision',name:'ЛЕГЕНДАРНЫЙ · АБСОЛЮТНЫЙ ПРИЦЕЛ',desc:'+20% критического шанса',icon:'✦'}];
@@ -82,7 +82,7 @@ function makeEnvironment(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x91a49a);scene.fog=new THREE.Fog(0x91a49a,32,105);
  camera=new THREE.PerspectiveCamera(64,1,.1,220);camera.position.set(0,15,19);
  const hemi=new THREE.HemisphereLight(0xcbded0,0x29352f,2.1);scene.add(hemi);
- const sun=new THREE.DirectionalLight(0xffe3b4,2.3);sun.position.set(-18,32,15);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffe3b4,2.3);sun.position.set(-18,32,15);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=48;sun.shadow.camera.bottom=-48;scene.add(sun);
  buildArena();
  garagePlatform=new THREE.Group();garagePlatform.position.set(12,0,0);scene.add(garagePlatform);
  cylinder(garagePlatform,4.35,4.35,.32,mats.dark,0,.16,0,64);
@@ -96,29 +96,83 @@ function buildArena(){
  obstacles=[];destructibles=[];crateSpawns=[];
  arenaGroup=new THREE.Group();scene.add(arenaGroup);
  const maps={
- depot:{ground:0x38483d,sky:0x91a49a,fog:0x91a49a,obstacles:[[-13,-11,8,2,3],[11,-13,9,2,3],[-17,10,3,3,8],[16,12,8,2.2,3],[-1,-19,10,2,3],[0,13,7,2,3],[-24,-1,3,2,10],[24,0,3,2,10],[-8,23,10,2,3],[12,24,7,2,3]]},
- canyon:{ground:0x76664e,sky:0xc2a27b,fog:0xb39470,obstacles:[[-17,-15,4,5,15],[17,-15,4,5,15],[-17,14,4,5,15],[17,14,4,5,15],[-5,-8,10,2,3],[6,9,11,2,3],[0,22,18,3,3],[-28,0,3,4,18],[28,0,3,4,18]]},
- arctic:{ground:0x87938d,sky:0xaebfc4,fog:0x9eafb4,obstacles:[[-14,-13,8,2.8,4],[13,-13,8,2.8,4],[-20,8,4,3,12],[20,8,4,3,12],[-2,-21,12,2,3],[0,15,12,2,3],[-27,-2,3,3,12],[27,-2,3,3,12],[-9,24,9,2,3],[10,23,9,2,3]]}
+ depot:{ground:0x38483d,sky:0x91a49a,fog:0x91a49a,obstacles:[[-13,-11,8,2,3],[11,-13,9,2,3],[-17,10,3,3,8],[16,12,8,2.2,3],[-1,-19,10,2,3],[0,13,7,2,3],[-24,-1,3,2,10],[24,0,3,2,10],[-8,23,10,2,3],[12,24,7,2,3],[-36,-25,7,2.2,3],[36,25,7,2.2,3],[-39,0,3,3,9],[39,0,3,3,9]]},
+ canyon:{ground:0x76664e,sky:0xc2a27b,fog:0xb39470,obstacles:[[-17,-15,4,5,15],[17,-15,4,5,15],[-17,14,4,5,15],[17,14,4,5,15],[-5,-8,10,2,3],[6,9,11,2,3],[0,22,18,3,3],[-28,0,3,4,18],[28,0,3,4,18],[-39,-25,7,4,4],[39,25,7,4,4],[-40,0,3,5,14],[40,0,3,5,14]]},
+ arctic:{ground:0x87938d,sky:0xaebfc4,fog:0x9eafb4,obstacles:[[-14,-13,8,2.8,4],[13,-13,8,2.8,4],[-20,8,4,3,12],[20,8,4,3,12],[-2,-21,12,2,3],[0,15,12,2,3],[-27,-2,3,3,12],[27,-2,3,3,12],[-9,24,9,2,3],[10,23,9,2,3],[-39,-25,7,3,4],[39,25,7,3,4],[-40,0,3,3.5,13],[40,0,3,3.5,13]]}
  };
  const map=maps[selectedMap]||maps.depot;mats.ground.color.setHex(map.ground);scene.background.setHex(map.sky);scene.fog.color.setHex(map.fog);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(110,110),mats.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;arenaGroup.add(floor);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(132,132),mats.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;arenaGroup.add(floor);
  if(selectedMode==='capture'){objectiveMarker=new THREE.Group();objectiveMarker.position.set(0,.08,0);const zone=new THREE.Mesh(new THREE.CylinderGeometry(7.2,7.2,.08,48),new THREE.MeshBasicMaterial({color:0x9fbd83,transparent:true,opacity:.13}));objectiveMarker.add(zone);const ring=new THREE.Mesh(new THREE.TorusGeometry(7.1,.16,8,64),new THREE.MeshBasicMaterial({color:0xc9d99b,transparent:true,opacity:.9}));ring.rotation.x=Math.PI/2;ring.position.y=.12;objectiveMarker.add(ring);const beacon=new THREE.PointLight(0xb8d98b,1.8,13);beacon.position.y=2.2;objectiveMarker.add(beacon);box(objectiveMarker,.12,3,.12,mats.gold,0,1.5,0);const flag=box(objectiveMarker,.9,.42,.06,mat(0x9fbd83,.1,.4),.48,2.55,0);flag.rotation.y=.08;arenaGroup.add(objectiveMarker)}
- const grid=new THREE.GridHelper(100,50,0x6d806f,0x526653);grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.16;arenaGroup.add(grid);
- const borderMat=mat(0x27332c,.15,.9);for(let i=-1;i<=1;i+=2){box(arenaGroup,100,2,1,borderMat,0,1,i*34);box(arenaGroup,1,2,68,borderMat,i*49,1,0)}
+ const grid=new THREE.GridHelper(130,65,0x6d806f,0x526653);grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.16;arenaGroup.add(grid);
+ const borderMat=mat(0x27332c,.15,.9);for(let i=-1;i<=1;i+=2){box(arenaGroup,122,2,1,borderMat,0,1,i*44);box(arenaGroup,1,2,88,borderMat,i*61,1,0)}
  for(const [x,z,w,h,d] of map.obstacles){const material=selectedMap==='canyon'?mats.sand:selectedMap==='arctic'?mats.metal:(Math.random()>.5?mats.sand:mats.metal);box(arenaGroup,w,h,d,material,x,h/2,z);obstacles.push({x,z,w,d});for(let n=0;n<3;n++){const side=Math.random()<.5?-1:1,cx=x+(w>=d?side*(w/2+.95):(Math.random()-.5)*w*.55),cz=z+(d>w?side*(d/2+.95):(Math.random()-.5)*d*.55),rot=Math.random()*.5,crate=box(arenaGroup,.82,1.3,.82,mats.dark,cx,.65,cz);crate.rotation.y=rot;destructibles.push({mesh:crate,hp:2});crateSpawns.push({x:cx,z:cz,rotation:rot})}}
  for(let i=0;i<32;i++){const x=(Math.random()-.5)*84,z=(Math.random()-.5)*58;if(Math.abs(x)<7&&Math.abs(z)<7)continue;const color=selectedMap==='arctic'?0x9daead:selectedMap==='canyon'?0x806c51:(i%2?0x626e61:0x4a584e),rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.3+Math.random()*.65,0),mat(color,.1,1));rock.position.set(x,.35,z);rock.scale.y=.5+Math.random();rock.castShadow=true;arenaGroup.add(rock)}
  const beacon=new THREE.Group();beacon.position.set(0,0,-27);arenaGroup.add(beacon);cylinder(beacon,2.2,2.2,.12,mats.dark,0,.08,0,32);cylinder(beacon,.08,.08,5,mats.metal,0,2.5,0,10);const lamp=new THREE.PointLight(0xd7b16d,2,14);lamp.position.set(0,4.7,0);beacon.add(lamp);
+
+ addSeasonalLandmarks(arenaGroup,selectedMap);
+ addHolidayDecorations(arenaGroup);
  applyWeather();
+}
+function addSeasonalLandmarks(parent,mapName){
+ const accent=mat(0xd6b36f,.55,.35),steel=mat(0x39463f,.65,.45),ice=mat(0x9fc2cb,.25,.25);
+ if(mapName==='depot'){
+  const gantry=new THREE.Group();gantry.position.set(0,0,-37);parent.add(gantry);
+  for(const x of [-14,14]){box(gantry,.65,6,.65,steel,x,3,0);box(gantry,.9,.35,.9,accent,x,6.1,0)}
+  box(gantry,29,.55,.7,steel,0,6.2,0);box(gantry,8,.22,.25,accent,0,5.75,0);
+  for(let x=-10;x<=10;x+=5){const lamp=new THREE.PointLight(0xffd98a,.55,8);lamp.position.set(x,5.3,1);gantry.add(lamp)}
+ }else if(mapName==='canyon'){
+  for(const [x,z,h] of [[-45,-30,8],[45,-30,7],[-45,30,7],[45,30,9]]){
+   const spire=new THREE.Mesh(new THREE.DodecahedronGeometry(2.8,1),mat(0x80694d,.05,1));
+   spire.position.set(x,h*.38,z);spire.scale.set(.8,h/5,.85);spire.rotation.y=x*.03;spire.castShadow=true;parent.add(spire);
+   const cap=new THREE.Mesh(new THREE.DodecahedronGeometry(1.35,0),mat(0xa58a65,.05,1));cap.position.set(x,h*.82,z);cap.scale.set(.8,.65,.8);parent.add(cap);
+  }
+ }else{
+  const mast=new THREE.Group();mast.position.set(0,0,-34);parent.add(mast);
+  cylinder(mast,.28,.42,8,steel,0,4,0,10);cylinder(mast,2.1,2.1,.22,ice,0,.2,0,20);
+  const dish=new THREE.Mesh(new THREE.SphereGeometry(1.45,16,10,0,Math.PI*2,0,Math.PI*.52),ice);dish.position.set(0,7.7,0);dish.rotation.x=-.3;mast.add(dish);
+  const tip=new THREE.PointLight(0x9ed9ef,1.3,15);tip.position.y=8.2;mast.add(tip);
+  for(let y=1;y<7;y+=2)box(mast,.12,.12,.12,accent,.45,y,0);
+ }
+}
+function addHolidayDecorations(parent){
+ const green=mat(0x164d36,.08,.9),lightGreen=mat(0x26724b,.08,.85),trunk=mat(0x62432e,.05,1),red=mat(0xb83c36,.15,.55),gold=mat(0xe4c078,.55,.3),white=mat(0xe8eef0,.05,.35);
+ const tree=(x,z,scale=1)=>{
+  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);parent.add(g);
+  cylinder(g,.22,.3,1.05,trunk,0,.52,0,8);
+  const layers=[[1.35,1.55,0],[1.05,1.3,.75],[.72,1.05,1.42]];
+  for(let i=0;i<layers.length;i++){const [r,h,y]=layers[i],cone=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),i%2?lightGreen:green);cone.position.y=y+h*.5;cone.castShadow=true;g.add(cone)}
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.22),gold);star.position.y=3.05;g.add(star);
+  const colors=[red,gold,white],bulbGeo=new THREE.SphereGeometry(.095,7,6);
+  for(let i=0;i<9;i++){const a=i*2.4,y=.7+(i%3)*.72,r=.92-(i%3)*.19,b=new THREE.Mesh(bulbGeo,colors[i%3]);b.position.set(Math.cos(a)*r,y,Math.sin(a)*r);g.add(b)}
+  return g;
+ };
+ const treeSpots=[[-54,-27],[-54,0],[-54,27],[54,-27],[54,0],[54,27],[-36,-41],[0,-41],[36,-41],[-36,41],[0,41],[36,41]];
+ treeSpots.forEach(([x,z],i)=>{const g=tree(x,z,i%3===0?1.08:.92);if(i%3===0){const glow=new THREE.PointLight(0xffd18a,.75,9);glow.position.set(0,2.4,0);g.add(glow)}});
+ const cablePoints=[];
+ for(let i=0;i<=24;i++){const x=-57+i*4.75;cablePoints.push(new THREE.Vector3(x,5.6-Math.sin(i/24*Math.PI)*1.25,-42))}
+ const cable=new THREE.Line(new THREE.BufferGeometry().setFromPoints(cablePoints),new THREE.LineBasicMaterial({color:0x273b32}));parent.add(cable);
+ const bulbColors=[0xd94a42,0xf1c66d,0x78b8a0,0xdbe8ed];
+ for(let i=0;i<=24;i+=2){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:bulbColors[(i/2)%4]}));bulb.position.copy(cablePoints[i]);bulb.position.y-=.18;parent.add(bulb)}
+ const giftSpots=[[-47,-34],[-47,34],[47,-34],[47,34],[-32,-39],[32,-39],[-32,39],[32,39]];
+ giftSpots.forEach(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=i*.72;parent.add(g);const body=box(g,.9,.72,.82,i%2?red:green,0,.38,0);box(g,.16,.76,.86,gold,0,.38,0);box(g,.92,.13,.16,gold,0,.78,0);const bow= new THREE.Mesh(new THREE.TorusGeometry(.18,.045,6,12),gold);bow.position.set(0,.88,0);g.add(bow)});
+ const snowman=new THREE.Group();snowman.position.set(45,0,0);parent.add(snowman);
+ const lower=new THREE.Mesh(new THREE.SphereGeometry(.72,14,12),white);lower.position.y=.72;snowman.add(lower);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.48,14,12),white);head.position.y=1.72;snowman.add(head);
+ cylinder(snowman,.38,.38,.18,red,0,2.16,0,12);cylinder(snowman,.23,.23,.62,mat(0x202a29,.1,.7),0,2.52,0,12);
+ const eyes=mat(0x18201e,.05,.4);for(const x of [-.16,.16]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),eyes);eye.position.set(x,1.82,.42);snowman.add(eye)}
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(.1,.42,8),mat(0xe58b48,.05,.6));nose.position.set(0,1.68,.64);nose.rotation.x=Math.PI/2;snowman.add(nose);
+ for(let y=.62;y<1.2;y+=.25){const button=new THREE.Mesh(new THREE.SphereGeometry(.07,7,6),eyes);button.position.set(0,y,.68);snowman.add(button)}
+ const lantern=new THREE.PointLight(0xffd18a,1.1,10);lantern.position.set(0,2.7,0);snowman.add(lantern);
 }
 function applyWeather(){
  if(weatherGroup)scene.remove(weatherGroup);weatherGroup=new THREE.Group();scene.add(weatherGroup);
  const presets={clear:{count:0,fog:105,hemi:2.1,sun:2.3,color:0xa9c5d0,size:.08,opacity:.5},rain:{count:190,fog:68,hemi:1.55,sun:.85,color:0xa9c5d0,size:.075,opacity:.65},snow:{count:145,fog:76,hemi:1.9,sun:1.15,color:0xe5edf0,size:.14,opacity:.8},dust:{count:110,fog:52,hemi:1.35,sun:1.4,color:0xc9a879,size:.12,opacity:.35}};
  const p=presets[selectedWeather]||presets.clear;scene.fog.near=selectedWeather==='clear'?32:18;scene.fog.far=p.fog;
  const hemi=scene.children.find(o=>o.isHemisphereLight),sun=scene.children.find(o=>o.isDirectionalLight);if(hemi)hemi.intensity=p.hemi;if(sun)sun.intensity=p.sun;
- if(p.count){const geo=new THREE.BufferGeometry(),positions=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){positions[i*3]=(Math.random()-.5)*90;positions[i*3+1]=Math.random()*22+2;positions[i*3+2]=(Math.random()-.5)*70}geo.setAttribute('position',new THREE.BufferAttribute(positions,3));const points=new THREE.Points(geo,new THREE.PointsMaterial({color:p.color,size:p.size,transparent:true,opacity:p.opacity}));weatherGroup.add(points);weatherGroup.userData.points=points;weatherGroup.userData.kind=selectedWeather}
+ if(p.count){const geo=new THREE.BufferGeometry(),positions=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){positions[i*3]=(Math.random()-.5)*110;positions[i*3+1]=Math.random()*22+2;positions[i*3+2]=(Math.random()-.5)*90}geo.setAttribute('position',new THREE.BufferAttribute(positions,3));const points=new THREE.Points(geo,new THREE.PointsMaterial({color:p.color,size:p.size,transparent:true,opacity:p.opacity}));weatherGroup.add(points);weatherGroup.userData.points=points;weatherGroup.userData.kind=selectedWeather}
 }
-function updateWeather(dt){if(!weatherGroup?.userData.points||state!=='playing')return;const attr=weatherGroup.userData.points.geometry.attributes.position,kind=weatherGroup.userData.kind;for(let i=0;i<attr.count;i++){let y=attr.getY(i)-(kind==='snow'?dt*2.2:kind==='dust'?dt*.55:dt*17),x=attr.getX(i)+(kind==='snow'?Math.sin(clock.elapsedTime+i)*dt*.6:kind==='dust'?dt*1.1:dt*.8);if(y<0){y=22;x=(Math.random()-.5)*90}attr.setY(i,y);attr.setX(i,x)}attr.needsUpdate=true}
-function blocked(x,z,r=1.6){if(Math.abs(x)>46-r||Math.abs(z)>31-r)return true;return obstacles.some(o=>Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)||destructibles.some(d=>Math.abs(x-d.mesh.position.x)<.65+r&&Math.abs(z-d.mesh.position.z)<.65+r)}
+function updateWeather(dt){if(!weatherGroup?.userData.points||state!=='playing')return;const attr=weatherGroup.userData.points.geometry.attributes.position,kind=weatherGroup.userData.kind;for(let i=0;i<attr.count;i++){let y=attr.getY(i)-(kind==='snow'?dt*2.2:kind==='dust'?dt*.55:dt*17),x=attr.getX(i)+(kind==='snow'?Math.sin(clock.elapsedTime+i)*dt*.6:kind==='dust'?dt*1.1:dt*.8);if(y<0){y=22;x=(Math.random()-.5)*110}attr.setY(i,y);attr.setX(i,x)}attr.needsUpdate=true}
+function blocked(x,z,r=1.6){if(Math.abs(x)>56-r||Math.abs(z)>40-r)return true;return obstacles.some(o=>Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)||destructibles.some(d=>Math.abs(x-d.mesh.position.x)<.65+r&&Math.abs(z-d.mesh.position.z)<.65+r)}
 function hasLineOfSight(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,dist=Math.hypot(dx,dz),steps=Math.ceil(dist/1.1);for(let i=2;i<steps-1;i++){const t=i/steps,x=x1+dx*t,z=z1+dz*t;if(obstacles.some(o=>Math.abs(x-o.x)<o.w/2+.2&&Math.abs(z-o.z)<o.d/2+.2))return false}return true}
 function chooseEnemyHeading(e,goalAngle,step){const offsets=[0,.55,-.55,1.05,-1.05,1.65,-1.65,2.3,-2.3,Math.PI];let best=e.rotation.y,bestScore=Infinity;for(const offset of offsets){const a=goalAngle+offset,x=e.position.x-Math.sin(a)*step*2.5,z=e.position.z-Math.cos(a)*step*2.5;if(blocked(x,z,1.65))continue;const score=Math.abs(offset)*1.25+Math.hypot(x-player.position.x,z-player.position.z)*.035;if(score<bestScore){bestScore=score;best=a}}return best}
 function keepTanksApart(){for(let i=0;i<enemies.length;i++){const e=enemies[i],dx=e.position.x-player.position.x,dz=e.position.z-player.position.z,d=Math.hypot(dx,dz);if(d<2.8&&d>.01){const push=(2.8-d)*.5;e.position.x+=dx/d*push;e.position.z+=dz/d*push;const px=player.position.x-e.position.x,pz=player.position.z-e.position.z;if(Math.hypot(px,pz)<2.8){player.position.x-=dx/d*push;player.position.z-=dz/d*push}}for(let j=i+1;j<enemies.length;j++){const other=enemies[j],ox=e.position.x-other.position.x,oz=e.position.z-other.position.z,od=Math.hypot(ox,oz);if(od<2.8&&od>.01){const push=(2.8-od)*.25;e.position.x+=ox/od*push;e.position.z+=oz/od*push;other.position.x-=ox/od*push;other.position.z-=oz/od*push}}}}
@@ -293,7 +347,7 @@ async function selectGarageClass(name){
  applyGarageState(res.data?.state);refreshGarage();await window.BCSteelModules?.load?.();spawnPlayer(true);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');return true
 }
 function spawnEnemy(){
- let x=0,z=0;for(let attempt=0;attempt<30;attempt++){const side=Math.floor(Math.random()*4);x=side===0?-38:side===1?38:(Math.random()-.5)*68;z=side===2?-27:side===3?27:(Math.random()-.5)*48;if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22)break}
+ let x=0,z=0;for(let attempt=0;attempt<30;attempt++){const side=Math.floor(Math.random()*4);x=side===0?-48:side===1?48:(Math.random()-.5)*84;z=side===2?-37:side===3?37:(Math.random()-.5)*66;if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22)break}
  const boss=wave%5===0&&bossSpawnedWave!==wave;if(boss)bossSpawnedWave=wave;
  let type;
  if(boss){
