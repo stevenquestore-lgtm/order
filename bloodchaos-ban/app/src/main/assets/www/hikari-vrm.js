@@ -364,7 +364,8 @@ function frame(now) {
     if (activeGesture === 'bow' && rig.spine) rig.spine.rotation.x = rig.spineBase.x - .2 * Math.max(0, 1 - (now - gestureStarted) / 650);
     if (danceName) {
       const elapsed = Math.max(0, (now - danceStarted) / 1000);
-      const rate = danceName === 'ballet' ? 1.45 : danceName === 'pop' ? 2.45 : danceName === 'victory' ? 1.9 : 1.05;
+      const danceStyle = danceName === 'auto' ? ['aurora','pop','ballet','victory'][Math.floor(elapsed / 3.5) % 4] : danceName;
+      const rate = danceStyle === 'ballet' ? 1.45 : danceStyle === 'pop' ? 2.45 : danceStyle === 'victory' ? 1.9 : 1.05;
       const beat = elapsed * Math.PI * 2 * rate;
       const sway = Math.sin(beat);
       const beatPulse = now < danceBeatUntil ? danceBeatPulse : 0;
@@ -379,7 +380,7 @@ function frame(now) {
         node.rotation.y = base.y + y * strength;
         node.rotation.z = base.z + z * strength;
       };
-      if (danceName === 'ballet') {
+      if (danceStyle === 'ballet') {
         pose('hips', .025 * sway, .08 * sway, .045 * sway);
         pose('spine', .035 * sway, 0, -.035 * sway);
         pose('leftUpperArm', -.18 + .12 * sway, 0, -.92 + .12 * sway);
@@ -390,7 +391,7 @@ function frame(now) {
         pose('rightUpperLeg', -.08 * sway, 0, .055);
         pose('leftLowerLeg', .12 + .08 * bounce, 0, 0);
         pose('rightLowerLeg', .08 + .08 * (1 - bounce), 0, 0);
-      } else if (danceName === 'pop') {
+      } else if (danceStyle === 'pop') {
         pose('hips', .045 * sway, .16 * sway, .075 * sway);
         pose('spine', -.035 + .07 * bounce, .04 * sway, .045 * sway);
         pose('leftUpperArm', -.28 + .2 * sway, 0, -.72 + .28 * Math.sin(beat * 2));
@@ -401,7 +402,7 @@ function frame(now) {
         pose('rightUpperLeg', -.16 * sway, 0, .06);
         pose('leftLowerLeg', .22 * bounce, 0, 0);
         pose('rightLowerLeg', .22 * (1 - bounce), 0, 0);
-      } else if (danceName === 'victory') {
+      } else if (danceStyle === 'victory') {
         pose('hips', .035 * sway, .12 * sway, .04 * sway);
         pose('spine', -.08 * bounce, 0, 0);
         pose('leftUpperArm', -.52, 0, -1.18 + .12 * sway);
@@ -571,6 +572,7 @@ function showClassicHikari() {
     dispose() {}
   };
   loaded = true;
+  window.dispatchEvent(new CustomEvent('hikari-vrm-ready'));
 }
 function withTimeout(promise, ms, label) {
   let timer;
@@ -724,7 +726,7 @@ async function boot() {
         return danceAudioLevel;
       },
       playDance(style='aurora', duration=18000) {
-        const allowed = ['aurora','ballet','pop','victory'];
+        const allowed = ['auto','aurora','ballet','pop','victory'];
         if (!loaded || !vrm || reducedMotion || !allowed.includes(style)) return false;
         danceName=style;
         danceAudioLevel=0;danceBeatPulse=0;danceBeatUntil=0;
@@ -744,6 +746,7 @@ async function boot() {
       resetView() { modelYaw = 0; pointer.x = 0; pointer.y = 0; },
       dispose() { disposeRenderer(); }
     };
+    window.dispatchEvent(new CustomEvent('hikari-vrm-ready'));
     const speech = document.getElementById('petSpeech');
     if (speech && window.MutationObserver) new MutationObserver(() => {
       if (window.HikariVRM && !window.HikariVoice) window.HikariVRM.speak(3600);
@@ -754,6 +757,16 @@ async function boot() {
       const button = document.getElementById(id);
       if (button) button.addEventListener('click', () => window.HikariVRM && window.HikariVRM.perform(actionMap[id]||'happy'));
     });
+    document.querySelectorAll('[data-hikari-dance="auto"]').forEach(button => button.addEventListener('click', () => {
+      const started = window.HikariVRM?.playDance('auto', 18000);
+      const state = document.getElementById('hikariDanceStatus');
+      if (state) state.textContent = started ? 'Хикари танцует и сама меняет движения.' : 'Танец сейчас недоступен. Дождись загрузки 3D-модели.';
+    }));
+    document.querySelectorAll('[data-hikari-dance-stop]').forEach(button => button.addEventListener('click', () => {
+      window.HikariVRM?.stopDance();
+      const state = document.getElementById('hikariDanceStatus');
+      if (state) state.textContent = 'Танец остановлен.';
+    }));
     canvas.addEventListener('click', () => { if (window.HikariVRM && dragPointer === null) window.HikariVRM.perform('greet'); });
     status('ХИКАРИ ГОТОВА', (loadedCustomModel ? 'ТВОЯ VRM-МОДЕЛЬ · ' : 'ЛИЦЕНЗИОННАЯ VRM-БАЗА · ') + 'поворот, мимика и гардероб активны');
     if (statusNode) { statusNode.classList.add('is-ready'); window.setTimeout(hideStatus, 1700); }

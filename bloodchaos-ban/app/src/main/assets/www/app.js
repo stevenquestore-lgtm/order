@@ -1831,12 +1831,12 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   }
   if(!danceButton)return;
   const style=danceButton.dataset.hikariDance;
-  const names={aurora:'Танец «Северное сияние»',ballet:'Ледяной балет',pop:'Ритм Авроры',victory:'Танец победы'};
+  const names={auto:'Автотанец Хикари',aurora:'Танец «Северное сияние»',ballet:'Ледяной балет',pop:'Ритм Авроры',victory:'Танец победы'};
   const started=window.HikariVRM?.playDance?.(style,18000);
   if(started){
    const musicStarted=window.BloodChaosHikariDanceMusic?.start?.(18000)===true;
    if(status)status.textContent=names[style]+' · 18 секунд'+(musicStarted?' · случайный трек из библиотеки':' · музыкальная библиотека ещё загружается');
-   speakHikariOwnVoice(style==='ballet'?'Для тебя — мой ледяной балет.':style==='pop'?'Поймала ритм! Давай танцевать!':style==='victory'?'Этот танец — наша победа!':'Смотри, как танцует северное сияние!');
+   speakHikariOwnVoice(style==='auto'?'Я сама выбираю движения и меняю стиль танца.':style==='ballet'?'Для тебя — мой ледяной балет.':style==='pop'?'Поймала ритм! Давай танцевать!':style==='victory'?'Этот танец — наша победа!':'Смотри, как танцует северное сияние!');
   }else if(status){
    status.textContent=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?'Включено системное уменьшение анимации. Отключи его, чтобы увидеть танец.':'3D-модель пока не готова. Повтори после её загрузки.';
   }

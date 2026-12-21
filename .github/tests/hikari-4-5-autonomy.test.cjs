@@ -49,7 +49,8 @@ test('HIKARI greets the commander when the Hikari page is opened and uses her ow
   const app=harness();
   app.setTab('pet');app.dispatch('bc-view-changed');app.flush();
   assert.match(app.status.textContent,/Доброе утро, командир/);
-  assert.deepEqual(app.calls.reactions,['greet']);
+  assert.equal(app.calls.reactions.length,1);
+  assert.ok(['greet','smile','curious','shy','heart','cheer'].includes(app.calls.reactions[0]));
   assert.equal(app.calls.voices.length,1);
 });
 
@@ -84,14 +85,15 @@ test('Voice-off preference keeps the visual greeting and gesture without startin
   const app=harness({voiceEnabled:false});
   app.setTab('pet');app.dispatch('bc-view-changed');app.flush();
   assert.match(app.status.textContent,/командир/);
-  assert.deepEqual(app.calls.reactions,['greet']);
+  assert.equal(app.calls.reactions.length,1);
+  assert.ok(['greet','smile','curious','shy','heart','cheer'].includes(app.calls.reactions[0]));
   assert.equal(app.calls.voices.length,0);
 });
 
 test('HIKARI 4.5 is packaged and advances the Android candidate version', () => {
   assert.match(html,/hikari-autonomy\.js/);
-  assert.match(gradle,/versionCode 439/);
-  assert.match(gradle,/versionName '1\.7\.323'/);
+  assert.match(gradle,/versionCode 440/);
+  assert.match(gradle,/versionName '1\.7\.324'/);
   assert.match(source,/bc_hikari_autonomy_v1:/);
   assert.match(source,/COOLDOWN=30\*60\*1000/);
 });

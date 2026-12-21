@@ -18,9 +18,10 @@
    return {
     lastGreetingAt:Math.max(0,Number(value?.lastGreetingAt)||0),
     lastVisitAt:Math.max(0,Number(value?.lastVisitAt)||0),
-    lastPresentedGameEvent:String(value?.lastPresentedGameEvent||'')
+    lastPresentedGameEvent:String(value?.lastPresentedGameEvent||''),
+    lastVisualAt:Math.max(0,Number(value?.lastVisualAt)||0)
    };
-  }catch(error){return {lastGreetingAt:0,lastVisitAt:0,lastPresentedGameEvent:''}}
+  }catch(error){return {lastGreetingAt:0,lastVisitAt:0,lastPresentedGameEvent:'',lastVisualAt:0}}
  };
  const write=(uid,state)=>{try{localStorage.setItem(STORAGE+uid,JSON.stringify(state))}catch(error){}};
  const isHikariVisible=()=>{
@@ -52,16 +53,20 @@
  }
  function run(){
   timer=0;
-  if(!isHikariVisible())return false;
+  if(!isHikariVisible()||!window.HikariVRM)return false;
   const uid=accountId(),now=Date.now(),state=read(uid),event=pendingGameEvent(state,now);
-  if(!event&&state.lastGreetingAt&&now-state.lastGreetingAt<COOLDOWN)return false;
+  // Every genuine visit gets a fresh, non-verbal expression; spoken greetings keep their longer cooldown.
+  if(!event&&now-state.lastVisualAt<12000)return false;
   const line=event?event.line:greeting(now,state.lastVisitAt);
   if(event)state.lastPresentedGameEvent=event.key;
+  state.lastVisualAt=now;
+  const action=event?(eventGestures[event.type]||'smile'):['greet','smile','curious','shy','heart','cheer'][Math.floor(Math.random()*6)];
+  try{window.HikariVRM?.react?.(action)}catch(error){}
+  const canGreet=!!event||!state.lastGreetingAt||now-state.lastGreetingAt>=COOLDOWN;
+  if(!canGreet){write(uid,state);return true;}
   state.lastGreetingAt=now;state.lastVisitAt=now;write(uid,state);
   const status=document.getElementById('hikariReactionStatus');
   if(status)status.textContent=line;
-  const action=event?(eventGestures[event.type]||'smile'):'greet';
-  try{window.HikariVRM?.react?.(action)}catch(error){}
   const replyShell=document.getElementById('hikariReplyShell'),chatState=document.getElementById('hikariChatState');
   const chatBusy=!!replyShell?.classList.contains('is-speaking')||/слушаю|думает|отвечает/i.test(String(chatState?.textContent||''));
   const typing=!!document.activeElement?.closest?.('.hikari-dialogue-panel');
@@ -78,6 +83,7 @@
   timer=setTimeout(run,280);
  }
  window.addEventListener('bc-view-changed',()=>{if(isHikariVisible())schedule()});
+ window.addEventListener('hikari-vrm-ready',()=>{if(isHikariVisible())schedule()});
  window.addEventListener('bc:auth-state',()=>{if(isHikariVisible())schedule()});
  window.addEventListener('bc:auth-identity',()=>{if(isHikariVisible())schedule()});
  window.addEventListener('bc:hikari-companion-update',()=>{if(isHikariVisible())schedule()});

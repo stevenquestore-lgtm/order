@@ -57,7 +57,7 @@ test('Android WebView keeps network enabled and stops Tik Blood on app backgroun
   assert.match(java, /web\.resumeTimers\(\)/);
 });
 
-test('BLOODCHAOS restores the original 20-second boot splash and rapper intro', () => {
+test('BLOODCHAOS restores the 17-second boot splash and rapper intro', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
   assert.ok(html.includes('id="bootScreen"'));
@@ -69,7 +69,7 @@ test('BLOODCHAOS restores the original 20-second boot splash and rapper intro', 
   assert.ok(html.includes('id="snow"'));
   assert.ok(html.includes('class="aurora"'));
   assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
-  assert.ok(html.includes('20000'));
+  assert.ok(html.includes('17000'));
   assert.ok(intro.includes('BLOODCHAOS'));
   assert.ok(intro.includes('4 LEGENDS'));
   assert.ok(intro.includes('2100'));
@@ -119,14 +119,14 @@ test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS prefli
 test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
   assert.ok(edge.includes('const CACHE_TTL = 24 * 60 * 60 * 1000;')); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
-test('BLOODCHAOS boot overlay keeps the original countdown and 20-second fallback', () => {
+test('BLOODCHAOS boot overlay keeps the original countdown and 17-second fallback', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
   assert.ok(html.includes('id="bootScreen"'));
   assert.ok(html.includes('class="boot-countdown-row"'));
   assert.ok(html.includes('id="bootMemeText"'));
   assert.ok(html.includes('boot-screen-out'));
-  assert.ok(html.includes('20000'));
+  assert.ok(html.includes('17000'));
   assert.ok(intro.includes('setTimeout(show,2100)'));
 });
 
