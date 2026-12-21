@@ -386,7 +386,7 @@ function showClassicHikari() {
     fallbackNode.style.opacity = '1';
     fallbackNode.style.visibility = 'visible';
   }
-  if (statusNode) statusNode.classList.add('is-hidden');
+  status('3D-МОДЕЛЬ НЕДОСТУПНА', 'Хикари показывает портрет. Можно повторить загрузку 3D-модели.', true);
   window.HikariVRM = {
     setMood() {},
     perform() {},
