@@ -1,26 +1,39 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/three-addons/","@pixiv/three-vrm":"./vendor/three-vrm.bundle.js"}}</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#09090c"><title>BLOOD EMPIRE · BLOODCHAOS</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="godot-sanctuary.css"><link rel="stylesheet" href="blood-empire.css"><link rel="stylesheet" href="blood-empire-world.css"><link rel="stylesheet" href="private.css"><link rel="stylesheet" href="bloodchaos-coins.css"><link rel="stylesheet" href="bcoin-central.css">
+<html lang="ru"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/three-addons/","@pixiv/three-vrm":"./vendor/three-vrm.bundle.js"}}</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#09090c"><title>BLOODCHAOS</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="private.css"><link rel="stylesheet" href="bloodchaos-coins.css"><link rel="stylesheet" href="bcoin-central.css"><style>
+.bc-rapper-intro{width:min(88vw,420px);margin:12px auto 8px;position:relative;text-align:center;animation:bcIntroRise .45s ease-out}
+.bc-rapper-kicker,.bc-rapper-footer{font:700 9px/1.4 system-ui,sans-serif;letter-spacing:2.4px;color:#e7c77d;text-shadow:0 0 14px #d6a34a66}
+.bc-rapper-frame{height:min(42vh,330px);min-height:225px;position:relative;overflow:hidden;border:1px solid #d8b66f;border-radius:15px;background:radial-gradient(ellipse at 50% 30%,#263447,#07090f 75%);box-shadow:0 0 28px #d8b66f30,0 18px 45px #000b}
+.bc-rapper-photo{width:100%;height:100%;object-fit:cover;object-position:center 28%;opacity:.0;filter:saturate(.88) contrast(1.08);transform:scale(1.04);transition:opacity .35s ease}
+.bc-rapper-photo.bc-photo-in{opacity:1;animation:bcPhotoZoom 2.45s ease both}
+.bc-rapper-shade{position:absolute;inset:25% 0 0;background:linear-gradient(180deg,transparent,#05070df2 88%)}
+.bc-rapper-copy{position:absolute;left:12px;right:12px;bottom:11px;text-align:left}
+.bc-rapper-tag{display:block;color:#f3d58c;font:800 9px system-ui;letter-spacing:2px}
+.bc-rapper-name{display:block;margin:4px 0;color:#fff;font:900 clamp(21px,6vw,30px)/1.05 system-ui;letter-spacing:1px;text-shadow:0 3px 12px #000}
+.bc-rapper-quote{margin:7px 0 5px;color:#fff;font:800 clamp(13px,3.5vw,16px)/1.28 system-ui;text-shadow:0 2px 8px #000}
+.bc-rapper-credit{font:9px system-ui;color:#c1cad7}
+.bc-rapper-progress{height:3px;margin:9px 2px 7px;background:#ffffff24;border-radius:8px;overflow:hidden}
+.bc-rapper-progress i{display:block;width:25%;height:100%;background:linear-gradient(90deg,#b32640,#f0d18a);box-shadow:0 0 12px #e9c879;transition:width .2s}
+@keyframes bcPhotoZoom{from{transform:scale(1.1)}to{transform:scale(1.01)}}
+@keyframes bcIntroRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.boot-snoop-finale{width:100%}
+@media(max-height:700px){.bc-rapper-frame{height:34vh;min-height:190px}.bc-rapper-intro{margin:5px auto}}
+.boot-snoop-finale{display:none!important}</style>
 </head>
-<body class="bc-v14-shell bc-visual-rebirth">
-<div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
- <div class="boot-vignette" aria-hidden="true"></div>
- <div class="boot-content">
-  <div id="bootSnoopFinale"></div>
- </div>
-</div>
-<script>
-(()=>{'use strict';
- const boot=document.getElementById('bootScreen');
- if(!boot)return;
- window.setTimeout(()=>{
-  if(!boot.isConnected)return;
-  boot.classList.add('boot-screen-out');
-  boot.setAttribute('aria-hidden','true');
-  window.setTimeout(()=>boot.remove(),520);
- },2200);
+<body class="app-booting bc-v14-shell">
+<script>(function(){window.setTimeout(function(){document.body.classList.remove("app-booting");var main=document.querySelector("main");if(main)main.inert=false;var boot=document.getElementById("bootScreen");if(boot){boot.classList.add("boot-screen-out");window.setTimeout(function(){if(boot.isConnected)boot.remove()},550)}},20000)})();</script><div class="boot-screen" id="bootScreen" role="status" aria-live="polite"><div class="boot-art"><img src="bloodchaos-mask.webp" alt=""></div><div class="boot-vignette"></div><div class="boot-content"><div class="boot-mark">BC</div><div class="boot-title">BLOODCHAOS</div><div class="boot-subtitle">СИСТЕМА ЗАПУСКАЕТСЯ</div><div class="boot-tanks" aria-hidden="true"><div class="boot-tank tank-one"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-two"><i></i><b></b><span></span><em></em></div><div class="boot-tank tank-three"><i></i><b></b><span></span><em></em></div></div><div class="boot-countdown-row"><div class="boot-meme-card"><span>ЭКИПАЖНЫЙ ЮМОР · BLOODCHAOS</span><b id="bootMemeText">КОМАНДИР, МЫ УЖЕ ВЫЕХАЛИ. КУДА — ПОКА НЕ ЗНАЕМ.</b></div></div><div class="boot-snoop-finale" id="bootSnoopFinale" aria-hidden="true"><img id="bootSnoopImage" alt="Snoop Dogg в расслабленном образе"><span class="boot-snoop-caption">SNOOP DOGG · GREEN ROOM CHILL SHOW</span><b class="boot-snoop-quote" id="bootSnoopQuote" aria-live="polite">БРО, ВЫДОХНИ. ДАЖЕ МОЙ ДЫМ СЕГОДНЯ НЕ СПЕШИТ.</b><a class="boot-snoop-credit" id="bootSnoopCredit" href="https://commons.wikimedia.org/wiki/File:Snoop_Dogg_Cropped.jpg" target="_blank" rel="noopener">Фото: Bob Bekian · CC BY 2.0</a></div><div class="boot-early-access"><span>РАННИЙ ДОСТУП · BLOODCHAOS</span><b>ПРОЕКТ В РАЗРАБОТКЕ</b><small>ВПЕРЕДИ НОВЫЕ ФУНКЦИИ И ОБНОВЛЕНИЯ</small></div><div class="boot-track"><i></i></div><small>ПРИГОТОВЬСЯ К БОЮ</small></div></div><script>
+(()=>{const node=document.getElementById('bootMemeText');if(!node)return;
+const memes=["СНУП: «Я СКАЗАЛ РАССЛАБИТЬСЯ, А НЕ ЧТОБЫ ВЕСЬ АНГАР ИСКАЛ ВЫХОД ИЗ ТУМАНА».","ЭМИНЕМ: «БРО, ТЫ СКАЗАЛ ЗАБИТЬ ЧИЛЛ, А Я УЖЕ НАПИСАЛ ДИСС НА ПЫЛЕСОС».","ДЕД МОРОЗ ЗАШЁЛ В ДЫМУ И СПРОСИЛ: «ЭТО У ВАС МЕТЕЛЬ ИЛИ ПРОСТО ПЯТНИЦА?»","СНУП ПОТЕРЯЛ ПУЛЬТ. НАШЛИ ЕГО В ХОЛОДИЛЬНИКЕ. ОН СКАЗАЛ: «ТАМ ПРОХЛАДНЕЕ».","ЭМИНЕМ: «Я ПРИШЁЛ НА ПЯТЬ МИНУТ». СНУП: «БРО, У НАС ДАЖЕ ЧАСЫ НА ЧИЛЛЕ».","ДЕД МОРОЗ: «КТО ЗАКАЗАЛ ТУМАН?» СНЕГУРОЧКА: «ЭТО НЕ Я, ЭТО У НИХ РЕЖИМ АТМОСФЕРЫ».","КОГДА СКАЗАЛ «ОДИН МЕМ И СПАТЬ», А УЖЕ СМОТРИШЬ 47-Й РОЛИК ПРО КОТА.","СНУП: «МОЙ СЕКРЕТ ПРОСТОЙ: НЕ СПЕШИ, ДАЖЕ ЗАГРУЗОЧНЫЙ ЭКРАН НЕ УСПЕЕТ НЕРВНИЧАТЬ».","ЭМИНЕМ УВИДЕЛ ДЫМ-МАШИНУ И СПРОСИЛ: «ЭТО КЛИП ИЛИ У ВАС WI-FI ГОРИТ?»","ДЕД МОРОЗ ПЕРЕПУТАЛ МЕШКИ: В ОДНОМ ПОДАРКИ, В ДРУГОМ — 300 НЕПРОЧИТАННЫХ УВЕДОМЛЕНИЙ.","СНУП: «Я НЕ ОПОЗДАЛ. Я ПРОСТО ВЫСТАВИЛ СВОЁ ВРЕМЯ ЗАГРУЗКИ».","КОГДА В КОМНАТЕ ЗАПАХЛО ТРАВЯНЫМ ЧАЕМ, ДЕД МОРОЗ УЖЕ ПОИСКАЛ В ИНТЕРНЕТЕ РЕЦЕПТ.","ЭМИНЕМ: «КТО ВКЛЮЧИЛ РЕЖИМ ТУМАНА?» СНУП: «ЭТО МОЙ НОВЫЙ ФИЛЬТР ДЛЯ СЕЛФИ».","СНЕГУРОЧКА: «ПОЧЕМУ ЁЛКА КАЧАЕТСЯ?» СНУП: «ОНА ПРОСТО ПОЙМАЛА БИТ».","ДЕД МОРОЗ: «ЧТО ВАМ ПОДАРИТЬ?» ЭКИПАЖ: «СТАБИЛЬНЫЙ FPS И ЧТОБЫ НИЧЕГО НЕ ВЫЛЕТАЛО».","СНУП ВКЛЮЧИЛ МУЗЫКУ ТАКОЙ СПОКОЙНОЙ, ЧТО ДАЖЕ ТАЙМЕР РЕШИЛ ПРИЛЕЧЬ.","ЭМИНЕМ: «Я СДЕЛАЛ БЫСТРЫЙ ТРЕК». СНУП: «БРО, У МЕНЯ ДАЖЕ КОФЕ ОСТЫВАЕТ БЫСТРЕЕ».","КОГДА ДЕД МОРОЗ ГОВОРИТ «Я ВСЁ ВИЖУ», А ТЫ ПРОСТО ЗАКРЫВАЕШЬ ВКЛАДКУ.","СНУП: «ЭТО НЕ ЗЕЛЁНЫЙ ДЫМ, ЭТО ЁЛКА ПРОБУЕТ СТАТЬ ОБЛАЧНЫМ ХРАНИЛИЩЕМ».","ЭМИНЕМ ЗАШЁЛ В АНГАР, УВИДЕЛ ТУМАН И СРАЗУ НАЧАЛ ЧИТАТЬ ПРОГНОЗ ПОГОДЫ.","ДЕД МОРОЗ: «ПОЧЕМУ ВСЕ СМЕЮТСЯ?» СНЕГУРОЧКА: «ОНИ ПРОСТО ПРОЧИТАЛИ ЧАТ КОМАНДЫ».","СНУП: «Я ВКЛЮЧИЛ РЕЖИМ ЭКОНОМИИ ЭНЕРГИИ. ТЕПЕРЬ ДАЖЕ МОИ МЫСЛИ НА МИНИМАЛКАХ».","КОГДА ХОТЕЛ ПРОСТО ПОСИДЕТЬ ПЯТЬ МИНУТ, НО ДРУЗЬЯ УЖЕ СОЗДАЛИ ПЛАН НА ВЕЧЕР.","ЭМИНЕМ: «ТЫ ГДЕ?» СНУП: «ТАМ, ГДЕ НЕ НАДО ОБЪЯСНЯТЬ, ПОЧЕМУ Я ТАК ДОЛГО ОТВЕЧАЮ».","ДЕД МОРОЗ ПОПРОСИЛ ТИХО. СНУП УБАВИЛ ГРОМКОСТЬ НА ОДИН ПРОЦЕНТ.","СНЕГУРОЧКА: «КТО СЪЕЛ ПЕЧЕНЬЕ?» СНУП: «Я ПРОВОДИЛ ТЕСТ НА КАЧЕСТВО».","ЭМИНЕМ УВИДЕЛ ПЛЕЙЛИСТ СНУПА И СКАЗАЛ: «ТУТ ДАЖЕ ПАУЗА ЗВУЧИТ КАК РЕМИКС».","КОГДА ПОСЛЕ ПРАЗДНИКА ИЩЕШЬ СВОЙ ТЕЛЕФОН, А ОН ВСЁ ВРЕМЯ БЫЛ У ТЕБЯ В РУКЕ.","СНУП: «НЕ НАДО ПАНИКОВАТЬ. ЕСЛИ ЧТО-ТО ДЫМИТСЯ — СНАЧАЛА ПРОВЕРЬТЕ ЧАЙНИК».","ДЕД МОРОЗ: «Я ПРИНЁС ВАМ ЧУДО». ЭКИПАЖ: «А МОЖНО ЕЩЁ ЧТОБЫ ОБНОВА СКАЧИВАЛАСЬ БЫСТРЕЕ?»","ЭМИНЕМ: «Я НАПИСАЛ 16 СТРОК». СНУП: «А Я ЗА ЭТО ВРЕМЯ УСПЕЛ ВЫБРАТЬ ДИВАН».","КОГДА СЛУЧАЙНО ВКЛЮЧИЛ ДЫМ-МАШИНУ, А КОТ УЖЕ ДУМАЕТ, ЧТО ОН В ОБЛАКАХ.","СНУП: «МОЙ ПЛАН НА ДЕНЬ — НЕ МЕШАТЬ ХОРОШЕМУ НАСТРОЕНИЮ».","ДЕД МОРОЗ СПРОСИЛ, ЧТО ТАК ПАХНЕТ. ЕМУ ОТВЕТИЛИ: «ЭТО АРОМАТ НОВОГОДНЕГО ХАОСА».","ЭМИНЕМ: «ПОЧЕМУ ТЫ ТАК СПОКОЕН?» СНУП: «Я УЖЕ ПЕРЕЗАГРУЗИЛСЯ, БРО».","КОГДА СКАЗАЛ «ПОСЛЕДНИЙ МЕМ», А ПАЛЕЦ САМ ЛИСТАЕТ ДАЛЬШЕ.","СНЕГУРОЧКА: «ГДЕ ПОДАРКИ?» ДЕД МОРОЗ: «В ОБЛАКЕ». СНУП: «НАДЕЮСЬ, НЕ В ТОМ, КОТОРОЕ НАД АНГАРОМ».","ЭМИНЕМ ЗАПИСАЛСЯ НА ЧИЛЛ. СНУП СКАЗАЛ: «БРО, ТЫ МОЖЕШЬ ХОТЬ РАЗ НЕ ДЕЛАТЬ ЭТО НА МАКСИМАЛЬНОЙ СКОРОСТИ?»","КОГДА ВЕСЬ ДЕНЬ НИЧЕГО НЕ ДЕЛАЛ, НО УСТАЛ ТАК, БУДТО ЗАКРЫЛ 38 ЗАДАНИЙ.","ДЕД МОРОЗ: «КТО УКРАСИЛ САНИ?» СНУП: «Я. ДОБАВИЛ НЕОН И ПОДСВЕТКУ»."];
+const key='bc_boot_meme_bag_v2';
+const shuffle=a=>{const c=a.slice();for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c};
+let bag=[],seen=[];
+try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&Array.isArray(saved.bag)&&Array.isArray(saved.seen)&&saved.bag.every(i=>Number.isInteger(i)&&i>=0&&i<memes.length)&&saved.seen.every(i=>Number.isInteger(i)&&i>=0&&i<memes.length)&&saved.bag.length+saved.seen.length<=memes.length){bag=saved.bag.slice();seen=saved.seen.slice()}}catch(e){}
+let shown=0,stopped=false,advanceTimer=0,stopTimer=0;
+const paint=()=>{if(stopped||shown>=5)return;if(!bag.length){bag=shuffle(Array.from({length:memes.length},(_,i)=>i));seen=[]}const i=bag.shift();seen.push(i);node.classList.remove('meme-pop');void node.offsetWidth;node.textContent=memes[i];node.classList.add('meme-pop');shown++;try{localStorage.setItem(key,JSON.stringify({bag,seen}))}catch(e){}if(shown<5)advanceTimer=setTimeout(paint,3000)};
+window.BC_BOOT_MEME_ACTIVE=true;paint();
+window.BCStopBootMemes=()=>{if(stopped)return;stopped=true;if(advanceTimer)clearTimeout(advanceTimer);if(stopTimer)clearTimeout(stopTimer);window.BC_BOOT_MEME_ACTIVE=false};
+stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},20000);
 })();
-</script>
-<main>
+</script><canvas id="snow"></canvas><div class="aurora"></div><main>
 <header><div class="brand"><span class="sigil" aria-hidden="true">BC</span><div><small>BLOOD EMPIRE · COMMAND CENTER</small><b>BLOODCHAOS</b></div></div><button type="button" class="bc-notification-bell" id="bcNotificationBell" aria-label="Открыть уведомления">♢<span id="bcNotificationBadge" class="bc-notification-badge hidden">0</span></button><button type="button" class="bc-coin-header" id="bcCoinHeader" aria-label="Открыть витрину BCoin">◈ <b id="bcCoinHeaderValue">—</b></button><div class="clock" id="clock">07:56</div></header>
 
 <div id="updateBanner" class="update-banner update-alert hidden" role="alert" aria-live="assertive">
@@ -47,10 +60,54 @@
 </nav>
 
 <div id="homeDashboard">
-<section class="hero be-seasonal-home"><div class="hero-topline"><span class="season">✦ BLOOD EMPIRE · WINTER SANCTUARY</span><span class="hero-edition">THE WINTER SANCTUARY</span></div>
+<div class="home-commander" aria-label="Карточка командира">
+ <div class="home-commander-top">
+  <div class="home-commander-avatar bc-monster-avatar" id="homeCommanderAvatar"><img src="./bc-hell-monster.svg" alt="Монстр BLOODCHAOS"><b>PRO</b></div>
+  <div class="home-commander-identity"><small>ВАШ ЛИЧНЫЙ ШТАБ</small><b id="homeCommanderName">КОМАНДИР</b><span id="homeCommanderRank">НОВОБРАНЕЦ</span></div>
+  <div class="home-commander-level"><small>РАНГ</small><b id="homeCommanderLevel">1</b></div>
+ </div>
+ <div class="home-commander-progress"><div class="home-commander-progress-label"><span>ПРОГРЕСС К СЛЕДУЮЩЕМУ РАНГУ</span><b id="homeCommanderRating">0 ОЧКОВ</b></div><div class="home-commander-track"><i id="homeCommanderBar"></i></div></div>
+ <div class="home-commander-stats">
+  <div><small>РЕЙТИНГ</small><b id="homeCommanderTotalRating">0</b></div>
+  <div><small>СЫГРАНО</small><b id="homeCommanderPlayed">0</b></div>
+  <div><small>РЕКОРД</small><b id="homeCommanderBest">0</b></div>
+ </div>
+ <div class="home-commander-actions">
+  <button type="button" class="home-deploy" id="homeDeploy"><span>▶</span><b>В БОЙ</b><small>СТАЛЬНАЯ АРЕНА</small></button>
+  <button type="button" class="home-all-games" id="homeAllGames"><span>▣</span><b>ВСЕ ИГРЫ</b></button>
+ </div>
+</div>
+<button type="button" class="pet-home-card" id="petHomeOpen">
+ <span class="pet-home-portrait" aria-label="Хикари — портрет напарницы"><img class="hikari-home-portrait-image" src="./hikari-snow-goddess.webp" alt="Хикари — снежная богиня" loading="lazy"></span>
+ <span class="pet-home-copy"><small>ТВОЯ AI-НАПАРНИЦА</small><b>ХИКАРИ · BLOODCHAOS</b><span id="petHomeStatus">Она ждёт тебя в своей комнате</span></span>
+ <span class="pet-home-open-mark" aria-hidden="true">↗</span>
+</button>
+<section class="hero"><div class="hero-topline"><span class="season">✧ WINTER COLLECTION · NEXT GEN</span><span class="hero-edition">SPECIAL EDITION</span></div>
 <div class="holiday-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-
-<div class="holiday-glow-orbs" aria-hidden="true"><i></i><i></i><i></i></div><div class="tree-hero-copy"><h2>ЁЛКА КОМАНДИРА</h2><p>Укрась главную ёлку империи. Открой коллекцию и создай свой зимний стиль.</p></div><div class="tree-stage"><button class="tree look-emerald" id="tree" aria-label="Посмотреть ёлку">
+<div class="holiday-flight" aria-hidden="true">
+ <svg viewBox="0 0 250 92" role="presentation" xmlns="http://www.w3.org/2000/svg">
+  <g class="sleigh-team" fill="none" stroke="#d8e6e9" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M22 37q-8-10-2-17m2 17 7-11m-7 11-8 8m8-8 7 9m-7-9q-5-7-12-5m40 5q-7-10-1-18m1 18 7-12m-7 12-8 8m8-8 8 8m-8-8q-5-7-12-5" stroke-width="2.1"/>
+   <path d="M16 43q9-8 18 0l-3 7H18zM37 43q9-8 18 0l-3 7H39z" fill="#d8e6e9" stroke-width="1.2"/>
+   <path d="M29 40 31 30l7-6 7 5 1 11M52 40l2-10 7-6 7 5 1 11" stroke-width="1.6"/>
+   <path d="M30 50 27 62m15-12 5 12m8-12-3 12m14-12 5 12" stroke-width="1.8"/>
+   <path d="M72 42q15-9 24 0" stroke="#d8e6e9" stroke-width="1.4"/>
+  </g>
+  <g class="sleigh" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M83 56h78q-7 17-28 17H99q-16-2-16-17Z" fill="#8f263d" stroke="#f0c979" stroke-width="2"/>
+   <path d="M89 73q30 10 69-1" fill="none" stroke="#f0c979" stroke-width="3"/>
+   <path d="M105 55q4-18 20-19h17q11 0 15 19" fill="#b62e48" stroke="#f0c979" stroke-width="1.8"/>
+   <circle cx="130" cy="27" r="8" fill="#d9b08a" stroke="#f2d8bc" stroke-width="1.2"/>
+   <path d="M123 23q-2-13 9-14 12 0 12 12l-7-4-7 4z" fill="#c9344d" stroke="#f2c77a" stroke-width="1.4"/>
+   <path d="M121 31q9 7 18 0" fill="none" stroke="#f6eee7" stroke-width="4"/>
+   <path d="M124 38q-8 5-10 15m18-15q9 5 11 15" fill="none" stroke="#d8e6e9" stroke-width="3"/>
+   <path d="M95 53h55" stroke="#f5d78e" stroke-width="2"/>
+  </g>
+  <path d="M8 70q-4 5 0 8m9-7q-4 5 0 8m183-55 3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#f3d48b" opacity=".8"/>
+  <circle cx="222" cy="18" r="2" fill="#9fe8ef"/><circle cx="238" cy="44" r="1.7" fill="#f3d48b"/>
+ </svg>
+</div>
+<div class="holiday-glow-orbs" aria-hidden="true"><i></i><i></i><i></i></div><div class="tree-stage"><button class="tree look-emerald" id="tree" aria-label="Посмотреть ёлку">
 <svg class="tree-svg" viewBox="0 0 420 560" role="img" aria-label="Большая натуральная заснеженная ель с гирляндами" xmlns="http://www.w3.org/2000/svg">
 <defs>
  <linearGradient id="bcNeedles" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#557e52"/><stop offset=".28" stop-color="#244f35"/><stop offset=".68" stop-color="#103923"/><stop offset="1" stop-color="#061e19"/></linearGradient>
@@ -102,10 +159,10 @@
 <g class="tree-default-star"><path d="m210 8 7 15 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2z" fill="#f5d88e" stroke="#fff0bd" stroke-width="2" filter="url(#bcGlow)"/></g>
 <g class="tree-local-snow" fill="#f1fbff"><circle cx="86" cy="177" r="2"/><circle cx="334" cy="182" r="2"/><circle cx="51" cy="306" r="2.4"/><circle cx="369" cy="313" r="2.2"/><circle cx="116" cy="455" r="2"/><circle cx="302" cy="458" r="2.3"/></g>
 </svg>
-<span class="tree-addon-layer" id="treeAddonLayer"></span></button></div>
+<span class="tree-addon-layer" id="treeAddonLayer"></span></button><div class="tree-meme-banner" aria-live="polite"><span>✦ BLOODCHAOS · HEAVY ARMOR SHOWROOM ✦</span><b id="treeMemeText">НАЖМИ НА ТАНК, ЧТОБЫ ВЫСТРЕЛИТЬ.</b></div></div>
 <div class="tree-experience" id="treeExperience" aria-label="Управление праздничной ёлкой">
- <div class="tree-experience-top"><span>НАСТРОЙ СВОЮ ЁЛКУ</span><span id="treeSceneLabel">ТЁПЛЫЙ ВЕЧЕР</span></div>
- <div class="tree-3d-toolbar"><button type="button" id="tree3dToggle" aria-pressed="false">ПОКАЗАТЬ 3D ЁЛКУ</button><span id="tree3dStatus">ИНТЕРАКТИВНАЯ 3D-СЦЕНА</span></div>
+ <div class="tree-experience-top"><span>ПРАЗДНИЧНАЯ ВИТРИНА</span><span id="treeSceneLabel">ТЁПЛЫЙ ВЕЧЕР</span></div>
+ <div class="tree-3d-toolbar"><button type="button" id="tree3dToggle" aria-pressed="false">ОТКРЫТЬ 3D-ВИТРИНУ</button><span id="tree3dStatus">3D · РЕАЛИСТИЧНАЯ СЦЕНА</span></div>
  <div class="tree-set-picker" role="group" aria-label="Наборы украшения"><span>НАБОР ЁЛКИ</span><button type="button" data-tree-set="classic">ЗОЛОТО</button><button type="button" data-tree-set="arctic">ЛЁД</button><button type="button" data-tree-set="ruby">РУБИН</button></div>
  <div class="tree-scene-buttons" role="group" aria-label="Сценарий освещения">
   <button type="button" class="tree-scene active" data-tree-scene="warm">ТЁПЛЫЙ</button>
@@ -121,30 +178,7 @@
  </div>
  <small class="tree-view-hint">Перетаскивай ёлку пальцем или мышью, чтобы повернуть.</small>
 </div>
-<div class="tree-unlock-toast" id="treeUnlockToast" role="status" aria-live="polite">✦ ОТКРЫТА РЕДКАЯ НАГРАДА</div><div class="tree-toolbar"><div class="tree-look" id="treeLook">НАРЯД: ИЗУМРУДНЫЙ</div><button type="button" class="tree-workshop-toggle" id="treeWorkshopToggle">✦ КОЛЛЕКЦИЯ</button></div><div class="tree-theme-picker" id="treeThemePicker" aria-label="Темы оформления ёлки"></div><div class="tree-workshop hidden" id="treeWorkshop"><div class="workshop-head"><div><small>BLOOD EMPIRE · COLLECTION</small><b>КОЛЛЕКЦИЯ ДЕКОРА</b></div><span id="treeSlots">0 / 5</span></div><p>Открывай декор за игровой прогресс и собирай свою ёлку.</p><div class="tree-wardrobe" id="treeWardrobe"></div><div class="tree-preview-panel" id="treePreviewPanel" hidden><div><small>ПРЕДПРОСМОТР</small><b id="treePreviewName">Выбери украшение</b><small id="treePreviewState">НЕ УСТАНОВЛЕНО</small></div><div class="tree-preview-actions"><button type="button" id="treePreviewCancel">ЗАКРЫТЬ</button><button type="button" id="treePreviewApply">УСТАНОВИТЬ</button></div></div><div class="workshop-foot"><span id="treeUnlockHint">Украшения сохраняются на устройстве</span><button type="button" id="treeClearDecor">СБРОСИТЬ</button></div></div></section>
-<div class="home-commander" aria-label="Карточка командира">
- <div class="home-commander-top">
-  <div class="home-commander-avatar bc-monster-avatar" id="homeCommanderAvatar"><img src="./bc-hell-monster.svg" alt="Монстр BLOODCHAOS"><b>PRO</b></div>
-  <div class="home-commander-identity"><small>ВАШ ЛИЧНЫЙ ШТАБ</small><b id="homeCommanderName">КОМАНДИР</b><span id="homeCommanderRank">НОВОБРАНЕЦ</span></div>
-  <div class="home-commander-level"><small>РАНГ</small><b id="homeCommanderLevel">1</b></div>
- </div>
- <div class="home-commander-progress"><div class="home-commander-progress-label"><span>ПРОГРЕСС К СЛЕДУЮЩЕМУ РАНГУ</span><b id="homeCommanderRating">0 ОЧКОВ</b></div><div class="home-commander-track"><i id="homeCommanderBar"></i></div></div>
- <div class="home-commander-stats">
-  <div><small>РЕЙТИНГ</small><b id="homeCommanderTotalRating">0</b></div>
-  <div><small>СЫГРАНО</small><b id="homeCommanderPlayed">0</b></div>
-  <div><small>РЕКОРД</small><b id="homeCommanderBest">0</b></div>
- </div>
- <div class="home-commander-actions">
-  <button type="button" class="home-deploy" id="homeDeploy"><span>▶</span><b>В БОЙ</b><small>СТАЛЬНАЯ АРЕНА</small></button>
-  <button type="button" class="home-all-games" id="homeAllGames"><span>▣</span><b>ВСЕ ИГРЫ</b></button>
- </div>
-</div>
-<button type="button" class="pet-home-card" id="petHomeOpen">
- <span class="pet-home-portrait" aria-label="Хикари — портрет напарницы"><img class="hikari-home-portrait-image" src="./hikari-snow-goddess-v2.svg" alt="Хикари — снежная богиня" loading="eager"></span>
- <span class="pet-home-copy"><small>ТВОЯ AI-НАПАРНИЦА</small><b>ХИКАРИ · BLOODCHAOS</b><span id="petHomeStatus">Она ждёт тебя в своей комнате</span></span>
- <span class="pet-home-open-mark" aria-hidden="true">↗</span>
-</button>
-
+<div class="tree-unlock-toast" id="treeUnlockToast" role="status" aria-live="polite">✦ ОТКРЫТА РЕДКАЯ НАГРАДА</div><div class="tree-toolbar"><div class="tree-look" id="treeLook">НАРЯД: ИЗУМРУДНЫЙ</div><button type="button" class="tree-workshop-toggle" id="treeWorkshopToggle">✦ КОЛЛЕКЦИЯ</button></div><div class="tree-theme-picker" id="treeThemePicker" aria-label="Темы оформления ёлки"></div><div class="tree-workshop hidden" id="treeWorkshop"><div class="workshop-head"><div><small>WINTER GARAGE · COLLECTION</small><b>ГАРАЖ УКРАШЕНИЙ</b></div><span id="treeSlots">0 / 5</span></div><p>Открывай декор за игровой прогресс и собирай свою ёлку.</p><div class="tree-wardrobe" id="treeWardrobe"></div><div class="tree-preview-panel" id="treePreviewPanel" hidden><div><small>ПРЕДПРОСМОТР</small><b id="treePreviewName">Выбери украшение</b><small id="treePreviewState">НЕ УСТАНОВЛЕНО</small></div><div class="tree-preview-actions"><button type="button" id="treePreviewCancel">ЗАКРЫТЬ</button><button type="button" id="treePreviewApply">УСТАНОВИТЬ</button></div></div><div class="workshop-foot"><span id="treeUnlockHint">Украшения сохраняются на устройстве</span><button type="button" id="treeClearDecor">СБРОСИТЬ</button></div></div><div class="countdown"><span>ДО НОВОГО ГОДА</span><b id="days">19 ДНЕЙ</b><span class="countdown-spark">✦</span></div></section>
 
 </div>
 
@@ -170,7 +204,7 @@
    <div class="pet-showcase-grid"></div><div class="pet-aura"></div><div class="pet-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>·</i></div>
    <div class="pet-tank-wrap" id="petTankWrap">
     <div class="hikari-vrm-stage" role="img" aria-label="Хикари — взрослая аниме-девушка, снежная богиня; можно подключить собственную 3D VRM-модель">
-     <img id="hikariVrmFallback" class="hikari-vrm-fallback" src="./hikari-snow-goddess-v2.svg" alt="Хикари — снежная богиня" loading="lazy"><canvas id="hikariVrmCanvas" class="hikari-vrm-canvas hikari-avatar-art" aria-label="3D-модель Хикари"></canvas>
+     <img id="hikariVrmFallback" class="hikari-vrm-fallback" src="./hikari-snow-goddess.webp" alt="Хикари — снежная богиня" loading="lazy"><canvas id="hikariVrmCanvas" class="hikari-vrm-canvas hikari-avatar-art" aria-label="3D-модель Хикари"></canvas>
      <div class="hikari-vrm-loading" id="hikariVrmStatus"><span class="hikari-vrm-spinner"></span><b>ЗАГРУЗКА 3D ХИКАРИ</b><small>Подготавливаем модель и анимации…</small><button type="button" id="hikariVrmRetry" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button></div>
     </div>
     <div class="hikari-model-tools" aria-label="Управление 3D-моделью Хикари">
@@ -633,7 +667,7 @@
 
 <a class="telegram-bar" href="https://t.me/spsno">✈ TELEGRAM <b>@spsno</b> · BLOODCHAOS</a>
 <footer>BLOODCHAOS · INDEPENDENT PROJECT</footer>
-<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div><div class="private-overlay hidden" id="privateOverlay" aria-hidden="true"><section class="private-panel" role="dialog" aria-modal="true" aria-labelledby="privateHeading"><button type="button" class="private-close" id="privateClose" aria-label="Закрыть">×</button><div class="private-kicker">BLOODCHAOS · EXCLUSIVE ROOM</div><h2 class="private-heading" id="privateHeading">П Р И В А Т</h2><p class="private-sub">ТЕСТОВЫЙ ДОСТУП · PRIVATE ROOM</p><form class="private-lock-form" id="privatePasswordForm"><input id="privatePassword" type="password" autocomplete="off" placeholder="Введите пароль" aria-label="Пароль Привата"><button type="submit">ОТКРЫТЬ ДОСТУП</button><div class="private-error" id="privateError" aria-live="polite"></div></form><div class="hidden" id="privateLibrary"><div class="private-video-list" id="privateVideoList"></div><details class="private-add"><summary>＋ ДОБАВИТЬ ВИДЕО ИЗ GOOGLE DRIVE</summary><form class="private-add-form" id="privateAddForm"><input id="privateVideoTitle" maxlength="70" placeholder="Название видео"><input id="privateDriveUrl" type="url" placeholder="Ссылка Google Drive"><button type="submit">ДОБАВИТЬ В КАТАЛОГ</button><div class="private-hint">В Google Drive открой доступ «Все, у кого есть ссылка — Читатель», затем вставь ссылку на файл. Видео хранится на Google Drive, приложение только показывает его. Тестовый пароль находится в клиентском коде и не защищает платный контент.</div><div class="private-error" id="privateAddStatus" aria-live="polite"></div></form></details></div></section></div></main><script src="vendor/supabase.js"></script><script src="supabase-config.js"></script><script src="private.js"></script><script src="hikari-voice.js"></script><script src="rapper-intro.js"></script><script src="app.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="bc-diagnostics.js"></script><script src="online.js"></script><script src="bloodchaos-coins.js"></script><script src="hikari-coach.js"></script><script src="hikari-guide.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-wonder-collection.js"></script><script src="bc-unified-design.js"></script><script>
+<div id="steelArenaOverlay" class="steel-arena-overlay hidden" aria-label="Стальная арена"><iframe id="steelArenaFrame" title="BLOODCHAOS Steel Arena" src="about:blank" allow="fullscreen; gamepad" loading="lazy"></iframe><button type="button" id="steelArenaClose" aria-label="Закрыть игру">×</button></div><div class="private-overlay hidden" id="privateOverlay" aria-hidden="true"><section class="private-panel" role="dialog" aria-modal="true" aria-labelledby="privateHeading"><button type="button" class="private-close" id="privateClose" aria-label="Закрыть">×</button><div class="private-kicker">BLOODCHAOS · EXCLUSIVE ROOM</div><h2 class="private-heading" id="privateHeading">П Р И В А Т</h2><p class="private-sub">ТЕСТОВЫЙ ДОСТУП · PRIVATE ROOM</p><form class="private-lock-form" id="privatePasswordForm"><input id="privatePassword" type="password" autocomplete="off" placeholder="Введите пароль" aria-label="Пароль Привата"><button type="submit">ОТКРЫТЬ ДОСТУП</button><div class="private-error" id="privateError" aria-live="polite"></div></form><div class="hidden" id="privateLibrary"><div class="private-video-list" id="privateVideoList"></div><details class="private-add"><summary>＋ ДОБАВИТЬ ВИДЕО ИЗ GOOGLE DRIVE</summary><form class="private-add-form" id="privateAddForm"><input id="privateVideoTitle" maxlength="70" placeholder="Название видео"><input id="privateDriveUrl" type="url" placeholder="Ссылка Google Drive"><button type="submit">ДОБАВИТЬ В КАТАЛОГ</button><div class="private-hint">В Google Drive открой доступ «Все, у кого есть ссылка — Читатель», затем вставь ссылку на файл. Видео хранится на Google Drive, приложение только показывает его. Тестовый пароль находится в клиентском коде и не защищает платный контент.</div><div class="private-error" id="privateAddStatus" aria-live="polite"></div></form></details></div></section></div></main><script src="vendor/supabase.js"></script><script src="supabase-config.js"></script><script src="private.js"></script><script src="hikari-voice.js"></script><script src="rapper-intro.js"></script><script src="boot-audio.js"></script><script src="app.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="hikari-personality.js"></script><script src="tree-3d.js"></script><script src="bc-diagnostics.js"></script><script src="online.js"></script><script src="bloodchaos-coins.js"></script><script src="hikari-coach.js"></script><script src="hikari-guide.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-wonder-collection.js"></script><script src="bc-unified-design.js"></script><script>
 (()=>{'use strict';
 const groups={
  'bcoin-central':['bcoin-central-navigation.js','bcoin-central.js'],
@@ -680,28 +714,27 @@ async function loadGroup(name){
 let activeLoad=null;
 window.BloodChaosLoadCentralModules=async name=>{
  if(!groups[name])return {loaded:[],failed:[]};
- const report=await loadGroup(name);showModuleFailures(report);return report;
+ const report=await loadGroup(name);showModuleFailures(report,name);return report;
 };
-function showModuleFailures(report){
+function showModuleFailures(report,group='bcoin-central'){
  const box=document.getElementById('bcCentralModuleError');
  if(!box)return;
- if(report&&report.failed.length){box.textContent='Не загрузились отдельные модули: '+report.failed.join(', ')+'. Остальные разделы продолжают работать. ';const retry=document.createElement('button');retry.type='button';retry.id='bcCentralRetryModules';retry.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';box.appendChild(retry);box.classList.remove('hidden')}
+ if(report&&report.failed.length){box.textContent='Не загрузились отдельные модули: '+report.failed.join(', ')+'. Остальные разделы продолжают работать. ';const retry=document.createElement('button');retry.type='button';retry.id='bcCentralRetryModules';retry.dataset.bcCentralRetryGroup=group;retry.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';box.appendChild(retry);box.classList.remove('hidden')}
  else box.classList.add('hidden');
 }
-function retryCentralModules(){
+function retryCentralModules(group='bcoin-central'){
+ if(group!=='bcoin-central'){window.BloodChaosLoadCentralModules?.(group);return}
  if(activeLoad)return;
- activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>console.warn('[BLOODCHAOS] Central retry failed:',error)).finally(()=>{activeLoad=null});
+ activeLoad=loadGroup(group).then(report=>showModuleFailures(report,group)).catch(error=>console.warn('[BLOODCHAOS] Central retry failed:',error)).finally(()=>{activeLoad=null});
 }
 function ensureActiveSection(){
  const section=document.getElementById('bcoin-central');
  if(!section||section.classList.contains('hidden'))return;
  if(activeLoad)return;
- activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>{console.warn('[BLOODCHAOS] Central module loading failed; it can be retried on next visit.',error)}).finally(()=>{activeLoad=null});
+ activeLoad=loadGroup('bcoin-central').then(report=>showModuleFailures(report,'bcoin-central')).catch(error=>{console.warn('[BLOODCHAOS] Central module loading failed; it can be retried on next visit.',error)}).finally(()=>{activeLoad=null});
 }
-document.addEventListener('click',event=>{if(event.target.closest('#bcCentralRetryModules'))retryCentralModules()});
+document.addEventListener('click',event=>{const retry=event.target.closest('#bcCentralRetryModules');if(retry)retryCentralModules(retry.dataset.bcCentralRetryGroup||'bcoin-central')});
 window.addEventListener('bc-view-changed',ensureActiveSection);
-// Preload BCOIN CENTRAL's navigation and wallet controller before the first visit.
-activeLoad=loadGroup('bcoin-central').then(showModuleFailures).catch(error=>console.warn('[BLOODCHAOS] Central preload failed:',error)).finally(()=>{activeLoad=null});
 document.addEventListener('click',event=>{
  const tab=event.target.closest('[data-tab="bcoin-central"]');
  if(!tab)return;

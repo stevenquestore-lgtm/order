@@ -22,47 +22,48 @@ test('classic login wording and auth element IDs are restored without changing a
   assert.match(online, /\$\('signUp'\)\.onclick/);
 });
 
-test('boot screen is static, local and no longer waits eight seconds or remote portraits', () => {
+test('classic entry screen restores the original tanks, memes and rapper intro', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
-  const css = read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
-  assert.match(html, /id="bootScreen"/);
-  assert.doesNotMatch(html, /boot-countdown-row|boot-art/);
-  assert.match(intro, /BLOODCHAOS/);
-  assert.match(intro, /setTimeout\(finish, 1150\)/);
-  assert.doesNotMatch(intro, /DOMContentLoaded|https?:\/\/|<img/);
-  assert.match(css, /\.bc-classic-boot/);
-  assert.match(css, /#bootScreen:before,#bootScreen:after\{display:none!important\}/);
-  assert.match(css, /#bootScreen \.boot-art\{display:none!important\}/);
+  assert.match(html, /class="boot-art"/);
+  assert.match(html, /class="boot-tanks"/);
+  assert.match(html, /class="boot-meme-card"/);
+  assert.match(html, /id="bootMemeText"/);
+  assert.match(html, /id="bootSnoopFinale"/);
+  assert.match(html, /id="snow"/);
+  assert.match(intro, /4 LEGENDS/);
+  assert.match(intro, /2100/);
 });
 
-test('startup no longer depends on Google Fonts network access', () => {
+test('startup does not depend on Google Fonts network access', () => {
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.doesNotMatch(css, /@import\s+url\(['"]https:\/\/fonts\.googleapis\.com/i);
-  assert.match(css, /body\{font-family:Rajdhani,"Arial Narrow",Arial,sans-serif\}/);
+  assert.match(css, /font-family:Rajdhani,Arial,sans-serif/);
 });
 
-test('classic login presentation uses local CSS and preserves the online view', () => {
-  const css = read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
-  assert.match(css, /CLASSIC BLOODCHAOS ENTRY/);
-  assert.match(css, /#online \.online-account/);
-  assert.match(css, /#online \.online-account input/);
-  assert.match(css, /#online \.online-account \.online-buttons button/);
-});
-
-
-test('boot intro cannot intercept taps while its animation is visible', () => {
+test('classic login presentation uses the original local account styles', () => {
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(css, /\.boot-screen\{[^}]*pointer-events:none!important/);
-  assert.match(css, /\.boot-screen-out\{[^}]*pointer-events:none!important/);
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  assert.match(css, /\.online-account/);
+  assert.match(css, /\.online-account input/);
+  assert.match(css, /\.online-buttons/);
+  assert.doesNotMatch(html, /blood-empire-world\.css|blood-empire\.css|bc-visual-rebirth/);
 });
 
-
-test('boot overlay has an independent early fail-safe if the intro script does not run', () => {
+test('boot overlay has an independent 20-second fail-safe if intro scripts do not run', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  const early = html.slice(html.indexOf('id="bootScreen"'), html.indexOf('<main>'));
-  assert.match(early, /window\.setTimeout\(\(\)=>\{/);
-  assert.match(early, /boot\.classList\.add\('boot-screen-out'\)/);
+  const early = html.slice(html.indexOf('<body'), html.indexOf('<main>'));
+  assert.match(early, /window\.setTimeout\(function\(\)/);
+  assert.match(early, /boot\.classList\.add\("boot-screen-out"\)/);
   assert.match(early, /boot\.remove\(\)/);
-  assert.match(early, /2200/);
+  assert.match(early, /20000/);
+  assert.doesNotMatch(early, /2200/);
+});
+
+test('entry soundtrack uses the requested packaged local track and stops after 20 seconds', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const audio = read('bloodchaos-ban/app/src/main/assets/www/boot-audio.js');
+  assert.ok(html.indexOf('boot-audio.js') < html.indexOf('app.js'));
+  assert.match(audio, /Da_budet_sneg \(1\)\.mp3/);
+  assert.match(audio, /setTimeout\(stop,20000\)/);
 });

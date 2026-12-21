@@ -658,19 +658,11 @@ public class MainActivity extends Activity {
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 android.webkit.WebResourceResponse response = assetLoader.shouldInterceptRequest(uri);
-                if (response != null && uri.getPath() != null && uri.getPath().endsWith(".wasm")
-                        && !"application/wasm".equalsIgnoreCase(response.getMimeType())) {
-                    return new android.webkit.WebResourceResponse("application/wasm", null, response.getData());
-                }
                 return response;
             }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, String url) {
                 Uri uri = Uri.parse(url);
                 android.webkit.WebResourceResponse response = assetLoader.shouldInterceptRequest(uri);
-                if (response != null && uri.getPath() != null && uri.getPath().endsWith(".wasm")
-                        && !"application/wasm".equalsIgnoreCase(response.getMimeType())) {
-                    return new android.webkit.WebResourceResponse("application/wasm", null, response.getData());
-                }
                 return response;
             }
         });

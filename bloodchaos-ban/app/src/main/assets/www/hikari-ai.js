@@ -8,7 +8,7 @@
   if(!central||central.classList.contains('hidden')||!message){centralGuideCard?.remove();centralGuideCard=null;return}
   if(!centralGuideCard){
    const card=document.createElement('aside');card.className='hikari-central-guide-card';card.setAttribute('role','status');card.setAttribute('aria-live','polite');
-   const portrait=document.createElement('img');portrait.className='hikari-central-guide-portrait';portrait.src='./hikari-snow-goddess-v2.svg';portrait.alt='Хикари';
+   const portrait=document.createElement('img');portrait.className='hikari-central-guide-portrait';portrait.src='./hikari-snow-goddess.webp';portrait.alt='Хикари';
    const copy=document.createElement('div');copy.className='hikari-central-guide-copy';
    const heading=document.createElement('b');heading.textContent='ХИКАРИ · ПОДСКАЗКА';
    const body=document.createElement('p');body.className='hikari-central-guide-text';

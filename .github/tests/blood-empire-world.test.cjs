@@ -1,37 +1,37 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const root=path.resolve(__dirname,'../..');const read=f=>fs.readFileSync(path.join(root,f),'utf8');
-test('BLOODCHAOS keeps a short static loading screen with no moving portraits',()=>{
+test('BLOODCHAOS keeps the original 20-second classic entry with the rapper intro',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const intro=read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
- const css=read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
- assert.ok(html.includes('id="bootScreen" class="boot-screen"'));
- assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
- assert.ok(intro.includes("getElementById('bootScreen')"));
- assert.ok(intro.includes('BLOODCHAOS'));
- assert.ok(intro.includes('1150'));
- assert.ok(!intro.includes('getElementById(\'bootCountdown\')'));
- assert.ok(!intro.includes('BLOOD <em>EMPIRE</em>'));
- for(const old of ['Wikimedia','SNOOP DOGG','2PAC','EMINEM','THE NOTORIOUS','https://'])assert.ok(!intro.includes(old),'legacy remote intro removed: '+old);
- assert.ok(css.includes('.bc-classic-boot'));
- assert.ok(css.includes('#bootScreen .boot-vignette'));
+ assert.ok(html.includes('id="bootScreen"'));
+ assert.ok(html.includes('class="boot-tanks"'));
+ assert.ok(html.includes('id="bootMemeText"'));
+ assert.ok(html.includes('class="boot-countdown-row"'));
+ assert.ok(html.includes('20000'));
+ assert.ok(intro.includes('4 LEGENDS'));
+ assert.ok(intro.includes('2100'));
 });
-test('winter tree is a visible home-screen centerpiece above the commander card',()=>{
+test('the original Three.js Christmas tree remains in the home layout without Godot runtime',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- const tree=html.indexOf('<section class="hero be-seasonal-home">'),commander=html.indexOf('<div class="home-commander"');
- assert.ok(tree>=0&&commander>tree,'tree must appear before the commander card');
+ const tree=read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+ const commander=html.indexOf('<div class="home-commander"'),treeSection=html.indexOf('<section class="hero">');
+ assert.ok(commander>=0&&treeSection>commander);
+ for(const id of ['tree','treeExperience','tree3dToggle','treeWorkshop','treePreviewApply','treeClearDecor'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.ok(tree.includes('THREE.WebGLRenderer'));
+ assert.ok(!tree.includes('godot-sanctuary'));
+ assert.ok(!html.includes('godot-sanctuary'));
  assert.ok(!html.includes('СЕЗОННЫЙ АРХИВ'));
- assert.ok(!html.includes('<details class="be-seasonal-details">'));
- for(const id of ['tree','treeExperience','tree3dToggle','treeWorkshop','treePreviewApply','treeClearDecor'])assert.ok(html.includes('id="'+id+'"'),id+' remains available');
- assert.ok(html.includes("archive=tree.closest('details.be-seasonal-details')"));
 });
-test('ambient sound toggle, particle canvas and old snow/aurora loops are retired',()=>{
- const world=read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.js');
- const css=read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
- for(const old of ["createElement('canvas')","createElement('button')",'AudioContext','setTimeout(','requestAnimationFrame'])assert.ok(!world.includes(old),'ambient code removed: '+old);
- assert.ok(world.includes("getElementById('beSoundToggle')?.remove()"));
- assert.ok(css.includes('#beSoundToggle,#beWorldCanvas{display:none!important}'));
- assert.ok(css.includes('#snow,.aurora{display:none!important}'));
+test('entry uses the requested local soundtrack instead of the experimental ambience layer',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const audio=read('bloodchaos-ban/app/src/main/assets/www/boot-audio.js');
+ assert.ok(html.includes('boot-audio.js'));
+ assert.ok(!html.includes('beSoundToggle'));
+ assert.ok(!html.includes('beWorldCanvas'));
+ assert.ok(!html.includes('blood-empire-world.js'));
+ assert.ok(audio.includes('Da_budet_sneg (1).mp3'));
+ assert.ok(audio.includes('setTimeout(stop,20000)'));
 });
 test('BCOIN CENTRAL retries after lazy modules finish loading',()=>{
  const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
@@ -51,8 +51,7 @@ test('login falls back to account metadata while profile lookup is delayed and n
 });
 test('BCOIN CENTRAL is a primary navigation destination and Market remains available',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- const navStart=html.indexOf('<nav class="tabs"'),navEnd=html.indexOf('</nav>',navStart);
- const nav=html.slice(navStart,navEnd);
+ const navStart=html.indexOf('<nav class="tabs"'),navEnd=html.indexOf('</nav>',navStart),nav=html.slice(navStart,navEnd);
  assert.ok(nav.includes('data-tab="bcoin-central"'));
  assert.ok(nav.includes('data-tab="market"'));
 });
@@ -64,10 +63,4 @@ test('Hikari entry points and account controls remain intact',()=>{
  assert.ok(online.includes("$('signIn').onclick"));
  assert.ok(online.includes("$('signUp').onclick"));
  assert.ok(app.includes("$('petHomeOpen')"));
-});
-test('BLOOD EMPIRE visual layer has mobile and reduced-motion treatments',()=>{
- const css=read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
- assert.ok(css.includes('.be-seasonal-home'));
- assert.ok(css.includes('@media(max-width:390px)'));
- assert.ok(css.includes('prefers-reduced-motion'));
 });

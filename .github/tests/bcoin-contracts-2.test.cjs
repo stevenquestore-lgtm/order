@@ -12,7 +12,7 @@ const navigation = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/ap
 
 test('contracts remain loaded from the authenticated server API', () => {
   assert.match(central, /loadPanel\('Контракты',window\.BloodChaosCoinContractsAPI,\['load',null\]/);
-  assert.match(central, /BloodChaosCoinContractsAPI\.action\('claim',id,\{signal:controller\.signal\}\)/);
+  assert.match(central, /centralAction\(window\.BloodChaosCoinContractsAPI,'claim',id,\{signal:controller\.signal\}\)/);
   assert.match(sql, /create or replace function public\.bc_coin_contracts_action/);
   assert.match(sql, /grant execute on function public\.bc_coin_contracts_action\(text,text\) to authenticated/);
 });
@@ -66,7 +66,7 @@ test('contract claims are abortable, account-scoped and safe to retry after a ti
   const claim = central.slice(start, end);
   assert.match(claim, /new AbortController\(\)/);
   assert.match(claim, /setTimeout\(\(\)=>controller\.abort\(\),12000\)/);
-  assert.match(claim, /BloodChaosCoinContractsAPI\.action\('claim',id,\{signal:controller\.signal\}\)/);
+  assert.match(claim, /centralAction\(window\.BloodChaosCoinContractsAPI,'claim',id,\{signal:controller\.signal\}\)/);
   assert.match(claim, /controller\.signal\.aborted/);
   assert.match(claim, /already_claimed/);
   assert.match(claim, /onAuthChange/);

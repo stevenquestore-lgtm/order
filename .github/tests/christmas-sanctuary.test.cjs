@@ -5,56 +5,44 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('Christmas Sanctuary passes saved ornaments from the app into the Godot scene', () => {
+test('the original Three.js tree keeps saved ornaments and local garage state', () => {
   const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
-  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
   assert.match(bridge, /bc_tree_garage/);
-  assert.match(bridge, /garage\.equipped/);
-  assert.match(bridge, /tree\.ornaments/);
+  assert.match(bridge, /syncOrnaments/);
   assert.match(bridge, /bc-tree-3d-change/);
+  assert.match(bridge, /localStorage\.setItem\('bc_tree_garage'/);
   assert.match(app, /saved\.equipped=equipped/);
   assert.match(app, /localStorage\.getItem\('bc_tree_garage'\)/);
-  assert.match(godot, /tree\.ornaments/);
-  assert.match(godot, /_apply_ornaments/);
 });
 
-test('Christmas Sanctuary uses the optimized Godot tank trio and lightweight scene', () => {
+test('the stable Christmas tree uses the original Three.js scene and renderer', () => {
   const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
-  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
-  for (const name of ['СТАЛЬНОЙ ВОЛК', 'ЛЕДЯНОЙ КЛЫК', 'ПУСТЫННЫЙ ГРОМ']) assert.ok(godot.includes(name));
-  assert.match(godot, /particles\.amount = 96/);
-  assert.match(godot, /MultiMeshInstance3D/);
-  assert.match(godot, /key\.shadow_enabled = false/);
-  assert.match(godot, /for wheel_index in range\(5\)/);
-  assert.match(bridge, /godot-sanctuary\/index\.html/);
-  assert.doesNotMatch(bridge, /THREE\.WebGLRenderer|powerPreference:\s*['"]high-performance/);
+  assert.match(bridge, /THREE\.WebGLRenderer/);
+  assert.match(bridge, /new THREE\.Scene/);
+  assert.match(bridge, /ornamentGroup/);
+  assert.match(bridge, /tankGroup/);
+  assert.match(bridge, /raycaster/);
+  assert.doesNotMatch(bridge, /godot-sanctuary|Godot|iframe/);
 });
 
-test('Christmas Sanctuary visual layer keeps the home tree and respects reduced motion', () => {
+test('the original home layout keeps commander, Hikari and tree controls in order', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  const css = read('bloodchaos-ban/app/src/main/assets/www/blood-empire-world.css');
-  assert.ok(html.includes('<section class="hero be-seasonal-home">'));
-  assert.ok(html.includes('id="tree"'));
-  assert.ok(html.includes('id="tree3dToggle"'));
-  assert.match(css, /CHRISTMAS SANCTUARY 2\.0 · Phase 1/);
-  assert.match(css, /beTreeStarPulse/);
-  assert.match(css, /prefers-reduced-motion:reduce/);
+  const commander = html.indexOf('<div class="home-commander"');
+  const hikari = html.indexOf('id="petHomeOpen"');
+  const tree = html.indexOf('<section class="hero">');
+  assert.ok(commander >= 0 && hikari > commander && tree > hikari);
+  for (const id of ['tree','treeExperience','tree3dToggle','treeWorkshop','treePreviewApply','treeClearDecor']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' remains available');
+  }
 });
 
-
-test('Godot sanctuary batches repeated decorations and keeps mobile rendering lightweight', () => {
-  const scene = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
-  const project = read('godot/christmas-sanctuary/project.godot');
-  assert.match(scene, /MultiMeshInstance3D/);
-  assert.match(scene, /ornaments\.instance_count = 95/);
-  assert.match(scene, /beads\.instance_count = count/);
-  assert.match(scene, /particles\.amount = 96/);
-  assert.match(scene, /key\.shadow_enabled = false/);
-  assert.match(scene, /var tank_turrets: Array\[Node3D\]/);
-  assert.doesNotMatch(scene, /for child in get_children\(\)/);
-  assert.match(scene, /_update_camera\(\)/);
-  assert.match(project, /viewport_width=720/);
-  assert.match(project, /viewport_height=1280/);
-  assert.match(project, /renderer\/rendering_method\.mobile="gl_compatibility"/);
+test('Godot is not part of the live Android tree bundle', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+  const gradle = read('bloodchaos-ban/app/build.gradle');
+  assert.doesNotMatch(html, /godot-sanctuary|godot-sanctuary\.css/);
+  assert.doesNotMatch(bridge, /godot-sanctuary|Godot|iframe/);
+  assert.doesNotMatch(gradle, /godot|Godot/);
+  assert.equal(fs.existsSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/godot-sanctuary')), false);
 });

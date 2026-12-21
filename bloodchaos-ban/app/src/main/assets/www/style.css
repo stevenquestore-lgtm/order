@@ -1829,7 +1829,7 @@ header{border-color:#702638;background:linear-gradient(112deg,#260b14f2,#09080cf
 .brand .sigil{border-color:#c42a43;background:linear-gradient(145deg,#641629,#170910);color:#fff;box-shadow:0 0 24px #e11d3b55}
 .brand i{color:#ff4058}
 body.app-booting{overflow:hidden!important;background:#050306!important}
-.boot-screen{position:fixed!important;inset:0!important;z-index:999999!important;pointer-events:none!important;display:grid!important;place-items:center!important;overflow:hidden!important;background:#050306!important;color:#fff!important;opacity:1;visibility:visible}
+.boot-screen{position:fixed!important;inset:0!important;z-index:999999!important;display:grid!important;place-items:center!important;overflow:hidden!important;background:#050306!important;color:#fff!important;opacity:1;visibility:visible}
 .boot-screen-out{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .5s ease,visibility .5s ease}
 .boot-art,.boot-vignette{position:absolute;inset:0}
 .boot-art img{width:100%;height:100%;object-fit:cover;object-position:center 24%;filter:contrast(1.12) saturate(1.22);transform:scale(1.06);animation:bootArtPulse 15s ease-in-out both}
@@ -3892,11 +3892,3 @@ html,body{margin:0}
  .bc-tikblood-page .tb-controls{gap:6px}
  .bc-tikblood-page .tb-controls button,.bc-tikblood-page .tb-action-row button{min-height:42px;padding:0 8px;font-size:9px;letter-spacing:.35px}
 }
-
-
-/* STARTUP RELIABILITY: use local system fonts; never wait for Google Fonts on launch. */
-body{font-family:Rajdhani,"Arial Narrow",Arial,sans-serif}
-.boot-art{display:none!important}
-.boot-art img{animation:none!important;transform:none!important}
-.boot-screen:after{display:none!important}
-.boot-content{animation:none!important;transform:none!important}

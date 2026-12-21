@@ -142,7 +142,7 @@ test('Hikari answers requested from BCOIN CENTRAL appear beside her portrait and
  assert.match(ai,/renderCentralGuide=text=>/);
  assert.match(ai,/central\.appendChild\(card\)/);
  assert.match(ai,/centralGuideCard\?\.remove\(\);centralGuideCard=null/,'switching away or changing account must clear stale central replies');
- assert.match(ai,/hikari-snow-goddess-v2\.svg/);
+ assert.match(ai,/hikari-snow-goddess\.webp/);
  assert.match(ai,/aria-live','polite'/);
  assert.match(ai,/window\.HikariVoice\.speakDynamic\(answer,bubble/);
  assert.match(nav,/Хикари, что мне делать дальше в BCOIN CENTRAL/);
@@ -427,7 +427,7 @@ test('cluster VPN shutdown is explicit and DNS forwarding has multiple failover 
 test('BLOODCHAOS 1.4.1 accepts ordinary VRM filenames and shows Hikari fallback art on failure',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const vrm=read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
- assert.match(html,/id="hikariVrmFallback"[^>]+hikari-snow-goddess-v2\.svg/);
+ assert.match(html,/id="hikariVrmFallback"[^>]+hikari-snow-goddess\.webp/);
  assert.match(vrm,/!\/\\.vrm\$\/i\.test\(file\.name\)/);
  assert.match(vrm,/fallbackNode\.classList\.remove\('is-hidden'\)/);
  assert.match(vrm,/fallbackNode\.classList\.add\('is-hidden'\)/);
@@ -478,7 +478,7 @@ test('classic snow-goddess Hikari is the default and optional VRM imports stay l
   const vrm = read('bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js');
   assert.match(gradle, /downloadHikari3dRuntime/);
   assert.doesNotMatch(gradle, /vtubeme\.com\/media\/free\/sky/);
-  assert.match(html, /src="\.\/hikari-snow-goddess-v2\.svg"/);
+  assert.match(html, /src="\.\/hikari-snow-goddess\.webp"/);
   assert.match(html, /"three":"\.\/vendor\/three\.module\.min\.js"/);
   assert.match(html, /"three\/addons\/":"\.\/vendor\/three-addons\/"/);
   assert.match(html, /"@pixiv\/three-vrm":"\.\/vendor\/three-vrm\.bundle\.js"/);
@@ -487,21 +487,22 @@ test('classic snow-goddess Hikari is the default and optional VRM imports stay l
   assert.doesNotMatch(vrm, /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|vtubeme\.com)/);
 });
 
-test('BLOODCHAOS keeps a static boot screen and releases it promptly', () => {
+test('BLOODCHAOS restores the original 20-second boot screen and local entry artwork', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
-  assert.ok(html.includes('id="bootScreen" class="boot-screen"'));
+  assert.ok(html.includes('id="bootScreen"'));
   assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
+  assert.ok(html.includes('class="boot-tanks"'));
+  assert.ok(html.includes('id="bootMemeText"'));
+  assert.ok(html.includes('20000'));
   assert.ok(intro.includes('BLOODCHAOS'));
-  assert.ok(intro.includes('1150'));
-  assert.ok(intro.includes('boot-screen-out'));
-  for (const old of ['Wikimedia','SNOOP DOGG','2PAC','EMINEM','THE NOTORIOUS','https:','BLOOD <em>EMPIRE</em>']) assert.ok(!intro.includes(old));
-  assert.ok(!intro.includes('DOMContentLoaded'));
+  assert.ok(intro.includes('4 LEGENDS'));
+  assert.ok(intro.includes('2100'));
   assert.ok(!app.includes('main.inert = true'));
   assert.ok(!app.includes('stopImmediatePropagation()'));
-  assert.ok(!css.includes('body.app-booting main{pointer-events:none'));
+  assert.ok(!css.includes('@import') && !css.includes('fonts.googleapis.com'));
 });
 
 test('Hikari actions have bounded cloud requests, durable offline progress and gesture-safe audio', () => {
@@ -555,15 +556,12 @@ test('Hikari AI response is spoken with Alisa TTS and remains large beside the c
 });
 
 
-test('BLOODCHAOS tree replaces the heavy Three.js scene with the Godot mobile tank scene', () => {
+test('BLOODCHAOS keeps the original lightweight Three.js Christmas tree and excludes Godot from the app', () => {
   const bridge = read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
-  const godot = read('godot/christmas-sanctuary/scripts/sanctuary.gd');
-  assert.doesNotMatch(bridge, /buildHolidayPerson|buildHeroCharacter|THREE\.WebGLRenderer/);
-  assert.match(bridge, /godot-sanctuary\/index\.html/);
-  assert.match(godot, /TANK_NAMES/);
-  assert.match(godot, /for wheel_index in range\(5\)/);
-  assert.match(godot, /tank_turrets\.append/);
-  assert.match(godot, /MultiMeshInstance3D/);
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  assert.ok(bridge.includes('THREE.WebGLRenderer'));
+  assert.ok(!bridge.includes('godot-sanctuary') && !bridge.includes('Godot') && !bridge.includes('iframe'));
+  assert.ok(!html.includes('godot-sanctuary'));
 });
 
 test('BLOODCHAOS New Year event creates only one falling gift at a time', () => {
@@ -681,14 +679,13 @@ test('Hikari Stop aborts TTS requests, retry waits and pending audio playback im
 });
 
 
-test('Hikari uses the bundled refreshed silver-and-ice portrait in every fallback surface', () => {
+test('Hikari keeps the original snow-goddess WebP portrait in every fallback surface', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
-  const art = read('bloodchaos-ban/app/src/main/assets/www/hikari-snow-goddess-v2.svg');
-  assert.equal((html.match(/hikari-snow-goddess-v2\.svg/g) || []).length, 2);
-  assert.match(ai, /hikari-snow-goddess-v2\.svg/);
-  assert.match(art, /<svg[^>]+viewBox="0 0 512 512"/);
-  assert.match(art, /Хикари — снежная богиня/);
-  assert.match(art, /linearGradient id="hair"/);
-  assert.match(art, /linearGradient id="cyan"/);
+  const artPath = path.join(root, 'bloodchaos-ban/app/src/main/assets/www/hikari-snow-goddess.webp');
+  assert.ok(html.split('hikari-snow-goddess.webp').length - 1 >= 2);
+  assert.ok(ai.includes('hikari-snow-goddess.webp'));
+  assert.ok(fs.existsSync(artPath));
+  assert.ok(fs.statSync(artPath).size > 0);
+  assert.ok(!html.includes('hikari-snow-goddess-v2.svg'));
 });

@@ -1241,12 +1241,6 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  const finish=()=>{if(!drag)return;drag=null;stage.classList.remove('dragging');save()};
  stage.addEventListener('pointerup',finish);stage.addEventListener('pointercancel',finish);stage.addEventListener('lostpointercapture',finish);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.auto){stopAuto()}else if(!document.hidden&&state.auto)startAuto()});
- window.addEventListener('bc-godot-tree-active',stopAuto);
- window.addEventListener('bc-godot-tree-inactive',()=>{
-  try{state={...state,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(_){}
-  paint();
-  if(state.auto&&!document.hidden)startAuto();
- });
  paint();if(state.auto)startAuto();
 })();
 

@@ -24,11 +24,13 @@ test('System event history is memory-only and bounded; old local event storage i
  assert.match(section,/bc:temporary-notice/);
 });
 
-test('legacy snow and ambience animation are fully removed from app startup',()=>{
+test('original snow and aurora background is restored without the experimental ambient controls',()=>{
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  assert.doesNotMatch(app,/syncSnowLoop|drawSnow|getElementById\('snow'\)|snowFrame/);
- assert.doesNotMatch(html,/id="snow"|class="aurora"|id="beSoundToggle"|blood-empire-world\.js/);
+ assert.match(html,/id="snow"/);
+ assert.match(html,/class="aurora"/);
+ assert.doesNotMatch(html,/id="beSoundToggle"|blood-empire-world\.js|beWorldCanvas/);
 });
 
 test('BCOIN CENTRAL limits concurrent server panels and lazy loader continues after an optional failure',()=>{
@@ -42,7 +44,7 @@ test('BCOIN CENTRAL limits concurrent server panels and lazy loader continues af
  assert.match(html,/catch\(error\)\{report\.failed\.push\(file\)/);
  assert.match(html,/bc:lazy-modules-loaded/);
  assert.match(html,/bcCentralRetryModules/);
- assert.match(html,/function retryCentralModules\(\)/);
+ assert.match(html,/function retryCentralModules\(group=/);
 });
 
 test('BCOIN CENTRAL loads the actual wallet API instead of the retired season XP API',()=>{
@@ -84,7 +86,7 @@ test('HIKARI custom 3D renderer starts only while its page is visible',()=>{
 
 test('HIKARI portrait asset is lazy-loaded instead of occupying startup memory',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- assert.match(html,/hikari-snow-goddess-v2\.svg[^>]*loading="lazy"/);
+ assert.match(html,/hikari-snow-goddess\.webp[^>]*loading="lazy"/);
 });
 
 test('BCOIN CENTRAL aborts Supabase RPCs when panels time out or the user leaves the screen',()=>{
