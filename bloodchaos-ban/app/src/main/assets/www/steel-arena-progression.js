@@ -59,7 +59,8 @@ async function claim(id){
  try{req=localStorage.getItem(key)}catch(e){}
  if(!req){req=requestId();try{localStorage.setItem(key,req)}catch(e){}}
  try{
-  const result=await API()?.action('claim',id,req);
+  const service=API();if(!service?.action)throw new Error('Сервер прогрессии недоступен. Войди в аккаунт и повтори попытку.');
+  const result=await service.action('claim',id,req);
   if(result?.error)throw new Error(result.error.message||'Сервер не подтвердил контракт');
   try{localStorage.removeItem(key)}catch(e){}
   const reward=Math.max(0,Number(result?.data?.reward_bc)||0);
@@ -72,6 +73,8 @@ async function claim(id){
 }
 function open(){if($('steelProgressionGrid'))load()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-sa-tab="progression"]'))open()});
-window.addEventListener('bc-steel-wallet-updated',()=>{if($('steelProgressionGrid')&&!$('saPanelProgression')?.hidden)load()});
+const refreshIfVisible=()=>{if($('steelProgressionGrid')&&!$('saPanelProgression')?.hidden)load()};
+window.addEventListener('bc-steel-wallet-updated',refreshIfVisible);
+window.addEventListener('message',event=>{if(event.data?.type==='bc-steel-wallet-updated')refreshIfVisible()});
 window.BCSteelProgression={load,open};
 })();
