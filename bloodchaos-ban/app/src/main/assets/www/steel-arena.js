@@ -159,6 +159,7 @@ const garagePaintColors={olive:0x9e9a72,desert:0xb39a69,arctic:0xaebfc0,digital:
 const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital:0x303d31,overlord:0x24171d,wraith:0x27343e,abyss:0x17142c,toxin:0x192b1b};
 let garageSave={balance:0,unlocked:{medium:true,scout:false,heavy:false,assault:false,destroyer:false,artillery:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
 let permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};
+window.addEventListener('bc-steel-modules-updated',()=>{if(state==='menu'&&player)spawnPlayer(true)});
 let garageLegacyImportSkippedUserId=null;
 function legacyGarageStateForUser(uid){
  let legacy;try{legacy=JSON.parse(localStorage.getItem('bc_steel_garage_v1')||'null')}catch(e){legacy=null}
@@ -289,7 +290,7 @@ async function selectGarageClass(name){
  const action=garageSave.unlocked[name]?'select_class':'buy_class';
  const res=await steelAction(action,{class:name},makeSteelRequestId());
  if(res.error){const hint=$('garageCredits');if(hint){hint.classList.remove('garage-pulse');void hint.offsetWidth;hint.classList.add('garage-pulse')}setGarageStatus(res.error.message||'Не удалось обновить ангар.');return false}
- applyGarageState(res.data?.state);refreshGarage();spawnPlayer(true);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');return true
+ applyGarageState(res.data?.state);refreshGarage();await window.BCSteelModules?.load?.();spawnPlayer(true);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');return true
 }
 function spawnEnemy(){
  let x=0,z=0;for(let attempt=0;attempt<30;attempt++){const side=Math.floor(Math.random()*4);x=side===0?-38:side===1?38:(Math.random()-.5)*68;z=side===2?-27:side===3?27:(Math.random()-.5)*48;if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22)break}
