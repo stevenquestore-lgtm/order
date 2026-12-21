@@ -29,9 +29,12 @@ test('wardrobe previews use Hikari HeyGen voice only and never invoke Android sp
 test('dance studio exposes one automatic choreography and a stop control', () => {
   const html = read('index.html');
   const app = read('app.js');
+  const vrm = read('hikari-vrm.js');
   assert.match(html, /data-hikari-dance="auto"/);
   assert.equal((html.match(/data-hikari-dance="/g) || []).length, 1);
-  assert.match(app, /playDance\('auto', 18000\)/);
+  assert.match(vrm, /playDance\('auto', 18000\)/);
+  assert.match(vrm, /danceName === 'auto' \? \['aurora','pop','ballet','victory'\]/);
+  assert.match(vrm, /3500/);
   assert.match(app, /auto:'Автотанец Хикари'/);
   assert.match(html, /data-hikari-dance-stop/);
   assert.match(app, /stopDance/);
