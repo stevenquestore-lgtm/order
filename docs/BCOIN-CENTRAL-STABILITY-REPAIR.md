@@ -86,6 +86,7 @@ After CI passes, verify on Android:
 - `bloodchaos-ban/app/src/main/assets/www/bcoin-central.js` — abort-aware request deadline.
 - `bloodchaos-ban/app/build.gradle` — isolated candidate version 1.7.315 / code 431.
 - `.github/tests/bcoin-central-cancel-recovery.test.cjs` — cancellation, timeout, lazy-loading and data-safety regression tests.
+- `.github/tests/stable-foundation-entry.test.cjs` — confirms the Central candidate version can update over HIKARI 3.0 candidate code 430.
 - `.github/workflows/bloodchaos-validation.yml` — runs the new test and enables full validation for isolated `fix/**` branches.
 - `docs/BCOIN-CENTRAL-STABILITY-REPAIR.md` — audit and acceptance record.
 
