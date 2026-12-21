@@ -353,7 +353,7 @@ const steelUpgradeCatalog=[
  {id:'special',title:'СИСТЕМА ПОДДЕРЖКИ',description:'+6 прочности и +3% урона союзникам за уровень',base:220}
 ];
 function workshopStatus(message){const el=$('workshopStatus');if(el)el.textContent=message}
-function applyPermanentUpgradeState(source){const state=source?.state||source;if(!state||typeof state!=='object')return;permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};for(const item of steelUpgradeCatalog)permanentUpgrades[item.id]=Math.max(0,Math.min(10,Number(state.levels?.[item.id])||0));if(Number.isFinite(Number(state.balance)))garageSave.balance=Math.max(0,Number(state.balance));refreshGarage()}
+function applyPermanentUpgradeState(source){const state=source?.state||source;if(!state||typeof state!=='object')return;permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};for(const item of steelUpgradeCatalog)permanentUpgrades[item.id]=Math.max(0,Math.min(10,Number(state.levels?.[item.id])||0));if(Number.isFinite(Number(state.balance)))garageSave.balance=Math.max(0,Number(state.balance));refreshGarage();window.dispatchEvent(new CustomEvent('bc-steel-effective-stats-updated'))}
 async function loadPermanentUpgrades(){
  if(!steelOnline){permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};workshopStatus('ВОЙДИ В АККАУНТ ДЛЯ ПОСТОЯННОГО РАЗВИТИЯ');renderWorkshop();return}
  const api=window.parent&&window.parent.BloodChaosSteelUpgradeAPI;if(!api||typeof api.action!=='function'){workshopStatus('СЕРВЕР МАСТЕРСКОЙ НЕДОСТУПЕН');return}
@@ -703,5 +703,8 @@ window.addEventListener('pageshow',resizeGameViewport);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeGameViewport()});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGameViewport);
 if(typeof ResizeObserver!=='undefined'){const gameResizeObserver=new ResizeObserver(resizeGameViewport);gameResizeObserver.observe(viewport)}
+window.BCSteelArenaStats=()=>({selectedClass,permanent:{...permanentUpgrades},base:{...(stats[selectedClass]||stats.medium)}});
+window.addEventListener('bc-steel-modules-updated',()=>window.dispatchEvent(new CustomEvent('bc-steel-effective-stats-updated')));
+window.addEventListener('bc-steel-equipment-updated',()=>window.dispatchEvent(new CustomEvent('bc-steel-effective-stats-updated')));
 init();
 })();

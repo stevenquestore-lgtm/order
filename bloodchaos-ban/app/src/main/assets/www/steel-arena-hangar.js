@@ -29,16 +29,26 @@ function selectedVehicle(){
 }
 function renderVehicle(){
  const id=selectedVehicle(),v=vehicleInfo[id]||vehicleInfo.medium;
- const name=byId('saVehicleName'),role=byId('saVehicleRole'),hp=byId('saStatHp'),speed=byId('saStatSpeed'),damage=byId('saStatDamage'),reload=byId('saStatReload'),rank=byId('saVehicleRank');
+ const source=window.BCSteelArenaStats?.()||{},permanent=source.permanent||{};
+ const modules=window.BCSteelModules?.getBonuses?.()||{},equipment=window.BCSteelEquipment?.getBonuses?.()||{};
+ const hp=Math.round(v.hp+(Number(permanent.armor)||0)*8+(modules.hp||0)+(equipment.hp||0));
+ const speed=v.speed*(1+(Number(permanent.engine)||0)*.025+(modules.speed||0)+(equipment.speed||0));
+ const damage=v.damage*(1+(Number(permanent.cannon)||0)*.05+(modules.damage||0)+(equipment.damage||0));
+ const reloadBase=parseFloat(v.reload)||0;
+ const reload=reloadBase*(1-(Number(permanent.reload)||0)*.035-(modules.reload||0)-(equipment.reload||0));
+ const name=byId('saVehicleName'),role=byId('saVehicleRole'),hpNode=byId('saStatHp'),speedNode=byId('saStatSpeed'),damageNode=byId('saStatDamage'),reloadNode=byId('saStatReload'),rank=byId('saVehicleRank');
  if(name)name.textContent=v.name;
  if(role)role.textContent=v.role;
- if(hp)hp.textContent=String(v.hp);
- if(speed)speed.textContent=String(v.speed);
- if(damage)damage.textContent=String(v.damage);
- if(reload)reload.textContent=v.reload;
+ if(hpNode)hpNode.textContent=String(hp);
+ if(speedNode)speedNode.textContent=speed.toFixed(1).replace(/\.0$/,'');
+ if(damageNode)damageNode.textContent=String(Math.round(damage));
+ if(reloadNode)reloadNode.textContent=reload.toFixed(1)+' c';
  if(rank)rank.textContent='КЛАСС '+v.rank;
  document.querySelectorAll('[data-class]').forEach(button=>button.classList.toggle('sa-current',button.dataset.class===id));
 }
+window.addEventListener('bc-steel-modules-updated',renderVehicle);
+window.addEventListener('bc-steel-equipment-updated',renderVehicle);
+window.addEventListener('bc-steel-effective-stats-updated',renderVehicle);
 function syncWallet(){
  const oldBalance=byId('garageCredits'),oldStatus=byId('garageStatus'),balance=byId('saWalletValue'),status=byId('saConnection');
  if(balance&&oldBalance)balance.textContent=oldBalance.textContent;
