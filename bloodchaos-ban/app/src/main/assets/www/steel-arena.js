@@ -36,6 +36,49 @@ function addVillainInsignia(turret,style){
  for(const side of [-1,1]){const badge=new THREE.Mesh(new THREE.PlaneGeometry(.58,.58),material);badge.position.set(side*.704,.31,.06);badge.rotation.y=side*Math.PI/2;turret.add(badge)}
 }
 
+function addCollectionCosmetics(group,hull,turret){
+ const equipped=window.BCSteelCollection?.getEquipped?.()||{};
+ const emblem=equipped.emblem, trophy=equipped.trophy, trim=equipped.trim;
+ if(emblem){
+  const palette={emblem_wolf:{bg:'#17271f',fg:'#d8bd7d',mark:'狼'},emblem_skull:{bg:'#29191b',fg:'#e2d4c3',mark:'☠'},emblem_frost:{bg:'#172a35',fg:'#b9e8f4',mark:'✦'}};
+  const p=palette[emblem];if(p){
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d');
+   ctx.fillStyle=p.bg;ctx.beginPath();ctx.arc(64,64,59,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle=p.fg;ctx.lineWidth=5;ctx.stroke();
+   ctx.fillStyle=p.fg;ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.mark,64,68);
+   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+   const material=new THREE.MeshStandardMaterial({map:texture,metalness:.25,roughness:.5,side:THREE.DoubleSide});
+   for(const side of [-1,1]){const badge=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),material);badge.position.set(side*1.185,1.02,.52);badge.rotation.y=side*Math.PI/2;hull.add(badge)}
+  }
+ }
+ if(trophy==='trophy_pennant'){
+  const pole=cylinder(turret,.025,.025,1.25,mats.gold,-.48,1.03,.22,8);
+  const flag=new THREE.Mesh(new THREE.PlaneGeometry(.62,.36),mat(0xb83c36,.15,.55));flag.position.set(-.19,1.42,.22);flag.rotation.y=Math.PI/2;turret.add(flag);
+  box(turret,.12,.08,.12,mats.gold,-.48,1.68,.22);
+ }else if(trophy==='trophy_snowglobe'){
+  cylinder(turret,.28,.32,.13,mats.gold,0,.91,.2,12);
+  const globe=new THREE.Mesh(new THREE.SphereGeometry(.28,14,12),new THREE.MeshPhysicalMaterial({color:0xb8dbe5,transparent:true,opacity:.38,roughness:.12,metalness:.05}));
+  globe.position.set(0,1.22,.2);turret.add(globe);
+  const miniTree=new THREE.Mesh(new THREE.ConeGeometry(.12,.32,7),mat(0x28734c,.05,.8));miniTree.position.set(0,1.2,.2);turret.add(miniTree);
+  const glow=new THREE.PointLight(0x9bd9f1,.55,4);glow.position.set(0,1.4,.2);turret.add(glow);
+ }else if(trophy==='trophy_crystal'){
+  const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.42,0),new THREE.MeshPhysicalMaterial({color:0x9be5f1,metalness:.35,roughness:.12,emissive:0x1c6577,emissiveIntensity:.45}));
+  crystal.position.set(0,1.25,.18);crystal.scale.set(.72,1.35,.72);turret.add(crystal);
+  cylinder(turret,.25,.3,.12,mats.gold,0,.91,.18,12);
+ }
+ if(trim==='trim_gold'||trim==='trim_crimson'){
+  const accent=trim==='trim_gold'?mats.gold:mat(0xa73536,.3,.5);
+  for(const side of [-1,1]){const stripe=box(hull,.055,.12,2.7,accent,side*1.19,1.05,0);stripe.rotation.z=side*-.025}
+  for(const side of [-1,1])box(turret,.9,.045,.06,accent,side*.02,.68,.38);
+ }else if(trim==='trim_winter_lights'){
+  const colors=[0xd94a42,0xf1c66d,0x78b8a0,0xdbe8ed];
+  for(let side of [-1,1])for(let i=0;i<5;i++){
+   const bulb=new THREE.Mesh(new THREE.SphereGeometry(.075,7,6),new THREE.MeshStandardMaterial({color:colors[i%colors.length],emissive:colors[i%colors.length],emissiveIntensity:.55}));
+   bulb.position.set(side*1.2,1.28,-1.05+i*.52);hull.add(bulb);
+  }
+  const lamp=new THREE.PointLight(0xffd18a,.35,4);lamp.position.set(0,1.8,.2);turret.add(lamp);
+ }
+}
 function buildTank(color,isPlayer=false,scale=1){
  const group=new THREE.Group(),paint=mat(isPlayer?(garagePaintColors[garageSave.paint]||color):color,.35,.64),trim=mat(0x29332f,.25,.85),steel=mat(0x718078,.7,.42),dark= mats.track,camouflage=mat(isPlayer?(garagePaintAccents[garageSave.paint]||0x59644b):0x59644b,.18,.82);
  const hull=new THREE.Group();group.add(hull);
@@ -75,6 +118,7 @@ function buildTank(color,isPlayer=false,scale=1){
  const hatch=box(turret,.38,.12,.4,trim,.4,.59,.1);hatch.rotation.z=-.1;
  const antenna=cylinder(turret,.018,.018,.8,steel,-.48,.78,.28,6);antenna.rotation.z=-.12;
  const lamps=box(hull,.35,.14,.12,mats.gold,0,.92,-1.79);
+ if(isPlayer)addCollectionCosmetics(group,hull,turret);
  let healthBar=null,healthFill=null;if(isPlayer){const marker=new THREE.PointLight(0x9dd8ae,1.2,5);marker.position.set(0,2.4,0);group.add(marker)}else{healthBar=new THREE.Group();healthBar.position.set(0,3.15,0);const bg=box(healthBar,1.9,.13,.08,mats.dark,0,0,0);healthFill=box(healthBar,1.78,.075,.1,mat(0xc95b48,.1,.6),0,.015,-.015);group.add(healthBar)}
  group.scale.setScalar(scale);group.userData={hull,turret,barrel,healthBar,healthFill,hp:100,maxHp:100,fireCd:0,isPlayer};return group;
 }
@@ -216,6 +260,7 @@ const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital
 let garageSave={balance:0,unlocked:{medium:true,scout:false,heavy:false,assault:false,destroyer:false,artillery:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
 let permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};
 window.addEventListener('bc-steel-modules-updated',()=>{if(state==='menu'&&player)spawnPlayer(true)});
+window.addEventListener('bc-steel-cosmetics-updated',()=>{if(state==='menu'&&player)spawnPlayer(true)});
 let garageLegacyImportSkippedUserId=null;
 function legacyGarageStateForUser(uid){
  let legacy;try{legacy=JSON.parse(localStorage.getItem('bc_steel_garage_v1')||'null')}catch(e){legacy=null}
