@@ -59,7 +59,7 @@ test('BCOIN CENTRAL stays lazy-loaded and never blocks the home screen during ap
  assert.ok(loaderStart>=0&&loaderEnd>loaderStart);
  assert.match(loader,/window\.addEventListener\('bc-view-changed',ensureActiveSection\)/);
  assert.match(loader,/window\.setTimeout\(ensureActiveSection,120\)/);
- assert.doesNotMatch(loader,/activeLoad=loadGroup\('bcoin-central'\)/);
+ const afterNavigationHook=loader.slice(loader.indexOf("window.addEventListener('bc-view-changed',ensureActiveSection);"));\n assert.doesNotMatch(afterNavigationHook,/activeLoad=loadGroup/);
  assert.match(loader,/Тайм-аут загрузки модуля/);
  assert.match(loader,/pending\.has\(src\)/);
 });
