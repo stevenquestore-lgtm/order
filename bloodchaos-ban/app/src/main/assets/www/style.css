@@ -3907,3 +3907,15 @@ html,body{margin:0}
 .hikari-look-slots button:disabled{opacity:.42;filter:saturate(.35)}
 .hikari-saved-looks>small{display:block;margin-top:9px}
 @media(max-width:380px){.hikari-saved-looks{padding:10px}.hikari-look-slots{gap:5px}.hikari-look-slots>div{padding:7px 4px}.hikari-look-slots button{font-size:7px}}
+
+
+/* HIKARI 3.0 · Ice Goddess presentation */
+.pet-stage-card{border-color:#8de6ff55;background:linear-gradient(155deg,#10283aee,#080f1bee 68%);box-shadow:0 18px 55px #020a12aa,inset 0 1px #e8fbff14}
+.pet-showcase{background:radial-gradient(ellipse at 50% 34%,#27536a66 0%,#102b3b44 42%,#07111d00 76%)}
+.pet-aura{background:radial-gradient(ellipse at 50% 48%,#8deaff30 0%,#4bb7e51c 34%,transparent 72%);filter:blur(8px)}
+.pet-sparks i{color:#c8f5ff;text-shadow:0 0 12px #80e5ff,0 0 24px #48b8ed77}
+.hikari-vrm-stage{background:radial-gradient(ellipse at 50% 40%,#244b62aa 0%,#10233399 48%,#07111d00 78%)}
+.hikari-vrm-loading{color:#d9f7ff;text-shadow:0 0 18px #76dfff55}
+.hikari-vrm-spinner{border-color:#6ddcff44;border-top-color:#e4fbff;box-shadow:0 0 14px #76dfff55}
+.hikari-model-tools button{border-color:#8de6ff55;color:#d9f7ff;background:linear-gradient(135deg,#15364a,#0c1d2b)}
+.hikari-model-tools button:hover{border-color:#c8f5ff;box-shadow:0 0 18px #75dfff33}
