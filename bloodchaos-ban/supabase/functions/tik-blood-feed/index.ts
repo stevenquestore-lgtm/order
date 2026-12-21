@@ -6,14 +6,14 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const CONTENT_GROUPS = [
-  { id: "cars", label: "АВТО", terms: ["supercars", "car drifting", "rally racing", "sports cars", "motorcycle racing"] },
-  { id: "action", label: "ЭКСТРИМ", terms: ["parkour", "skateboarding tricks", "BMX freestyle", "snowboarding", "surfing", "motocross"] },
-  { id: "sports", label: "СПОРТ", terms: ["basketball dunk", "football match", "boxing training", "martial arts", "tennis match", "fitness workout"] },
-  { id: "tech", label: "ТЕХНОЛОГИИ", terms: ["robotics", "science experiment", "space launch", "engineering machines", "drone flight", "technology demonstration"] },
-  { id: "people", label: "ЛЮДИ", terms: ["street dance", "breakdance", "concert crowd", "street performance", "magic trick", "funny people"] },
-  { id: "travel", label: "ПУТЕШЕСТВИЯ", terms: ["city night timelapse", "aerial city", "underwater diving", "train journey", "travel adventure", "famous landmarks"] },
-  { id: "wildlife", label: "ЖИВОТНЫЕ", terms: ["wildlife safari", "predator animals", "ocean wildlife", "sharks underwater", "birds of prey", "wild animals"] },
-  { id: "lifestyle", label: "СТИЛЬ ЖИЗНИ", terms: ["street food cooking", "chef cooking", "luxury interior", "fashion runway", "craftsmanship", "extreme cooking"] }
+  { id: "learning", label: "ЗНАНИЯ", terms: ["science experiment demonstration", "astronomy space documentary", "educational physics experiment", "how things work engineering", "invention technology demonstration", "microscope nature discovery"] },
+  { id: "nature", label: "ПРИРОДА", terms: ["wildlife documentary", "ocean life underwater documentary", "forest wildlife nature", "birds of prey in nature", "volcano glacier nature footage", "national park wildlife"] },
+  { id: "engineering", label: "ИНЖЕНЕРИЯ", terms: ["robotics engineering demonstration", "industrial machine process", "bridge construction engineering", "precision manufacturing process", "mechanical restoration workshop", "architecture construction time lapse"] },
+  { id: "travel", label: "МИР ВОКРУГ", terms: ["world landmarks travel documentary", "mountain landscape aerial", "historic architecture city tour", "underwater diving exploration", "train journey scenic landscape", "cultural travel destination"] },
+  { id: "craft", label: "МАСТЕРСТВО", terms: ["woodworking craft process", "blacksmith metalworking process", "pottery making craft", "painting art process", "professional cooking technique", "traditional craftsmanship"] },
+  { id: "sport", label: "СПОРТ И НАВЫКИ", terms: ["athlete training technique", "basketball skills training", "football skills training", "martial arts training technique", "gymnastics practice", "climbing technique training"] },
+  { id: "automotive", label: "АВТО И ТЕХНИКА", terms: ["classic car restoration process", "automotive engineering workshop", "motorsport racing", "motorcycle engineering maintenance", "rally racing onboard", "electric vehicle technology"] },
+  { id: "design", label: "ДИЗАЙН", terms: ["industrial product design process", "interior architecture design", "3d printing design process", "graphic art creative process", "fashion design workshop", "lighting design installation"] }
 ];
 const MIN_VIDEO_DURATION_SECONDS = 30;
 const MAX_VIDEOS_PER_GROUP = 24;
