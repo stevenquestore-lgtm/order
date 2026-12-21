@@ -273,7 +273,7 @@ async function purchasePermanentUpgrade(id){
 }
 $('workshopOpen')?.addEventListener('click',()=>{const panel=$('workshopPanel');if(panel){panel.hidden=false;loadPermanentUpgrades()}});
 $('workshopClose')?.addEventListener('click',()=>{const panel=$('workshopPanel');if(panel)panel.hidden=true});
-function selectGarageClass(name){
+async function selectGarageClass(name){
  if(!stats[name])return false;
  if(!steelOnline){if(name!=='medium'||!garageSave.unlocked[name]){setGarageStatus('ВОЙДИ В АККАУНТ ДЛЯ ПОКУПКИ ТАНКОВ');return false}selectedClass=name;garageSave.selected=name;refreshGarage();spawnPlayer(true);return true}
  const action=garageSave.unlocked[name]?'select_class':'buy_class';
