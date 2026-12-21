@@ -1,14 +1,14 @@
 (()=>{'use strict';
 const catalog=[
  {slot:'targeting',title:'СИСТЕМА НАВЕДЕНИЯ',items:[
-  {id:'targeting_optics',name:'ОПТИЧЕСКИЙ КОМПЛЕКС',cost:650,desc:'+5% скорость наведения'},
+  {id:'targeting_optics',name:'ОПТИЧЕСКИЙ КОМПЛЕКС',cost:650,desc:'+5% скорость стабилизации орудия'},
   {id:'rangefinder',name:'ЛАЗЕРНЫЙ ДАЛЬНОМЕР',cost:900,desc:'+4% шанс критического попадания'},
   {id:'fire_control',name:'СИСТЕМА УПРАВЛЕНИЯ ОГНЁМ',cost:1200,desc:'+6% скорость перезарядки'}
  ]},
  {slot:'mobility',title:'МОБИЛЬНОСТЬ',items:[
   {id:'turbocharger',name:'ТУРБОКОМПРЕССОР',cost:700,desc:'+6% скорость движения'},
-  {id:'adaptive_suspension',name:'АКТИВНАЯ ПОДВЕСКА',cost:950,desc:'+3% скорость · +2% наведение'},
-  {id:'steering_gyro',name:'ГИРОСКОП ПОВОРОТА',cost:1100,desc:'+8% скорость наведения'}
+  {id:'adaptive_suspension',name:'АКТИВНАЯ ПОДВЕСКА',cost:950,desc:'+3% скорость · +2% стабилизация'},
+  {id:'steering_gyro',name:'ГИРОСКОП ПОВОРОТА',cost:1100,desc:'+8% скорость стабилизации орудия'}
  ]},
  {slot:'survival',title:'ЖИВУЧЕСТЬ',items:[
   {id:'composite_screen',name:'КОМПОЗИТНЫЙ ЭКРАН',cost:750,desc:'+18 HP · −6% входящего урона'},
