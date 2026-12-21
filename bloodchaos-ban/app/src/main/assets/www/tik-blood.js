@@ -831,7 +831,7 @@
   });
   document.addEventListener("keydown", event => {
     if (!isPageActive() || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+    if (event.target && (event.target.closest("button,a,input,textarea,select,[contenteditable=\"true\"]"))) return;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); next(1); }
     else if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); next(-1); }
     else if (event.code === "Space") { event.preventDefault(); if (video.paused) playActive(); else video.pause(); }
