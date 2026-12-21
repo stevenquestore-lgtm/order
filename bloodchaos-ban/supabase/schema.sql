@@ -3409,6 +3409,7 @@ begin
   if public.bc_user_is_restricted('account_lock') then
     raise exception 'Аккаунт ограничен.' using errcode='42501';
   end if;
+  perform public.bc_steel_rate_limit('steel_wave_reward',100,3600);
 
   update public.bc_coin_accounts set daily_date=current_date,daily_earned=0,updated_at=clock_timestamp()
   where user_id=v_user and daily_date<>current_date;
