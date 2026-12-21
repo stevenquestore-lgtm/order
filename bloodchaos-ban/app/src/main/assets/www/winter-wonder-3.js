@@ -55,6 +55,7 @@
  ];
  const styleName=id=>(STYLES.find(s=>s.id===id)||STYLES[0]).name;
  function applyStyle(id){
+  saved=read(STORAGE,{});
   const style=STYLES.find(s=>s.id===id);
   if(!style||saved.treeLevel<style.level)return;
   saved.treeStyle=id;
