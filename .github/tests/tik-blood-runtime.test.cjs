@@ -116,7 +116,7 @@ test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS prefli
   assert.match(js, /setStatus\("♫ МУЗЫКА ИГРАЕТ"\)/);
   assert.doesNotMatch(js, /МУЗЫКА ИГРАЕТ · "\s*\+\s*currentSoundtrack/);
 });
-test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
+test('Tik Blood feed uses a valid first Pixabay page and excludes failed clips on recovery', () => { const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts'); const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js'); assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
   assert.ok(edge.includes('const CACHE_TTL = 24 * 60 * 60 * 1000;')); assert.doesNotMatch(edge, /Math\.floor\(Math\.random\(\) \* 10\)/); assert.match(js, /forcedExclusions\.concat/); assert.match(js, /9500/); });
 test('BLOODCHAOS boot overlay keeps the original countdown and 17-second fallback', () => {
@@ -232,7 +232,7 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
-  assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
+  assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
   assert.ok(edge.includes('const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order'));
 });
 
@@ -262,7 +262,7 @@ test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After 
 
 test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous page-one catalog', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
-  assert.ok(edge.includes('const page = 2 + Math.floor(Math.random() * 2);'));
+  assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
   assert.ok(edge.includes('const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order;'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
 });
@@ -299,10 +299,10 @@ test('Tik Blood discovery rotates balanced interest groups and rejects short cli
   assert.match(edge, /const MIN_VIDEO_DURATION_SECONDS = 30/);
   assert.match(edge, /const MAX_VIDEOS_PER_GROUP = 24/);
   assert.match(edge, /category: group\.id, categoryLabel: group\.label/);
-  assert.match(edge, /const groups = shuffle\(CONTENT_GROUPS\)\.slice\(0, 5\)/);
+  assert.match(edge, /const groups = chosenGroup \? \[chosenGroup\] : shuffle\(CONTENT_GROUPS\)\.slice\(0, 5\)/);
   assert.match(edge, /if \(!forceFresh && saved && saved\.until > Date\.now\(\)\)/);
   assert.match(edge, /group, refresh\)/);
-  assert.match(edge, /categories: Array\.from\(new Map/);
+  assert.match(edge, /categories: CONTENT_GROUPS\.map\(group =>/);
   assert.doesNotMatch(edge, /const TERMS = \[/);
 });
 
@@ -367,4 +367,22 @@ test('Tik Blood renders festive messages on the player at the 5, 10 and 15 clip 
   assert.match(html, /id="tbHolidayOverlay"/);
   assert.match(css, /\.tb-holiday-overlay\.is-visible/);
   assert.match(css, /Georgia/);
+});
+
+test('Tik Blood 2.0 exposes server-filtered categories and accessible playback controls', () => {
+  const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(edge, /searchParams\.get\("category"\)/);
+  assert.match(edge, /chosenGroup \? shuffle\(group\.terms\)\.slice\(0, 2\)/);
+  assert.match(edge, /activeCategory: chosenGroup\?\.id \|\| "all"/);
+  assert.match(js, /searchParams\.set\("category", activeCategory\)/);
+  assert.match(js, /window\.BCTikBloodSetCategory = setFeedCategory/);
+  assert.match(js, /event\.key === "ArrowRight"/);
+  assert.match(html, /data-tb-category="automotive"/);
+  assert.match(html, /data-tb-category="nature"/);
+  assert.match(html, /id="tbPlayPause"/);
+  assert.match(css, /\.tb-category-strip button\.is-active/);
+  assert.match(css, /\.tb-play-toggle/);
 });
