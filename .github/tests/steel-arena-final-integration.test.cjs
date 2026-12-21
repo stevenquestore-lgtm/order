@@ -49,7 +49,7 @@ test('server-backed module and equipment bonuses are applied to live player comb
  assert.match(arena,/player\.userData\.reloadBonus=/);
  assert.match(arena,/player\.userData\.damageReduction=/);
  assert.match(arena,/bc-steel-modules-updated/);
- assert.match(arena,/bc-steel-equipment-updated/);
+ assert.match(equipment,/bc-steel-equipment-updated/);
 });
 
 test('wallet changes and server rewards refresh dependent hangar systems',()=>{
