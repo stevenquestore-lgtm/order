@@ -431,6 +431,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
     let recovered=null;
     try{recovered=await withServerDeadline(api.action(savedPending.action,savedPending.payload||{},savedPending.id),'Подтверждение предыдущей операции казино')}catch(error){recovered={error}}
     if(!recovered||recovered.error||!recovered.data?.state){
+     if(recovered?.error?.status&&recovered.error.status<500){try{localStorage.removeItem('bc_casino_pending')}catch(e){}}
      serverBusy=false;serverStatus='ПРЕДЫДУЩАЯ ОПЕРАЦИЯ ЕЩЁ НЕ ПОДТВЕРЖДЕНА · ПОВТОРИ ПОЗЖЕ';paint();return null;
     }
     applyServerState(recovered.data.state);
