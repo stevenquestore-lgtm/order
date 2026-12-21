@@ -12,6 +12,7 @@ test('map and weather rebuilds release their old geometry and owned materials',(
  assert.match(game,/material\.dispose\(\)/);
  assert.match(game,/if\(arenaGroup\)\{disposeArenaBranch\(arenaGroup\);scene\.remove\(arenaGroup\)\}/);
  assert.match(game,/if\(weatherGroup\)\{disposeArenaBranch\(weatherGroup\);scene\.remove\(weatherGroup\)\}/);
+ assert.match(game,/function applyWeather\(\)[\s\S]{0,100}if\(weatherGroup\)\{disposeArenaBranch\(weatherGroup\);scene\.remove\(weatherGroup\)\}/);
 });
 
 test('resource cleanup preserves shared arena materials',()=>{
