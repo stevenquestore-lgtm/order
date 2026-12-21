@@ -223,6 +223,7 @@ values ('00000000-0000-0000-0000-000000000001',50,99,'royal','santa',clock_times
 revoke all on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to service_role;
 \i bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql
+\i bloodchaos-ban/supabase/migrations/20261221041406_20261221100000_bc_steel_arena_permanent_upgrades_v1.sql
 \i bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
@@ -277,6 +278,117 @@ begin
   end if;
 end;
 $conversion_idempotency$;
+
+
+-- Dedicated test account keeps Steel Arena workshop rewards isolated from the legacy Duel fixture.
+insert into auth.users(id,email,raw_user_meta_data) values
+ ('00000000-0000-0000-0000-000000000004','steelarena@example.test','{"username":"SteelArenaTest"}'::jsonb);
+insert into public.bc_coin_accounts(user_id,balance,lifetime_earned,lifetime_spent)
+values('00000000-0000-0000-0000-000000000004',1000,1000,0);
+
+-- Persistent Steel Arena workshop upgrades are server-owned, BCoin-only and idempotent.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+do $steel_upgrade_runtime$
+declare
+  v_before bigint;
+  v_after bigint;
+  v_spent bigint;
+  v_response jsonb;
+  v_retry jsonb;
+  v_levels jsonb;
+  v_ledger_count integer;
+begin
+  select balance into v_before from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000004';
+  v_response:=public.bc_steel_upgrade_action('purchase','armor','11111111-1111-4111-8111-111111111111');
+  if coalesce(v_response->>'purchased','false')<>'true'
+     or v_response #>> '{state,levels,armor}'<>'1'
+     or (v_response->>'cost')::bigint<>140 then
+    raise exception 'Steel Arena armor purchase returned an invalid response: %',v_response;
+  end if;
+  v_retry:=public.bc_steel_upgrade_action('purchase','armor','11111111-1111-4111-8111-111111111111');
+  if v_retry<>v_response then raise exception 'Steel Arena upgrade retry did not return the cached response'; end if;
+  select balance,lifetime_spent into v_after,v_spent from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000004';
+  select levels into v_levels from public.bc_steel_upgrades
+  where user_id='00000000-0000-0000-0000-000000000004';
+  select count(*) into v_ledger_count from public.bc_coin_ledger
+  where user_id='00000000-0000-0000-0000-000000000004'
+    and source='steel_workshop' and source_key='steel-upgrade:11111111-1111-4111-8111-111111111111';
+  if v_after<>v_before-140 or v_spent<>140 or v_levels->>'armor'<>'1' or v_ledger_count<>1 then
+    raise exception 'Steel Arena upgrade wallet/ledger/idempotency invariant failed: balance %, spent %, levels %, ledger %',
+      v_after,v_spent,v_levels,v_ledger_count;
+  end if;
+  if (public.bc_steel_upgrade_action('load',null,null) #>> '{state,levels,armor}')<>'1' then
+    raise exception 'Steel Arena upgrade load did not return persisted levels';
+  end if;
+end;
+$steel_upgrade_runtime$;
+
+
+-- Server-derived BCoin wave milestones: elapsed-time validation, unique wave receipts and daily cap.
+do $steel_wave_reward_runtime$
+declare
+  v_run uuid;
+  v_early_run uuid;
+  v_before bigint;
+  v_after bigint;
+  v_response jsonb;
+  v_retry jsonb;
+  v_duplicate jsonb;
+  v_ledger_count integer;
+  v_daily bigint;
+begin
+  select balance into v_before from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000004';
+  insert into public.bc_steel_runs(user_id,mode,map,tank_class,status,started_at)
+  values('00000000-0000-0000-0000-000000000004','survival','depot','medium','active',clock_timestamp()) returning id into v_early_run;
+  begin
+    perform public.bc_steel_wave_reward_action(v_early_run,1,6,'55555555-5555-4555-8555-555555555555');
+    raise exception 'An uncompleted first wave was rewarded';
+  exception when others then
+    if sqlerrm='An uncompleted first wave was rewarded' then raise; end if;
+    if sqlerrm not like 'Эта волна ещё не подтверждена сервером.%' then raise; end if;
+  end;
+  update public.bc_steel_runs set status='abandoned',finished_at=clock_timestamp() where id=v_early_run;
+  insert into public.bc_steel_runs(user_id,mode,map,tank_class,status,started_at)
+  values('00000000-0000-0000-0000-000000000004','survival','depot','medium','active',clock_timestamp()-interval '30 seconds')
+  returning id into v_run;
+  v_response:=public.bc_steel_wave_reward_action(v_run,1,6,'22222222-2222-4222-8222-222222222222');
+  if coalesce(v_response->>'confirmed','false')<>'true'
+     or (v_response->>'reward_bc')::bigint<>10
+     or (v_response->>'validated_wave')::integer<>1
+     or (v_response->>'validated_kills')::integer<>6 then
+    raise exception 'Steel Arena wave 1 reward was not validated: %',v_response;
+  end if;
+  v_retry:=public.bc_steel_wave_reward_action(v_run,1,6,'22222222-2222-4222-8222-222222222222');
+  if v_retry<>v_response then raise exception 'Steel Arena wave reward request retry was not idempotent'; end if;
+  update public.bc_steel_runs set status='finished',finished_at=clock_timestamp() where id=v_run;
+  v_duplicate:=public.bc_steel_wave_reward_action(v_run,1,6,'33333333-3333-4333-8333-333333333333');
+  if coalesce(v_duplicate->>'already_claimed','false')<>'true'
+     or (v_duplicate->>'reward_bc')::bigint<>0 then
+    raise exception 'A second request credited the same wave twice: %',v_duplicate;
+  end if;
+  begin
+    perform public.bc_steel_wave_reward_action(v_run,3,10,'44444444-4444-4444-8444-444444444444');
+    raise exception 'A wave beyond elapsed-time validation was accepted';
+  exception when others then
+    if sqlerrm='A wave beyond elapsed-time validation was accepted' then raise; end if;
+    if sqlerrm not like 'Эта волна ещё не подтверждена сервером.%' then raise; end if;
+  end;
+  select balance into v_after from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000004';
+  select rewarded into v_daily from public.bc_steel_wave_daily
+  where user_id='00000000-0000-0000-0000-000000000004';
+  select count(*) into v_ledger_count from public.bc_coin_ledger
+  where user_id='00000000-0000-0000-0000-000000000004'
+    and source='steel_wave_milestone' and source_key='steel-wave:'||v_run::text||':1';
+  if v_after<>v_before+10 or v_daily<>10 or v_ledger_count<>1 then
+    raise exception 'Steel Arena wave reward wallet/ledger invariant failed: balance %, daily %, ledger %',
+      v_after,v_daily,v_ledger_count;
+  end if;
+end;
+$steel_wave_reward_runtime$;
 
 \i .github/tests/legacy-casino-steel-arcade-runtime.sql
 

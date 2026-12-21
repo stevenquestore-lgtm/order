@@ -221,3 +221,77 @@ html,body,#gameRoot{min-height:0}
   .menu-copy{padding-bottom:12px!important}
   .menu-footer{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;margin:0 0 10px!important}
 }
+
+/* STEEL ARENA 2.0 — dual-stick mobile controls */
+.mobile-controls{
+  left:0;right:0;width:100%;
+  bottom:calc(104px + env(safe-area-inset-bottom));
+  display:none;justify-content:space-between;align-items:end;
+  padding:0 clamp(14px,4vw,34px);box-sizing:border-box;
+}
+.mobile-controls .stick-wrap{gap:7px}
+.mobile-controls .stick-wrap>small{
+  font-size:8px;letter-spacing:1.6px;color:#d4dfd0;
+  text-shadow:0 2px 6px #000;white-space:nowrap
+}
+.mobile-controls .stick{
+  width:clamp(88px,18vw,116px);height:clamp(88px,18vw,116px);
+  border:1px solid #d5e0d088;background:radial-gradient(circle,#314235a8,#111b17bd);
+  box-shadow:inset 0 0 28px #0009,0 8px 24px #0006;
+  backdrop-filter:blur(4px)
+}
+.mobile-controls .stick i{
+  width:42%;height:42%;background:linear-gradient(145deg,#d9e3ce,#718b73);
+  border:1px solid #eff6e7;box-shadow:0 3px 14px #000b,inset 0 1px 3px #fff8
+}
+.mobile-controls .aim-stick{border-color:#d8b16c99;background:radial-gradient(circle,#493b28a8,#1b1712bd)}
+.mobile-controls .aim-stick i{background:linear-gradient(145deg,#f3d9a1,#a17a3d);border-color:#fff0c8}
+@media(pointer:coarse),(max-width:760px){
+  .mobile-controls{display:flex}
+  .hud-bottom{gap:8px}
+  .dodge-button{width:54px;height:54px;min-width:54px}
+  .fire-button{width:64px;height:64px;min-width:64px}
+}
+@media(max-width:390px){
+  .mobile-controls{padding:0 10px}
+  .mobile-controls .stick{width:84px;height:84px}
+  .mobile-controls .stick-wrap>small{font-size:7px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .mobile-controls{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .mobile-controls .stick{width:76px;height:76px}
+  .mobile-controls .stick-wrap>small{font-size:6px}
+}
+
+/* STEEL ARENA 2.0 — persistent workshop */
+.workshop-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:12px 14px;border:1px solid #d5b16a55;background:linear-gradient(100deg,#1d2b20dd,#111a15dd)}
+.workshop-entry>div{display:grid;gap:4px}.workshop-entry b{font-size:9px;letter-spacing:1.2px;color:#e3e9dc}.workshop-entry small{font-size:7px;letter-spacing:1.4px;color:#a6b29f}
+.workshop-entry button,.workshop-buy{border:1px solid #d8b16c99;background:linear-gradient(145deg,#54452b,#292319);color:#f4dca8;padding:10px 12px;font-size:8px;font-weight:800;letter-spacing:1px;white-space:nowrap}
+.workshop-entry button span{margin-left:8px}
+.workshop-panel{margin:12px 0 16px;padding:14px;border:1px solid #d8b16c77;background:linear-gradient(145deg,#18251d,#0a110d);box-shadow:0 16px 42px #0009}
+.workshop-panel[hidden]{display:none}
+.workshop-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.workshop-head small{font-size:7px;letter-spacing:1.7px;color:#c5a36b}
+.workshop-head h2{margin:5px 0 0;font-size:23px;letter-spacing:1px;color:#f0eadc}
+.workshop-head>button{width:34px;height:34px;border:1px solid #9aab9366;background:#111a14;color:#e5e9dd}
+.workshop-panel>p{font-size:10px;line-height:1.5;color:#aab8a7;margin:8px 0 12px}
+.workshop-upgrades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.workshop-upgrade-card{min-width:0;padding:10px;border:1px solid #87977b44;background:#0d1711}
+.workshop-upgrade-top{display:flex;justify-content:space-between;align-items:start;gap:6px}
+.workshop-upgrade-top b{font-size:8px;letter-spacing:.8px;color:#e2e8dc}
+.workshop-upgrade-top span{font-size:8px;color:#d9b36f;white-space:nowrap}
+.workshop-upgrade-card p{min-height:28px;margin:8px 0;color:#9eae9d;font-size:8px;line-height:1.4}
+.workshop-progress{height:4px;background:#29362c;margin:8px 0;overflow:hidden}
+.workshop-progress i{display:block;height:100%;background:linear-gradient(90deg,#7c9a70,#e0bd79)}
+.workshop-buy{width:100%;padding:9px 5px;font-size:7px}
+.workshop-buy:disabled{opacity:.42;filter:grayscale(.7)}
+.workshop-status{display:block;margin-top:10px;font-size:7px;letter-spacing:1px;color:#d2b476}
+@media(pointer:coarse),(max-width:760px){
+ .workshop-entry{align-items:flex-start;padding:10px;gap:8px}
+ .workshop-entry b{font-size:8px}
+ .workshop-entry button{font-size:7px;padding:9px}
+ .workshop-upgrades{grid-template-columns:1fr}
+ .workshop-upgrade-card p{min-height:0}
+}
+
+.wave-reward-notice{margin:8px 0 12px;padding:9px 12px;border:1px solid #d8b16c66;background:linear-gradient(90deg,#4c3b1e66,#152019);color:#e6c982;font-size:9px;font-weight:800;letter-spacing:1.2px;text-align:center;min-height:14px}
