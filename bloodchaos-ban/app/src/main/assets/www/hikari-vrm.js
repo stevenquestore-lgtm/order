@@ -24,6 +24,7 @@ let booting = false, loaded = false, modelYaw = 0, baseYaw = 0, dragPointer = nu
 let resizeObserver = null, stageObserver = null, moodTimer = null;
 let gestureName = 'idle', gestureUntil = 0, gestureStarted = 0;
 let danceName = '', danceStarted = 0, danceUntil = 0, danceLoop = false;
+let activeMood = 'neutral', moodUntil = 0, nextIdleAt = 0;
 let rig = {}, accessoryRig = {}, outfitRig = null;
 let snowPoints = null, snowGeometry = null;
 const pointer = { x: 0, y: 0 };
@@ -267,8 +268,24 @@ function frame(now) {
       }
       positions.needsUpdate = true;
     }
+    if (!nextIdleAt) nextIdleAt = now + 4200;
+    if (!danceName && now >= nextIdleAt && now >= gestureUntil) {
+      const idleGestures = ['curious','glance','shy','smile'];
+      gestureName = idleGestures[Math.floor(Math.random() * idleGestures.length)];
+      gestureStarted = now;
+      gestureUntil = now + 900 + Math.random() * 850;
+      nextIdleAt = now + 6200 + Math.random() * 5600;
+    }
     const activeGesture = now < gestureUntil ? gestureName : 'idle';
     if (danceName && !danceLoop && now >= danceUntil) danceName = '';
+    if (moodUntil && now >= moodUntil) { activeMood = 'neutral'; moodUntil = 0; }
+    const moodExpressions = ['joy','angry','sorrow','fun','relaxed','surprised'];
+    const moodValues = {
+      happy:{joy:.78,fun:.18}, sad:{sorrow:.68}, angry:{angry:.55},
+      curious:{surprised:.38,fun:.2}, shy:{relaxed:.28,joy:.22},
+      love:{joy:.72,fun:.42}, calm:{relaxed:.4}, thinking:{fun:.12}
+    }[activeMood] || {};
+    moodExpressions.forEach(name => setExpression(name, moodValues[name] || 0));
     const phase = Math.max(0, Math.min(1, (now - gestureStarted) / 420));
     const wave = Math.sin(t * 7.2) * (activeGesture === 'wave' ? .22 : 0);
     const nod = Math.sin(t * 5.4) * (activeGesture === 'nod' ? .13 : 0);
@@ -276,7 +293,8 @@ function frame(now) {
     if (head) {
       head.rotation.y = rig.headBase.y + Math.sin(t * .34) * .022 + pointer.x * .10;
       head.rotation.x = rig.headBase.x + Math.sin(t * .27) * .012 - pointer.y * .05 - nod;
-      head.rotation.z = rig.headBase.z + Math.sin(t * .22) * .009;
+      const idleTilt = activeGesture === 'curious' ? .105 : activeGesture === 'shy' ? .14 : activeGesture === 'glance' ? -.055 : 0;
+      head.rotation.z = rig.headBase.z + Math.sin(t * .22) * .009 + idleTilt;
     }
     if (neck) neck.rotation.z = rig.neckBase.z + Math.sin(t * .48) * .009;
     if (chest) chest.rotation.x = rig.chestBase.x + Math.sin(t * 1.05) * .006 + (activeGesture === 'happy' ? Math.sin(t * 4) * .018 : 0);
@@ -289,6 +307,14 @@ function frame(now) {
     }
     if (rig.leftLowerArm) rig.leftLowerArm.rotation.z = rig.leftLowerArmBase.z + (activeGesture === 'wave' ? Math.sin(t * 7.2) * .24 : 0);
     if (rig.rightLowerArm) rig.rightLowerArm.rotation.z = rig.rightLowerArmBase.z + (activeGesture === 'wave' ? -Math.sin(t * 7.2) * .18 : 0);
+    if (activeGesture === 'bow' && rig.spine) rig.spine.rotation.x = rig.spineBase.x - .2 * Math.max(0, 1 - (now - gestureStarted) / 650);
+    if (activeGesture === 'heart') {
+      if (rig.leftUpperArm) rig.leftUpperArm.rotation.z = rig.leftUpperArmBase.z - .48;
+      if (rig.rightUpperArm) rig.rightUpperArm.rotation.z = rig.rightUpperArmBase.z + .48;
+      if (rig.leftLowerArm) rig.leftLowerArm.rotation.z = rig.leftLowerArmBase.z - .35;
+      if (rig.rightLowerArm) rig.rightLowerArm.rotation.z = rig.rightLowerArmBase.z + .35;
+    }
+    if (activeGesture === 'shy' && rig.chest) rig.chest.rotation.z = rig.chestBase.z + .035;
     ['hips','spine','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot'].forEach(name => {
       const node = rig[name], base = rig[name + 'Base'];
       if (node && base) node.rotation.set(base.x, base.y, base.z);
@@ -486,8 +512,10 @@ function showClassicHikari() {
   }
   status('3D-МОДЕЛЬ НЕДОСТУПНА', 'Хикари показывает портрет. Можно повторить загрузку 3D-модели.', true);
   window.HikariVRM = {
-    setMood() {},
+    setMood() { return 'neutral'; },
     perform() {},
+    react() { return false; },
+    getMood() { return 'neutral'; },
     playDance() { return false; },
     stopDance() { return false; },
     speak() {},
@@ -626,21 +654,23 @@ async function boot() {
     applyAccessory(stageCard && stageCard.dataset.accessory || 'none');
     // Start rendering only after the model is ready and the HIKARI page is visible.
     window.HikariVRM = {
-      setMood(mood) {
-        ['joy','angry','sorrow','fun'].forEach(k => setExpression(k, 0));
-        if (mood === 'happy') setExpression('joy', .8);
-        else if (mood === 'sad') setExpression('sorrow', .7);
-        else if (mood === 'angry') setExpression('angry', .55);
-        else setExpression('fun', .25);
-        if (moodTimer) clearTimeout(moodTimer);
-        moodTimer = window.setTimeout(() => ['joy','angry','sorrow','fun'].forEach(k => setExpression(k, 0)), 2400);
+      setMood(mood, duration=3200) {
+        const allowed = ['neutral','happy','sad','angry','curious','shy','love','calm','thinking'];
+        activeMood = allowed.includes(mood) ? mood : 'neutral';
+        moodUntil = activeMood === 'neutral' ? 0 : performance.now() + clamp(Number(duration) || 3200, 500, 12000);
+        if (activeMood === 'neutral') ['joy','angry','sorrow','fun','relaxed','surprised'].forEach(k => setExpression(k, 0));
+        return activeMood;
       },
       perform(action='happy') {
         if (action === 'dance') return this.playDance('aurora');
-        const map={feed:'happy',play:'cheer',sing:'happy',trick:'wave',patrol:'nod',gift:'happy',greet:'wave',happy:'happy'};
-        gestureName=map[action]||'nod'; gestureStarted=performance.now(); gestureUntil=gestureStarted+(gestureName==='wave'?2600:1900);
-        this.setMood(action==='patrol'?'fun':'happy');
+        const map={feed:'happy',play:'cheer',sing:'happy',trick:'wave',patrol:'nod',gift:'happy',greet:'wave',happy:'happy',bow:'bow',curious:'curious',shy:'shy',smile:'smile',heart:'heart',thinking:'glance',laugh:'cheer'};
+        gestureName=map[action]||'nod'; gestureStarted=performance.now(); gestureUntil=gestureStarted+(gestureName==='wave'?2600:gestureName==='bow'?1500:1900);
+        const mood = ({curious:'curious',shy:'shy',heart:'love',thinking:'thinking',patrol:'calm',laugh:'happy'})[action] || 'happy';
+        this.setMood(mood, 3600);
+        return gestureName;
       },
+      react(action='smile') { return this.perform(action); },
+      getMood() { return activeMood; },
       playDance(style='aurora', duration=18000) {
         const allowed = ['aurora','ballet','pop','victory'];
         if (!loaded || !vrm || reducedMotion || !allowed.includes(style)) return false;
@@ -653,7 +683,7 @@ async function boot() {
         this.setMood('happy');
         return true;
       },
-      stopDance() { danceName=''; danceUntil=0; danceLoop=false; return true; },
+      stopDance() { danceName=''; danceUntil=0; danceLoop=false; gestureName='idle'; gestureUntil=0; return true; },
       speak(ms=1800) { speakingUntil = performance.now() + clamp(Number(ms) || 1800, 250, 12000); },
       stopSpeaking() { speakingUntil = 0; clearMouth(); },
       setOutfit(name) { applySkin(name); },
