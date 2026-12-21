@@ -57,8 +57,7 @@
   if(!event&&state.lastGreetingAt&&now-state.lastGreetingAt<COOLDOWN)return false;
   const line=event?event.line:greeting(now,state.lastVisitAt);
   if(event)state.lastPresentedGameEvent=event.key;
-  else state.lastGreetingAt=now;
-  state.lastVisitAt=now;write(uid,state);
+  state.lastGreetingAt=now;state.lastVisitAt=now;write(uid,state);
   const status=document.getElementById('hikariReactionStatus');
   if(status)status.textContent=line;
   const action=event?(eventGestures[event.type]||'smile'):'greet';
