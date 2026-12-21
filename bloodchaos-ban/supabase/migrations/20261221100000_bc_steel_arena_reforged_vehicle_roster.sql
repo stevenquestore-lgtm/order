@@ -41,26 +41,31 @@ declare
 begin
   v_definition := pg_get_functiondef('public.bc_steel_action(text,jsonb,uuid)'::regprocedure);
 
-  v_updated := replace(
-    v_definition,
-    'v_class not in (''medium'',''scout'',''heavy'')',
-    'v_class not in (''medium'',''scout'',''heavy'',''assault'',''destroyer'',''artillery'')'
-  );
-  if v_updated = v_definition then
-    raise exception 'Steel Arena migration stopped: expected class allowlist was not found in bc_steel_action.';
-  end if;
-  v_definition := v_updated;
-
-  v_updated := replace(
-    v_definition,
-    'v_cost:=case v_class when ''scout'' then 350 when ''heavy'' then 700 else 0 end;',
-    'v_cost:=case v_class when ''scout'' then 350 when ''heavy'' then 700 when ''assault'' then 1100 when ''destroyer'' then 1600 when ''artillery'' then 2200 else 0 end;'
-  );
-  if v_updated = v_definition then
-    raise exception 'Steel Arena migration stopped: expected garage price schedule was not found in bc_steel_action.';
+  if position('v_class not in (''medium'',''scout'',''heavy'',''assault'',''destroyer'',''artillery'')' in v_definition)=0 then
+    v_updated := replace(
+      v_definition,
+      'v_class not in (''medium'',''scout'',''heavy'')',
+      'v_class not in (''medium'',''scout'',''heavy'',''assault'',''destroyer'',''artillery'')'
+    );
+    if v_updated = v_definition then
+      raise exception 'Steel Arena migration stopped: expected class allowlist was not found in bc_steel_action.';
+    end if;
+    v_definition := v_updated;
   end if;
 
-  execute v_updated;
+  if position('v_cost:=case v_class when ''scout'' then 350 when ''heavy'' then 700 when ''assault'' then 1100 when ''destroyer'' then 1600 when ''artillery'' then 2200 else 0 end;' in v_definition)=0 then
+    v_updated := replace(
+      v_definition,
+      'v_cost:=case v_class when ''scout'' then 350 when ''heavy'' then 700 else 0 end;',
+      'v_cost:=case v_class when ''scout'' then 350 when ''heavy'' then 700 when ''assault'' then 1100 when ''destroyer'' then 1600 when ''artillery'' then 2200 else 0 end;'
+    );
+    if v_updated = v_definition then
+      raise exception 'Steel Arena migration stopped: expected garage price schedule was not found in bc_steel_action.';
+    end if;
+    v_definition := v_updated;
+  end if;
+
+  execute v_definition;
 end;
 $steel_vehicle_rpc$;
 
