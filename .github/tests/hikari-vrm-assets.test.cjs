@@ -67,6 +67,9 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
   assert.equal(manifest.policy.defaultPortraitFallbackRequired, true);
   assert.ok(runtime.includes('catch (error)'));
   assert.ok(runtime.includes('function createIceAccessories()'));
+  assert.ok(runtime.includes('function createIceWardrobe()'));
+  assert.ok(runtime.includes('new THREE.CylinderGeometry(.13,.255,.58'));
+  assert.ok(runtime.includes('if (!loadedCustomModel) createIceWardrobe()'));
   assert.ok(runtime.includes('new THREE.OctahedronGeometry'));
   assert.ok(runtime.includes('function createSnowField()'));
   assert.ok(runtime.includes('new THREE.Points(snowGeometry,material)'));
