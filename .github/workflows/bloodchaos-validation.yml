@@ -225,6 +225,7 @@ jobs:
               Path("bloodchaos-ban/supabase/migrations/20261220140000_bc_retire_legacy_season_xp_rpc_contracts.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261220141000_bc_season_2_verified_activity_independent_of_coin_cap.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261220142000_bc_retire_pet_progression_keep_hikari_appearance.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_permanent_upgrades_v1.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql"),
               Path("bloodchaos-ban/supabase/schema.sql"),
               Path("bloodchaos-ban/supabase/duel-rooms.sql"),
