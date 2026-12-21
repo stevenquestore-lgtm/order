@@ -186,6 +186,10 @@ jobs:
         run: node --test .github/tests/steel-arena-equipment.test.cjs
       - name: Syntax-check Steel Arena tactical equipment runtime
         run: node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-equipment.js
+      - name: Test Steel Arena BCoin progression and daily contracts
+        run: node --test .github/tests/steel-arena-progression.test.cjs
+      - name: Syntax-check Steel Arena progression runtime
+        run: node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-progression.js
 
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban
