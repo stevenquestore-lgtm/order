@@ -92,7 +92,7 @@ test('BCOIN CENTRAL hides the previous account dashboard until the new account d
  const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
  assert.match(central,/function resetAccountState\(\)[\s\S]*undergroundState=null;roomState=null;trainingState=null;examState=null/);
  assert.match(central,/if\(hasCurrentWallet\)\{dashboard\.classList\.remove\('hidden'\)/);
- assert.match(central,/if\(!walletReady\)\{\s*dashboard\.classList\.add\('hidden'\)/);
+ assert.match(central,/if\(!walletReady\)\{[\s\S]*?dashboard\.classList\.remove\('hidden'\)/,'wallet failure must keep the dashboard visible because the retry message is nested inside it');
  assert.match(central,/bcCentralRetryWallet/);
 });
 
