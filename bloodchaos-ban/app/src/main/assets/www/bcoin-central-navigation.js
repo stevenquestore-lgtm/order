@@ -40,6 +40,18 @@
  const navButtons=[...nav.querySelectorAll('[data-bc-central-jump]')];
  const topFolds=['bcCentralUndergroundFold','bcCentralCommandFold','bcCentralTasksFold','bcCentralProfileFold'].map(id=>document.getElementById(id)).filter(Boolean);
  const setActive=button=>navButtons.forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);if(active)item.setAttribute('aria-current','location');else item.removeAttribute('aria-current')});
+ // Public entry point used by the Profile shortcut. The dossier lives inside a
+ // collapsed <details>; open it first, then scroll after the browser has laid it out.
+ window.BloodChaosOpenCommanderProfile=()=>{
+  const fold=document.getElementById('bcCentralProfileFold'),target=document.getElementById('bcCommanderRankTree');
+  if(!fold||!target||!root||root.classList.contains('hidden'))return false;
+  topFolds.forEach(other=>{if(other!==fold)other.open=false});
+  fold.open=true;
+  const button=navButtons.find(item=>item.dataset.bcCentralJump===fold.id);if(button)setActive(button);
+  const scroll=()=>{if(fold.open&&!root.classList.contains('hidden'))target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+  if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(scroll);else window.setTimeout(scroll,0);
+  return true;
+ };
  navButtons.forEach(button=>{const target=document.getElementById(button.dataset.bcCentralJump);if(!target)return;button.setAttribute('aria-controls',target.id);if(target.tagName==='DETAILS'){button.setAttribute('aria-expanded',target.open?'true':'false');target.addEventListener('toggle',()=>button.setAttribute('aria-expanded',target.open?'true':'false'))}});
  topFolds.forEach(fold=>fold.addEventListener('toggle',()=>{if(!fold.open)return;topFolds.forEach(other=>{if(other!==fold)other.open=false});const button=navButtons.find(item=>item.dataset.bcCentralJump===fold.id);if(button)setActive(button);if(fold.id==='bcCentralUndergroundFold'){window.BloodChaosLoadCentralModules?.('bc-underground');window.BloodChaosCentralLoadDeferred?.('underground')}if(fold.id==='bcCentralCommandFold')window.BloodChaosLoadCentralModules?.('bc-command-center');if(fold.id==='bcCentralTasksFold')window.BloodChaosCentralLoadDeferred?.('tasks')}));
  if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];if(!visible)return;const button=navButtons.find(item=>item.dataset.bcCentralJump===visible.target.id);if(button)setActive(button)},{rootMargin:'-18% 0px -65% 0px',threshold:[0,.2,.5]});navButtons.forEach(button=>{const target=document.getElementById(button.dataset.bcCentralJump);if(target)observer.observe(target)})}
