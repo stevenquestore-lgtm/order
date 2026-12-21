@@ -1731,6 +1731,16 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
    status.textContent=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?'Включено системное уменьшение анимации. Отключи его, чтобы увидеть танец.':'3D-модель пока не готова. Повтори после её загрузки.';
   }
  });
+ const hikariReactionStudio=$('hikariReactionStudio');
+ hikariReactionStudio?.addEventListener('click',event=>{
+  const button=event.target.closest('[data-hikari-reaction]');if(!button)return;
+  const action=button.dataset.hikariReaction;
+  const copy={smile:['Улыбка','Я рада, что ты заглянул.'],curious:['Любопытство','А что мы сегодня будем делать?'],shy:['Смущение','Ой… ты меня немного смутил.'],heart:['Сердечко','Это маленькое сердечко — для тебя.'],bow:['Поклон','Командир, рада тебя видеть.'],laugh:['Радость','Ха! Вот это настроение!']};
+  const line=copy[action];if(!line)return;
+  window.HikariVRM?.react?.(action);
+  const status=$('hikariReactionStatus');if(status)status.textContent=line[0]+': '+line[1];
+  speakHikariOwnVoice(line[1]);
+ });
  bindPetAction('petSyncRetry',loadPetServer);
  document.querySelector('.pet-personality-options')?.addEventListener('click',e=>{const b=e.target.closest('[data-pet-personality]');if(b)choosePersonality(b.dataset.petPersonality)});
  $('petTrainingStart')?.addEventListener('click',startTraining);$('petTrainingTargets')?.addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(b)shootTrainingTarget(Number(b.dataset.target))});$('petExpeditionStart')?.addEventListener('click',startExpedition);$('petExpeditionChoices')?.addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)chooseExpedition(b.dataset.expedition)});
