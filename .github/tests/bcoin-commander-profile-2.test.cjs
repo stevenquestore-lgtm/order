@@ -51,7 +51,7 @@ test('update does not replace server rating, achievement or medal state with loc
   assert.match(central, /loadPanel\('Командир',window\.BloodChaosCommanderAPI,\['load'\]/);
   assert.match(central, /\['Недельный экзамен',window\.BloodChaosCommanderWeeklyExamAPI,\['load',null\]/,'weekly exam is registered in the deferred tasks loader');
   assert.match(central, /window\.BloodChaosCentralLoadDeferred=async group=>/,'deferred tasks loader is account-scoped and explicit');
-  assert.match(navigation, /bcCentralTasksFold[\s\S]*?BloodChaosCentralLoadDeferred\?\.\('tasks'\)/,'opening the tasks fold triggers the deferred exam load');
+  assert.match(navigation, /target\.id==='bcCommanderWeeklyExam'\)window\.BloodChaosCentralLoadDeferred\?\.\('tasks'\)/,'opening the tasks section triggers the deferred exam load');
 });
 
 test('commander profile keeps rank, achievements, medals and stats readable on narrow screens', () => {
@@ -77,17 +77,14 @@ test('Commander rating migration is independent of every legacy XP field', () =>
 });
 
 
-test('Commander dossier shortcut waits for the lazy profile fold and opens it before scrolling',()=>{
+test('Commander dossier shortcut scrolls directly without wrapping the large dashboard in details',()=>{
   assert.match(app,/window\.BloodChaosOpenCommanderProfile==='function'&&window\.BloodChaosOpenCommanderProfile\(\)/);
   assert.match(app,/const deadline=Date\.now\(\)\+6000/);
   assert.doesNotMatch(app,/setTimeout\(\(\)=>document\.getElementById\('bcCommanderRankTree'\)\?\.scrollIntoView\(\{behavior:'smooth',block:'start'\}\),180\)/);
   assert.match(navigation,/window\.BloodChaosOpenCommanderProfile=\(\)=>/);
   assert.match(navigation,/target\.scrollIntoView\(\{behavior:'auto',block:'start'\}\)/);
-  const openerStart=navigation.indexOf('window.BloodChaosOpenCommanderProfile');
-  const openerEnd=navigation.indexOf('navButtons.forEach(button=>',openerStart);
-  const opener=navigation.slice(openerStart,openerEnd);
-  assert.ok(opener.indexOf('fold.open=true')>=0,'profile details must be expanded');
-  assert.ok(opener.indexOf('fold.open=true')<opener.indexOf('target.scrollIntoView'),'scroll must happen only after the hidden fold is opened');
+  assert.match(navigation,/data-bc-central-jump="bcCommanderRankTree"/);
+  assert.doesNotMatch(navigation,/foldRange\(|bcCentralProfileFold|fold\.open=true/);
 });
 
 test('home profile and BCOIN CENTRAL share one bounded Commander RPC snapshot',()=>{
