@@ -147,7 +147,9 @@ async function load(force=false){
    if(request!==seq)return;
    const walletReady=!!state&&stateUserId===requestUserId;
    if(!walletReady){
-    dashboard.classList.add('hidden');login.classList.add('hidden');
+    // The retry/error host lives inside the dashboard. Hiding its parent here
+    // produced a blank Central screen that looked like a frozen app.
+    dashboard.classList.remove('hidden');login.classList.add('hidden');
     lastLoadedAt=0;lastLoadedUserId='';
     showCentralLoadError('Не удалось подключить счёт BCoin. '+(failures.length?failures.join(' · '):'Проверь соединение и повтори загрузку.'),true);
     return false;
@@ -174,9 +176,10 @@ async function load(force=false){
    return true;
   }catch(error){
    if(request===seq){
-    const walletReady=!!state&&stateUserId===requestUserId;
-    $('bcCentralDashboard').classList.toggle('hidden',!walletReady);
-    $('bcCentralLogin').classList.toggle('hidden',authenticated);
+    // Keep the dashboard visible: bcCentralError is nested inside it and
+    // must remain visible together with its retry action after a wallet failure.
+    $('bcCentralDashboard').classList.remove('hidden');
+    $('bcCentralLogin').classList.add('hidden');
     lastLoadedAt=0;lastLoadedUserId='';
     showCentralLoadError(error?.message||'Не удалось загрузить данные BCOIN CENTRAL.',true);
    }
