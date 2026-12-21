@@ -354,12 +354,17 @@ async function claimWaveReward(){
  if(!activeRunId||!steelOnline||!activeRunUserId){node.textContent='ОФФЛАЙН · НАГРАДА ЗА ВОЛНУ НЕ СОХРАНЯЕТСЯ';return}
  if(currentSteelUserId()!==activeRunUserId){node.textContent='ВОЙДИ В ИСХОДНЫЙ АККАУНТ ДЛЯ НАГРАДЫ';return}
  const api=window.parent&&window.parent.BloodChaosSteelWaveAPI;if(!api||typeof api.action!=='function'){node.textContent='СЕРВЕР НАГРАД НЕДОСТУПЕН';return}
- const key='bc_steel_wave_pending:'+activeRunUserId+':'+activeRunId+':'+wave;let requestId=null;
- try{requestId=localStorage.getItem(key)}catch(e){}
- if(!requestId){requestId=makeSteelRequestId();try{localStorage.setItem(key,requestId)}catch(e){}}
- node.textContent='ПОДТВЕРЖДЕНИЕ ВОЛНЫ НА СЕРВЕРЕ…';
- const result=await api.action(activeRunId,wave,requestId);
- if(result?.error){node.textContent='НАГРАДА ОЖИДАЕТ СВЯЗИ · ЗАПРОС СОХРАНЁН';return}
+ const key='bc_steel_wave_pending:'+activeRunUserId+':'+activeRunId+':'+wave;let pending=null;
+ try{pending=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+ if(!pending||!pending.requestId){pending={requestId:makeSteelRequestId(),kills:Math.max(0,Number(waveKills)||0)};try{localStorage.setItem(key,JSON.stringify(pending))}catch(e){}}
+ node.textContent='ПОДТВЕРЖДЕНИЕ ВОЛНЫ И УБИЙСТВ НА СЕРВЕРЕ…';
+ const result=await api.action(activeRunId,wave,pending.kills,pending.requestId);
+ if(result?.error){
+  const message=String(result.error.message||'');
+  if(message.includes('Недостаточно подтверждённых уничтожений')){try{localStorage.removeItem(key)}catch(e){}node.textContent='НАГРАДА НЕ ПОЛОЖЕНА · НЕДОСТАТОЧНО УНИЧТОЖЕНИЙ'}
+  else node.textContent='НАГРАДА ОЖИДАЕТ СВЯЗИ · ЗАПРОС СОХРАНЁН';
+  return
+ }
  try{localStorage.removeItem(key)}catch(e){}
  const data=result?.data||{},reward=Math.max(0,Number(data.reward_bc)||0);
  if(Number.isFinite(Number(data.state?.balance)))garageSave.balance=Math.max(0,Number(data.state.balance));
@@ -371,9 +376,11 @@ async function retryPendingWaveRewards(){
  const prefix='bc_steel_wave_pending:'+uid+':',keys=[];
  try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith(prefix))keys.push(key)}}catch(e){return}
  for(const key of keys){
-  const parts=key.split(':'),runId=parts[2],completedWave=Number(parts[3]);let requestId=null;try{requestId=localStorage.getItem(key)}catch(e){}
-  if(!runId||!completedWave||!requestId)continue;
-  const result=await api.action(runId,completedWave,requestId);if(result?.error)continue;
+  const parts=key.split(':');const runId=parts[2],completedWave=Number(parts[3]);let pending=null;
+  try{pending=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+  if(!pending||!pending.requestId||!Number.isFinite(Number(pending.kills))||!runId||!completedWave)continue;
+  const result=await api.action(runId,completedWave,Number(pending.kills),pending.requestId);
+  if(result?.error){if(String(result.error.message||'').includes('Недостаточно подтверждённых уничтожений')){try{localStorage.removeItem(key)}catch(e){}}continue}
   try{localStorage.removeItem(key)}catch(e){}
   const data=result?.data||{},reward=Math.max(0,Number(data.reward_bc)||0);
   if(Number.isFinite(Number(data.state?.balance)))garageSave.balance=Math.max(0,Number(data.state.balance));
