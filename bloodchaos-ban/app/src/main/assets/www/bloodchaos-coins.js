@@ -6,6 +6,7 @@ const uuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxx
 let state=null,busy=false,toastTimer=null,casesState=null,caseBusy=false,loadedUserId=null,extrasLoadedUserId=null,loadPromise=null,loadGeneration=0;
 const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
 const ACTION_TIMEOUT_MS=15000;
+let catalogFilter='all',catalogQuery='',catalogSort='featured';
 const pendingRequestIds=new Map();
 function actionWithTimeout(run,label){
  return new Promise((resolve,reject)=>{
@@ -31,6 +32,8 @@ function setHeaderBalance(value){
  const node=$('bcCoinHeaderValue');if(node)node.textContent=state?money(value):'—';
  const header=$('bcCoinHeader');if(header)header.classList.toggle('is-ready',!!state);
 }
+window.BloodChaosCoinSnapshot=()=>state?{balance:Number(state.balance)||0,earned:Number(state.earned)||0,spent:Number(state.spent)||0,dailyEarned:Number(state.dailyEarned)||0,equippedFrame:state.equippedFrame||null}:null;
+function publishCoinSnapshot(){window.dispatchEvent(new Event('bc:coin-snapshot-updated'))}
 
 function rarityLabel(r){return r==='legendary'?'ЛЕГЕНДАРНАЯ':r==='epic'?'ЭПИЧЕСКАЯ':'РЕДКАЯ'}
 function caseEmoji(id){return id==='mythic'?'💠':id==='elite'?'🧊':'🎁'}
@@ -78,7 +81,7 @@ async function openCase(id,button){
 }
 
 function renderLocked(){
- state=null;setHeaderBalance(0);
+ state=null;setHeaderBalance(0);publishCoinSnapshot();
  const balance=$('bcCoinBalance');if(balance)balance.textContent='—';
  $('bcCoinDashboard')?.classList.add('hidden');
  $('bcCoinError')?.classList.add('hidden');
@@ -103,7 +106,18 @@ function render(){
  $('bcCoinDailyEarned').textContent=money(state.dailyEarned);
  const owned=new Set(Array.isArray(state.inventory)?state.inventory:[]);
  const catalog=Array.isArray(state.catalog)?state.catalog:[];
- $('bcCoinCatalog').innerHTML=catalog.length?catalog.map(item=>{
+ const query=String($('bcCoinSearch')?.value??catalogQuery).trim().toLocaleLowerCase('ru-RU');catalogQuery=query;
+ let visibleCatalog=catalog.filter(item=>{
+  const ownedItem=owned.has(item.id)||!!item.owned;
+  if(catalogFilter==='profile'&&item.category!=='profile')return false;
+  if(catalogFilter==='owned'&&!ownedItem)return false;
+  if(catalogFilter==='available'&&ownedItem)return false;
+  return !query||(String(item.title||'')+' '+String(item.description||'')).toLocaleLowerCase('ru-RU').includes(query);
+ });
+ if(catalogSort==='price-low')visibleCatalog.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
+ if(catalogSort==='price-high')visibleCatalog.sort((a,b)=>(Number(b.price)||0)-(Number(a.price)||0));
+ document.querySelectorAll('[data-coin-filter]').forEach(button=>{const active=button.dataset.coinFilter===catalogFilter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
+ $('bcCoinCatalog').innerHTML=visibleCatalog.length?visibleCatalog.map(item=>{
   const has=owned.has(item.id)||item.owned,price=Number(item.price)||0;
   const isGold=item.id==='anime_gold',art=({
    anime_gold:{emoji:'👸🏻',image:'assets/bcoin/anime-gold.svg',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ НАГРАДА',number:'01',style:'gold-art'},
@@ -118,7 +132,7 @@ function render(){
   return '<article class="bc-coin-item '+(isGold?'is-gold':'')+'">'+
    '<div class="bc-coin-item-art '+art.style+'"><span class="bc-coin-art-spark">✦</span>'+(art.image?'<img class="bc-coin-art-image" src="'+art.image+'" alt="'+esc(item.title)+'">':'<span class="bc-coin-art-main">'+art.emoji+'</span>')+'<span class="bc-coin-art-ribbon">'+art.ribbon+'</span></div>'+
    '<div class="bc-coin-item-copy"><div class="bc-coin-item-meta"><span>'+art.rarity+'</span><b>'+art.number+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="bc-coin-progress"><i style="width:'+progress+'%"></i></div><small class="bc-coin-progress-label">'+(has?'НАГРАДА УЖЕ ТВОЯ':missing?'ЕЩЁ '+money(missing)+' BC ДО НАГРАДЫ':'БАЛАНС ДОСТАТОЧЕН')+'</small><div class="bc-coin-item-buy"><strong>◈ '+money(price)+' BC</strong><button type="button" data-buy="'+esc(item.id)+'" '+(has||busy||missing>0?'disabled':'')+'>'+(has?'✓ В КОЛЛЕКЦИИ':missing?'НЕ ХВАТАЕТ BC':'ПОЛУЧИТЬ')+'</button></div></div></article>';
- }).join(''):'<div class="bc-coin-empty">Новые награды скоро появятся на витрине.</div>';
+ }).join(''):'<div class="bc-coin-empty">'+(query?'По запросу ничего не найдено. Измени поиск или фильтр.':'В этой категории пока нет наград.')+'</div>';
  document.querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>{const item=catalog.find(x=>x.id===button.dataset.buy);if(item&&!item.owned&&!owned.has(item.id))confirmPurchase(item)}));
  const collection=$('bcCoinCollection');
  const ownedItems=catalog.filter(item=>owned.has(item.id)||item.owned);
@@ -144,6 +158,7 @@ function render(){
   const date=row.createdAt?new Date(row.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   return '<div class="bc-coin-ledger-row"><span class="bc-coin-ledger-icon '+(positive?'plus':'minus')+'">'+(positive?'+':'−')+'</span><div><b>'+esc(row.description||row.source||'Операция BCoin')+'</b><small>'+esc(date)+'</small></div><strong class="'+(positive?'plus':'minus')+'">'+(positive?'+':'')+money(row.amount)+' BC</strong></div>';
  }).join(''):'<div class="bc-coin-empty">История операций появится после первого начисления.</div>';
+ publishCoinSnapshot();
 }
 async function setEquipment(action,itemId=null){
  if(busy||!state)return;busy=true;render();
@@ -251,6 +266,9 @@ $('bcCoinGoOnline')?.addEventListener('click',()=>document.querySelector('[data-
 $('bcCoinRetry')?.addEventListener('click',()=>load(true));
 $('bcCoinDaily')?.addEventListener('click',claimDaily);
 $('bcCoinCases')?.addEventListener('click',event=>{const button=event.target.closest('[data-case-open]');if(button)openCase(button.getAttribute('data-case-open'),button)});
+$('bcCoinSearch')?.addEventListener('input',event=>{catalogQuery=event.target.value;render()});
+$('bcCoinFilters')?.addEventListener('click',event=>{const button=event.target.closest('[data-coin-filter]');if(!button)return;catalogFilter=button.dataset.coinFilter||'all';render()});
+$('bcCoinSort')?.addEventListener('change',event=>{catalogSort=event.target.value||'featured';render()});
 $('bcCoinHeader')?.addEventListener('click',()=>document.querySelector('[data-tab="bcoins"]')?.click());
 window.addEventListener('bc:auth-state',e=>{
  if(e.detail?.authenticated){loadedUserId=null;extrasLoadedUserId=null;load(false,false)}
