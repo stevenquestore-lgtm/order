@@ -37,11 +37,14 @@ Scope: `bloodchaos-ban/app/src/main/assets/www/steel-arena.*`, the online Steel 
 
 ## 4. Implemented in this branch
 
-- Added an independent right-side mobile aim/turret joystick; left joystick remains movement/turn.
-- Added persistent turret aim angle while the player is moving and firing.
-- Mouse look now also adjusts turret aim, retaining desktop pointer-lock/drag behavior.
-- Updated mobile layout sizing, spacing, safe-area positioning, and compact landscape sizing for both sticks.
-- Added a dedicated regression test for the dual-stick contract.
+- Added independent movement and turret-aim sticks; the player can steer, aim the turret and fire concurrently.
+- Added persistent turret aim angle while moving/firing; mouse look also adjusts turret aim and retains desktop pointer-lock/drag behavior.
+- Added mobile dual-stick sizing, safe-area spacing and compact landscape rules.
+- Added a dedicated regression test for mobile controls.
+- Added the server-owned permanent Workshop: armor, engine, cannon, reload and support, 10 levels per branch.
+- Added a dedicated security-definer purchase RPC with RLS-denied state/request tables, profile/wallet locking, BCoin ledger debit, rate limiting and idempotent retry receipts.
+- Permanent upgrades are loaded from the server and applied to player/ally combat stats; temporary between-wave buffs remain separate.
+- Added isolated PostgreSQL runtime assertions for purchase price, wallet/lifetime-spent updates, one ledger row, retry idempotency and persisted level reads.
 
 ## 5. Global update plan — ordered delivery stages
 
@@ -57,8 +60,8 @@ Refactor the current combined menu into a dedicated Hangar shell with tabs:
 - Operations / map, mode, weather, difficulty, and deployment.
 Keep the existing 3D preview and reuse existing garage purchase/select APIs. Add keyboard/gamepad-friendly focus and mobile-safe scrolling.
 
-### Stage 3 — permanent tank progression
-Add a new isolated server-owned Steel Arena upgrade record. Proposed branches: armor, engine, cannon, reload, special systems. Purchases must debit BCoin through a security-definer RPC, use idempotency request IDs, lock the profile and coin wallet in the established order, write a BCoin ledger entry, and return canonical state. Do not store authoritative upgrades only in localStorage. Do not apply a migration to production automatically.
+### Stage 3 — permanent tank progression (implemented in this branch)
+The new migration adds server-owned armor, engine, cannon, reload and support branches, each capped at 10 levels. Purchases debit BCoin through a security-definer RPC, use idempotency request IDs, lock profile and wallet rows, write a unique BCoin ledger entry, and return canonical state. Local storage holds only pending request IDs for safe retry; it is not authoritative. Production migration remains unapplied.
 
 ### Stage 4 — wave build system
 Keep current temporary upgrade choice after each completed Survival wave. Expand the pool with shield, critical hit, armor-piercing, repair drone, and tactical modules; add rarity and duplicate stacking caps. Add special reward choice every fifth wave / boss. Temporary run buffs reset after the run; permanent hangar upgrades do not.
