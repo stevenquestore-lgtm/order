@@ -178,6 +178,10 @@ jobs:
         run: node --test .github/tests/steel-arena-hangar.test.cjs
       - name: Test Steel Arena six-class vehicle progression and BCoin migration
         run: node --test .github/tests/steel-arena-vehicle-roster.test.cjs
+      - name: Test Steel Arena modular loadouts and BCoin purchases
+        run: node --test .github/tests/steel-arena-modular-system.test.cjs
+      - name: Syntax-check Steel Arena modular workshop
+        run: node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-modules.js
 
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban
