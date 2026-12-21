@@ -397,7 +397,23 @@ async function selectGarageClass(name){
  applyGarageState(res.data?.state);refreshGarage();await window.BCSteelModules?.load?.();spawnPlayer(true);setGarageStatus('АНГАР СИНХРОНИЗИРОВАН · СЕРВЕР');return true
 }
 function spawnEnemy(){
- let x=0,z=0;for(let attempt=0;attempt<30;attempt++){const side=Math.floor(Math.random()*4);x=side===0?-64:side===1?64:(Math.random()-.5)*116;z=side===2?-46:side===3?46:(Math.random()-.5)*90;if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22)break}
+ let x=0,z=0,foundSpawn=false;
+ for(let attempt=0;attempt<30;attempt++){
+  const side=Math.floor(Math.random()*4);
+  x=side===0?-64:side===1?64:(Math.random()-.5)*116;
+  z=side===2?-46:side===3?46:(Math.random()-.5)*90;
+  if(!blocked(x,z,2.2)&&Math.hypot(x-player.position.x,z-player.position.z)>22){foundSpawn=true;break}
+ }
+ if(!foundSpawn){
+  const candidates=[];
+  for(let i=0;i<=16;i++){
+   const t=-40+i*5;
+   candidates.push({x:-68,z:t},{x:68,z:t},{x:t*1.65,z:-44},{x:t*1.65,z:44});
+  }
+  const safe=candidates.filter(p=>!blocked(p.x,p.z,2.2)&&Math.hypot(p.x-player.position.x,p.z-player.position.z)>22);
+  safe.sort((a,b)=>Math.hypot(b.x-player.position.x,b.z-player.position.z)-Math.hypot(a.x-player.position.x,a.z-player.position.z));
+  if(safe.length){x=safe[0].x;z=safe[0].z}
+ }
  const boss=wave%5===0&&bossSpawnedWave!==wave;if(boss)bossSpawnedWave=wave;
  let type;
  if(boss){
