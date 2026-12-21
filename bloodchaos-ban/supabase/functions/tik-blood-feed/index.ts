@@ -58,7 +58,7 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
 }
 async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
-  const page = 2 + Math.floor(Math.random() * 2);
+  const page = 1 + Math.floor(Math.random() * 3);
   const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
@@ -129,10 +129,15 @@ Deno.serve(async (req: Request) => {
     // A balanced fan-out samples five different interests in parallel.
     const chosenGroup = CONTENT_GROUPS.find(group => group.id === requestedCategory);
     const groups = chosenGroup ? [chosenGroup] : shuffle(CONTENT_GROUPS).slice(0, 5);
-    const settled = await Promise.allSettled(groups.map((group, index) => {
-      const term = group.terms[Math.floor(Math.random() * group.terms.length)];
-      return loadQuery(apiKey, term, index < 3 ? "latest" : "popular", group, refresh);
-    }));
+    const queryJobs = groups.flatMap(group => {
+      const terms = chosenGroup ? shuffle(group.terms).slice(0, 2) : [group.terms[Math.floor(Math.random() * group.terms.length)]];
+      return terms.map((term, index) => ({
+        group, term, order: chosenGroup ? (index === 0 ? "latest" : "popular") : (index < 3 ? "latest" : "popular"),
+      }));
+    });
+    const settled = await Promise.allSettled(queryJobs.map(job =>
+      loadQuery(apiKey, job.term, job.order, job.group, refresh)
+    ));
     const selected: any[] = [];
     let successfulBuckets = 0, cachedBuckets = 0;
     for (const result of settled) {
