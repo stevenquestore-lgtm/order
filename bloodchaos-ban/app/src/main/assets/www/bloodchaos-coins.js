@@ -32,7 +32,7 @@ function setHeaderBalance(value){
  const node=$('bcCoinHeaderValue');if(node)node.textContent=state?money(value):'—';
  const header=$('bcCoinHeader');if(header)header.classList.toggle('is-ready',!!state);
 }
-window.BloodChaosCoinSnapshot=()=>state?{balance:Number(state.balance)||0,earned:Number(state.earned)||0,spent:Number(state.spent)||0,dailyEarned:Number(state.dailyEarned)||0,equippedFrame:state.equippedFrame||null}:null;
+window.BloodChaosCoinSnapshot=()=>state?{balance:Number(state.balance)||0,earned:Number(state.earned)||0,spent:Number(state.spent)||0,dailyEarned:Number(state.dailyEarned)||0,dailySessions:Number(state.dailySessions)||0,dailyMissionClaimed:!!state.dailyMissionClaimed,equippedFrame:state.equippedFrame||null}:null;
 function publishCoinSnapshot(){window.dispatchEvent(new Event('bc:coin-snapshot-updated'))}
 
 function rarityLabel(r){return r==='legendary'?'ЛЕГЕНДАРНАЯ':r==='epic'?'ЭПИЧЕСКАЯ':'РЕДКАЯ'}
