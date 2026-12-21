@@ -47,6 +47,18 @@ test('profile and games show the authoritative shared wallet snapshot and store 
  assert.match(coins,/window\.BloodChaosCoinSnapshot=\(\)=>state\?/);
 });
 
+test('games hub shows the server-confirmed daily BCoin activity counter without local reward fabrication',()=>{
+ assert.match(html,/id="gamesCoinSessions"/);
+ assert.match(html,/id="gamesCoinMissionBar"/);
+ assert.match(html,/id="gamesCoinMission"/);
+ assert.match(coins,/dailySessions:Number\(state\.dailySessions\)\|\|0/);
+ assert.match(coins,/dailyMissionClaimed:!!state\.dailyMissionClaimed/);
+ assert.match(app,/function paintGamesCoinSummary\(\)/);
+ assert.match(app,/bc:coin-snapshot-updated/);
+ assert.match(app,/coin\?\.dailySessions/);
+ assert.match(css,/\.bc-game-bcoin-progress/);
+});
+
 test('mobile storefront and case animations respect compact layouts and reduced motion',()=>{
  assert.match(css,/@media\(max-width:420px\)/);
  assert.match(css,/\.bc-case-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
