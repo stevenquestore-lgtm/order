@@ -1630,10 +1630,10 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   const payload={skin:id,accessory:pet.accessory},uid=window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated?String(window.BloodChaosAuth.userId||''):'guest';
   pet.skin=id;save();const stageCard=$('petStageCard');if(stageCard)stageCard.dataset.skin=id;
   if(window.HikariVRM&&typeof window.HikariVRM.setOutfit==='function')window.HikariVRM.setOutfit(id);
-  render();
+  render();if(!options.silent)speakHikariOwnVoice('Я примерила новый образ. Как тебе мой стиль?');
   const data=petServerBusy?offlinePetAction('cosmetic_update',payload,uid,petUuid()):await petAction('cosmetic_update',payload);
   if(data&&data.state)applyPetServerState(data.state);
-  render();if(!options.silent)speakHikariOwnVoice('Я примерила новый образ. Как тебе мой стиль?');
+  render();
   if(uid!=='guest')setTimeout(()=>{if(petServerReady&&!petServerBusy)flushOfflinePetQueue(uid)},1200);
  }
  async function chooseAccessory(id,options={}){
@@ -1642,10 +1642,10 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   pet.accessory=id;save();const stageCard=$('petStageCard');if(stageCard)stageCard.dataset.accessory=id;
   const overlay=$('petAccessoryOverlay');if(overlay)overlay.textContent=accessoryIcons[id]||'';
   if(window.HikariVRM&&typeof window.HikariVRM.setAccessory==='function')window.HikariVRM.setAccessory(id);
-  render();
+  render();if(!options.silent)speakHikariOwnVoice('Я добавила украшение. Теперь образ завершён!');
   const data=petServerBusy?offlinePetAction('cosmetic_update',payload,uid,petUuid()):await petAction('cosmetic_update',payload);
   if(data&&data.state)applyPetServerState(data.state);
-  render();if(!options.silent)speakHikariOwnVoice('Я добавила украшение. Теперь образ завершён!');
+  render();
   if(!petServerBusy&&uid!=='guest'&&petServerReady)setTimeout(()=>flushOfflinePetQueue(uid),900);
  }
  async function secretEvent(){const data=await petAction('secret_event');if(!data)return;const r=data.result||{};if(r.rationsGain)say(pick(voiceLines.secret)+' Нашёл '+r.rationsGain+' пайков!');else if(r.bondGain)say('Пока тебя не было, я тренировался. Наша связь стала крепче: +'+r.bondGain+'!');else if(r.bondGain)say('Я нашёл старую фотографию нашего экипажа. Связь стала крепче: +'+r.bondGain+'!');else if(r.happinessGain){say('Я устроил маленькое шоу в ангаре! +'+r.happinessGain+' к настроению.');animate('pet-dance-bounce',null,2200)}else{say('Секретный сигнал принят! Включаю танец победителя.');animate('pet-dance-spin',null,2400);if(window.BloodChaosPlayDanceTrack)window.BloodChaosPlayDanceTrack()}if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
