@@ -56,7 +56,7 @@
   if(!isHikariVisible()||!window.HikariVRM)return false;
   const uid=accountId(),now=Date.now(),state=read(uid),event=pendingGameEvent(state,now);
   // Every genuine visit gets a fresh, non-verbal expression; spoken greetings keep their longer cooldown.
-  if(now-state.lastVisualAt<12000)return false;
+  if(!event&&now-state.lastVisualAt<12000)return false;
   const line=event?event.line:greeting(now,state.lastVisitAt);
   if(event)state.lastPresentedGameEvent=event.key;
   state.lastVisualAt=now;
