@@ -319,6 +319,58 @@ begin
 end;
 $steel_upgrade_runtime$;
 
+
+-- Server-derived BCoin wave milestones: elapsed-time validation, unique wave receipts and daily cap.
+do $steel_wave_reward_runtime$
+declare
+  v_run uuid;
+  v_before bigint;
+  v_after bigint;
+  v_response jsonb;
+  v_retry jsonb;
+  v_duplicate jsonb;
+  v_ledger_count integer;
+  v_daily bigint;
+begin
+  select balance into v_before from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000001';
+  insert into public.bc_steel_runs(user_id,mode,map,tank_class,status,started_at)
+  values('00000000-0000-0000-0000-000000000001','survival','depot','medium','active',clock_timestamp()-interval '30 seconds')
+  returning id into v_run;
+  v_response:=public.bc_steel_wave_reward_action(v_run,1,'22222222-2222-4222-8222-222222222222');
+  if coalesce(v_response->>'confirmed','false')<>'true'
+     or (v_response->>'reward_bc')::bigint<>10
+     or (v_response->>'validated_wave')::integer<>1 then
+    raise exception 'Steel Arena wave 1 reward was not validated: %',v_response;
+  end if;
+  v_retry:=public.bc_steel_wave_reward_action(v_run,1,'22222222-2222-4222-8222-222222222222');
+  if v_retry<>v_response then raise exception 'Steel Arena wave reward request retry was not idempotent'; end if;
+  v_duplicate:=public.bc_steel_wave_reward_action(v_run,1,'33333333-3333-4333-8333-333333333333');
+  if coalesce(v_duplicate->>'already_claimed','false')<>'true'
+     or (v_duplicate->>'reward_bc')::bigint<>0 then
+    raise exception 'A second request credited the same wave twice: %',v_duplicate;
+  end if;
+  begin
+    perform public.bc_steel_wave_reward_action(v_run,3,'44444444-4444-4444-8444-444444444444');
+    raise exception 'A wave beyond elapsed-time validation was accepted';
+  exception when others then
+    if sqlerrm='A wave beyond elapsed-time validation was accepted' then raise; end if;
+    if sqlerrm not like 'Эта волна ещё не подтверждена сервером.%' then raise; end if;
+  end;
+  select balance into v_after from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000001';
+  select rewarded into v_daily from public.bc_steel_wave_daily
+  where user_id='00000000-0000-0000-0000-000000000001';
+  select count(*) into v_ledger_count from public.bc_coin_ledger
+  where user_id='00000000-0000-0000-0000-000000000001'
+    and source='steel_wave_milestone' and source_key='steel-wave:'||v_run::text||':1';
+  if v_after<>v_before+10 or v_daily<>10 or v_ledger_count<>1 then
+    raise exception 'Steel Arena wave reward wallet/ledger invariant failed: balance %, daily %, ledger %',
+      v_after,v_daily,v_ledger_count;
+  end if;
+end;
+$steel_wave_reward_runtime$;
+
 \i .github/tests/legacy-casino-steel-arcade-runtime.sql
 
 select 'Full BCoin wallet conversion, legacy imports, and server-confirmed Arcade runtime tests passed' as result;
