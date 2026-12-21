@@ -40,7 +40,7 @@ test('mobile battle HUD separates movement, turret aim, fire and dodge controls'
 });
 
 test('enemy navigation probes safe forward routes and does not push tanks through solid map geometry',()=>{
- assert.match(game,/Math\.abs\(x\)>59-r\|\|Math\.abs\(z\)>42-r/);
+ assert.match(game,/Math\.abs\(x\)>73-r\|\|Math\.abs\(z\)>49-r/);
  assert.match(game,/function chooseEnemyHeading\(e,targetX,targetZ,step\)/);
  assert.match(game,/chooseEnemyHeading\(e,targetX,targetZ,step\)/);
  assert.match(game,/function keepTanksApart\(\)[\s\S]*?if\(!blocked\(ex,ez,1\.55\)\)/);
