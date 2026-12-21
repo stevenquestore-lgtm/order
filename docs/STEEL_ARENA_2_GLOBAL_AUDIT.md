@@ -63,11 +63,11 @@ Keep the existing 3D preview and reuse existing garage purchase/select APIs. Add
 ### Stage 3 — permanent tank progression (implemented in this branch)
 The new migration adds server-owned armor, engine, cannon, reload and support branches, each capped at 10 levels. Purchases debit BCoin through a security-definer RPC, use idempotency request IDs, lock profile and wallet rows, write a unique BCoin ledger entry, and return canonical state. Local storage holds only pending request IDs for safe retry; it is not authoritative. Production migration remains unapplied.
 
-### Stage 4 — wave build system
-Keep current temporary upgrade choice after each completed Survival wave. Expand the pool with shield, critical hit, armor-piercing, repair drone, and tactical modules; add rarity and duplicate stacking caps. Add special reward choice every fifth wave / boss. Temporary run buffs reset after the run; permanent hangar upgrades do not.
+### Stage 4 — wave build system (implemented in this branch)
+The existing upgrade modal is now invoked after the wave timer ends and the remaining enemies are cleared; the previous silent random auto-upgrade was removed. Standard choices now include shield, repair drone, critical hit and armor-piercing rounds in addition to the existing five buffs. Every fifth wave uses a dedicated elite reward pool. Shield absorbs incoming damage, repair drone heals over time, critical upgrades affect shot damage, and all temporary buffs reset at the next run.
 
 ### Stage 5 — BCoin reward integration and economy balance
-Preserve the existing server-confirmed run reward path. Extend reward rules only inside a server migration after validating time/wave bounds, daily caps, run uniqueness, idempotency, and the BCoin ledger. Wave milestone rewards must be computed server-side from validated elapsed time; never trust a client-supplied wave reward amount. Existing balances and ledger history remain untouched.
+Existing server-confirmed run rewards remain unchanged in this branch. The permanent workshop already spends BCoin through a server ledger transaction. Additional BCoin wave/boss milestone rewards still require a dedicated server migration that derives milestones from validated elapsed time and run state, enforces daily caps and idempotency, and never trusts client-supplied reward amounts. Existing balances and ledger history remain untouched.
 
 ### Stage 6 — mobile / desktop control polish
 Complete dual-stick touch input, responsive fire/dodge buttons, safe-area spacing, configurable HUD scale/opacity/placement, vibration toggle, pause/resume, and simultaneous multitouch regression checks. Desktop keyboard/mouse stays supported.
