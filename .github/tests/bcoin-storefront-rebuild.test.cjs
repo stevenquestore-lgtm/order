@@ -24,7 +24,7 @@ test('storefront filtering is presentation-only and the collection still renders
  assert.match(coins,/const catalog=Array\.isArray\(state\.catalog\)\?state\.catalog:\[\]/);
  assert.match(coins,/const collection=\$\('bcCoinCollection'\)/);
  assert.match(coins,/const ownedItems=catalog\.filter/);
- assert.match(coins,/BloodChaosCoinAPI\.action\('load'/);
+ assert.match(coins,/api\.action\('load'/);
  assert.doesNotMatch(coins,/localStorage\.setItem\([^\n]*(catalog|inventory|balance)/i);
 });
 
