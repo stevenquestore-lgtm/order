@@ -45,6 +45,11 @@ test('Steel Arena permanent upgrades are server-owned and paid only through BCoi
   assert.match(html, /id="workshopOpen"/);
   assert.match(html, /id="workshopPanel"/);
   assert.match(js, /purchasePermanentUpgrade/);
+  assert.match(js, /showUpgradeScreen\(\)/);
+  assert.match(js, /wave%5===0/);
+  assert.match(js, /eliteUpgradePool/);
+  assert.match(js, /damagePlayer\(sh\.damage\)/);
+  assert.match(js, /u\.shieldPoints/);
   assert.match(js, /permanentUpgrades\.armor/);
   assert.match(js, /permanentUpgrades\.cannon/);
   assert.match(online, /BloodChaosSteelUpgradeAPI/);
