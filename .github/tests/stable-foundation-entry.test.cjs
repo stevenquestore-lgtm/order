@@ -36,8 +36,10 @@ test('entry overlay and soundtrack both run for 20 seconds using the exact reque
  assert.equal(manifest.length,171,'preserve the global Tik Blood 171-track library');
 });
 
-test('release version advances beyond the previous 1.7.312 installation',()=>{
+test('release candidate version advances beyond the 1.7.314 HIKARI candidate',()=>{
  const gradle=read('bloodchaos-ban/app/build.gradle');
- assert.match(gradle,/versionCode 429/);
- assert.match(gradle,/versionName '1\.7\.313'/);
+ const code=Number(gradle.match(/versionCode (\d+)/)?.[1]||0);
+ const name=gradle.match(/versionName '([^']+)'/)?.[1]||'';
+ assert.ok(code>430,'Central candidate must install over versionCode 430');
+ assert.equal(name,'1.7.315');
 });
