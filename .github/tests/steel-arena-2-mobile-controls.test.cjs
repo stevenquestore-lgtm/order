@@ -44,6 +44,7 @@ test('Steel Arena rewards remain server-authoritative and BCoin-only', () => {
 test('Steel Arena permanent upgrades are server-owned and paid only through BCoin ledger', () => {
   assert.match(html, /id="workshopOpen"/);
   assert.match(html, /id="workshopPanel"/);
+  assert.match(html, /id="waveRewardNotice"/);
   assert.match(js, /purchasePermanentUpgrade/);
   assert.match(js, /showUpgradeScreen\(\)/);
   assert.match(js, /wave%5===0/);
@@ -54,11 +55,19 @@ test('Steel Arena permanent upgrades are server-owned and paid only through BCoi
   assert.match(js, /permanentUpgrades\.cannon/);
   assert.match(online, /BloodChaosSteelUpgradeAPI/);
   assert.match(online, /bc_steel_upgrade_action/);
+  assert.match(online, /BloodChaosSteelWaveAPI/);
+  assert.match(online, /bc_steel_wave_reward_action/);
+  assert.match(js, /claimWaveReward\(\)/);
+  assert.match(js, /retryPendingWaveRewards/);
   assert.match(upgradeMigration, /security definer/i);
   assert.match(upgradeMigration, /enable row level security/i);
   assert.match(upgradeMigration, /steel-upgrade:/);
   assert.match(upgradeMigration, /lifetime_spent=lifetime_spent\+v_cost/);
   assert.match(upgradeMigration, /bc_steel_upgrade_requests/);
+  assert.match(upgradeMigration, /bc_steel_wave_reward_action/);
+  assert.match(upgradeMigration, /steel-wave:/);
+  assert.match(upgradeMigration, /v_max_wave/);
+  assert.match(upgradeMigration, /rewarded between 0 and 250/);
   assert.match(schema, /bc_steel_upgrade_action/);
   assert.match(duelSchema, /bc_steel_upgrade_action/);
 });
