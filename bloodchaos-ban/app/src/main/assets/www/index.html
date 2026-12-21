@@ -271,7 +271,17 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},20000);
   <button type="button" class="pet-skin active" data-skin="frost"><i class="skin-swatch skin-frost"></i><b>АУРОРА</b><small>ОТКРЫТ</small></button>
   <button type="button" class="pet-skin" data-skin="inferno"><i class="skin-swatch skin-inferno"></i><b>КРИСТАЛЬНЫЙ РАССВЕТ</b><small>ОТКРЫТ</small></button>
   <button type="button" class="pet-skin" data-skin="royal"><i class="skin-swatch skin-royal"></i><b>ЗИМНЯЯ КОРОЛЕВА</b><small>ОТКРЫТ</small></button>
- </div></div></details>
+ </div>
+ <div class="hikari-saved-looks" id="hikariSavedLooks">
+  <div class="hikari-saved-looks-head"><b>СОХРАНЁННЫЕ ОБРАЗЫ</b><small>Три персональных слота · сохраняются на устройстве</small></div>
+  <div class="hikari-look-slots">
+   <div><span>СЛОТ 1</span><button type="button" data-look-save="1">СОХРАНИТЬ</button><button type="button" data-look-load="1" disabled>ПУСТО</button></div>
+   <div><span>СЛОТ 2</span><button type="button" data-look-save="2">СОХРАНИТЬ</button><button type="button" data-look-load="2" disabled>ПУСТО</button></div>
+   <div><span>СЛОТ 3</span><button type="button" data-look-save="3">СОХРАНИТЬ</button><button type="button" data-look-load="3" disabled>ПУСТО</button></div>
+  </div>
+  <small id="hikariLookStatus" aria-live="polite">Сохрани любимые сочетания наряда и кристаллических аксессуаров.</small>
+ </div>
+ </div></details>
  <details class="pet-drawer hidden"><summary><span class="pet-drawer-icon">🏆</span><span class="pet-drawer-copy"><b>ДОСТИЖЕНИЯ И ИСТОРИЯ</b><small>Твои совместные результаты</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-achievements"><div><small>COMPANION RECORD</small><b>ИСТОРИЯ ХИКАРИ</b></div><div id="petBadges" class="pet-badges"></div></div></details>
  <p class="pet-safety-note hidden">Хикари не теряет уровень и награды, если ты долго не заходишь. Её прогресс и отношения сохраняются за твоим аккаунтом.</p>
 </section>
