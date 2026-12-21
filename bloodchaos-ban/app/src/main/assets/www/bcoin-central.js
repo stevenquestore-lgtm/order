@@ -42,17 +42,39 @@
   if(dailyNode)dailyNode.textContent=money(daily)+' / '+money(data?.dailyActivityCap||100);
   if(bar)bar.style.width=(level>=30?100:into)+'%';
   if(next)next.textContent=level>=30?'СЕЗОН ЗАВЕРШЁН · ВСЕ 30 УРОВНЕЙ ОТКРЫТЫ':'ДО УРОВНЯ '+(level+1)+': '+Math.max(0,100-into)+' ОЧКОВ АКТИВНОСТИ';
+  const rewards=Array.isArray(data?.rewards)?data.rewards:[];
   if(host){
    host.replaceChildren();
-   const rewards=Array.isArray(data?.rewards)?data.rewards:[];
+   host.setAttribute('role','list');
+   host.setAttribute('aria-label','Награды Season 2.0');
    rewards.forEach(reward=>{
-    const item=document.createElement('div');item.className='bc-season2-reward'+(reward.unlocked?' is-unlocked':'');
+    const item=document.createElement('div');item.className='bc-season2-reward'+(reward.unlocked?' is-unlocked':'');item.setAttribute('role','listitem');
     const label=document.createElement('span');label.textContent='УРОВЕНЬ '+Number(reward.level||0);
     const value=document.createElement('div');
     const amount=document.createElement('b');amount.textContent='+'+money(reward.amount)+' BC';
     const itemTitle=document.createElement('small');itemTitle.textContent=reward.itemTitle||'BCoin награда';
     const stateLabel=document.createElement('small');stateLabel.textContent=reward.unlocked?'ПОЛУЧЕНО':'ЗАКРЫТО';
     value.append(amount,itemTitle,stateLabel);item.append(label,value);host.append(item);
+   });
+  }
+  // The commander profile's legacy 30-level reward rail had markup but no renderer.
+  // Populate it from the same server-owned Season 2 snapshot; these are read-only cards,
+  // not claim buttons, so tapping them never starts a second RPC or freezes navigation.
+  const commanderRewards=$('bcCentralRewards');
+  if(commanderRewards){
+   commanderRewards.replaceChildren();
+   commanderRewards.setAttribute('role','list');
+   commanderRewards.setAttribute('aria-label','Линейка наград командира');
+   rewards.forEach(reward=>{
+    const item=document.createElement('article');
+    item.className='bc-central-reward'+(reward.unlocked?' is-unlocked':'');
+    item.setAttribute('role','listitem');
+    const level=document.createElement('span');level.className='bc-central-level';level.textContent='УРОВЕНЬ '+Number(reward.level||0);
+    const coin=document.createElement('span');coin.className='bc-central-coin';coin.textContent='BC';
+    const amount=document.createElement('b');amount.textContent='+'+money(reward.amount)+' BC';
+    const title=document.createElement('small');title.textContent=reward.itemTitle||'НАГРАДА BCOIN';
+    const status=document.createElement('em');status.textContent=reward.unlocked?'ПОЛУЧЕНО':'ЗАКРЫТО';
+    item.append(level,coin,amount,title,status);commanderRewards.append(item);
    });
   }
  }
