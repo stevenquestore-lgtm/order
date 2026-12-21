@@ -124,6 +124,7 @@ function mount(){
     <div class="sa-panel" data-sa-panel="appearance" hidden>
      <div class="sa-panel-title"><span>МАСКИРОВКА И СТИЛЬ</span><small>ВНЕШНИЙ ВИД МАШИНЫ</small></div>
      <div id="saPaintSlot"></div>
+     <div class="steel-cosmetic-collection"><div class="steel-cosmetic-intro"><b>КОЛЛЕКЦИЯ КОМАНДИРА</b><span>ЭМБЛЕМЫ · ТРОФЕИ · ДЕКОР · ПОКУПКА ЗА BCOIN</span></div><div id="steelCosmeticGrid" class="steel-cosmetic-grid"></div><small id="steelCosmeticStatus" class="steel-cosmetic-status" aria-live="polite">ЗАГРУЗКА КОЛЛЕКЦИИ…</small></div>
     </div>
     <div class="sa-panel" data-sa-panel="mission" hidden>
      <div class="sa-panel-title"><span>ПОДГОТОВКА ОПЕРАЦИИ</span><small>ВЫБЕРИ СЦЕНАРИЙ И ПОЛЕ БОЯ</small></div>
