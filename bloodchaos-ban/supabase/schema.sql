@@ -3428,7 +3428,7 @@ begin
 
   select * into v_run from public.bc_steel_runs
   where id=p_run_id and user_id=v_user for update;
-  if not found or v_run.status<>'active' or v_run.mode<>'survival' then
+  if not found or v_run.status not in ('active','finished') or v_run.mode<>'survival' then
     raise exception 'Активная операция выживания не найдена.';
   end if;
   v_elapsed:=greatest(0,floor(extract(epoch from (clock_timestamp()-v_run.started_at)))::integer);
