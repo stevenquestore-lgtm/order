@@ -49,6 +49,8 @@ jobs:
 
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
+      - name: Test HIKARI 4.0 dance studio and voice-only wardrobe previews
+        run: node --test .github/tests/hikari-4-living-companion.test.cjs
       - name: Test Hikari local Three.js and VRM dependency integrity
         run: node --test .github/tests/hikari-vrm-assets.test.cjs
       - name: Test stable Tik Blood entry, tree and Hikari restoration
