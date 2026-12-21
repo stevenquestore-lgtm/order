@@ -293,7 +293,7 @@ test('Tik Blood keeps all separately uploaded music filenames in the shuffled li
 test('Tik Blood discovery rotates balanced interest groups and rejects short clips', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.match(edge, /const CONTENT_GROUPS = \[/);
-  for (const id of ['cars', 'action', 'sports', 'tech', 'people', 'travel', 'wildlife', 'lifestyle']) {
+  for (const id of ['learning', 'nature', 'engineering', 'travel', 'craft', 'sport', 'automotive', 'design']) {
     assert.ok(edge.includes('id: "' + id + '"'), 'missing curated group: ' + id);
   }
   assert.match(edge, /const MIN_VIDEO_DURATION_SECONDS = 30/);
