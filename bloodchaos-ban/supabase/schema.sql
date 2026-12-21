@@ -3374,6 +3374,7 @@ revoke all on public.bc_steel_wave_daily,public.bc_steel_wave_rewards,public.bc_
 create or replace function public.bc_steel_wave_reward_action(
   p_run_id uuid,
   p_wave integer,
+  p_kills integer,
   p_request_id uuid
 ) returns jsonb
 language plpgsql
@@ -3393,11 +3394,14 @@ declare
   v_i integer;
   v_max_wave integer:=0;
   v_reward bigint;
+  v_claimed_kills integer;
+  v_valid_kills integer;
+  v_required_kills integer;
   v_existing bigint;
   v_response jsonb;
 begin
   if v_user is null then raise exception 'Нужно войти в аккаунт.' using errcode='42501'; end if;
-  if p_run_id is null or p_request_id is null or p_wave is null or p_wave<1 or p_wave>1000 then
+  if p_run_id is null or p_request_id is null or p_wave is null or p_wave<1 or p_wave>1000 or p_kills is null then
     raise exception 'Некорректный запрос награды волны.';
   end if;
   perform 1 from public.profiles p where p.id=v_user for update;
@@ -3439,12 +3443,16 @@ begin
     v_max_wave:=v_i;
   end loop;
   if p_wave>v_max_wave then raise exception 'Эта волна ещё не подтверждена сервером.'; end if;
+  v_claimed_kills:=greatest(0,least(10000,p_kills));
+  v_valid_kills:=least(v_claimed_kills,greatest(0,floor(v_elapsed*0.35)::integer),500);
+  v_required_kills:=4+p_wave*2;
+  if v_valid_kills<v_required_kills then raise exception 'Недостаточно подтверждённых уничтожений для награды этой волны.'; end if;
 
   select reward into v_existing from public.bc_steel_wave_rewards
   where user_id=v_user and run_id=p_run_id and wave=p_wave;
   if found then
     v_response:=jsonb_build_object('confirmed',true,'already_claimed',true,'reward_bc',0,
-      'validated_wave',p_wave,'state',jsonb_build_object('balance',v_coin.balance));
+      'validated_wave',p_wave,'validated_kills',v_valid_kills,'state',jsonb_build_object('balance',v_coin.balance));
     update public.bc_steel_wave_requests set response=v_response
     where user_id=v_user and request_id=p_request_id;
     return v_response;
@@ -3467,7 +3475,7 @@ begin
   insert into public.bc_steel_wave_rewards(user_id,run_id,wave,reward)
   values(v_user,p_run_id,p_wave,v_reward);
   v_response:=jsonb_build_object('confirmed',true,'already_claimed',false,'reward_bc',v_reward,
-    'validated_wave',p_wave,'daily_rewarded',v_daily.rewarded,
+    'validated_wave',p_wave,'validated_kills',v_valid_kills,'daily_rewarded',v_daily.rewarded,
     'state',jsonb_build_object('balance',v_coin.balance));
   update public.bc_steel_wave_requests set response=v_response
   where user_id=v_user and request_id=p_request_id;
@@ -3475,5 +3483,5 @@ begin
 end;
 $steel_wave_reward$;
 
-revoke all on function public.bc_steel_wave_reward_action(uuid,integer,uuid) from public,anon,authenticated;
+revoke all on function public.bc_steel_wave_reward_action(uuid,integer,integer,uuid) from public,anon,authenticated;
 grant execute on function public.bc_steel_wave_reward_action(uuid,integer,uuid) to authenticated;
