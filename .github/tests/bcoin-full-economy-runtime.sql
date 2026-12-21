@@ -269,6 +269,8 @@ $wallet_conversion$;
 -- Re-run the two conversion migrations to prove the source-key guards prevent double credit.
 \i bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql
 \i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
+\i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
+\i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
 
 do $conversion_idempotency$
 begin
