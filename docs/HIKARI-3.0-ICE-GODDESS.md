@@ -88,10 +88,10 @@ Still blocked:
 ### Phase 5 — Real 3D wardrobe and accessories
 **First 3D garment and crystal accessory set implemented; full clothing collection remains.**
 - Added actual Three.js crystal geometry for a tiara, earrings, necklace pendant and wings, attached to VRM head/neck/chest bones.
-- Added a light mantle and collar as real 3D garment geometry on the default model's chest rig.
+- Added five distinct mantle/collar garment geometry variants (standard, carbon, frost, inferno and royal) on the default model's chest rig; the selected outfit switches actual 3D geometry.
 - Existing account cosmetic keys (`crown`, `glasses`, `armor`, `santa`) are preserved and mapped to the new 3D accessories; no schema or account migration is needed.
 - Removed the accessory emoji overlay from the 3D character.
-- Outfit palettes recolor the base materials and mantle. Multiple bespoke garment meshes, per-item attachment compatibility and visual fit checks remain. This phase is not complete.
+- Outfit palettes recolor the base materials and switch mantle geometry. Additional bespoke dress/armor meshes, per-item attachment compatibility and visual fit checks remain. This phase is not complete.
 
 ### Phase 6 — Wardrobe interface and saved looks
 **Three local saved-look slots implemented; final preview polish pending.**
