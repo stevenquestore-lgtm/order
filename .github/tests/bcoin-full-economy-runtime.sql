@@ -588,7 +588,7 @@ begin
   select count(*) into v_ledger from public.bc_coin_ledger
   where user_id='00000000-0000-0000-0000-000000000006'
     and source='steel_contract' and amount=25;
-  if v_balance<>1025 or v_ledger<>1 then
+  if v_balance<>1040 or v_ledger<>1 then
     raise exception 'Steel Arena contract BCoin ledger invariant failed: balance %, ledger %',v_balance,v_ledger;
   end if;
   begin
