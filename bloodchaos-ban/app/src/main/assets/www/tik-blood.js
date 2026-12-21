@@ -16,6 +16,7 @@
   const CACHE_TTL = 24 * 60 * 60 * 1000;
   const REFRESH_GAP = 12000;
   let videos = [], index = 0, active = false, feedStarted = false;
+  let activeCategory = "all";
   let feedController = null, feedPromise = null, lastFeedAt = 0, feedRetryDelay = 8000;
   let pointerStart = null, lastErrorUrl = "", soundEnabled = (() => { try { const saved = localStorage.getItem(SOUND_KEY); return saved === null ? true : saved === "1"; } catch (_) { return true; } })(), forcedExclusions = [];
   let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
@@ -475,6 +476,7 @@
         const feedRequestUrl = new URL(FEED_URL);
         if (excluded.length) feedRequestUrl.searchParams.set("exclude", excluded.join(","));
         if (force) feedRequestUrl.searchParams.set("refresh", "1");
+        if (activeCategory !== "all") feedRequestUrl.searchParams.set("category", activeCategory);
         // Use a header-free GET: Android WebView was sending OPTIONS but never following it with POST.
         // The public Edge Function keeps Pixabay credentials server-side.
         const response = await fetch(feedRequestUrl.href, {
@@ -745,6 +747,32 @@
     if (soundEnabled && soundtrackFiles.length) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
     fetchFeed(true);
   });
+  const categoryButtons = Array.from(page.querySelectorAll("[data-tb-category]"));
+  function setFeedCategory(category) {
+    const allowed = new Set(["all", "automotive", "nature", "sport", "travel", "learning", "engineering", "craft", "design"]);
+    const nextCategory = allowed.has(String(category)) ? String(category) : "all";
+    if (nextCategory === activeCategory) return;
+    activeCategory = nextCategory;
+    categoryButtons.forEach(button => {
+      const selected = button.dataset.tbCategory === activeCategory;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+    feedGeneration++;
+    refreshQueued = false;
+    if (feedController) { try { feedController.abort(); } catch (_) {} }
+    videos = [];
+    index = 0;
+    clearMedia(video);
+    clearMedia(standby);
+    counter.textContent = "ЗАГРУЖАЮ ПОДБОРКУ…";
+    setStatus("СОБИРАЮ ЛЕНТУ: " + (categoryButtons.find(button => button.dataset.tbCategory === activeCategory)?.textContent || "ВСЁ") + "…");
+    fetchFeed(true);
+    diag("tik.feed.category", { category: activeCategory });
+  }
+  categoryButtons.forEach(button => button.addEventListener("click", () => setFeedCategory(button.dataset.tbCategory)));
+  window.BCTikBloodSetCategory = setFeedCategory;
+
   soundButton?.addEventListener("click", () => {
     if (soundEnabled && !soundtrack.paused) {
       soundEnabled = false;
