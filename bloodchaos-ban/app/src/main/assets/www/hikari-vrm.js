@@ -23,7 +23,8 @@ let renderer, scene, camera, vrm, frameId = 0, blinkAt = 0, blinkUntil = 0, spea
 let booting = false, loaded = false, modelYaw = 0, baseYaw = 0, dragPointer = null, lastPointerX = 0;
 let resizeObserver = null, stageObserver = null, moodTimer = null;
 let gestureName = 'idle', gestureUntil = 0, gestureStarted = 0;
-let rig = {};
+let rig = {}, accessoryRig = {};
+let snowPoints = null, snowGeometry = null;
 const pointer = { x: 0, y: 0 };
 
 function status(title, detail, failed=false) {
@@ -121,12 +122,73 @@ function applySkin(name) {
     });
   });
 }
+function createIceAccessories() {
+  const makeCrystal = (size, color=0xc9f7ff) => new THREE.Mesh(
+    new THREE.OctahedronGeometry(size, 0),
+    new THREE.MeshPhysicalMaterial({ color, metalness:.62, roughness:.16, transmission:.12, thickness:.35, clearcoat:1, clearcoatRoughness:.12 })
+  );
+  const head = rig.head, neck = rig.neck, chest = rig.chest;
+  accessoryRig = {};
+  if (head) {
+    const crown = new THREE.Group();
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.105,.009,8,48), new THREE.MeshStandardMaterial({color:0xbcefff,metalness:.88,roughness:.2}));
+    band.rotation.x = Math.PI / 2; band.position.y = .105; crown.add(band);
+    const center = makeCrystal(.045,0xe8fbff); center.position.set(0,.16,.012); crown.add(center);
+    [-1,1].forEach(side => { const gem=makeCrystal(.027,0x83dcff); gem.position.set(side*.078,.135,.006); crown.add(gem); });
+    crown.position.set(0,.025,0); head.add(crown); accessoryRig.crown = crown;
+
+    const earrings = new THREE.Group();
+    [-1,1].forEach(side => {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(.022,.004,6,24), new THREE.MeshStandardMaterial({color:0xd9f8ff,metalness:.9,roughness:.18}));
+      loop.position.set(side*.105,-.075,.045); earrings.add(loop);
+      const drop = makeCrystal(.025,0x91e7ff); drop.position.set(side*.105,-.12,.048); earrings.add(drop);
+    });
+    head.add(earrings); accessoryRig.earrings = earrings;
+  }
+  if (neck) {
+    const necklace = new THREE.Group();
+    const chain = new THREE.Mesh(new THREE.TorusGeometry(.105,.006,6,48), new THREE.MeshStandardMaterial({color:0xdffaff,metalness:.92,roughness:.16}));
+    chain.rotation.x = Math.PI/2; chain.position.y = -.055; necklace.add(chain);
+    const pendant = makeCrystal(.035,0x8feaff); pendant.position.set(0,-.145,.105); necklace.add(pendant);
+    neck.add(necklace); accessoryRig.necklace = necklace;
+  }
+  if (chest) {
+    const wings = new THREE.Group();
+    const shape = new THREE.Shape();
+    shape.moveTo(0,0); shape.bezierCurveTo(.12,.06,.22,.2,.29,.34);
+    shape.bezierCurveTo(.18,.31,.12,.27,.08,.2);
+    shape.bezierCurveTo(.04,.13,.015,.07,0,0);
+    const geometry = new THREE.ExtrudeGeometry(shape,{depth:.012,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.008,bevelThickness:.006});
+    [-1,1].forEach(side => {
+      const wing = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({color:0x9beaff,metalness:.35,roughness:.22,transparent:true,opacity:.76,side:THREE.DoubleSide,clearcoat:1}));
+      wing.scale.x = side; wing.position.set(side*.09,.02,-.13); wing.rotation.y = side*.12; wings.add(wing);
+      const tip = makeCrystal(.035,0xdafaff); tip.position.set(side*.29,.35,-.12); wings.add(tip);
+    });
+    chest.add(wings); accessoryRig.wings = wings;
+  }
+  Object.values(accessoryRig).forEach(group => { group.visible = false; });
+}
 function applyAccessory(name) {
-  const icons = { none:'', crown:'👑', glasses:'🥂', armor:'🎀', santa:'❄️' };
-  const overlay = document.getElementById('petAccessoryOverlay');
-  const accessory = icons[name] === undefined ? 'none' : name;
+  const allowed = ['none','crown','earrings','necklace','wings'];
+  const accessory = allowed.includes(name) ? name : 'none';
   if (stageCard && stageCard.dataset.accessory !== accessory) stageCard.dataset.accessory = accessory;
-  if (overlay) overlay.textContent = icons[name] || '';
+  const overlay = document.getElementById('petAccessoryOverlay');
+  if (overlay) overlay.textContent = '';
+  Object.entries(accessoryRig).forEach(([key, group]) => { group.visible = key === accessory; });
+}
+function createSnowField() {
+  const count = 150;
+  const positions = new Float32Array(count * 3);
+  for (let i=0;i<count;i++) {
+    positions[i*3] = (Math.random()-.5)*2.1;
+    positions[i*3+1] = Math.random()*2.5;
+    positions[i*3+2] = (Math.random()-.5)*1.2;
+  }
+  snowGeometry = new THREE.BufferGeometry();
+  snowGeometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  const material = new THREE.PointsMaterial({color:0xdaf8ff,size:.018,transparent:true,opacity:.78,depthWrite:false});
+  snowPoints = new THREE.Points(snowGeometry,material);
+  scene.add(snowPoints);
 }
 function frame(now) {
   frameId = 0;
@@ -136,6 +198,15 @@ function frame(now) {
   lastFrame = now;
   const t = now / 1000;
   if (!reducedMotion) {
+    if (snowGeometry) {
+      const positions = snowGeometry.attributes.position;
+      for (let i=0;i<positions.count;i++) {
+        let y = positions.getY(i) - delta*.12;
+        if (y < -.08) { y = 2.45 + Math.random()*.25; positions.setX(i,(Math.random()-.5)*2.1); }
+        positions.setY(i,y);
+      }
+      positions.needsUpdate = true;
+    }
     const activeGesture = now < gestureUntil ? gestureName : 'idle';
     const phase = Math.max(0, Math.min(1, (now - gestureStarted) / 420));
     const wave = Math.sin(t * 7.2) * (activeGesture === 'wave' ? .22 : 0);
@@ -218,6 +289,10 @@ function disposeRenderer() {
     try { renderer.dispose(); } catch (_) {}
     renderer = null;
   }
+  if (snowPoints && scene) scene.remove(snowPoints);
+  if (snowGeometry) snowGeometry.dispose();
+  if (snowPoints && snowPoints.material) snowPoints.material.dispose();
+  snowPoints = null; snowGeometry = null; accessoryRig = {};
   if (vrm && vrm.scene) {
     vrm.scene.traverse(object => {
       if (object.geometry) object.geometry.dispose();
@@ -337,20 +412,21 @@ async function boot() {
       throw new Error('Не удалось получить все компоненты 3D-движка.');
     }
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x10131b);
+    scene.background = new THREE.Color(0x091827);
     camera = new THREE.PerspectiveCamera(29, 1, .1, 40);
     renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: 'low-power' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    scene.add(new THREE.HemisphereLight(0xe7edff, 0x30232a, 1.65));
-    const key = new THREE.DirectionalLight(0xffe2cf, 2.15); key.position.set(-2.4, 4.2, 3.4); scene.add(key);
-    const fill = new THREE.DirectionalLight(0x8bb9ff, .9); fill.position.set(2.8, 2.2, -2); scene.add(fill);
-    const rim = new THREE.PointLight(0xd64b72, 13, 8); rim.position.set(.4, 2.4, -1.8); scene.add(rim);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.05, 64), new THREE.MeshBasicMaterial({ color:0x1c2631, transparent:true, opacity:.55 }));
+    scene.add(new THREE.HemisphereLight(0xe7f8ff, 0x24384a, 1.85));
+    const key = new THREE.DirectionalLight(0xe8f7ff, 2.35); key.position.set(-2.4, 4.2, 3.4); scene.add(key);
+    const fill = new THREE.DirectionalLight(0x75dfff, 1.05); fill.position.set(2.8, 2.2, -2); scene.add(fill);
+    const rim = new THREE.PointLight(0x79eaff, 15, 8); rim.position.set(.4, 2.4, -1.8); scene.add(rim);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.05, 64), new THREE.MeshBasicMaterial({ color:0x183a50, transparent:true, opacity:.62 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -.018; scene.add(floor);
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(.82, .009, 8, 96), new THREE.MeshBasicMaterial({ color:0x9a759f, transparent:true, opacity:.72 }));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(.82, .009, 8, 96), new THREE.MeshBasicMaterial({ color:0x8cecff, transparent:true, opacity:.82 }));
     halo.rotation.x = Math.PI / 2; halo.position.y = -.006; scene.add(halo);
+    createSnowField();
     const loader = new GLTFLoader();
     loader.register(parser => new VRMLoaderPlugin(parser));
     let gltf;
@@ -382,6 +458,7 @@ async function boot() {
     baseYaw = vrm.scene.rotation.y;
     vrm.scene.traverse(object => { object.frustumCulled = false; });
     scene.add(vrm.scene);
+    createIceAccessories();
     if (vrm.lookAt) {
       vrm.lookAt.target = camera;
       vrm.lookAt.autoUpdate = true;
