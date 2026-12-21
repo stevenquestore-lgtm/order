@@ -170,11 +170,14 @@ jobs:
         run: |
           node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
           node --test .github/tests/steel-arena-2-mobile-controls.test.cjs
-      - name: Validate Steel Arena Reforged hangar and six-class vehicle progression
+      - name: Syntax-check Steel Arena Reforged runtime
         run: |
           node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
           node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-hangar.js
-          node --test .github/tests/steel-arena-hangar.test.cjs .github/tests/steel-arena-vehicle-roster.test.cjs
+      - name: Test Steel Arena Reforged hangar
+        run: node --test .github/tests/steel-arena-hangar.test.cjs
+      - name: Test Steel Arena six-class vehicle progression and BCoin migration
+        run: node --test .github/tests/steel-arena-vehicle-roster.test.cjs
 
       - name: Check JavaScript syntax
         working-directory: bloodchaos-ban
