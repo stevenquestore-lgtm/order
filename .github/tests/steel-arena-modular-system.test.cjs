@@ -16,7 +16,9 @@ test('modular system is isolated from permanent upgrades and preserves existing 
  assert.match(sql,/create table if not exists public\.bc_steel_module_requests/);
  assert.match(sql,/bc_steel_module_action/);
  assert.match(sql,/bc_steel_import_legacy/);
- assert.match(sql,/"assault":false,"destroyer":false,"artillery":false/);
+ assert.match(sql,/unlocked_classes->>'assault'/);
+ assert.match(sql,/unlocked_classes->>'destroyer'/);
+ assert.match(sql,/unlocked_classes->>'artillery'/);
  assert.doesNotMatch(sql,/truncate|delete from public\.bc_coin_accounts|update public\.bc_steel_upgrades/i);
 });
 test('module purchase/equip is authenticated, idempotent, rate-limited and BCoin server-authoritative',()=>{
