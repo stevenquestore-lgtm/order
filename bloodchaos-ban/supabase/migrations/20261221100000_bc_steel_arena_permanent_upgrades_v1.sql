@@ -253,4 +253,4 @@ end;
 $steel_wave_reward$;
 
 revoke all on function public.bc_steel_wave_reward_action(uuid,integer,integer,uuid) from public,anon,authenticated;
-grant execute on function public.bc_steel_wave_reward_action(uuid,integer,uuid) to authenticated;
+grant execute on function public.bc_steel_wave_reward_action(uuid,integer,integer,uuid) to authenticated;
