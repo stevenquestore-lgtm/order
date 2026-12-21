@@ -1262,8 +1262,8 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   if(hikariDanceAudio){try{hikariDanceAudio.pause();hikariDanceAudio.removeAttribute('src');hikariDanceAudio.load()}catch(e){}hikariDanceAudio=null}
   const previous=hikariDancePrevious;if(!preservePrevious)hikariDancePrevious=null;
   if(resumeBackground&&previous&&previous.wasPlaying&&audio.src===previous.src&&audio.paused){
-   try{audio.currentTime=previous.time||0;audio.loop=previous.loop;audio.volume=previous.volume;audio.play().catch(error=>console.warn('[Hikari Dance] Background music resume failed',error))}catch(e){}
-  }else if(previous){try{audio.loop=previous.loop;audio.volume=previous.volume}catch(e){}}
+   try{audio.currentTime=previous.time||0;audio.play().catch(error=>console.warn('[Hikari Dance] Background music resume failed',error))}catch(e){}
+  }
  }
  function pickHikariDanceTrack(){
   if(!tracks.length)return null;
@@ -1280,7 +1280,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
    if(!tracks.length)return false;
    stopHikariDanceMusic(false,true);
    const track=pickHikariDanceTrack();if(!track)return false;
-   if(!hikariDancePrevious)hikariDancePrevious={src:audio.src,time:audio.currentTime||0,wasPlaying:!audio.paused,loop:audio.loop,volume:audio.volume};
+   if(!hikariDancePrevious)hikariDancePrevious={src:audio.src,time:audio.currentTime||0,wasPlaying:!audio.paused};
    audio.pause();
    const player=new Audio();hikariDanceAudio=player;
    player.preload='auto';player.loop=true;player.volume=.68;
