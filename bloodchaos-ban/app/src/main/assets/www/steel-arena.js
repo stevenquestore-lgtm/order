@@ -224,6 +224,28 @@ function updateWeather(dt){if(!weatherGroup?.userData.points||state!=='playing')
 function blocked(x,z,r=1.6){if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>73-r||Math.abs(z)>49-r)return true;return obstacles.some(o=>Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)||destructibles.some(d=>Math.abs(x-d.mesh.position.x)<.65+r&&Math.abs(z-d.mesh.position.z)<.65+r)}
 function hasLineOfSight(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,dist=Math.hypot(dx,dz),steps=Math.ceil(dist/1.1);for(let i=2;i<steps-1;i++){const t=i/steps,x=x1+dx*t,z=z1+dz*t;if(obstacles.some(o=>Math.abs(x-o.x)<o.w/2+.2&&Math.abs(z-o.z)<o.d/2+.2))return false}return true}
 function chooseEnemyHeading(e,targetX,targetZ,step){const goal=Math.atan2(-(targetX-e.position.x),-(targetZ-e.position.z)),offsets=[0,.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4,1.8,-1.8,2.35,-2.35,Math.PI];let best=null,bestScore=Infinity;for(const offset of offsets){const a=goal+offset,look=Math.max(3.2,step*4.5),x=e.position.x-Math.sin(a)*look,z=e.position.z-Math.cos(a)*look;if(blocked(x,z,1.7))continue;const nx=e.position.x-Math.sin(a)*Math.max(.7,step),nz=e.position.z-Math.cos(a)*Math.max(.7,step);if(blocked(nx,nz,1.55))continue;const remaining=Math.hypot(targetX-x,targetZ-z),turn=Math.abs(Math.atan2(Math.sin(a-e.rotation.y),Math.cos(a-e.rotation.y)));const score=remaining+turn*2.8+Math.abs(offset)*.35;if(score<bestScore){bestScore=score;best=a}}if(best!==null)return best;const reverse=goal+Math.PI;for(const offset of [0,.8,-.8,1.55,-1.55]){const a=reverse+offset,x=e.position.x-Math.sin(a)*2.5,z=e.position.z-Math.cos(a)*2.5;if(!blocked(x,z,1.35))return a}return e.rotation.y}
+function moveEnemyWithCollision(e,heading,step,targetX,targetZ){
+ const radius=e.userData.boss?1.95:1.55;
+ const moveAt=angle=>{
+  const nx=e.position.x-Math.sin(angle)*step,nz=e.position.z-Math.cos(angle)*step;
+  if(!blocked(nx,nz,radius)){e.position.x=nx;e.position.z=nz;return true}
+  const xFree=!blocked(nx,e.position.z,radius),zFree=!blocked(e.position.x,nz,radius);
+  if(xFree||zFree){
+   if(xFree&&zFree){
+    const xScore=Math.hypot(targetX-nx,targetZ-e.position.z),zScore=Math.hypot(targetX-e.position.x,targetZ-nz);
+    if(xScore<=zScore)e.position.x=nx;else e.position.z=nz;
+   }else if(xFree)e.position.x=nx;else e.position.z=nz;
+   return true;
+  }
+  return false;
+ };
+ if(moveAt(heading))return true;
+ const alternate=chooseEnemyHeading(e,targetX,targetZ,step);
+ if(Math.abs(Math.atan2(Math.sin(alternate-heading),Math.cos(alternate-heading)))>.08&&moveAt(alternate)){
+  e.rotation.y=alternate;return true;
+ }
+ return false;
+}
 function keepTanksApart(){for(let i=0;i<enemies.length;i++){const e=enemies[i],dx=e.position.x-player.position.x,dz=e.position.z-player.position.z,d=Math.hypot(dx,dz);if(d<2.8&&d>.01){const push=(2.8-d)*.5,ex=e.position.x+dx/d*push,ez=e.position.z+dz/d*push,px=player.position.x-dx/d*push,pz=player.position.z-dz/d*push;if(!blocked(ex,ez,1.55))e.position.set(ex,0,ez);if(!blocked(px,pz,1.55)){player.position.x=px;player.position.z=pz}}for(let j=i+1;j<enemies.length;j++){const other=enemies[j],ox=e.position.x-other.position.x,oz=e.position.z-other.position.z,od=Math.hypot(ox,oz);if(od<2.8&&od>.01){const push=(2.8-od)*.25,ex=e.position.x+ox/od*push,ez=e.position.z+oz/od*push,ox2=other.position.x-ox/od*push,oz2=other.position.z-oz/od*push;if(!blocked(ex,ez,1.5))e.position.set(ex,0,ez);if(!blocked(ox2,oz2,1.5))other.position.set(ox2,0,oz2)}}}}
 function spawnPlayer(preview=false){if(player)scene.remove(player);const s=stats[selectedClass],moduleBonus=window.BCSteelModules?.getBonuses?.()||{},equipmentBonus=window.BCSteelEquipment?.getBonuses?.()||{};player=buildTank(s.color,true);player.position.set(preview?12:0,preview?.32:0,preview?0:17);player.rotation.y=preview?-.55:0;player.userData.maxHp=s.hp+(permanentUpgrades.armor||0)*8+(moduleBonus.hp||0)+(equipmentBonus.hp||0);player.userData.hp=player.userData.maxHp;player.userData.damageBonus=(permanentUpgrades.cannon||0)*.05+(moduleBonus.damage||0)+(equipmentBonus.damage||0);player.userData.reloadBonus=(permanentUpgrades.reload||0)*.035+(moduleBonus.reload||0)+(equipmentBonus.reload||0);player.userData.speedBonus=(permanentUpgrades.engine||0)*.025+(moduleBonus.speed||0)+(equipmentBonus.speed||0);player.userData.aimBonus=(moduleBonus.aim||0)+(equipmentBonus.aim||0);player.userData.critChance=equipmentBonus.critChance||0;player.userData.damageReduction=equipmentBonus.damageReduction||0;player.userData.specialLevel=permanentUpgrades.special||0;player.userData.fireCd=0;player.userData.driveVelocity=0;player.userData.prevDriveVelocity=0;player.userData.hullAngle=player.rotation.y;player.userData.turretAngle=0;player.userData.aimAngle=0;player.userData.recoil=0;player.userData.dodgeTime=0;scene.add(player);garagePreview=preview;paintHud();if(preview)setGarageCamera()}
 function setGarageCamera(){if(!camera)return;camera.position.set(13.5,6.6,10.5);camera.lookAt(12,1.05,0)}
@@ -625,8 +647,7 @@ function update(dt){
    if(blocked(e.position.x-Math.sin(heading)*Math.max(3.2,step*4),e.position.z-Math.cos(heading)*Math.max(3.2,step*4),1.65))heading=chooseEnemyHeading(e,targetX,targetZ,step);
    const turnDelta=Math.atan2(Math.sin(heading-e.rotation.y),Math.cos(heading-e.rotation.y));
    e.rotation.y+=THREE.MathUtils.clamp(turnDelta,-(eu.turnRate||1.8)*dt,(eu.turnRate||1.8)*dt);
-   const nx=e.position.x-Math.sin(e.rotation.y)*step,nz=e.position.z-Math.cos(e.rotation.y)*step;
-   if(!blocked(nx,nz,1.65)){e.position.x=nx;e.position.z=nz}
+   moveEnemyWithCollision(e,e.rotation.y,step,targetX,targetZ);
   }
   const turretGoal=ang+(eu.aimOffset||0)-e.rotation.y,turretDelta=Math.atan2(Math.sin(turretGoal-eu.turret.rotation.y),Math.cos(turretGoal-eu.turret.rotation.y));
   eu.turret.rotation.y+=THREE.MathUtils.clamp(turretDelta,-(eu.aimRate||2)*dt,(eu.aimRate||2)*dt);
