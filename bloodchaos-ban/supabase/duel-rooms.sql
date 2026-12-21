@@ -5675,7 +5675,7 @@ set search_path = ''
 as $steel_upgrade$
 declare
   v_user uuid:=auth.uid();
-  v_coin public.bc_coin_accounts%rowtype;
+  v_coin record;
   v_upgrade public.bc_steel_upgrades%rowtype;
   v_request_action text;
   v_cached jsonb;
