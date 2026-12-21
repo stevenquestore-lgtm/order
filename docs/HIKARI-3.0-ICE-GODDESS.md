@@ -110,10 +110,11 @@ Still blocked:
 
 ### Phase 8 — Integration, optimization and release validation
 **Not complete.**
-- A full validation build must pass after the duplicate-path correction and new default-model packaging task.
+- GitHub Actions validation succeeded: Node regression suites, debug APK build, signed release candidate, signature/metadata verification and old-to-new package/signature compatibility all passed.
+- Candidate: BLOODCHAOS 1.7.314, versionCode 430. The workflow uploaded a signed candidate artifact; it did not publish a GitHub Release or deploy production.
 - Device tests remain: fresh install, upgrade from 1.7.313, offline default-model load, custom VRM import/reset, WebGL failure, low-memory Android and reduced motion.
-- Measure APK growth (the source model is about 14.4 MB), GPU frame time and memory.
-- Keep the portrait fallback. No production merge or release until CI and device acceptance pass.
+- Measure APK growth (the source model is about 14.4 MB), GPU frame time and memory on real Android hardware.
+- Keep the portrait fallback. No production merge or release until device acceptance passes.
 
 ## Non-regression contract
 
@@ -128,4 +129,4 @@ HIKARI 3.0 must not:
 
 ## Current stopping point
 
-Phase 1 is complete. Phase 2 has a pinned local runtime build pipeline, exact SHA-256 checks for all downloaded 3D runtime modules and the Gradle duplicate-path fix; CI confirmed the debug APK build. Phase 3 now has a pinned CC0 Vita VRM candidate and a build-time embedded-license gate, and Hikari attempts it as the default 3D character. Phase 4 has an arctic lighting/snow pass. Phase 5 has crystal accessory meshes and a default-model mantle/collar garment; a broader clothing collection remains. Phase 6 now has three device-local saved-look slots and an Ice Goddess wardrobe refresh. Phases 7–8 still require integration, device and release validation. No production APK has been built from this branch.
+Phase 1 is complete. Phase 2 has a pinned local runtime build pipeline, exact SHA-256 checks for all downloaded 3D runtime modules and the Gradle duplicate-path fix; CI confirmed the debug APK build. Phase 3 now has a pinned CC0 Vita VRM candidate and a build-time embedded-license gate, and Hikari attempts it as the default 3D character. Phase 4 has an arctic lighting/snow pass. Phase 5 has crystal accessory meshes and five real 3D mantle/collar outfit variants; additional dress/armor geometry remains. Phase 6 now has three device-local saved-look slots and an Ice Goddess wardrobe refresh. Phase 7 retains the existing animation/voice synchronization; Phase 8 CI build and signing checks pass, while real-device visual and offline acceptance remain. A signed 1.7.314 (versionCode 430) candidate APK was built and uploaded as a workflow artifact; no production release was published.
