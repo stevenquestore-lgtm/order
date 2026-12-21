@@ -1,0 +1,35 @@
+{
+  "runtime": {
+    "three": {
+      "version": "0.160.0",
+      "path": "vendor/three.module.min.js",
+      "verified": true,
+      "license": "MIT"
+    },
+    "gltfLoader": {
+      "version": "0.160.0",
+      "path": "vendor/three-addons/loaders/GLTFLoader.js",
+      "verified": true,
+      "license": "MIT"
+    },
+    "bufferGeometryUtils": {
+      "version": "0.160.0",
+      "path": "vendor/three-addons/utils/BufferGeometryUtils.js",
+      "verified": true,
+      "license": "MIT"
+    },
+    "pixivThreeVrm": {
+      "version": "2.1.2",
+      "path": "vendor/three-vrm.bundle.js",
+      "verified": false,
+      "status": "blocked-missing-upstream-bundle",
+      "license": "MIT"
+    }
+  },
+  "policy": {
+    "networkCdnRequired": false,
+    "threeMustRemainOptionalToAppStartup": true,
+    "defaultPortraitFallbackRequired": true,
+    "doNotEnableDefaultVrmUntilAllRuntimeEntriesVerified": true
+  }
+}
