@@ -555,9 +555,9 @@ values
  ('60000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '8 minutes','finished',now()-interval '6 minutes',120);
 insert into public.bc_steel_rewards(run_id,user_id,credits,xp,kills,wave,bosses,won)
 values
- ('60000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000006',0,0,4,5,1,false),
- ('60000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000006',0,0,4,4,0,false),
- ('60000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000006',0,0,4,3,0,false);
+ ('60000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000006',0,0,2,5,1,false),
+ ('60000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000006',0,0,2,4,0,false),
+ ('60000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000006',0,0,2,3,0,false);
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',false);
 do $steel_progression_runtime$
 declare
@@ -571,7 +571,7 @@ begin
   v_load:=public.bc_steel_progression_action('load',null,null);
   if v_load #>> '{state,rank}'<>'НОВИЧОК'
      or (v_load #>> '{state,today,runs}')::integer<>3
-     or (v_load #>> '{state,today,kills}')::integer<>12
+     or (v_load #>> '{state,today,kills}')::integer<>6
      or (v_load #>> '{state,today,best_wave}')::integer<>5 then
     raise exception 'Steel Arena progression did not derive verified run metrics: %',v_load;
   end if;
