@@ -234,8 +234,8 @@ test('Arcade dashboard reads wait for its page while pending sessions still reco
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /function isArcadePageActive\(\)/);
   assert.match(app, /if\(pending&&pending\.userId===uid\)\{/);
-  assert.match(app, /const recovered=await api\.action\(action,\{session_id:pending\.sessionId\},requestId\)/);
-  assert.match(app, /if\(!isArcadePageActive\(\)\)return;[\s\S]*const loaded=await api\.action\('load',\{\},null\)/);
+  assert.match(app, /const recovered=await withServerDeadline\(api\.action\(action,\{session_id:pending\.sessionId\},requestId\)/);
+  assert.match(app, /if\(!isArcadePageActive\(\)\)return;[\s\S]*const loaded=await withServerDeadline\(api\.action\('load',\{\},null\)/);
   assert.match(app, /bc-view-changed',[\s\S]*if\(isArcadePageActive\(\)\)loadArcadeServer\(\)/);
   assert.match(app, /if\(arcadeServerLoadBusy\)\{if\(isArcadePageActive\(\)\)arcadeServerLoadQueued=true;return\}/);
   assert.match(app, /if\(arcadeServerLoadQueued&&isArcadePageActive\(\)\)/);
