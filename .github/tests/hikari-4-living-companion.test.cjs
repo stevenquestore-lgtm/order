@@ -32,7 +32,7 @@ test('dance studio exposes one automatic choreography and a stop control', () =>
   assert.match(html, /data-hikari-dance="auto"/);
   assert.equal((html.match(/data-hikari-dance="/g) || []).length, 1);
   assert.match(app, /playDance\('auto', 18000\)/);
-  assert.match(app, /aurora:|ballet:|pop:|victory:/);
+  assert.match(app, /auto:'Автотанец Хикари'/);
   assert.match(html, /data-hikari-dance-stop/);
   assert.match(app, /stopDance/);
 });
