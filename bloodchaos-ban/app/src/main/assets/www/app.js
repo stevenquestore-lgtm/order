@@ -1256,6 +1256,46 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  let tracks=[];
  let current=-1,shuffle=true,repeat=false,restorePosition=0,bag=[],history=[];
  let giftPlayback=false;
+ let hikariDanceAudio=null,hikariDancePrevious=null,hikariDanceTimer=0,hikariDanceBag=[],hikariDanceLastTrack='';
+ function stopHikariDanceMusic(resumeBackground=true){
+  if(hikariDanceTimer){clearTimeout(hikariDanceTimer);hikariDanceTimer=0}
+  if(hikariDanceAudio){try{hikariDanceAudio.pause();hikariDanceAudio.removeAttribute('src');hikariDanceAudio.load()}catch(e){}hikariDanceAudio=null}
+  const previous=hikariDancePrevious;hikariDancePrevious=null;
+  if(resumeBackground&&previous&&previous.wasPlaying&&audio.src===previous.src&&audio.paused){
+   try{audio.currentTime=previous.time||0;audio.loop=previous.loop;audio.volume=previous.volume;audio.play().catch(error=>console.warn('[Hikari Dance] Background music resume failed',error))}catch(e){}
+  }else if(previous){try{audio.loop=previous.loop;audio.volume=previous.volume}catch(e){}}
+ }
+ function pickHikariDanceTrack(){
+  if(!tracks.length)return null;
+  if(!hikariDanceBag.length){
+   hikariDanceBag=tracks.map((_,index)=>index).filter(index=>tracks[index].name!==hikariDanceLastTrack);
+   for(let i=hikariDanceBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[hikariDanceBag[i],hikariDanceBag[j]]=[hikariDanceBag[j],hikariDanceBag[i]]}
+  }
+  const index=hikariDanceBag.pop();
+  if(index===undefined)return null;
+  const track=tracks[index];hikariDanceLastTrack=track.name;return track;
+ }
+ window.BloodChaosHikariDanceMusic={
+  start(duration=18000){
+   if(!tracks.length)return false;
+   stopHikariDanceMusic(false);
+   const track=pickHikariDanceTrack();if(!track)return false;
+   hikariDancePrevious={src:audio.src,time:audio.currentTime||0,wasPlaying:!audio.paused,loop:audio.loop,volume:audio.volume};
+   audio.pause();
+   const player=new Audio();hikariDanceAudio=player;
+   player.preload='auto';player.loop=true;player.volume=.68;
+   player.src=new URL(track.url,document.baseURI).href;
+   player.addEventListener('error',()=>{if(hikariDanceAudio!==player)return;console.warn('[Hikari Dance] Library track failed to play');stopHikariDanceMusic(true)},{once:true});
+   const playback=player.play();
+   if(playback&&typeof playback.catch==='function')playback.catch(error=>{if(hikariDanceAudio!==player)return;console.warn('[Hikari Dance] Autoplay was blocked',error);stopHikariDanceMusic(true)});
+   const ms=Math.max(5000,Math.min(45000,Number(duration)||18000));
+   hikariDanceTimer=setTimeout(()=>stopHikariDanceMusic(true),ms);
+   return true;
+  },
+  stop(){stopHikariDanceMusic(true);return true},
+  isPlaying(){return !!hikariDanceAudio&&!hikariDanceAudio.paused}
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHikariDanceMusic(true)});
  const visualizer=$('bcMusicVisualizer');let visualizerContext=null,visualizerAnalyser=null,visualizerSource=null,visualizerFrame=0,visualizerData=null;
  const visualizerCanvas=visualizer&&visualizer.getContext?visualizer.getContext('2d'):null;
  function stopVisualizer(){if(visualizerFrame){cancelAnimationFrame(visualizerFrame);visualizerFrame=0}}
@@ -1737,7 +1777,8 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   const status=$('hikariDanceStatus');
   if(stopButton){
    window.HikariVRM?.stopDance?.();
-   if(status)status.textContent='Танец остановлен. Хикари возвращается в спокойную позу.';
+   window.BloodChaosHikariDanceMusic?.stop?.();
+   if(status)status.textContent='Танец и музыка остановлены. Хикари возвращается в спокойную позу.';
    return;
   }
   if(!danceButton)return;
@@ -1745,7 +1786,8 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   const names={aurora:'Танец «Северное сияние»',ballet:'Ледяной балет',pop:'Ритм Авроры',victory:'Танец победы'};
   const started=window.HikariVRM?.playDance?.(style,18000);
   if(started){
-   if(status)status.textContent=names[style]+' · 18 секунд';
+   const musicStarted=window.BloodChaosHikariDanceMusic?.start?.(18000)===true;
+   if(status)status.textContent=names[style]+' · 18 секунд'+(musicStarted?' · случайный трек из библиотеки':' · музыкальная библиотека ещё загружается');
    speakHikariOwnVoice(style==='ballet'?'Для тебя — мой ледяной балет.':style==='pop'?'Поймала ритм! Давай танцевать!':style==='victory'?'Этот танец — наша победа!':'Смотри, как танцует северное сияние!');
   }else if(status){
    status.textContent=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?'Включено системное уменьшение анимации. Отключи его, чтобы увидеть танец.':'3D-модель пока не готова. Повтори после её загрузки.';
