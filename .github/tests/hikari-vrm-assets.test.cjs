@@ -77,7 +77,8 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
   assert.ok(runtime.includes('catch (error)'));
   assert.ok(runtime.includes('function createIceAccessories()'));
   assert.ok(runtime.includes('function createIceWardrobe()'));
-  assert.ok(runtime.includes('new THREE.CylinderGeometry(.13,.255,.58'));
+  assert.ok(runtime.includes('new THREE.CylinderGeometry(shape.top,shape.bottom,shape.height'));
+  for (const style of ['standard','carbon','frost','inferno','royal']) assert.ok(runtime.includes(style+':{'), style + ' 3D mantle style must exist');
   assert.ok(runtime.includes('if (!loadedCustomModel) createIceWardrobe()'));
   assert.ok(runtime.includes('new THREE.OctahedronGeometry'));
   assert.ok(runtime.includes('function createSnowField()'));
