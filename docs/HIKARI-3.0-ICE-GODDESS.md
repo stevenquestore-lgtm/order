@@ -33,9 +33,9 @@ The current import map in `index.html` points to:
 - `./vendor/three-addons/`
 - `./vendor/three-vrm.bundle.js`
 
-The tracked `vendor/` directory currently contains only `three.module.min.js` and `THREE-LICENSE.txt`. The referenced `three-addons/` directory and `three-vrm.bundle.js` file are not present in the repository tree. The dynamic imports in `hikari-vrm.js` therefore cannot be assumed to work for an imported VRM model. This does **not** affect the ordinary static portrait path, because the 3D modules are loaded only when a saved custom VRM is enabled.
+The source tree vendors Three.js r160 and the matching GLTF loader utilities. The Pixiv VRM module is fetched from the pinned official `@pixiv/three-vrm@2.1.2` package during the Android build, verified for minimum size, expected export and app-local Three.js import, then copied into the generated APK asset tree. The installed app resolves all three modules through the local import map; it does not fetch a runtime CDN. The portrait fallback remains active if WebGL or model loading fails.
 
-**Phase 2 must repair this dependency chain with pinned, locally bundled, license-checked files and an automated smoke test before enabling a packaged default VRM.** Do not silently switch to remote CDN dependencies.
+The first validation build exposed a Gradle 8 duplicate-path error because the generated loader files and their source-tree copies were both included in the Sync task. The source asset copy now excludes the generated runtime paths so the pinned build outputs win. A green build is still required to close Phase 2. SHA-256 verification of the downloaded Pixiv artifact remains a release-hardening requirement.
 
 ## Existing safeguards worth keeping
 
@@ -56,7 +56,7 @@ These safeguards are part of the acceptance criteria for every later phase.
 **Complete.** Confirmed actual model path, current cosmetic limitations, storage boundary, rendering lifecycle and missing local VRM dependencies. No runtime code changed.
 
 ### Phase 2 — Asset pipeline and dependency repair
-**Partially complete; safe to continue, not release-ready.**
+**Dependency pipeline implemented; awaiting a clean CI build and artifact-integrity hardening.**
 
 Completed in this branch:
 - Confirmed the Android app's vendored Three.js build is r160 / 0.160.0.
@@ -123,4 +123,4 @@ HIKARI 3.0 must not:
 
 ## Current stopping point
 
-Phase 1 is complete. Phase 2 has a verified local GLTF loader and geometry utilities, a matching license notice, a dependency manifest and a CI test. The Pixiv VRM plugin bundle remains the one unresolved dependency; do not enable default VRM or merge this as a production release until it is supplied and validated. No production APK has been built from this branch.
+Phase 1 is complete. Phase 2 now has the r160 loader utilities, an official pinned Pixiv package build step, local APK packaging, a manifest and CI checks. The first APK build identified and then received a fix for a Gradle duplicate-path error; the post-fix build result is not yet known. Phase 3 onward still requires a redistributable Ice Goddess VRM model asset. No production APK has been built from this branch.
