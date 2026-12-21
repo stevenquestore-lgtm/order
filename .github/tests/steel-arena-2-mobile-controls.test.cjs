@@ -30,7 +30,7 @@ test('Steel Arena desktop pointer aim and mobile dual-stick styling remain avail
 
 test('Steel Arena rewards remain server-authoritative and BCoin-only', () => {
   assert.match(js, /Number\(data\.reward_bc\)/);
-  assert.match(js, /steel-run:/);
+  assert.match(bcoinMigration, /steel-run:/);
   assert.match(bcoinMigration, /bc_coin_ledger/);
   assert.match(bcoinMigration, /reward_bc/);
   assert.match(bcoinMigration, /p_request_id/);
