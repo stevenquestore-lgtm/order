@@ -292,6 +292,18 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},20000);
   <button type="button" class="hikari-dance-stop" data-hikari-dance-stop>ОСТАНОВИТЬ ТАНЕЦ</button>
   <small id="hikariDanceStatus" aria-live="polite">Выбери танец — Хикари выступит прямо на сцене.</small>
  </div>
+ <div class="hikari-reaction-studio" id="hikariReactionStudio">
+  <div class="hikari-dance-heading"><div><b>ЭМОЦИИ И РЕАКЦИИ ХИКАРИ</b><small>Выбери настроение или попроси её отреагировать</small></div><span>LIVE MOOD</span></div>
+  <div class="hikari-reaction-grid">
+   <button type="button" data-hikari-reaction="smile"><b>☺</b><span>УЛЫБКА</span></button>
+   <button type="button" data-hikari-reaction="curious"><b>✧</b><span>ЛЮБОПЫТСТВО</span></button>
+   <button type="button" data-hikari-reaction="shy"><b>♡</b><span>СМУЩЕНИЕ</span></button>
+   <button type="button" data-hikari-reaction="heart"><b>♥</b><span>СЕРДЕЧКО</span></button>
+   <button type="button" data-hikari-reaction="bow"><b>♛</b><span>ПОКЛОН</span></button>
+   <button type="button" data-hikari-reaction="laugh"><b>♫</b><span>РАДОСТЬ</span></button>
+  </div>
+  <small id="hikariReactionStatus" aria-live="polite">Хикари иногда сама меняет позу, когда ты смотришь на неё.</small>
+ </div>
  </div></details>
  <details class="pet-drawer hidden"><summary><span class="pet-drawer-icon">🏆</span><span class="pet-drawer-copy"><b>ДОСТИЖЕНИЯ И ИСТОРИЯ</b><small>Твои совместные результаты</small></span><i class="pet-drawer-chevron">⌄</i></summary><div class="pet-achievements"><div><small>COMPANION RECORD</small><b>ИСТОРИЯ ХИКАРИ</b></div><div id="petBadges" class="pet-badges"></div></div></details>
  <p class="pet-safety-note hidden">Хикари не теряет уровень и награды, если ты долго не заходишь. Её прогресс и отношения сохраняются за твоим аккаунтом.</p>
