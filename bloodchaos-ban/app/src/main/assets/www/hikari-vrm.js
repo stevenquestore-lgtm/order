@@ -572,6 +572,7 @@ function showClassicHikari() {
     dispose() {}
   };
   loaded = true;
+  window.dispatchEvent(new CustomEvent('hikari-vrm-ready'));
 }
 function withTimeout(promise, ms, label) {
   let timer;
@@ -745,6 +746,7 @@ async function boot() {
       resetView() { modelYaw = 0; pointer.x = 0; pointer.y = 0; },
       dispose() { disposeRenderer(); }
     };
+    window.dispatchEvent(new CustomEvent('hikari-vrm-ready'));
     const speech = document.getElementById('petSpeech');
     if (speech && window.MutationObserver) new MutationObserver(() => {
       if (window.HikariVRM && !window.HikariVoice) window.HikariVRM.speak(3600);
