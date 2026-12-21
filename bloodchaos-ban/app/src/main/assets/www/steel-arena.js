@@ -136,13 +136,14 @@ function addSeasonalLandmarks(parent,mapName){
 }
 function addHolidayDecorations(parent){
  const green=mat(0x164d36,.08,.9),lightGreen=mat(0x26724b,.08,.85),trunk=mat(0x62432e,.05,1),red=mat(0xb83c36,.15,.55),gold=mat(0xe4c078,.55,.3),white=mat(0xe8eef0,.05,.35);
+ const trunkGeo=new THREE.CylinderGeometry(.3,.22,1.05,8),layerGeometries=[new THREE.ConeGeometry(1.35,1.55,9),new THREE.ConeGeometry(1.05,1.3,9),new THREE.ConeGeometry(.72,1.05,9)],starGeo=new THREE.OctahedronGeometry(.22),bulbGeo=new THREE.SphereGeometry(.095,7,6);
  const tree=(x,z,scale=1)=>{
   const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);parent.add(g);
-  cylinder(g,.22,.3,1.05,trunk,0,.52,0,8);
-  const layers=[[1.35,1.55,0],[1.05,1.3,.75],[.72,1.05,1.42]];
-  for(let i=0;i<layers.length;i++){const [r,h,y]=layers[i],cone=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),i%2?lightGreen:green);cone.position.y=y+h*.5;cone.castShadow=true;g.add(cone)}
-  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.22),gold);star.position.y=3.05;g.add(star);
-  const colors=[red,gold,white],bulbGeo=new THREE.SphereGeometry(.095,7,6);
+  const base=new THREE.Mesh(trunkGeo,trunk);base.position.y=.52;base.castShadow=true;g.add(base);
+  const heights=[.775,1.4,1.945];
+  for(let i=0;i<layerGeometries.length;i++){const cone=new THREE.Mesh(layerGeometries[i],i%2?lightGreen:green);cone.position.y=heights[i];cone.castShadow=true;g.add(cone)}
+  const star=new THREE.Mesh(starGeo,gold);star.position.y=3.05;g.add(star);
+  const colors=[red,gold,white];
   for(let i=0;i<9;i++){const a=i*2.4,y=.7+(i%3)*.72,r=.92-(i%3)*.19,b=new THREE.Mesh(bulbGeo,colors[i%3]);b.position.set(Math.cos(a)*r,y,Math.sin(a)*r);g.add(b)}
   return g;
  };
@@ -154,7 +155,8 @@ function addHolidayDecorations(parent){
  const bulbColors=[0xd94a42,0xf1c66d,0x78b8a0,0xdbe8ed];
  for(let i=0;i<=24;i+=2){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:bulbColors[(i/2)%4]}));bulb.position.copy(cablePoints[i]);bulb.position.y-=.18;parent.add(bulb)}
  const giftSpots=[[-47,-34],[-47,34],[47,-34],[47,34],[-32,-39],[32,-39],[-32,39],[32,39]];
- giftSpots.forEach(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=i*.72;parent.add(g);const body=box(g,.9,.72,.82,i%2?red:green,0,.38,0);box(g,.16,.76,.86,gold,0,.38,0);box(g,.92,.13,.16,gold,0,.78,0);const bow= new THREE.Mesh(new THREE.TorusGeometry(.18,.045,6,12),gold);bow.position.set(0,.88,0);g.add(bow)});
+ const giftBodyGeo=new THREE.BoxGeometry(.9,.72,.82),giftRibbonGeo=new THREE.BoxGeometry(.16,.76,.86),giftTopGeo=new THREE.BoxGeometry(.92,.13,.16),giftBowGeo=new THREE.TorusGeometry(.18,.045,6,12);
+ giftSpots.forEach(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=i*.72;parent.add(g);const body=new THREE.Mesh(giftBodyGeo,i%2?red:green);body.position.y=.38;body.castShadow=true;g.add(body);const ribbon=new THREE.Mesh(giftRibbonGeo,gold);ribbon.position.y=.38;g.add(ribbon);const lid=new THREE.Mesh(giftTopGeo,gold);lid.position.y=.78;g.add(lid);const bow=new THREE.Mesh(giftBowGeo,gold);bow.position.set(0,.88,0);g.add(bow)});
  const snowman=new THREE.Group();snowman.position.set(45,0,0);parent.add(snowman);
  const lower=new THREE.Mesh(new THREE.SphereGeometry(.72,14,12),white);lower.position.y=.72;snowman.add(lower);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.48,14,12),white);head.position.y=1.72;snowman.add(head);
