@@ -200,7 +200,11 @@ jobs:
         run: node --test .github/tests/steel-arena-2-redesign.test.cjs
       - name: Test Steel Arena 2.1 fixed-forward cannon and wave director
         run: node --test .github/tests/steel-arena-wave-director.test.cjs
+
+      - name: Syntax-check Steel Arena polish runtime
         run: node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-polish.js
+
+      - name: Test Steel Arena polish regression coverage
         run: node --test .github/tests/steel-arena-polish.test.cjs
       - name: Syntax-check Steel Arena progression runtime
         run: node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-progression.js
