@@ -10,6 +10,8 @@ test('the original Three.js tree keeps saved ornaments and local garage state', 
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   assert.match(bridge, /bc_tree_garage/);
   assert.match(bridge, /syncOrnaments/);
+  assert.match(bridge, /filter\(id=>\['ruby','gold','ice'/, 'owned ornaments are read from the saved garage');
+  assert.doesNotMatch(bridge, /const equippedIds=\(\)=>\[\]/, 'the 3D bridge must not suppress every saved ornament');
   assert.match(bridge, /bc-tree-3d-change/);
   assert.match(bridge, /localStorage\.setItem\('bc_tree_garage'/);
   assert.match(app, /saved\.equipped=equipped/);
@@ -32,6 +34,8 @@ test('the original home layout keeps commander, Hikari and tree controls in orde
   const hikari = html.indexOf('id="petHomeOpen"');
   const tree = html.indexOf('<section class="hero">');
   assert.ok(commander >= 0 && hikari > commander && tree > hikari);
+  assert.ok(html.includes('winter-wonder-3.css'));
+  assert.ok(html.includes('winter-wonder-3.js'));
   for (const id of ['tree','treeExperience','tree3dToggle','treeWorkshop','treePreviewApply','treeClearDecor']) {
     assert.ok(html.includes('id="' + id + '"'), id + ' remains available');
   }
@@ -45,4 +49,20 @@ test('Godot is not part of the live Android tree bundle', () => {
   assert.doesNotMatch(bridge, /godot-sanctuary|Godot|iframe/);
   assert.doesNotMatch(gradle, /godot|Godot/);
   assert.equal(fs.existsSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/godot-sanctuary')), false);
+});
+
+test('Winter Wonder 3.0 adds ten-level tree growth, five unlockable styles and cosmetic missions without changing BCoin', () => {
+  const ui = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css');
+  assert.match(ui, /const LEVELS=\[0,1,3,5,8,12,17,23,30,40\]/);
+  assert.match(ui, /WINTER VICTORY|winter_victory|ЗИМНЯЯ ПОБЕДА/);
+  assert.match(ui, /first_light/);
+  assert.match(ui, /collector/);
+  assert.match(ui, /bc_tree_garage/);
+  assert.match(ui, /treeLevel/);
+  assert.match(ui, /BloodChaosTreeSetColor/);
+  assert.match(ui, /bc-ny-album-button/);
+  assert.match(css, /winter-tree3-panel/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.doesNotMatch(ui, /bc_coin_accounts|bc_coin_ledger|\bXP\b|legacyXp/i);
 });

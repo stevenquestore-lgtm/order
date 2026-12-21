@@ -6,6 +6,9 @@ on:
     paths:
       - 'bloodchaos-ban/app/src/main/assets/www/new-year-events.js'
       - 'bloodchaos-ban/app/src/main/assets/www/winter-wonder-collection.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css'
+      - 'bloodchaos-ban/app/src/main/assets/www/tree-3d.js'
       - 'bloodchaos-ban/app/src/main/assets/www/online.js'
       - 'bloodchaos-ban/app/src/main/assets/www/style.css'
       - 'bloodchaos-ban/supabase/migrations/*winter_wonder*'
@@ -30,6 +33,8 @@ jobs:
         run: |
           node --check bloodchaos-ban/app/src/main/assets/www/new-year-events.js
           node --check bloodchaos-ban/app/src/main/assets/www/winter-wonder-collection.js
+          node --check bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js
+          node --check bloodchaos-ban/app/src/main/assets/www/tree-3d.js
           node --check bloodchaos-ban/app/src/main/assets/www/online.js
       - name: Test Winter Wonder server, event and collection contracts
-        run: node --test .github/tests/winter-wonder-runtime.test.cjs
+        run: node --test .github/tests/winter-wonder-runtime.test.cjs .github/tests/christmas-sanctuary.test.cjs

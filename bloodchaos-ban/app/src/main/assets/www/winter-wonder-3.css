@@ -1,0 +1,47 @@
+/* WINTER WONDER 3.0 · tree growth, seasonal styles and mission panel */
+.winter-tree3-panel{position:relative;margin:18px 0 14px;padding:15px;border:1px solid #6f5735;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#3b30244d,transparent 58%),linear-gradient(145deg,#141b1cfa,#0a1116f5);box-shadow:0 12px 30px #0006,inset 0 1px #e8c77d1c;overflow:hidden}
+.winter-tree3-panel:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 28%,#d7c18b0a 50%,transparent 72%);transform:translateX(-100%);animation:winterTreeSweep 8s ease-in-out infinite}
+@keyframes winterTreeSweep{45%,100%{transform:translateX(100%)}}
+.winter-tree3-heading,.winter-tree3-style-head,.winter-tree3-mission-head,.winter-tree3-progress-copy,.winter-tree3-footer{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.winter-tree3-heading small{display:block;color:#d4b875;font:800 8px system-ui;letter-spacing:2px}
+.winter-tree3-heading h3{margin:4px 0 0;color:#f8edcf;font:900 19px/1.1 system-ui;letter-spacing:1px}
+.winter-tree3-level{flex:none;padding:7px 9px;border:1px solid #92764b;border-radius:8px;background:#31291e;color:#f2d89d;font:800 10px system-ui}
+.winter-tree3-progress{height:8px;margin:14px 0 6px;border-radius:20px;background:#26313a;overflow:hidden}
+.winter-tree3-progress i{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#9a293d,#e3bd70,#dff5f4);box-shadow:0 0 14px #e3bd7066;transition:width .35s ease}
+.winter-tree3-progress-copy{color:#8f9daa;font:700 8px system-ui;letter-spacing:1px}
+.winter-tree3-progress-copy b{color:#e9d8b2;font-variant-numeric:tabular-nums}
+.winter-tree3-style-head,.winter-tree3-mission-head{margin:17px 0 9px;color:#e9d7ad;font:800 10px system-ui;letter-spacing:1px}
+.winter-tree3-style-head small,.winter-tree3-mission-head small{color:#82919e;font-size:8px;letter-spacing:.7px;text-align:right}
+.winter-tree3-styles{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.winter-tree3-style{min-width:0;padding:8px 3px 7px;border:1px solid #34434c;border-radius:10px;background:#111b22;color:#e5e9e9;display:flex;flex-direction:column;align-items:center;gap:5px}
+.winter-tree3-style.active{border-color:#d6b46d;background:#302a20;box-shadow:0 0 14px #d6b46d22}
+.winter-tree3-style.locked{opacity:.55}
+.winter-tree3-style b{font:800 8px system-ui;letter-spacing:.3px}
+.winter-tree3-style small{min-height:19px;color:#93a1ac;font:7px/1.25 system-ui;text-align:center}
+.winter-tree3-swatch{display:block;width:23px;height:23px;border:2px solid #ffffff55;border-radius:50%;box-shadow:0 0 12px currentColor}
+.winter-tree3-swatch.emerald{color:#55c28b;background:radial-gradient(circle at 30% 25%,#b5f6c6,#12613b 65%,#082b20)}
+.winter-tree3-swatch.gold{color:#eac36e;background:radial-gradient(circle at 30% 25%,#fff0bd,#b77d28 65%,#493018)}
+.winter-tree3-swatch.frost{color:#9deeff;background:radial-gradient(circle at 30% 25%,#fff,#64d6ed 55%,#174f76)}
+.winter-tree3-swatch.crimson{color:#ed536b;background:radial-gradient(circle at 30% 25%,#ffb1b8,#9e1d3c 60%,#350d20)}
+.winter-tree3-swatch.neon{color:#6af7d7;background:radial-gradient(circle at 30% 25%,#e0fff8,#27bdb0 55%,#164a7d)}
+.winter-tree3-missions{position:relative;display:grid;gap:7px}
+.winter-tree3-mission{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;border:1px solid #293b45;border-radius:10px;background:#0d171e}
+.winter-tree3-mission.complete{border-color:#557d68;background:linear-gradient(100deg,#13271f,#101b20)}
+.winter-tree3-mission-mark{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#29313a;color:#c6a96d;font-size:13px}
+.winter-tree3-mission.complete .winter-tree3-mission-mark{background:#1b513a;color:#9cf0bf}
+.winter-tree3-mission div{min-width:0}
+.winter-tree3-mission b,.winter-tree3-mission small,.winter-tree3-mission em{display:block}
+.winter-tree3-mission b{color:#f2e7d0;font:800 9px system-ui;letter-spacing:.5px}
+.winter-tree3-mission small{margin-top:3px;color:#a1adb5;font:9px system-ui}
+.winter-tree3-mission em{margin-top:3px;color:#d0b77e;font:italic 8px system-ui}
+.winter-tree3-mission strong{color:#d8c99f;font:800 9px system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+.winter-tree3-footer{margin-top:12px;padding-top:10px;border-top:1px solid #ffffff12}
+.winter-tree3-footer span{color:#84949d;font:700 7px/1.3 system-ui;letter-spacing:.8px}
+.winter-tree3-footer button{flex:none;padding:8px 10px;border:1px solid #967747;border-radius:8px;background:linear-gradient(120deg,#45351f,#211d18);color:#f2d79c;font:800 8px system-ui;letter-spacing:.7px}
+.tree-stage.winter-tree-style-gold{filter:drop-shadow(0 0 24px #e6bc6c66)}
+.tree-stage.winter-tree-style-frost{filter:drop-shadow(0 0 25px #9deeff66)}
+.tree-stage.winter-tree-style-crimson{filter:drop-shadow(0 0 26px #d72d4b77)}
+.tree-stage.winter-tree-style-neon{filter:drop-shadow(0 0 28px #5bf2d477)}
+.tree-stage.winter-tree-style-emerald{filter:drop-shadow(0 0 22px #55c28b55)}
+@media(max-width:370px){.winter-tree3-panel{padding:11px}.winter-tree3-styles{gap:4px}.winter-tree3-style{padding:7px 1px}.winter-tree3-style b{font-size:7px}.winter-tree3-style small{font-size:6px}.winter-tree3-footer span{max-width:52%}}
+@media(prefers-reduced-motion:reduce){.winter-tree3-panel:before{animation:none}.winter-tree3-progress i{transition:none}}

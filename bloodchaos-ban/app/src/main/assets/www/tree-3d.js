@@ -6,13 +6,13 @@
  let THREE=null,renderer=null,scene=null,camera=null,treeGroup=null,ornamentGroup=null,raf=0,active=false,loading=false,failed=false;
  let pitch=0,zoom=8.6,auto=false,drag=null,raycaster=null;
  const ornamentMeshes=new Map(),materials={},ornamentEffects=new Map();
- let winterSnow=null,winterSnowPositions=null,winterSnowGeometry=null,treeTopper=null,topperGlow=null;
+ let winterSnow=null,winterSnowPositions=null,winterSnowGeometry=null,treeTopper=null,topperGlow=null,lowEndDevice=false;
  const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
  let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
  let holidayGroup=null,santa=null,maidens=[],heroes=[],foliageMaterials=[],leaderMaterial=null,tankGroup=null,tankModels=[],tankShots=[],tankAudio=null;
  const palette={warm:{bg:0x101b19,fog:0x101b19,key:0xffd69a,fill:0x8bc8ad},aurora:{bg:0x0b2024,fog:0x0b2024,key:0x7dffe0,fill:0x8dcaff},night:{bg:0x0a1020,fog:0x0a1020,key:0x9db7ff,fill:0x7189d8}};
  const saved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
- const equippedIds=()=>[]; // Старые ёлочные игрушки заменены интерактивными танками.
+ const equippedIds=()=>{const ids=saved().equipped;return Array.isArray(ids)?ids.filter(id=>['ruby','gold','ice','bell','candy','snow','sapphire','halo','comet','crown','lantern','snowglobe','sapphirestar','moon','rubyheart','icecrown','goldenbell','auroraring','crystalwing','bloodorb','frostfire','royalcrest','polarstar','bloodcrown'].includes(id)).slice(0,12):[]};
  const placement=(id,index)=>{const p=saved().placements?.[id];return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:Math.max(8,Math.min(92,p.x)),y:Math.max(8,Math.min(88,p.y))}:{x:[43,61,31,52,70,23,77,39,63,16,84,50][index]||50,y:[32,47,58,69,73,24,28,58,60,74,76,16][index]||50}};
  function applyFoliageLook(id){
   const looks={
@@ -113,7 +113,7 @@
  function buildTree(){
   scene=new THREE.Scene();scene.background=new THREE.Color(palette.warm.bg);scene.fog=new THREE.Fog(palette.warm.fog,8,18);
   camera=new THREE.PerspectiveCamera(40,1,.1,60);camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia('(max-width: 600px)').matches?2.25:2.8));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
+  const mobile=window.matchMedia('(max-width: 600px)').matches;lowEndDevice=mobile&&((navigator.hardwareConcurrency||4)<=4||(typeof navigator.deviceMemory==='number'&&navigator.deviceMemory<=4));renderer=new THREE.WebGLRenderer({antialias:!lowEndDevice,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile?(lowEndDevice?1.25:1.75):2.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
   renderer.domElement.className='tree-3d-canvas';renderer.domElement.setAttribute('aria-label','Интерактивная трёхмерная новогодняя ёлка');stage.appendChild(renderer.domElement);renderer.domElement.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();zoom=Math.max(6,Math.min(11,zoom+e.deltaY*.008));camera.position.z=zoom;camera.lookAt(0,2.85,0)},{passive:false});
   scene.add(new THREE.HemisphereLight(0xcfe8e0,0x18251d,2.05));
   const keyLight=new THREE.DirectionalLight(0xffdfb1,3.2);keyLight.position.set(-4,7,5);scene.add(keyLight);
@@ -133,8 +133,8 @@
   treeTopper=new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd77e,metalness:.72,roughness:.18,emissive:0x9c5e17,emissiveIntensity:.7}));treeTopper.position.y=5.05;treeGroup.add(treeTopper);
   topperGlow=new THREE.PointLight(0xffd58b,5,3);topperGlow.position.y=5.1;treeGroup.add(topperGlow);
   // Fine, gently drifting snow around the tree (lightweight for mobile GPUs).
-  winterSnowGeometry=new THREE.BufferGeometry();winterSnowPositions=new Float32Array(380*3);
-  for(let i=0;i<380;i++){winterSnowPositions[i*3]=(Math.random()-.5)*6.8;winterSnowPositions[i*3+1]=Math.random()*6.2-.15;winterSnowPositions[i*3+2]=(Math.random()-.5)*5.2}
+  const snowCount=lowEndDevice?150:380;winterSnowGeometry=new THREE.BufferGeometry();winterSnowPositions=new Float32Array(snowCount*3);
+  for(let i=0;i<snowCount;i++){winterSnowPositions[i*3]=(Math.random()-.5)*6.8;winterSnowPositions[i*3+1]=Math.random()*6.2-.15;winterSnowPositions[i*3+2]=(Math.random()-.5)*5.2}
   winterSnowGeometry.setAttribute('position',new THREE.BufferAttribute(winterSnowPositions,3));
   winterSnow=new THREE.Points(winterSnowGeometry,new THREE.PointsMaterial({color:0xe6f5ff,size:.042,transparent:true,opacity:.84,depthWrite:false,sizeAttenuation:true}));scene.add(winterSnow);
   buildFestiveDecor();applySet(saved().showroomSet||'classic');buildHolidayCharacters();buildTanks();
@@ -427,7 +427,7 @@
   const rect=stage.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(160,Math.round(rect.height));
   if(!rect.width||!rect.height)return;
   const mobile=window.matchMedia('(max-width: 600px)').matches;
-  const ratio=Math.min(window.devicePixelRatio||1,mobile?2.25:2.8);
+  const ratio=Math.min(window.devicePixelRatio||1,mobile?(lowEndDevice?1.25:1.75):2.25);
   if(Math.abs(renderer.getPixelRatio()-ratio)>.01)renderer.setPixelRatio(ratio);
   const size=renderer.getSize(new THREE.Vector2());
   if(size.x!==w||size.y!==h)renderer.setSize(w,h,false);
@@ -468,7 +468,7 @@
  function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · РАКУРС СБРОШЕН')}
  async function start(){
   if(failed){setStatus('3D НЕДОСТУПНО · ПРОВЕРЬ ИНТЕРНЕТ');return}
-  if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();applyFoliageLook((()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})());}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
+  if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();applyFoliageLook(saved().treeStyle||(()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})());}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
   if(renderer)show();
  }
  toggle.addEventListener('click',()=>active?resetView():start());
