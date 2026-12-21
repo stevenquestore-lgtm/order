@@ -173,52 +173,74 @@ grant execute on function public.bc_steel_module_action(text,text,text,text,uuid
 -- Stage 2 expanded the persisted class JSON with three false flags. Keep the
 -- one-time legacy importer compatible with that canonical six-class state.
 -- Also refuse legacy imports if modular data already exists.
-do $steel_legacy_import_compat$
+-- Preserve the legacy garage importer after Stage 2 expanded the class JSON.
+-- A client-side legacy import must never overwrite any already-owned modular parts.
+create or replace function public.bc_steel_import_legacy(p_state jsonb)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
 declare
-  v_definition text;
-  v_updated text;
-  v_builder_position integer;
+  v_user uuid:=auth.uid();
+  v_account public.bc_steel_accounts%rowtype;
+  v_credits bigint;
+  v_best_kills integer;
+  v_unlocked_classes jsonb;
+  v_unlocked_paints jsonb;
+  v_selected_class text;
+  v_selected_paint text;
 begin
-  v_definition:=pg_get_functiondef('public.bc_steel_import_legacy(jsonb)'::regprocedure);
-
-  if position('"assault":false,"destroyer":false,"artillery":false' in v_definition)=0 then
-    v_updated:=replace(v_definition,
-      'v_account.unlocked_classes<>''{"medium":true,"scout":false,"heavy":false}''::jsonb',
-      'v_account.unlocked_classes<>''{"medium":true,"scout":false,"heavy":false,"assault":false,"destroyer":false,"artillery":false}''::jsonb');
-    if v_updated=v_definition then
-      raise exception 'Steel Arena module migration stopped: legacy import class-state guard was not found.';
-    end if;
-    v_definition:=v_updated;
+  if v_user is null then raise exception 'Нужно войти в аккаунт.' using errcode='42501'; end if;
+  perform 1 from public.profiles p where p.id=v_user for update;
+  if not found then raise exception 'Профиль командира не найден.'; end if;
+  if public.bc_user_is_restricted('account_lock') then raise exception 'Аккаунт ограничен.' using errcode='42501'; end if;
+  if p_state is null or jsonb_typeof(p_state)<>'object' or pg_column_size(p_state)>16384 then
+    raise exception 'Некорректное или слишком большое старое сохранение ангара.';
   end if;
 
-  v_builder_position:=position('v_unlocked_classes:=jsonb_build_object' in v_definition);
-  if v_builder_position=0 then
-    raise exception 'Steel Arena module migration stopped: legacy import class-state builder was not found.';
-  end if;
-  if position('artillery' in substring(v_definition from v_builder_position))=0 then
-    v_updated:=replace(v_definition,
-      'v_unlocked_classes:=jsonb_build_object(''medium'',true,''scout'',coalesce(p_state #>> ''{unlocked,scout}'',''false'')=''true'',''heavy'',coalesce(p_state #>> ''{unlocked,heavy}'',''false'')=''true'');',
-      'v_unlocked_classes:=jsonb_build_object(''medium'',true,''scout'',coalesce(p_state #>> ''{unlocked,scout}'',''false'')=''true'',''heavy'',coalesce(p_state #>> ''{unlocked,heavy}'',''false'')=''true'',''assault'',false,''destroyer'',false,''artillery'',false);');
-    if v_updated=v_definition then
-      raise exception 'Steel Arena module migration stopped: legacy import class-state builder was not found.';
-    end if;
-    v_definition:=v_updated;
-  end if;
-
-  if position('bc_steel_module_inventory' in v_definition)=0 then
-    v_updated:=replace(v_definition,
-      'or exists(select 1 from public.bc_steel_requests q where q.user_id=v_user) then',
-      'or exists(select 1 from public.bc_steel_requests q where q.user_id=v_user)
+  insert into public.bc_steel_accounts(user_id) values(v_user) on conflict(user_id) do nothing;
+  select * into v_account from public.bc_steel_accounts where user_id=v_user for update;
+  if v_account.legacy_imported_at is not null then return jsonb_build_object('imported',false,'reason','already_imported'); end if;
+  if v_account.credits<>0 or v_account.legacy_credits<>0
+     or v_account.unlocked_classes<>'{"medium":true,"scout":false,"heavy":false,"assault":false,"destroyer":false,"artillery":false}'::jsonb
+     or v_account.unlocked_paints<>'{"olive":true,"desert":false,"arctic":false,"digital":false,"overlord":false,"wraith":false,"abyss":false,"toxin":false}'::jsonb
+     or v_account.selected_class<>'medium' or v_account.selected_paint<>'olive'
+     or v_account.best_kills<>0 or v_account.daily_credits<>0 or v_account.daily_xp<>0
+     or exists(select 1 from public.bc_steel_runs r where r.user_id=v_user)
+     or exists(select 1 from public.bc_steel_requests q where q.user_id=v_user)
      or exists(select 1 from public.bc_steel_module_inventory i where i.user_id=v_user)
-     or exists(select 1 from public.bc_steel_module_loadouts l where l.user_id=v_user) then');
-    if v_updated=v_definition then
-      raise exception 'Steel Arena module migration stopped: legacy import progress guard was not found.';
-    end if;
-    v_definition:=v_updated;
+     or exists(select 1 from public.bc_steel_module_loadouts l where l.user_id=v_user) then
+    return jsonb_build_object('imported',false,'reason','server_progress_exists');
   end if;
 
-  execute v_definition;
+  v_credits:=least(10000::bigint,greatest(0,case when coalesce(p_state->>'credits','') ~ '^[0-9]{1,18}$' then (p_state->>'credits')::bigint else 0 end));
+  v_best_kills:=least(100000,greatest(0,case when coalesce(p_state->>'bestKills','') ~ '^[0-9]{1,9}$' then (p_state->>'bestKills')::integer else 0 end));
+  v_unlocked_classes:=jsonb_build_object(
+    'medium',true,
+    'scout',coalesce(p_state #>> '{unlocked,scout}','false')='true',
+    'heavy',coalesce(p_state #>> '{unlocked,heavy}','false')='true',
+    'assault',false,'destroyer',false,'artillery',false
+  );
+  v_unlocked_paints:=jsonb_build_object(
+    'olive',true,'desert',coalesce(p_state #>> '{unlockedPaints,desert}','false')='true',
+    'arctic',coalesce(p_state #>> '{unlockedPaints,arctic}','false')='true',
+    'digital',coalesce(p_state #>> '{unlockedPaints,digital}','false')='true',
+    'overlord',coalesce(p_state #>> '{unlockedPaints,overlord}','false')='true',
+    'wraith',coalesce(p_state #>> '{unlockedPaints,wraith}','false')='true',
+    'abyss',coalesce(p_state #>> '{unlockedPaints,abyss}','false')='true',
+    'toxin',coalesce(p_state #>> '{unlockedPaints,toxin}','false')='true'
+  );
+  v_selected_class:=case when p_state->>'selected' in ('scout','heavy') and coalesce(v_unlocked_classes->>(p_state->>'selected'),'false')='true' then p_state->>'selected' else 'medium' end;
+  v_selected_paint:=case when p_state->>'paint' in ('desert','arctic','digital','overlord','wraith','abyss','toxin') and coalesce(v_unlocked_paints->>(p_state->>'paint'),'false')='true' then p_state->>'paint' else 'olive' end;
+
+  update public.bc_steel_accounts set credits=0,legacy_credits=legacy_credits+v_credits,unlocked_classes=v_unlocked_classes,unlocked_paints=v_unlocked_paints,
+    selected_class=v_selected_class,selected_paint=v_selected_paint,best_kills=v_best_kills,
+    legacy_imported_at=clock_timestamp(),updated_at=clock_timestamp()
+  where user_id=v_user;
+  return jsonb_build_object('imported',true,'reason','imported');
 end;
-$steel_legacy_import_compat$;
+$function$;
+
 
 commit;
