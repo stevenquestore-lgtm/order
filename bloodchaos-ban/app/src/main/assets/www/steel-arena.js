@@ -591,7 +591,7 @@ function update(dt){
  u.aimAngle=0;u.aimBonus=Number.isFinite(u.aimBonus)?u.aimBonus:0; // Keep purchased module state compatible; player turret remains locked forward.
  if((u.repairRate||0)>0)u.hp=Math.min(u.maxHp,u.hp+u.repairRate*dt);
  u.turret.rotation.y=0;
- if(u.barrel){u.recoil=Math.max(0,(u.recoil||0)-dt*1.9);u.barrel.position.z=-.34+(u.recoil||0);}
+ if(u.barrel){u.recoil=Math.max(0,(u.recoil||0)-dt*1.9*(1+THREE.MathUtils.clamp(Number(u.aimBonus)||0,0,.3)));u.barrel.position.z=-.34+(u.recoil||0);}
  u.fireCd=Math.max(0,u.fireCd-dt);const reloadRatio=THREE.MathUtils.clamp(1-u.fireCd/(s.reload/1000),0,1);$('reloadBar').style.width=(reloadRatio*100)+'%';$('reloadLabel').textContent=u.fireCd>0?'ПЕРЕЗАРЯДКА':'ГОТОВ К ВЫСТРЕЛУ';if(fireHeld||keys.Space)fire(player);
  updateAllies(dt);
  for(const e of enemies){
