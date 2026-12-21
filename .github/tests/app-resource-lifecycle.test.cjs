@@ -68,7 +68,7 @@ test('Cloud notification Realtime uses the existing RLS policy instead of a fail
 test('HIKARI voice releases decoded audio and suspends competing Tik Blood playback',()=>{
  const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
  assert.match(voice,/function releaseDynamicAudio\([\s\S]*?removeAttribute\('src'\)[\s\S]*?\.load\(\)/);
- assert.match(voice,/stop\(false\);try\{window\.BCTikBloodCleanup/);
+ assert.match(voice,/stop\(false,settings\.fromSequence===true\);if\(!settings\.fromSequence\)\{try\{window\.BCTikBloodCleanup/);
  assert.match(voice,/resumeTikBloodIfVisible\(\)/);
  assert.match(voice,/if\(error\)reject\(error\);else resolve\(true\)/);
  assert.match(voice,/audio\.onerror=\(\)=>finish\(new Error/);
