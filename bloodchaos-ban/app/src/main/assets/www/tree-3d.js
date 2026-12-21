@@ -468,7 +468,7 @@
  function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · РАКУРС СБРОШЕН')}
  async function start(){
   if(failed){setStatus('3D НЕДОСТУПНО · ПРОВЕРЬ ИНТЕРНЕТ');return}
-  if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();applyFoliageLook((()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})());}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
+  if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();applyFoliageLook(saved().treeStyle||(()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})());}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
   if(renderer)show();
  }
  toggle.addEventListener('click',()=>active?resetView():start());
