@@ -223,7 +223,9 @@ values ('00000000-0000-0000-0000-000000000001',50,99,'royal','santa',clock_times
 revoke all on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to service_role;
 \i bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql
+\i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
 \i bloodchaos-ban/supabase/migrations/20261221041406_20261221100000_bc_steel_arena_permanent_upgrades_v1.sql
+\i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
 \i bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
@@ -393,3 +395,67 @@ $steel_wave_reward_runtime$;
 \i .github/tests/legacy-casino-steel-arcade-runtime.sql
 
 select 'Full BCoin wallet conversion, legacy imports, and server-confirmed Arcade runtime tests passed' as result;
+
+
+-- Modular parts are scoped to a tank, charged by the server, and retry-safe.
+do $steel_module_runtime$
+declare
+  v_before bigint;
+  v_after bigint;
+  v_spent bigint;
+  v_buy jsonb;
+  v_retry jsonb;
+  v_equip jsonb;
+  v_load jsonb;
+  v_ledger integer;
+begin
+  select balance into v_before from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000004';
+  v_buy:=public.bc_steel_module_action(
+    'purchase','medium','weapon','weapon_mk2',
+    '66666666-6666-4666-8666-666666666666'
+  );
+  if coalesce(v_buy->>'purchased','false')<>'true'
+     or coalesce((v_buy->>'cost')::bigint,0)<>450 then
+    raise exception 'Steel Arena module purchase returned an invalid response: %',v_buy;
+  end if;
+  v_retry:=public.bc_steel_module_action(
+    'purchase','medium','weapon','weapon_mk2',
+    '66666666-6666-4666-8666-666666666666'
+  );
+  if v_retry<>v_buy then raise exception 'Steel Arena module purchase retry was not idempotent'; end if;
+  v_equip:=public.bc_steel_module_action(
+    'equip','medium','weapon','weapon_mk2',
+    '77777777-7777-4777-8777-777777777777'
+  );
+  if coalesce(v_equip->>'equipped','false')<>'true' then
+    raise exception 'Steel Arena module equip failed: %',v_equip;
+  end if;
+  v_load:=public.bc_steel_module_action('load','medium',null,null,null);
+  if v_load #>> '{state,loadout,weapon}'<>'weapon_mk2'
+     or not ((v_load #> '{state,owned}') @> '["weapon_mk2"]'::jsonb) then
+    raise exception 'Steel Arena module state did not persist owned/equipped parts: %',v_load;
+  end if;
+  select balance,lifetime_spent into v_after,v_spent from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000004';
+  select count(*) into v_ledger from public.bc_coin_ledger
+  where user_id='00000000-0000-0000-0000-000000000004'
+    and source='steel_modules'
+    and source_key='steel-module:66666666-6666-4666-8666-666666666666';
+  if v_after<>v_before-450 or v_spent<450 or v_ledger<>1 then
+    raise exception 'Steel Arena module BCoin/ledger/idempotency invariant failed: balance %, spent %, ledger %',
+      v_after,v_spent,v_ledger;
+  end if;
+  begin
+    perform public.bc_steel_module_action(
+      'equip','medium','armor','armor_mk2',
+      '88888888-8888-4888-8888-888888888888'
+    );
+    raise exception 'An unowned module was equipped';
+  exception when others then
+    if sqlerrm='An unowned module was equipped' then raise; end if;
+    if sqlerrm not like 'Сначала приобрети этот модуль%' then raise; end if;
+  end;
+end;
+$steel_module_runtime$;
+
