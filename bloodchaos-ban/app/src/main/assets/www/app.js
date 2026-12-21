@@ -922,7 +922,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
 (()=>{
  const root=document.getElementById('pass');if(!root)return;
  const defaults=()=>({lastVisit:'',visits:0,day:'',daily:{},unlocked:[]});
- let state=defaults(),authenticated=false,requestSeq=0,refreshQueue=Promise.resolve(),lastRefreshAt=0;
+ let state=defaults(),authenticated=false,requestSeq=0,refreshQueue=Promise.resolve(),lastRefreshAt=0,seasonRefreshPromise=null,seasonRefreshUserId='',seasonCacheUserId='',seasonCacheAt=0;
  const rewards=[
   {id:"frost_recruit",icon:"❄",name:"FROST RECRUIT",kind:"ЗНАЧОК",desc:"Первый сезонный знак"},
   {id:"tokens_100",icon:"◆",name:"100 ЖЕТОНОВ",kind:"КАЗИНО",desc:"Бонус виртуальных жетонов",tokens:100},
@@ -978,29 +978,40 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   if($('seasonDailyTasks'))$('seasonDailyTasks').hidden=true;
   renderProfile();
  }
- function refresh(){
+ function refresh(force=false){
   const requestedUserId=window.BloodChaosAuth?.userId||null;
+  if(!authenticated||!requestedUserId){state=defaults();paint();return Promise.resolve(false)}
+  if(seasonRefreshPromise&&seasonRefreshUserId===requestedUserId)return seasonRefreshPromise;
+  if(!force&&seasonCacheUserId===requestedUserId&&Date.now()-seasonCacheAt<15000){paint();return Promise.resolve(true)}
   const run=async()=>{
    if(!authenticated||requestedUserId!==(window.BloodChaosAuth?.userId||null)){if(!authenticated){state=defaults();paint()}return false}
    const api=window.BloodChaosSeasonAPI;if(!api||typeof api.action!=='function'){paint();return false}
    const seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
    try{
     const wait=Math.max(0,125-(Date.now()-lastRefreshAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));lastRefreshAt=Date.now();
-    const result=await withServerDeadline(api.action('load'),'Загрузка рейтинга и сезонных наград');
+    const result=await withServerDeadline(api.action('load'),'Загрузка сезонных наград');
     if(seq!==requestSeq||!authenticated||userId!==(window.BloodChaosAuth?.userId||null))return false;
     if(result?.error||!applyServerState(result?.data)){paint();return false}
+    seasonCacheUserId=userId;seasonCacheAt=Date.now();
     paint();return true;
    }catch(e){if(seq===requestSeq)paint();return false}
   };
-  const job=refreshQueue.then(run,run);refreshQueue=job.catch(()=>false);return job;
+  const job=refreshQueue.then(run,run);refreshQueue=job.catch(()=>false);
+  seasonRefreshPromise=job;seasonRefreshUserId=requestedUserId;
+  job.finally(()=>{if(seasonRefreshPromise===job){seasonRefreshPromise=null;seasonRefreshUserId=''}}).catch(()=>{});
+  return job;
  }
- window.addEventListener('bc:auth-state',e=>{authenticated=!!e.detail?.authenticated;if(authenticated)refresh();else{requestSeq++;state=defaults();paint()}});
- window.addEventListener('bc:season-action',()=>refresh());
- window.addEventListener('focus',()=>refresh());
- document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',()=>refresh()));
+ window.addEventListener('bc:auth-state',e=>{
+  authenticated=!!e.detail?.authenticated;
+  if(authenticated)refresh(true);
+  else{requestSeq++;seasonCacheUserId='';seasonCacheAt=0;seasonRefreshPromise=null;seasonRefreshUserId='';state=defaults();paint()}
+ });
+ window.addEventListener('bc:season-action',()=>refresh(true));
+ window.addEventListener('focus',()=>refresh(false));
+ document.querySelectorAll('.tab[data-tab="missions"],.tab[data-tab="pass"]').forEach(b=>b.addEventListener('click',()=>refresh(false)));
  window.BloodSeasonPass={paint,paintProfile:renderProfile,refresh,getState:()=>({unlocked:state.unlocked.slice()})};
  authenticated=!!window.BloodChaosAuth?.isAuthenticated;
- if(authenticated)refresh();else paint();
+ if(authenticated)refresh(true);else paint();
 })(); 
 
 
