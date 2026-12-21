@@ -120,7 +120,11 @@ async function load(force=false){
    const controller=new AbortController();activePanelControllers.add(controller);
    try{
     if(!api?.action)throw new Error('Сервис пока недоступен');
-    const result=await withTimeout(Promise.resolve().then(()=>api.action(...args,{signal:controller.signal})),label,controller);
+    const sharedCommanderSnapshot=api===window.BloodChaosCommanderAPI&&typeof window.BloodChaosCommanderLoad==='function';
+    const pending=sharedCommanderSnapshot
+     ?window.BloodChaosCommanderLoad(false)
+     :Promise.resolve().then(()=>api.action(...args,{signal:controller.signal}));
+    const result=await withTimeout(pending,label,controller);
     if(request!==seq||String(window.BloodChaosAuth?.userId||'')!==requestUserId||activeUserId!==requestUserId)return null;
     if(result?.error)throw result.error;
     if(!result?.data)throw new Error('Сервер не вернул данные');
