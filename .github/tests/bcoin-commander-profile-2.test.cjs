@@ -14,7 +14,7 @@ test('profile entry routes to the authoritative commander dossier', () => {
   assert.match(html, /id="profileOpenCommanderRecord"/);
   assert.match(app, /data-tab="bcoin-central"/);
   assert.match(app, /window\.BloodChaosOpenCommanderProfile/);
-  assert.match(navigation, /id==='bcCommanderRankTree'/);
+  assert.match(navigation, /getElementById\('bcCommanderRankTree'\)/);
 });
 
 test('rank tree covers all 20 existing ranks and their combat-rating thresholds', () => {
