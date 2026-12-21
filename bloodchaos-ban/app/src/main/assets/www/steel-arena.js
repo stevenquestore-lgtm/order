@@ -46,6 +46,16 @@ function buildTank(color,isPlayer=false,scale=1){
  if(isPlayer&&selectedClass==='heavy'){for(const side of [-1,1]){const plate=box(hull,.18,.48,1.45,steel,side*1.23,1.05,.05);plate.rotation.z=side*-.08;box(hull,.2,.16,.72,camouflage,side*1.34,1.18,-.15)}}
  if(isPlayer&&selectedClass==='scout'){for(const side of [-1,1]){const pod=box(hull,.34,.3,.78,camouflage,side*1.08,1.22,.55);pod.rotation.y=side*.08}const sensor=cylinder(hull,.11,.14,.28,mats.gold,0,1.55,.8,10);sensor.rotation.x=Math.PI/2}
  if(isPlayer&&selectedClass==='medium'){for(const side of [-1,1]){const pack=box(hull,.42,.34,.48,camouflage,side*.82,1.32,.82);pack.rotation.y=side*.12}}
+ if(isPlayer&&selectedClass==='assault'){
+  const blade=box(hull,2.72,.38,.2,steel,0,.72,-1.84);blade.rotation.x=-.08;
+  for(const side of [-1,1]){const plate=box(hull,.24,.68,1.2,paint,side*1.12,1.24,-.58);plate.rotation.z=side*-.12}
+ }
+ if(isPlayer&&selectedClass==='destroyer'){
+  for(const side of [-1,1]){const casemate=box(hull,.36,.38,1.48,steel,side*.82,1.38,-.2);casemate.rotation.z=side*-.08}
+ }
+ if(isPlayer&&selectedClass==='artillery'){
+  for(const side of [-1,1]){const ammo=box(hull,.48,.48,.86,camouflage,side*.82,1.35,.78);ammo.rotation.y=side*.08}
+ }
  if(isPlayer){for(let i=0;i<3;i++){const stripe=box(hull,.18,.035,.68,camouflage,-.58+i*.58,1.415,-.22);stripe.rotation.y=-.12}}
  for(const side of [-1,1]){
   box(hull,.42,.9,3.8,dark,side*1.25,.78,0);
