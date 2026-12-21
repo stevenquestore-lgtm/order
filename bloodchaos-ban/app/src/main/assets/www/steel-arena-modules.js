@@ -61,9 +61,9 @@ async function act(action,slot,module){
  if(action==='equip')loadout[slot]=module;
  if(action==='purchase'){owned=[...new Set([...owned,module])];}
  status(action==='purchase'?'МОДУЛЬ ПРИОБРЕТЁН · УСТАНОВИ ЕГО':'МОДУЛЬ УСТАНОВЛЕН');
- loading=false;render();try{window.parent.postMessage({type:'bc-steel-wallet-updated'},'*')}catch(e){}
+ loading=false;render();window.dispatchEvent(new CustomEvent('bc-steel-modules-updated'));try{window.parent.postMessage({type:'bc-steel-wallet-updated'},'*')}catch(e){}
 }
 function openPanel(){if(document.getElementById('steelModulesGrid'))load()}
-document.addEventListener('click',event=>{if(event.target.closest('[data-sa-tab="modules"]'))openPanel();const selectedButton=event.target.closest('[data-class]');if(selectedButton&&selectedButton.classList.contains('selected'))setTimeout(()=>{if(document.querySelector('[data-sa-tab="modules"].active'))load()},80)});
+document.addEventListener('click',event=>{if(event.target.closest('[data-sa-tab="modules"]'))openPanel();const selectedButton=event.target.closest('[data-class]');if(selectedButton)setTimeout(()=>load(),120)});
 window.BCSteelModules={getBonuses,load,openPanel};
 })();
