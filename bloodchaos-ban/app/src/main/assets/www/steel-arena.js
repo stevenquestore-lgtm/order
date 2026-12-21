@@ -588,7 +588,7 @@ function update(dt){
  // Slide along walls so a small collision does not freeze all movement.
  if(!blocked(player.position.x+dx,player.position.z+dz,1.5)&&!blockedByTank(player.position.x+dx,player.position.z+dz)){player.position.x+=dx;player.position.z+=dz}
  else {if(!blocked(player.position.x+dx,player.position.z,1.5)&&!blockedByTank(player.position.x+dx,player.position.z))player.position.x+=dx;if(!blocked(player.position.x,player.position.z+dz,1.5)&&!blockedByTank(player.position.x,player.position.z+dz))player.position.z+=dz;u.driveVelocity*=.35}
- u.aimAngle=0;
+ u.aimAngle=0;u.aimBonus=Number.isFinite(u.aimBonus)?u.aimBonus:0; // Keep purchased module state compatible; player turret remains locked forward.
  if((u.repairRate||0)>0)u.hp=Math.min(u.maxHp,u.hp+u.repairRate*dt);
  u.turret.rotation.y=0;
  if(u.barrel){u.recoil=Math.max(0,(u.recoil||0)-dt*1.9);u.barrel.position.z=-.34+(u.recoil||0);}
