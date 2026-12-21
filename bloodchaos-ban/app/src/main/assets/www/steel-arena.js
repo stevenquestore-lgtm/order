@@ -230,7 +230,7 @@ function refreshGarage(){
  document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
  document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=(name==='medium'?'01':name==='scout'?'02':'03')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
 }
-async const steelUpgradeCatalog=[
+const steelUpgradeCatalog=[
  {id:'armor',title:'УСИЛЕНИЕ БРОНИ',description:'+8 к максимальной прочности за уровень',base:140},
  {id:'engine',title:'ТУРБОДВИГАТЕЛЬ',description:'+2.5% к скорости за уровень',base:140},
  {id:'cannon',title:'УСИЛЕНИЕ ОРУДИЯ',description:'+5% к урону за уровень',base:180},
