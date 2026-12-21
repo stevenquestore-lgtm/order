@@ -43,7 +43,10 @@
   const status=document.getElementById('hikariReactionStatus');
   if(status)status.textContent=line;
   try{window.HikariVRM?.react?.('greet')}catch(error){}
-  if(voiceEnabled()&&window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
+  const replyShell=document.getElementById('hikariReplyShell'),chatState=document.getElementById('hikariChatState');
+  const chatBusy=!!replyShell?.classList.contains('is-speaking')||/слушаю|думает|отвечает/i.test(String(chatState?.textContent||''));
+  const typing=!!document.activeElement?.closest?.('.hikari-dialogue-panel');
+  if(voiceEnabled()&&!chatBusy&&!typing&&window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
    try{
     const playback=window.HikariVoice.speakDynamic(line,null,'happy');
     if(playback&&typeof playback.catch==='function')playback.catch(error=>console.warn('[Hikari] Greeting voice unavailable:',error));
