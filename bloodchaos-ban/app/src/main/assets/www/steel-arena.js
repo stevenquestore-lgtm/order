@@ -17,6 +17,7 @@ function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGe
 function cylinder(parent,r1,r2,h,material,x,y,z,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 
 const villainTextures={};
+const collectionBadgeTextures={};
 function makeVillainTexture(style){
  if(villainTextures[style])return villainTextures[style];
  const palettes={overlord:{bg:'#160e12',main:'#8d2732',light:'#e5b46d',eye:'#ffe4a3',dark:'#25151b'},wraith:{bg:'#0b1118',main:'#a8b7c0',light:'#e7edf0',eye:'#b6f4ff',dark:'#26313c'},abyss:{bg:'#100d20',main:'#59458f',light:'#7ee3e5',eye:'#b5ffff',dark:'#17142b'},toxin:{bg:'#0c1710',main:'#4b8c43',light:'#c5e65e',eye:'#eaff9b',dark:'#1b3020'}};
@@ -42,11 +43,13 @@ function addCollectionCosmetics(group,hull,turret){
  if(emblem){
   const palette={emblem_wolf:{bg:'#17271f',fg:'#d8bd7d',mark:'狼'},emblem_skull:{bg:'#29191b',fg:'#e2d4c3',mark:'☠'},emblem_frost:{bg:'#172a35',fg:'#b9e8f4',mark:'✦'}};
   const p=palette[emblem];if(p){
-   const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d');
-   ctx.fillStyle=p.bg;ctx.beginPath();ctx.arc(64,64,59,0,Math.PI*2);ctx.fill();
-   ctx.strokeStyle=p.fg;ctx.lineWidth=5;ctx.stroke();
-   ctx.fillStyle=p.fg;ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.mark,64,68);
-   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+   let texture=collectionBadgeTextures[emblem];
+   if(!texture){const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d');
+    ctx.fillStyle=p.bg;ctx.beginPath();ctx.arc(64,64,59,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=p.fg;ctx.lineWidth=5;ctx.stroke();
+    ctx.fillStyle=p.fg;ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.mark,64,68);
+    texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;collectionBadgeTextures[emblem]=texture;
+   }
    const material=new THREE.MeshStandardMaterial({map:texture,metalness:.25,roughness:.5,side:THREE.DoubleSide});
    for(const side of [-1,1]){const badge=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),material);badge.position.set(side*1.185,1.02,.52);badge.rotation.y=side*Math.PI/2;hull.add(badge)}
   }
