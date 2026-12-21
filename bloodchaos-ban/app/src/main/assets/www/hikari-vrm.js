@@ -23,7 +23,7 @@ let renderer, scene, camera, vrm, frameId = 0, blinkAt = 0, blinkUntil = 0, spea
 let booting = false, loaded = false, modelYaw = 0, baseYaw = 0, dragPointer = null, lastPointerX = 0;
 let resizeObserver = null, stageObserver = null, moodTimer = null;
 let gestureName = 'idle', gestureUntil = 0, gestureStarted = 0;
-let rig = {}, accessoryRig = {};
+let rig = {}, accessoryRig = {}, outfitRig = null;
 let snowPoints = null, snowGeometry = null;
 const pointer = { x: 0, y: 0 };
 
@@ -99,6 +99,7 @@ function applySkin(name) {
   if (stageCard && stageCard.dataset.skin !== skin) stageCard.dataset.skin = skin;
   if (!vrm) return;
   const target = new THREE.Color(SKINS[skin]);
+  if (outfitRig && outfitRig.material) outfitRig.material.color.copy(target);
   const excluded = /skin|face|eye|hair|lash|brow|mouth|teeth|tongue|nail|eyelash/i;
   vrm.scene.traverse(object => {
     if (!object.isMesh) return;
@@ -128,6 +129,29 @@ function applySkin(name) {
       material.needsUpdate = true;
     });
   });
+}
+function createIceWardrobe() {
+  const anchor = rig.chest || rig.spine || rig.upperChest;
+  if (!anchor) return;
+  const group = new THREE.Group();
+  const material = new THREE.MeshPhysicalMaterial({
+    color:0xdff6ff, metalness:.16, roughness:.28, clearcoat:1, clearcoatRoughness:.2,
+    transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false
+  });
+  // A light, open-backed mantle is real garment geometry attached to the chest rig.
+  const mantle = new THREE.Mesh(
+    new THREE.CylinderGeometry(.13,.255,.58,36,2,true,Math.PI*.18,Math.PI*1.64),
+    material
+  );
+  mantle.position.set(0,-.22,-.045);
+  mantle.rotation.y = Math.PI;
+  group.add(mantle);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.14,.024,10,48),material);
+  collar.rotation.x = Math.PI/2;
+  collar.position.set(0,.105,.018);
+  group.add(collar);
+  anchor.add(group);
+  outfitRig = { group, material };
 }
 function createIceAccessories() {
   const makeCrystal = (size, color=0xc9f7ff) => new THREE.Mesh(
@@ -300,7 +324,7 @@ function disposeRenderer() {
   if (snowPoints && scene) scene.remove(snowPoints);
   if (snowGeometry) snowGeometry.dispose();
   if (snowPoints && snowPoints.material) snowPoints.material.dispose();
-  snowPoints = null; snowGeometry = null; accessoryRig = {};
+  snowPoints = null; snowGeometry = null; accessoryRig = {}; outfitRig = null;
   if (vrm && vrm.scene) {
     vrm.scene.traverse(object => {
       if (object.geometry) object.geometry.dispose();
@@ -470,6 +494,7 @@ async function boot() {
     vrm.scene.traverse(object => { object.frustumCulled = false; });
     scene.add(vrm.scene);
     createIceAccessories();
+    if (!loadedCustomModel) createIceWardrobe();
     if (vrm.lookAt) {
       vrm.lookAt.target = camera;
       vrm.lookAt.autoUpdate = true;
