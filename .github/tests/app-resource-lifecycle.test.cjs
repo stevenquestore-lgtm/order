@@ -86,7 +86,7 @@ test('HIKARI custom 3D renderer starts only while its page is visible',()=>{
 
 test('HIKARI portrait asset is lazy-loaded instead of occupying startup memory',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- assert.match(html,/hikari-snow-goddess-v2\.svg[^>]*loading="lazy"/);
+ assert.match(html,/hikari-snow-goddess\.webp[^>]*loading="lazy"/);
 });
 
 test('BCOIN CENTRAL aborts Supabase RPCs when panels time out or the user leaves the screen',()=>{
