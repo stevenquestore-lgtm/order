@@ -1339,7 +1339,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   stop(){stopHikariDanceMusic(true);return true},
   isPlaying(){return !!hikariDanceAudio&&!hikariDanceAudio.paused}
  };
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHikariDanceMusic(true)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){window.HikariVRM?.stopDance?.();stopHikariDanceMusic(true)}});
  const visualizer=$('bcMusicVisualizer');let visualizerContext=null,visualizerAnalyser=null,visualizerSource=null,visualizerFrame=0,visualizerData=null;
  const visualizerCanvas=visualizer&&visualizer.getContext?visualizer.getContext('2d'):null;
  function stopVisualizer(){if(visualizerFrame){cancelAnimationFrame(visualizerFrame);visualizerFrame=0}}
