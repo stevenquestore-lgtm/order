@@ -144,7 +144,7 @@ test('Hikari answers requested from BCOIN CENTRAL appear beside her portrait and
  assert.match(ai,/centralGuideCard\?\.remove\(\);centralGuideCard=null/,'switching away or changing account must clear stale central replies');
  assert.match(ai,/hikari-snow-goddess\.webp/);
  assert.match(ai,/aria-live','polite'/);
- assert.match(ai,/window\.HikariVoice\.speakDynamic\(answer,bubble/);
+ assert.match(ai,/speakHikariAnswer\(answer,bubble/);
  assert.match(nav,/Хикари, что мне делать дальше в BCOIN CENTRAL/);
  assert.match(css,/\.hikari-central-guide-card/);
  assert.match(css,/\.hikari-central-guide-portrait/);
@@ -552,7 +552,7 @@ test('Hikari AI response is spoken with Alisa TTS and remains large beside the c
   assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/);
   assert.match(ai, /setReply\(answer\)/);
   assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);
-  assert.match(ai, /speakDynamic\(answer,bubble,emotion,setSpeaking\)/);
+  assert.match(ai, /speakHikariAnswer\(answer,bubble,emotion,setSpeaking\)/);
   assert.match(css, /\.pet-speech\.hikari-ai-reply[^{]*\{[^}]*font-size:clamp\(15px,3\.8vw,19px\)/);
 });
 
