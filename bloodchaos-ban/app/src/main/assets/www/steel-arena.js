@@ -348,11 +348,44 @@ function fireBossSalvo(from){
 }
 function showHitMarker(killed=false){const m=$('hitMarker');if(!m)return;m.classList.remove('show','kill');void m.offsetWidth;m.classList.add('show');if(killed)m.classList.add('kill')}
 function burst(pos,color=0xe4b978,power=1){const g=new THREE.Group(),particles=[];for(let i=0;i<12;i++){const material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:1});const m=new THREE.Mesh(new THREE.SphereGeometry((.07+Math.random()*.12)*power,6,6),material);m.position.set((Math.random()-.5)*.45,Math.random()*.65,(Math.random()-.5)*.45);g.add(m);particles.push({mesh:m,vx:(Math.random()-.5)*5*power,vy:(.8+Math.random()*4)*power,vz:(Math.random()-.5)*5*power})}g.position.copy(pos);scene.add(g);effects.push({object:g,life:.72,burst:true,particles})}
+async function claimWaveReward(){
+ const node=$('waveRewardNotice');if(!node)return;
+ if(!activeRunId||!steelOnline||!activeRunUserId){node.textContent='ОФФЛАЙН · НАГРАДА ЗА ВОЛНУ НЕ СОХРАНЯЕТСЯ';return}
+ if(currentSteelUserId()!==activeRunUserId){node.textContent='ВОЙДИ В ИСХОДНЫЙ АККАУНТ ДЛЯ НАГРАДЫ';return}
+ const api=window.parent&&window.parent.BloodChaosSteelWaveAPI;if(!api||typeof api.action!=='function'){node.textContent='СЕРВЕР НАГРАД НЕДОСТУПЕН';return}
+ const key='bc_steel_wave_pending:'+activeRunUserId+':'+activeRunId+':'+wave;let requestId=null;
+ try{requestId=localStorage.getItem(key)}catch(e){}
+ if(!requestId){requestId=makeSteelRequestId();try{localStorage.setItem(key,requestId)}catch(e){}}
+ node.textContent='ПОДТВЕРЖДЕНИЕ ВОЛНЫ НА СЕРВЕРЕ…';
+ const result=await api.action(activeRunId,wave,requestId);
+ if(result?.error){node.textContent='НАГРАДА ОЖИДАЕТ СВЯЗИ · ЗАПРОС СОХРАНЁН';return}
+ try{localStorage.removeItem(key)}catch(e){}
+ const data=result?.data||{},reward=Math.max(0,Number(data.reward_bc)||0);
+ if(Number.isFinite(Number(data.state?.balance)))garageSave.balance=Math.max(0,Number(data.state.balance));
+ refreshGarage();node.textContent=reward>0?'+'+reward+' BCOIN · ВОЛНА ПОДТВЕРЖДЕНА':data.already_claimed?'НАГРАДА ЗА ЭТУ ВОЛНУ УЖЕ ПОЛУЧЕНА':'ВОЛНА ПОДТВЕРЖДЕНА · ДНЕВНОЙ ЛИМИТ ДОСТИГНУТ';
+ try{window.parent.postMessage({type:'bc-steel-wallet-updated',rewardBC:reward},'*')}catch(e){}
+}
+async function retryPendingWaveRewards(){
+ const api=window.parent&&window.parent.BloodChaosSteelWaveAPI,uid=currentSteelUserId();if(!api||typeof api.action!=='function'||!uid)return;
+ const prefix='bc_steel_wave_pending:'+uid+':',keys=[];
+ try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith(prefix))keys.push(key)}}catch(e){return}
+ for(const key of keys){
+  const parts=key.split(':'),runId=parts[2],completedWave=Number(parts[3]);let requestId=null;try{requestId=localStorage.getItem(key)}catch(e){}
+  if(!runId||!completedWave||!requestId)continue;
+  const result=await api.action(runId,completedWave,requestId);if(result?.error)continue;
+  try{localStorage.removeItem(key)}catch(e){}
+  const data=result?.data||{},reward=Math.max(0,Number(data.reward_bc)||0);
+  if(Number.isFinite(Number(data.state?.balance)))garageSave.balance=Math.max(0,Number(data.state.balance));
+  if(state==='upgrade'&&completedWave===wave){const node=$('waveRewardNotice');if(node)node.textContent=reward>0?'+'+reward+' BCOIN · ОТЛОЖЕННАЯ НАГРАДА ПОДТВЕРЖДЕНА':'НАГРАДА УЖЕ ПОЛУЧЕНА'}
+  try{window.parent.postMessage({type:'bc-steel-wallet-updated',rewardBC:reward},'*')}catch(e){}
+ }
+ refreshGarage()
+}
 function showUpgradeScreen(){
  state='upgrade';fireHeld=false;const panel=$('upgradeScreen'),wrap=$('upgradeChoices');if(!panel||!wrap)return;
  const elite=wave%5===0,source=elite?eliteUpgradePool:upgradePool,pool=[...source].sort(()=>Math.random()-.5).slice(0,3);wrap.innerHTML='';if(elite){const kicker=panel.querySelector('.result-kicker');if(kicker)kicker.innerHTML='BC <span>· ELITE BOSS REWARD</span>'}else{const kicker=panel.querySelector('.result-kicker');if(kicker)kicker.innerHTML='BC <span>· FIELD MODIFICATION</span>'}
  for(const item of pool){const level=upgradeLevels[item.id]||0,btn=document.createElement('button');btn.className='upgrade-card';btn.innerHTML='<span class="upgrade-icon">'+item.icon+'</span><b>'+item.name+'</b><small>'+item.desc+'</small><i>УЛУЧШЕНИЕ '+(level+1)+'</i>';btn.addEventListener('click',()=>applyUpgrade(item.id));wrap.appendChild(btn)}
- $('upgradeWave').textContent=String(wave+1).padStart(2,'0');panel.classList.remove('hidden');
+ $('upgradeWave').textContent=String(wave+1).padStart(2,'0');panel.classList.remove('hidden');claimWaveReward();
 }
 function applyUpgrade(id){
  const u=player.userData;upgradeLevels[id]=(upgradeLevels[id]||0)+1;
@@ -520,7 +553,7 @@ bindStick('aimStick',(x)=>{aimInputX=x});
 
 function resizeGameViewport(){if(!renderer||!camera||!viewport)return;const w=Math.max(1,viewport.clientWidth||innerWidth),h=Math.max(1,viewport.clientHeight||innerHeight);try{renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}catch(e){}}
 window.addEventListener('resize',resizeGameViewport,{passive:true});
-window.addEventListener('online',()=>{if(currentSteelUserId()&&state!=='playing'&&state!=='starting')loadGarage();else if(steelOnline)retryPendingSteelFinish()});
+window.addEventListener('online',()=>{if(currentSteelUserId()&&state!=='playing'&&state!=='starting')loadGarage();else if(steelOnline){retryPendingSteelFinish();retryPendingWaveRewards()}});
 window.parent.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated){if(state==='menu')loadGarage()}else{steelOnline=false;if(state==='menu'){resetGarageLocal();refreshGarage()}setGarageStatus('ОФФЛАЙН · ВОЙДИ В АККАУНТ ДЛЯ НАГРАД')}});
 window.addEventListener('orientationchange',()=>setTimeout(resizeGameViewport,220));
 window.addEventListener('pageshow',resizeGameViewport);
