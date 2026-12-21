@@ -33,7 +33,7 @@ test('client uses the authenticated progression RPC and retry-safe request IDs',
  assert.match(api,/bc_steel_progression_action/);
  assert.match(client,/bc_steel_contract_pending:/);
  assert.match(client,/localStorage\.setItem\(key,req\)/);
- assert.match(client,/API\(\)\?\.action\('claim'/);
+ assert.match(client,/service\.action\('claim'/);
 });
 test('hangar exposes daily contracts and rank without XP currency',()=>{
  assert.match(hangar,/data-sa-tab="progression"/);
