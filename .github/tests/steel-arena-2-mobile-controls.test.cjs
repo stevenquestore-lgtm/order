@@ -9,6 +9,10 @@ const html = fs.readFileSync(path.join(www, 'steel-arena.html'), 'utf8');
 const js = fs.readFileSync(path.join(www, 'steel-arena.js'), 'utf8');
 const css = fs.readFileSync(path.join(www, 'steel-arena.css'), 'utf8');
 const bcoinMigration = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql'), 'utf8');
+const upgradeMigration = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_permanent_upgrades_v1.sql'), 'utf8');
+const online = fs.readFileSync(path.join(www, 'online.js'), 'utf8');
+const schema = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/schema.sql'), 'utf8');
+const duelSchema = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/duel-rooms.sql'), 'utf8');
 
 test('Steel Arena exposes independent movement and turret aim sticks', () => {
   assert.match(html, /id="moveStick"/);
@@ -35,4 +39,21 @@ test('Steel Arena rewards remain server-authoritative and BCoin-only', () => {
   assert.match(bcoinMigration, /reward_bc/);
   assert.match(bcoinMigration, /p_request_id/);
   assert.doesNotMatch(js, /garageSave\.balance\s*\+=/);
+});
+
+test('Steel Arena permanent upgrades are server-owned and paid only through BCoin ledger', () => {
+  assert.match(html, /id="workshopOpen"/);
+  assert.match(html, /id="workshopPanel"/);
+  assert.match(js, /purchasePermanentUpgrade/);
+  assert.match(js, /permanentUpgrades\.armor/);
+  assert.match(js, /permanentUpgrades\.cannon/);
+  assert.match(online, /BloodChaosSteelUpgradeAPI/);
+  assert.match(online, /bc_steel_upgrade_action/);
+  assert.match(upgradeMigration, /security definer/i);
+  assert.match(upgradeMigration, /enable row level security/i);
+  assert.match(upgradeMigration, /steel-upgrade:/);
+  assert.match(upgradeMigration, /lifetime_spent=lifetime_spent\+v_cost/);
+  assert.match(upgradeMigration, /bc_steel_upgrade_requests/);
+  assert.match(schema, /bc_steel_upgrade_action/);
+  assert.match(duelSchema, /bc_steel_upgrade_action/);
 });
