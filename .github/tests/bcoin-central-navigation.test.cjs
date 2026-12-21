@@ -23,3 +23,13 @@ test('BCOIN CENTRAL remains a real top-level screen and keeps lazy module loadin
  assert.match(html,/data-tab="bcoin-central"/);
  assert.match(html,/window\.addEventListener\('bc-view-changed',ensureActiveSection\)/);
 });
+
+test('BCOIN CENTRAL navigation avoids reparenting large dashboard sections during first open',()=>{
+ const navigation=fs.readFileSync(path.resolve(__dirname,'../../bloodchaos-ban/app/src/main/assets/www/bcoin-central-navigation.js'),'utf8');
+ assert.doesNotMatch(navigation,/function foldRange|foldRange\(/);
+ assert.match(navigation,/data-bc-central-jump="bcCommandCenter"/);
+ assert.match(navigation,/data-bc-central-jump="bcCommanderWeeklyExam"/);
+ assert.match(navigation,/data-bc-central-jump="bcCommanderRankTree"/);
+ assert.match(navigation,/target\.id==='bcCommandCenter'\)window\.BloodChaosLoadCentralModules/);
+ assert.match(navigation,/target\.id==='bcCommanderWeeklyExam'\)window\.BloodChaosCentralLoadDeferred/);
+});
