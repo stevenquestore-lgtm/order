@@ -63,7 +63,7 @@
   const action=event?(eventGestures[event.type]||'smile'):['greet','smile','curious','shy','heart','cheer'][Math.floor(Math.random()*6)];
   try{window.HikariVRM?.react?.(action)}catch(error){}
   const canGreet=!!event||!state.lastGreetingAt||now-state.lastGreetingAt>=COOLDOWN;
-  if(!canGreet)return true;
+  if(!canGreet){write(uid,state);return true;}
   state.lastGreetingAt=now;state.lastVisitAt=now;write(uid,state);
   const status=document.getElementById('hikariReactionStatus');
   if(status)status.textContent=line;
