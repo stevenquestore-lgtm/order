@@ -47,6 +47,7 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
   assert.ok(plugin.source.includes('@pixiv/three-vrm@2.1.2'));
   assert.ok(gradle.includes('@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js'));
   assert.ok(gradle.includes('VRMLoaderPlugin'));
+  assert.ok(gradle.includes('HIKARI 3D SHA-256 '));
   assert.ok(gradle.includes("exclude 'www/vendor/three-addons/**'"));
   assert.ok(gradle.includes("exclude 'www/vendor/three-vrm.bundle.js'"));
   assert.ok(runtime.includes("import('@pixiv/three-vrm')"));
