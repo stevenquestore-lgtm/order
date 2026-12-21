@@ -11,7 +11,7 @@ test('BLOODCHAOS restores the original classic loading screen and app identity',
  assert.ok(html.includes('id="bootMemeText"'));
  assert.ok(html.includes('id="authPanel"'));
  assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
- assert.ok(html.includes('20000'));
+ assert.ok(html.includes('17000'));
  assert.ok(intro.includes('BLOODCHAOS'));
  assert.ok(css.includes('.online-account'));
  assert.ok(!html.includes('blood-empire.css'));
