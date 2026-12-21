@@ -111,7 +111,7 @@ function blocked(x,z,r=1.6){if(Math.abs(x)>46-r||Math.abs(z)>31-r)return true;re
 function hasLineOfSight(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,dist=Math.hypot(dx,dz),steps=Math.ceil(dist/1.1);for(let i=2;i<steps-1;i++){const t=i/steps,x=x1+dx*t,z=z1+dz*t;if(obstacles.some(o=>Math.abs(x-o.x)<o.w/2+.2&&Math.abs(z-o.z)<o.d/2+.2))return false}return true}
 function chooseEnemyHeading(e,goalAngle,step){const offsets=[0,.55,-.55,1.05,-1.05,1.65,-1.65,2.3,-2.3,Math.PI];let best=e.rotation.y,bestScore=Infinity;for(const offset of offsets){const a=goalAngle+offset,x=e.position.x-Math.sin(a)*step*2.5,z=e.position.z-Math.cos(a)*step*2.5;if(blocked(x,z,1.65))continue;const score=Math.abs(offset)*1.25+Math.hypot(x-player.position.x,z-player.position.z)*.035;if(score<bestScore){bestScore=score;best=a}}return best}
 function keepTanksApart(){for(let i=0;i<enemies.length;i++){const e=enemies[i],dx=e.position.x-player.position.x,dz=e.position.z-player.position.z,d=Math.hypot(dx,dz);if(d<2.8&&d>.01){const push=(2.8-d)*.5;e.position.x+=dx/d*push;e.position.z+=dz/d*push;const px=player.position.x-e.position.x,pz=player.position.z-e.position.z;if(Math.hypot(px,pz)<2.8){player.position.x-=dx/d*push;player.position.z-=dz/d*push}}for(let j=i+1;j<enemies.length;j++){const other=enemies[j],ox=e.position.x-other.position.x,oz=e.position.z-other.position.z,od=Math.hypot(ox,oz);if(od<2.8&&od>.01){const push=(2.8-od)*.25;e.position.x+=ox/od*push;e.position.z+=oz/od*push;other.position.x-=ox/od*push;other.position.z-=oz/od*push}}}}
-function spawnPlayer(preview=false){if(player)scene.remove(player);const s=stats[selectedClass];player=buildTank(s.color,true);player.position.set(preview?12:0,preview?.32:0,preview?0:17);player.rotation.y=preview?-.55:0;player.userData.hp=s.hp;player.userData.maxHp=s.hp;player.userData.fireCd=0;player.userData.driveVelocity=0;player.userData.prevDriveVelocity=0;player.userData.hullAngle=player.rotation.y;player.userData.turretAngle=0;player.userData.aimAngle=0;player.userData.recoil=0;player.userData.dodgeTime=0;scene.add(player);garagePreview=preview;paintHud();if(preview)setGarageCamera()}
+function spawnPlayer(preview=false){if(player)scene.remove(player);const s=stats[selectedClass];player=buildTank(s.color,true);player.position.set(preview?12:0,preview?.32:0,preview?0:17);player.rotation.y=preview?-.55:0;player.userData.maxHp=s.hp+(permanentUpgrades.armor||0)*8;player.userData.hp=player.userData.maxHp;player.userData.damageBonus=(permanentUpgrades.cannon||0)*.05;player.userData.reloadBonus=(permanentUpgrades.reload||0)*.035;player.userData.speedBonus=(permanentUpgrades.engine||0)*.025;player.userData.specialLevel=permanentUpgrades.special||0;player.userData.fireCd=0;player.userData.driveVelocity=0;player.userData.prevDriveVelocity=0;player.userData.hullAngle=player.rotation.y;player.userData.turretAngle=0;player.userData.aimAngle=0;player.userData.recoil=0;player.userData.dodgeTime=0;scene.add(player);garagePreview=preview;paintHud();if(preview)setGarageCamera()}
 function setGarageCamera(){if(!camera)return;camera.position.set(13.5,6.6,10.5);camera.lookAt(12,1.05,0)}
 function spawnAllies(){
  allies=[];const squad=[{color:0x718f9b,side:-1},{color:0x8e9b79,side:1}];
@@ -147,6 +147,7 @@ const garagePaintCosts={olive:0,desert:250,arctic:250,digital:500,overlord:650,w
 const garagePaintColors={olive:0x9e9a72,desert:0xb39a69,arctic:0xaebfc0,digital:0x65745d,overlord:0x672b32,wraith:0x8c9ca8,abyss:0x493a79,toxin:0x477b3c};
 const garagePaintAccents={olive:0x59644b,desert:0x6d6048,arctic:0x687d83,digital:0x303d31,overlord:0x24171d,wraith:0x27343e,abyss:0x17142c,toxin:0x192b1b};
 let garageSave={balance:0,unlocked:{medium:true,scout:false,heavy:false},selected:'medium',paint:'olive',unlockedPaints:{olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false},bestKills:0};
+let permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};
 let garageLegacyImportSkippedUserId=null;
 function legacyGarageStateForUser(uid){
  let legacy;try{legacy=JSON.parse(localStorage.getItem('bc_steel_garage_v1')||'null')}catch(e){legacy=null}
@@ -218,15 +219,59 @@ async function loadGarage(){
    }
   }
   await retryPendingSteelFinish()
+  await loadPermanentUpgrades()
  }
- refreshGarage()
+ refreshGarage();renderWorkshop()
 }
 function refreshGarage(){
  const balance=$('garageCredits');if(balance)balance.textContent=String(garageSave.balance);
  document.querySelectorAll('[data-paint]').forEach(b=>{const name=b.dataset.paint,open=!!garageSave.unlockedPaints[name];b.classList.toggle('selected',name===garageSave.paint);b.classList.toggle('locked',!open);const small=b.querySelector('small');if(small)small.textContent=open?(name==='olive'?'БАЗОВЫЙ':'ОТКРЫТ'):(garagePaintCosts[name]+' ◆')});
  document.querySelectorAll('[data-class]').forEach(b=>{const name=b.dataset.class,open=!!garageSave.unlocked[name],cost=garageCosts[name]||0;b.classList.toggle('locked',!open);b.classList.toggle('selected',name===selectedClass);const lock=b.querySelector('.garage-lock');if(lock)lock.textContent=open?'ОТКРЫТ':('ЗА '+cost+' ◆');const index=b.querySelector('.class-index');if(index)index.innerHTML=(name==='medium'?'01':name==='scout'?'02':'03')+' · '+(open?'ДОСТУПЕН':'ЗАКРЫТ')+(open?'':' <span class="garage-lock">ЗА '+cost+' ◆</span>')});
 }
-async function selectGarageClass(name){
+async const steelUpgradeCatalog=[
+ {id:'armor',title:'УСИЛЕНИЕ БРОНИ',description:'+8 к максимальной прочности за уровень',base:140},
+ {id:'engine',title:'ТУРБОДВИГАТЕЛЬ',description:'+2.5% к скорости за уровень',base:140},
+ {id:'cannon',title:'УСИЛЕНИЕ ОРУДИЯ',description:'+5% к урону за уровень',base:180},
+ {id:'reload',title:'СИСТЕМА ПЕРЕЗАРЯДКИ',description:'−3.5% времени перезарядки за уровень',base:180},
+ {id:'special',title:'ТАКТИЧЕСКИЙ КОНТУР',description:'Улучшает специальные возможности машины',base:220}
+];
+function workshopStatus(message){const el=$('workshopStatus');if(el)el.textContent=message}
+function applyPermanentUpgradeState(source){const state=source?.state||source;if(!state||typeof state!=='object')return;permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};for(const item of steelUpgradeCatalog)permanentUpgrades[item.id]=Math.max(0,Math.min(10,Number(state.levels?.[item.id])||0));if(Number.isFinite(Number(state.balance)))garageSave.balance=Math.max(0,Number(state.balance));refreshGarage()}
+async function loadPermanentUpgrades(){
+ if(!steelOnline){permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};workshopStatus('ВОЙДИ В АККАУНТ ДЛЯ ПОСТОЯННОГО РАЗВИТИЯ');renderWorkshop();return}
+ const api=window.parent&&window.parent.BloodChaosSteelUpgradeAPI;if(!api||typeof api.action!=='function'){workshopStatus('СЕРВЕР МАСТЕРСКОЙ НЕДОСТУПЕН');return}
+ const loaded=await api.action('load',null,null);if(loaded?.error||!loaded?.data?.state){workshopStatus(loaded?.error?.message||'НЕ УДАЛОСЬ ЗАГРУЗИТЬ УЛУЧШЕНИЯ');renderWorkshop();return}
+ applyPermanentUpgradeState(loaded.data.state);
+ for(const item of steelUpgradeCatalog){
+  const key='bc_steel_upgrade_pending:'+String(currentSteelUserId()||'unknown')+':'+item.id;let requestId=null;try{requestId=localStorage.getItem(key)}catch(e){}
+  if(!requestId)continue;
+  const retried=await api.action('purchase',item.id,requestId);
+  if(!retried?.error){try{localStorage.removeItem(key)}catch(e){}if(retried?.data?.state)applyPermanentUpgradeState(retried.data.state)}
+ }
+ workshopStatus('УЛУЧШЕНИЯ СИНХРОНИЗИРОВАНЫ · СЕРВЕР');renderWorkshop()
+}
+function renderWorkshop(){
+ const wrap=$('workshopUpgrades');if(!wrap)return;wrap.replaceChildren();
+ for(const item of steelUpgradeCatalog){const level=permanentUpgrades[item.id]||0,cost=item.base*(level+1),card=document.createElement('article');card.className='workshop-upgrade-card';
+  const top=document.createElement('div');top.className='workshop-upgrade-top';const title=document.createElement('b');title.textContent=item.title;const rank=document.createElement('span');rank.textContent='LVL '+level+'/10';top.append(title,rank);
+  const desc=document.createElement('p');desc.textContent=item.description;
+  const progress=document.createElement('div');progress.className='workshop-progress';const fill=document.createElement('i');fill.style.width=(level*10)+'%';progress.append(fill);
+  const buy=document.createElement('button');buy.type='button';buy.className='workshop-buy';buy.textContent=level>=10?'МАКСИМУМ':'УЛУЧШИТЬ · '+cost+' BC';buy.disabled=!steelOnline||level>=10||garageSave.balance<cost;buy.addEventListener('click',()=>purchasePermanentUpgrade(item.id));
+  card.append(top,desc,progress,buy);wrap.append(card)
+ }
+}
+async function purchasePermanentUpgrade(id){
+ const item=steelUpgradeCatalog.find(x=>x.id===id);if(!item||!steelOnline)return;
+ const api=window.parent&&window.parent.BloodChaosSteelUpgradeAPI;if(!api?.action){workshopStatus('СЕРВЕР МАСТЕРСКОЙ НЕДОСТУПЕН');return}
+ const key='bc_steel_upgrade_pending:'+String(currentSteelUserId()||'unknown')+':'+id;let requestId=null;try{requestId=localStorage.getItem(key)}catch(e){}
+ if(!requestId){requestId=makeSteelRequestId();try{localStorage.setItem(key,requestId)}catch(e){}}
+ const result=await api.action('purchase',id,requestId);
+ if(result?.error){workshopStatus(result.error.message||'ПОКУПКА НЕ ПОДТВЕРЖДЕНА');return}
+ try{localStorage.removeItem(key)}catch(e){}applyPermanentUpgradeState(result?.data?.state);workshopStatus('УЛУЧШЕНИЕ ПРИОБРЕТЕНО · '+String(result?.data?.level||'')+'/10');renderWorkshop();if(state==='menu')spawnPlayer(true)
+}
+$('workshopOpen')?.addEventListener('click',()=>{const panel=$('workshopPanel');if(panel){panel.hidden=false;loadPermanentUpgrades()}});
+$('workshopClose')?.addEventListener('click',()=>{const panel=$('workshopPanel');if(panel)panel.hidden=true});
+function selectGarageClass(name){
  if(!stats[name])return false;
  if(!steelOnline){if(name!=='medium'||!garageSave.unlocked[name]){setGarageStatus('ВОЙДИ В АККАУНТ ДЛЯ ПОКУПКИ ТАНКОВ');return false}selectedClass=name;garageSave.selected=name;refreshGarage();spawnPlayer(true);return true}
  const action=garageSave.unlocked[name]?'select_class':'buy_class';
