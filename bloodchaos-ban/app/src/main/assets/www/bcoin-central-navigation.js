@@ -42,6 +42,6 @@
   const target=document.getElementById(button.dataset.bcCentralJump);if(!target)return;
   const ancestorFolds=[];for(let p=target;p&&p!==dashboard;p=p.parentElement)if(p.tagName==='DETAILS')ancestorFolds.push(p);
   topFolds.forEach(other=>{if(!ancestorFolds.includes(other))other.open=false});ancestorFolds.forEach(fold=>fold.open=true);
-  setActive(button);target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  setActive(button);if(target.id==='bcCommandCenter')window.BloodChaosLoadCentralModules?.('bc-command-center');if(target.id==='bcCommanderWeeklyExam')window.BloodChaosCentralLoadDeferred?.('tasks');target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
  });
 })();
