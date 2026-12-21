@@ -35,6 +35,8 @@ test('client exposes the RPC and all five module families with unique tiers',()=
 test('module bonuses are applied to the live vehicle without changing permanent upgrade state',()=>{
  assert.match(runtime,/BCSteelModules\?\.getBonuses\(\)/);
  assert.match(runtime,/moduleBonus\.hp/);
+ assert.match(runtime,/moduleBonus\.aim/);
+ assert.match(runtime,/u\.aimBonus/);
  assert.match(runtime,/moduleBonus\.damage/);
  assert.match(runtime,/moduleBonus\.reload/);
  assert.match(runtime,/moduleBonus\.speed/);
