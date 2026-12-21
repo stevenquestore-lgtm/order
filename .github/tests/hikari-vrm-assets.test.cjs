@@ -58,6 +58,7 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
   assert.equal(model.gitBlobSha1, '1d0e68333e7cee8f3df13b036aa55dc00a63282a');
   assert.ok(gradle.includes(model.sourceCommit));
   assert.ok(gradle.includes(model.gitBlobSha1));
+  assert.ok(gradle.includes("from(downloadHikariDefaultModel) { into 'www/hikari' }"));
   assert.ok(gradle.includes("modelFile.length() != expectedSize"));
   assert.ok(gradle.includes("meta.licenseName != 'CC0'"));
   assert.equal(manifest.policy.runtimeLoadsOnlyPackagedLocalFiles, true);
