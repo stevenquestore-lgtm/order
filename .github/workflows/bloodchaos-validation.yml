@@ -136,8 +136,10 @@ jobs:
       - name: Test BLOOD EMPIRE living world ambience and audio lifecycle
         run: node --test .github/tests/blood-empire-world.test.cjs
 
-      - name: Test COMMANDER PROFILE 2.0 ranks, achievements and medals
+      - name: Test COMMANDER PROFILE and shared BCoin wallet snapshot
         run: node --test .github/tests/bcoin-commander-profile-2.test.cjs
+      - name: Test rebuilt BCoin storefront, case reveal and mobile layout
+        run: node --test .github/tests/bcoin-storefront-rebuild.test.cjs
 
       - name: Test BCoin-only rewards and XP retirement
         run: node --test .github/tests/bcoin-economy-xp-retirement.test.cjs
