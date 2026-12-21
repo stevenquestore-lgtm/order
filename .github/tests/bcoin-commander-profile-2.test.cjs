@@ -96,3 +96,12 @@ test('home profile and BCOIN CENTRAL share one bounded Commander RPC snapshot',(
   assert.match(central,/api===window\.BloodChaosCommanderAPI&&typeof window\.BloodChaosCommanderLoad==='function'/);
   assert.match(central,/window\.BloodChaosCommanderLoad\(false\)/);
 });
+
+
+test('retired season rewards shown in the Commander profile do not refetch on every focus',()=>{
+  assert.match(app,/seasonRefreshPromise=null,seasonRefreshUserId='',seasonCacheUserId='',seasonCacheAt=0/);
+  assert.match(app,/seasonRefreshPromise&&seasonRefreshUserId===requestedUserId/);
+  assert.match(app,/seasonCacheUserId===requestedUserId&&Date\.now\(\)-seasonCacheAt<15000/);
+  assert.match(app,/window\.addEventListener\('focus',\(\)=>refresh\(false\)\)/);
+  assert.match(app,/window\.addEventListener\('bc:season-action',\(\)=>refresh\(true\)\)/);
+});
