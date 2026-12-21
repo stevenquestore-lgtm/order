@@ -409,3 +409,144 @@ html,body,#gameRoot{min-height:0}
 .steel-cosmetic-status{display:block;margin-top:12px;color:#a8b7a5;font-size:8px;letter-spacing:1px}
 @media(max-width:720px){.steel-cosmetic-collection{margin-top:16px;padding-top:13px}.steel-cosmetic-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.steel-cosmetic-card{padding:8px;gap:7px}.steel-cosmetic-icon{min-height:46px;font-size:22px}.steel-cosmetic-info b{font-size:8px}.steel-cosmetic-info small{font-size:7px}.steel-cosmetic-card button{font-size:7px;min-height:29px}}
 @media(max-width:360px){.steel-cosmetic-items{grid-template-columns:1fr}}
+
+
+/* STEEL ARENA 2.0 — redesigned hangar and readable combat HUD */
+#gameRoot{isolation:isolate}
+#gameViewport{z-index:0}
+#gameViewport canvas{cursor:grab}
+#gameViewport:active canvas{cursor:grabbing}
+.sa-hangar{
+ z-index:6!important;
+ background:linear-gradient(90deg,rgba(5,10,8,.96) 0%,rgba(5,10,8,.88) 23%,rgba(5,10,8,.44) 48%,rgba(5,10,8,.10) 73%,rgba(5,10,8,.24) 100%)!important;
+ backdrop-filter:none!important;
+}
+.sa-topbar{min-height:76px;padding:12px 26px;background:linear-gradient(180deg,#050907ed,#05090766);border-bottom:1px solid #d5bd8430}
+.sa-brand{gap:14px}.sa-emblem{width:48px;height:48px;font-size:17px}
+.sa-brand small{font-size:9px;letter-spacing:2.1px}.sa-brand b{font-size:21px;letter-spacing:4px}
+.sa-main{
+ display:grid!important;
+ grid-template-columns:minmax(280px,350px) minmax(340px,440px)!important;
+ justify-content:space-between!important;align-items:center!important;gap:clamp(20px,4vw,70px)!important;
+ padding:22px clamp(18px,3vw,52px) 94px!important;
+ max-width:1600px;margin:0 auto;overflow:hidden!important;
+}
+.sa-left-rail{min-width:0;padding:16px 0;background:linear-gradient(90deg,#07100de8,#07100d9c 82%,transparent);border:0}
+.sa-heading{padding:18px 0 22px}.sa-heading h1{font-size:clamp(48px,5.2vw,76px);line-height:.9;letter-spacing:-2px}
+.sa-heading p{max-width:330px;font-size:13px;line-height:1.55}
+.sa-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:18px 0}
+.sa-tabs button{min-height:44px;padding:10px 12px;font-size:9px;letter-spacing:.7px;justify-content:flex-start;background:#0a1510e8;border:1px solid #9cad9238}
+.sa-tabs button.active{background:linear-gradient(110deg,#5b4b2d,#1b241a);border-color:#d8b16c;color:#fff0c8}
+.sa-vehicle-detail{padding:14px 0;border-top:1px solid #d5bd8433;background:transparent}
+.sa-vehicle-detail h2{font-size:18px;letter-spacing:1.5px}
+.sa-stats{gap:6px}.sa-stats>div{padding:8px;background:#0a1510bb}
+.sa-content{width:100%;max-width:440px;min-width:0;justify-self:end;padding:0}
+.sa-content-head{margin-bottom:10px;padding:0 2px 10px}
+.sa-content-head b{font-size:17px;letter-spacing:2px}
+.sa-panel{
+ width:100%;max-height:min(66vh,620px);overflow:auto;overscroll-behavior:contain;
+ padding:20px;border:1px solid #d8b16c70;border-radius:4px;
+ background:linear-gradient(145deg,rgba(9,17,13,.95),rgba(8,14,11,.88));
+ box-shadow:0 24px 70px #0009,inset 0 1px #ffffff0a;
+ scrollbar-width:thin;scrollbar-color:#78633e #101813;
+}
+.sa-panel-title{margin-bottom:14px}.sa-panel-title span{font-size:11px;letter-spacing:1.4px}.sa-panel-title small{font-size:8px}
+.sa-panel .garage-balance{margin:0 0 14px!important;padding:12px 14px!important;background:#121e17!important}
+.sa-panel .tank-choice{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sa-panel .tank-choice button{min-height:88px;padding:12px}
+.sa-panel .tank-choice button b{font-size:12px}.sa-panel .tank-choice button .class-index{font-size:8px}
+.sa-panel .tank-choice button>small{font-size:8px}.sa-panel .tank-choice button>i{font-size:17px}
+.sa-panel .paint-choice{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sa-panel .paint-choice button{min-height:55px;padding:8px 6px}
+.sa-panel .paint-choice button>span{font-size:8px}.sa-panel .paint-choice button>small{font-size:7px}
+.sa-panel .choice-chip{min-height:36px;font-size:8px}
+.sa-footer{left:clamp(18px,3vw,52px);right:clamp(18px,3vw,52px);bottom:14px;padding:12px 16px;background:#07100de8;border:1px solid #8e9c8738;backdrop-filter:blur(12px)}
+.sa-model-caption{right:clamp(18px,3vw,52px);bottom:82px;opacity:.72}
+.sa-hangar [hidden]{display:none!important}
+.hud-top{padding:calc(12px + env(safe-area-inset-top)) 18px 12px}
+.hud-exit{min-width:112px;min-height:42px;font-size:10px;border-color:#d8b16c77;background:#101914ed}
+.hud-wave{min-width:112px}
+.hud-left{top:94px;left:18px;width:170px;gap:7px}
+.hud-stat{padding:9px 11px}.hud-stat b{font-size:19px}
+.radar-panel{padding:8px;background:#08110de0}
+.radar-panel canvas{width:100%;height:auto;max-height:100px}
+.hud-bottom{padding:12px 18px calc(12px + env(safe-area-inset-bottom));gap:12px}
+.ammo-readout{min-width:150px}.ammo-readout>b{font-size:18px}
+.fire-button{width:82px;height:82px;flex:0 0 82px}
+.dodge-button{min-width:82px;min-height:64px}
+.combat-help{
+ display:none;position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:min(320px,calc(100vw - 32px));padding:20px;border:1px solid #d8b16c88;
+ background:#08110df2;box-shadow:0 20px 70px #000b;text-align:center;gap:10px;
+}
+.combat-help.visible{display:grid}.combat-help b{color:#e5c27d;font-size:12px;letter-spacing:2px}
+.combat-help span{font-size:10px;color:#c4d0c2;letter-spacing:.5px}
+.combat-help button{margin-top:5px;padding:11px;border:1px solid #d8b16c;background:#453821;color:#fff0c8;font-weight:800}
+@media(max-width:900px){
+ .sa-main{grid-template-columns:minmax(220px,300px) minmax(300px,390px)!important;gap:12px!important;padding-left:14px!important;padding-right:14px!important}
+ .sa-heading h1{font-size:48px}
+}
+@media(max-width:680px){
+ .sa-hangar{background:linear-gradient(180deg,rgba(5,10,8,.97),rgba(5,10,8,.88) 56%,rgba(5,10,8,.42))!important}
+ .sa-topbar{grid-template-columns:1fr auto;min-height:58px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
+ .sa-emblem{width:30px;height:30px}.sa-brand small{font-size:5px}.sa-brand b{font-size:11px}
+ .sa-main{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:7px 10px calc(78px + env(safe-area-inset-bottom))!important;overflow:auto!important}
+ .sa-left-rail{padding:0;background:transparent}
+ .sa-heading{padding:5px 0 7px}.sa-heading h1{font-size:30px;margin:4px 0}.sa-heading p{font-size:8px;max-width:100%}
+ .sa-section-label{font-size:6px;padding-bottom:5px}
+ .sa-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:5px 0}
+ .sa-tabs button{min-height:34px;padding:5px 3px;font-size:6px;justify-content:center;gap:3px}
+ .sa-tabs button span{font-size:5px}
+ .sa-vehicle-detail{display:none}
+ .sa-content{width:100%;max-width:none;min-height:0;padding:0}
+ .sa-content-head{display:none}
+ .sa-panel{max-height:none;overflow:visible;padding:9px;border-radius:5px}
+ .sa-panel-title{margin-bottom:7px}.sa-panel-title span{font-size:7px}.sa-panel-title small{font-size:5px}
+ .sa-panel .tank-choice{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .sa-panel .tank-choice button{min-height:56px;padding:6px 4px}
+ .sa-panel .tank-choice button b{font-size:7px}.sa-panel .tank-choice button .class-index{font-size:5px}
+ .sa-panel .tank-choice button>small{font-size:5px}.sa-panel .tank-choice button>i{font-size:10px}
+ .sa-panel .garage-balance{padding:6px 8px!important;margin-bottom:7px!important}
+ .sa-panel .paint-choice{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .sa-panel .paint-choice button{min-height:35px;padding:4px 3px}
+ .sa-panel .choice-chip{min-height:28px;font-size:6px}
+ .sa-footer{left:8px;right:8px;bottom:calc(4px + env(safe-area-inset-bottom));padding:5px 7px}
+ .sa-footer-note{font-size:6px}.sa-footer .primary-button{width:min(180px,52vw);padding:8px 7px;font-size:7px}
+ .sa-model-caption{display:none}
+ .hud-top{padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
+ .hud-brand{gap:6px}.brand-mark{width:27px;height:27px;font-size:9px}
+ .hud-brand small{font-size:5px;letter-spacing:1px}.hud-brand b{font-size:10px;letter-spacing:1.5px}
+ .hud-exit{min-width:76px;min-height:34px;padding:7px 8px;font-size:7px}
+ .hud-wave{min-width:74px;padding:6px 7px}.hud-wave small{font-size:5px}.hud-wave b{font-size:16px}.hud-wave span{font-size:7px}
+ .hud-left{top:58px;left:8px;width:112px;gap:4px}
+ .hud-stat{padding:6px 7px}.hud-stat small{font-size:5px;letter-spacing:1px}.hud-stat b{font-size:14px}
+ .hud-stat:not(.objective-stat):not(.armor-stat){display:none}
+ .objective-stat{padding:6px 7px}.objective-stat #objectiveValue{font-size:9px}.objective-meter{margin-top:4px}
+ .armor-stat .stat-head small{max-width:62px;font-size:5px}.armor-stat .stat-head b{font-size:17px}
+ .radar-panel{display:none}
+ .hud-bottom{left:0;right:0;bottom:0;padding:5px 8px calc(5px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#050907d9);justify-content:flex-end;gap:6px}
+ .ammo-readout,.crosshair-hint,.speed-readout{display:none}
+ .fire-button{position:absolute;right:14px;bottom:calc(25px + env(safe-area-inset-bottom));width:76px;height:76px;flex-basis:76px;font-size:9px}
+ .dodge-button{position:absolute;right:21px;bottom:calc(112px + env(safe-area-inset-bottom));min-width:62px;min-height:48px;padding:5px;font-size:7px}
+ .dodge-button small{font-size:5px}
+ .mobile-controls{display:flex!important;position:absolute;z-index:5;left:0;right:0;bottom:calc(17px + env(safe-area-inset-bottom));justify-content:space-between;align-items:end;padding:0 12px;pointer-events:none}
+ .mobile-controls .stick-wrap{gap:3px;pointer-events:auto}
+ .mobile-controls .stick-wrap>small{font-size:6px;letter-spacing:.7px}
+ .mobile-controls .stick{width:76px;height:76px;background:rgba(9,18,13,.78);border:1px solid #d8d1b377;backdrop-filter:blur(4px)}
+ .mobile-controls .stick i{width:31px;height:31px}
+ .mobile-controls .aim-stick-wrap{margin-right:82px}
+ .mobile-controls .aim-stick{border-color:#d8b16c99;background:rgba(23,21,13,.82)}
+ .combat-help{width:min(270px,calc(100vw - 28px));padding:14px;gap:7px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .sa-main{padding-top:4px!important;padding-bottom:62px!important;gap:8px!important}
+ .sa-heading{padding:4px 0}.sa-heading h1{font-size:30px}.sa-heading p{font-size:7px}
+ .sa-tabs button{min-height:29px}.sa-panel{padding:7px}
+ .sa-panel .tank-choice button{min-height:46px}
+ .hud-left{top:48px;width:100px}.hud-stat{padding:4px 6px}
+ .mobile-controls{bottom:calc(8px + env(safe-area-inset-bottom));padding:0 9px}
+ .mobile-controls .stick{width:64px;height:64px}.mobile-controls .stick i{width:27px;height:27px}
+ .mobile-controls .aim-stick-wrap{margin-right:72px}
+ .fire-button{width:64px;height:64px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom))}
+ .dodge-button{right:16px;bottom:calc(82px + env(safe-area-inset-bottom));min-height:42px}
+}
