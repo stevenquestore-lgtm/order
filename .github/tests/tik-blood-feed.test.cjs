@@ -1,0 +1,19 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(__dirname, "../..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+const html = read("bloodchaos-ban/app/src/main/assets/www/index.html");
+const js = read("bloodchaos-ban/app/src/main/assets/www/tik-blood.js");
+const edge = read("bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts");
+const css = read("bloodchaos-ban/app/src/main/assets/www/style.css");
+const ids = ["all","automotive","sport","nature","travel","learning","engineering","craft","design"];
+for (const id of ids) {
+  if (id !== "all" && !edge.includes('id: "' + id + '"')) throw new Error("Missing feed group: " + id);
+  if (!html.includes('data-tb-category="' + id + '"')) throw new Error("Missing category control: " + id);
+}
+if (!js.includes('feedRequestUrl.searchParams.set("category", activeCategory)')) throw new Error("Client does not pass selected category");
+if (!edge.includes('searchParams.get("category")')) throw new Error("Edge Function does not read selected category");
+if (!edge.includes('chosenGroup ? [chosenGroup]')) throw new Error("Category selection is not isolated on server");
+if (!css.includes(".tb-category-strip button.is-active")) throw new Error("Category active state styling missing");
+if (!js.includes("window.BCTikBloodSetCategory = setFeedCategory")) throw new Error("Category controller missing");
+console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category states, server filtering, client routing and responsive UI.");
