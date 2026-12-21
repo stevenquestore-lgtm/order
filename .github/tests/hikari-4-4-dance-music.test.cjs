@@ -20,7 +20,7 @@ function between(source, start, end) {
 test('HIKARI dance music uses the packaged offline library, not a separate picker or remote source', () => {
   const music = between(app, '/* BLOODCHAOS MUSIC · shuffled offline mix', '/* BLOOD PET REBORN */');
   assert.match(music, /music\/tracks\/manifest\.json/);
-  assert.match(music, /files\.filter\(name=>typeof name==='string'&&\/\\\.\(mp3\|m4a\)\$\/i\.test\(name\)\)/);
+  assert.match(music, /files\.filter\(name=>typeof name==='string'&&\/\\.\(mp3\|m4a\)\$\/i\.test\(name\)\)/);
   assert.match(music, /tracks=audioFiles\.map\(\(name,index\)=>\(\{id:index\+1,name,url:'music\/tracks\/'\+encodeURIComponent\(name\)\}\)\)/);
   assert.match(music, /window\.BloodChaosHikariDanceMusic=/);
   assert.match(music, /const track=pickHikariDanceTrack\(\)/);
@@ -51,6 +51,6 @@ test('Starting or stopping a Hikari dance controls music automatically without a
 });
 
 test('HIKARI 4.4 advances the Android candidate version only', () => {
-  assert.match(gradle, /versionCode\\s+[1-9]\\d*/);
-  assert.match(gradle, /versionName\\s+'\\d+\\.\\d+\\.\\d+'/);
+  assert.match(gradle, /versionCode\s+[1-9]\d*/);
+  assert.match(gradle, /versionName\s+'\d+\.\d+\.\d+'/);
 });
