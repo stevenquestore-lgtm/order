@@ -190,6 +190,8 @@ jobs:
         run: node --test .github/tests/steel-arena-progression.test.cjs
       - name: Test Steel Arena commander cosmetic collection and equipped visuals
         run: node --test .github/tests/steel-arena-collection.test.cjs
+      - name: Run Steel Arena Reforged final integration and regression audit
+        run: node --test .github/tests/steel-arena-final-integration.test.cjs
       - name: Test Steel Arena directional armor and boss phases
         run: node --test .github/tests/steel-arena-combat.test.cjs
       - name: Test Steel Arena expanded winter battlefields and New Year decorations
@@ -254,6 +256,8 @@ jobs:
               Path("bloodchaos-ban/supabase/migrations/20261221041406_20261221100000_bc_steel_arena_permanent_upgrades_v1.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261221042824_fix_steel_arena_undefined_request_id_v1.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261221180000_bc_steel_arena_collection_cosmetics.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql"),
               Path("bloodchaos-ban/supabase/schema.sql"),
