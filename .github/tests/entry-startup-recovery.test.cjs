@@ -50,20 +50,20 @@ test('classic login presentation uses the original local account styles', () => 
   assert.doesNotMatch(html, /blood-empire-world\.css|blood-empire\.css|bc-visual-rebirth/);
 });
 
-test('boot overlay has an independent 20-second fail-safe if intro scripts do not run', () => {
+test('boot overlay has an independent 17-second fail-safe if intro scripts do not run', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const early = html.slice(html.indexOf('<body'), html.indexOf('<main>'));
   assert.match(early, /window\.setTimeout\(function\(\)/);
   assert.match(early, /boot\.classList\.add\("boot-screen-out"\)/);
   assert.match(early, /boot\.remove\(\)/);
-  assert.match(early, /20000/);
+  assert.match(early, /17000/);
   assert.doesNotMatch(early, /2200/);
 });
 
-test('entry soundtrack uses the requested packaged local track and stops after 20 seconds', () => {
+test('entry soundtrack uses the requested packaged local track and stops after 17 seconds', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const audio = read('bloodchaos-ban/app/src/main/assets/www/boot-audio.js');
   assert.ok(html.indexOf('boot-audio.js') < html.indexOf('app.js'));
   assert.match(audio, /Da_budet_sneg \(1\)\.mp3/);
-  assert.match(audio, /setTimeout\(stop,20000\)/);
+  assert.match(audio, /setTimeout\(stop,17000\)/);
 });
