@@ -66,8 +66,8 @@ The new migration adds server-owned armor, engine, cannon, reload and support br
 ### Stage 4 — wave build system (implemented in this branch)
 The existing upgrade modal is now invoked after the wave timer ends and the remaining enemies are cleared; the previous silent random auto-upgrade was removed. Standard choices now include shield, repair drone, critical hit and armor-piercing rounds in addition to the existing five buffs. Every fifth wave uses a dedicated elite reward pool. Shield absorbs incoming damage, repair drone heals over time, critical upgrades affect shot damage, and all temporary buffs reset at the next run.
 
-### Stage 5 — BCoin reward integration and economy balance
-Existing server-confirmed run rewards remain unchanged in this branch. The permanent workshop already spends BCoin through a server ledger transaction. Additional BCoin wave/boss milestone rewards still require a dedicated server migration that derives milestones from validated elapsed time and run state, enforces daily caps and idempotency, and never trusts client-supplied reward amounts. Existing balances and ledger history remain untouched.
+### Stage 5 — BCoin reward integration and economy balance (implemented in this branch)
+Added server-validated per-wave BCoin milestones. A dedicated RPC derives the maximum reachable wave from server elapsed time on the active Survival run, caps the wave-milestone stream at 250 BCoin/day, enforces one reward per run/wave, uses idempotent request receipts, and writes the BCoin ledger. Boss milestone waves award 60 BC; other waves award 10 BC. The existing final run reward remains intact. No client-supplied amount or wave number can exceed the server-validated elapsed-time bound.
 
 ### Stage 6 — mobile / desktop control polish
 Complete dual-stick touch input, responsive fire/dodge buttons, safe-area spacing, configurable HUD scale/opacity/placement, vibration toggle, pause/resume, and simultaneous multitouch regression checks. Desktop keyboard/mouse stays supported.
