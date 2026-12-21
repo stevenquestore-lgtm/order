@@ -64,6 +64,13 @@ test('Autonomous greetings respect a cooldown and do not speak on other tabs', (
   assert.equal(app.calls.voices.length,2);
 });
 
+test('After six hours away HIKARI uses a return greeting', () => {
+  const app=harness();
+  app.setTab('pet');app.dispatch('bc-view-changed');app.flush();
+  app.advance(7*60*60*1000);app.dispatch('bc-view-changed');app.flush();
+  assert.match(app.status.textContent,/С возвращением, командир/);
+});
+
 test('Greeting cooldown and return context are isolated per account', () => {
   const app=harness();
   app.setTab('pet');app.dispatch('bc-view-changed');app.flush();
