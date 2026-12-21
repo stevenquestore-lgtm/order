@@ -36,5 +36,5 @@ test('HIKARI 4.2 preserves Alisa-only playback and the current release version',
  const voice=read('hikari-voice.js'),gradle=fs.readFileSync(path.join(root,'bloodchaos-ban/app/build.gradle'),'utf8');
  assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance|BloodChaos\.speak/);
  assert.match(voice,/HeyGen Alisa/);
- assert.match(gradle,/versionCode 440/);assert.match(gradle,/versionName '1\.7\.324'/);
+ assert.match(gradle,/versionCode 441/);assert.match(gradle,/versionName '1\.7\.325'/);
 });
