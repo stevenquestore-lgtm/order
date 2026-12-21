@@ -45,7 +45,7 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
   assert.ok(vrmLicense.includes('Copyright (c) 2019-2026 pixiv Inc.'));
   assert.ok(vrmLicense.includes('MIT License'));
   assert.ok(gradle.includes('versionCode 440'));
-  assert.ok(gradle.includes("versionName '1.7.323'"));
+  assert.ok(gradle.includes("versionName '1.7.324'"));
   assert.equal(plugin.version, '2.1.2');
   assert.equal(plugin.path, 'vendor/three-vrm.bundle.js');
   assert.equal(plugin.verified, true);
