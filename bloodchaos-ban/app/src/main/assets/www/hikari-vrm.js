@@ -23,6 +23,7 @@ let renderer, scene, camera, vrm, frameId = 0, blinkAt = 0, blinkUntil = 0, spea
 let booting = false, loaded = false, modelYaw = 0, baseYaw = 0, dragPointer = null, lastPointerX = 0;
 let resizeObserver = null, stageObserver = null, moodTimer = null;
 let gestureName = 'idle', gestureUntil = 0, gestureStarted = 0;
+let danceName = '', danceStarted = 0, danceUntil = 0, danceLoop = false;
 let rig = {}, accessoryRig = {}, outfitRig = null;
 let snowPoints = null, snowGeometry = null;
 const pointer = { x: 0, y: 0 };
@@ -267,6 +268,7 @@ function frame(now) {
       positions.needsUpdate = true;
     }
     const activeGesture = now < gestureUntil ? gestureName : 'idle';
+    if (danceName && !danceLoop && now >= danceUntil) danceName = '';
     const phase = Math.max(0, Math.min(1, (now - gestureStarted) / 420));
     const wave = Math.sin(t * 7.2) * (activeGesture === 'wave' ? .22 : 0);
     const nod = Math.sin(t * 5.4) * (activeGesture === 'nod' ? .13 : 0);
@@ -286,6 +288,71 @@ function frame(now) {
       rig.rightUpperArm.rotation.z = rig.rightUpperArmBase.z + (activeGesture === 'cheer' ? .42 + Math.sin(t * 5 + 1) * .06 : Math.sin(t * .62 + 1.2) * .012);
     }
     if (rig.leftLowerArm) rig.leftLowerArm.rotation.z = rig.leftLowerArmBase.z + (activeGesture === 'wave' ? Math.sin(t * 7.2) * .24 : 0);
+    if (rig.rightLowerArm) rig.rightLowerArm.rotation.z = rig.rightLowerArmBase.z + (activeGesture === 'wave' ? -Math.sin(t * 7.2) * .18 : 0);
+    if (danceName) {
+      const elapsed = Math.max(0, (now - danceStarted) / 1000);
+      const rate = danceName === 'ballet' ? 1.45 : danceName === 'pop' ? 2.45 : danceName === 'victory' ? 1.9 : 1.05;
+      const beat = elapsed * Math.PI * 2 * rate;
+      const sway = Math.sin(beat);
+      const bounce = Math.abs(Math.sin(beat * .5));
+      const fadeIn = Math.min(1, elapsed / .55);
+      const fadeOut = danceLoop ? 1 : Math.min(1, Math.max(0, (danceUntil - now) / .7));
+      const strength = fadeIn * fadeOut;
+      const pose = (name, x=0, y=0, z=0) => {
+        const node = rig[name], base = rig[name + 'Base'];
+        if (!node || !base) return;
+        node.rotation.x = base.x + x * strength;
+        node.rotation.y = base.y + y * strength;
+        node.rotation.z = base.z + z * strength;
+      };
+      if (danceName === 'ballet') {
+        pose('hips', .025 * sway, .08 * sway, .045 * sway);
+        pose('spine', .035 * sway, 0, -.035 * sway);
+        pose('leftUpperArm', -.18 + .12 * sway, 0, -.92 + .12 * sway);
+        pose('rightUpperArm', -.18 - .12 * sway, 0, .92 + .12 * sway);
+        pose('leftLowerArm', -.16, 0, -.28);
+        pose('rightLowerArm', -.16, 0, .28);
+        pose('leftUpperLeg', .08 * sway, 0, -.055);
+        pose('rightUpperLeg', -.08 * sway, 0, .055);
+        pose('leftLowerLeg', .12 + .08 * bounce, 0, 0);
+        pose('rightLowerLeg', .08 + .08 * (1 - bounce), 0, 0);
+      } else if (danceName === 'pop') {
+        pose('hips', .045 * sway, .16 * sway, .075 * sway);
+        pose('spine', -.035 + .07 * bounce, .04 * sway, .045 * sway);
+        pose('leftUpperArm', -.28 + .2 * sway, 0, -.72 + .28 * Math.sin(beat * 2));
+        pose('rightUpperArm', -.28 - .2 * sway, 0, .72 - .28 * Math.sin(beat * 2));
+        pose('leftLowerArm', -.18 * Math.cos(beat * 2), 0, -.28);
+        pose('rightLowerArm', .18 * Math.cos(beat * 2), 0, .28);
+        pose('leftUpperLeg', .16 * sway, 0, -.06);
+        pose('rightUpperLeg', -.16 * sway, 0, .06);
+        pose('leftLowerLeg', .22 * bounce, 0, 0);
+        pose('rightLowerLeg', .22 * (1 - bounce), 0, 0);
+      } else if (danceName === 'victory') {
+        pose('hips', .035 * sway, .12 * sway, .04 * sway);
+        pose('spine', -.08 * bounce, 0, 0);
+        pose('leftUpperArm', -.52, 0, -1.18 + .12 * sway);
+        pose('rightUpperArm', -.52, 0, 1.18 - .12 * sway);
+        pose('leftLowerArm', -.25 + .18 * sway, 0, -.12);
+        pose('rightLowerArm', -.25 - .18 * sway, 0, .12);
+        pose('leftUpperLeg', .12 * sway, 0, -.04);
+        pose('rightUpperLeg', -.12 * sway, 0, .04);
+        pose('leftLowerLeg', .14 * bounce, 0, 0);
+        pose('rightLowerLeg', .14 * (1 - bounce), 0, 0);
+      } else {
+        pose('hips', .025 * sway, .11 * sway, .035 * sway);
+        pose('spine', .025 * Math.sin(beat * .5), 0, .025 * sway);
+        pose('leftUpperArm', -.22 + .08 * sway, 0, -.62 + .18 * sway);
+        pose('rightUpperArm', -.22 - .08 * sway, 0, .62 - .18 * sway);
+        pose('leftLowerArm', -.12 * sway, 0, -.18);
+        pose('rightLowerArm', .12 * sway, 0, .18);
+        pose('leftUpperLeg', .055 * sway, 0, -.025);
+        pose('rightUpperLeg', -.055 * sway, 0, .025);
+        pose('leftLowerLeg', .07 * bounce, 0, 0);
+        pose('rightLowerLeg', .07 * (1 - bounce), 0, 0);
+      }
+      if (rig.head) rig.head.rotation.z += Math.sin(beat * .5) * .025 * strength;
+      if (rig.chest) rig.chest.rotation.z += sway * .045 * strength;
+    }
     vrm.scene.rotation.y = baseYaw + modelYaw;
   }
   if (now >= blinkAt) {
@@ -417,6 +484,8 @@ function showClassicHikari() {
   window.HikariVRM = {
     setMood() {},
     perform() {},
+    playDance() { return false; },
+    stopDance() { return false; },
     speak() {},
     stopSpeaking() {},
     setOutfit(name) { if (stageCard && name) stageCard.dataset.skin = name; },
@@ -510,8 +579,8 @@ async function boot() {
     vrm = gltf.userData.vrm;
     if (!vrm) throw new Error('В файле не найдена VRM-модель.');
     const bone = name => vrm.humanoid && vrm.humanoid.getNormalizedBoneNode(name);
-    rig = { head:bone('head'), neck:bone('neck'), chest:bone('chest'), leftUpperArm:bone('leftUpperArm'), rightUpperArm:bone('rightUpperArm'), leftLowerArm:bone('leftLowerArm') };
-    ['head','neck','chest','leftUpperArm','rightUpperArm','leftLowerArm'].forEach(name => { const node=rig[name]; rig[name+'Base']=node ? {x:node.rotation.x,y:node.rotation.y,z:node.rotation.z} : {x:0,y:0,z:0}; });
+    rig = { hips:bone('hips'), spine:bone('spine'), head:bone('head'), neck:bone('neck'), chest:bone('chest'), upperChest:bone('upperChest'), leftUpperArm:bone('leftUpperArm'), rightUpperArm:bone('rightUpperArm'), leftLowerArm:bone('leftLowerArm'), rightLowerArm:bone('rightLowerArm'), leftUpperLeg:bone('leftUpperLeg'), rightUpperLeg:bone('rightUpperLeg'), leftLowerLeg:bone('leftLowerLeg'), rightLowerLeg:bone('rightLowerLeg'), leftFoot:bone('leftFoot'), rightFoot:bone('rightFoot') };
+    Object.keys(rig).forEach(name => { const node=rig[name]; rig[name+'Base']=node ? {x:node.rotation.x,y:node.rotation.y,z:node.rotation.z} : {x:0,y:0,z:0}; });
     // Skeletons are already usable after VRM parsing; combineSkeletons is not part of this VRMUtils build.
     // Keep optional optimizations version-safe so a missing helper never prevents model loading.
     if (typeof VRMUtils.removeUnnecessaryVertices === 'function') VRMUtils.removeUnnecessaryVertices(vrm.scene);
@@ -563,10 +632,24 @@ async function boot() {
         moodTimer = window.setTimeout(() => ['joy','angry','sorrow','fun'].forEach(k => setExpression(k, 0)), 2400);
       },
       perform(action='happy') {
-        const map={feed:'happy',play:'cheer',dance:'cheer',sing:'happy',trick:'wave',patrol:'nod',gift:'happy',greet:'wave',happy:'happy'};
+        if (action === 'dance') return this.playDance('aurora');
+        const map={feed:'happy',play:'cheer',sing:'happy',trick:'wave',patrol:'nod',gift:'happy',greet:'wave',happy:'happy'};
         gestureName=map[action]||'nod'; gestureStarted=performance.now(); gestureUntil=gestureStarted+(gestureName==='wave'?2600:1900);
         this.setMood(action==='patrol'?'fun':'happy');
       },
+      playDance(style='aurora', duration=18000) {
+        const allowed = ['aurora','ballet','pop','victory'];
+        if (!loaded || !vrm || reducedMotion || !allowed.includes(style)) return false;
+        danceName=style;
+        danceStarted=performance.now();
+        danceUntil=danceStarted+clamp(Number(duration)||18000,5000,45000);
+        danceLoop=false;
+        gestureName='idle';
+        gestureUntil=0;
+        this.setMood('happy');
+        return true;
+      },
+      stopDance() { danceName=''; danceUntil=0; danceLoop=false; return true; },
       speak(ms=1800) { speakingUntil = performance.now() + clamp(Number(ms) || 1800, 250, 12000); },
       stopSpeaking() { speakingUntil = 0; clearMouth(); },
       setOutfit(name) { applySkin(name); },
