@@ -3919,3 +3919,20 @@ html,body{margin:0}
 .hikari-vrm-spinner{border-color:#6ddcff44;border-top-color:#e4fbff;box-shadow:0 0 14px #76dfff55}
 .hikari-model-tools button{border-color:#8de6ff55;color:#d9f7ff;background:linear-gradient(135deg,#15364a,#0c1d2b)}
 .hikari-model-tools button:hover{border-color:#c8f5ff;box-shadow:0 0 18px #75dfff33}
+
+/* HIKARI 4.0 · Living Companion dance studio */
+.hikari-dance-studio{margin:14px 0 3px;padding:14px;border:1px solid #8bdff055;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,#4bb7e522,transparent 65%),linear-gradient(145deg,#102538dd,#07121ddd);box-shadow:inset 0 1px #e6fbff0d}
+.hikari-dance-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.hikari-dance-heading>div{display:flex;flex-direction:column;gap:4px}
+.hikari-dance-heading b{font:900 11px/1.3 system-ui,sans-serif;letter-spacing:1.5px;color:#e3faff}
+.hikari-dance-heading small,.hikari-dance-studio>small{font:500 10px/1.45 system-ui,sans-serif;color:#9ebbc9}
+.hikari-dance-heading>span{padding:5px 7px;border:1px solid #8bdff044;border-radius:20px;color:#bcefff;font:800 8px system-ui,sans-serif;letter-spacing:1px}
+.hikari-dance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hikari-dance-grid button{display:flex;min-width:0;min-height:84px;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:11px;border:1px solid #8bdff044;border-radius:11px;background:linear-gradient(145deg,#15364acc,#0b1c2bcc);color:#e4fbff;text-align:left}
+.hikari-dance-grid button:active{transform:scale(.98)}
+.hikari-dance-grid button>b{font-size:19px;color:#bcefff;text-shadow:0 0 14px #76dfff88}
+.hikari-dance-grid button>span{font:900 9px/1.3 system-ui,sans-serif;letter-spacing:.65px}
+.hikari-dance-grid button>small{font:500 9px system-ui,sans-serif;color:#9ebbc9}
+.hikari-dance-stop{width:100%;margin-top:9px;padding:10px;border:1px solid #d5f7ff44;border-radius:8px;background:#10283a;color:#ccefff;font:800 9px system-ui,sans-serif;letter-spacing:1px}
+.hikari-dance-studio>small{display:block;margin-top:9px}
+@media(max-width:380px){.hikari-dance-studio{padding:10px}.hikari-dance-grid{gap:6px}.hikari-dance-grid button{padding:9px}}
