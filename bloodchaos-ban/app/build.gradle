@@ -313,6 +313,76 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
     }
 }
 
+// Official VRoid sample model Vita (CC0), pinned to an immutable upstream commit and Git blob.
+def downloadHikariDefaultModel = tasks.register('downloadHikariDefaultModel') {
+    def modelFile = file("$buildDir/generated/hikariModel/www/hikari/hikari-default.vrm")
+    outputs.file(modelFile)
+    doLast {
+        final long expectedSize = 14359044L
+        final String expectedGitBlob = '1d0e68333e7cee8f3df13b036aa55dc00a63282a'
+        final String sourceUrl = 'https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/Vita.vrm'
+        if (!modelFile.isFile() || modelFile.length() != expectedSize) {
+            modelFile.parentFile.mkdirs()
+            def temp = new File(modelFile.parentFile, modelFile.name + '.download')
+            temp.delete()
+            def connection = new URL(sourceUrl).openConnection()
+            connection.connectTimeout = 30000
+            connection.readTimeout = 120000
+            connection.setRequestProperty('User-Agent', 'BLOODCHAOS-Android-Build/1.4.2')
+            connection.setRequestProperty('Accept', 'application/octet-stream')
+            if (connection instanceof java.net.HttpURLConnection) {
+                connection.instanceFollowRedirects = true
+                def code = connection.responseCode
+                if (code != 200) throw new GradleException('Hikari default model download failed (' + code + ').')
+            }
+            connection.inputStream.withCloseable { input ->
+                temp.withOutputStream { output -> output << input }
+            }
+            if (!temp.isFile() || temp.length() != expectedSize) {
+                def actual = temp.exists() ? temp.length() : 0L
+                temp.delete()
+                throw new GradleException('Hikari default model size mismatch: ' + actual + ' bytes.')
+            }
+            if (modelFile.exists()) modelFile.delete()
+            if (!temp.renameTo(modelFile)) {
+                temp.withInputStream { input -> modelFile.withOutputStream { output -> output << input } }
+                temp.delete()
+            }
+        }
+        if (!modelFile.isFile() || modelFile.length() != expectedSize) {
+            throw new GradleException('Hikari default VRM model is missing or has an unexpected size.')
+        }
+        // Verify the exact Git object content, including the canonical Git blob header.
+        def blobDigest = java.security.MessageDigest.getInstance('SHA-1')
+        blobDigest.update(('blob ' + modelFile.length() + '\u0000').getBytes('UTF-8'))
+        modelFile.withInputStream { input ->
+            byte[] buffer = new byte[16384]
+            int count
+            while ((count = input.read(buffer)) > 0) blobDigest.update(buffer, 0, count)
+        }
+        def actualBlob = blobDigest.digest().collect { String.format('%02x', it & 0xff) }.join()
+        if (actualBlob != expectedGitBlob) {
+            throw new GradleException('Hikari default VRM model failed pinned Git blob integrity verification: ' + actualBlob)
+        }
+        byte[] bytes = modelFile.bytes
+        def header = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        if (header.getInt(0) != 0x46546c67 || header.getInt(4) != 2 || header.getInt(8) != bytes.length) {
+            throw new GradleException('Hikari default VRM model is not a valid GLB 2.0 container.')
+        }
+        int jsonLength = header.getInt(12)
+        int jsonType = header.getInt(16)
+        if (jsonType != 0x4e4f534a || jsonLength < 2 || 20 + jsonLength > bytes.length) {
+            throw new GradleException('Hikari default VRM model is missing its GLB JSON metadata chunk.')
+        }
+        def document = new groovy.json.JsonSlurper().parseText(new String(bytes, 20, jsonLength, 'UTF-8').trim())
+        def meta = document.extensions?.VRM?.meta
+        if (!meta || meta.licenseName != 'CC0' || meta.allowedUserName != 'Everyone' || meta.commercialUssageName != 'Allow') {
+            throw new GradleException('Hikari default model VRM metadata does not grant CC0 redistribution and commercial use.')
+        }
+        println('HIKARI DEFAULT MODEL: verified Vita VRM 0.x, CC0, ' + modelFile.length() + ' bytes, Git blob ' + actualBlob + '.')
+    }
+}
+
 def downloadSupabaseBrowserLibrary = tasks.register('downloadSupabaseBrowserLibrary') {
     def libraryFile = file("$buildDir/generated/supabase/www/vendor/supabase.js")
     outputs.file(libraryFile)
@@ -353,9 +423,10 @@ def downloadSupabaseBrowserLibrary = tasks.register('downloadSupabaseBrowserLibr
 }
 
 def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
-    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadSupabaseBrowserLibrary)
+    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadHikariDefaultModel, downloadSupabaseBrowserLibrary)
     from(downloadHikariVoicePack) { into 'www/hikari' }
     from(downloadHikari3dRuntime) { into 'www' }
+    from(downloadHikariDefaultModel) { into 'www' }
     from(downloadSupabaseBrowserLibrary) { into 'www/vendor' }
     from('src/main/assets') {
         // The generated 3D runtime is deliberately first in the Sync source order.
