@@ -223,7 +223,7 @@ function addHolidayDecorations(parent){
  const lantern=new THREE.PointLight(0xffd18a,1.1,10);lantern.position.set(0,2.7,0);snowman.add(lantern);
 }
 function applyWeather(){
- if(weatherGroup)scene.remove(weatherGroup);weatherGroup=new THREE.Group();scene.add(weatherGroup);
+ if(weatherGroup){disposeArenaBranch(weatherGroup);scene.remove(weatherGroup)}weatherGroup=new THREE.Group();scene.add(weatherGroup);
  const presets={clear:{count:0,fog:105,hemi:2.1,sun:2.3,color:0xa9c5d0,size:.08,opacity:.5},rain:{count:190,fog:68,hemi:1.55,sun:.85,color:0xa9c5d0,size:.075,opacity:.65},snow:{count:145,fog:76,hemi:1.9,sun:1.15,color:0xe5edf0,size:.14,opacity:.8},dust:{count:110,fog:52,hemi:1.35,sun:1.4,color:0xc9a879,size:.12,opacity:.35}};
  const p=presets[selectedWeather]||presets.clear;scene.fog.near=selectedWeather==='clear'?32:18;scene.fog.far=p.fog;
  const hemi=scene.children.find(o=>o.isHemisphereLight),sun=scene.children.find(o=>o.isDirectionalLight);if(hemi)hemi.intensity=p.hemi;if(sun)sun.intensity=p.sun;
