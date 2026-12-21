@@ -32,7 +32,7 @@ test('operation briefing matches the actual selected mode, map and weather',()=>
  for(const weather of ['clear:','rain:','snow:','dust:'])assert.ok(polish.includes(weather));
  for(const detail of ['goal','support','enemy','win'])assert.ok(polish.includes('data-brief="'+detail+'"'));
  assert.match(polish,/aria-pressed/);
- assert.doesNotMatch(polish,/addEventListener\\('bc-steel-effective-stats-updated',syncStats/);
+ assert.doesNotMatch(polish,/addEventListener\('bc-steel-effective-stats-updated',syncStats/);
 });
 
 test('mobile layout keeps seven tabs readable and avoids three-column equipment cards',()=>{
