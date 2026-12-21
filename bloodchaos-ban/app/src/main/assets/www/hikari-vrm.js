@@ -1,6 +1,6 @@
 /* BLOODCHAOS · HIKARI VRM RUNTIME
- * Optional renderer for a user-imported VRM model.
- * The default Hikari appearance remains the original snow-goddess portrait.
+ * Packaged Ice Goddess VRM renderer with a user-imported model override.
+ * The original snow-goddess portrait remains the failure-safe fallback.
  */
 let THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils;
 
@@ -315,11 +315,12 @@ async function boot() {
   if (retryButton) retryButton.hidden = true;
   let customBlob = null;
   try { if (localStorage.getItem(MODEL_ENABLED_KEY) === '1') customBlob = await readCustomModel(); } catch (storageError) { console.warn('[Hikari VRM] Local model storage unavailable', storageError); }
-  if (!customBlob) { showClassicHikari(); booting = false; return; }
+  loadedCustomModel = !!customBlob;
+  const modelUrl = customBlob ? (modelObjectUrl = URL.createObjectURL(customBlob)) : './hikari/hikari-default.vrm';
   if (canvas) { canvas.style.display = 'block'; canvas.removeAttribute('aria-hidden'); }
   if (stage) stage.classList.remove('is-classic');
   if (fallbackNode) { fallbackNode.classList.remove('is-hidden'); fallbackNode.style.opacity = ''; fallbackNode.style.visibility = ''; }
-  status('ЗАГРУЗКА 3D ХИКАРИ', 'Подготавливаем сохранённую VRM-модель…');
+  status('ЗАГРУЗКА 3D ХИКАРИ', customBlob ? 'Подготавливаем сохранённую VRM-модель…' : 'Загружаем базовую 3D-модель Ледяной богини…');
   try {
     // Three.js and VRM support are bundled locally for user-imported models.
     status('ПОДКЛЮЧАЕМ ЛОКАЛЬНЫЙ 3D-ДВИЖОК', 'Открываем встроенные Three.js и VRM-модули…');
@@ -353,15 +354,17 @@ async function boot() {
     const loader = new GLTFLoader();
     loader.register(parser => new VRMLoaderPlugin(parser));
     let gltf;
-    modelObjectUrl = URL.createObjectURL(customBlob);
     try {
-      gltf = await loadGltf(loader, modelObjectUrl);
-      loadedCustomModel = true;
-    } catch (customError) {
+      gltf = await loadGltf(loader, modelUrl);
+    } catch (modelError) {
       if (modelObjectUrl) { URL.revokeObjectURL(modelObjectUrl); modelObjectUrl = null; }
       loadedCustomModel = false;
-      console.warn('[Hikari VRM] Saved custom model failed; restoring classic Hikari portrait', customError);
-      try { await clearCustomModel(); } catch (_) {}
+      if (customBlob) {
+        console.warn('[Hikari VRM] Saved custom model failed; restoring the packaged Ice Goddess model', modelError);
+        try { await clearCustomModel(); } catch (_) {}
+      } else {
+        console.warn('[Hikari VRM] Packaged Ice Goddess model failed; restoring the classic portrait fallback', modelError);
+      }
       showClassicHikari();
       return;
     }
@@ -406,7 +409,7 @@ async function boot() {
       applyAccessory(stageCard.dataset.accessory || 'none');
     }) : null;
     if (cardObserver) cardObserver.observe(stageCard, { attributes:true, attributeFilter:['data-skin','data-accessory'] });
-    applySkin(stageCard && stageCard.dataset.skin || 'standard');
+    applySkin(stageCard && stageCard.dataset.skin || (loadedCustomModel ? 'standard' : 'frost'));
     applyAccessory(stageCard && stageCard.dataset.accessory || 'none');
     // Start rendering only after the model is ready and the HIKARI page is visible.
     window.HikariVRM = {
