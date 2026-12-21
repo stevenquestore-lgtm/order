@@ -51,7 +51,7 @@ test('Steel Arena permanent upgrades are server-owned and paid only through BCoi
   assert.match(js, /waveBreak<=0&&enemies\.length===0/);
   assert.match(js, /wave%5===0/);
   assert.match(js, /eliteUpgradePool/);
-  assert.match(js, /damagePlayer\(sh\.damage\)/);
+  assert.match(js, /damagePlayer\(sh\.damage,sh\.dir\)/);
   assert.match(js, /u\.shieldPoints/);
   assert.match(js, /permanentUpgrades\.armor/);
   assert.match(js, /permanentUpgrades\.cannon/);
