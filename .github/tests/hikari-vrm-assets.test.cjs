@@ -66,4 +66,10 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
     'installed app must load the packaged local module rather than a runtime CDN');
   assert.equal(manifest.policy.defaultPortraitFallbackRequired, true);
   assert.ok(runtime.includes('catch (error)'));
+  assert.ok(runtime.includes('function createIceAccessories()'));
+  assert.ok(runtime.includes('new THREE.OctahedronGeometry'));
+  assert.ok(runtime.includes('function createSnowField()'));
+  assert.ok(runtime.includes('new THREE.Points(snowGeometry,material)'));
+  assert.ok(runtime.includes("glasses:'earrings'"));
+  assert.ok(runtime.includes("santa:'wings'"));
 });
