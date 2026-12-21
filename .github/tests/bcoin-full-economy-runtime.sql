@@ -227,6 +227,7 @@ grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to s
 \i bloodchaos-ban/supabase/migrations/20261221041406_20261221100000_bc_steel_arena_permanent_upgrades_v1.sql
 \i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
 \i bloodchaos-ban/supabase/migrations/20261221140000_bc_steel_arena_tactical_equipment.sql
+\i bloodchaos-ban/supabase/migrations/20261221160000_bc_steel_arena_progression_contracts.sql
 \i bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
@@ -540,3 +541,63 @@ begin
   end;
 end;
 $steel_equipment_runtime$;
+
+
+-- Stage 5: verified daily contracts and retry-safe BCoin claims.
+insert into auth.users(id,email,raw_user_meta_data)
+values('00000000-0000-0000-0000-000000000006','steelprogression@example.test','{"username":"SteelProgressionTest"}'::jsonb);
+insert into public.bc_coin_accounts(user_id,balance,lifetime_earned,lifetime_spent)
+values('00000000-0000-0000-0000-000000000006',1000,1000,0);
+insert into public.bc_steel_runs(id,user_id,mode,map,tank_class,started_at,status,finished_at,elapsed_seconds)
+values
+ ('60000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '10 minutes','finished',now()-interval '8 minutes',120),
+ ('60000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '9 minutes','finished',now()-interval '7 minutes',120),
+ ('60000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '8 minutes','finished',now()-interval '6 minutes',120);
+insert into public.bc_steel_rewards(run_id,user_id,credits,xp,kills,wave,bosses,won)
+values
+ ('60000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000006',0,0,4,5,1,false),
+ ('60000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000006',0,0,4,4,0,false),
+ ('60000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000006',0,0,4,3,0,false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',false);
+do $steel_progression_runtime$
+declare
+  v_load jsonb;
+  v_claim jsonb;
+  v_retry jsonb;
+  v_balance bigint;
+  v_ledger integer;
+  v_blocked boolean:=false;
+begin
+  v_load:=public.bc_steel_progression_action('load',null,null);
+  if v_load #>> '{state,rank}'<>'НОВИЧОК'
+     or (v_load #>> '{state,today,runs}')::integer<>3
+     or (v_load #>> '{state,today,kills}')::integer<>12
+     or (v_load #>> '{state,today,best_wave}')::integer<>5 then
+    raise exception 'Steel Arena progression did not derive verified run metrics: %',v_load;
+  end if;
+  v_claim:=public.bc_steel_progression_action('claim','first_deployment',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  v_retry:=public.bc_steel_progression_action('claim','first_deployment',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  if v_claim<>v_retry then raise exception 'Steel Arena contract claim retry was not idempotent'; end if;
+  if coalesce((v_claim->>'reward_bc')::bigint,0)<>25 then
+    raise exception 'Steel Arena contract returned the wrong BCoin reward: %',v_claim;
+  end if;
+  select balance into v_balance from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000006';
+  select count(*) into v_ledger from public.bc_coin_ledger
+  where user_id='00000000-0000-0000-0000-000000000006'
+    and source='steel_contract' and amount=25;
+  if v_balance<>1025 or v_ledger<>1 then
+    raise exception 'Steel Arena contract BCoin ledger invariant failed: balance %, ledger %',v_balance,v_ledger;
+  end if;
+  begin
+    perform public.bc_steel_progression_action('claim','steel_hunter',
+      'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+  exception when others then
+    if position('Условия контракта ещё не выполнены' in sqlerrm)>0 then v_blocked:=true;
+    else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Steel Arena contract cannot be claimed before completion'; end if;
+end;
+$steel_progression_runtime$;
