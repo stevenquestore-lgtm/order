@@ -3936,3 +3936,13 @@ html,body{margin:0}
 .hikari-dance-stop{width:100%;margin-top:9px;padding:10px;border:1px solid #d5f7ff44;border-radius:8px;background:#10283a;color:#ccefff;font:800 9px system-ui,sans-serif;letter-spacing:1px}
 .hikari-dance-studio>small{display:block;margin-top:9px}
 @media(max-width:380px){.hikari-dance-studio{padding:10px}.hikari-dance-grid{gap:6px}.hikari-dance-grid button{padding:9px}}
+
+/* HIKARI 4.1 · expressive reactions and low-cost idle autonomy */
+.hikari-reaction-studio{margin:10px 0 3px;padding:13px;border:1px solid #d5a9ff33;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,#b78aff18,transparent 68%),linear-gradient(145deg,#211b36dd,#0b1423dd);box-shadow:inset 0 1px #fff1}
+.hikari-reaction-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.hikari-reaction-grid button{display:flex;min-width:0;min-height:62px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;border:1px solid #c5a5ef33;border-radius:10px;background:linear-gradient(145deg,#30254acc,#171a30cc);color:#f2eaff}
+.hikari-reaction-grid button:active{transform:scale(.97)}
+.hikari-reaction-grid button>b{font-size:20px;color:#e0c4ff;text-shadow:0 0 14px #c38bff77}
+.hikari-reaction-grid button>span{font:850 8px/1.2 system-ui,sans-serif;letter-spacing:.55px}
+.hikari-reaction-studio>small{display:block;margin-top:9px;font:500 10px/1.45 system-ui,sans-serif;color:#b5a9c8}
+@media(max-width:380px){.hikari-reaction-studio{padding:10px}.hikari-reaction-grid{gap:5px}}

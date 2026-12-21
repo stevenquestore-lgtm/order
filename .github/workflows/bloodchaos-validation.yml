@@ -51,6 +51,8 @@ jobs:
         run: node --test .github/tests/hikari-runtime.test.cjs
       - name: Test HIKARI 4.0 dance studio and voice-only wardrobe previews
         run: node --test .github/tests/hikari-4-living-companion.test.cjs
+      - name: Test HIKARI 4.1 expressive reactions and idle companion behavior
+        run: node --test .github/tests/hikari-4-1-reactions.test.cjs
       - name: Syntax-check HIKARI runtime and app integration
         run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js
       - name: Test Hikari local Three.js and VRM dependency integrity
