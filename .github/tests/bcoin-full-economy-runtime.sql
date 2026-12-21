@@ -223,7 +223,7 @@ values ('00000000-0000-0000-0000-000000000001',50,99,'royal','santa',clock_times
 revoke all on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to service_role;
 \i bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql
-\i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_permanent_upgrades_v1.sql
+\i bloodchaos-ban/supabase/migrations/20261221041406_20261221100000_bc_steel_arena_permanent_upgrades_v1.sql
 \i bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
