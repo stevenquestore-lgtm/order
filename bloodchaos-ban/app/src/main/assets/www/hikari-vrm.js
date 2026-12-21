@@ -307,7 +307,6 @@ function frame(now) {
     }
     if (rig.leftLowerArm) rig.leftLowerArm.rotation.z = rig.leftLowerArmBase.z + (activeGesture === 'wave' ? Math.sin(t * 7.2) * .24 : 0);
     if (rig.rightLowerArm) rig.rightLowerArm.rotation.z = rig.rightLowerArmBase.z + (activeGesture === 'wave' ? -Math.sin(t * 7.2) * .18 : 0);
-    if (activeGesture === 'bow' && rig.spine) rig.spine.rotation.x = rig.spineBase.x - .2 * Math.max(0, 1 - (now - gestureStarted) / 650);
     if (activeGesture === 'heart') {
       if (rig.leftUpperArm) rig.leftUpperArm.rotation.z = rig.leftUpperArmBase.z - .48;
       if (rig.rightUpperArm) rig.rightUpperArm.rotation.z = rig.rightUpperArmBase.z + .48;
@@ -319,6 +318,7 @@ function frame(now) {
       const node = rig[name], base = rig[name + 'Base'];
       if (node && base) node.rotation.set(base.x, base.y, base.z);
     });
+    if (activeGesture === 'bow' && rig.spine) rig.spine.rotation.x = rig.spineBase.x - .2 * Math.max(0, 1 - (now - gestureStarted) / 650);
     if (danceName) {
       const elapsed = Math.max(0, (now - danceStarted) / 1000);
       const rate = danceName === 'ballet' ? 1.45 : danceName === 'pop' ? 2.45 : danceName === 'victory' ? 1.9 : 1.05;
