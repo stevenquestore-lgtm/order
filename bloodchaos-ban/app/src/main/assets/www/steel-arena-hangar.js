@@ -162,6 +162,7 @@ function mount(){
  const originalStatus=byId('garageStatus');
  if(originalStatus)syncWallet();
  renderVehicle();setTab('garage');syncWallet();
+ window.BCSteelModules?.load?.();
 }
 const observer=new MutationObserver(mount);
 observer.observe(root,{subtree:true,attributes:true,attributeFilter:['class']});
