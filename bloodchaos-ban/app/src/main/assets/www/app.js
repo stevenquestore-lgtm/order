@@ -182,7 +182,8 @@ let arcadeData=arcadeStore.read(),arcadeTimer=null,arcadeLeft=30,arcadePoints=0,
 const arcadeServerPendingKey='bc_arcade_pending_v1';
 let arcadeServerState={verifiedSessions:0,dailySessions:0},arcadeServerPending=null,arcadeServerLoadBusy=false,arcadeServerLoadQueued=false;
 try{arcadeServerPending=JSON.parse(localStorage.getItem(arcadeServerPendingKey)||'null')}catch(e){}
-const arcadeServerUuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});\nfunction withServerDeadline(promise,label='Сервер',ms=7000){let timer;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' не ответил за '+Math.round(ms/1000)+' секунд.')),ms)})]).finally(()=>clearTimeout(timer))}
+const arcadeServerUuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+function withServerDeadline(promise,label='Сервер',ms=7000){let timer;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' не ответил за '+Math.round(ms/1000)+' секунд.')),ms)})]).finally(()=>clearTimeout(timer))}
 function paintArcadeServer(){
  const node=document.getElementById('arcadeVerifiedStatus');if(!node)return;
  const uid=window.BloodChaosAuth?.userId||null;
