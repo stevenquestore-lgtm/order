@@ -226,6 +226,7 @@ grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to s
 \i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
 \i bloodchaos-ban/supabase/migrations/20261221041406_20261221100000_bc_steel_arena_permanent_upgrades_v1.sql
 \i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
+\i bloodchaos-ban/supabase/migrations/20261221140000_bc_steel_arena_tactical_equipment.sql
 \i bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
@@ -463,3 +464,79 @@ begin
 end;
 $steel_module_runtime$;
 
+-- Tactical equipment is independently owned per tank, slot-validated, and retry-safe.
+insert into auth.users(id,email,raw_user_meta_data)
+values('00000000-0000-0000-0000-000000000005','steel-equipment@example.test','{"username":"SteelEquipmentTest"}'::jsonb);
+insert into public.bc_coin_accounts(user_id,balance,lifetime_earned,lifetime_spent)
+values('00000000-0000-0000-0000-000000000005',5000,5000,0);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
+do $steel_equipment_runtime$
+declare
+  v_before bigint;
+  v_after bigint;
+  v_spent bigint;
+  v_buy jsonb;
+  v_retry jsonb;
+  v_equip jsonb;
+  v_load jsonb;
+  v_ledger integer;
+begin
+  select balance into v_before from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000005';
+  v_buy:=public.bc_steel_equipment_action(
+    'purchase','medium','targeting','targeting_optics',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  );
+  if coalesce(v_buy->>'purchased','false')<>'true'
+     or coalesce((v_buy->>'cost')::bigint,0)<>650 then
+    raise exception 'Steel Arena equipment purchase returned an invalid response: %',v_buy;
+  end if;
+  v_retry:=public.bc_steel_equipment_action(
+    'purchase','medium','targeting','targeting_optics',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  );
+  if v_retry<>v_buy then raise exception 'Steel Arena equipment purchase retry was not idempotent'; end if;
+  v_equip:=public.bc_steel_equipment_action(
+    'equip','medium','targeting','targeting_optics',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  );
+  if coalesce(v_equip->>'equipped','false')<>'true' then
+    raise exception 'Steel Arena equipment equip failed: %',v_equip;
+  end if;
+  v_load:=public.bc_steel_equipment_action('load','medium',null,null,null);
+  if v_load #>> '{state,loadout,targeting}'<>'targeting_optics'
+     or not ((v_load #> '{state,owned}') @> '["targeting_optics"]'::jsonb) then
+    raise exception 'Steel Arena equipment state did not persist owned/equipped gear: %',v_load;
+  end if;
+  select balance,lifetime_spent into v_after,v_spent from public.bc_coin_accounts
+  where user_id='00000000-0000-0000-0000-000000000005';
+  select count(*) into v_ledger from public.bc_coin_ledger
+  where user_id='00000000-0000-0000-0000-000000000005'
+    and source='steel_equipment'
+    and source_key='steel-equipment:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  if v_after<>v_before-650 or v_spent<>650 or v_ledger<>1 then
+    raise exception 'Steel Arena equipment BCoin/ledger/idempotency invariant failed: balance %, spent %, ledger %',
+      v_after,v_spent,v_ledger;
+  end if;
+  begin
+    perform public.bc_steel_equipment_action(
+      'equip','medium','mobility','targeting_optics',
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+    );
+    raise exception 'Equipment was accepted in an incompatible slot';
+  exception when others then
+    if sqlerrm='Equipment was accepted in an incompatible slot' then raise; end if;
+    if sqlerrm not like 'Оборудование не подходит%' then raise; end if;
+  end;
+  begin
+    perform public.bc_steel_equipment_action(
+      'equip','medium','survival','field_repair',
+      'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+    );
+    raise exception 'Unowned equipment was equipped';
+  exception when others then
+    if sqlerrm='Unowned equipment was equipped' then raise; end if;
+    if sqlerrm not like 'Сначала приобрети это оборудование%' then raise; end if;
+  end;
+end;
+$steel_equipment_runtime$;
