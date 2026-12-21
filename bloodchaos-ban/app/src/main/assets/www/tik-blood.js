@@ -341,7 +341,8 @@
     ]
   };
   let holidayViewed = new Set();
-  let holidayNextMilestoneIndex = 0;
+  let holidayNextMilestone = 5;
+  let holidayMilestoneIndex = 0;
   let holidayOverlayTimer = 0;
   let holidayMessageIndex = 0;
   function hideHolidayGreeting() {
@@ -372,10 +373,10 @@
     const key = videoKey(item);
     if (!key || holidayViewed.has(key)) return;
     holidayViewed.add(key);
-    const milestone = holidayMilestones[holidayNextMilestoneIndex];
-    if (holidayViewed.size >= milestone) {
+    if (holidayViewed.size >= holidayNextMilestone) {
       showHolidayGreeting(item);
-      holidayNextMilestoneIndex = (holidayNextMilestoneIndex + 1) % holidayMilestones.length;
+      holidayNextMilestone += holidayMilestones[holidayMilestoneIndex];
+      holidayMilestoneIndex = (holidayMilestoneIndex + 1) % holidayMilestones.length;
     }
   }
 
@@ -593,6 +594,7 @@
 
   function deactivateFeed() {
     active = false;
+    hideHolidayGreeting();
     feedGeneration++;
     refreshQueued = false;
     if (feedRetryTimer) window.clearTimeout(feedRetryTimer);
