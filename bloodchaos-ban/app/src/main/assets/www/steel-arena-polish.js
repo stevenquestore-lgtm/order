@@ -44,7 +44,6 @@ function boot(){
  });
  window.addEventListener('bc-steel-modules-updated',syncStats);
  window.addEventListener('bc-steel-equipment-updated',syncStats);
- window.addEventListener('bc-steel-effective-stats-updated',syncStats);
  window.addEventListener('bc-steel-wallet-updated',syncStats);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
