@@ -14,20 +14,23 @@ const online = fs.readFileSync(path.join(www, 'online.js'), 'utf8');
 const schema = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/schema.sql'), 'utf8');
 const duelSchema = fs.readFileSync(path.join(root, 'bloodchaos-ban/supabase/duel-rooms.sql'), 'utf8');
 
-test('Steel Arena exposes independent movement and turret aim sticks', () => {
+test('Steel Arena uses one compact movement stick and keeps the cannon fixed forward', () => {
   assert.match(html, /id="moveStick"/);
-  assert.match(html, /id="aimStick"/);
-  assert.match(html, /ДВИЖЕНИЕ/);
-  assert.match(html, /ПРИЦЕЛ \/ БАШНЯ/);
+  assert.doesNotMatch(html, /id="aimStick"/);
+  assert.match(html, /ДВИЖЕНИЕ \/ ПОВОРОТ/);
   assert.match(js, /bindStick\('moveStick'/);
-  assert.match(js, /bindStick\('aimStick'/);
-  assert.match(js, /aimInputX\*dt\*2\.35/);
-  assert.match(js, /u\.turret\.rotation\.y=u\.aimAngle/);
+  assert.doesNotMatch(js, /bindStick\('aimStick'/);
+  assert.match(js, /u\.turret\.rotation\.y=0/);
+  assert.match(js, /u\.aimAngle=0/);
+  assert.match(js, /waveSpawned<waveTarget/);
+  assert.match(js, /waveSpawned\+\+/);
 });
 
-test('Steel Arena desktop pointer aim and mobile dual-stick styling remain available', () => {
-  assert.match(js, /player\.userData\.aimAngle=THREE\.MathUtils\.clamp/);
-  assert.match(css, /STEEL ARENA 2\.0 — dual-stick mobile controls/);
+test('Steel Arena desktop pointer cannot rotate the turret; click-to-fire remains available', () => {
+  assert.doesNotMatch(js, /requestPointerLock|aimInputX|player\.userData\.aimAngle=THREE\.MathUtils\.clamp/);
+  assert.match(js, /e\.pointerType==='mouse'&&e\.button===0\)\{fireHeld=true/);
+  assert.match(css, /STEEL ARENA 2\.1 — one compact movement stick, fixed-forward cannon/);
+  assert.match(css, /\.mobile-controls \.stick\{width:72px;height:72px/);
   assert.match(css, /@media\(orientation:landscape\) and \(max-height:520px\)/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
 });
