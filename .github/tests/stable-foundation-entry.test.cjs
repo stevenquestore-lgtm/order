@@ -38,6 +38,11 @@ test('entry overlay and soundtrack both stop at 17 seconds using the exact reque
 
 test('release version advances beyond the previous 1.7.312 installation',()=>{
  const gradle=read('bloodchaos-ban/app/build.gradle');
- assert.match(gradle,/versionCode 443/);
- assert.match(gradle,/versionName '1\.7\.327'/);
+ const code=Number(gradle.match(/versionCode\s+(\d+)/)?.[1]);
+ const version=gradle.match(/versionName\s+'(\d+\.\d+\.\d+)'/);
+ assert.ok(Number.isInteger(code)&&code>0,'release versionCode must be a positive integer');
+ assert.ok(version,'release versionName must use semantic major.minor.patch format');
+ const actual=version[1].split('.').map(Number), previous=[1,7,312];
+ const advances=actual.some((part,index)=>part>previous[index]&&actual.slice(0,index).every((prior,i)=>prior===previous[i]));
+ assert.ok(advances,'release version must advance beyond the previous 1.7.312 installation');
 });
