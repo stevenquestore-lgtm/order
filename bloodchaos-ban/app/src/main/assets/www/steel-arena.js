@@ -115,7 +115,7 @@ function spawnPlayer(preview=false){if(player)scene.remove(player);const s=stats
 function setGarageCamera(){if(!camera)return;camera.position.set(13.5,6.6,10.5);camera.lookAt(12,1.05,0)}
 function spawnAllies(){
  allies=[];const squad=[{color:0x718f9b,side:-1},{color:0x8e9b79,side:1}];
- for(let i=0;i<squad.length;i++){const spec=squad[i],a=buildTank(spec.color,false,.78);a.position.set(player.position.x+spec.side*5,0,player.position.z+5);a.rotation.y=0;a.userData.ally=true;a.userData.allySide=spec.side;a.userData.hp=105;a.userData.maxHp=105;a.userData.damage=17;a.userData.speed=5.1;a.userData.fireCd=.6+i*.45;a.userData.aimRate=2.8;allies.push(a);scene.add(a)}updateAllyCount();
+ for(let i=0;i<squad.length;i++){const spec=squad[i],a=buildTank(spec.color,false,.78);a.position.set(player.position.x+spec.side*5,0,player.position.z+5);a.rotation.y=0;a.userData.ally=true;a.userData.allySide=spec.side;a.userData.hp=105+(permanentUpgrades.special||0)*6;a.userData.maxHp=a.userData.hp;a.userData.damage=17*(1+(permanentUpgrades.special||0)*.03);a.userData.speed=5.1;a.userData.fireCd=.6+i*.45;a.userData.aimRate=2.8;allies.push(a);scene.add(a)}updateAllyCount();
 }
 function updateAllyCount(){const node=$('alliesValue');if(node)node.textContent=String(allies.length).padStart(2,'0')+' / 02'}
 
@@ -158,7 +158,7 @@ function legacyGarageStateForUser(uid){
  if(!legacy._bcLegacyOwnerId){legacy._bcLegacyOwnerId=uid;try{localStorage.setItem('bc_steel_garage_v1',JSON.stringify(legacy))}catch(e){}}
  const state={...legacy};delete state._bcLegacyOwnerId;return state;
 }
-function resetGarageLocal(){garageSave.balance=0;garageSave.unlocked={medium:true,scout:false,heavy:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
+function resetGarageLocal(){permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};garageSave.balance=0;garageSave.unlocked={medium:true,scout:false,heavy:false};garageSave.selected='medium';garageSave.paint='olive';garageSave.unlockedPaints={olive:true,desert:false,arctic:false,digital:false,overlord:false,wraith:false,abyss:false,toxin:false};garageSave.bestKills=0;selectedClass='medium';}
 function makeSteelRequestId(){if(window.crypto&&window.crypto.randomUUID)return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
 async function steelAction(action,payload={},requestId=null){
  let timer,storageKey=null,effectiveRequestId=requestId;
@@ -233,7 +233,7 @@ async const steelUpgradeCatalog=[
  {id:'engine',title:'ТУРБОДВИГАТЕЛЬ',description:'+2.5% к скорости за уровень',base:140},
  {id:'cannon',title:'УСИЛЕНИЕ ОРУДИЯ',description:'+5% к урону за уровень',base:180},
  {id:'reload',title:'СИСТЕМА ПЕРЕЗАРЯДКИ',description:'−3.5% времени перезарядки за уровень',base:180},
- {id:'special',title:'ТАКТИЧЕСКИЙ КОНТУР',description:'Улучшает специальные возможности машины',base:220}
+ {id:'special',title:'СИСТЕМА ПОДДЕРЖКИ',description:'+6 прочности и +3% урона союзникам за уровень',base:220}
 ];
 function workshopStatus(message){const el=$('workshopStatus');if(el)el.textContent=message}
 function applyPermanentUpgradeState(source){const state=source?.state||source;if(!state||typeof state!=='object')return;permanentUpgrades={armor:0,engine:0,cannon:0,reload:0,special:0};for(const item of steelUpgradeCatalog)permanentUpgrades[item.id]=Math.max(0,Math.min(10,Number(state.levels?.[item.id])||0));if(Number.isFinite(Number(state.balance)))garageSave.balance=Math.max(0,Number(state.balance));refreshGarage()}
