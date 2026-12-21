@@ -11,7 +11,7 @@ const autonomy=fs.readFileSync(path.join(www,'hikari-autonomy.js'),'utf8');
 const audio=fs.readFileSync(path.join(www,'boot-audio.js'),'utf8');
 
 test('startup screen and intro soundtrack both use a 17-second cutoff',()=>{
- assert.match(html,/},17000)\}\)\(\);/);
+ assert.ok(html.includes('},17000)})();'));
  assert.match(html,/stopTimer=setTimeout\(\(\)=>\{stopped=true;window\.BC_BOOT_MEME_ACTIVE=false\},17000\)/);
  assert.match(audio,/setTimeout\(stop,17000\)/);
  assert.match(audio,/},17500\)/);
