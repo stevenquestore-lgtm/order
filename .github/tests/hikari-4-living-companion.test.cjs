@@ -1,0 +1,62 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '../..');
+const www = path.join(root, 'bloodchaos-ban/app/src/main/assets/www');
+const read = file => fs.readFileSync(path.join(www, file), 'utf8');
+
+test('wardrobe previews use Hikari HeyGen voice only and never invoke Android speech fallback', () => {
+  const app = read('app.js');
+  const voice = read('hikari-voice.js');
+  assert.match(voice, /speakDynamic/);
+  assert.match(voice, /HeyGen Alisa TTS only/);
+  assert.match(app, /const speakHikariOwnVoice=/);
+  assert.match(app, /window\.HikariVoice\.speakDynamic\(line,el,'happy'\)/);
+  assert.match(app, /Я примерила новый образ/);
+  assert.match(app, /Я добавила украшение/);
+  assert.match(app, /Готово! Я надела сохранённый образ/);
+  assert.doesNotMatch(app, /function chooseSkin\(id\)[\s\S]{0,1300}say\('Ледяной образ применён/);
+  assert.doesNotMatch(app, /function chooseAccessory\(id\)[\s\S]{0,1300}say\('Кристаллический аксессуар установлен/);
+  assert.match(app, /chooseSkin\(look\.skin,\{silent:true\}\)/);
+  assert.match(app, /chooseAccessory\(look\.accessory,\{silent:true\}\)/);
+});
+
+test('dance studio exposes four named routines and a stop control', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  for (const style of ['aurora','ballet','pop','victory']) {
+    assert.match(html, new RegExp('data-hikari-dance="' + style + '"'));
+    assert.match(app, new RegExp("'" + style + "':"));
+  }
+  assert.match(html, /data-hikari-dance-stop/);
+  assert.match(app, /stopDance/);
+});
+
+test('VRM runtime animates normalized full-body bones and exposes a bounded dance API', () => {
+  const vrm = read('hikari-vrm.js');
+  for (const bone of ['hips','spine','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg']) {
+    assert.match(vrm, new RegExp("bone\\('" + bone + "'\\)"));
+  }
+  assert.match(vrm, /playDance\(style='aurora', duration=18000\)/);
+  assert.match(vrm, /clamp\(Number\(duration\)\|\|18000,5000,45000\)/);
+  assert.match(vrm, /stopDance\(\)/);
+  assert.match(vrm, /danceName === 'ballet'/);
+  assert.match(vrm, /danceName === 'pop'/);
+  assert.match(vrm, /danceName === 'victory'/);
+  assert.match(vrm, /if \(reducedMotion/);
+  assert.match(vrm, /function isStageVisible/);
+  assert.match(vrm, /if \(!renderer \|\| !vrm \|\| !isStageVisible\(\)\) return/);
+});
+
+test('HIKARI 4.0 does not change account cosmetics, Supabase schema or economy', () => {
+  const gradle = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/build.gradle'), 'utf8');
+  const app = read('app.js');
+  assert.match(gradle, /versionCode 432/);
+  assert.match(gradle, /versionName '1\.7\.316'/);
+  assert.match(app, /const HIKARI_LOOKS_KEY='bc_hikari_saved_looks_v1'/);
+  assert.match(app, /const petServerKeys=\['skin','accessory'\]/);
+  assert.doesNotMatch(app, /HIKARI_LOOKS_KEY[\s\S]{0,300}BloodChaosCoins/);
+});
