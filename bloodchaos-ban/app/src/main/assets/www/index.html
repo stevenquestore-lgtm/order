@@ -332,9 +332,21 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
 </section>
  <section id="tikblood" class="store hidden bc-tikblood-page">
  <div class="store-head"><small>CURATED VIDEO DISCOVERY · BLOODCHAOS</small><h2>TIK <em>BLOOD</em></h2><p>Подборка интересных роликов: автомобили, экстрим, спорт, технологии, люди, путешествия, животные и стиль жизни.</p></div>
+ <nav class="tb-category-strip" aria-label="Категории видео">
+  <button type="button" data-tb-category="all" class="is-active" aria-pressed="true">ВСЁ</button>
+  <button type="button" data-tb-category="automotive" aria-pressed="false">АВТО</button>
+  <button type="button" data-tb-category="sport" aria-pressed="false">СПОРТ</button>
+  <button type="button" data-tb-category="nature" aria-pressed="false">ПРИРОДА</button>
+  <button type="button" data-tb-category="travel" aria-pressed="false">ПУТЕШЕСТВИЯ</button>
+  <button type="button" data-tb-category="learning" aria-pressed="false">ЗНАНИЯ</button>
+  <button type="button" data-tb-category="engineering" aria-pressed="false">ТЕХНИКА</button>
+  <button type="button" data-tb-category="craft" aria-pressed="false">МАСТЕРСТВО</button>
+  <button type="button" data-tb-category="design" aria-pressed="false">ДИЗАЙН</button>
+ </nav>
  <div class="tb-status" id="tbStatus" role="status">Подключаю случайную ленту видео…</div>
  <div class="tb-viewer" id="tbViewer">
-  <div class="tb-player-wrap" id="tbPlayerWrap"><video id="tbPlayer" title="Tik Blood · Pixabay" autoplay playsinline preload="auto"></video><div class="tb-holiday-overlay" id="tbHolidayOverlay" aria-live="polite" aria-atomic="true" hidden>
+  <div class="tb-player-wrap" id="tbPlayerWrap"><video id="tbPlayer" title="Tik Blood · Pixabay" autoplay playsinline preload="auto"></video>
+   <button type="button" class="tb-play-toggle" id="tbPlayPause" aria-label="Приостановить видео" aria-pressed="true">Ⅱ</button><div class="tb-holiday-overlay" id="tbHolidayOverlay" aria-live="polite" aria-atomic="true" hidden>
    <span class="tb-holiday-snow" aria-hidden="true">✦　❄　✧</span>
    <span class="tb-holiday-kicker" id="tbHolidayKicker">BLOODCHAOS · WINTER EDITION</span>
    <strong id="tbHolidayText">Пусть день будет ярким</strong>

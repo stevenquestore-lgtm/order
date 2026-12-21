@@ -16,6 +16,7 @@
   const CACHE_TTL = 24 * 60 * 60 * 1000;
   const REFRESH_GAP = 12000;
   let videos = [], index = 0, active = false, feedStarted = false;
+  let activeCategory = "all";
   let feedController = null, feedPromise = null, lastFeedAt = 0, feedRetryDelay = 8000;
   let pointerStart = null, lastErrorUrl = "", soundEnabled = (() => { try { const saved = localStorage.getItem(SOUND_KEY); return saved === null ? true : saved === "1"; } catch (_) { return true; } })(), forcedExclusions = [];
   let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
@@ -204,6 +205,8 @@
   function syncSoundUI() {
     const soundtrackPlaying = soundEnabled && !soundtrack.paused;
     if (soundButton) { soundButton.textContent = soundtrackPlaying ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК"; soundButton.setAttribute("aria-pressed", soundtrackPlaying ? "true" : "false"); }
+    const playbackButton = $("tbPlayPause");
+    if (playbackButton) { const playing = !!video && !video.paused; playbackButton.textContent = playing ? "Ⅱ" : "▶"; playbackButton.setAttribute("aria-label", playing ? "Приостановить видео" : "Продолжить видео"); playbackButton.setAttribute("aria-pressed", playing ? "true" : "false"); }
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
@@ -475,6 +478,7 @@
         const feedRequestUrl = new URL(FEED_URL);
         if (excluded.length) feedRequestUrl.searchParams.set("exclude", excluded.join(","));
         if (force) feedRequestUrl.searchParams.set("refresh", "1");
+        if (activeCategory !== "all") feedRequestUrl.searchParams.set("category", activeCategory);
         // Use a header-free GET: Android WebView was sending OPTIONS but never following it with POST.
         // The public Edge Function keeps Pixabay credentials server-side.
         const response = await fetch(feedRequestUrl.href, {
@@ -642,6 +646,8 @@
   }
 
   function attachMediaEvents(element) {
+    element.addEventListener("playing", syncSoundUI);
+    element.addEventListener("pause", syncSoundUI);
     element.addEventListener("ratechange", () => {
       if (element.playbackRate !== 1) element.playbackRate = 1;
     });
@@ -745,6 +751,32 @@
     if (soundEnabled && soundtrackFiles.length) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
     fetchFeed(true);
   });
+  const categoryButtons = Array.from(page.querySelectorAll("[data-tb-category]"));
+  function setFeedCategory(category) {
+    const allowed = new Set(["all", "automotive", "nature", "sport", "travel", "learning", "engineering", "craft", "design"]);
+    const nextCategory = allowed.has(String(category)) ? String(category) : "all";
+    if (nextCategory === activeCategory) return;
+    activeCategory = nextCategory;
+    categoryButtons.forEach(button => {
+      const selected = button.dataset.tbCategory === activeCategory;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+    feedGeneration++;
+    refreshQueued = false;
+    if (feedController) { try { feedController.abort(); } catch (_) {} }
+    videos = [];
+    index = 0;
+    clearMedia(video);
+    clearMedia(standby);
+    counter.textContent = "ЗАГРУЖАЮ ПОДБОРКУ…";
+    setStatus("СОБИРАЮ ЛЕНТУ: " + (categoryButtons.find(button => button.dataset.tbCategory === activeCategory)?.textContent || "ВСЁ") + "…");
+    fetchFeed(true);
+    diag("tik.feed.category", { category: activeCategory });
+  }
+  categoryButtons.forEach(button => button.addEventListener("click", () => setFeedCategory(button.dataset.tbCategory)));
+  window.BCTikBloodSetCategory = setFeedCategory;
+
   soundButton?.addEventListener("click", () => {
     if (soundEnabled && !soundtrack.paused) {
       soundEnabled = false;
@@ -790,6 +822,19 @@
       syncSoundUI();
       setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ МУЗЫКУ · " + (error.message || "НАЖМИ ЕЩЁ РАЗ"));
     });
+  });
+  $("tbPlayPause")?.addEventListener("click", () => {
+    if (!isPageActive()) return;
+    if (video.paused) playActive();
+    else video.pause();
+    syncSoundUI();
+  });
+  document.addEventListener("keydown", event => {
+    if (!isPageActive() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target && (event.target.closest("button,a,input,textarea,select,[contenteditable=\"true\"]"))) return;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); next(1); }
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); next(-1); }
+    else if (event.code === "Space") { event.preventDefault(); if (video.paused) playActive(); else video.pause(); }
   });
   function bindPlayerTap(element) {
     element.addEventListener("click", () => {

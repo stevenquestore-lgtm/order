@@ -63,6 +63,8 @@ jobs:
           node --check bloodchaos-ban/app/src/main/assets/www/app.js
           node --check bloodchaos-ban/app/src/main/assets/www/tree-3d.js
           node --check bloodchaos-ban/app/src/main/assets/www/new-year-events.js
+          node --check bloodchaos-ban/app/src/main/assets/www/tik-blood.js
+          node .github/tests/tik-blood-feed.test.cjs
 
       - name: Set up Java
         uses: actions/setup-java@v4

@@ -58,7 +58,7 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
 }
 async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
-  const page = 2 + Math.floor(Math.random() * 2);
+  const page = 1 + Math.floor(Math.random() * 3);
   const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
@@ -111,24 +111,33 @@ Deno.serve(async (req: Request) => {
   try {
     let excludeIds = new Set<string>();
     let refresh = false;
+    let requestedCategory = "all";
     if (req.method === "GET") {
       const requestUrl = new URL(req.url);
       excludeIds = new Set((requestUrl.searchParams.get("exclude") || "").split(",").filter(Boolean).slice(0, 100));
       refresh = requestUrl.searchParams.get("refresh") === "1";
+      requestedCategory = requestUrl.searchParams.get("category") || "all";
     } else {
       try {
         const body = await req.json();
         if (Array.isArray(body?.excludeIds)) excludeIds = new Set(body.excludeIds.slice(0, 100).map((id: unknown) => String(id)));
         refresh = body?.refresh === true;
+        requestedCategory = typeof body?.category === "string" ? body.category : "all";
       } catch (_) {}
     }
 
     // A balanced fan-out samples five different interests in parallel.
-    const groups = shuffle(CONTENT_GROUPS).slice(0, 5);
-    const settled = await Promise.allSettled(groups.map((group, index) => {
-      const term = group.terms[Math.floor(Math.random() * group.terms.length)];
-      return loadQuery(apiKey, term, index < 3 ? "latest" : "popular", group, refresh);
-    }));
+    const chosenGroup = CONTENT_GROUPS.find(group => group.id === requestedCategory);
+    const groups = chosenGroup ? [chosenGroup] : shuffle(CONTENT_GROUPS).slice(0, 5);
+    const queryJobs = groups.flatMap(group => {
+      const terms = chosenGroup ? shuffle(group.terms).slice(0, 2) : [group.terms[Math.floor(Math.random() * group.terms.length)]];
+      return terms.map((term, index) => ({
+        group, term, order: chosenGroup ? (index === 0 ? "latest" : "popular") : (index < 3 ? "latest" : "popular"),
+      }));
+    });
+    const settled = await Promise.allSettled(queryJobs.map(job =>
+      loadQuery(apiKey, job.term, job.order, job.group, refresh)
+    ));
     const selected: any[] = [];
     let successfulBuckets = 0, cachedBuckets = 0;
     for (const result of settled) {
@@ -147,7 +156,8 @@ Deno.serve(async (req: Request) => {
     }
     return json({
       videos: shuffle(unique).slice(0, 120),
-      categories: Array.from(new Map(unique.map((item: any) => [item.category, item.categoryLabel])).entries()).map(([id, label]) => ({ id, label })),
+      categories: CONTENT_GROUPS.map(group => ({ id: group.id, label: group.label })),
+      activeCategory: chosenGroup?.id || "all",
       cached: successfulBuckets > 0 && cachedBuckets === successfulBuckets,
       count: Math.min(unique.length, 120),
       generatedAt: new Date().toISOString(),

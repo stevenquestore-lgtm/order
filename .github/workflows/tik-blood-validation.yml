@@ -12,6 +12,7 @@ on:
       - 'bloodchaos-ban/supabase/functions/tik-blood-feed/**'
       - 'bloodchaos-ban/supabase/functions/tik-blood-video/**'
       - '.github/tests/tik-blood-runtime.test.cjs'
+      - '.github/tests/tik-blood-feed.test.cjs'
       - '.github/workflows/tik-blood-validation.yml'
   pull_request:
     paths:
@@ -41,3 +42,5 @@ jobs:
         run: node --check bloodchaos-ban/app/src/main/assets/www/tik-blood.js
       - name: Run Tik Blood runtime regression tests
         run: node --test .github/tests/tik-blood-runtime.test.cjs
+      - name: Run Tik Blood 2.0 feed checks
+        run: node .github/tests/tik-blood-feed.test.cjs
