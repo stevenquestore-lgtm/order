@@ -31,5 +31,5 @@ test('BCOIN CENTRAL navigation avoids reparenting large dashboard sections durin
  assert.match(navigation,/data-bc-central-jump="bcCommanderWeeklyExam"/);
  assert.match(navigation,/data-bc-central-jump="bcCommanderRankTree"/);
  assert.match(navigation,/targetId==='bcCcCommandDashboard'[\s\S]*?BloodChaosLoadCentralModules/);
- assert.match(navigation,/target\.id==='bcCommanderWeeklyExam'\)window\.BloodChaosCentralLoadDeferred/);
+ assert.match(navigation,/if\(target\.id==='bcCommanderWeeklyExam'\)window\.BloodChaosCentralLoadDeferred/);
 });
