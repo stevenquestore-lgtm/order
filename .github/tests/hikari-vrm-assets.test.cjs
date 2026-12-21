@@ -9,7 +9,7 @@ const www = path.join(root, 'bloodchaos-ban/app/src/main/assets/www');
 const read = file => fs.readFileSync(path.join(www, file), 'utf8');
 
 function importMap(html) {
-  const match = html.match(/<script type="importmap">([\\s\\S]*?)<\\/script>/i);
+  const match = html.match(/<script type="importmap">([\s\S]*?)<\/script>/i);
   assert.ok(match, 'Hikari must have an import map');
   return JSON.parse(match[1]).imports;
 }
