@@ -18,7 +18,7 @@ test('battle exit returns to the Steel Arena hangar instead of closing the paren
 });
 
 test('hangar has a clear vehicle inspection stage and responsive information hierarchy',()=>{
- assert.match(hangar,/id="hangarScreen"/);
+ assert.match(hangar,/screen\.id='hangarScreen'/);
  assert.match(hangar,/data-sa-panel="garage"/);
  assert.match(hangar,/id="saVehicleSlot"/);
  assert.match(css,/STEEL ARENA 2\.0 — redesigned hangar and readable combat HUD/);
