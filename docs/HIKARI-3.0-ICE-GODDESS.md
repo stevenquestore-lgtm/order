@@ -71,44 +71,47 @@ Still blocked:
 - Before completing Phase 2, obtain and verify the official `@pixiv/three-vrm` 2.1.2 distribution (MIT), or build it reproducibly from its pinned source with the project's toolchain, then test it against Three.js r160.
 
 ### Phase 3 — Ice Goddess default character
-- Package the new VRM as the default model, not as a user-import requirement.
-- Preserve the existing custom-model import/reset option as an advanced override.
-- Add an asset manifest with model version, hashes, texture budget and supported VRM version.
-- Build the icy palette: silver hair, blue/ice eyes, pearl-white and glacier-blue clothing, crystal accents.
-- Keep the portrait fallback and recover cleanly from model or WebGL failure.
+**Implementation in progress.**
+- Added a build task for the VRoid Project's Vita VRM sample, pinned to an immutable GitHub commit and Git blob SHA-1.
+- The build checks the GLB 2.0 container, exact byte size, exact Git blob identity and embedded VRM metadata (`CC0`, `Everyone`, commercial use `Allow`) before packaging it as `www/hikari/hikari-default.vrm`.
+- Hikari now attempts this packaged model by default. A user-imported model remains an override; Reset returns to the packaged default.
+- Vita has silver hair and a teal/navy outfit. The icy material palette is applied at runtime; this is a licensed base character, not yet a bespoke final Ice Goddess sculpt/texture. Visual acceptance on Android is still pending.
+- The original WEBP portrait remains the failure-safe fallback.
 
 ### Phase 4 — Character rendering and presence
-- Improve PBR material response, skin/hair shading, eye highlights and lighting.
-- Add a restrained aurora/crystal stage and optional snow particles.
-- Add expression presets and stable idle/breath/blink/attention states.
-- Keep rendering lazy, visibility-bound and low-power; dispose resources on teardown.
+**First visual pass implemented; device tuning pending.**
+- Shifted scene lighting, floor and halo to an arctic cyan/ice palette.
+- Added a low-density, visibility-bound 3D snow particle field.
+- Preserved expression presets, idle/breath/blink, head tracking, voice mouth movement, low-power rendering and teardown safeguards.
+- PBR/material and framing tuning still needs real Android/BlueStacks visual review.
 
 ### Phase 5 — Real 3D wardrobe and accessories
-- Replace tint-only outfit changes with real clothing meshes/material variants.
-- Add attachment anchors for head, ears, neck, shoulders, back and hands.
-- Support independent equip/unequip for hair, tiara, earrings, necklace, clothing, wings and visual effects.
-- Validate attachment compatibility per model; never place an emoji over the face as a substitute for an asset.
-- Keep a safe base outfit that can always be restored.
+**Accessory mesh foundation implemented; clothing mesh work remains.**
+- Added actual Three.js crystal geometry for a tiara, earrings, necklace pendant and wings, attached to VRM head/neck/chest bones.
+- Existing account cosmetic keys (`crown`, `glasses`, `armor`, `santa`) are preserved and mapped to the new 3D accessories; no schema or account migration is needed.
+- Removed the accessory emoji overlay from the 3D character.
+- Outfit choices still recolor existing materials; bespoke garment meshes and per-item attachment compatibility remain to be built. This phase is not complete.
 
 ### Phase 6 — Wardrobe interface and saved looks
-- Add a dedicated wardrobe panel with categories, item preview, equip/remove and reset.
-- Add saved presets (e.g. Ice Goddess, Aurora, Winter Royal).
-- Store presentation preferences separately from gameplay economy.
-- Do not charge BCoin or alter inventory/economy until a separately approved scope defines it.
-- Do not add a database migration for cosmetic UI unless cross-device account sync is explicitly approved.
+**Presentation refresh in progress.**
+- Updated the existing wardrobe names and accessory descriptions to the Ice Goddess / crystal theme.
+- New profiles default to the Ice Goddess frost palette; existing saved account appearance values are preserved.
+- Existing appearance persistence remains separate from balances and purchases.
+- Multi-slot saved looks, preview/apply flow and reset controls still remain.
 
 ### Phase 7 — Animation, expression and voice synchronization
-- Add natural idle, greeting, listening, speaking, thinking, happy and reassuring states.
-- Synchronize mouth movement with Hikari voice playback where technically supported.
-- Add natural head/eye tracking and limited gesture choreography.
-- Preserve current text chat, voice input, TTS, AI guidance and account-scoped conversation behavior.
+**Existing runtime retained; final polish pending.**
+- Existing idle, greeting, listening, speaking, expression and gesture states remain wired to the VRM humanoid rig.
+- Existing Hikari voice playback drives the mouth animation through the current speech lifecycle hook.
+- Head/eye tracking and gesture choreography remain active.
+- Text chat, voice input, TTS, AI guidance and account-scoped conversation behavior were not rewritten.
 
 ### Phase 8 — Integration, optimization and release validation
-- Test fresh install, upgrade from 1.7.313, custom VRM import/reset and model-load failure.
-- Test low-memory Android, WebView/WebGL unavailable, offline launch and reduced-motion mode.
-- Measure model download/package size, GPU frame time and memory; provide a static fallback.
-- Run all existing Hikari, startup, navigation and Android build tests.
-- Publish only after CI passes; do not merge this planning/audit branch directly into production.
+**Not complete.**
+- A full validation build must pass after the duplicate-path correction and new default-model packaging task.
+- Device tests remain: fresh install, upgrade from 1.7.313, offline default-model load, custom VRM import/reset, WebGL failure, low-memory Android and reduced motion.
+- Measure APK growth (the source model is about 14.4 MB), GPU frame time and memory.
+- Keep the portrait fallback. No production merge or release until CI and device acceptance pass.
 
 ## Non-regression contract
 
@@ -123,4 +126,4 @@ HIKARI 3.0 must not:
 
 ## Current stopping point
 
-Phase 1 is complete. Phase 2 now has the r160 loader utilities, an official pinned Pixiv package build step, local APK packaging, a manifest and CI checks. The first APK build identified and then received a fix for a Gradle duplicate-path error; the post-fix build result is not yet known. Phase 3 onward still requires a redistributable Ice Goddess VRM model asset. No production APK has been built from this branch.
+Phase 1 is complete. Phase 2 has a pinned local runtime build pipeline and the Gradle duplicate-path fix; CI must confirm the fix. Phase 3 now has a pinned CC0 Vita VRM candidate and a build-time embedded-license gate, and Hikari attempts it as the default 3D character. Phase 4 has an arctic lighting/snow pass. Phase 5 has real crystal accessory meshes but not custom garment meshes. Phase 6 is a wardrobe-label/default-palette refresh; saved-look slots remain. Phases 7–8 still require integration, device and release validation. No production APK has been built from this branch.
