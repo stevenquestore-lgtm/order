@@ -26,6 +26,12 @@ permissions:
   contents: read
   actions: read
 
+# Keep only the newest validation attempt for each PR/ref; rapid staged commits
+# must not leave a queue of obsolete APK builds consuming the repository runners.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
