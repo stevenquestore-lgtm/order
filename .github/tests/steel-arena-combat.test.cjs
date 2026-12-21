@@ -11,7 +11,7 @@ test('incoming shells resolve front, side and rear armor from impact direction',
  assert.match(game,/function getArmorImpact\(target,incomingDir,isPlayerTarget=false\)/);
  assert.match(game,/alignment>\.55\)return\{zone:'front'/);
  assert.match(game,/alignment<-.55\)return\{zone:'rear'/);
- assert.match(game,/multiplier:isPlayerTarget\?\.72/);
+ assert.match(game,/multiplier:isPlayerTarget \? \.72/);
  assert.match(game,/target\.userData\?\.role==='boss'\|\|target\.userData\?\.role==='heavy'\?\.62/);
  assert.match(game,/target\.userData\?\.role==='boss'\|\|target\.userData\?\.role==='heavy'\?1\.5/);
  assert.match(game,/const armorImpact=getArmorImpact\(hitTarget,sh\.dir,hitTarget===player\)/);
