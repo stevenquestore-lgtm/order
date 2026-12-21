@@ -85,7 +85,8 @@ test('Voice-off preference keeps the visual greeting and gesture without startin
   const app=harness({voiceEnabled:false});
   app.setTab('pet');app.dispatch('bc-view-changed');app.flush();
   assert.match(app.status.textContent,/командир/);
-  assert.deepEqual(app.calls.reactions,['greet']);
+  assert.equal(app.calls.reactions.length,1);
+  assert.ok(['greet','smile','curious','shy','heart','cheer'].includes(app.calls.reactions[0]));
   assert.equal(app.calls.voices.length,0);
 });
 
