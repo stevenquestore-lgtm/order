@@ -15,7 +15,7 @@ test('startup screen and intro soundtrack both use a 17-second cutoff',()=>{
  assert.match(html,/stopTimer=setTimeout\(\(\)=>\{stopped=true;window\.BC_BOOT_MEME_ACTIVE=false\},17000\)/);
  assert.match(audio,/setTimeout\(stop,17000\)/);
  assert.match(audio,/},17500\)/);
- assert.doesNotMatch(html,/},20000)\}\)\(\);/);
+ assert.ok(!html.includes('},20000)})();'));
 });
 
 test('manual emotion picker is hidden and autonomous reactions wait for the VRM model',()=>{
