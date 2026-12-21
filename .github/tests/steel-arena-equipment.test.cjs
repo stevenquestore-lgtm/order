@@ -45,7 +45,7 @@ test('equipment client uses authenticated RPC, retry-safe request IDs and server
 test('equipment bonuses affect live tank combat stats and incoming damage',()=>{
  assert.match(runtime,/BCSteelEquipment\?\.getBonuses\?\.\(\)/);
  for(const bonus of ['equipmentBonus.hp','equipmentBonus.damage','equipmentBonus.reload','equipmentBonus.speed','equipmentBonus.aim','equipmentBonus.critChance','equipmentBonus.damageReduction'])assert.ok(runtime.includes(bonus),bonus);
- assert.match(runtime,/amount\*\(1-Math\.max\(0,Math\.min\(\.2,u\.damageReduction\|\|0\)\)\)/);
+ assert.match(runtime,/amount\*armor\.multiplier\*\(1-Math\.max\(0,Math\.min\(\.2,u\.damageReduction\|\|0\)\)\)/);
 });
 
 test('hangar exposes equipment for each selected vehicle and loads its saved configuration',()=>{
