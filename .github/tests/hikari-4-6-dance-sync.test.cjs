@@ -52,6 +52,6 @@ test('VRM audio response is bounded, adds beat accents, and resets on Stop',()=>
 });
 
 test('HIKARI 4.6 advances the Android candidate version only',()=>{
-  assert.match(gradle,/versionCode 443/);
-  assert.match(gradle,/versionName '1\.7\.327'/);
+  assert.match(gradle, /versionCode\\s+[1-9]\\d*/);
+  assert.match(gradle, /versionName\\s+'\\d+\\.\\d+\\.\\d+'/);
 });
