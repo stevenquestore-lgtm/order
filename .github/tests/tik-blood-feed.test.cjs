@@ -18,5 +18,6 @@ if (!css.includes(".tb-category-strip button.is-active")) throw new Error("Categ
 if (!js.includes("window.BCTikBloodSetCategory = setFeedCategory")) throw new Error("Category controller missing");
 if (!html.includes('id="tbPlayPause"')) throw new Error("Explicit playback control missing");
 if (!js.includes('event.key === "ArrowRight"')) throw new Error("Keyboard navigation missing");
+if (!js.includes('event.target.closest("button,a,input,textarea,select,[contenteditable=\\"true\\"]")')) throw new Error("Keyboard shortcuts must not steal focused control keys");
 if (!css.includes(".tb-play-toggle")) throw new Error("Playback control styling missing");
 console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category states, server filtering, client routing and responsive UI.");
