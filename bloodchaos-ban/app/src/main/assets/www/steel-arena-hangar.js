@@ -80,8 +80,8 @@ function mount(){
      <button type="button" data-sa-tab="modules"><span>03</span> МОДУЛИ</button>
      <button type="button" data-sa-tab="equipment"><span>04</span> ОСНАЩЕНИЕ</button>
      <button type="button" data-sa-tab="progression"><span>05</span> ПРОГРЕСС</button>
-     <button type="button" data-sa-tab="appearance"><span>05</span> ВНЕШНИЙ ВИД</button>
-     <button type="button" data-sa-tab="mission"><span>06</span> ВЫХОД В БОЙ</button>
+     <button type="button" data-sa-tab="appearance"><span>06</span> КОЛЛЕКЦИЯ</button>
+     <button type="button" data-sa-tab="mission"><span>07</span> ВЫХОД В БОЙ</button>
     </nav>
     <div class="sa-vehicle-detail">
      <div class="sa-detail-top"><span id="saVehicleRank">КЛАСС I</span><span>БОЕВАЯ ЕДИНИЦА</span></div>
