@@ -8,6 +8,7 @@ const www=path.join(root,'bloodchaos-ban/app/src/main/assets/www');
 const html=fs.readFileSync(path.join(www,'index.html'),'utf8');
 const vrm=fs.readFileSync(path.join(www,'hikari-vrm.js'),'utf8');
 const autonomy=fs.readFileSync(path.join(www,'hikari-autonomy.js'),'utf8');
+const audio=fs.readFileSync(path.join(www,'boot-audio.js'),'utf8');
 
 test('startup screen is reduced from 20 to 17 seconds consistently',()=>{
  assert.match(html,/\},17000\)\}\)\(\);/);
