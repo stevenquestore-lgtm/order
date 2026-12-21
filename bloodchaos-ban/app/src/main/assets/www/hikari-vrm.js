@@ -15,7 +15,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const SKINS = {
   standard: 0x8c263d, // cranberry velvet
   carbon: 0x30313d, // midnight and champagne
-  frost: 0x9bd9ec, // ice crystal
+  frost: 0xdff6ff, // ice crystal
   inferno: 0xb52f49, // ruby evening
   royal: 0x7955a8 // starry violet
 };
@@ -106,7 +106,14 @@ function applySkin(name) {
     materials.forEach(material => {
       if (!material || !material.color) return;
       const label = (String(object.name || '') + ' ' + String(material.name || '')).toLowerCase();
-      if (excluded.test(label)) return;
+      if (excluded.test(label)) {
+        if (/iris|eyeball/.test(label)) {
+          if (!material.userData.hikariBaseColor) material.userData.hikariBaseColor = material.color.clone();
+          material.color.copy(material.userData.hikariBaseColor).lerp(new THREE.Color(0x9feaff), .34);
+          material.needsUpdate = true;
+        }
+        return;
+      }
       if (!material.userData.hikariBaseColor) material.userData.hikariBaseColor = material.color.clone();
       const base = material.userData.hikariBaseColor;
       const hsl = {};
@@ -116,7 +123,7 @@ function applySkin(name) {
       if (warmSkin || hsl.l < .075) {
         material.color.copy(base);
       } else {
-        material.color.copy(base).lerp(target, .58);
+        material.color.copy(base).lerp(target, skin === 'frost' ? .82 : .58);
       }
       material.needsUpdate = true;
     });
