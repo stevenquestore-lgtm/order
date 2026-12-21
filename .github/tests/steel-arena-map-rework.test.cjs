@@ -14,7 +14,7 @@ test('existing three battlefields are expanded without replacing the saved map c
  assert.match(game,/arctic:\{ground:[\s\S]*?\[-40,0,3,3\.5,13\],\[40,0,3,3\.5,13\]/);
  assert.match(game,/PlaneGeometry\(132,132\)/);
  assert.match(game,/GridHelper\(130,65/);
- assert.match(game,/Math\.abs\(x\)>56-r\|\|Math\.abs\(z\)>40-r/);
+ assert.match(game,/Math\.abs\(x\)>59-r\|\|Math\.abs\(z\)>42-r/);
  assert.match(game,/x=side===0\?-48:side===1\?48/);
  assert.match(game,/z=side===2\?-37:side===3\?37/);
 });
