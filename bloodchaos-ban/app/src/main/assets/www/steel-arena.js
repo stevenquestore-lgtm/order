@@ -703,5 +703,8 @@ window.addEventListener('pageshow',resizeGameViewport);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeGameViewport()});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGameViewport);
 if(typeof ResizeObserver!=='undefined'){const gameResizeObserver=new ResizeObserver(resizeGameViewport);gameResizeObserver.observe(viewport)}
+window.BCSteelArenaStats=()=>({selectedClass,permanent:{...permanentUpgrades},base:{...(stats[selectedClass]||stats.medium)}});
+window.addEventListener('bc-steel-modules-updated',()=>window.dispatchEvent(new CustomEvent('bc-steel-effective-stats-updated')));
+window.addEventListener('bc-steel-equipment-updated',()=>window.dispatchEvent(new CustomEvent('bc-steel-effective-stats-updated')));
 init();
 })();
