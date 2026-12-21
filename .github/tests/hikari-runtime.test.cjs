@@ -361,10 +361,11 @@ test('Hikari supports importing and persisting a user-provided VRM model with a 
  assert.match(html,/id="hikariVrmReset"/);
  assert.match(vrm,/indexedDB\.open\(MODEL_DB, 1\)/);
  assert.match(vrm,/writeCustomModel\(file\)/);
- assert.match(vrm,/localStorage\.getItem\(MODEL_ENABLED_KEY\) === '1'/,'an old saved avatar must not replace the classic Hikari by default');
- assert.match(vrm,/localStorage\.removeItem\(MODEL_ENABLED_KEY\)/,'reset must return to classic Hikari');
+ assert.match(vrm,/localStorage\.getItem\(MODEL_ENABLED_KEY\) === '1'/,'a user-imported model is only used when explicitly enabled');
+ assert.match(vrm,/localStorage\.removeItem\(MODEL_ENABLED_KEY\)/,'reset must clear the user override and return to the packaged Ice Goddess model');
  assert.match(vrm,/file\.size > 100 \* 1024 \* 1024/);
- assert.match(vrm,/restoring classic Hikari portrait/);
+ assert.match(vrm,/restoring the classic portrait fallback/);
+ assert.match(vrm,/\.\/hikari\/hikari-default\.vrm/,'the packaged Ice Goddess model is the default when no user override is enabled');
  assert.match(vrm,/loadedCustomModel \? 'ТВОЯ VRM-МОДЕЛЬ/);
  assertAppVersion(gradle);
 });

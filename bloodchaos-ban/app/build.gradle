@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 429
-        versionName '1.7.313'
+        versionCode 430
+        versionName '1.7.314'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
@@ -260,9 +260,9 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
     outputs.dir(runtimeRoot)
     doLast {
         def downloads = [
-            [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js', file: loaderFile, min: 30000L, marker: 'GLTFLoader'],
-            [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js', file: geometryUtilsFile, min: 5000L, marker: 'toTrianglesDrawMode'],
-            [url: 'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js', file: vrmRuntimeFile, min: 100000L, marker: 'VRMLoaderPlugin']
+            [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js', file: loaderFile, min: 30000L, marker: 'GLTFLoader', sha256: 'd073b438e6a07e1359741dd5d6c76c953420cc0d4fd84eb1bdde94315540e6a3'],
+            [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js', file: geometryUtilsFile, min: 5000L, marker: 'toTrianglesDrawMode', sha256: '9be041e96308775d00e2695cc607645b9a9b64fd7c0e759dd8f7c00a8d92becb'],
+            [url: 'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js', file: vrmRuntimeFile, min: 100000L, marker: 'VRMLoaderPlugin', sha256: 'ae24d17889bb6a4bedbe68ba6d4e743c7b7dc924703cf1eac73f0bf414994036']
         ]
         downloads.each { item ->
             def target = item.file as File
@@ -308,8 +308,89 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
             if (!target.isFile() || target.length() < (item.min as long)) {
                 throw new GradleException('Hikari 3D asset verification failed: ' + target)
             }
+            def sha256Digest = java.security.MessageDigest.getInstance('SHA-256')
+            target.withInputStream { input ->
+                byte[] buffer = new byte[16384]
+                int count
+                while ((count = input.read(buffer)) > 0) sha256Digest.update(buffer, 0, count)
+            }
+            def sha256 = sha256Digest.digest().collect { String.format('%02x', it & 0xff) }.join()
+            if (sha256 != (item.sha256 as String)) {
+                throw new GradleException('Hikari 3D asset SHA-256 mismatch for ' + target.name + ': ' + sha256)
+            }
+            println('HIKARI 3D SHA-256 ' + target.name + ' ' + sha256)
         }
         println('HIKARI 3D: local runtime packaged for optional user-imported VRM models.')
+    }
+}
+
+// Official VRoid sample model Vita (CC0), pinned to an immutable upstream commit and Git blob.
+def downloadHikariDefaultModel = tasks.register('downloadHikariDefaultModel') {
+    def modelFile = file("$buildDir/generated/hikariModel/www/hikari/hikari-default.vrm")
+    outputs.file(modelFile)
+    doLast {
+        final long expectedSize = 14359044L
+        final String expectedGitBlob = '1d0e68333e7cee8f3df13b036aa55dc00a63282a'
+        final String sourceUrl = 'https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/Vita.vrm'
+        if (!modelFile.isFile() || modelFile.length() != expectedSize) {
+            modelFile.parentFile.mkdirs()
+            def temp = new File(modelFile.parentFile, modelFile.name + '.download')
+            temp.delete()
+            def connection = new URL(sourceUrl).openConnection()
+            connection.connectTimeout = 30000
+            connection.readTimeout = 120000
+            connection.setRequestProperty('User-Agent', 'BLOODCHAOS-Android-Build/1.4.2')
+            connection.setRequestProperty('Accept', 'application/octet-stream')
+            if (connection instanceof java.net.HttpURLConnection) {
+                connection.instanceFollowRedirects = true
+                def code = connection.responseCode
+                if (code != 200) throw new GradleException('Hikari default model download failed (' + code + ').')
+            }
+            connection.inputStream.withCloseable { input ->
+                temp.withOutputStream { output -> output << input }
+            }
+            if (!temp.isFile() || temp.length() != expectedSize) {
+                def actual = temp.exists() ? temp.length() : 0L
+                temp.delete()
+                throw new GradleException('Hikari default model size mismatch: ' + actual + ' bytes.')
+            }
+            if (modelFile.exists()) modelFile.delete()
+            if (!temp.renameTo(modelFile)) {
+                temp.withInputStream { input -> modelFile.withOutputStream { output -> output << input } }
+                temp.delete()
+            }
+        }
+        if (!modelFile.isFile() || modelFile.length() != expectedSize) {
+            throw new GradleException('Hikari default VRM model is missing or has an unexpected size.')
+        }
+        // Verify the exact Git object content, including the canonical Git blob header.
+        def blobDigest = java.security.MessageDigest.getInstance('SHA-1')
+        blobDigest.update(('blob ' + modelFile.length() + '\u0000').getBytes('UTF-8'))
+        modelFile.withInputStream { input ->
+            byte[] buffer = new byte[16384]
+            int count
+            while ((count = input.read(buffer)) > 0) blobDigest.update(buffer, 0, count)
+        }
+        def actualBlob = blobDigest.digest().collect { String.format('%02x', it & 0xff) }.join()
+        if (actualBlob != expectedGitBlob) {
+            throw new GradleException('Hikari default VRM model failed pinned Git blob integrity verification: ' + actualBlob)
+        }
+        byte[] bytes = modelFile.bytes
+        def header = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        if (header.getInt(0) != 0x46546c67 || header.getInt(4) != 2 || header.getInt(8) != bytes.length) {
+            throw new GradleException('Hikari default VRM model is not a valid GLB 2.0 container.')
+        }
+        int jsonLength = header.getInt(12)
+        int jsonType = header.getInt(16)
+        if (jsonType != 0x4e4f534a || jsonLength < 2 || 20 + jsonLength > bytes.length) {
+            throw new GradleException('Hikari default VRM model is missing its GLB JSON metadata chunk.')
+        }
+        def document = new groovy.json.JsonSlurper().parseText(new String(bytes, 20, jsonLength, 'UTF-8').trim())
+        def meta = document.extensions?.VRM?.meta
+        if (!meta || meta.licenseName != 'CC0' || meta.allowedUserName != 'Everyone' || meta.commercialUssageName != 'Allow') {
+            throw new GradleException('Hikari default model VRM metadata does not grant CC0 redistribution and commercial use.')
+        }
+        println('HIKARI DEFAULT MODEL: verified Vita VRM 0.x, CC0, ' + modelFile.length() + ' bytes, Git blob ' + actualBlob + '.')
     }
 }
 
@@ -353,11 +434,17 @@ def downloadSupabaseBrowserLibrary = tasks.register('downloadSupabaseBrowserLibr
 }
 
 def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
-    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadSupabaseBrowserLibrary)
+    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadHikariDefaultModel, downloadSupabaseBrowserLibrary)
     from(downloadHikariVoicePack) { into 'www/hikari' }
     from(downloadHikari3dRuntime) { into 'www' }
+    from(downloadHikariDefaultModel) { into 'www/hikari' }
     from(downloadSupabaseBrowserLibrary) { into 'www/vendor' }
     from('src/main/assets') {
+        // The generated 3D runtime is deliberately first in the Sync source order.
+        // Exclude its source-tree counterparts to avoid Gradle 8 duplicate-path
+        // failures while ensuring the pinned build-time artifacts are packaged.
+        exclude 'www/vendor/three-addons/**'
+        exclude 'www/vendor/three-vrm.bundle.js'
         exclude 'www/music/*.zip'
         exclude 'www/music/*.mp3'
         exclude 'www/music/*.m4a'

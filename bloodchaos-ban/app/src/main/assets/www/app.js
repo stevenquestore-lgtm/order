@@ -1384,7 +1384,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id),STORE='bc_tank_pet_local_v1',PENDING='bc_pet_pending_v1',day=()=>new Date().toLocaleDateString('en-CA'),now=()=>Date.now();
- const defaults=()=>({level:1,xp:0,rations:25,bond:0,happiness:82,energy:100,energyAt:now(),plays:0,feeds:0,dances:0,tricks:0,skin:'standard',dailyGift:'',missionDate:day(),missionPlays:0,achievements:[],createdAt:now(),voiceEnabled:true,accessory:'none',secretEvents:0,secretAt:0,patrolAt:0,patrols:0,routineDate:day(),routineActions:[],routineClaimed:false,trainingDate:day(),trainingActive:false,trainingRound:0,trainingHits:0,trainingTarget:-1,trainingClaimed:false,expeditionDate:day(),expeditionActive:false,expeditionStep:0,expeditionScore:0,expeditionLog:[],expeditionClaimed:false,personality:'brave',memories:[],lastSeenAt:now()});
+ const defaults=()=>({level:1,xp:0,rations:25,bond:0,happiness:82,energy:100,energyAt:now(),plays:0,feeds:0,dances:0,tricks:0,skin:'frost',dailyGift:'',missionDate:day(),missionPlays:0,achievements:[],createdAt:now(),voiceEnabled:true,accessory:'none',secretEvents:0,secretAt:0,patrolAt:0,patrols:0,routineDate:day(),routineActions:[],routineClaimed:false,trainingDate:day(),trainingActive:false,trainingRound:0,trainingHits:0,trainingTarget:-1,trainingClaimed:false,expeditionDate:day(),expeditionActive:false,expeditionStep:0,expeditionScore:0,expeditionLog:[],expeditionClaimed:false,personality:'brave',memories:[],lastSeenAt:now()});
  const read=()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){return defaults()}};
  let pet=read(),playCooldown=0,animationTimer=null;
  pet.voiceEnabled=pet.voiceEnabled!==false;pet.voiceAutofixV1=pet.voiceAutofixV1!==false;
@@ -1572,7 +1572,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.BloodChaosAuth&&window.BloodChaosAuth.isAuthenticated)loadPetServer()});
  const stage=()=>stageNames[stageIndex()];
  function animate(kind,message,duration=2600){const w=$('petTankWrap');if(!w)return;w.classList.remove('pet-playing','pet-dancing','pet-dance-spin','pet-dance-bounce','pet-dance-sway','pet-dance-turret','pet-dance-wave','pet-dance-step','pet-dance-twirl','pet-fly-loop','pet-tricking','pet-levelup','pet-speaking','pet-idle-look','pet-idle-breathe','pet-idle-curious','pet-idle-drive');void w.offsetWidth;w.classList.add(kind);if(animationTimer)clearTimeout(animationTimer);animationTimer=setTimeout(()=>w.classList.remove(kind),duration);if(message)say(message)}
- const skinUnlocks={standard:1,carbon:1,frost:1,inferno:1,royal:1},accessoryUnlocks={none:1,crown:1,glasses:1,armor:1,santa:1},accessoryIcons={none:'',crown:'👑',glasses:'🥂',armor:'🎀',santa:'❄️'};
+ const skinUnlocks={standard:1,carbon:1,frost:1,inferno:1,royal:1},accessoryUnlocks={none:1,crown:1,glasses:1,armor:1,santa:1},accessoryIcons={none:'',crown:'',glasses:'',armor:'',santa:''};
  function paintTraining(){const prompt=$('petTrainingPrompt'),status=$('petTrainingStatus'),start=$('petTrainingStart');if(!prompt||!status||!start)return;const targets=document.querySelectorAll('#petTrainingTargets [data-target]');targets.forEach(b=>b.disabled=petServerBusy||!pet.trainingActive);if(pet.trainingActive){prompt.textContent='ВЫСТРЕЛ '+(pet.trainingRound+1)+' ИЗ 3 · ВЫБЕРИ МИШЕНЬ';status.textContent='ПОПАДАНИЙ: '+pet.trainingHits+' / 3';start.disabled=true;start.textContent='ТРЕНИРОВКА ИДЁТ'}else if(pet.trainingClaimed){prompt.textContent='ДНЕВНАЯ ТРЕНИРОВКА ЗАВЕРШЕНА. Возвращайся завтра за новым испытанием.';status.textContent='РЕЗУЛЬТАТ: '+pet.trainingHits+' / 3';start.disabled=true;start.textContent='УЖЕ ВЫПОЛНЕНО'}else{prompt.textContent='Три выстрела. Попади по правильной мишени и получи награды.';status.textContent='ЕЩЁ НЕ ПРОХОДИЛИ СЕГОДНЯ';start.disabled=petServerBusy;start.textContent='НАЧАТЬ ТРЕНИРОВКУ'}}
  async function startTraining(){if(pet.trainingClaimed||pet.trainingActive)return;const data=await petAction('training_start');if(!data)return;say('Полигон активирован! Три выстрела. Не промахнись, командир!');paintTraining()}
 
@@ -1631,7 +1631,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   render();
   const data=petServerBusy?offlinePetAction('cosmetic_update',payload,uid,petUuid()):await petAction('cosmetic_update',payload);
   if(data&&data.state)applyPetServerState(data.state);
-  render();say('Новогодний образ применён! Как тебе мой стиль?');
+  render();say('Ледяной образ применён! Как тебе мой стиль?');
   if(uid!=='guest')setTimeout(()=>{if(petServerReady&&!petServerBusy)flushOfflinePetQueue(uid)},1200);
  }
  async function chooseAccessory(id){
@@ -1643,7 +1643,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
   render();
   const data=petServerBusy?offlinePetAction('cosmetic_update',payload,uid,petUuid()):await petAction('cosmetic_update',payload);
   if(data&&data.state)applyPetServerState(data.state);
-  render();say('Праздничный аксессуар на месте!');
+  render();say('Кристаллический аксессуар установлен!');
   if(!petServerBusy&&uid!=='guest'&&petServerReady)setTimeout(()=>flushOfflinePetQueue(uid),900);
  }
  async function secretEvent(){const data=await petAction('secret_event');if(!data)return;const r=data.result||{};if(r.rationsGain)say(pick(voiceLines.secret)+' Нашёл '+r.rationsGain+' пайков!');else if(r.bondGain)say('Пока тебя не было, я тренировался. Наша связь стала крепче: +'+r.bondGain+'!');else if(r.bondGain)say('Я нашёл старую фотографию нашего экипажа. Связь стала крепче: +'+r.bondGain+'!');else if(r.happinessGain){say('Я устроил маленькое шоу в ангаре! +'+r.happinessGain+' к настроению.');animate('pet-dance-bounce',null,2200)}else{say('Секретный сигнал принят! Включаю танец победителя.');animate('pet-dance-spin',null,2400);if(window.BloodChaosPlayDanceTrack)window.BloodChaosPlayDanceTrack()}if(data.result&&data.result.routineReward)say('КОНТРАКТ ЭКИПАЖА ВЫПОЛНЕН! +10 пайков и +3 связи.')}
@@ -1674,6 +1674,39 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
  const bindPetAction=(id,handler)=>{const el=$(id);if(el)el.addEventListener('click',handler)};bindPetAction('petFeed',feed);bindPetAction('petPlay',play);bindPetAction('petPatrol',patrol);bindPetAction('petDance',dance);bindPetAction('petSing',sing);bindPetAction('petDailyGift',gift);
  $('petSkins').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)chooseSkin(b.dataset.skin)});
  $('petAccessories').addEventListener('click',e=>{const b=e.target.closest('[data-accessory]');if(b)chooseAccessory(b.dataset.accessory)});
+ const HIKARI_LOOKS_KEY='bc_hikari_saved_looks_v1';
+ function readHikariLooks(){try{const value=JSON.parse(localStorage.getItem(HIKARI_LOOKS_KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch(_){return{}}}
+ function paintHikariLooks(){
+  const root=$('hikariSavedLooks');if(!root)return;
+  const looks=readHikariLooks();
+  root.querySelectorAll('[data-look-load]').forEach(button=>{
+   const slot=String(button.dataset.lookLoad),look=looks[slot];
+   button.disabled=!look||!skinUnlocks[look.skin]||!accessoryUnlocks[look.accessory];
+   button.textContent=look?'ПРИМЕНИТЬ':'ПУСТО';
+   const saveButton=root.querySelector('[data-look-save="'+slot+'"]');
+   if(saveButton)saveButton.textContent=look?'ПЕРЕЗАПИСАТЬ':'СОХРАНИТЬ';
+  });
+ }
+ $('hikariSavedLooks')?.addEventListener('click',async e=>{
+  const saveButton=e.target.closest('[data-look-save]'),loadButton=e.target.closest('[data-look-load]');
+  const slot=String((saveButton||loadButton)?.dataset.lookSave||(loadButton?.dataset.lookLoad)||'');
+  if(!['1','2','3'].includes(slot))return;
+  const status=$('hikariLookStatus');
+  if(saveButton){
+   const looks=readHikariLooks();
+   looks[slot]={skin:pet.skin,accessory:pet.accessory,savedAt:Date.now()};
+   try{localStorage.setItem(HIKARI_LOOKS_KEY,JSON.stringify(looks));if(status)status.textContent='Образ сохранён в слоте '+slot+'.'}catch(_){if(status)status.textContent='Не удалось сохранить образ на этом устройстве.'}
+   paintHikariLooks();return;
+  }
+  if(loadButton&&!loadButton.disabled){
+   const look=readHikariLooks()[slot];if(!look)return;
+   await chooseSkin(look.skin);
+   await chooseAccessory(look.accessory);
+   if(status)status.textContent='Образ из слота '+slot+' применён.';
+   paintHikariLooks();
+  }
+ });
+ paintHikariLooks();
  bindPetAction('petSyncRetry',loadPetServer);
  document.querySelector('.pet-personality-options')?.addEventListener('click',e=>{const b=e.target.closest('[data-pet-personality]');if(b)choosePersonality(b.dataset.petPersonality)});
  $('petTrainingStart')?.addEventListener('click',startTraining);$('petTrainingTargets')?.addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(b)shootTrainingTarget(Number(b.dataset.target))});$('petExpeditionStart')?.addEventListener('click',startExpedition);$('petExpeditionChoices')?.addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)chooseExpedition(b.dataset.expedition)});

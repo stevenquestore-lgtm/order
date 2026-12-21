@@ -1,6 +1,6 @@
 /* BLOODCHAOS · HIKARI VRM RUNTIME
- * Optional renderer for a user-imported VRM model.
- * The default Hikari appearance remains the original snow-goddess portrait.
+ * Packaged Ice Goddess VRM renderer with a user-imported model override.
+ * The original snow-goddess portrait remains the failure-safe fallback.
  */
 let THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils;
 
@@ -15,7 +15,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const SKINS = {
   standard: 0x8c263d, // cranberry velvet
   carbon: 0x30313d, // midnight and champagne
-  frost: 0x9bd9ec, // ice crystal
+  frost: 0xdff6ff, // ice crystal
   inferno: 0xb52f49, // ruby evening
   royal: 0x7955a8 // starry violet
 };
@@ -23,7 +23,8 @@ let renderer, scene, camera, vrm, frameId = 0, blinkAt = 0, blinkUntil = 0, spea
 let booting = false, loaded = false, modelYaw = 0, baseYaw = 0, dragPointer = null, lastPointerX = 0;
 let resizeObserver = null, stageObserver = null, moodTimer = null;
 let gestureName = 'idle', gestureUntil = 0, gestureStarted = 0;
-let rig = {};
+let rig = {}, accessoryRig = {}, outfitRig = null;
+let snowPoints = null, snowGeometry = null;
 const pointer = { x: 0, y: 0 };
 
 function status(title, detail, failed=false) {
@@ -98,6 +99,11 @@ function applySkin(name) {
   if (stageCard && stageCard.dataset.skin !== skin) stageCard.dataset.skin = skin;
   if (!vrm) return;
   const target = new THREE.Color(SKINS[skin]);
+  if (outfitRig) {
+    Object.entries(outfitRig.variants).forEach(([key,variant]) => { variant.visible = key === skin; });
+    const garmentMaterial = outfitRig.materials[skin];
+    if (garmentMaterial) garmentMaterial.color.copy(target);
+  }
   const excluded = /skin|face|eye|hair|lash|brow|mouth|teeth|tongue|nail|eyelash/i;
   vrm.scene.traverse(object => {
     if (!object.isMesh) return;
@@ -105,7 +111,14 @@ function applySkin(name) {
     materials.forEach(material => {
       if (!material || !material.color) return;
       const label = (String(object.name || '') + ' ' + String(material.name || '')).toLowerCase();
-      if (excluded.test(label)) return;
+      if (excluded.test(label)) {
+        if (/iris|eyeball/.test(label)) {
+          if (!material.userData.hikariBaseColor) material.userData.hikariBaseColor = material.color.clone();
+          material.color.copy(material.userData.hikariBaseColor).lerp(new THREE.Color(0x9feaff), .34);
+          material.needsUpdate = true;
+        }
+        return;
+      }
       if (!material.userData.hikariBaseColor) material.userData.hikariBaseColor = material.color.clone();
       const base = material.userData.hikariBaseColor;
       const hsl = {};
@@ -115,18 +128,126 @@ function applySkin(name) {
       if (warmSkin || hsl.l < .075) {
         material.color.copy(base);
       } else {
-        material.color.copy(base).lerp(target, .58);
+        material.color.copy(base).lerp(target, skin === 'frost' ? .82 : .58);
       }
       material.needsUpdate = true;
     });
   });
 }
+function createIceWardrobe() {
+  const anchor = rig.chest || rig.spine || rig.upperChest;
+  if (!anchor) return;
+  const group = new THREE.Group();
+  const variants = {}, materials = {};
+  const styles = {
+    standard:{height:.46,top:.12,bottom:.205},
+    carbon:{height:.42,top:.115,bottom:.185},
+    frost:{height:.58,top:.13,bottom:.255},
+    inferno:{height:.52,top:.14,bottom:.23},
+    royal:{height:.67,top:.15,bottom:.31}
+  };
+  Object.entries(styles).forEach(([name,shape]) => {
+    const variant = new THREE.Group();
+    const material = new THREE.MeshPhysicalMaterial({
+      color:SKINS[name], metalness:.16, roughness:.28, clearcoat:1, clearcoatRoughness:.2,
+      transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false
+    });
+    const mantle = new THREE.Mesh(
+      new THREE.CylinderGeometry(shape.top,shape.bottom,shape.height,36,2,true,Math.PI*.18,Math.PI*1.64),
+      material
+    );
+    mantle.position.set(0,-shape.height*.38,-.045);
+    mantle.rotation.y = Math.PI;
+    variant.add(mantle);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(.14,.024,10,48),material);
+    collar.rotation.x = Math.PI/2;
+    collar.position.set(0,.105,.018);
+    variant.add(collar);
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(shape.bottom*.94,.006,6,48),material);
+    hem.rotation.x = Math.PI/2;
+    hem.position.set(0,-shape.height*.88,-.045);
+    variant.add(hem);
+    if (name === 'royal' || name === 'frost') {
+      const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(.035,0),new THREE.MeshPhysicalMaterial({color:0xe8fbff,metalness:.65,roughness:.14,clearcoat:1}));
+      clasp.position.set(0,.06,.12);
+      variant.add(clasp);
+    }
+    group.add(variant);
+    variants[name] = variant;
+    materials[name] = material;
+    variant.visible = name === 'frost';
+  });
+  anchor.add(group);
+  outfitRig = { group, variants, materials };
+}
+function createIceAccessories() {
+  const makeCrystal = (size, color=0xc9f7ff) => new THREE.Mesh(
+    new THREE.OctahedronGeometry(size, 0),
+    new THREE.MeshPhysicalMaterial({ color, metalness:.62, roughness:.16, transmission:.12, thickness:.35, clearcoat:1, clearcoatRoughness:.12 })
+  );
+  const head = rig.head, neck = rig.neck, chest = rig.chest;
+  accessoryRig = {};
+  if (head) {
+    const crown = new THREE.Group();
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.105,.009,8,48), new THREE.MeshStandardMaterial({color:0xbcefff,metalness:.88,roughness:.2}));
+    band.rotation.x = Math.PI / 2; band.position.y = .105; crown.add(band);
+    const center = makeCrystal(.045,0xe8fbff); center.position.set(0,.16,.012); crown.add(center);
+    [-1,1].forEach(side => { const gem=makeCrystal(.027,0x83dcff); gem.position.set(side*.078,.135,.006); crown.add(gem); });
+    crown.position.set(0,.025,0); head.add(crown); accessoryRig.crown = crown;
+
+    const earrings = new THREE.Group();
+    [-1,1].forEach(side => {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(.022,.004,6,24), new THREE.MeshStandardMaterial({color:0xd9f8ff,metalness:.9,roughness:.18}));
+      loop.position.set(side*.105,-.075,.045); earrings.add(loop);
+      const drop = makeCrystal(.025,0x91e7ff); drop.position.set(side*.105,-.12,.048); earrings.add(drop);
+    });
+    head.add(earrings); accessoryRig.earrings = earrings;
+  }
+  if (neck) {
+    const necklace = new THREE.Group();
+    const chain = new THREE.Mesh(new THREE.TorusGeometry(.105,.006,6,48), new THREE.MeshStandardMaterial({color:0xdffaff,metalness:.92,roughness:.16}));
+    chain.rotation.x = Math.PI/2; chain.position.y = -.055; necklace.add(chain);
+    const pendant = makeCrystal(.035,0x8feaff); pendant.position.set(0,-.145,.105); necklace.add(pendant);
+    neck.add(necklace); accessoryRig.necklace = necklace;
+  }
+  if (chest) {
+    const wings = new THREE.Group();
+    const shape = new THREE.Shape();
+    shape.moveTo(0,0); shape.bezierCurveTo(.12,.06,.22,.2,.29,.34);
+    shape.bezierCurveTo(.18,.31,.12,.27,.08,.2);
+    shape.bezierCurveTo(.04,.13,.015,.07,0,0);
+    const geometry = new THREE.ExtrudeGeometry(shape,{depth:.012,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.008,bevelThickness:.006});
+    [-1,1].forEach(side => {
+      const wing = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({color:0x9beaff,metalness:.35,roughness:.22,transparent:true,opacity:.76,side:THREE.DoubleSide,clearcoat:1}));
+      wing.scale.x = side; wing.position.set(side*.09,.02,-.13); wing.rotation.y = side*.12; wings.add(wing);
+      const tip = makeCrystal(.035,0xdafaff); tip.position.set(side*.29,.35,-.12); wings.add(tip);
+    });
+    chest.add(wings); accessoryRig.wings = wings;
+  }
+  Object.values(accessoryRig).forEach(group => { group.visible = false; });
+}
 function applyAccessory(name) {
-  const icons = { none:'', crown:'👑', glasses:'🥂', armor:'🎀', santa:'❄️' };
-  const overlay = document.getElementById('petAccessoryOverlay');
-  const accessory = icons[name] === undefined ? 'none' : name;
+  // Keep the existing account-state keys stable; only their 3D presentation changes.
+  const attachment = { none:'none', crown:'crown', glasses:'earrings', armor:'necklace', santa:'wings' };
+  const accessory = Object.prototype.hasOwnProperty.call(attachment,name) ? name : 'none';
   if (stageCard && stageCard.dataset.accessory !== accessory) stageCard.dataset.accessory = accessory;
-  if (overlay) overlay.textContent = icons[name] || '';
+  const overlay = document.getElementById('petAccessoryOverlay');
+  if (overlay) overlay.textContent = '';
+  Object.entries(accessoryRig).forEach(([key, group]) => { group.visible = key === attachment[accessory]; });
+}
+function createSnowField() {
+  const count = 150;
+  const positions = new Float32Array(count * 3);
+  for (let i=0;i<count;i++) {
+    positions[i*3] = (Math.random()-.5)*2.1;
+    positions[i*3+1] = Math.random()*2.5;
+    positions[i*3+2] = (Math.random()-.5)*1.2;
+  }
+  snowGeometry = new THREE.BufferGeometry();
+  snowGeometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  const material = new THREE.PointsMaterial({color:0xdaf8ff,size:.018,transparent:true,opacity:.78,depthWrite:false});
+  snowPoints = new THREE.Points(snowGeometry,material);
+  scene.add(snowPoints);
 }
 function frame(now) {
   frameId = 0;
@@ -136,6 +257,15 @@ function frame(now) {
   lastFrame = now;
   const t = now / 1000;
   if (!reducedMotion) {
+    if (snowGeometry) {
+      const positions = snowGeometry.attributes.position;
+      for (let i=0;i<positions.count;i++) {
+        let y = positions.getY(i) - delta*.12;
+        if (y < -.08) { y = 2.45 + Math.random()*.25; positions.setX(i,(Math.random()-.5)*2.1); }
+        positions.setY(i,y);
+      }
+      positions.needsUpdate = true;
+    }
     const activeGesture = now < gestureUntil ? gestureName : 'idle';
     const phase = Math.max(0, Math.min(1, (now - gestureStarted) / 420));
     const wave = Math.sin(t * 7.2) * (activeGesture === 'wave' ? .22 : 0);
@@ -218,6 +348,10 @@ function disposeRenderer() {
     try { renderer.dispose(); } catch (_) {}
     renderer = null;
   }
+  if (snowPoints && scene) scene.remove(snowPoints);
+  if (snowGeometry) snowGeometry.dispose();
+  if (snowPoints && snowPoints.material) snowPoints.material.dispose();
+  snowPoints = null; snowGeometry = null; accessoryRig = {}; outfitRig = null;
   if (vrm && vrm.scene) {
     vrm.scene.traverse(object => {
       if (object.geometry) object.geometry.dispose();
@@ -279,7 +413,7 @@ function showClassicHikari() {
     fallbackNode.style.opacity = '1';
     fallbackNode.style.visibility = 'visible';
   }
-  if (statusNode) statusNode.classList.add('is-hidden');
+  status('3D-МОДЕЛЬ НЕДОСТУПНА', 'Хикари показывает портрет. Можно повторить загрузку 3D-модели.', true);
   window.HikariVRM = {
     setMood() {},
     perform() {},
@@ -315,11 +449,12 @@ async function boot() {
   if (retryButton) retryButton.hidden = true;
   let customBlob = null;
   try { if (localStorage.getItem(MODEL_ENABLED_KEY) === '1') customBlob = await readCustomModel(); } catch (storageError) { console.warn('[Hikari VRM] Local model storage unavailable', storageError); }
-  if (!customBlob) { showClassicHikari(); booting = false; return; }
+  loadedCustomModel = !!customBlob;
+  const modelUrl = customBlob ? (modelObjectUrl = URL.createObjectURL(customBlob)) : './hikari/hikari-default.vrm';
   if (canvas) { canvas.style.display = 'block'; canvas.removeAttribute('aria-hidden'); }
   if (stage) stage.classList.remove('is-classic');
   if (fallbackNode) { fallbackNode.classList.remove('is-hidden'); fallbackNode.style.opacity = ''; fallbackNode.style.visibility = ''; }
-  status('ЗАГРУЗКА 3D ХИКАРИ', 'Подготавливаем сохранённую VRM-модель…');
+  status('ЗАГРУЗКА 3D ХИКАРИ', customBlob ? 'Подготавливаем сохранённую VRM-модель…' : 'Загружаем базовую 3D-модель Ледяной богини…');
   try {
     // Three.js and VRM support are bundled locally for user-imported models.
     status('ПОДКЛЮЧАЕМ ЛОКАЛЬНЫЙ 3D-ДВИЖОК', 'Открываем встроенные Three.js и VRM-модули…');
@@ -336,32 +471,38 @@ async function boot() {
       throw new Error('Не удалось получить все компоненты 3D-движка.');
     }
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x10131b);
+    scene.background = new THREE.Color(0x091827);
     camera = new THREE.PerspectiveCamera(29, 1, .1, 40);
     renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: 'low-power' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    scene.add(new THREE.HemisphereLight(0xe7edff, 0x30232a, 1.65));
-    const key = new THREE.DirectionalLight(0xffe2cf, 2.15); key.position.set(-2.4, 4.2, 3.4); scene.add(key);
-    const fill = new THREE.DirectionalLight(0x8bb9ff, .9); fill.position.set(2.8, 2.2, -2); scene.add(fill);
-    const rim = new THREE.PointLight(0xd64b72, 13, 8); rim.position.set(.4, 2.4, -1.8); scene.add(rim);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.05, 64), new THREE.MeshBasicMaterial({ color:0x1c2631, transparent:true, opacity:.55 }));
+    scene.add(new THREE.HemisphereLight(0xe7f8ff, 0x24384a, 1.85));
+    const key = new THREE.DirectionalLight(0xe8f7ff, 2.35); key.position.set(-2.4, 4.2, 3.4); scene.add(key);
+    const fill = new THREE.DirectionalLight(0x75dfff, 1.05); fill.position.set(2.8, 2.2, -2); scene.add(fill);
+    const rim = new THREE.PointLight(0x79eaff, 15, 8); rim.position.set(.4, 2.4, -1.8); scene.add(rim);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.05, 64), new THREE.MeshBasicMaterial({ color:0x183a50, transparent:true, opacity:.62 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -.018; scene.add(floor);
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(.82, .009, 8, 96), new THREE.MeshBasicMaterial({ color:0x9a759f, transparent:true, opacity:.72 }));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(.82, .009, 8, 96), new THREE.MeshBasicMaterial({ color:0x8cecff, transparent:true, opacity:.82 }));
     halo.rotation.x = Math.PI / 2; halo.position.y = -.006; scene.add(halo);
+    createSnowField();
     const loader = new GLTFLoader();
     loader.register(parser => new VRMLoaderPlugin(parser));
     let gltf;
-    modelObjectUrl = URL.createObjectURL(customBlob);
     try {
-      gltf = await loadGltf(loader, modelObjectUrl);
-      loadedCustomModel = true;
-    } catch (customError) {
+      gltf = await loadGltf(loader, modelUrl);
+    } catch (modelError) {
       if (modelObjectUrl) { URL.revokeObjectURL(modelObjectUrl); modelObjectUrl = null; }
       loadedCustomModel = false;
-      console.warn('[Hikari VRM] Saved custom model failed; restoring classic Hikari portrait', customError);
-      try { await clearCustomModel(); } catch (_) {}
+      if (customBlob) {
+        console.warn('[Hikari VRM] Saved custom model failed; retrying with the packaged Ice Goddess model', modelError);
+        try { await clearCustomModel(); } catch (_) {}
+        disposeRenderer();
+        booting = false;
+        await boot();
+        return;
+      }
+      console.warn('[Hikari VRM] Packaged Ice Goddess model failed; restoring the classic portrait fallback', modelError);
       showClassicHikari();
       return;
     }
@@ -379,6 +520,8 @@ async function boot() {
     baseYaw = vrm.scene.rotation.y;
     vrm.scene.traverse(object => { object.frustumCulled = false; });
     scene.add(vrm.scene);
+    createIceAccessories();
+    if (!loadedCustomModel) createIceWardrobe();
     if (vrm.lookAt) {
       vrm.lookAt.target = camera;
       vrm.lookAt.autoUpdate = true;
@@ -406,7 +549,7 @@ async function boot() {
       applyAccessory(stageCard.dataset.accessory || 'none');
     }) : null;
     if (cardObserver) cardObserver.observe(stageCard, { attributes:true, attributeFilter:['data-skin','data-accessory'] });
-    applySkin(stageCard && stageCard.dataset.skin || 'standard');
+    applySkin(stageCard && stageCard.dataset.skin || (loadedCustomModel ? 'standard' : 'frost'));
     applyAccessory(stageCard && stageCard.dataset.accessory || 'none');
     // Start rendering only after the model is ready and the HIKARI page is visible.
     window.HikariVRM = {
