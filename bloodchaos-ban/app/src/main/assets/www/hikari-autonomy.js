@@ -53,7 +53,7 @@
  }
  function run(){
   timer=0;
-  if(!isHikariVisible())return false;
+  if(!isHikariVisible()||!window.HikariVRM)return false;
   const uid=accountId(),now=Date.now(),state=read(uid),event=pendingGameEvent(state,now);
   // Every genuine visit gets a fresh, non-verbal expression; spoken greetings keep their longer cooldown.
   if(now-state.lastVisualAt<12000)return false;
@@ -83,6 +83,7 @@
   timer=setTimeout(run,280);
  }
  window.addEventListener('bc-view-changed',()=>{if(isHikariVisible())schedule()});
+ window.addEventListener('hikari-vrm-ready',()=>{if(isHikariVisible())schedule()});
  window.addEventListener('bc:auth-state',()=>{if(isHikariVisible())schedule()});
  window.addEventListener('bc:auth-identity',()=>{if(isHikariVisible())schedule()});
  window.addEventListener('bc:hikari-companion-update',()=>{if(isHikariVisible())schedule()});
