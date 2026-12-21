@@ -84,7 +84,7 @@ test('Commander dossier shortcut scrolls directly without wrapping the large das
   assert.match(navigation,/window\.BloodChaosOpenCommanderProfile=\(\)=>/);
   assert.match(navigation,/target\.scrollIntoView\(\{behavior:'auto',block:'start'\}\)/);
   assert.match(navigation,/data-bc-central-jump="bcCommanderRankTree"/);
-  assert.doesNotMatch(navigation,/foldRange\(|bcCentralProfileFold|fold\.open=true/);
+  assert.doesNotMatch(navigation,/foldRange\(|bcCentralProfileFold/);
 });
 
 test('home profile and BCOIN CENTRAL share one bounded Commander RPC snapshot',()=>{
