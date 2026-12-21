@@ -92,6 +92,6 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
   const html = read('index.html');
   assert.ok(html.includes('id="hikariSavedLooks"'));
   assert.ok(app.includes("HIKARI_LOOKS_KEY='bc_hikari_saved_looks_v1'"));
-  assert.ok(app.includes('chooseSkin(look.skin)'));
-  assert.ok(app.includes('chooseAccessory(look.accessory)'));
+  assert.ok(app.includes('chooseSkin(look.skin,{silent:true})'));
+  assert.ok(app.includes('chooseAccessory(look.accessory,{silent:true})'));
 });
