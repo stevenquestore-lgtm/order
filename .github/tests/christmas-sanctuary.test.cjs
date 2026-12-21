@@ -64,5 +64,5 @@ test('Winter Wonder 3.0 adds ten-level tree growth, five unlockable styles and c
   assert.match(ui, /bc-ny-album-button/);
   assert.match(css, /winter-tree3-panel/);
   assert.match(css, /prefers-reduced-motion/);
-  assert.doesNotMatch(ui, /bc_coin_accounts|bc_coin_ledger|\\bXP\\b|legacyXp/i);
+  assert.doesNotMatch(ui, /bc_coin_accounts|bc_coin_ledger|\bXP\b|legacyXp/i);
 });
