@@ -709,7 +709,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  const profileToStore=$('profileToStore'),gamesOpenCoinStore=$('gamesOpenCoinStore');
  if(profileToStore)profileToStore.addEventListener('click',()=>document.querySelector('.tab[data-tab="bcoins"]')?.click());
  if(gamesOpenCoinStore)gamesOpenCoinStore.addEventListener('click',()=>document.querySelector('.tab[data-tab="bcoins"]')?.click());
- window.addEventListener('bc:coin-snapshot-updated',()=>{if(!$('profile')?.classList.contains('hidden'))paintProfile()});
+ function paintGamesCoinSummary(){const coin=window.BloodChaosCoinSnapshot?.();const sessions=Math.min(3,Math.max(0,Number(coin?.dailySessions)||0));const count=$('gamesCoinSessions'),bar=$('gamesCoinMissionBar'),status=$('gamesCoinMission');if(count)count.textContent=sessions+' / 3';if(bar)bar.style.width=(coin?.dailyMissionClaimed?100:Math.round(sessions/3*100))+'%';if(status)status.textContent=coin?.dailyMissionClaimed?'✓ ЕЖЕДНЕВНЫЙ БОНУС +15 BC УЖЕ ПОЛУЧЕН':sessions>=3?'ИГРЫ ПОДТВЕРЖДЕНЫ · ЗАБЕРИ +15 BC В ВИТРИНЕ':'ЕЩЁ '+(3-sessions)+' ПОДТВЕРЖДЁННЫХ ИГР ДО БОНУСА +15 BC'}
+ window.addEventListener('bc:coin-snapshot-updated',()=>{paintGamesCoinSummary();if(!$('profile')?.classList.contains('hidden'))paintProfile()});
  const homeDeploy=$('homeDeploy'),homeAllGames=$('homeAllGames');
  if(homeDeploy)homeDeploy.addEventListener('click',()=>{const launch=$('launchSteelArena');if(launch)launch.click();else document.querySelector('.tab[data-tab="games"]')?.click()});
  if(homeAllGames)homeAllGames.addEventListener('click',()=>$('moreToggle')&&document.querySelector('.tab[data-tab="games"]')?.click());
