@@ -260,9 +260,9 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
     outputs.dir(runtimeRoot)
     doLast {
         def downloads = [
-            [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js', file: loaderFile, min: 30000L, marker: 'GLTFLoader'],
-            [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js', file: geometryUtilsFile, min: 5000L, marker: 'toTrianglesDrawMode'],
-            [url: 'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js', file: vrmRuntimeFile, min: 100000L, marker: 'VRMLoaderPlugin']
+            [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js', file: loaderFile, min: 30000L, marker: 'GLTFLoader', sha256: 'd073b438e6a07e1359741dd5d6c76c953420cc0d4fd84eb1bdde94315540e6a3'],
+            [url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js', file: geometryUtilsFile, min: 5000L, marker: 'toTrianglesDrawMode', sha256: '9be041e96308775d00e2695cc607645b9a9b64fd7c0e759dd8f7c00a8d92becb'],
+            [url: 'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js', file: vrmRuntimeFile, min: 100000L, marker: 'VRMLoaderPlugin', sha256: 'ae24d17889bb6a4bedbe68ba6d4e743c7b7dc924703cf1eac73f0bf414994036']
         ]
         downloads.each { item ->
             def target = item.file as File
@@ -315,6 +315,9 @@ def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
                 while ((count = input.read(buffer)) > 0) sha256Digest.update(buffer, 0, count)
             }
             def sha256 = sha256Digest.digest().collect { String.format('%02x', it & 0xff) }.join()
+            if (sha256 != (item.sha256 as String)) {
+                throw new GradleException('Hikari 3D asset SHA-256 mismatch for ' + target.name + ': ' + sha256)
+            }
             println('HIKARI 3D SHA-256 ' + target.name + ' ' + sha256)
         }
         println('HIKARI 3D: local runtime packaged for optional user-imported VRM models.')
