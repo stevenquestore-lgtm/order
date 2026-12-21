@@ -358,6 +358,11 @@ def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
     from(downloadHikari3dRuntime) { into 'www' }
     from(downloadSupabaseBrowserLibrary) { into 'www/vendor' }
     from('src/main/assets') {
+        // The generated 3D runtime is deliberately first in the Sync source order.
+        // Exclude its source-tree counterparts to avoid Gradle 8 duplicate-path
+        // failures while ensuring the pinned build-time artifacts are packaged.
+        exclude 'www/vendor/three-addons/**'
+        exclude 'www/vendor/three-vrm.bundle.js'
         exclude 'www/music/*.zip'
         exclude 'www/music/*.mp3'
         exclude 'www/music/*.m4a'
