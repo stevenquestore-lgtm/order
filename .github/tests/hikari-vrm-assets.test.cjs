@@ -50,6 +50,16 @@ test('Official Pixiv VRM module is pinned and packaged locally during Android bu
   assert.ok(gradle.includes("exclude 'www/vendor/three-addons/**'"));
   assert.ok(gradle.includes("exclude 'www/vendor/three-vrm.bundle.js'"));
   assert.ok(runtime.includes("import('@pixiv/three-vrm')"));
+  assert.ok(runtime.includes("./hikari/hikari-default.vrm"));
+  const model = manifest.defaultModel;
+  assert.equal(model.name, 'Vita');
+  assert.equal(model.license, 'CC0');
+  assert.equal(model.bytes, 14359044);
+  assert.equal(model.gitBlobSha1, '1d0e68333e7cee8f3df13b036aa55dc00a63282a');
+  assert.ok(gradle.includes(model.sourceCommit));
+  assert.ok(gradle.includes(model.gitBlobSha1));
+  assert.ok(gradle.includes("modelFile.length() != expectedSize"));
+  assert.ok(gradle.includes("meta.licenseName != 'CC0'"));
   assert.equal(manifest.policy.runtimeLoadsOnlyPackagedLocalFiles, true);
   assert.equal(manifest.policy.networkCdnRequired, false,
     'installed app must load the packaged local module rather than a runtime CDN');
