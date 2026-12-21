@@ -46,12 +46,16 @@ function render(){
 }
 async function load(){
  selected=vehicle();if(loading)return;loading=true;status('ЗАГРУЗКА КОНФИГУРАЦИИ…');
- const service=api();if(!service?.action){status('ВОЙДИ В АККАУНТ ДЛЯ СОХРАНЕНИЯ МОДУЛЕЙ');loading=false;render();return}
- const result=await service.action('load',selected,null,null,null);
- if(result?.error){status(result.error.message||'НЕ УДАЛОСЬ ЗАГРУЗИТЬ МОДУЛИ');loading=false;render();return}
- const state=result?.data?.state||{};owned=Array.isArray(state.owned)?state.owned:[];loadout=state.loadout&&typeof state.loadout==='object'?state.loadout:{};balance=Math.max(0,Number(state.balance)||0);
- const old=document.getElementById('garageCredits');if(old)old.textContent=String(balance);
- status('КОНФИГУРАЦИЯ СИНХРОНИЗИРОВАНА · '+selected.toUpperCase());loading=false;render();window.dispatchEvent(new CustomEvent('bc-steel-modules-updated'));
+ try{
+  const service=api();if(!service?.action)throw new Error('ВОЙДИ В АККАУНТ ДЛЯ СОХРАНЕНИЯ МОДУЛЕЙ');
+  const result=await service.action('load',selected,null,null,null);
+  if(result?.error)throw new Error(result.error.message||'НЕ УДАЛОСЬ ЗАГРУЗИТЬ МОДУЛИ');
+  const state=result?.data?.state||{};owned=Array.isArray(state.owned)?state.owned:[];loadout=state.loadout&&typeof state.loadout==='object'?state.loadout:{};balance=Math.max(0,Number(state.balance)||0);
+  const old=document.getElementById('garageCredits');if(old)old.textContent=String(balance);
+  status('КОНФИГУРАЦИЯ СИНХРОНИЗИРОВАНА · '+selected.toUpperCase());
+  window.dispatchEvent(new CustomEvent('bc-steel-modules-updated'));
+ }catch(error){owned=[];loadout={};balance=0;status(error?.message||'ОШИБКА ЗАГРУЗКИ МОДУЛЕЙ');}
+ finally{loading=false;render()}
 }
 async function act(action,slot,module){
  if(loading)return;loading=true;render();status(action==='purchase'?'ПОКУПКА МОДУЛЯ…':'УСТАНОВКА МОДУЛЯ…');
