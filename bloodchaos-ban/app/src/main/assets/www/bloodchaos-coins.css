@@ -219,3 +219,21 @@
 @media(prefers-reduced-motion:reduce){
  .bc-case-card,.bc-case-card.is-opening .bc-case-art,.bc-case-card.is-opening .bc-case-art:after,.bc-case-result-card{animation:none!important;transition:none!important}
 }
+
+
+/* Unified game hub polish and server-confirmed BCoin mission progress. */
+#games .game-card{position:relative;overflow:hidden;padding:15px;margin:12px 0;border:1px solid #53677b66;border-radius:15px;background:radial-gradient(ellipse at 100% 0%,#d1ad5a12,transparent 42%),linear-gradient(145deg,#1b2a3b,#101722 72%);box-shadow:0 12px 28px #0005,inset 0 1px #ffffff0a}
+#games .game-card .game-top{align-items:center;gap:8px;flex-wrap:wrap}
+#games .game-card .game-tag{padding:4px 7px;border:1px solid #87b6d144;border-radius:6px;background:#1a3344;color:#a8d7ee}
+#games .game-card h3{color:#f0e2c5;letter-spacing:1.1px}
+#games .game-card p{max-width:680px;color:#a8b4c4}
+#games .game-card .game-btn{min-height:43px;touch-action:manipulation}
+#games .steel-launch-card{border-color:#b89a5b88;background:radial-gradient(ellipse at 90% 0%,#d5a84c1e,transparent 45%),linear-gradient(145deg,#28221b,#121722 75%)}
+#games .steel-launch-card .game-tag{border-color:#d4ad5b66;background:#342819;color:#f0d28b}
+.bc-game-bcoin-progress{margin-top:11px;padding:10px;border:1px solid #d5b66e25;border-radius:9px;background:#060a11a6}
+.bc-game-bcoin-progress>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bc-game-bcoin-progress>div small{color:#9eacbd;font:800 8px Oswald,sans-serif;letter-spacing:1px}
+.bc-game-bcoin-progress>div b{color:#ffe0a0;font:800 12px Oswald,sans-serif}
+.bc-game-bcoin-progress>i{display:block;height:5px;margin:7px 0;border-radius:9px;background:#ffffff16;overflow:hidden}
+.bc-game-bcoin-progress>i em{display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,#9b6b2b,#f2d48a);box-shadow:0 0 10px #d9b45c55;transition:width .25s ease}
+.bc-game-bcoin-progress>small{display:block;color:#a7b0be;font-size:9px;line-height:1.4}
