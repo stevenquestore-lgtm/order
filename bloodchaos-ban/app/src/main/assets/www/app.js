@@ -149,6 +149,10 @@ function switchView(target,btn){
   homeDashboard.classList.toggle('hidden',target!=='home');
   next.classList.remove('view-leave');next.classList.add('view-enter');
   activeView=target;
+  // Every section is a new screen. Do not carry the previous page's scroll offset
+  // into BCOIN CENTRAL (or any other tab), where it can look like an empty/frozen view.
+  try{window.scrollTo(0,0)}catch(_){document.documentElement.scrollTop=0;document.body.scrollTop=0}
+  document.documentElement.scrollTop=0;document.body.scrollTop=0;
   window.dispatchEvent(new Event('bc-view-changed'));
   tabButtons.forEach(b=>b.classList.toggle('active',b===btn));
   moreToggle.classList.toggle('active',!['home','games','market','profile'].includes(target));
