@@ -25,7 +25,7 @@ function rpc(action,slot=null,module=null){
 function getBonuses(){
  const level=slot=>Number((loadout[slot]||'').slice(-1))||1;
  const weapon=level('weapon'),turret=level('turret'),engine=level('engine'),armor=level('armor'),tracks=level('tracks');
- return {hp:armor===1?0:(armor-1)*12,damage:(weapon-1)*.06,reload:(turret-1)*.025,speed:(engine-1)*.04+(tracks-1)*.03,aim:(turret-1)*.04};
+ return {hp:armor===1?0:(armor-1)*12,damage:(weapon-1)*.06,reload:0,speed:(engine-1)*.04+(tracks-1)*.03,aim:(turret-1)*.04};
 }
 function render(){
  const wrap=document.getElementById('steelModulesGrid');if(!wrap)return;
@@ -51,7 +51,7 @@ async function load(){
  if(result?.error){status(result.error.message||'НЕ УДАЛОСЬ ЗАГРУЗИТЬ МОДУЛИ');loading=false;render();return}
  const state=result?.data?.state||{};owned=Array.isArray(state.owned)?state.owned:[];loadout=state.loadout&&typeof state.loadout==='object'?state.loadout:{};balance=Math.max(0,Number(state.balance)||0);
  const old=document.getElementById('garageCredits');if(old)old.textContent=String(balance);
- status('КОНФИГУРАЦИЯ СИНХРОНИЗИРОВАНА · '+selected.toUpperCase());loading=false;render();
+ status('КОНФИГУРАЦИЯ СИНХРОНИЗИРОВАНА · '+selected.toUpperCase());loading=false;render();window.dispatchEvent(new CustomEvent('bc-steel-modules-updated'));
 }
 async function act(action,slot,module){
  if(loading)return;loading=true;render();status(action==='purchase'?'ПОКУПКА МОДУЛЯ…':'УСТАНОВКА МОДУЛЯ…');
