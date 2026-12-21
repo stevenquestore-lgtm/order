@@ -48,7 +48,8 @@ test('leaving Central invalidates the old request before a later visit can repai
  assert.match(cancel,/controller\.abort\(\)/);
  assert.match(cancel,/activePanelControllers\.clear\(\)/);
  assert.match(cancel,/busy=false/);
- assert.match(central,/request!==seq/);\n assert.match(central,/activeUserId!==requestUserId/);
+ assert.match(central,/request!==seq/);
+ assert.match(central,/activeUserId!==requestUserId/);
  assert.ok(central.includes(\"window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden')){cancelPanelRequests()\"));
 });
 
@@ -59,7 +60,8 @@ test('BCOIN CENTRAL stays lazy-loaded and never blocks the home screen during ap
  assert.ok(loaderStart>=0&&loaderEnd>loaderStart);
  assert.match(loader,/window\.addEventListener\('bc-view-changed',ensureActiveSection\)/);
  assert.match(loader,/window\.setTimeout\(ensureActiveSection,120\)/);
- const afterNavigationHook=loader.slice(loader.indexOf("window.addEventListener('bc-view-changed',ensureActiveSection);"));\n assert.doesNotMatch(afterNavigationHook,/activeLoad=loadGroup/);
+ const afterNavigationHook=loader.slice(loader.indexOf("window.addEventListener('bc-view-changed',ensureActiveSection);"));
+ assert.doesNotMatch(afterNavigationHook,/activeLoad=loadGroup/);
  assert.match(loader,/Тайм-аут загрузки модуля/);
  assert.match(loader,/pending\.has\(src\)/);
 });
