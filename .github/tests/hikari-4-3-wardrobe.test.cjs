@@ -35,6 +35,6 @@ test('HIKARI 4.3 preset gallery applies existing outfit and accessory IDs withou
 
 test('HIKARI 4.3 advances only the Android candidate version', () => {
   const gradle = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/build.gradle'), 'utf8');
-  assert.match(gradle, /versionCode 440/);
-  assert.match(gradle, /versionName '1\.7\.324'/);
+  assert.match(gradle, /versionCode 441/);
+  assert.match(gradle, /versionName '1\.7\.325'/);
 });
