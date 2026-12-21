@@ -43,6 +43,8 @@ jobs:
 
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
+      - name: Test Hikari local Three.js and VRM dependency integrity
+        run: node --test .github/tests/hikari-vrm-assets.test.cjs
       - name: Test stable Tik Blood entry, tree and Hikari restoration
         run: node --test .github/tests/stable-foundation-entry.test.cjs
 
