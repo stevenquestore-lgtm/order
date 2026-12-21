@@ -89,9 +89,26 @@ async function load(force=false){
   const walletStatus=$('bcCentralWalletStatus');if(walletStatus){walletStatus.textContent='ПОДКЛЮЧАЕМ СЧЁТ…';walletStatus.className='bc-central-wallet-status is-loading'}
   const failures=[];
   const withTimeout=(promise,label,controller)=>new Promise((resolve,reject)=>{
-   let settled=false;
-   const timer=setTimeout(()=>{if(!settled){settled=true;try{controller.abort()}catch(e){}reject(new Error(label+' · превышено время ожидания'))}},12000);
-   Promise.resolve(promise).then(value=>{if(!settled){settled=true;clearTimeout(timer);resolve(value)}},error=>{if(!settled){settled=true;clearTimeout(timer);reject(error)}});
+   let settled=false,timedOut=false,timer=0;
+   const finish=(callback,value)=>{
+    if(settled)return;
+    settled=true;
+    clearTimeout(timer);
+    controller.signal.removeEventListener('abort',onAbort);
+    callback(value);
+   };
+   const onAbort=()=>{
+    const message=timedOut?label+' · превышено время ожидания':'Запрос отменён: раздел закрыт или аккаунт изменился.';
+    finish(reject,new Error(message));
+   };
+   controller.signal.addEventListener('abort',onAbort,{once:true});
+   timer=setTimeout(()=>{
+    if(settled)return;
+    timedOut=true;
+    try{controller.abort()}catch(e){}
+    finish(reject,new Error(label+' · превышено время ожидания'));
+   },12000);
+   Promise.resolve(promise).then(value=>finish(resolve,value),error=>finish(reject,error));
   });
   const loadPanel=async(label,api,args,apply,required=false)=>{
    if(request!==seq)return null;
