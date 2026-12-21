@@ -93,11 +93,12 @@ Still blocked:
 - Outfit choices still recolor existing materials; bespoke garment meshes and per-item attachment compatibility remain to be built. This phase is not complete.
 
 ### Phase 6 — Wardrobe interface and saved looks
-**Presentation refresh in progress.**
+**Three local saved-look slots implemented; final preview polish pending.**
 - Updated the existing wardrobe names and accessory descriptions to the Ice Goddess / crystal theme.
 - New profiles default to the Ice Goddess frost palette; existing saved account appearance values are preserved.
+- Added three save/apply slots stored under a separate device-local key. Applying a slot uses the existing appearance update path; saving a slot does not touch account data or BCoin.
 - Existing appearance persistence remains separate from balances and purchases.
-- Multi-slot saved looks, preview/apply flow and reset controls still remain.
+- Rich model preview before applying a saved look and dedicated reset polish still remain.
 
 ### Phase 7 — Animation, expression and voice synchronization
 **Existing runtime retained; final polish pending.**
@@ -126,4 +127,4 @@ HIKARI 3.0 must not:
 
 ## Current stopping point
 
-Phase 1 is complete. Phase 2 has a pinned local runtime build pipeline and the Gradle duplicate-path fix; CI must confirm the fix. Phase 3 now has a pinned CC0 Vita VRM candidate and a build-time embedded-license gate, and Hikari attempts it as the default 3D character. Phase 4 has an arctic lighting/snow pass. Phase 5 has real crystal accessory meshes but not custom garment meshes. Phase 6 is a wardrobe-label/default-palette refresh; saved-look slots remain. Phases 7–8 still require integration, device and release validation. No production APK has been built from this branch.
+Phase 1 is complete. Phase 2 has a pinned local runtime build pipeline and the Gradle duplicate-path fix; CI must confirm the fix. Phase 3 now has a pinned CC0 Vita VRM candidate and a build-time embedded-license gate, and Hikari attempts it as the default 3D character. Phase 4 has an arctic lighting/snow pass. Phase 5 has real crystal accessory meshes but not custom garment meshes. Phase 6 now has three device-local saved-look slots and an Ice Goddess wardrobe refresh. Phases 7–8 still require integration, device and release validation. No production APK has been built from this branch.
