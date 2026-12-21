@@ -9,6 +9,7 @@ const game = fs.readFileSync(path.join(root, 'steel-arena.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'steel-arena.html'), 'utf8');
 const hangar = fs.readFileSync(path.join(root, 'steel-arena-hangar.js'), 'utf8');
 const migration = fs.readFileSync(path.resolve(__dirname, '../../bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql'), 'utf8');
+const bcoinMigration = fs.readFileSync(path.resolve(__dirname, '../../bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql'), 'utf8');
 
 const vehicles = ['medium', 'scout', 'heavy', 'assault', 'destroyer', 'artillery'];
 
@@ -45,8 +46,10 @@ test('Server migration expands both selected and historical run class constraint
 test('Server purchase RPC validates and charges new vehicle classes with BCoin', () => {
   assert.match(migration, /v_class not in \(.*'assault'.*'destroyer'.*'artillery'/);
   assert.match(migration, /when ''assault'' then 1100 when ''destroyer'' then 1600 when ''artillery'' then 2200/);
-  assert.match(migration, /bc_coin_accounts/);
-  assert.match(migration, /bc_coin_ledger/);
+  assert.match(migration, /pg_get_functiondef\\('public\\.bc_steel_action/);
+  assert.match(migration, /execute v_updated/);
+  assert.match(bcoinMigration, /bc_coin_accounts/);
+  assert.match(bcoinMigration, /bc_coin_ledger/);
 });
 
 test('Vehicle migration preserves existing unlock data and does not reset accounts', () => {
