@@ -183,6 +183,7 @@ const arcadeServerPendingKey='bc_arcade_pending_v1';
 let arcadeServerState={verifiedSessions:0,dailySessions:0},arcadeServerPending=null,arcadeServerLoadBusy=false,arcadeServerLoadQueued=false;
 try{arcadeServerPending=JSON.parse(localStorage.getItem(arcadeServerPendingKey)||'null')}catch(e){}
 const arcadeServerUuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+function withServerDeadline(promise,label='Сервер',ms=7000){let timer;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' не ответил за '+Math.round(ms/1000)+' секунд.')),ms)})]).finally(()=>clearTimeout(timer))}
 function paintArcadeServer(){
  const node=document.getElementById('arcadeVerifiedStatus');if(!node)return;
  const uid=window.BloodChaosAuth?.userId||null;
@@ -202,7 +203,7 @@ async function loadArcadeServer(){
   let pending=null;try{pending=JSON.parse(localStorage.getItem(arcadeServerPendingKey)||'null')}catch(e){}
   if(pending&&pending.userId===uid){
    if(!pending.sessionId&&pending.startRequestId){
-    const recoveredStart=await api.action('start',{game:pending.game},pending.startRequestId);
+    const recoveredStart=await withServerDeadline(api.action('start',{game:pending.game},pending.startRequestId),'Восстановление аркады');
     if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid)return;
     if(recoveredStart&&!recoveredStart.error&&recoveredStart.data?.session_id){pending.sessionId=recoveredStart.data.session_id;arcadeServerPending=pending;localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}
     else if(recoveredStart?.error){localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;pending=null}
@@ -210,14 +211,14 @@ async function loadArcadeServer(){
    if(pending?.sessionId){
     const action=pending.finishing?'finish':'abandon',requestId=pending.finishing?(pending.finishRequestId||arcadeServerUuid()):arcadeServerUuid();
     if(pending.finishing&&!pending.finishRequestId){pending.finishRequestId=requestId;localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}
-    const recovered=await api.action(action,{session_id:pending.sessionId},requestId);
+    const recovered=await withServerDeadline(api.action(action,{session_id:pending.sessionId},requestId),'Восстановление аркады');
     if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid)return;
     if(recovered&&!recovered.error){if(recovered.data?.state)applyArcadeServerState(recovered.data.state);localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null}
    }
   }
   // Pending start/finish recovery is always processed; the read-only dashboard refresh waits for the Arcade page.
   if(!isArcadePageActive())return;
-  const loaded=await api.action('load',{},null);
+  const loaded=await withServerDeadline(api.action('load',{},null),'Загрузка статистики аркады');
   if(!window.BloodChaosAuth?.isAuthenticated||window.BloodChaosAuth.userId!==uid)return;
   if(loaded&&!loaded.error&&loaded.data?.state)applyArcadeServerState(loaded.data.state);
  }catch(e){}
@@ -234,7 +235,7 @@ async function startArcadeServerSession(game){
   if(arcadeServerPending.sessionId){paintArcadeServer();return null}
   if(arcadeServerPending.startRequestId){
    try{
-    const retry=await api.action('start',{game:arcadeServerPending.game},arcadeServerPending.startRequestId);
+    const retry=await withServerDeadline(api.action('start',{game:arcadeServerPending.game},arcadeServerPending.startRequestId),'Запуск аркады');
     if(retry&&!retry.error&&retry.data?.session_id){arcadeServerPending.sessionId=retry.data.session_id;localStorage.setItem(arcadeServerPendingKey,JSON.stringify(arcadeServerPending));if(retry.data.state)applyArcadeServerState(retry.data.state);paintArcadeServer();return arcadeServerPending.sessionId}
     if(retry?.error){localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null}
    }catch(e){paintArcadeServer();return null}
@@ -245,7 +246,7 @@ async function startArcadeServerSession(game){
  try{localStorage.setItem(arcadeServerPendingKey,JSON.stringify(arcadeServerPending))}catch(e){}
  paintArcadeServer();
  try{
-  const response=await api.action('start',{game},requestId);
+  const response=await withServerDeadline(api.action('start',{game},requestId),'Запуск аркады');
   if(!response||response.error||!response.data?.session_id){
    localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;
    const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent=response?.error?.message||'Сервер не зарегистрировал сессию. Игра доступна локально.';
@@ -261,7 +262,7 @@ async function finishArcadeServerSession(game){
  if(!uid||!api||!pending||pending.userId!==uid||pending.game!==game)return;
  try{
   if(!pending.sessionId&&pending.startRequestId){
-   const recoveredStart=await api.action('start',{game:pending.game},pending.startRequestId);
+   const recoveredStart=await withServerDeadline(api.action('start',{game:pending.game},pending.startRequestId),'Восстановление аркады');
    if(!recoveredStart||recoveredStart.error||!recoveredStart.data?.session_id){paintArcadeServer();return}
    pending.sessionId=recoveredStart.data.session_id;
   }
@@ -269,7 +270,7 @@ async function finishArcadeServerSession(game){
   pending.finishing=true;pending.finishRequestId=pending.finishRequestId||arcadeServerUuid();
   try{localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}catch(e){}
   paintArcadeServer();
-  const response=await api.action('finish',{session_id:pending.sessionId},pending.finishRequestId);
+  const response=await withServerDeadline(api.action('finish',{session_id:pending.sessionId},pending.finishRequestId),'Сохранение результата аркады');
   if(!response||response.error){const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent='Результат ожидает подтверждения сервера. Повтор будет безопасным.';return}
   if(response.data?.state)applyArcadeServerState(response.data.state);
   window.dispatchEvent(new Event('bc:coins-updated'));
@@ -291,7 +292,7 @@ async function refreshCommanderRating(){
  const api=window.BloodChaosCommanderAPI;
  if(!window.BloodChaosAuth?.isAuthenticated||!api?.action)return false;
  try{
-  const result=await api.action('load');
+  const result=await withServerDeadline(api.action('load'),'Загрузка рейтинга и сезонных наград');
   if(result?.error||!result?.data)return false;
   commanderRatingState={rating:Math.max(0,Number(result.data.rating)||0),rank:Math.max(1,Math.min(20,Number(result.data.rank)||1)),progress:Math.max(0,Math.min(100,Number(result.data.progress)||0)),nextRating:Math.max(0,Number(result.data.nextRating)||0),stats:result.data.stats||{}};
   paintStats();paintProfile();return true;
@@ -420,13 +421,27 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   if(!serverReady||!api){serverStatus='Войди в аккаунт и дождись подключения казино.';paint();return null}
   if(serverBusy)return null;
   serverBusy=true;paint();
-  const requestId=casinoRequestId(),pending={userId:window.BloodChaosAuth?.userId||null,id:requestId,action,payload,createdAt:Date.now()};let response=null;
-  try{localStorage.setItem('bc_casino_pending',JSON.stringify(pending))}catch(e){}
-  for(let attempt=0;attempt<2;attempt++){
-   try{response=await api.action(action,payload,requestId)}catch(error){response={error}}
-   if(response&&!response.error)break;
-   if(attempt===0)await new Promise(resolve=>setTimeout(resolve,250));
+  const uid=window.BloodChaosAuth?.userId||null;let savedPending=null;
+  try{savedPending=JSON.parse(localStorage.getItem('bc_casino_pending')||'null')}catch(e){}
+  let requestId=null;
+  if(savedPending&&savedPending.userId===uid&&savedPending.id){
+   const sameAction=savedPending.action===action&&JSON.stringify(savedPending.payload||{})===JSON.stringify(payload||{});
+   if(sameAction)requestId=savedPending.id;
+   else{
+    let recovered=null;
+    try{recovered=await withServerDeadline(api.action(savedPending.action,savedPending.payload||{},savedPending.id),'Подтверждение предыдущей операции казино')}catch(error){recovered={error}}
+    if(!recovered||recovered.error||!recovered.data?.state){
+     if(recovered?.error?.status&&recovered.error.status<500){try{localStorage.removeItem('bc_casino_pending')}catch(e){}}
+     serverBusy=false;serverStatus='ПРЕДЫДУЩАЯ ОПЕРАЦИЯ ЕЩЁ НЕ ПОДТВЕРЖДЕНА · ПОВТОРИ ПОЗЖЕ';paint();return null;
+    }
+    applyServerState(recovered.data.state);
+    try{localStorage.removeItem('bc_casino_pending')}catch(e){}
+   }
   }
+  requestId=requestId||casinoRequestId();
+  const pending={userId:uid,id:requestId,action,payload,createdAt:Date.now()};let response=null;
+  try{localStorage.setItem('bc_casino_pending',JSON.stringify(pending))}catch(e){}
+  try{response=await withServerDeadline(api.action(action,payload,requestId),'Операция казино')}catch(error){response={error}}
   if(!window.BloodChaosAuth?.isAuthenticated){serverBusy=false;serverReady=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА';paint();return null}
   if(!response||response.error||!response.data?.state){
    const err=response?.error;if(err?.status&&err.status<500){try{localStorage.removeItem('bc_casino_pending')}catch(e){}}
@@ -447,24 +462,24 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   try{
    const pending=JSON.parse(localStorage.getItem('bc_casino_pending')||'null');
    if(pending&&pending.userId===uid&&pending.id&&pending.action){
-    const recovered=await api.action(pending.action,pending.payload||{},pending.id);
+    const recovered=await withServerDeadline(api.action(pending.action,pending.payload||{},pending.id),'Восстановление казино');
     if(recovered&&!recovered.error&&recovered.data?.state){applyServerState(recovered.data.state);try{localStorage.removeItem('bc_casino_pending')}catch(e){}log('Восстановлен незавершённый запрос казино: '+pending.action)}
     else if(recovered?.error?.status&&recovered.error.status<500){try{localStorage.removeItem('bc_casino_pending')}catch(e){}}
    }else if(pending&&pending.userId!==uid){try{localStorage.removeItem('bc_casino_pending')}catch(e){}}
   }catch(e){}
   let response=null;
-  try{response=await api.action('load',{},casinoRequestId())}catch(error){response={error}}
+  try{response=await withServerDeadline(api.action('load',{},casinoRequestId()),'Загрузка казино')}catch(error){response={error}}
   if(!window.BloodChaosAuth?.isAuthenticated){serverReady=false;serverStatus='ВОЙДИ В АККАУНТ ДЛЯ СЕРВЕРНОГО БАЛАНСА'}
   else if(response&&!response.error&&response.data?.state){
    applyServerState(response.data.state);serverStatus='СЕРВЕРНЫЙ БАЛАНС ЗАЩИЩЁН';
    if(casinoLegacyImportSkippedUserId!==uid&&typeof api.importLegacy==='function'){
     const legacy=legacyCasinoStateForUser(uid);
     if(legacy){try{
-     const imported=await api.importLegacy(legacy);
+     const imported=await withServerDeadline(api.importLegacy(legacy),'Перенос старого сохранения казино');
      if(imported?.error)throw imported.error;
      if(imported?.data?.imported===true||imported?.data?.reason==='already_imported'){
       casinoLegacyImportSkippedUserId=uid;
-      const refreshed=await api.action('load',{},casinoRequestId());
+      const refreshed=await withServerDeadline(api.action('load',{},casinoRequestId()),'Обновление казино после переноса');
       if(refreshed&&!refreshed.error&&refreshed.data?.state)applyServerState(refreshed.data.state);
      }else if(imported?.data?.reason==='server_progress_exists'){
       casinoLegacyImportSkippedUserId=uid;serverStatus='СТАРОЕ СОХРАНЕНИЕ КАЗИНО ОСТАВЛЕНО В РЕЗЕРВЕ · СЕРВЕРНЫЙ ПРОГРЕСС СОХРАНЁН';
@@ -931,7 +946,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating();
    const seq=++requestSeq,userId=window.BloodChaosAuth?.userId||null;
    try{
     const wait=Math.max(0,125-(Date.now()-lastRefreshAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));lastRefreshAt=Date.now();
-    const result=await api.action('load');
+    const result=await withServerDeadline(api.action('load'),'Загрузка рейтинга и сезонных наград');
     if(seq!==requestSeq||!authenticated||userId!==(window.BloodChaosAuth?.userId||null))return false;
     if(result?.error||!applyServerState(result?.data)){paint();return false}
     paint();return true;

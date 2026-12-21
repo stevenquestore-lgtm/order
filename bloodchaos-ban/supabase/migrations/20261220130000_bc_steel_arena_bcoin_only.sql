@@ -220,7 +220,7 @@ begin
           update public.bc_coin_accounts set balance=balance-v_cost,lifetime_spent=lifetime_spent+v_cost,updated_at=clock_timestamp()
           where user_id=v_user returning * into v_coin_account;
           insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
-          values(v_user,-v_cost,v_coin_account.balance,'spend','steel_garage','steel-garage:'||v_request_id::text,'Покупка танка: '||v_class)
+          values(v_user,-v_cost,v_coin_account.balance,'spend','steel_garage','steel-garage:'||p_request_id::text,'Покупка танка: '||v_class)
           on conflict(user_id,source_key) do nothing;
         end if;
         update public.bc_steel_accounts set unlocked_classes=jsonb_set(unlocked_classes,array[v_class],'true'::jsonb,true),
@@ -255,7 +255,7 @@ begin
           update public.bc_coin_accounts set balance=balance-v_cost,lifetime_spent=lifetime_spent+v_cost,updated_at=clock_timestamp()
           where user_id=v_user returning * into v_coin_account;
           insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
-          values(v_user,-v_cost,v_coin_account.balance,'spend','steel_garage','steel-garage:'||v_request_id::text,'Покупка камуфляжа: '||v_paint)
+          values(v_user,-v_cost,v_coin_account.balance,'spend','steel_garage','steel-garage:'||p_request_id::text,'Покупка камуфляжа: '||v_paint)
           on conflict(user_id,source_key) do nothing;
         end if;
         update public.bc_steel_accounts set unlocked_paints=jsonb_set(unlocked_paints,array[v_paint],'true'::jsonb,true),
