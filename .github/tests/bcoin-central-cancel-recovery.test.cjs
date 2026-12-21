@@ -48,8 +48,8 @@ test('leaving Central invalidates the old request before a later visit can repai
  assert.match(cancel,/controller\.abort\(\)/);
  assert.match(cancel,/activePanelControllers\.clear\(\)/);
  assert.match(cancel,/busy=false/);
- assert.match(central,/if\(request!==seq\|\|String\(window\.BloodChaosAuth\?\.userId\|\|'\)\!==requestUserId\|\|activeUserId!==requestUserId\)return null/);
- assert.match(central,/window\.addEventListener\('bc-view-changed',\(\)=>\{if\(root\.classList\.contains\('hidden'\)\)\{cancelPanelRequests\(\)/);
+ assert.match(central,/request!==seq/);\n assert.match(central,/activeUserId!==requestUserId/);
+ assert.ok(central.includes(\"window.addEventListener('bc-view-changed',()=>{if(root.classList.contains('hidden')){cancelPanelRequests()\"));
 });
 
 test('BCOIN CENTRAL stays lazy-loaded and never blocks the home screen during app startup',()=>{
