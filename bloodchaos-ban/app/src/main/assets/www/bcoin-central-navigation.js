@@ -33,12 +33,25 @@
  navButtons.forEach(button=>{const target=document.getElementById(button.dataset.bcCentralJump);if(!target)return;button.setAttribute('aria-controls',target.id);if(target.tagName==='DETAILS'){button.setAttribute('aria-expanded',target.open?'true':'false');target.addEventListener('toggle',()=>button.setAttribute('aria-expanded',target.open?'true':'false'))}});
  topFolds.forEach(fold=>fold.addEventListener('toggle',()=>{if(!fold.open)return;topFolds.forEach(other=>{if(other!==fold)other.open=false});const button=navButtons.find(item=>item.dataset.bcCentralJump===fold.id);if(button)setActive(button);if(fold.id==='bcCentralUndergroundFold'){window.BloodChaosLoadCentralModules?.('bc-underground');window.BloodChaosCentralLoadDeferred?.('underground')}}));
  if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];if(!visible)return;const button=navButtons.find(item=>item.dataset.bcCentralJump===visible.target.id);if(button)setActive(button)},{rootMargin:'-18% 0px -65% 0px',threshold:[0,.2,.5]});navButtons.forEach(button=>{const target=document.getElementById(button.dataset.bcCentralJump);if(target)observer.observe(target)})}
+ const jumpTo=(button,target)=>{
+  if(!target)return;
+  const ancestorFolds=[];for(let p=target;p&&p!==dashboard;p=p.parentElement)if(p.tagName==='DETAILS')ancestorFolds.push(p);
+  topFolds.forEach(other=>{if(!ancestorFolds.includes(other))other.open=false});ancestorFolds.forEach(fold=>fold.open=true);
+  setActive(button);
+  if(target.id==='bcCommanderWeeklyExam')window.BloodChaosCentralLoadDeferred?.('tasks');
+  target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+ };
  nav.addEventListener('click',event=>{
   const ask=event.target.closest('[data-bc-central-ask-hikari]');if(ask){window.HikariAI?.ask('Хикари, что мне делать дальше в BCOIN CENTRAL? Проанализируй доступный подтверждённый прогресс и назови ближайшую цель. Дай короткие шаги и используй только реальные названия кнопок.');return}
   const button=event.target.closest('[data-bc-central-jump]');if(!button)return;
-  const target=document.getElementById(button.dataset.bcCentralJump);if(!target)return;
-  const ancestorFolds=[];for(let p=target;p&&p!==dashboard;p=p.parentElement)if(p.tagName==='DETAILS')ancestorFolds.push(p);
-  topFolds.forEach(other=>{if(!ancestorFolds.includes(other))other.open=false});ancestorFolds.forEach(fold=>fold.open=true);
-  setActive(button);if(target.id==='bcCommandCenter')window.BloodChaosLoadCentralModules?.('bc-command-center');if(target.id==='bcCommanderWeeklyExam')window.BloodChaosCentralLoadDeferred?.('tasks');target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  const targetId=button.dataset.bcCentralJump;
+  const target=document.getElementById(targetId);
+  if(target){jumpTo(button,target);if(targetId==='bcCommandCenter')window.BloodChaosLoadCentralModules?.('bc-command-center');return}
+  if(targetId==='bcCcCommandDashboard'){
+   Promise.resolve(window.BloodChaosLoadCentralModules?.('bc-command-center')).then(()=>{
+    const loadedTarget=document.getElementById(targetId)||document.getElementById('bcCommandCenter');
+    jumpTo(button,loadedTarget);
+   }).catch(error=>console.warn('[BCOIN CENTRAL] daily dashboard navigation failed:',error));
+  }
  });
 })();
