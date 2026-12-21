@@ -11,7 +11,7 @@
    if(stopped||!audio.paused)return;
    audio.play().then(()=>{
     window.__bcBootAudioError='';
-    if(!cutoff)cutoff=window.setTimeout(stop,20000);
+    if(!cutoff)cutoff=window.setTimeout(stop,17000);
    }).catch(error=>{window.__bcBootAudioError=String(error&&error.name||'playback_blocked')});
   };
   const stop=()=>{
@@ -27,7 +27,7 @@
   audio.load();retry();
   document.addEventListener('pointerdown',retry,{once:true,capture:true});
   document.addEventListener('keydown',retry,{once:true,capture:true});
-  window.setTimeout(()=>{if(!stopped)stop()},20500);
+  window.setTimeout(()=>{if(!stopped)stop()},17500);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
