@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '../../bloodchaos-ban/app/src/main/assets/w
 const game = fs.readFileSync(path.join(root, 'steel-arena.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'steel-arena.html'), 'utf8');
 const hangar = fs.readFileSync(path.join(root, 'steel-arena-hangar.js'), 'utf8');
-const migration = fs.readFileSync(path.resolve(__dirname, '../../supabase/migrations/20261221100000_steel_arena_reforged_vehicle_roster.sql'), 'utf8');
+const migration = fs.readFileSync(path.resolve(__dirname, '../../bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql'), 'utf8');
 
 const vehicles = ['medium', 'scout', 'heavy', 'assault', 'destroyer', 'artillery'];
 
