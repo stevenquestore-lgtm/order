@@ -437,11 +437,14 @@ async function boot() {
       if (modelObjectUrl) { URL.revokeObjectURL(modelObjectUrl); modelObjectUrl = null; }
       loadedCustomModel = false;
       if (customBlob) {
-        console.warn('[Hikari VRM] Saved custom model failed; restoring the packaged Ice Goddess model', modelError);
+        console.warn('[Hikari VRM] Saved custom model failed; retrying with the packaged Ice Goddess model', modelError);
         try { await clearCustomModel(); } catch (_) {}
-      } else {
-        console.warn('[Hikari VRM] Packaged Ice Goddess model failed; restoring the classic portrait fallback', modelError);
+        disposeRenderer();
+        booting = false;
+        await boot();
+        return;
       }
+      console.warn('[Hikari VRM] Packaged Ice Goddess model failed; restoring the classic portrait fallback', modelError);
       showClassicHikari();
       return;
     }
