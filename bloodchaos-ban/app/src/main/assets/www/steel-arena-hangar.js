@@ -76,8 +76,8 @@ function mount(){
      <button type="button" data-sa-tab="garage" class="active"><span>01</span> ТЕХНИКА</button>
      <button type="button" data-sa-tab="upgrades"><span>02</span> МОДЕРНИЗАЦИЯ</button>
      <button type="button" data-sa-tab="modules"><span>03</span> МОДУЛИ</button>
-     <button type="button" data-sa-tab="appearance"><span>03</span> ВНЕШНИЙ ВИД</button>
-     <button type="button" data-sa-tab="mission"><span>04</span> ВЫХОД В БОЙ</button>
+     <button type="button" data-sa-tab="appearance"><span>04</span> ВНЕШНИЙ ВИД</button>
+     <button type="button" data-sa-tab="mission"><span>05</span> ВЫХОД В БОЙ</button>
     </nav>
     <div class="sa-vehicle-detail">
      <div class="sa-detail-top"><span id="saVehicleRank">КЛАСС I</span><span>БОЕВАЯ ЕДИНИЦА</span></div>
