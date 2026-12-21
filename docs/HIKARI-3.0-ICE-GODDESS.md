@@ -56,12 +56,19 @@ These safeguards are part of the acceptance criteria for every later phase.
 **Complete.** Confirmed actual model path, current cosmetic limitations, storage boundary, rendering lifecycle and missing local VRM dependencies. No runtime code changed.
 
 ### Phase 2 — Asset pipeline and dependency repair
-- Select a licensed, redistributable adult-styled fantasy VRM model matching the Ice Goddess art direction, or commission/create one.
-- Record model and texture provenance, license and attribution.
-- Pin compatible Three.js, GLTFLoader and `@pixiv/three-vrm` versions.
-- Bundle all runtime dependencies locally; no CDN requirement.
-- Add a test that verifies every import-map target exists in the packaged Android assets.
-- Keep the original WEBP fallback until the new model passes device checks.
+**Partially complete; safe to continue, not release-ready.**
+
+Completed in this branch:
+- Confirmed the Android app's vendored Three.js build is r160 / 0.160.0.
+- Added the matching upstream r160 `GLTFLoader.js` and `BufferGeometryUtils.js` under `vendor/three-addons/`; their imports resolve through the existing local import map.
+- Added the upstream Three.js r160 MIT license notice.
+- Added `vendor/hikari-vrm-dependencies.json` to pin and track runtime versions and verification status.
+- Added `.github/tests/hikari-vrm-assets.test.cjs` to verify local loader paths/version alignment and prevent accidentally enabling an incomplete VRM runtime.
+
+Still blocked:
+- The referenced `vendor/three-vrm.bundle.js` is absent. The upstream GitHub source repository does not publish that compiled artifact at the expected source path, and the available GitHub connection cannot retrieve npm registry/CDN package tarballs. I will not substitute an unverified third-party bundle or introduce a CDN dependency into an offline-capable Android app.
+- Therefore the custom VRM import path is not yet fully repaired. The existing WEBP fallback remains the safe default.
+- Before completing Phase 2, obtain and verify the official `@pixiv/three-vrm` 2.1.2 distribution (MIT), or build it reproducibly from its pinned source with the project's toolchain, then test it against Three.js r160.
 
 ### Phase 3 — Ice Goddess default character
 - Package the new VRM as the default model, not as a user-import requirement.
@@ -116,4 +123,4 @@ HIKARI 3.0 must not:
 
 ## Current stopping point
 
-Phase 1 is complete. The next implementation task is Phase 2: repair and pin the local VRM dependency bundle, add packaged-asset verification, and only then integrate the Ice Goddess default model. A production APK has not been built from this audit branch.
+Phase 1 is complete. Phase 2 has a verified local GLTF loader and geometry utilities, a matching license notice, a dependency manifest and a CI test. The Pixiv VRM plugin bundle remains the one unresolved dependency; do not enable default VRM or merge this as a production release until it is supplied and validated. No production APK has been built from this branch.
