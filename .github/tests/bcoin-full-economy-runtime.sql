@@ -228,6 +228,7 @@ grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to s
 \i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
 \i bloodchaos-ban/supabase/migrations/20261221140000_bc_steel_arena_tactical_equipment.sql
 \i bloodchaos-ban/supabase/migrations/20261221160000_bc_steel_arena_progression_contracts.sql
+\i bloodchaos-ban/supabase/migrations/20261221180000_bc_steel_arena_collection_cosmetics.sql
 \i bloodchaos-ban/supabase/migrations/20261220133000_bc_retire_blood_pass_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
@@ -601,3 +602,69 @@ begin
   if not v_blocked then raise exception 'Steel Arena contract cannot be claimed before completion'; end if;
 end;
 $steel_progression_runtime$;
+
+-- Stage 8: persistent commander cosmetics, server BCoin debit, and retry-safe ownership.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',false);
+do $steel_cosmetic_runtime$
+declare
+  v_buy jsonb;
+  v_retry jsonb;
+  v_equip jsonb;
+  v_load jsonb;
+  v_balance bigint;
+  v_spent bigint;
+  v_ledger integer;
+  v_blocked boolean:=false;
+begin
+  v_buy:=public.bc_steel_cosmetic_action(
+    'purchase','emblem','emblem_wolf',
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+  );
+  v_retry:=public.bc_steel_cosmetic_action(
+    'purchase','emblem','emblem_wolf',
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+  );
+  if v_buy<>v_retry then raise exception 'Steel Arena cosmetic purchase retry was not idempotent'; end if;
+  if coalesce((v_buy->>'cost')::bigint,0)<>450 then
+    raise exception 'Steel Arena cosmetic purchase returned the wrong BCoin price: %',v_buy;
+  end if;
+  v_equip:=public.bc_steel_cosmetic_action(
+    'equip','emblem','emblem_wolf',
+    'ffffffff-ffff-4fff-8fff-ffffffffffff'
+  );
+  v_load:=public.bc_steel_cosmetic_action('load',null,null,null);
+  if not (v_load #> '{state,owned}' ? 'emblem_wolf')
+     or v_load #>> '{state,equipped,emblem}'<>'emblem_wolf' then
+    raise exception 'Steel Arena cosmetic inventory/loadout did not persist: %',v_load;
+  end if;
+  select balance,lifetime_spent into v_balance,v_spent from public.bc_coin_accounts
+    where user_id='00000000-0000-0000-0000-000000000006';
+  select count(*) into v_ledger from public.bc_coin_ledger
+    where user_id='00000000-0000-0000-0000-000000000006'
+      and source='steel_cosmetic'
+      and source_key='steel-cosmetic:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  if v_balance<>590 or v_spent<>450 or v_ledger<>1 then
+    raise exception 'Steel Arena cosmetic BCoin ledger invariant failed: balance %, spent %, ledger %',v_balance,v_spent,v_ledger;
+  end if;
+  begin
+    perform public.bc_steel_cosmetic_action(
+      'equip','trophy','emblem_wolf',
+      '11111111-1111-4111-8111-111111111111'
+    );
+    raise exception 'Cosmetic item was accepted in an incompatible slot';
+  exception when others then
+    if sqlerrm='Cosmetic item was accepted in an incompatible slot' then raise; end if;
+    if sqlerrm not like 'Предмет не подходит%' then raise; end if;
+  end;
+  begin
+    perform public.bc_steel_cosmetic_action(
+      'equip','trophy','trophy_crystal',
+      '22222222-2222-4222-8222-222222222222'
+    );
+    raise exception 'Unowned cosmetic was equipped';
+  exception when others then
+    if sqlerrm='Unowned cosmetic was equipped' then raise; end if;
+    if sqlerrm not like 'Сначала приобрети этот предмет коллекции%' then raise; end if;
+  end;
+end;
+$steel_cosmetic_runtime$;
