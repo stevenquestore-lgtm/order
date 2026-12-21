@@ -169,12 +169,13 @@ function createIceAccessories() {
   Object.values(accessoryRig).forEach(group => { group.visible = false; });
 }
 function applyAccessory(name) {
-  const allowed = ['none','crown','earrings','necklace','wings'];
-  const accessory = allowed.includes(name) ? name : 'none';
+  // Keep the existing account-state keys stable; only their 3D presentation changes.
+  const attachment = { none:'none', crown:'crown', glasses:'earrings', armor:'necklace', santa:'wings' };
+  const accessory = Object.prototype.hasOwnProperty.call(attachment,name) ? name : 'none';
   if (stageCard && stageCard.dataset.accessory !== accessory) stageCard.dataset.accessory = accessory;
   const overlay = document.getElementById('petAccessoryOverlay');
   if (overlay) overlay.textContent = '';
-  Object.entries(accessoryRig).forEach(([key, group]) => { group.visible = key === accessory; });
+  Object.entries(accessoryRig).forEach(([key, group]) => { group.visible = key === attachment[accessory]; });
 }
 function createSnowField() {
   const count = 150;
