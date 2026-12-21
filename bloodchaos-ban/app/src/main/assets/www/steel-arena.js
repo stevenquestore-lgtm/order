@@ -220,6 +220,7 @@ async function loadGarage(){
    }
   }
   await retryPendingSteelFinish()
+  await retryPendingWaveRewards()
   await loadPermanentUpgrades()
  }
  refreshGarage();renderWorkshop()
