@@ -324,6 +324,7 @@ $steel_upgrade_runtime$;
 do $steel_wave_reward_runtime$
 declare
   v_run uuid;
+  v_early_run uuid;
   v_before bigint;
   v_after bigint;
   v_response jsonb;
@@ -334,6 +335,16 @@ declare
 begin
   select balance into v_before from public.bc_coin_accounts
   where user_id='00000000-0000-0000-0000-000000000001';
+  insert into public.bc_steel_runs(user_id,mode,map,tank_class,status,started_at)
+  values('00000000-0000-0000-0000-000000000001','survival','depot','medium','active',clock_timestamp()) returning id into v_early_run;
+  begin
+    perform public.bc_steel_wave_reward_action(v_early_run,1,'55555555-5555-4555-8555-555555555555');
+    raise exception 'An uncompleted first wave was rewarded';
+  exception when others then
+    if sqlerrm='An uncompleted first wave was rewarded' then raise; end if;
+    if sqlerrm not like 'Эта волна ещё не подтверждена сервером.%' then raise; end if;
+  end;
+  update public.bc_steel_runs set status='abandoned',finished_at=clock_timestamp() where id=v_early_run;
   insert into public.bc_steel_runs(user_id,mode,map,tank_class,status,started_at)
   values('00000000-0000-0000-0000-000000000001','survival','depot','medium','active',clock_timestamp()-interval '30 seconds')
   returning id into v_run;
