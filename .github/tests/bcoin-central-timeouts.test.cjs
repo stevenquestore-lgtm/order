@@ -6,6 +6,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'../../bloodchaos-ban/app/src/main/assets/www');
 const central=fs.readFileSync(path.join(root,'bcoin-central.js'),'utf8');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 
 test('every interactive BCOIN CENTRAL Supabase action has a hard 12-second deadline',()=>{
  assert.match(central,/async function centralAction\(api,\.\.\.args\)/);
@@ -76,4 +77,17 @@ test('BCOIN reward and progression actions still rely on server-confirmed idempo
  assert.match(central,/type:'underground_operation_claimed'/);
  assert.match(central,/type:'secret_room_opened'/);
  assert.match(central,/type:'boss_victory'/);
+});
+
+test('wallet failure never hides the parent that contains the visible retry message',()=>{
+ const walletFailure=central.slice(central.indexOf('if(!walletReady){'),central.indexOf('// The wallet is the critical path'));
+ assert.match(html,/id="bcCentralDashboard"[\s\S]*?id="bcCentralError"/,'the retry/error host is nested inside the dashboard');
+ assert.match(walletFailure,/dashboard\.classList\.remove\('hidden'\)/);
+ assert.doesNotMatch(walletFailure,/dashboard\.classList\.add\('hidden'\)/);
+ const loadStart=central.indexOf('async function load(force=false)');
+ const catchStart=central.indexOf('}catch(error){',loadStart);
+ const catchEnd=central.indexOf('}finally{if(request===seq)',catchStart);
+ const catchBlock=central.slice(catchStart,catchEnd);
+ assert.match(catchBlock,/bcCentralDashboard'\)\.classList\.remove\('hidden'\)/);
+ assert.doesNotMatch(catchBlock,/classList\.toggle\('hidden',!walletReady\)/);
 });
