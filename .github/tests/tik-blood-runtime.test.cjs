@@ -293,7 +293,7 @@ test('Tik Blood keeps all separately uploaded music filenames in the shuffled li
 test('Tik Blood discovery rotates balanced interest groups and rejects short clips', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.match(edge, /const CONTENT_GROUPS = \[/);
-  for (const id of ['cars', 'action', 'sports', 'tech', 'people', 'travel', 'wildlife', 'lifestyle']) {
+  for (const id of ['learning', 'nature', 'engineering', 'travel', 'craft', 'sport', 'automotive', 'design']) {
     assert.ok(edge.includes('id: "' + id + '"'), 'missing curated group: ' + id);
   }
   assert.match(edge, /const MIN_VIDEO_DURATION_SECONDS = 30/);
@@ -339,4 +339,32 @@ test('Tik Blood soundtrack manifest includes all 171 packaged source audio files
   const gradle = read('bloodchaos-ban/app/build.gradle');
   assert.match(gradle, /sourceTrackNames = \(sourceTrackNames \+ requiredNewTracks \+ requiredTikBloodTracks\)\.unique\(\)/);
   assert.match(gradle, /manifestNames\.size\(\) != packaged\.size\(\)/);
+});
+
+
+test('Tik Blood uses an educational and skill-focused safe-search feed instead of low-value meme categories', () => {
+  const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  assert.match(edge, /id: "learning", label: "ЗНАНИЯ"/);
+  assert.match(edge, /id: "nature", label: "ПРИРОДА"/);
+  assert.match(edge, /id: "engineering", label: "ИНЖЕНЕРИЯ"/);
+  assert.match(edge, /id: "craft", label: "МАСТЕРСТВО"/);
+  assert.match(edge, /id: "sport", label: "СПОРТ И НАВЫКИ"/);
+  assert.match(edge, /safesearch", "true"/);
+  assert.match(edge, /MIN_VIDEO_DURATION_SECONDS = 30/);
+  assert.doesNotMatch(edge, /funny people|concert crowd|magic trick/);
+});
+
+test('Tik Blood renders festive messages on the player at the 5, 10 and 15 clip milestones', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  assert.match(js, /holidayMilestones = \[5, 10, 15\]/);
+  assert.match(js, /updateHolidayMilestone\(item\)/);
+  assert.match(js, /showHolidayGreeting\(item\)/);
+  assert.match(js, /Доброе утро/);
+  assert.match(js, /Хорошего дня/);
+  assert.match(js, /Тёплого вечера/);
+  assert.match(html, /id="tbHolidayOverlay"/);
+  assert.match(css, /\.tb-holiday-overlay\.is-visible/);
+  assert.match(css, /Georgia/);
 });

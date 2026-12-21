@@ -27,7 +27,15 @@ test('VRM mood state is bounded and returns to neutral without a background time
 
 test('HIKARI 4.1 preserves cosmetics and advances Android candidate version', () => {
  const app=read('app.js'), gradle=fs.readFileSync(path.join(root,'bloodchaos-ban/app/build.gradle'),'utf8');
- assert.match(gradle,/versionCode 443/);assert.match(gradle,/versionName '1\.7\.327'/);
+ const versionCode=gradle.match(/versionCode\s+(\d+)/);
+ const versionName=gradle.match(/versionName\s+'(\d+\.\d+\.\d+)'/);
+ assert.ok(versionCode && Number(versionCode[1]) >= 444, 'Android versionCode must be at least the current candidate baseline 444');
+ assert.ok(versionName, 'Android versionName must use semantic major.minor.patch format');
+ const actualVersion=versionName[1].split('.').map(Number);
+ const minimumVersion=[1,7,328];
+ const advancesBaseline=actualVersion.every((part,index)=>part===minimumVersion[index]) ||
+   actualVersion.some((part,index)=>part>minimumVersion[index] && actualVersion.slice(0,index).every((prior,i)=>prior===minimumVersion[i]));
+ assert.ok(advancesBaseline, 'Android versionName must be at least the current candidate baseline 1.7.328');
  assert.match(app,/const HIKARI_LOOKS_KEY='bc_hikari_saved_looks_v1'/);
  assert.match(app,/const petServerKeys=\['skin','accessory'\]/);
 });

@@ -309,11 +309,83 @@
     const result = video.play();
     if (result && result.catch) result.catch(error => { if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) { setStatus("НАЖМИ НА ВИДЕО, ЧТОБЫ НАЧАТЬ ВОСПРОИЗВЕДЕНИЕ"); return; } setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ВИДЕО · ПРОВЕРЯЮ ПОТОК…"); });
   }
+
+  // Seasonal greeting overlays are rendered above the player (not baked into source media).
+  const holidayOverlay = $("tbHolidayOverlay");
+  const holidayText = $("tbHolidayText");
+  const holidayKicker = $("tbHolidayKicker");
+  const holidaySignature = holidayOverlay?.querySelector(".tb-holiday-signature");
+  const holidayMilestones = [5, 10, 15];
+  const holidayMessages = {
+    morning: [
+      "Доброе утро! Пусть всё получится ✨",
+      "Просыпайся с мечтой — и иди к ней ❄",
+      "Пусть утро начнётся с хороших новостей"
+    ],
+    day: [
+      "Хорошего дня и больших побед ✨",
+      "Пусть сегодня случится что-то доброе",
+      "Улыбнись — впереди ещё много классного"
+    ],
+    evening: [
+      "Тёплого вечера и спокойных мыслей 🌙",
+      "Пусть вечер подарит уют и вдохновение",
+      "Отдыхай красиво. Ты это заслужил"
+    ],
+    newYear: [
+      "Пусть Новый год принесёт яркие победы ✨",
+      "Больше света, добра и счастливых моментов",
+      "Пусть сбудется то, о чём давно мечтаешь",
+      "Новый год — новые истории и возможности",
+      "Пусть рядом будут свои люди и тепло"
+    ]
+  };
+  let holidayViewed = new Set();
+  let holidayNextMilestone = 5;
+  let holidayMilestoneIndex = 0;
+  let holidayOverlayTimer = 0;
+  let holidayMessageIndex = 0;
+  function hideHolidayGreeting() {
+    if (holidayOverlayTimer) window.clearTimeout(holidayOverlayTimer);
+    holidayOverlayTimer = 0;
+    if (holidayOverlay) {
+      holidayOverlay.classList.remove("is-visible");
+      holidayOverlay.hidden = true;
+    }
+  }
+  function showHolidayGreeting(item) {
+    if (!holidayOverlay || !holidayText || !item) return;
+    const hour = new Date().getHours();
+    const isWinterHoliday = new Date().getMonth() === 11 || (new Date().getMonth() === 0 && new Date().getDate() <= 14);
+    const period = hour < 11 ? "morning" : hour < 18 ? "day" : "evening";
+    const pool = isWinterHoliday ? holidayMessages.newYear : holidayMessages[period];
+    const message = pool[holidayMessageIndex % pool.length];
+    holidayMessageIndex += 1;
+    holidayText.textContent = message;
+    if (holidayKicker) holidayKicker.textContent = isWinterHoliday ? "BLOODCHAOS · С НОВЫМ ГОДОМ" : "BLOODCHAOS · ДОБРЫЕ МОМЕНТЫ";
+    if (holidaySignature) holidaySignature.textContent = isWinterHoliday ? "ТЕПЛА · СВЕТА · НОВЫХ ПОБЕД" : "ХОРОШЕГО ДНЯ · TIK BLOOD";
+    holidayOverlay.hidden = false;
+    requestAnimationFrame(() => holidayOverlay.classList.add("is-visible"));
+    if (holidayOverlayTimer) window.clearTimeout(holidayOverlayTimer);
+    holidayOverlayTimer = window.setTimeout(hideHolidayGreeting, 5200);
+  }
+  function updateHolidayMilestone(item) {
+    const key = videoKey(item);
+    if (!key || holidayViewed.has(key)) return;
+    holidayViewed.add(key);
+    if (holidayViewed.size >= holidayNextMilestone) {
+      showHolidayGreeting(item);
+      holidayNextMilestone += holidayMilestones[holidayMilestoneIndex];
+      holidayMilestoneIndex = (holidayMilestoneIndex + 1) % holidayMilestones.length;
+    }
+  }
+
   function showCurrent() {
     if (!videos.length || !isPageActive()) return;
     const item = videos[index];
     if (!item || !item.url) return;
     markVideoSeen(item);
+    updateHolidayMilestone(item);
     if (mediaUrl(video) !== item.url) {
       clearMedia(video);
       video.dataset.tbUrl = item.url;
@@ -522,6 +594,7 @@
 
   function deactivateFeed() {
     active = false;
+    hideHolidayGreeting();
     feedGeneration++;
     refreshQueued = false;
     if (feedRetryTimer) window.clearTimeout(feedRetryTimer);
