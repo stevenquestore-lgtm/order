@@ -92,6 +92,16 @@ test('unknown Hikari text does not accidentally play the first intro cue', () =>
   assert.equal(MockAudio.instances.length, 0);
 });
 
+test('Hikari splits long replies into sentence-aware chunks within the TTS size limit', () => {
+  const voice = loadVoice();
+  const source = Array.from({length: 40}, (_, i) => `Предложение ${i + 1} содержит полезную подсказку.`).join(' ');
+  const chunks = voice.splitSpeech(source);
+  assert.ok(chunks.length > 1, 'long answers must be split into sequential speech chunks');
+  assert.ok(chunks.every(chunk => chunk.length <= 260), 'each generated speech request must stay within 260 characters');
+  assert.equal(chunks.join(' '), source, 'chunking must preserve the complete spoken text and punctuation');
+  assert.equal(typeof voice.speakSequence, 'function', 'the public Hikari voice API exposes the sequence player');
+});
+
 test('Hikari keeps only lightweight account-scoped quest events, not an autonomous pet memory loop',()=>{
  const source=read('bloodchaos-ban/app/src/main/assets/www/hikari-personality.js');
  assert.match(source,/bc_hikari_personality_v1:'\+uid/);
@@ -144,7 +154,7 @@ test('Hikari answers requested from BCOIN CENTRAL appear beside her portrait and
  assert.match(ai,/centralGuideCard\?\.remove\(\);centralGuideCard=null/,'switching away or changing account must clear stale central replies');
  assert.match(ai,/hikari-snow-goddess\.webp/);
  assert.match(ai,/aria-live','polite'/);
- assert.match(ai,/window\.HikariVoice\.speakDynamic\(answer,bubble/);
+ assert.match(ai,/speakHikariAnswer\(answer,bubble/);
  assert.match(nav,/Хикари, что мне делать дальше в BCOIN CENTRAL/);
  assert.match(css,/\.hikari-central-guide-card/);
  assert.match(css,/\.hikari-central-guide-portrait/);
@@ -552,7 +562,7 @@ test('Hikari AI response is spoken with Alisa TTS and remains large beside the c
   assert.match(app, /pet\.voiceEnabled=pet\.voiceEnabled!==false;/);
   assert.match(ai, /setReply\(answer\)/);
   assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);
-  assert.match(ai, /speakDynamic\(answer,bubble,emotion,setSpeaking\)/);
+  assert.match(ai, /speakHikariAnswer\(answer,bubble,emotion,setSpeaking\)/);
   assert.match(css, /\.pet-speech\.hikari-ai-reply[^{]*\{[^}]*font-size:clamp\(15px,3\.8vw,19px\)/);
 });
 
@@ -605,7 +615,7 @@ test('Hikari Red Glass reply panel preserves text size and exposes a real voice 
   assert.match(css, /\.hikari-stop-speaking[^{]*\{/);
   assert.match(css, /font-size:clamp\(15px,3\.8vw,19px\)/, 'existing Hikari reply font size remains unchanged');
   assert.match(ai, /window\.HikariVoice\?\.stop\(\)/, 'stop button calls the voice module stop function');
-  assert.match(ai, /speakDynamic\(answer,bubble,emotion,setSpeaking\)/);
+  assert.match(ai, /speakHikariAnswer\(answer,bubble,emotion,setSpeaking\)/);
   assert.match(voice, /notifyPlaybackState\(true\)/);
   assert.match(voice, /notifyPlaybackState\(false\)/);
 });

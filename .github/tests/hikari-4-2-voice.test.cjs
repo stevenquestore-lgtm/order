@@ -1,0 +1,40 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const read = file => fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www', file), 'utf8');
+
+test('HIKARI 4.2 exposes sentence-aware speech sequencing for long answers', () => {
+ const voice=read('hikari-voice.js'),ai=read('hikari-ai.js');
+ assert.match(voice,/function splitSpeech\(line,maxLength=260\)/);
+ assert.match(voice,/async function speakSequence\(/);
+ assert.match(voice,/speakDynamic\(chunks\[index\].*fromSequence:true,keepFeedPaused:true,preserveElement:true/);
+ assert.match(ai,/const speakHikariAnswer=.*speakSequence\|\|api\?\.speakDynamic/);
+ assert.match(ai,/speakHikariAnswer\(answer,bubble/);
+});
+
+test('HIKARI 4.2 keeps each speech chunk bounded and stops queued speech on explicit stop', () => {
+ const voice=read('hikari-voice.js');
+ assert.match(voice,/if\(!preserveSequence\)sequenceToken\+\+/);
+ assert.match(voice,/if\(token!==sequenceToken\)return false/);
+ assert.match(voice,/stop\(false\);const token=\+\+sequenceToken/);
+ assert.match(voice,/const chunks=splitSpeech\(line,260\)/);
+ assert.match(voice,/index<chunks\.length-1\)await wait\(180\)/);
+});
+
+test('HIKARI 4.2 avoids wasteful retries for client errors and offline requests', () => {
+ const voice=read('hikari-voice.js');
+ assert.match(voice,/navigator\.onLine===false/);
+ assert.match(voice,/error\.retryable=response\.status>=500\|\|response\.status===408/);
+ assert.match(voice,/if\(error&&error\.retryable===false\)break/);
+ assert.match(voice,/for\(let attempt=1;attempt<=3;attempt\+\+\)/);
+});
+
+test('HIKARI 4.2 preserves Alisa-only playback and the current release version', () => {
+ const voice=read('hikari-voice.js'),gradle=fs.readFileSync(path.join(root,'bloodchaos-ban/app/build.gradle'),'utf8');
+ assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance|BloodChaos\.speak/);
+ assert.match(voice,/HeyGen Alisa/);
+ assert.match(gradle,/versionCode 439/);assert.match(gradle,/versionName '1\.7\.323'/);
+});
