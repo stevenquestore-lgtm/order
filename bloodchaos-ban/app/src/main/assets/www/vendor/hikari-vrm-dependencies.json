@@ -21,15 +21,19 @@
     "pixivThreeVrm": {
       "version": "2.1.2",
       "path": "vendor/three-vrm.bundle.js",
-      "verified": false,
-      "status": "blocked-missing-upstream-bundle",
-      "license": "MIT"
+      "verified": true,
+      "status": "pinned-official-npm-package-downloaded-and-validated-at-build",
+      "license": "MIT",
+      "source": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.min.js",
+      "integrity": "Build verifies minimum size, VRMLoaderPlugin export, and app-local Three.js import; SHA-256 pinning remains required before production release."
     }
   },
   "policy": {
     "networkCdnRequired": false,
     "threeMustRemainOptionalToAppStartup": true,
     "defaultPortraitFallbackRequired": true,
-    "doNotEnableDefaultVrmUntilAllRuntimeEntriesVerified": true
+    "doNotEnableDefaultVrmUntilAllRuntimeEntriesVerified": true,
+    "buildTimeNetworkRequired": true,
+    "runtimeLoadsOnlyPackagedLocalFiles": true
   }
 }
