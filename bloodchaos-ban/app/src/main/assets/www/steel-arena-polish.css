@@ -1,0 +1,52 @@
+/* Steel Arena polish: responsive, consistent and data-accurate existing screens */
+.sa-operation-brief{margin-top:14px;padding:13px;border:1px solid #d8b16c55;background:linear-gradient(145deg,#17221a,#0a120e);box-shadow:inset 0 1px #ffffff08}
+.sa-operation-brief-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #d8b16c35}
+.sa-operation-brief-head span{color:#e4c487;font-size:9px;font-weight:900;letter-spacing:1.2px}
+.sa-operation-brief-head small{color:#819180;font-size:7px;letter-spacing:1px}
+.sa-operation-brief-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sa-operation-brief-grid article{display:grid;gap:5px;min-width:0;padding:9px;background:#ffffff06;border:1px solid #a5b99c20}
+.sa-operation-brief-grid article small{color:#8f9d8c;font-size:7px;letter-spacing:1px}
+.sa-operation-brief-grid article b{color:#dce5d8;font-size:9px;line-height:1.45;font-weight:600;overflow-wrap:anywhere}
+.sa-operation-brief-meta{display:grid;gap:5px;margin-top:9px;padding-top:8px;border-top:1px solid #a5b99c20}
+.sa-operation-brief-meta span{color:#aab8a7;font-size:7px;line-height:1.4;letter-spacing:.35px}
+.sa-operation-brief-meta span:last-child{color:#d2b579}
+.sa-hangar .sa-tabs button{min-width:0;line-height:1.25}
+.sa-hangar .sa-tabs button:focus-visible,.sa-hangar button:focus-visible{outline:2px solid #e4c487;outline-offset:2px}
+.steel-equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.steel-equipment-slot{min-width:0}
+.steel-equipment-item>div{flex:1}
+@media(max-width:680px){
+ .sa-hangar .sa-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px;margin:6px 0 8px}
+ .sa-hangar .sa-tabs button{min-height:36px;padding:6px 3px;font-size:6px;letter-spacing:0;white-space:normal}
+ .sa-hangar .sa-tabs button span{font-size:6px}
+ .sa-main{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+ .sa-operation-brief{margin-top:9px;padding:9px}
+ .sa-operation-brief-head{margin-bottom:7px;padding-bottom:6px}
+ .sa-operation-brief-head span{font-size:7px}.sa-operation-brief-head small{font-size:5px}
+ .sa-operation-brief-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .sa-operation-brief-grid article{padding:7px;gap:4px}
+ .sa-operation-brief-grid article small{font-size:5px}
+ .sa-operation-brief-grid article b{font-size:7px;line-height:1.35}
+ .sa-operation-brief-meta{margin-top:7px;padding-top:6px}
+ .sa-operation-brief-meta span{font-size:6px}
+ .steel-equipment-grid{grid-template-columns:1fr;gap:7px}
+ .steel-equipment-slot{padding:9px}
+ .steel-equipment-heading{margin-bottom:6px;padding-bottom:6px}
+ .steel-equipment-heading b{font-size:8px}
+ .steel-equipment-item{gap:7px;padding:7px 0}
+ .steel-equipment-item b{font-size:8px}
+ .steel-equipment-item small{font-size:7px}
+ .steel-equipment-item button{min-width:86px;padding:8px 7px;font-size:7px}
+ .steel-modules-grid{grid-template-columns:1fr}
+ .steel-cosmetic-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:360px){
+ .sa-hangar .sa-tabs button{font-size:5.5px}
+ .sa-operation-brief-grid article b{font-size:6.5px}
+ .steel-equipment-item button{min-width:78px;font-size:6px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .sa-operation-brief{margin-top:6px;padding:7px}
+ .sa-operation-brief-grid article{padding:5px}
+ .sa-operation-brief-meta{margin-top:5px;padding-top:5px}
+}
