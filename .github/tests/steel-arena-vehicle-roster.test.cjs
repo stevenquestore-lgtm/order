@@ -51,5 +51,5 @@ test('Server purchase RPC validates and charges new vehicle classes with BCoin',
 
 test('Vehicle migration preserves existing unlock data and does not reset accounts', () => {
   assert.match(migration, /unlocked_classes =\s*unlocked_classes\s*\|\|\s*jsonb_build_object/);
-  assert.doesNotMatch(migration, /truncate\s+|delete\s+from\s+public\\.bc_steel_accounts|drop\s+table/i);
+  assert.doesNotMatch(migration, /truncate\s+|delete\s+from\s+public\.bc_steel_accounts|drop\s+table/i);
 });
