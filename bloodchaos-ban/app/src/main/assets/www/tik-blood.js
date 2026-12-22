@@ -8,8 +8,8 @@
 
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v7";
-  const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6"];
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v8";
+  const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"];
   const SEEN_KEY = "bc_tikblood_seen_v1";
   const SEEN_LIMIT = 10000;
   const SOUND_KEY = "bc_tikblood_sound_enabled_v2";
@@ -128,15 +128,15 @@
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(history.slice(-SEEN_LIMIT))); } catch (_) {}
   }
   function saveCache() {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), videos })); } catch (_) {}
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), category: activeCategory, videos })); } catch (_) {}
   }
   function readCache() {
     try {
       const data = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
       if (data && data.savedAt && Date.now() - data.savedAt < CACHE_TTL &&
-          Array.isArray(data.videos) && data.videos.length) {
+          data.category === activeCategory && Array.isArray(data.videos) && data.videos.length) {
         const seen = new Set(readSeenHistory());
-        return data.videos.filter(item => item && !seen.has(videoKey(item)));
+        return data.videos.filter(item => item && (activeCategory === "all" || item.category === activeCategory) && !seen.has(videoKey(item)));
       }
     } catch (_) {}
     return null;
@@ -526,7 +526,11 @@
           throw new Error(data.error || "Не удалось получить видео.");
         }
         feedRetryDelay = 8000;
-        const incoming = Array.isArray(data.videos) ? data.videos.filter(item => item && item.url) : [];
+        const responseCategory = String(data.activeCategory || "all");
+        if (responseCategory !== activeCategory) throw new Error("СЕРВЕР ВЕРНУЛ ДРУГОЙ ЖАНР · ПОВТОРЯЮ ПОИСК");
+        const incoming = Array.isArray(data.videos) ? data.videos.filter(item =>
+          item && item.url && (activeCategory === "all" || String(item.category || "") === activeCategory)
+        ) : [];
         diag('tik.feed.response', { status: response.status, duration_ms: Date.now() - requestStartedAt, count: incoming.length });
         const uniqueIncoming = Array.from(new Map(incoming.map(item => [String(item.id || item.url), item])).values());
         if (!uniqueIncoming.length) throw new Error("Сервер пока не вернул новые ролики.");

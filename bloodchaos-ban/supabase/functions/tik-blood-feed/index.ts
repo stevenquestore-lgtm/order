@@ -17,6 +17,8 @@ const CONTENT_GROUPS = [
 ];
 const MIN_VIDEO_DURATION_SECONDS = 30;
 const MAX_VIDEOS_PER_GROUP = 24;
+const MIN_VIDEO_SHORT_SIDE = 720;
+const MAX_VIDEO_LONG_SIDE = 2560;
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 const QUERY_TIMEOUT = 9000;
 const cache = new Map<string, { until: number; videos: any[] }>();
@@ -42,28 +44,29 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
     Number(v.width) > 0 && Number(v.height) > 0
   ) as any[];
   if (!variants.length) return null;
-  const portrait = variants.filter(v => v.height > v.width);
-  // Preserve proper viewing quality on phones: prefer the highest available
-  // 720p/1080p rendition. Only fall back to smaller sources when the provider
-  // genuinely has no HD variant for this particular clip.
-  const candidates = (portrait.length ? portrait : variants)
-    .sort((a, b) => Number(a.width) * Number(a.height) - Number(b.width) * Number(b.height));
-  const hdCandidates = candidates.filter(v =>
-    Math.max(Number(v.width), Number(v.height)) <= 1920 &&
-    Math.min(Number(v.width), Number(v.height)) >= 720
+  // Never send a low-resolution rendition to the player. A clip without at
+  // least 720 pixels on its short side is excluded instead of silently falling
+  // back to a blurry 360p/480p stream.
+  const hdCandidates = variants.filter(v =>
+    Math.min(Number(v.width), Number(v.height)) >= MIN_VIDEO_SHORT_SIDE &&
+    Math.max(Number(v.width), Number(v.height)) <= MAX_VIDEO_LONG_SIDE
   );
-  const selected = hdCandidates[hdCandidates.length - 1] || candidates[candidates.length - 1] || candidates[0];
+  if (!hdCandidates.length) return null;
+  const portraitHd = hdCandidates.filter(v => Number(v.height) > Number(v.width));
+  const candidates = (portraitHd.length ? portraitHd : hdCandidates)
+    .sort((a, b) => Number(a.width) * Number(a.height) - Number(b.width) * Number(b.height));
+  const selected = candidates[candidates.length - 1];
   return {
     id: String(hit.id), url: selected.url, width: Number(selected.width), height: Number(selected.height),
     thumbnail: String(selected.thumbnail || ""), tags: String(hit.tags || "Pixabay video"),
     duration: Number(hit.duration || 0), author: String(hit.user || "Pixabay creator"),
-    source: String(hit.pageURL || "https://pixabay.com/videos/"), portrait: Boolean(portrait.length), category: group.id, categoryLabel: group.label,
+    source: String(hit.pageURL || "https://pixabay.com/videos/"), portrait: Number(selected.height) > Number(selected.width), category: group.id, categoryLabel: group.label,
   };
 }
 async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
   const page = 1 + Math.floor(Math.random() * 3);
-  const key = "curated-v6-quality-min30|" + group.id + "|" + term + "|" + page + "|" + order;
+  const key = "curated-v7-hd720-genre3|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;
@@ -132,11 +135,18 @@ Deno.serve(async (req: Request) => {
 
     // A balanced fan-out samples five different interests in parallel.
     const chosenGroup = CONTENT_GROUPS.find(group => group.id === requestedCategory);
+    if (requestedCategory !== "all" && !chosenGroup) {
+      return json({ error: "Неизвестный жанр ленты." }, 400);
+    }
     const groups = chosenGroup ? [chosenGroup] : shuffle(CONTENT_GROUPS).slice(0, 5);
     const queryJobs = groups.flatMap(group => {
-      const terms = chosenGroup ? shuffle(group.terms).slice(0, 2) : [group.terms[Math.floor(Math.random() * group.terms.length)]];
+      // A selected genre fans out across three distinct search intents, but
+      // never includes another group. This keeps long scrolling sessions pure.
+      const terms = chosenGroup
+        ? shuffle(group.terms).slice(0, 3)
+        : [group.terms[Math.floor(Math.random() * group.terms.length)]];
       return terms.map((term, index) => ({
-        group, term, order: chosenGroup ? (index === 0 ? "latest" : "popular") : (index < 3 ? "latest" : "popular"),
+        group, term, order: chosenGroup ? (index === 2 ? "popular" : "latest") : (Math.random() < 0.5 ? "latest" : "popular"),
       }));
     });
     const settled = await Promise.allSettled(queryJobs.map(job =>
