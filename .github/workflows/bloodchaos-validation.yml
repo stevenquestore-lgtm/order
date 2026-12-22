@@ -107,6 +107,10 @@ jobs:
 
       - name: Test owner-only diagnostics privacy and lifecycle
         run: node --test .github/tests/owner-diagnostics-runtime.test.cjs
+      - name: Test BLOODCHAOS product marketplace and owner-only catalog controls
+        run: node --test .github/tests/bloodchaos-marketplace.test.cjs
+      - name: Syntax-check BLOODCHAOS product marketplace runtime
+        run: node --check bloodchaos-ban/app/src/main/assets/www/bloodchaos-market.js
 
       - name: Test Winter Wonder gift confirmation and idempotent retry
         run: node --test .github/tests/winter-wonder-runtime.test.cjs
