@@ -1406,7 +1406,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
  const audio=$('bcAudio'); if(!audio)return;
  let tracks=[];
  let current=-1,shuffle=true,repeat=false,restorePosition=0,bag=[],history=[];
- let giftPlayback=false;
+ let giftPlayback=false,musicPlaybackRequested=false;
  let hikariDanceAudio=null,hikariDancePrevious=null,hikariDanceTimer=0,hikariDanceBag=[],hikariDanceLastTrack='';
  let hikariDanceContext=null,hikariDanceSource=null,hikariDanceAnalyser=null,hikariDanceFrame=0;
  function stopHikariDanceMusic(resumeBackground=true,preservePrevious=false){
@@ -1534,7 +1534,9 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   $('bcShuffle').setAttribute('aria-pressed',String(shuffle));
   $('bcRepeat').setAttribute('aria-pressed',String(repeat));
  }
+ window.BloodChaosMusicBackgroundActive=()=>musicPlaybackRequested;
  function loadCurrent(autoplay){
+  if(autoplay)musicPlaybackRequested=true;
   if(!tracks.length||current<0||current>=tracks.length)return;
   if(autoplay)ensureVisualizer();
   const t=tracks[current],oldName=saved('trackName');
@@ -1546,9 +1548,10 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   $('bcTrackTitle').textContent='СЛУЧАЙНЫЙ МИКС';
   $('bcTrackArtist').textContent='BLOODCHAOS · OFFLINE MIX';
   persist('trackName','hidden-random-mix');persist('trackIndex',current);persist('lastTrackName',t.name);render();
-  if(autoplay)audio.play().catch(()=>{$('bcTrackArtist').textContent='Нажми PLAY, чтобы включить случайный микс'});
+  if(autoplay)audio.play().catch(()=>{musicPlaybackRequested=false;$('bcTrackArtist').textContent='Нажми PLAY, чтобы включить случайный микс'});
  }
  function play(){
+  musicPlaybackRequested=true;
   ensureVisualizer();
   if(current<0){current=Math.floor(Math.random()*tracks.length);refillBag(current);loadCurrent(false)}
   if(!audio.src)loadCurrent(false);
@@ -1566,7 +1569,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   if(history.length){current=history.pop();loadCurrent(true);return}
   next();
  }
- $('bcPlayTrack').addEventListener('click',()=>audio.paused?play():(audio.pause(),$('bcPlayTrack').textContent='▶'));
+ $('bcPlayTrack').addEventListener('click',()=>audio.paused?play():(musicPlaybackRequested=false,audio.pause(),$('bcPlayTrack').textContent='▶'));
  $('bcNextTrack').addEventListener('click',next);$('bcPrevTrack').addEventListener('click',prev);
  $('bcShuffle').addEventListener('click',()=>{shuffle=!shuffle;if(shuffle)refillBag(current);render()});
  $('bcRepeat').addEventListener('click',()=>{repeat=!repeat;audio.loop=repeat;render()});
@@ -1582,7 +1585,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   if(restorePosition>0&&restorePosition<audio.duration)audio.currentTime=restorePosition;
   restorePosition=0;
  });
- audio.addEventListener('play',()=>{$('bcPlayTrack').textContent='Ⅱ';ensureVisualizer();render()});
+ audio.addEventListener('play',()=>{musicPlaybackRequested=true;$('bcPlayTrack').textContent='Ⅱ';ensureVisualizer();render()});
  audio.addEventListener('pause',()=>{$('bcPlayTrack').textContent='▶';persist('position',audio.currentTime);stopVisualizer()});
  audio.addEventListener('error',()=>{if(giftPlayback||!tracks.length)return;bag=bag.filter(i=>i!==current);next()});
  audio.addEventListener('ended',()=>{if(giftPlayback){giftPlayback=false;const prev=window.__bcGiftPrevious;if(prev){audio.pause();audio.src=prev.src;audio.load();audio.addEventListener('loadedmetadata',()=>{try{audio.currentTime=prev.time||0}catch(e){}audio.pause();audio.loop=repeat;$('bcTrackTitle').textContent='СЛУЧАЙНЫЙ МИКС';$('bcTrackArtist').textContent='BLOODCHAOS · OFFLINE MIX';$('bcPlayTrack').textContent='▶'},{once:true});window.__bcGiftPrevious=null}return}if(!repeat)next()});
