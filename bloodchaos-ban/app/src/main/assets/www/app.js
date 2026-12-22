@@ -232,6 +232,7 @@ async function startArcadeServerSession(game){
  const uid=window.BloodChaosAuth?.userId||null,api=window.BloodChaosArcadeAPI;
  if(!uid||!api){paintArcadeServer();return null}
  if(arcadeServerPending&&arcadeServerPending.userId===uid){
+  if(arcadeServerPending.game!==game){paintArcadeServer();return null}
   if(arcadeServerPending.sessionId){paintArcadeServer();return null}
   if(arcadeServerPending.startRequestId){
    try{
@@ -259,19 +260,19 @@ async function startArcadeServerSession(game){
 }
 async function finishArcadeServerSession(game){
  const uid=window.BloodChaosAuth?.userId||null,api=window.BloodChaosArcadeAPI,pending=arcadeServerPending;
- if(!uid||!api||!pending||pending.userId!==uid||pending.game!==game)return;
+ if(!uid||!api||!pending||pending.userId!==uid||pending.game!==game)return null;
  try{
   if(!pending.sessionId&&pending.startRequestId){
    const recoveredStart=await withServerDeadline(api.action('start',{game:pending.game},pending.startRequestId),'Восстановление аркады');
-   if(!recoveredStart||recoveredStart.error||!recoveredStart.data?.session_id){paintArcadeServer();return}
+   if(!recoveredStart||recoveredStart.error||!recoveredStart.data?.session_id){paintArcadeServer();return null}
    pending.sessionId=recoveredStart.data.session_id;
   }
-  if(!pending.sessionId)return;
+  if(!pending.sessionId)return null;
   pending.finishing=true;pending.finishRequestId=pending.finishRequestId||arcadeServerUuid();
   try{localStorage.setItem(arcadeServerPendingKey,JSON.stringify(pending))}catch(e){}
   paintArcadeServer();
   const response=await withServerDeadline(api.action('finish',{session_id:pending.sessionId},pending.finishRequestId),'Сохранение результата аркады');
-  if(!response||response.error){const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent='Результат ожидает подтверждения сервера. Повтор будет безопасным.';return}
+  if(!response||response.error){const node=document.getElementById('arcadeVerifiedStatus');if(node)node.querySelector('span').textContent='Результат ожидает подтверждения сервера. Повторная отправка безопасна.';return null}
   if(response.data?.state)applyArcadeServerState(response.data.state);
   window.dispatchEvent(new Event('bc:coins-updated'));
   window.dispatchEvent(new Event('bc:commander-rating-updated'));
@@ -279,20 +280,30 @@ async function finishArcadeServerSession(game){
   const node=document.getElementById('arcadeVerifiedStatus');
   if(node)node.querySelector('span').textContent=response.data?.confirmed?'СЕССИЯ ПОДТВЕРЖДЕНА СЕРВЕРОМ · +'+(Number(response.data.reward_bc)||0)+' BC':'Сервер не подтвердил награду: '+(response.data?.reason||'проверка не пройдена')+'.';
   paintArcadeServer();
- }catch(e){paintArcadeServer()}
+  return response.data||null;
+ }catch(e){paintArcadeServer();return null}
 }
 
+const arcadeGameIdForKey=key=>({brick:'brick_blast',frog:'snappy_frog'})[key]||null;
 window.BloodChaosArcadeBridge={
- async start(){
+ async start(key){
   if(!window.BloodChaosAuth?.isAuthenticated)return {sessionId:null,guest:true};
-  const sessionId=await startArcadeServerSession('blastar');
+  const game=arcadeGameIdForKey(key);
+  if(!game)return {blocked:true};
+  const sessionId=await startArcadeServerSession(game);
   if(!sessionId)return {blocked:true};
-  return {sessionId,guest:false};
+  return {sessionId,guest:false,game};
  },
- async finish(){await finishArcadeServerSession('blastar');window.dispatchEvent(new Event('bc:coins-updated'));const status=document.querySelector('#arcadeVerifiedStatus span')?.textContent||'';return status.includes('СЕССИЯ ПОДТВЕРЖДЕНА СЕРВЕРОМ')},
- async abandon(){
-  const pending=arcadeServerPending,uid=window.BloodChaosAuth?.userId;
-  if(!pending||!uid||pending.userId!==uid||pending.game!=='blastar')return false;
+ async finish(key){
+  const game=arcadeGameIdForKey(key);
+  if(!game)return {confirmed:false,reason:'unknown_game',reward_bc:0};
+  const result=await finishArcadeServerSession(game);
+  window.dispatchEvent(new Event('bc:coins-updated'));
+  return result||{confirmed:false,reason:'pending',reward_bc:0};
+ },
+ async abandon(key){
+  const game=arcadeGameIdForKey(key),pending=arcadeServerPending,uid=window.BloodChaosAuth?.userId;
+  if(!game||!pending||!uid||pending.userId!==uid||pending.game!==game)return false;
   try{
    if(pending.sessionId&&window.BloodChaosArcadeAPI){
     const result=await window.BloodChaosArcadeAPI.action('abandon',{session_id:pending.sessionId},arcadeServerUuid());
