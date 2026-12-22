@@ -373,11 +373,11 @@ test('Tik Blood automatically downloads the full music pack and refreshes its no
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   assert.ok(!html.includes('id="tbDownloadMusicPack"'), 'Tik Blood must not require a manual music download button');
   assert.ok(js.includes('function startAutomaticMusicPackDownload()'));
-  assert.ok(js.includes('manager.download()'));
+  assert.ok(js.includes('manager.download("tikblood")'));
   assert.ok(js.includes('startAutomaticMusicPackDownload();'));
   assert.ok(js.includes('await loadSoundtrackLibrary()'), 'The full catalog must be loaded after installation');
   assert.ok(js.includes("bc:music-pack-updated"));
-  assert.ok(pack.includes("download:startDownload"));
+  assert.ok(pack.includes("download:(owner)=>startDownload(owner||'manual')"));
   assert.ok(js.includes("soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack))"));
   assert.ok(js.includes("if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))"));
 });

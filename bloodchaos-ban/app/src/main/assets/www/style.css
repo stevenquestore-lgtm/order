@@ -4029,3 +4029,8 @@ html,body{margin:0}
 .bc-tikblood-page .tb-library-callout button{min-height:38px;padding:0 14px;border:1px solid #c33b53;border-radius:10px;background:#741c30;color:#fff;font:800 9px system-ui,sans-serif;letter-spacing:.6px}
 .bc-tikblood-page .tb-library-callout button:disabled{opacity:.55}
 @media(prefers-reduced-motion:reduce){.bc-tikblood-page .tb-video-backdrop{filter:blur(18px) brightness(.5)}}
+
+
+/* TIK BLOOD · edge-to-edge playback: remove letterbox bars on every aspect ratio */
+.bc-tikblood-page .tb-player-wrap{aspect-ratio:9/16;overflow:hidden;background:#000}
+.bc-tikblood-page .tb-player-wrap video{object-fit:cover!important;object-position:center center;background:#000!important}
