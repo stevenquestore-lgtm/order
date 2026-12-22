@@ -191,44 +191,57 @@
       return Promise.reject(error);
     }
   }
-  window.addEventListener("bc:music-pack-updated", () => {
+  window.addEventListener("bc:music-pack-updated", async () => {
     soundtrackFiles = [];
     soundtrackBag = [];
     soundtrackLoadPromise = null;
     currentSoundtrack = "";
-    if (soundEnabled && isPageActive()) startSoundtrack(true).catch(error => console.warn("[Tik Blood] Offline soundtrack refresh failed", error));
-  });
-  // The soundtrack manifest is loaded only while Tik Blood is active.
-  const libraryCallout = $("tbLibraryCallout");
-  const libraryHint = $("tbLibraryHint");
-  const downloadLibraryButton = $("tbDownloadMusicPack");
-  function syncLibraryCallout() {
-    if (!libraryCallout || !window.BloodChaosMusicPack) return;
-    const state = window.BloodChaosMusicPack.status();
-    libraryCallout.hidden = !!state.installed;
-    if (libraryHint) libraryHint.textContent = state.installed
-      ? "ПОЛНАЯ БИБЛИОТЕКА ДОСТУПНА"
-      : "СЕЙЧАС 8 ОФЛАЙН-ТРЕКОВ · МОЖНО ЗАГРУЗИТЬ ВСЮ БИБЛИОТЕКУ";
-  }
-  if (downloadLibraryButton) downloadLibraryButton.addEventListener("click", () => {
-    if (!window.BloodChaosMusicPack || typeof window.BloodChaosMusicPack.download !== "function") {
-      if (libraryHint) libraryHint.textContent = "ОТКРОЙ BLOODCHAOS MUSIC И НАЖМИ «СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ»";
-      return;
-    }
-    downloadLibraryButton.disabled = true;
-    if (libraryHint) libraryHint.textContent = "ЗАГРУЗКА ПОЛНОЙ МУЗЫКАЛЬНОЙ БИБЛИОТЕКИ…";
-    window.BloodChaosMusicPack.download();
-    const poll = window.setInterval(() => {
-      const state = window.BloodChaosMusicPack.status();
-      if (!state.downloading) {
-        window.clearInterval(poll);
-        downloadLibraryButton.disabled = false;
-        syncLibraryCallout();
+    try {
+      await loadSoundtrackLibrary();
+      if (soundEnabled && isPageActive()) {
+        prepareSoundtrack(true);
+        startSoundtrack(false).catch(error => console.warn("[Tik Blood] Full-library soundtrack playback is waiting for a user gesture", error));
       }
-    }, 1000);
+    } catch (error) {
+      console.warn("[Tik Blood] Full soundtrack library refresh failed", error);
+    }
   });
-  syncLibraryCallout();
-  window.addEventListener("bc:music-pack-updated", syncLibraryCallout);
+  // Tik Blood automatically fetches the complete soundtrack pack on first entry.
+  // The bundled starter set keeps audio available while the full library downloads.
+  let automaticPackDownloadStarted = false;
+  let automaticPackProgressTimer = 0;
+  function startAutomaticMusicPackDownload() {
+    const manager = window.BloodChaosMusicPack;
+    if (!manager || typeof manager.download !== "function" || automaticPackDownloadStarted) return;
+    const state = manager.status();
+    if (state.installed || state.downloading) return;
+    automaticPackDownloadStarted = true;
+    setStatus("ПОДКЛЮЧАЮ ПОЛНУЮ МУЗЫКАЛЬНУЮ БИБЛИОТЕКУ…");
+    Promise.resolve(manager.download()).then(() => {
+      if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
+      automaticPackProgressTimer = window.setInterval(() => {
+        const current = manager.status();
+        if (current.downloading) {
+          const percent = current.totalBytes > 0
+            ? Math.min(100, Math.floor(current.downloadedBytes * 100 / current.totalBytes))
+            : 0;
+          if (isPageActive()) setStatus("ЗАГРУЖАЮ ТРЕКИ · " + percent + "%");
+          return;
+        }
+        window.clearInterval(automaticPackProgressTimer);
+        automaticPackProgressTimer = 0;
+        if (current.installed) {
+          if (isPageActive()) setStatus("ПОЛНАЯ МУЗЫКАЛЬНАЯ БИБЛИОТЕКА ГОТОВА");
+        } else {
+          automaticPackDownloadStarted = false;
+          if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ ВСЕ ТРЕКИ · ПОВТОРЮ ПРИ СЛЕДУЮЩЕМ ВХОДЕ");
+        }
+      }, 900);
+    }).catch(error => {
+      automaticPackDownloadStarted = false;
+      if (isPageActive()) setStatus("ЗАГРУЗКА МУЗЫКИ НЕ УДАЛАСЬ · " + (error.message || "ПОВТОРЮ ПОЗЖЕ"));
+    });
+  }
 
   const soundButton = $("tbSound");
   const volumeControl = $("tbMusicVolume");
@@ -546,7 +559,7 @@
         if (soundEnabled && isPageActive()) {
           try {
             prepareSoundtrack(false);
-            setStatus("ЗВУК ВКЛЮЧЁН · НАЖМИ НА ЛЕНТУ ДЛЯ СТАРТА МУЗЫКИ");
+            setStatus("СЛУЧАЙНЫЙ ТРЕК ВЫБРАН · МУЗЫКА ЗАПУСТИТСЯ ПРИ ПЕРВОМ КАСАНИИ");
           } catch (error) {
             setStatus("МУЗЫКА НЕ ГОТОВА · " + (error.message || "ПОВТОРИ ПОЗЖЕ"));
           }
@@ -554,6 +567,7 @@
       }).catch(() => {
         if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ МУЗЫКУ · ПРОВЕРЯЮ БИБЛИОТЕКУ");
       });
+      startAutomaticMusicPackDownload();
     }
     if (!feedStarted) {
       feedStarted = true;
