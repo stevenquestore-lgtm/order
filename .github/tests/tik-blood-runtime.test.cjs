@@ -235,13 +235,13 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v6-quality-min30|" + group.id + "|" + term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "curated-v7-hd720-genre3|" + group.id + "|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v7"'));
-  assert.ok(js.includes('const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6"]'));
+  assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v8"'));
+  assert.ok(js.includes('const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"]'));
   assert.ok(js.includes('localStorage.getItem(legacyKey)'));
   assert.ok(js.includes('localStorage.removeItem(legacyKey)'));
   assert.ok(js.includes('const SEEN_LIMIT = 10000'));
@@ -265,7 +265,7 @@ test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After 
 test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous page-one catalog', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v6-quality-min30|" + group.id + "|" + term + "|" + page + "|" + order;'));
+  assert.ok(edge.includes('const key = "curated-v7-hd720-genre3|" + group.id + "|" + term + "|" + page + "|" + order;'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
 });
 
@@ -274,7 +274,7 @@ test('Tik Blood feed excludes clips shorter than 30 seconds and uses a curated c
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 30'));
   assert.ok(edge.includes('video.duration >= MIN_VIDEO_DURATION_SECONDS'));
-  assert.ok(edge.includes('curated-v6-quality-min30|'));
+  assert.ok(edge.includes('curated-v7-hd720-genre3|'));
 });
 
 test('Tik Blood keeps all separately uploaded music filenames in the shuffled library', () => {
@@ -447,7 +447,7 @@ test('Tik Blood selects HD renditions and invalidates the previous low-resolutio
  assert.ok(edge.includes('Math.max(Number(v.width), Number(v.height)) <= 1920'));
  assert.ok(edge.includes('Math.min(Number(v.width), Number(v.height)) >= 720'));
  assert.ok(edge.includes('hdCandidates[hdCandidates.length - 1]'));
- assert.ok(edge.includes('curated-v6-quality-min30|'));
+ assert.ok(edge.includes('curated-v7-hd720-genre3|'));
  assert.ok(!edge.includes('curated-v5-mobile-lite-min30|'));
 });
 
