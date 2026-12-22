@@ -4034,3 +4034,33 @@ html,body{margin:0}
 /* TIK BLOOD · edge-to-edge playback: remove letterbox bars on every aspect ratio */
 .bc-tikblood-page .tb-player-wrap{aspect-ratio:9/16;overflow:hidden;background:#000}
 .bc-tikblood-page .tb-player-wrap video{object-fit:cover!important;object-position:center center;background:#000!important}
+
+
+/* TIK BLOOD · final full-bleed video surface (no top/bottom letterbox bands) */
+.bc-tikblood-page .tb-player-wrap{
+  width:100%;
+  height:min(72svh,780px);
+  min-height:380px;
+  max-height:none;
+  aspect-ratio:auto;
+  border:0!important;
+  border-radius:0!important;
+  background:#080a0e!important;
+  overflow:hidden;
+}
+.bc-tikblood-page .tb-player-wrap video{
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:50% 50%!important;
+  transform:scale(1.09)!important;
+  background:transparent!important;
+}
+.bc-tikblood-page .tb-video-backdrop{opacity:1!important;filter:blur(24px) saturate(1.15) brightness(.42)!important}
+@media(max-width:520px){
+  .bc-tikblood-page .tb-viewer{width:100%!important;max-width:430px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+  .bc-tikblood-page .tb-player-wrap{height:min(72svh,780px);min-height:360px}
+}
+@media(max-height:650px) and (orientation:landscape){
+  .bc-tikblood-page .tb-player-wrap{height:78svh;min-height:220px;max-height:none;aspect-ratio:auto}
+}

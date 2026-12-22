@@ -47,4 +47,19 @@ assert.match(html, /src="music-pack\.js"><\/script><script src="app\.js"/, "The 
 assert.match(release, /release\/BLOODCHAOS-music-pack\.zip/, "The release must attach the full offline music archive.");
 assert.match(release, /musicPackSha256/, "The release manifest must publish the archive checksum.");
 assert.match(validation, /music-pack-runtime\.test\.cjs/, "PR validation must run the music pack regression test.");
+
+// Installed music lives under getFilesDir(), not cacheDir or the APK assets.
+// Android in-place APK updates preserve app-private files; startup only removes
+// abandoned staging/backup trees and never deletes the installed music-pack directory.
+assert.match(java, /new File\(getFilesDir\(\), "music-pack"\)/);
+assert.match(java, /new File\(getCacheDir\(\), "bloodchaos-music-pack\.zip\.download"\)/);
+assert.match(java, /musicPackDirectory\.isDirectory\(\)/);
+assert.match(java, /putString\("music_pack_sha256", expectedSha256\)/);
+assert.match(java, /deleteMusicPackTree\(musicPackStaging\)/);
+assert.doesNotMatch(java.slice(java.indexOf("File musicPackDirectory = new File(getFilesDir(), \"music-pack\")"), java.indexOf("WebViewAssetLoader assetLoader")), /deleteMusicPackTree\(musicPackDirectory\)/);
+assert.match(tik, /The full music archive is an app-owned offline asset/);
+assert.doesNotMatch(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload/);
+assert.match(tik, /Do not call play\(\) here: Android may reject playback outside a user gesture/);
+console.log("Offline music persistence and non-disruptive soundtrack refresh checks passed.");
+
 console.log("Offline music pack checks passed: APK starter set, private storage, verified archive, Music/Tik Blood integration and release metadata.");
