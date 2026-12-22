@@ -841,7 +841,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    let musicLabel='Не проверено',musicOk=null;
    try{
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
-    try{const response=await fetch('music/tracks/manifest.json',{cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);const names=await response.json();if(!Array.isArray(names))throw new Error('Некорректный manifest');const count=names.filter(x=>typeof x==='string'&&/\.(mp3|m4a)$/i.test(x)).length;musicLabel=count+' офлайн-треков';musicOk=count>0}
+    try{const names=window.BloodChaosMusicPack?await window.BloodChaosMusicPack.loadManifest():(await fetch('music/tracks/manifest.json',{cache:'no-store',signal:controller.signal})).json();if(!Array.isArray(names))throw new Error('Некорректный manifest');const count=names.filter(x=>typeof x==='string'&&/\.(mp3|m4a)$/i.test(x)).length;musicLabel=count+' офлайн-треков';musicOk=count>0}
     finally{clearTimeout(timer)}
    }catch(e){musicLabel='Manifest недоступен';musicOk=false}
    rows.push(diagRow('Музыкальная библиотека',musicLabel,musicOk));
@@ -1591,28 +1591,31 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   for(let attempt=0;attempt<40&&!tracks.length;attempt++)await new Promise(resolve=>setTimeout(resolve,250));
   if(!tracks.length)return false;
   const prev={src:audio.src,time:audio.currentTime||0};window.__bcGiftPrevious=prev;giftPlayback=true;audio.pause();audio.loop=false;
-  audio.src=new URL('music/tracks/'+encodeURIComponent(name),document.baseURI).href;audio.load();
+  audio.src=window.BloodChaosMusicPack?window.BloodChaosMusicPack.trackUrl(name):new URL('music/tracks/'+encodeURIComponent(name),document.baseURI).href;audio.load();
   try{await audio.play();$('bcTrackTitle').textContent='ПОДАРОК СНЕГУРОЧКИ';$('bcTrackArtist').textContent='НОВОГОДНИЙ СЛУЧАЙНЫЙ ТРЕК';$('bcPlayTrack').textContent='Ⅱ';return true}
   catch(error){giftPlayback=false;window.__bcGiftPrevious=null;audio.src=prev.src;audio.load();return false}
  };
- const manifestCandidates=['music/tracks/manifest.json','./music/tracks/manifest.json'];
- (async()=>{
-  let files=null,lastError=null;
-  for(const path of manifestCandidates){
-   try{const response=await fetch(new URL(path,document.baseURI).href,{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status+' · '+path);const data=await response.json();if(!Array.isArray(data))throw new Error('Некорректный manifest · '+path);files=data;break}catch(error){lastError=error}
-  }
-  if(!files)throw lastError||new Error('Manifest недоступен');
-  const audioFiles=files.filter(name=>typeof name==='string'&&/\.(mp3|m4a)$/i.test(name));
+ const loadMusicTracks=async()=>{
+  let files=null;
+  if(window.BloodChaosMusicPack)files=await window.BloodChaosMusicPack.loadManifest();
+  else{const response=await fetch(new URL('music/tracks/manifest.json',document.baseURI).href,{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);files=await response.json()}
+  const audioFiles=files.filter(name=>typeof name==='string'&&/\\.(mp3|m4a)$/i.test(name));
   if(!audioFiles.length)throw new Error('В сборке нет MP3/M4A');
-  tracks=audioFiles.map((name,index)=>({id:index+1,name,url:'music/tracks/'+encodeURIComponent(name)}));
-  current=randomInitialIndex();refillBag(current);render();loadCurrent(false);
+  const currentName=tracks[current]?.name||saved('lastTrackName')||'';
+  const wasPlaying=!audio.paused;
+  tracks=audioFiles.map((name,index)=>({id:index+1,name,url:window.BloodChaosMusicPack?window.BloodChaosMusicPack.trackUrl(name):'music/tracks/'+encodeURIComponent(name)}));
+  current=Math.max(0,tracks.findIndex(track=>track.name===currentName));
+  if(current<0)current=randomInitialIndex();
+  history=[];refillBag(current);render();loadCurrent(wasPlaying);
   $('bcTrackArtist').textContent='BLOODCHAOS · '+tracks.length+' ТРЕКОВ ОФЛАЙН';
- })().catch(error=>{
+ };
+ loadMusicTracks().catch(error=>{
   console.error('[BLOODCHAOS Music] library load failed',error);
   tracks=[];$('bcTrackCount').textContent='0';
   $('bcTrackArtist').textContent='Музыка не загрузилась: '+(error&&error.message||'ошибка файлов');
-  $('bcPlaylist').innerHTML='<div class="bc-empty-library">♫<b>МУЗЫКА НЕ ЗАГРУЗИЛАСЬ</b><span>Проверь музыкальные файлы в APK и повтори запуск.</span></div>';
- }); 
+  $('bcPlaylist').innerHTML='<div class="bc-empty-library">♫<b>МУЗЫКА НЕ ЗАГРУЗИЛАСЬ</b><span>Проверь музыкальные файлы и повтори запуск.</span></div>';
+ });
+ window.addEventListener('bc:music-pack-updated',()=>{loadMusicTracks().catch(error=>console.warn('[BLOODCHAOS Music] Could not refresh the offline playlist',error))});
 })();
 
 /* BLOOD PET REBORN */
