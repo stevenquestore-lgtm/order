@@ -178,19 +178,37 @@ $duel_runtime$;
 
 
 INSERT INTO public.bc_coin_accounts(user_id,balance) VALUES('00000000-0000-0000-0000-000000000003',1000) ON CONFLICT(user_id) DO UPDATE SET balance=excluded.balance;
+UPDATE public.bc_casino_accounts SET cases_opened=0,daily_date=current_date,last_action_at=NULL WHERE user_id='00000000-0000-0000-0000-000000000003';
 SELECT set_config('bc.test.casino_collection',(SELECT to_jsonb(collection)::text FROM public.bc_casino_accounts WHERE user_id='00000000-0000-0000-0000-000000000003'),false);
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $casino_bcoin_case_runtime$
-DECLARE v_before jsonb:=current_setting('bc.test.casino_collection')::jsonb; v_case jsonb; v_retry jsonb; v_reward integer;
+DECLARE
+  v_before jsonb:=current_setting('bc.test.casino_collection')::jsonb;
+  v_case jsonb; v_case2 jsonb; v_case3 jsonb; v_retry jsonb;
+  v_reward integer; v_reward2 integer; v_reward3 integer;
 BEGIN
   v_case:=public.bc_casino_action('case',jsonb_build_object('case_type','standard'),'40000000-0000-0000-0000-000000000020'::uuid);
   v_reward:=(v_case->'result'->>'bcoin_reward')::integer;
   IF v_reward NOT IN (0,10,25,50) THEN RAISE EXCEPTION 'standard case returned an invalid BCoin prize: %',v_case; END IF;
-  IF (v_case->'state'->>'balance')::integer<>975+v_reward THEN RAISE EXCEPTION 'case balance delta is incorrect: %',v_case; END IF;
-  IF v_case->'state'->'collection' IS DISTINCT FROM v_before THEN RAISE EXCEPTION 'new BCoin case changed archived cosmetic collection'; END IF;
-  v_retry:=public.bc_casino_action('case',jsonb_build_object('case_type','standard'),'40000000-0000-0000-0000-000000000020'::uuid);
-  IF v_retry IS DISTINCT FROM v_case THEN RAISE EXCEPTION 'case retry was not idempotent'; END IF;
+  IF (v_case->'state'->>'balance')::integer<>975+v_reward THEN RAISE EXCEPTION 'standard case balance delta is incorrect: %',v_case; END IF;
+
+  PERFORM pg_sleep(0.12);
+  v_case2:=public.bc_casino_action('case',jsonb_build_object('case_type','premium'),'40000000-0000-0000-0000-000000000022'::uuid);
+  v_reward2:=(v_case2->'result'->>'bcoin_reward')::integer;
+  IF v_reward2 NOT IN (0,25,50,125) THEN RAISE EXCEPTION 'premium case returned an invalid BCoin prize: %',v_case2; END IF;
+  IF (v_case2->'state'->>'balance')::integer<>925+v_reward+v_reward2 THEN RAISE EXCEPTION 'premium case balance delta is incorrect: %',v_case2; END IF;
+
+  PERFORM pg_sleep(0.12);
+  v_case3:=public.bc_casino_action('case',jsonb_build_object('case_type','legendary'),'40000000-0000-0000-0000-000000000023'::uuid);
+  v_reward3:=(v_case3->'result'->>'bcoin_reward')::integer;
+  IF v_reward3 NOT IN (0,50,125,250) THEN RAISE EXCEPTION 'legendary case returned an invalid BCoin prize: %',v_case3; END IF;
+  IF (v_case3->'state'->>'balance')::integer<>845+v_reward+v_reward2+v_reward3 THEN RAISE EXCEPTION 'legendary case balance delta is incorrect: %',v_case3; END IF;
+  IF (v_case3->'state'->>'cases')::integer<>3 THEN RAISE EXCEPTION 'daily case limit counter is incorrect: %',v_case3; END IF;
+  IF v_case3->'state'->'collection' IS DISTINCT FROM v_before THEN RAISE EXCEPTION 'new BCoin cases changed archived cosmetic collection'; END IF;
+
+  v_retry:=public.bc_casino_action('case',jsonb_build_object('case_type','legendary'),'40000000-0000-0000-0000-000000000023'::uuid);
+  IF v_retry IS DISTINCT FROM v_case3 THEN RAISE EXCEPTION 'case retry was not idempotent'; END IF;
 END
 $casino_bcoin_case_runtime$;
 RESET ROLE;
