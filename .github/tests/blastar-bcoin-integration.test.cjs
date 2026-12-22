@@ -54,7 +54,7 @@ test('Android bridge returns completed BLOOD SPACE sessions to the WebView', () 
 });
 
 test('BLOOD SPACE rewards use the existing server BCoin arcade contract', () => {
-  const sql = read('bloodchaos-ban/supabase/migrations/20261222030000_blastar_bcoin_arcade_integration.sql');
+  const sql = read('bloodchaos-ban/supabase/migrations/20261222011104_blastar_bcoin_arcade_integration.sql');
   assert.match(sql, /'range'::text,'quiz'::text,'blastar'::text/);
   assert.match(sql, /v_game not in \('range','quiz','blastar'\)/);
   assert.match(sql, /when 'blastar' then 30/);

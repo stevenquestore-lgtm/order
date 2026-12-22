@@ -274,7 +274,7 @@ $wallet_conversion$;
 \i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
 \i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
 \i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
-\i bloodchaos-ban/supabase/migrations/20261222030000_blastar_bcoin_arcade_integration.sql
+\i bloodchaos-ban/supabase/migrations/20261222011104_blastar_bcoin_arcade_integration.sql
 
 do $conversion_idempotency$
 begin
