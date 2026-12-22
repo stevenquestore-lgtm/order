@@ -546,6 +546,7 @@ test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD 
   assert.match(online, /askBloodAI\(messages,context,persona='blood-ai'\)/);
   assert.ok(online.includes('body:JSON.stringify({messages,context,persona})'));
   assert.ok(online.includes('window.fetch(endpoint'));
+  assert.ok(online.includes("headers.Authorization='Bearer '+accessToken"));
   assert.ok(online.includes('signal:controller.signal'));
   assert.match(edge, /body\.persona === "hikari"/);
   assert.match(edge, /Ты — Хикари/);
