@@ -17,7 +17,7 @@ assert.match(gradle, /def musicBaseTrackNames = \[/, "The APK must retain an off
 assert.match(gradle, /prepareBloodChaosMusicBase/, "The starter music task must be part of asset preparation.");
 assert.match(gradle, /createBloodChaosMusicPack/, "The full downloadable pack must be built from the same verified source tracks.");
 assert.match(gradle, /BLOODCHAOS-music-pack\.zip/, "The archive output name must be stable.");
-assert.match(gradle, /SHA-256 \\\$\{hash\}/, "The archive must receive a SHA-256 digest.");
+assert.ok(gradle.includes('SHA-256 ${hash}.'), "The archive must log its SHA-256 digest.");
 assert.match(java, /addPathHandler\("\/music-pack\/", new WebViewAssetLoader\.InternalStoragePathHandler/, "WebView must serve the installed pack from private app storage.");
 assert.match(java, /@JavascriptInterface public String musicPackStatus\(\)/, "The UI needs native pack status.");
 assert.match(java, /@JavascriptInterface public void downloadMusicPack\(/, "The UI needs a native download entry point.");
