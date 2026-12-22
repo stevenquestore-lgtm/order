@@ -58,6 +58,7 @@ test('BLOOD SPACE rewards use the existing server BCoin arcade contract', () => 
   assert.match(sql, /when 'blastar' then 30/);
   assert.match(sql, /p_reward in \(5,7,10\)/);
   assert.match(sql, /when 'blastar' then 10/);
+  assert.equal((sql.match(/\\$function\\$\\s*;/g) || []).length, 3);
   assert.match(sql, /arcade-session:/);
   assert.match(sql, /mission:three-games:/);
   assert.match(sql, /25-v_account\.daily_earned/);
