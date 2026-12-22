@@ -176,4 +176,23 @@ BEGIN
 END
 $duel_runtime$;
 
-SELECT 'BLOODCHAOS legacy imports, BCoin-only arcade confirmation and duel reward tests passed' AS result;
+
+UPDATE public.bc_coin_accounts SET balance=1000 WHERE user_id='00000000-0000-0000-0000-000000000003';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $casino_bcoin_case_runtime$
+DECLARE v_before jsonb; v_case jsonb; v_retry jsonb; v_reward integer;
+BEGIN
+  v_before:=public.bc_casino_action('load','{}'::jsonb,'40000000-0000-0000-0000-000000000021'::uuid)->'state'->'collection';
+  v_case:=public.bc_casino_action('case',jsonb_build_object('case_type','standard'),'40000000-0000-0000-0000-000000000020'::uuid);
+  v_reward:=(v_case->'result'->>'bcoin_reward')::integer;
+  IF v_reward NOT IN (0,10,25,50) THEN RAISE EXCEPTION 'standard case returned an invalid BCoin prize: %',v_case; END IF;
+  IF (v_case->'state'->>'balance')::integer<>975+v_reward THEN RAISE EXCEPTION 'case balance delta is incorrect: %',v_case; END IF;
+  IF v_case->'state'->'collection' IS DISTINCT FROM v_before THEN RAISE EXCEPTION 'new BCoin case changed archived cosmetic collection'; END IF;
+  v_retry:=public.bc_casino_action('case',jsonb_build_object('case_type','standard'),'40000000-0000-0000-0000-000000000020'::uuid);
+  IF v_retry IS DISTINCT FROM v_case THEN RAISE EXCEPTION 'case retry was not idempotent'; END IF;
+END
+$casino_bcoin_case_runtime$;
+RESET ROLE;
+
+SELECT 'BLOODCHAOS legacy imports, BCoin-only arcade confirmation, casino BCoin case and duel reward tests passed' AS result;
