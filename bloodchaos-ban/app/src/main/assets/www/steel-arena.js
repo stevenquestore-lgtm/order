@@ -1,4 +1,5 @@
 (()=>{'use strict';
+const THREE=window.THREE;if(!THREE)throw new Error('Локальный 3D-движок не загружен.');
 const $=id=>document.getElementById(id);
 const root=$('gameRoot'),viewport=$('gameViewport');
 if(!window.THREE){$('loadingScreen').classList.add('hidden');$('errorScreen').classList.remove('hidden');$('errorText').textContent='Не загрузился 3D-движок Three.js. Проверь интернет-соединение и повтори запуск.';return}
