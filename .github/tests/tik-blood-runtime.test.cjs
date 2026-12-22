@@ -441,8 +441,8 @@ test('Tik Blood tap on a paused player resumes the video instead of leaving the 
 
 test('Tik Blood prefers compact mobile renditions and invalidates the old high-bandwidth feed cache',()=>{
  const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
- assert.match(edge,/Number\\(v\\.width\\) >= 320 && Number\\(v\\.width\\) <= 480 && Number\\(v\\.height\\) <= 854/);
- assert.match(edge,/Fall back to 720p only when Pixabay has no compact rendition/);
+ assert.ok(edge.includes('Number(v.width) >= 320 && Number(v.width) <= 480 && Number(v.height) <= 854'));
+ assert.ok(edge.includes('Fall back to 720p only when Pixabay has no compact rendition'));
  assert.ok(edge.includes('curated-v5-mobile-lite-min30|'));
  assert.ok(!edge.includes('curated-v4-min30|'));
 });
