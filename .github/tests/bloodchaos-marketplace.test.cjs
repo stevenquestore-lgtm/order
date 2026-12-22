@@ -64,7 +64,7 @@ test('products include an ordered customer reviews subpage with all ten supplied
  const js=read('app/src/main/assets/www/bloodchaos-market.js');
  const names=['Andrey','am33r','Pasha','milka','Poka','Матвей Краснов','Cash Rountime','Soda','Vlone','gustavo'];
  const start=html.indexOf('id="bcProductsReviewsView"');
- const end=html.indexOf('</section>',start);
+ const end=html.indexOf('<div class="bc-products-reviews-foot">',start);
  const reviews=html.slice(start,end);
  assert.match(html,/data-products-view="catalog"/);
  assert.match(html,/data-products-view="reviews"/);
