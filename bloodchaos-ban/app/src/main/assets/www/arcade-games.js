@@ -28,7 +28,7 @@ document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Escape'){c
 function fitText(text,x,y,max){ctx.font='800 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#f2e7d4';ctx.fillText(text,x,y,max)}
 class BrickBlast{
  constructor(){this.over=false;this.w=360;this.h=600;this.round=1;this.score=0;this.balls=1;this.blocks=[];this.projectiles=[];this.queue=0;this.fireAt=0;this.origin={x:180,y:550};this.aim={x:180,y:250};this.drag=false;this.waiting=true;this.lastLaunch=0;this.spawnRow();this.bind()}
- resize(w,h){this.w=w;this.h=h;this.origin={x:w/2,y:h-48};if(!this.drag)this.aim={x:w/2,y:h*.35}}
+ resize(w,h){const sx=w/(this.w||w);if(sx!==1){for(const k of this.blocks){k.x*=sx;k.w*=sx}for(const b of this.projectiles)b.x*=sx}this.w=w;this.h=h;this.origin={x:w/2,y:h-48};if(!this.drag)this.aim={x:w/2,y:h*.35}}
  bind(){this.down=e=>{if(this.over)return;const p=this.point(e);this.drag=true;this.aim=p;canvas.setPointerCapture?.(e.pointerId)};this.move=e=>{if(this.drag)this.aim=this.point(e)};this.up=e=>{if(!this.drag||this.over)return;this.drag=false;this.aim=this.point(e);this.launch()};canvas.addEventListener('pointerdown',this.down);canvas.addEventListener('pointermove',this.move);canvas.addEventListener('pointerup',this.up);canvas.addEventListener('pointercancel',this.up)}
  point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
  spawnRow(){const cols=Math.max(4,Math.min(8,Math.floor(this.w/48))),gap=7,cell=(this.w-28)/cols;for(let c=0;c<cols;c++){if(Math.random()<.2)continue;const hp=Math.max(1,Math.floor(this.round*(.55+Math.random()*.55)));this.blocks.push({x:14+c*cell,y:36+(this.round-1)*0,w:cell-gap,h:25,hp,max:hp,kind:Math.random()<.12?'gold':'normal'})}}
