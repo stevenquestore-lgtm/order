@@ -39,3 +39,12 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  if(!native.includes("musicPackStartedByTikBlood")||!native.includes("cancelTikBloodMusicPackDownload()")||!native.includes("ensureMusicPackDownloadActive()"))throw new Error("Native music pack transfer must support cooperative cancellation");
  if(!css.includes("object-fit:cover!important"))throw new Error("Tik Blood video must fill the player without letterbox bars");
 }
+
+
+{
+ const edge=read("bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts");
+ if(!edge.includes("const hdCandidates = candidates.filter(v =>"))throw new Error("Tik Blood must select HD variants first");
+ if(!edge.includes("Math.max(Number(v.width), Number(v.height)) <= 1920"))throw new Error("Tik Blood HD selection must cap at Full HD");
+ if(!edge.includes("hdCandidates[hdCandidates.length - 1]"))throw new Error("Tik Blood must choose the highest available HD rendition");
+ if(!edge.includes("curated-v6-quality-min30|"))throw new Error("Tik Blood HD feed cache namespace must be refreshed");
+}
