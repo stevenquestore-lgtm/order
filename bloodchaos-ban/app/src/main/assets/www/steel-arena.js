@@ -513,25 +513,26 @@ function showHitMarker(killed=false){const m=$('hitMarker');if(!m)return;m.class
 function burst(pos,color=0xe4b978,power=1){const g=new THREE.Group(),particles=[];for(let i=0;i<12;i++){const material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:1});const m=new THREE.Mesh(new THREE.SphereGeometry((.07+Math.random()*.12)*power,6,6),material);m.position.set((Math.random()-.5)*.45,Math.random()*.65,(Math.random()-.5)*.45);g.add(m);particles.push({mesh:m,vx:(Math.random()-.5)*5*power,vy:(.8+Math.random()*4)*power,vz:(Math.random()-.5)*5*power})}g.position.copy(pos);scene.add(g);effects.push({object:g,life:.72,burst:true,particles})}
 async function claimWaveReward(){
  const node=$('waveRewardNotice');if(!node)return;
- if(!activeRunId||!steelOnline||!activeRunUserId){node.textContent='ОФФЛАЙН · НАГРАДА ЗА ВОЛНУ НЕ СОХРАНЯЕТСЯ';return}
- if(currentSteelUserId()!==activeRunUserId){node.textContent='ВОЙДИ В ИСХОДНЫЙ АККАУНТ ДЛЯ НАГРАДЫ';return}
- const api=window.parent&&window.parent.BloodChaosSteelWaveAPI;if(!api||typeof api.action!=='function'){node.textContent='СЕРВЕР НАГРАД НЕДОСТУПЕН';return}
+ if(!activeRunId||!steelOnline||!activeRunUserId){node.textContent='ОФФЛАЙН · НАГРАДА ЗА ВОЛНУ НЕ СОХРАНЯЕТСЯ';return false}
+ if(currentSteelUserId()!==activeRunUserId){node.textContent='ВОЙДИ В ИСХОДНЫЙ АККАУНТ ДЛЯ НАГРАДЫ';return false}
+ const api=window.parent&&window.parent.BloodChaosSteelWaveAPI;if(!api||typeof api.action!=='function'){node.textContent='СЕРВЕР НАГРАД НЕДОСТУПЕН';return false}
  const key='bc_steel_wave_pending:'+activeRunUserId+':'+activeRunId+':'+wave;let pending=null;
  try{pending=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
  if(!pending||!pending.requestId){pending={requestId:makeSteelRequestId(),kills:Math.max(0,Number(waveKills)||0)};try{localStorage.setItem(key,JSON.stringify(pending))}catch(e){}}
  node.textContent='ПОДТВЕРЖДЕНИЕ ВОЛНЫ И УБИЙСТВ НА СЕРВЕРЕ…';
- const result=await api.action(activeRunId,wave,pending.kills,pending.requestId);
+ let result;try{result=await api.action(activeRunId,wave,pending.kills,pending.requestId)}catch(error){node.textContent='НАГРАДА ОЖИДАЕТ СВЯЗИ · ЗАПРОС СОХРАНЁН';return false}
  if(result?.error){
   const message=String(result.error.message||'');
   if(message.includes('Недостаточно подтверждённых уничтожений')){try{localStorage.removeItem(key)}catch(e){}node.textContent='НАГРАДА НЕ ПОЛОЖЕНА · НЕДОСТАТОЧНО УНИЧТОЖЕНИЙ'}
   else node.textContent='НАГРАДА ОЖИДАЕТ СВЯЗИ · ЗАПРОС СОХРАНЁН';
-  return
+  return false
  }
  try{localStorage.removeItem(key)}catch(e){}
  const data=result?.data||{},reward=Math.max(0,Number(data.reward_bc)||0);
  if(Number.isFinite(Number(data.state?.balance)))garageSave.balance=Math.max(0,Number(data.state.balance));
  refreshGarage();node.textContent=reward>0?'+'+reward+' BCOIN · ВОЛНА ПОДТВЕРЖДЕНА':data.already_claimed?'НАГРАДА ЗА ЭТУ ВОЛНУ УЖЕ ПОЛУЧЕНА':'ВОЛНА ПОДТВЕРЖДЕНА · ДНЕВНОЙ ЛИМИТ ДОСТИГНУТ';
  try{window.parent.postMessage({type:'bc-steel-wallet-updated',rewardBC:reward},'*')}catch(e){}
+ return true
 }
 async function retryPendingWaveRewards(){
  const api=window.parent&&window.parent.BloodChaosSteelWaveAPI,uid=currentSteelUserId();if(!api||typeof api.action!=='function'||!uid)return;
@@ -552,7 +553,7 @@ async function retryPendingWaveRewards(){
  refreshGarage()
 }
 async function showUpgradeScreen(){
- if(wave>=7){state='upgrade';fireHeld=false;const notice=$('waveRewardNotice');if(notice)notice.textContent='7 ВОЛН ЗАЧИЩЕНО · ПРОВЕРЯЕМ НАГРАДУ…';await claimWaveReward();operationWon=true;await finish();return}
+ if(wave>=7){state='upgrade';fireHeld=false;const notice=$('waveRewardNotice');if(notice)notice.textContent='7 ВОЛН ЗАЧИЩЕНО · ПРОВЕРЯЕМ НАГРАДУ…';if(!activeRunId){operationWon=true;await finish();return}const claimed=await claimWaveReward();if(claimed){operationWon=true;await finish();return}const panel=$('upgradeScreen'),wrap=$('upgradeChoices');if(wrap){wrap.innerHTML='';const retry=document.createElement('button');retry.className='upgrade-card';retry.innerHTML='<span class="upgrade-icon">◈</span><b>ПОВТОРИТЬ ПОДТВЕРЖДЕНИЕ</b><small>Семь волн пройдены. Награда сохранена и будет начислена после ответа сервера.</small><i>ПОВТОРИТЬ</i>';retry.addEventListener('click',async()=>{retry.disabled=true;if(await claimWaveReward()){operationWon=true;await finish()}else retry.disabled=false});wrap.appendChild(retry)}if(panel){$('upgradeWave').textContent='ПОБЕДА';panel.classList.remove('hidden')}return}
  state='upgrade';fireHeld=false;const panel=$('upgradeScreen'),wrap=$('upgradeChoices');if(!panel||!wrap)return;
  const elite=wave%5===0,source=elite?eliteUpgradePool:upgradePool,pool=[...source].sort(()=>Math.random()-.5).slice(0,3);wrap.innerHTML='';if(elite){const kicker=panel.querySelector('.result-kicker');if(kicker)kicker.innerHTML='BC <span>· ELITE BOSS REWARD</span>'}else{const kicker=panel.querySelector('.result-kicker');if(kicker)kicker.innerHTML='BC <span>· FIELD MODIFICATION</span>'}
  for(const item of pool){const level=upgradeLevels[item.id]||0,btn=document.createElement('button');btn.className='upgrade-card';btn.innerHTML='<span class="upgrade-icon">'+item.icon+'</span><b>'+item.name+'</b><small>'+item.desc+'</small><i>УЛУЧШЕНИЕ '+(level+1)+'</i>';btn.addEventListener('click',()=>applyUpgrade(item.id));wrap.appendChild(btn)}
