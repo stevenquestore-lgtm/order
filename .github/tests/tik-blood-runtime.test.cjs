@@ -38,9 +38,9 @@ test('Tik Blood server rotates cached query buckets instead of one 24-hour feed'
   assert.match(edge, /Cache-Control.*no-store/);
   assert.doesNotMatch(edge, /let cached:\s*\{/);
   assert.match(edge, /PIXABAY_API_KEY/);
-  assert.ok(edge.includes("720p/1080p rendition"));
-  assert.ok(edge.includes("const hdCandidates = candidates.filter(v =>"));
-  assert.ok(edge.includes("hdCandidates[hdCandidates.length - 1]"));
+  assert.ok(edge.includes("720p/1080p") || edge.includes("MIN_VIDEO_SHORT_SIDE = 720"));
+  assert.ok(edge.includes("const hdCandidates = variants.filter(v =>"));
+  assert.ok(edge.includes("candidates[candidates.length - 1]"));
   assert.ok(edge.includes("Number(a.width) * Number(a.height) - Number(b.width) * Number(b.height)"));
   assert.match(edge, /serving stale bucket/);
   assert.match(edge, /search bucket failed/);
@@ -443,10 +443,10 @@ test('Tik Blood tap on a paused player resumes the video instead of leaving the 
 
 test('Tik Blood selects HD renditions and invalidates the previous low-resolution feed cache',()=>{
  const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
- assert.ok(edge.includes('const hdCandidates = candidates.filter(v =>'));
+ assert.ok(edge.includes('const hdCandidates = variants.filter(v =>'));
  assert.ok(edge.includes('Math.max(Number(v.width), Number(v.height)) <= 1920'));
  assert.ok(edge.includes('Math.min(Number(v.width), Number(v.height)) >= 720'));
- assert.ok(edge.includes('hdCandidates[hdCandidates.length - 1]'));
+ assert.ok(edge.includes('candidates[candidates.length - 1]'));
  assert.ok(edge.includes('curated-v7-hd720-genre3|'));
  assert.ok(!edge.includes('curated-v5-mobile-lite-min30|'));
 });
