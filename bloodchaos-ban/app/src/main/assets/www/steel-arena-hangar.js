@@ -150,7 +150,7 @@ function mount(){
  root.appendChild(screen);
  const restore=document.createElement('button');restore.type='button';restore.id='saHangarRestore';restore.hidden=true;restore.textContent='↗ АНГАР';restore.setAttribute('aria-label','Развернуть ангар');root.appendChild(restore);
  const showHangar=()=>{screen.hidden=false;restore.hidden=true;menu.classList.add('hidden');root.classList.add('sa-hangar-open');setTab(activeTab);renderVehicle();syncWallet();window.dispatchEvent(new Event('resize'))};
- const hideHangar=()=>{screen.hidden=true;root.classList.remove('sa-hangar-open');restore.hidden=false;window.dispatchEvent(new Event('resize'))};
+ const hideHangar=(showRestore=true)=>{screen.hidden=true;root.classList.remove('sa-hangar-open');restore.hidden=!showRestore;window.dispatchEvent(new Event('resize'))};
  screen.querySelector('[data-sa-minimize]')?.addEventListener('click',hideHangar);restore.addEventListener('click',showHangar);
  const slots={
   saVehicleSlot:tankChoice,
@@ -186,7 +186,7 @@ function mount(){
  const status=byId('garageStatus');
  if(status)new MutationObserver(()=>{syncWallet();const value=status.textContent||'';if(launching&&/сервер не подтвердил|сначала восстанови|не выдал номер/i.test(value)){launching=false;showHangar()}}).observe(status,{childList:true,characterData:true,subtree:true});
  const start=byId('startGame');
- if(start)start.addEventListener('click',()=>{launching=true;hideHangar()},{capture:true});
+ if(start)start.addEventListener('click',()=>{launching=true;hideHangar(false)},{capture:true});
  const back=byId('backToMenu');
  if(back)back.addEventListener('click',()=>{launching=false;showHangar()});
  const exit=byId('exitGame');
