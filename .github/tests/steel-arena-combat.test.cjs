@@ -34,6 +34,7 @@ test('bosses enter a single critical phase at 35 percent health',()=>{
 });
 
 test('combat update remains integrated into the existing game entry point',()=>{
- assert.ok(html.includes('<script src="steel-arena.js"></script>'));
+ assert.ok(html.includes("await import('./steel-arena.js')"));
+ assert.ok(html.includes('vendor/three.module.min.js'));
  assert.match(game,/function animate\(\).*update\(dt\)/s);
 });

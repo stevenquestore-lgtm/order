@@ -8,7 +8,7 @@ test('BLOODCHAOS keeps the original classic entry with the rapper intro with the
  assert.ok(html.includes('class="boot-tanks"'));
  assert.ok(html.includes('id="bootMemeText"'));
  assert.ok(html.includes('class="boot-countdown-row"'));
- assert.ok(html.includes('17000'));
+ assert.ok(html.includes('15000'));
  assert.ok(intro.includes('4 LEGENDS'));
  assert.ok(intro.includes('2100'));
 });
@@ -31,7 +31,7 @@ test('entry uses the requested local soundtrack instead of the experimental ambi
  assert.ok(!html.includes('beWorldCanvas'));
  assert.ok(!html.includes('blood-empire-world.js'));
  assert.ok(audio.includes('Da_budet_sneg (1).mp3'));
- assert.ok(audio.includes('setTimeout(stop,17000)'));
+ assert.ok(audio.includes('setTimeout(stop,15000)'));
 });
 test('BCOIN CENTRAL retries after lazy modules finish loading',()=>{
  const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');

@@ -498,7 +498,7 @@ test('classic snow-goddess Hikari is the default and optional VRM imports stay l
   assert.doesNotMatch(vrm, /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|vtubeme\.com)/);
 });
 
-test('BLOODCHAOS keeps the 17-second boot screen and local entry artwork', () => {
+test('BLOODCHAOS keeps the 15-second boot screen and local entry artwork', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
@@ -507,7 +507,7 @@ test('BLOODCHAOS keeps the 17-second boot screen and local entry artwork', () =>
   assert.ok(html.includes('<script src="rapper-intro.js"></script>'));
   assert.ok(html.includes('class="boot-tanks"'));
   assert.ok(html.includes('id="bootMemeText"'));
-  assert.ok(html.includes('17000'));
+  assert.ok(html.includes('15000'));
   assert.ok(intro.includes('BLOODCHAOS'));
   assert.ok(intro.includes('4 LEGENDS'));
   assert.ok(intro.includes('2100'));

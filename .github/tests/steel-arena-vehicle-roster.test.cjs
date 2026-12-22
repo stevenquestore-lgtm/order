@@ -32,9 +32,10 @@ test('New classes are persisted from server state and selected through the exist
 
 test('Hangar displays all six vehicles without replacing the existing 3D runtime', () => {
   for (const id of vehicles) assert.ok(hangar.includes(id + ':'));
-  assert.ok(html.includes('<script src="steel-arena.js"></script>'));
-  assert.ok(html.includes('<script src="steel-arena-hangar.js"></script>'));
-  assert.ok(html.indexOf('src="steel-arena.js"') < html.indexOf('src="steel-arena-hangar.js"'));
+  assert.ok(html.includes("await import('./steel-arena.js')"));
+  assert.ok(html.includes("await import('./steel-arena-hangar.js')"));
+  assert.ok(html.indexOf("await import('./steel-arena.js')") < html.indexOf("await import('./steel-arena-hangar.js')"));
+  assert.ok(html.includes('vendor/three.module.min.js'));
 });
 
 test('Server migration expands both selected and historical run class constraints', () => {

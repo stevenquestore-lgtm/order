@@ -50,3 +50,42 @@
  .sa-operation-brief-grid article{padding:5px}
  .sa-operation-brief-meta{margin-top:5px;padding-top:5px}
 }
+
+/* Hangar visibility and dedicated 3D vehicle preview stage. */
+#gameRoot.sa-hangar-open #gameViewport{inset:76px 0 70px 58%;width:auto;height:auto;opacity:1;z-index:0}
+#gameRoot.sa-hangar-open #gameViewport canvas{cursor:grab}
+#gameRoot.sa-hangar-open #gameViewport canvas:active{cursor:grabbing}
+.sa-hangar{background:linear-gradient(90deg,rgba(5,10,8,.97) 0%,rgba(7,13,10,.9) 38%,rgba(7,13,10,.16) 58%,rgba(7,13,10,.02) 100%)}
+.sa-left-rail{position:relative;z-index:2;padding-left:12px;padding-right:12px;background:linear-gradient(90deg,rgba(5,10,8,.92),rgba(7,13,10,.72));border-right:1px solid #d5bd8420}
+.sa-content{position:relative;z-index:2}
+.sa-panel[data-sa-panel="garage"]{width:min(470px,58%);background:linear-gradient(145deg,rgba(11,19,15,.72),rgba(8,14,11,.62));backdrop-filter:blur(4px);border-color:#d8b16c55}
+.sa-panel[data-sa-panel="garage"] .tank-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sa-panel[data-sa-panel="garage"] .tank-choice button{min-height:70px;background:linear-gradient(135deg,#18241dcc,#0b120ed9);border-color:#a5b99c44}
+.sa-panel[data-sa-panel="garage"] .tank-choice button.selected,.sa-panel[data-sa-panel="garage"] .tank-choice button.sa-current{border-color:#e0bf78;background:linear-gradient(135deg,#58472dce,#19241bdc);box-shadow:0 0 18px #d8b16c22}
+.sa-panel[data-sa-panel="garage"] .tank-choice button.locked{background:linear-gradient(135deg,#151d19d9,#0b100ed9)}
+.sa-panel[data-sa-panel="garage"] .garage-balance{background:linear-gradient(90deg,#d8b16c22,#101914bb)}
+.sa-minimize{position:absolute;z-index:5;right:clamp(150px,18vw,220px);top:50%;transform:translateY(-50%);width:34px;height:34px;border:1px solid #d8b16c88;border-radius:8px;background:#111a16e8;color:#f0d7a4;font-size:23px;line-height:1}
+.sa-minimize:active,#saHangarRestore:active{transform:scale(.96)}
+#saHangarRestore{position:absolute;z-index:8;top:calc(12px + env(safe-area-inset-top));left:12px;padding:10px 13px;border:1px solid #d8b16c;background:#111a16ed;color:#f0d7a4;font-size:10px;font-weight:900;letter-spacing:1px;box-shadow:0 5px 22px #0009}
+#saHangarRestore[hidden]{display:none}
+@media(max-width:900px) and (min-width:681px){
+ #gameRoot.sa-hangar-open #gameViewport{inset:70px 0 66px 56%}
+ .sa-panel[data-sa-panel="garage"]{width:min(420px,60%)}
+ .sa-panel[data-sa-panel="garage"] .tank-choice{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+ #gameRoot.sa-hangar-open #gameViewport{inset:64px 0 auto;width:100%;height:22vh;opacity:1}
+ .sa-hangar{background:linear-gradient(180deg,rgba(5,10,8,.02) 0 22vh,rgba(5,10,8,.96) 22vh 100%)}
+ .sa-main{height:calc(100% - 64px);padding-top:22vh;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ .sa-left-rail{background:linear-gradient(180deg,rgba(5,10,8,.84),rgba(5,10,8,.96));border:0;padding:0 2px}
+ .sa-heading{padding:3px 0 6px}
+ .sa-heading h1,.sa-heading p{display:none}
+ .sa-heading>small{font-size:6px}
+ .sa-panel[data-sa-panel="garage"]{width:100%;background:linear-gradient(145deg,rgba(11,19,15,.96),rgba(8,14,11,.94));backdrop-filter:blur(8px)}
+ .sa-panel[data-sa-panel="garage"] .tank-choice{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button{min-height:57px;padding:6px 4px}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button b{font-size:7px}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button .class-index{font-size:5px}
+ .sa-minimize{right:126px;width:29px;height:29px;font-size:20px}
+ #saHangarRestore{top:calc(8px + env(safe-area-inset-top));left:8px;padding:8px 10px}
+}

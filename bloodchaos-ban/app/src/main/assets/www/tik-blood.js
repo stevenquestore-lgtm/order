@@ -205,8 +205,6 @@
   function syncSoundUI() {
     const soundtrackPlaying = soundEnabled && !soundtrack.paused;
     if (soundButton) { soundButton.textContent = soundtrackPlaying ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК"; soundButton.setAttribute("aria-pressed", soundtrackPlaying ? "true" : "false"); }
-    const playbackButton = $("tbPlayPause");
-    if (playbackButton) { const playing = !!video && !video.paused; playbackButton.textContent = playing ? "Ⅱ" : "▶"; playbackButton.setAttribute("aria-label", playing ? "Приостановить видео" : "Продолжить видео"); playbackButton.setAttribute("aria-pressed", playing ? "true" : "false"); }
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
@@ -823,28 +821,12 @@
       setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ МУЗЫКУ · " + (error.message || "НАЖМИ ЕЩЁ РАЗ"));
     });
   });
-  $("tbPlayPause")?.addEventListener("click", () => {
-    if (!isPageActive()) return;
-    if (video.paused) playActive();
-    else video.pause();
-    syncSoundUI();
-  });
   document.addEventListener("keydown", event => {
     if (!isPageActive() || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.target && (event.target.closest("button,a,input,textarea,select,[contenteditable=\"true\"]"))) return;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); next(1); }
     else if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); next(-1); }
-    else if (event.code === "Space") { event.preventDefault(); if (video.paused) playActive(); else video.pause(); }
   });
-  function bindPlayerTap(element) {
-    element.addEventListener("click", () => {
-      if (element !== video) return;
-      if (video.paused) playActive();
-      else video.pause();
-    });
-  }
-  bindPlayerTap(video);
-  bindPlayerTap(standby);
 
   viewer.addEventListener("pointerdown", event => {
     if (event.target.closest("button,input,label")) return;

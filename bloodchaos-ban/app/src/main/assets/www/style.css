@@ -4026,7 +4026,3 @@ html,body{margin:0}
 @media(prefers-reduced-motion:reduce){.bc-tikblood-page .tb-category-strip button{transition:none}}
 
 .bc-tikblood-page .tb-player-wrap{position:relative}
-.bc-tikblood-page .tb-play-toggle{position:absolute;z-index:4;left:50%;top:50%;display:grid;place-items:center;width:58px;height:58px;transform:translate(-50%,-50%);border:1px solid #f1d89e88;border-radius:50%;background:#090d15b8;color:#fff0c9;font:700 22px/1 system-ui,sans-serif;backdrop-filter:blur(8px);box-shadow:0 8px 26px #0008;opacity:.22;transition:opacity .2s,background .2s}
-.bc-tikblood-page .tb-player-wrap:hover .tb-play-toggle,.bc-tikblood-page .tb-play-toggle:focus-visible{opacity:1}
-.bc-tikblood-page .tb-play-toggle:active{background:#5b4729e8}
-@media(hover:none){.bc-tikblood-page .tb-play-toggle{opacity:.82}}
