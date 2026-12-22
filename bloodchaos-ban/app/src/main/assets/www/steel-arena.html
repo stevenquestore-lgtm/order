@@ -20,11 +20,11 @@
   <div class="hud-wave"><small>ТЕКУЩАЯ ВОЛНА</small><b id="waveValue">01</b><span id="waveTimerValue">15s</span></div>
  </header>
  <div class="hud-left">
-  <div class="hud-stat objective-stat"><small id="objectiveLabel">ЗАДАЧА ОПЕРАЦИИ</small><b id="objectiveValue">УНИЧТОЖЬ ВСЕХ</b><div class="meter objective-meter"><i id="objectiveBar"></i></div><small id="objectiveHint">ВЫЖИВАНИЕ · БЕСКОНЕЧНЫЕ ВОЛНЫ</small></div>
+  <div class="hud-stat objective-stat"><small id="objectiveLabel">ЗАДАЧА ОПЕРАЦИИ</small><b id="objectiveValue">УНИЧТОЖЬ ВСЕХ</b><div class="meter objective-meter"><i id="objectiveBar"></i></div><small id="objectiveHint">7 ВОЛН · 3 BC ЗА ВРАГА · +300 BC ЗА ПОБЕДУ</small></div>
   <div class="hud-stat armor-stat"><div class="stat-head"><small>СОСТОЯНИЕ БРОНИ</small><b id="hpValue">100</b></div><div class="meter"><i id="hpBar"></i></div></div>
   <div class="hud-stat wave-progress-stat"><small>УНИЧТОЖЕНО В ВОЛНЕ</small><b id="waveKillsValue">00 / 06</b></div><div class="hud-stat"><small>УНИЧТОЖЕНО ЦЕЛЕЙ</small><b id="killsValue">00</b></div>
   <div class="hud-stat ally-stat"><small>СОЮЗНЫЙ ОТРЯД</small><b id="alliesValue">02 / 02</b></div>
-  <div class="radar-panel"><div class="radar-head"><span>ТАКТИЧЕСКИЙ РАДАР</span><b id="radarThreat">СЕКТОР ЧИСТ</b></div><canvas id="tacticalRadar" width="240" height="160" aria-label="Тактический радар"></canvas><div class="radar-legend"><span><i class="radar-player"></i> ВЫ</span><span><i class="radar-enemy"></i> ВРАГ</span><span><i class="radar-ally"></i> СОЮЗНИК</span></div></div>
+  <div class="radar-panel"><div class="radar-head"><span>КАРТА ПРОТИВНИКОВ</span><b id="radarThreat">СЕКТОР ЧИСТ</b></div><canvas id="tacticalRadar" width="360" height="240" aria-label="Тактический радар"></canvas><div class="radar-legend"><span><i class="radar-player"></i> ВЫ</span><span><i class="radar-enemy"></i> ВРАГ</span><span><i class="radar-ally"></i> СОЮЗНИК</span></div></div>
  </div>
  <div class="hud-bottom">
   <div class="ammo-readout"><small>ОСНОВНОЕ ОРУДИЕ <i>· AP</i></small><b id="ammoValue">∞ <span>БОЕКОМПЛЕКТ</span></b><div class="reload-meter"><i id="reloadBar"></i></div><small id="reloadLabel">ОРУДИЕ ГОТОВО</small></div>
@@ -63,7 +63,7 @@
     </div>
     <div class="menu-actions"><button id="startGame" class="primary-button"><span>НАЧАТЬ ОПЕРАЦИЮ</span><b>↗</b></button><div class="control-summary"><span>W / S <small>ВПЕРЁД / НАЗАД</small></span><span>A / D <small>ПОВОРОТ</small></span><span>LMB <small>ВЫСТРЕЛ</small></span></div></div>
    </section>
-   <aside class="menu-side"><div class="side-label">TACTICAL BRIEFING <span>09-A</span></div><div class="side-rule"></div><div class="side-metric"><small>ТИП МИССИИ</small><b id="briefMode">ВЫЖИВАНИЕ</b></div><div class="side-metric"><small>ПОДДЕРЖКА</small><b>2 ТАНКА СОПРОВОЖДЕНИЯ</b></div><div class="side-metric"><small>ПРОТИВНИКИ</small><b>НЕОГРАНИЧЕННЫЕ ВОЛНЫ</b></div><div class="side-metric"><small>УСЛОВИЕ ПОБЕДЫ</small><b>МАКСИМУМ УНИЧТОЖЕНИЙ</b></div><div class="side-warning"><i>!</i><span>УКРЫТИЯ БЛОКИРУЮТ СНАРЯДЫ. НЕ ОСТАВАЙСЯ НА ОТКРЫТОМ УЧАСТКЕ.</span></div><div class="side-footer">BC / FIELD OPERATIONS<br><small>BUILD 01.10 · COMBAT TEST</small></div><div class="garage-hint"><i>↻</i> ПЕРЕТАСКИВАЙ МЫШЬЮ, ЧТОБЫ ОСМОТРЕТЬ ТАНК</div></aside>
+   <aside class="menu-side"><div class="side-label">TACTICAL BRIEFING <span>09-A</span></div><div class="side-rule"></div><div class="side-metric"><small>ТИП МИССИИ</small><b id="briefMode">ВЫЖИВАНИЕ</b></div><div class="side-metric"><small>ПОДДЕРЖКА</small><b>2 ТАНКА СОПРОВОЖДЕНИЯ</b></div><div class="side-metric"><small>ПРОТИВНИКИ</small><b>7 ВОЛН · ФИНАЛЬНЫЙ БОСС</b></div><div class="side-metric"><small>УСЛОВИЕ ПОБЕДЫ</small><b>ЗАЧИСТИТЬ 7 ВОЛН</b></div><div class="side-warning"><i>!</i><span>УКРЫТИЯ БЛОКИРУЮТ СНАРЯДЫ. НЕ ОСТАВАЙСЯ НА ОТКРЫТОМ УЧАСТКЕ.</span></div><div class="side-footer">BC / FIELD OPERATIONS<br><small>BUILD 01.10 · COMBAT TEST</small></div><div class="garage-hint"><i>↻</i> ПЕРЕТАСКИВАЙ МЫШЬЮ, ЧТОБЫ ОСМОТРЕТЬ ТАНК</div></aside>
   </div>
   <div class="menu-footer"><span>BLACK OPS INTERFACE <b>—</b> STEEL ARENA</span><span>СИСТЕМА УПРАВЛЕНИЯ АКТИВНА</span></div>
  </div>
