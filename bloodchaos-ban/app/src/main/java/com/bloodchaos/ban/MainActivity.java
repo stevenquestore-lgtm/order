@@ -1821,11 +1821,21 @@ public class MainActivity extends Activity {
     @Override protected void onPause() {
         // Do not stop Cluster Ban here: Android calls onPause when the user
         // switches from BLOODCHAOS to Tanks Blitz. The filter is a session service.
+        // Tik Blood is always cleaned up first. Keep the WebView renderer and JS
+        // timers alive only while the user-started BLOODCHAOS MUSIC playlist is
+        // active, so its ended handler can load and play the next offline track.
+        // Otherwise pause the WebView after the cleanup script has actually run.
         if (web != null) {
-            // Stop Tik Blood requests and media before Android backgrounds the WebView.
-            web.evaluateJavascript("if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}", null);
-            web.onPause();
-            web.pauseTimers();
+            web.evaluateJavascript(
+                    "if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}"
+                    + "!!(window.BloodChaosMusicBackgroundActive&&window.BloodChaosMusicBackgroundActive())",
+                    value -> {
+                        boolean keepMusicAlive = "true".equals(value);
+                        if (!keepMusicAlive && web != null) {
+                            web.onPause();
+                            web.pauseTimers();
+                        }
+                    });
         }
         super.onPause();
     }
