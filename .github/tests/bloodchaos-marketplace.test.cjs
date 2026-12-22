@@ -31,6 +31,8 @@ test('Android WebView supports secure image picker flow for product photos',()=>
  assert.match(java,/setWebChromeClient\(new WebChromeClient/);
  assert.match(java,/onShowFileChooser/);
  assert.match(java,/picker\.setType\("image\/\*"\)/);
+ assert.match(java,/setAllowContentAccess\(true\)/);
+ assert.match(java,/setAllowFileAccess\(false\)/);
  assert.match(java,/WEB_FILE_CHOOSER_REQUEST/);
  assert.match(java,/callback\.onReceiveValue\(selected\)/);
 });
