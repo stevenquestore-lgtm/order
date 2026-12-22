@@ -4064,3 +4064,12 @@ html,body{margin:0}
 @media(max-height:650px) and (orientation:landscape){
   .bc-tikblood-page .tb-player-wrap{height:78svh;min-height:220px;max-height:none;aspect-ratio:auto}
 }
+
+
+/* BLOODCHAOS commander insignia + HIKARI 40-second auto choreography */
+.home-commander-avatar.bc-monster-avatar b{position:absolute;right:4px;bottom:4px;z-index:3;width:auto;padding:3px 6px;border:1px solid #f0d18a;border-radius:6px;background:linear-gradient(135deg,#3b2b16ed,#111019ed);color:#ffe3a2;font-size:8px;letter-spacing:1.6px;line-height:1;text-shadow:0 0 9px #f2c56a88;box-shadow:0 0 12px #e6bd6944}
+.hikari-dance-grid{grid-template-columns:minmax(0,1fr)}
+.hikari-dance-grid button[data-hikari-dance="auto"]{min-height:76px;align-items:center;text-align:center;border-color:#c4a66b99;background:radial-gradient(ellipse at 50% 0%,#d7b46b25,transparent 72%),linear-gradient(115deg,#183a4a,#17202d 55%,#33251d);box-shadow:inset 0 1px #fff2,0 8px 20px #0005}
+.hikari-dance-grid button[data-hikari-dance="auto"]>b{color:#f4d18a;font-size:22px;text-shadow:0 0 16px #f0c77b99}
+.hikari-dance-grid button[data-hikari-dance="auto"]>span{font-size:11px;letter-spacing:1.2px}
+.hikari-dance-grid button[data-hikari-dance="auto"]>small{max-width:440px;font-size:10px;line-height:1.5}

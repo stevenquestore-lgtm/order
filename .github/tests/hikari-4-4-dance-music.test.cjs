@@ -44,7 +44,7 @@ test('Dance playback shuffles without immediate repeats and restores the previou
 
 test('Starting or stopping a Hikari dance controls music automatically without a track-selection UI', () => {
   const dance = between(app, ' const hikariDanceStudio=$(', ' const hikariReactionStudio=$(');
-  assert.match(dance, /window\.BloodChaosHikariDanceMusic\?\.start\?\.\(18000\)/);
+  assert.match(dance, /window\.BloodChaosHikariDanceMusic\?\.start\?\.\(40000\)/);
   assert.match(dance, /window\.BloodChaosHikariDanceMusic\?\.stop\?\.\(\)/);
   assert.match(dance, /data-hikari-dance-stop/);
   assert.doesNotMatch(dance, /data-hikari-dance-track|data-dance-track-select|hikariDancePlaylist/);

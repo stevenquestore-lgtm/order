@@ -1470,7 +1470,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   const track=tracks[index];hikariDanceLastTrack=track.name;return track;
  }
  window.BloodChaosHikariDanceMusic={
-  start(duration=18000){
+  start(duration=40000){
    if(!tracks.length)return false;
    stopHikariDanceMusic(false,true);
    const track=pickHikariDanceTrack();if(!track)return false;
@@ -1984,11 +1984,11 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   }
   if(!danceButton)return;
   const style=danceButton.dataset.hikariDance;
-  const names={auto:'Автотанец Хикари',aurora:'Танец «Северное сияние»',ballet:'Ледяной балет',pop:'Ритм Авроры',victory:'Танец победы'};
-  const started=window.HikariVRM?.playDance?.(style,18000);
+  const names={auto:'Автотанец Хикари',sixseven:'Six Seven',shuffle:'Shuffle',wave:'Wave',step:'Footwork',twirl:'Поворот',aurora:'Танец «Северное сияние»',ballet:'Ледяной балет',pop:'Ритм Авроры',victory:'Танец победы'};
+  const started=window.HikariVRM?.playDance?.(style,40000);
   if(started){
-   const musicStarted=window.BloodChaosHikariDanceMusic?.start?.(18000)===true;
-   if(status)status.textContent=names[style]+' · 18 секунд'+(musicStarted?' · случайный трек из библиотеки':' · музыкальная библиотека ещё загружается');
+   const musicStarted=window.BloodChaosHikariDanceMusic?.start?.(40000)===true;
+   if(status)status.textContent=names[style]+' · 40 секунд · восемь сменяющихся связок'+(musicStarted?' · случайный трек из библиотеки':' · музыкальная библиотека ещё загружается');
    speakHikariOwnVoice(style==='auto'?'Я сама выбираю движения и меняю стиль танца.':style==='ballet'?'Для тебя — мой ледяной балет.':style==='pop'?'Поймала ритм! Давай танцевать!':style==='victory'?'Этот танец — наша победа!':'Смотри, как танцует северное сияние!');
   }else if(status){
    status.textContent=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?'Включено системное уменьшение анимации. Отключи его, чтобы увидеть танец.':'3D-модель пока не готова. Повтори после её загрузки.';
