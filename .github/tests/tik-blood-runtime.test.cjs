@@ -367,12 +367,15 @@ test('Tik Blood removes seasonal greeting overlays and uses a blurred thumbnail 
   assert.ok(css.includes("object-fit:contain!important"));
 });
 
-test('Tik Blood can request the complete offline music pack and updates its catalog after install', () => {
+test('Tik Blood automatically downloads the full music pack and refreshes its no-repeat random catalog', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const pack = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  assert.ok(html.includes('id="tbDownloadMusicPack"'));
-  assert.ok(js.includes("BloodChaosMusicPack.download"));
+  assert.ok(!html.includes('id="tbDownloadMusicPack"'), 'Tik Blood must not require a manual music download button');
+  assert.ok(js.includes('function startAutomaticMusicPackDownload()'));
+  assert.ok(js.includes('manager.download()'));
+  assert.ok(js.includes('startAutomaticMusicPackDownload();'));
+  assert.ok(js.includes('await loadSoundtrackLibrary()'), 'The full catalog must be loaded after installation');
   assert.ok(js.includes("bc:music-pack-updated"));
   assert.ok(pack.includes("download:startDownload"));
   assert.ok(js.includes("soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack))"));

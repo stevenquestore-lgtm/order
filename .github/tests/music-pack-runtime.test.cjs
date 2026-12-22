@@ -28,7 +28,12 @@ assert.match(java, /names\.length\(\) < 100/, "Partial music archives must be re
 assert.match(java, /name\.contains\("\.\."\)/, "Archive path traversal must be rejected.");
 assert.match(java, /musicPackBackup\.isDirectory\(\)/, "An interrupted atomic swap must restore the previous music pack.");
 assert.match(manager, /musicPackStatus/, "The manager must read native installation state.");
-assert.match(manager, /downloadMusicPack/, "The manager must start an explicit user-requested download.");
+assert.match(manager, /downloadMusicPack/, "The manager must expose the native pack downloader.");
+assert.match(tik, /startAutomaticMusicPackDownload\(\)/, "Tik Blood must start the complete soundtrack download automatically on entry.");
+assert.match(tik, /manager\.download\(\)/, "Tik Blood must download the full soundtrack pack without a manual button.");
+assert.doesNotMatch(html, /id="tbDownloadMusicPack"/, "Tik Blood must not show a manual full-library download button.");
+assert.match(tik, /await loadSoundtrackLibrary\(\)/, "Tik Blood must reload the full random track pool after automatic installation.");
+assert.match(tik, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== previousTrack\)\)/, "The random soundtrack bag must exclude the last played track.");
 assert.match(manager, /\/music-pack\/manifest\.json/, "The manager must prefer the installed full library.");
 assert.match(manager, /music-pack\.json/, "The manager must read build-generated download metadata.");
 assert.match(app, /BloodChaosMusicPack\.loadManifest\(\)/, "BLOODCHAOS Music must use the shared library manifest.");

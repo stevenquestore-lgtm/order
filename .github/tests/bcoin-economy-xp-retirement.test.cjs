@@ -218,7 +218,7 @@ test('Private room prototype is integrated without unsafe HTML injection', () =>
 test('Tik Blood defaults to soundtrack on and starts it on the first permitted user gesture', () => {
   assert.match(tikBlood, /bc_tikblood_sound_enabled_v2/);
   assert.match(tikBlood, /saved === null \? true : saved === "1"/);
-  assert.match(tikBlood, /ЗВУК ВКЛЮЧЁН · НАЖМИ НА ЛЕНТУ ДЛЯ СТАРТА МУЗЫКИ/);
+  assert.match(tikBlood, /СЛУЧАЙНЫЙ ТРЕК ВЫБРАН · МУЗЫКА ЗАПУСТИТСЯ ПРИ ПЕРВОМ КАСАНИИ/);
   assert.match(tikBlood, /soundEnabled && soundtrack\.paused && soundtrackFiles\.length/);
   assert.doesNotMatch(tikBlood, /soundEnabled = false;\s*try \{ localStorage\.setItem\(SOUND_KEY, "0"\); \} catch \(_\) \{\}\s*syncSoundUI\(\);\s*loadSoundtrackLibrary/);
 });
