@@ -7,6 +7,14 @@
         <intent><action android:name="android.speech.RecognitionService"/></intent>
     </queries>
     <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="BLOODCHAOS" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
+        <activity
+            android:name="com.bloodchaos.ban.blastar.MainActivity"
+            android:label="BLOOD SPACE"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:hardwareAccelerated="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="unspecified" android:resizeableActivity="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>

@@ -274,6 +274,7 @@ $wallet_conversion$;
 \i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
 \i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
 \i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
+\i bloodchaos-ban/supabase/migrations/20261222011104_blastar_bcoin_arcade_integration.sql
 
 do $conversion_idempotency$
 begin
@@ -668,3 +669,77 @@ begin
   end;
 end;
 $steel_cosmetic_runtime$;
+
+
+-- BLOOD SPACE: server-timed 30-second gate, BCoin payout, idempotency and shared three-game daily mission.
+insert into auth.users(id,email,raw_user_meta_data)
+values('00000000-0000-0000-0000-000000000007','blastar@example.test','{"username":"BlastarTest"}'::jsonb);
+insert into public.bc_coin_accounts(user_id) values('00000000-0000-0000-0000-000000000007');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000007',false);
+do $blastar_bcoin_runtime$
+declare
+  v_start jsonb;
+  v_finish jsonb;
+  v_retry jsonb;
+  v_session uuid;
+  v_balance bigint;
+  v_daily_earned integer;
+  v_daily_sessions integer;
+  v_ledger integer;
+  v_mission boolean;
+begin
+  -- Less than 30 server seconds must never pay or count as a completed game.
+  v_start:=public.bc_arcade_action('start','{"game":"blastar"}'::jsonb,'10000000-0000-4000-8000-000000000001');
+  v_session:=(v_start->>'session_id')::uuid;
+  update public.bc_arcade_sessions set started_at=clock_timestamp()-interval '20 seconds' where id=v_session;
+  v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'10000000-0000-4000-8000-000000000002');
+  if v_finish->>'reason'<>'too_short' or coalesce((v_finish->>'reward_bc')::integer,0)<>0 then
+    raise exception 'BLOOD SPACE short session was not rejected: %',v_finish;
+  end if;
+  select daily_sessions into v_daily_sessions from public.bc_arcade_accounts
+    where user_id='00000000-0000-0000-0000-000000000007';
+  if coalesce(v_daily_sessions,0)<>0 then raise exception 'Rejected BLOOD SPACE session counted toward daily mission'; end if;
+
+  -- A qualifying BLOOD SPACE session awards 10 BC through the existing wallet/ledger.
+  v_start:=public.bc_arcade_action('start','{"game":"blastar"}'::jsonb,'10000000-0000-4000-8000-000000000003');
+  v_session:=(v_start->>'session_id')::uuid;
+  update public.bc_arcade_sessions set started_at=clock_timestamp()-interval '45 seconds' where id=v_session;
+  v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'10000000-0000-4000-8000-000000000004');
+  if v_finish->>'confirmed'<>'true' or coalesce((v_finish->>'reward_bc')::integer,0)<>10 then
+    raise exception 'BLOOD SPACE qualifying session did not award 10 BC: %',v_finish;
+  end if;
+  v_retry:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'10000000-0000-4000-8000-000000000005');
+  if v_retry->>'confirmed'<>'true' or coalesce((v_retry->>'reward_bc')::integer,0)<>10 then
+    raise exception 'BLOOD SPACE finish retry was not idempotent: %',v_retry;
+  end if;
+
+  -- Existing Range and Quiz sessions share the same daily three-game mission.
+  v_start:=public.bc_arcade_action('start','{"game":"range"}'::jsonb,'10000000-0000-4000-8000-000000000006');
+  v_session:=(v_start->>'session_id')::uuid;
+  update public.bc_arcade_sessions set started_at=clock_timestamp()-interval '20 seconds' where id=v_session;
+  v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'10000000-0000-4000-8000-000000000007');
+  if v_finish->>'confirmed'<>'true' or coalesce((v_finish->>'reward_bc')::integer,0)<>5 then
+    raise exception 'Range reward regression: %',v_finish;
+  end if;
+
+  v_start:=public.bc_arcade_action('start','{"game":"quiz"}'::jsonb,'10000000-0000-4000-8000-000000000008');
+  v_session:=(v_start->>'session_id')::uuid;
+  update public.bc_arcade_sessions set started_at=clock_timestamp()-interval '20 seconds' where id=v_session;
+  v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'10000000-0000-4000-8000-000000000009');
+  if v_finish->>'confirmed'<>'true' or coalesce((v_finish->>'reward_bc')::integer,0)<>7 then
+    raise exception 'Quiz reward regression: %',v_finish;
+  end if;
+
+  select balance,daily_earned,daily_mission_claimed into v_balance,v_daily_earned,v_mission
+    from public.bc_coin_accounts where user_id='00000000-0000-0000-0000-000000000007';
+  select daily_sessions into v_daily_sessions from public.bc_arcade_accounts
+    where user_id='00000000-0000-0000-0000-000000000007';
+  select count(*) into v_ledger from public.bc_coin_ledger
+    where user_id='00000000-0000-0000-0000-000000000007'
+      and source_key like 'arcade-session:%';
+  if v_balance<>37 or v_daily_earned<>22 or not v_mission or v_daily_sessions<>3 or v_ledger<>3 then
+    raise exception 'BLOOD SPACE shared BCoin mission invariant failed: balance %, daily %, mission %, sessions %, ledger %',
+      v_balance,v_daily_earned,v_mission,v_daily_sessions,v_ledger;
+  end if;
+end;
+$blastar_bcoin_runtime$;

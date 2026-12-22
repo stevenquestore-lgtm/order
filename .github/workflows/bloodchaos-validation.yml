@@ -125,6 +125,8 @@ jobs:
 
       - name: Test BCOIN CONTRACTS 2.0 progression and navigation
         run: node --test .github/tests/bcoin-contracts-2.test.cjs
+      - name: Test BLOOD SPACE native Android port and BCoin session integration
+        run: node --test .github/tests/blastar-bcoin-integration.test.cjs
 
       - name: Test BCOIN SEASON 2.0 progression and rewards
         run: node --test .github/tests/bcoin-season-2.test.cjs

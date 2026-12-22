@@ -1,0 +1,517 @@
+{
+  "repository": "dyoburon/blastar",
+  "commit": "5b5ccecc450199ccf871f666fb614bf6d37299c2",
+  "license": "MIT",
+  "files": [
+    {
+      "source": "app/src/main/assets/aboutscreen.png",
+      "target": "aboutscreen.png",
+      "sha": "a5db63ab76df102fc755a200a10f361a4791139c",
+      "size": 1864696
+    },
+    {
+      "source": "app/src/main/assets/asteroid1.png",
+      "target": "asteroid1.png",
+      "sha": "b5f4a5d41689a99d92e1e18e5062466ae1d77e80",
+      "size": 50920
+    },
+    {
+      "source": "app/src/main/assets/asteroid2.png",
+      "target": "asteroid2.png",
+      "sha": "98e75de682755ee302214c4177cc45e5ce9e6882",
+      "size": 48180
+    },
+    {
+      "source": "app/src/main/assets/asteroid3.png",
+      "target": "asteroid3.png",
+      "sha": "c0c152c523e27e026c5218769f183b9c3958682e",
+      "size": 48088
+    },
+    {
+      "source": "app/src/main/assets/asteroid4.png",
+      "target": "asteroid4.png",
+      "sha": "4d0af5dd6049315f0042b5a3aaac2154b5bd4ab7",
+      "size": 52664
+    },
+    {
+      "source": "app/src/main/assets/doublefireshot.png",
+      "target": "doublefireshot.png",
+      "sha": "3ef0450eb9b7a91fdbf334e0c6fdae1de9fe6db0",
+      "size": 4704
+    },
+    {
+      "source": "app/src/main/assets/endgame/nostars.png",
+      "target": "endgame/nostars.png",
+      "sha": "42bb724a0d13086eaf909571015e840c650bc83f",
+      "size": 69472
+    },
+    {
+      "source": "app/src/main/assets/endgame/onestar.png",
+      "target": "endgame/onestar.png",
+      "sha": "85d8a25fe38e7900caf87a71cb0b20ee0a60f649",
+      "size": 69340
+    },
+    {
+      "source": "app/src/main/assets/endgame/playerdiedtext.png",
+      "target": "endgame/playerdiedtext.png",
+      "sha": "8ce985bbe1d6724b119f289a1b7309d1960cc0a0",
+      "size": 51456
+    },
+    {
+      "source": "app/src/main/assets/endgame/playerwontext.png",
+      "target": "endgame/playerwontext.png",
+      "sha": "739bb310f7ea173a39a1b58637d7d88f919db540",
+      "size": 68872
+    },
+    {
+      "source": "app/src/main/assets/endgame/threestars.png",
+      "target": "endgame/threestars.png",
+      "sha": "3a626d23468bc1fcfee8a518cb9c85c378b647a0",
+      "size": 70525
+    },
+    {
+      "source": "app/src/main/assets/endgame/twostars.png",
+      "target": "endgame/twostars.png",
+      "sha": "431afb5095bb425ce9e3d82644d6e1af538c5ce3",
+      "size": 69601
+    },
+    {
+      "source": "app/src/main/assets/enemies/battlecruiser.png",
+      "target": "enemies/battlecruiser.png",
+      "sha": "55a25b54fb4b47dbd8335e6ea95aed60ae3e636d",
+      "size": 21860
+    },
+    {
+      "source": "app/src/main/assets/enemies/battlecruiserfire/battlecruiserfire1.png",
+      "target": "enemies/battlecruiserfire/battlecruiserfire1.png",
+      "sha": "742c8652f632319037293c195146a2b35d8a551c",
+      "size": 11903
+    },
+    {
+      "source": "app/src/main/assets/enemies/battlecruiserfire/battlecruiserfire2.png",
+      "target": "enemies/battlecruiserfire/battlecruiserfire2.png",
+      "sha": "00fc9faade578c1f75e59828640a641bf2b1132e",
+      "size": 10723
+    },
+    {
+      "source": "app/src/main/assets/enemies/battlecruiserfire/battlecruiserfire3.png",
+      "target": "enemies/battlecruiserfire/battlecruiserfire3.png",
+      "sha": "f18f226e4bb14cbfd2e9590bba33abf66945302a",
+      "size": 11818
+    },
+    {
+      "source": "app/src/main/assets/enemies/battlecruiserfire/battlecruiserfire4.png",
+      "target": "enemies/battlecruiserfire/battlecruiserfire4.png",
+      "sha": "a10a3e1d39ea62da85037bd13583994d76788a2b",
+      "size": 11581
+    },
+    {
+      "source": "app/src/main/assets/enemies/battlecruiserfire/battlecruiserfire5.png",
+      "target": "enemies/battlecruiserfire/battlecruiserfire5.png",
+      "sha": "f0a6d8d7cd56ef63e4f999971657fd8a9996477b",
+      "size": 11917
+    },
+    {
+      "source": "app/src/main/assets/enemies/battlecruiserfire/battlecruiserfire6.png",
+      "target": "enemies/battlecruiserfire/battlecruiserfire6.png",
+      "sha": "acdcccaf9e9c87ab7a9ce771e716e69cd1c16a1a",
+      "size": 11774
+    },
+    {
+      "source": "app/src/main/assets/enemies/battlecruiserhit.png",
+      "target": "enemies/battlecruiserhit.png",
+      "sha": "a2cea82eca1db9cb6913acb0fb3218c0379884c2",
+      "size": 19081
+    },
+    {
+      "source": "app/src/main/assets/enemies/berserker.png",
+      "target": "enemies/berserker.png",
+      "sha": "a127472948edac161f8422ce42ed36ad9dad1990",
+      "size": 42099
+    },
+    {
+      "source": "app/src/main/assets/enemies/berserkerhit.png",
+      "target": "enemies/berserkerhit.png",
+      "sha": "6b5783277f5855935516ce768b2516b126f58888",
+      "size": 45770
+    },
+    {
+      "source": "app/src/main/assets/enemies/berserkerreverse.png",
+      "target": "enemies/berserkerreverse.png",
+      "sha": "dab2868dab3215c858bed41bcea8390dcfcda4a8",
+      "size": 43005
+    },
+    {
+      "source": "app/src/main/assets/enemies/fighter.png",
+      "target": "enemies/fighter.png",
+      "sha": "d916ad0e56d322f199d1c4cfd66fd8cc96835c28",
+      "size": 11714
+    },
+    {
+      "source": "app/src/main/assets/enemies/fighterhit.png",
+      "target": "enemies/fighterhit.png",
+      "sha": "3ca4f252113dc8f83e8f19765c0c6bce9d4fc66d",
+      "size": 11003
+    },
+    {
+      "source": "app/src/main/assets/enemies/fighterorbs.png",
+      "target": "enemies/fighterorbs.png",
+      "sha": "467c202813a1471554089ec403c5c7521b302ac2",
+      "size": 3808
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperial.png",
+      "target": "enemies/imperial.png",
+      "sha": "7cd4895db0df17789a37cfeac97238adf144d380",
+      "size": 20027
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialhit.png",
+      "target": "enemies/imperialhit.png",
+      "sha": "45ccc400590316561aac571159146bd20c407b30",
+      "size": 15104
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialorb.png",
+      "target": "enemies/imperialorb.png",
+      "sha": "2946dd6bda91f7c7337ebd71c9d28d895f37f908",
+      "size": 4647
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialorbs/imperialorb1.png",
+      "target": "enemies/imperialorbs/imperialorb1.png",
+      "sha": "1591139ab7914cc0b0003b441ebbb5a2fc053c78",
+      "size": 10997
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialorbs/imperialorb2.png",
+      "target": "enemies/imperialorbs/imperialorb2.png",
+      "sha": "f6cd8e9f80d0789d69c597ba8f0fe40215175485",
+      "size": 10849
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialorbs/imperialorb3.png",
+      "target": "enemies/imperialorbs/imperialorb3.png",
+      "sha": "3bb4016a0aa1fdc3d168554180982ddf48ec1e0e",
+      "size": 11470
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialorbs/imperialorb4.png",
+      "target": "enemies/imperialorbs/imperialorb4.png",
+      "sha": "98435f444ed7fbc8f6b18af70062a6c8706dcad0",
+      "size": 11733
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialorbs/imperialorb5.png",
+      "target": "enemies/imperialorbs/imperialorb5.png",
+      "sha": "ae459b59be30d5402e701724e27c3245df88bc06",
+      "size": 11015
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialorbs/imperialorb6.png",
+      "target": "enemies/imperialorbs/imperialorb6.png",
+      "sha": "f3b320bcf89e51728505cf7f931fa3f3de7f8fb7",
+      "size": 11522
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialorbs/imperialorb7.png",
+      "target": "enemies/imperialorbs/imperialorb7.png",
+      "sha": "04e55eaeb93f10cb7f55fc213c379e06e5f6642f",
+      "size": 10646
+    },
+    {
+      "source": "app/src/main/assets/enemies/imperialorbs/imperialorb8.png",
+      "target": "enemies/imperialorbs/imperialorb8.png",
+      "sha": "6de933e348977fdbcc3c01b90be9e2cc6575de6a",
+      "size": 10440
+    },
+    {
+      "source": "app/src/main/assets/enemies/mothership.png",
+      "target": "enemies/mothership.png",
+      "sha": "00c29416ac1ddf960074578ea2f01bfdd05c03e6",
+      "size": 93849
+    },
+    {
+      "source": "app/src/main/assets/enemies/mothershiphit.png",
+      "target": "enemies/mothershiphit.png",
+      "sha": "c8f1d9eaaae670a42dea04bc741db3e19d693d34",
+      "size": 101926
+    },
+    {
+      "source": "app/src/main/assets/entryscreen.png",
+      "target": "entryscreen.png",
+      "sha": "8f9f6cb01b1c258a45a92999816d338a8ea5acf1",
+      "size": 842126
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion1.png",
+      "target": "explosion/explosion1.png",
+      "sha": "7d0aba71276b604796b8aa323d088d41a4fbea8d",
+      "size": 3844
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion10.png",
+      "target": "explosion/explosion10.png",
+      "sha": "4c67e27838bbf5b48d1996b9e2d87059b7daefcb",
+      "size": 9731
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion11.png",
+      "target": "explosion/explosion11.png",
+      "sha": "d050fa92f8f3d0dd3b5a450c2d2b62172d2b8a77",
+      "size": 6837
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion12.png",
+      "target": "explosion/explosion12.png",
+      "sha": "bea845291175c2f0fde68462148b48575ef191bb",
+      "size": 4959
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion2.png",
+      "target": "explosion/explosion2.png",
+      "sha": "32f209e3e1616579697502bc942910d23717bdb2",
+      "size": 5323
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion3.png",
+      "target": "explosion/explosion3.png",
+      "sha": "07ad7ebafe30b099cbc2bd66aee4be9973b9c654",
+      "size": 23431
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion4.png",
+      "target": "explosion/explosion4.png",
+      "sha": "d52691ca763111819ed83a5029b189ebb8156097",
+      "size": 31417
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion5.png",
+      "target": "explosion/explosion5.png",
+      "sha": "6fa10f915f5f340dbe9b29e601e5d60c791a5d12",
+      "size": 43140
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion6.png",
+      "target": "explosion/explosion6.png",
+      "sha": "b78b9a06df061a599a37a0cf4f31d8894d001aa3",
+      "size": 39752
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion7.png",
+      "target": "explosion/explosion7.png",
+      "sha": "346d5d86ca8e770ee3b19686dda781feb60516b6",
+      "size": 32389
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion8.png",
+      "target": "explosion/explosion8.png",
+      "sha": "3f519400e71933caea71eeb216538112cf4b3dfc",
+      "size": 22168
+    },
+    {
+      "source": "app/src/main/assets/explosion/explosion9.png",
+      "target": "explosion/explosion9.png",
+      "sha": "3937bc325dd74c84687e975609373ec1aa51b00b",
+      "size": 17303
+    },
+    {
+      "source": "app/src/main/assets/grayedship.png",
+      "target": "grayedship.png",
+      "sha": "a58e7d43e24364a38b4e63720811ca33d77977f6",
+      "size": 18297
+    },
+    {
+      "source": "app/src/main/assets/levelselection/button_close.png",
+      "target": "levelselection/button_close.png",
+      "sha": "c505e2f973caf99700436efeec1094c62be52409",
+      "size": 1872
+    },
+    {
+      "source": "app/src/main/assets/levelselection/locked.png",
+      "target": "levelselection/locked.png",
+      "sha": "b2e921132b4f7f7823e81fa88934aea6768aff86",
+      "size": 2381
+    },
+    {
+      "source": "app/src/main/assets/levelselection/onestar.png",
+      "target": "levelselection/onestar.png",
+      "sha": "0d2720d5b91b6fb24afca4d6cf331969723a533a",
+      "size": 3508
+    },
+    {
+      "source": "app/src/main/assets/levelselection/panel_portrait.png",
+      "target": "levelselection/panel_portrait.png",
+      "sha": "c1149c80bd4bc19163315119ff3a030067e0753c",
+      "size": 7315
+    },
+    {
+      "source": "app/src/main/assets/levelselection/threestar.png",
+      "target": "levelselection/threestar.png",
+      "sha": "87cca67bb4ebe164d5c7ba027170db2d100edcd5",
+      "size": 2980
+    },
+    {
+      "source": "app/src/main/assets/levelselection/twostar.png",
+      "target": "levelselection/twostar.png",
+      "sha": "ac60b99cb36adb37f908f1fe108a7bfd35fb5018",
+      "size": 3341
+    },
+    {
+      "source": "app/src/main/assets/levelselection/unlocked.png",
+      "target": "levelselection/unlocked.png",
+      "sha": "e3612b31aea70b9687fad3582e910bce699f3fff",
+      "size": 2748
+    },
+    {
+      "source": "app/src/main/assets/maps/map1.jpg",
+      "target": "maps/map1.jpg",
+      "sha": "5a41a653494b3c965ff1ef504e6db7d4ec5cec64",
+      "size": 79188
+    },
+    {
+      "source": "app/src/main/assets/maps/map2.jpg",
+      "target": "maps/map2.jpg",
+      "sha": "334dddc0e9aafdd90a7bb620c9df93dfdfa3b205",
+      "size": 192066
+    },
+    {
+      "source": "app/src/main/assets/maps/map2edges.png",
+      "target": "maps/map2edges.png",
+      "sha": "f992856f2179a21026c940fa5d2d8777b9d48715",
+      "size": 819380
+    },
+    {
+      "source": "app/src/main/assets/maps/map3.jpg",
+      "target": "maps/map3.jpg",
+      "sha": "9741b18f4d1e3899e91d84a721a43756fa002fb9",
+      "size": 137945
+    },
+    {
+      "source": "app/src/main/assets/maps/map3edges.png",
+      "target": "maps/map3edges.png",
+      "sha": "daea89ab6a213e3a9118cbb156c58824bfd620b3",
+      "size": 377633
+    },
+    {
+      "source": "app/src/main/assets/maps/map4.jpg",
+      "target": "maps/map4.jpg",
+      "sha": "ef77ddc48d6638c41383ec2bdfcec79efcc0b50c",
+      "size": 182742
+    },
+    {
+      "source": "app/src/main/assets/maps/map4edges.png",
+      "target": "maps/map4edges.png",
+      "sha": "6acb4a86a56b056903e56c222e755bd87d21ff9f",
+      "size": 456332
+    },
+    {
+      "source": "app/src/main/assets/maps/map5.jpg",
+      "target": "maps/map5.jpg",
+      "sha": "87514ff9086d470e15c09924efe67c734359f327",
+      "size": 189515
+    },
+    {
+      "source": "app/src/main/assets/maps/map5edges.png",
+      "target": "maps/map5edges.png",
+      "sha": "1d9375216fb65bae50b18c3243d5bec777e942d1",
+      "size": 310810
+    },
+    {
+      "source": "app/src/main/assets/maps/map6.jpg",
+      "target": "maps/map6.jpg",
+      "sha": "c4da6aa38e2847cf10044b75829fdff48a1667a8",
+      "size": 183683
+    },
+    {
+      "source": "app/src/main/assets/maps/map6edges.png",
+      "target": "maps/map6edges.png",
+      "sha": "9eb7a047a733651975b511f11a33565806ad15af",
+      "size": 279011
+    },
+    {
+      "source": "app/src/main/assets/powerups/doublefire.png",
+      "target": "powerups/doublefire.png",
+      "sha": "5d430485d155c3d473faf5279c1774718000fc29",
+      "size": 7391
+    },
+    {
+      "source": "app/src/main/assets/powerups/forcefield.png",
+      "target": "powerups/forcefield.png",
+      "sha": "6edefdb22752879d769ab444d959ae4b3c0611ae",
+      "size": 96233
+    },
+    {
+      "source": "app/src/main/assets/powerups/healthpack.png",
+      "target": "powerups/healthpack.png",
+      "sha": "7c7045b23793796741d49fda554878c985b8c212",
+      "size": 6111
+    },
+    {
+      "source": "app/src/main/assets/powerups/nuke.png",
+      "target": "powerups/nuke.png",
+      "sha": "7dd266c6260393786720baf468f4ce194d23c153",
+      "size": 10495
+    },
+    {
+      "source": "app/src/main/assets/powerups/shield.png",
+      "target": "powerups/shield.png",
+      "sha": "474b7f5ca9e9c2ea7b0df4d7fed156d99008273d",
+      "size": 8540
+    },
+    {
+      "source": "app/src/main/assets/powerups/timeslow.png",
+      "target": "powerups/timeslow.png",
+      "sha": "6f3c189490c94270157620f4372502aed14598bb",
+      "size": 11341
+    },
+    {
+      "source": "app/src/main/assets/slightlytransparentoverlay.png",
+      "target": "slightlytransparentoverlay.png",
+      "sha": "808f9c886995febc0b4d681926dfb87295be9a0b",
+      "size": 13333
+    },
+    {
+      "source": "app/src/main/assets/spaceship/playerspaceship.png",
+      "target": "spaceship/playerspaceship.png",
+      "sha": "7aa723ec9335bf618eab0584cb3b0647778690b6",
+      "size": 36244
+    },
+    {
+      "source": "app/src/main/assets/spaceship/playerspaceshiphit.png",
+      "target": "spaceship/playerspaceshiphit.png",
+      "sha": "bc834021981c28e4e096a40848cf436ff899dc3c",
+      "size": 34266
+    },
+    {
+      "source": "app/src/main/assets/spaceshiplaser.png",
+      "target": "spaceshiplaser.png",
+      "sha": "1ea7042d0b3b4da03d914991324413a71949e0c9",
+      "size": 4206
+    },
+    {
+      "source": "app/src/main/assets/topui/lifebarfoundation.png",
+      "target": "topui/lifebarfoundation.png",
+      "sha": "c0d59115b3e9e4918d1dc58af3c9f61226418dd8",
+      "size": 3203
+    },
+    {
+      "source": "app/src/main/assets/topui/lifebarrect.png",
+      "target": "topui/lifebarrect.png",
+      "sha": "e8b5dab2f6f2b545e6d71a0e4ad26b018ba77b70",
+      "size": 3959
+    },
+    {
+      "source": "app/src/main/assets/topui/poweruptimerect.png",
+      "target": "topui/poweruptimerect.png",
+      "sha": "f8485d20215457e01bcb2110f5615bc87a0db48c",
+      "size": 3732
+    },
+    {
+      "source": "app/src/main/assets/topui/slantedcontainer.png",
+      "target": "topui/slantedcontainer.png",
+      "sha": "a12eaeee6a21d7d935acc46c6c141c736dfb66a0",
+      "size": 26606
+    }
+  ]
+}

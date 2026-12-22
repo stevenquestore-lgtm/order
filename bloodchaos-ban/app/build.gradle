@@ -433,12 +433,65 @@ def downloadSupabaseBrowserLibrary = tasks.register('downloadSupabaseBrowserLibr
     }
 }
 
+def downloadBlastarAssets = tasks.register('downloadBlastarAssets') {
+    def outputDir = file("$buildDir/generated/blastarAssets")
+    inputs.file('../blastar-assets.json')
+    outputs.dir(outputDir)
+    doLast {
+        delete outputDir
+        def manifest = new groovy.json.JsonSlurper().parse(file('../blastar-assets.json'))
+        manifest.files.each { item ->
+            def target = new File(outputDir, item.target as String)
+            target.parentFile.mkdirs()
+            def temp = new File(target.parentFile, target.name + '.download')
+            temp.delete()
+            def sourceUrl = "https://raw.githubusercontent.com/" + manifest.repository + "/" + manifest.commit + "/" + item.source
+            def connection = new URL(sourceUrl).openConnection()
+            connection.connectTimeout = 20000
+            connection.readTimeout = 60000
+            connection.setRequestProperty('User-Agent', 'BLOODCHAOS-Android-Build/1.0')
+            if (connection instanceof java.net.HttpURLConnection) {
+                connection.instanceFollowRedirects = true
+                def code = connection.responseCode
+                if (code != 200) throw new GradleException("BLOOD SPACE asset download failed (" + code + "): " + item.source)
+            }
+            connection.inputStream.withCloseable { input ->
+                temp.withOutputStream { output -> output << input }
+            }
+            if (!temp.isFile() || temp.length() != (item.size as long)) {
+                def actual = temp.exists() ? temp.length() : 0L
+                temp.delete()
+                throw new GradleException("BLOOD SPACE asset size mismatch for " + item.target + ": " + actual)
+            }
+            def digest = java.security.MessageDigest.getInstance('SHA-1')
+            digest.update(("blob " + temp.length() + String.valueOf((char) 0)).getBytes('UTF-8'))
+            temp.withInputStream { input ->
+                byte[] buffer = new byte[16384]
+                int count
+                while ((count = input.read(buffer)) > 0) digest.update(buffer, 0, count)
+            }
+            def actualSha = digest.digest().collect { String.format('%02x', it & 0xff) }.join()
+            if (actualSha != (item.sha as String)) {
+                temp.delete()
+                throw new GradleException("BLOOD SPACE asset SHA-1 mismatch for " + item.target + ": " + actualSha)
+            }
+            if (target.exists()) target.delete()
+            if (!temp.renameTo(target)) {
+                temp.withInputStream { input -> target.withOutputStream { output -> output << input } }
+                temp.delete()
+            }
+        }
+        println("BLOOD SPACE: downloaded and verified " + manifest.files.size() + " pinned assets from " + manifest.commit + ".")
+    }
+}
+
 def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
-    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadHikariDefaultModel, downloadSupabaseBrowserLibrary)
+    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadHikariDefaultModel, downloadSupabaseBrowserLibrary, downloadBlastarAssets)
     from(downloadHikariVoicePack) { into 'www/hikari' }
     from(downloadHikari3dRuntime) { into 'www' }
     from(downloadHikariDefaultModel) { into 'www/hikari' }
     from(downloadSupabaseBrowserLibrary) { into 'www/vendor' }
+    from(downloadBlastarAssets) { into 'blastar' }
     from('src/main/assets') {
         // The generated 3D runtime is deliberately first in the Sync source order.
         // Exclude its source-tree counterparts to avoid Gradle 8 duplicate-path
