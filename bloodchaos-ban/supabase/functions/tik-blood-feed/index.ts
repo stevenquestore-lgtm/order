@@ -43,14 +43,16 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
   ) as any[];
   if (!variants.length) return null;
   const portrait = variants.filter(v => v.height > v.width);
-  // Prefer a compact portrait/landscape variant: choose the smallest usable 360p/480p rendition
-  // first so the active player does not compete with the standby player for bandwidth.
-  // Fall back to 720p only when Pixabay has no compact rendition for this clip.
+  // Preserve proper viewing quality on phones: prefer the highest available
+  // 720p/1080p rendition. Only fall back to smaller sources when the provider
+  // genuinely has no HD variant for this particular clip.
   const candidates = (portrait.length ? portrait : variants)
     .sort((a, b) => Number(a.width) * Number(a.height) - Number(b.width) * Number(b.height));
-  const selected = candidates.find(v => Number(v.width) >= 320 && Number(v.width) <= 480 && Number(v.height) <= 854) ||
-    candidates.find(v => Number(v.width) >= 480 && Number(v.width) <= 720 && Number(v.height) <= 1280) ||
-    candidates.find(v => Number(v.width) <= 720) || candidates[0];
+  const hdCandidates = candidates.filter(v =>
+    Math.max(Number(v.width), Number(v.height)) <= 1920 &&
+    Math.min(Number(v.width), Number(v.height)) >= 720
+  );
+  const selected = hdCandidates[hdCandidates.length - 1] || candidates[candidates.length - 1] || candidates[0];
   return {
     id: String(hit.id), url: selected.url, width: Number(selected.width), height: Number(selected.height),
     thumbnail: String(selected.thumbnail || ""), tags: String(hit.tags || "Pixabay video"),
@@ -61,7 +63,7 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
 async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
   const page = 1 + Math.floor(Math.random() * 3);
-  const key = "curated-v5-mobile-lite-min30|" + group.id + "|" + term + "|" + page + "|" + order;
+  const key = "curated-v6-quality-min30|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;
