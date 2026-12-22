@@ -56,6 +56,9 @@ import android.speech.tts.TextToSpeech;
 public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 41;
     private static final int INSTALL_PERMISSION_REQUEST = 42;
+    private static final int BLASTAR_REQUEST = 61;
+    private boolean blastarActive = false;
+    private String activeBlastarSessionId = "";
     private static final String RELEASE_DOWNLOAD_PREFIX = "https://github.com/stevenquestore-lgtm/order/releases/download/";
     private static final String RELEASE_ASSET_API_PREFIX = "https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/";
     private static final String RELEASE_LATEST_DOWNLOAD_PREFIX = "https://github.com/stevenquestore-lgtm/order/releases/latest/download/";
@@ -682,6 +685,27 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface public void startBlastarGame(String sessionId) {
+            runOnUiThread(() -> {
+                if (blastarActive) return;
+                String safeSessionId = sessionId == null ? "" : sessionId.trim();
+                if (!safeSessionId.isEmpty() && !safeSessionId.matches("[0-9a-fA-F-]{36}")) {
+                    Toast.makeText(MainActivity.this, "Некорректная игровая сессия", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                try {
+                    blastarActive = true;
+                    activeBlastarSessionId = safeSessionId;
+                    Intent intent = new Intent(MainActivity.this, com.bloodchaos.ban.blastar.MainActivity.class);
+                    intent.putExtra("bc_arcade_session_id", safeSessionId);
+                    startActivityForResult(intent, BLASTAR_REQUEST);
+                } catch (Exception error) {
+                    blastarActive = false;
+                    activeBlastarSessionId = "";
+                    Toast.makeText(MainActivity.this, "BLOOD SPACE не удалось запустить: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
         @JavascriptInterface public void start(String mode, String blockedCsv) {
             runOnUiThread(() -> {
                 pendingMode = mode;
@@ -1522,6 +1546,27 @@ public class MainActivity extends Activity {
         } else if (request == INSTALL_PERMISSION_REQUEST) {
             if (android.os.Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) installDownloadedUpdate();
             else Toast.makeText(this, "Разреши установку приложений для BLOODCHAOS в настройках Android", Toast.LENGTH_LONG).show();
+        } else if (request == BLASTAR_REQUEST) {
+            blastarActive = false;
+            org.json.JSONObject payload = new org.json.JSONObject();
+            try {
+                boolean completed = result == RESULT_OK && data != null && data.getBooleanExtra("completed", false);
+                payload.put("completed", completed);
+                String returnedSessionId = data == null ? null : data.getStringExtra("session_id");
+                payload.put("session_id", returnedSessionId == null || returnedSessionId.isEmpty() ? activeBlastarSessionId : returnedSessionId);
+                payload.put("level", data == null ? 0 : data.getIntExtra("level", 0));
+                payload.put("score", data == null ? 0 : data.getIntExtra("score", 0));
+                payload.put("enemies", data == null ? 0 : data.getIntExtra("enemies", 0));
+                payload.put("stars", data == null ? 0 : data.getIntExtra("stars", 0));
+            } catch (Exception ignored) { }
+            activeBlastarSessionId = "";
+            if (web != null) {
+                final String resultJson = payload.toString();
+                web.post(() -> {
+                    if (web != null) web.evaluateJavascript(
+                        "window.BloodChaosBlastarResult && window.BloodChaosBlastarResult(" + resultJson + ")", null);
+                });
+            }
         }
     }
 }

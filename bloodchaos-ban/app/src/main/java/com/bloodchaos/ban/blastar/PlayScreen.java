@@ -1063,7 +1063,7 @@ public class PlayScreen extends Screen {
         //write to data file
         try {
 
-            BufferedWriter f = new BufferedWriter(new FileWriter(act.getFilesDir() + HIGHSCORE_FILE));
+            BufferedWriter f = new BufferedWriter(new FileWriter(new java.io.File(act.getFilesDir(), HIGHSCORE_FILE).getAbsolutePath()));
 
 
             for (int i = 0; i < (currentLevel - 1) * 2; i++) {
