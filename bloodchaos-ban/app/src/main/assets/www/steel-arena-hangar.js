@@ -184,7 +184,7 @@ function mount(){
  const balanceObserver=new MutationObserver(syncWallet);
  if(balance)balanceObserver.observe(balance,{subtree:true,childList:true,characterData:true,attributes:true});
  const status=byId('garageStatus');
- if(status)new MutationObserver(()=>{syncWallet();const value=status.textContent||'';if(launching&&/сервер не подтвердил|сначала восстанови|не выдал номер/i.test(value)){launching=false;showHangar()}}).observe(status,{childList:true,characterData:true,subtree:true});
+ if(status)new MutationObserver(()=>{syncWallet();const value=status.textContent||'';if(launching&&/сервер не подтвердил|сервер ангара не ответил|сначала восстанови|не выдал номер|не удалось запустить/i.test(value)){launching=false;showHangar()}}).observe(status,{childList:true,characterData:true,subtree:true});
  const start=byId('startGame');
  if(start)start.addEventListener('click',()=>{launching=true;hideHangar(false)},{capture:true});
  const back=byId('backToMenu');
