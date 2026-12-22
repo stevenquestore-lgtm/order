@@ -649,7 +649,7 @@ $('reportUser').onclick=()=>moderate('report');$('blockUser').onclick=()=>modera
 window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
  const cfg=config();
  if(!cfg)throw Error('Сервис Хикари ещё подключается. Проверь интернет и повтори запрос.');
- const endpoint=cfg.url.replace(/\\/$/,'')+'/functions/v1/blood-ai';
+ const endpoint=cfg.url.replace(/\/$/,'')+'/functions/v1/blood-ai';
  const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
  let lastError=null;
  for(let attempt=1;attempt<=3;attempt++){
