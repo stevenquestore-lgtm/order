@@ -38,7 +38,9 @@ test('Tik Blood server rotates cached query buckets instead of one 24-hour feed'
   assert.match(edge, /Cache-Control.*no-store/);
   assert.doesNotMatch(edge, /let cached:\s*\{/);
   assert.match(edge, /PIXABAY_API_KEY/);
-  assert.ok(edge.includes("Prefer a compact portrait/landscape variant"));
+  assert.ok(edge.includes("720p/1080p rendition"));
+  assert.ok(edge.includes("const hdCandidates = candidates.filter(v =>"));
+  assert.ok(edge.includes("hdCandidates[hdCandidates.length - 1]"));
   assert.ok(edge.includes("Number(a.width) * Number(a.height) - Number(b.width) * Number(b.height)"));
   assert.match(edge, /serving stale bucket/);
   assert.match(edge, /search bucket failed/);
