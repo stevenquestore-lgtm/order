@@ -862,7 +862,7 @@ begin
   select count(*) into v_ledger from public.bc_coin_ledger
     where user_id='00000000-0000-0000-0000-000000000008'
       and source in ('steel_wave_milestone','steel_arena');
-  if v_balance<>v_total+5 or v_daily<>v_total+5 or v_ledger<>8 then
+  if v_balance<>v_total or v_daily<>v_total or v_ledger<>7 then
     raise exception 'Steel Arena seven-wave BCoin ledger mismatch: balance %, daily %, ledger %, wave total %',
       v_balance,v_daily,v_ledger,v_total;
   end if;
