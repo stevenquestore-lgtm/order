@@ -650,6 +650,12 @@ window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
  const cfg=config();
  if(!cfg)throw Error('Сервис Хикари ещё подключается. Проверь интернет и повтори запрос.');
  const endpoint=cfg.url.replace(/\/$/,'')+'/functions/v1/blood-ai';
+ const headers={'apikey':cfg.key,'Content-Type':'application/json'};
+ try{
+  const sessionResult=client?.auth?.getSession?await client.auth.getSession():null;
+  const accessToken=sessionResult?.data?.session?.access_token;
+  if(accessToken)headers.Authorization='Bearer '+accessToken;
+ }catch(_){}
  const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
  let lastError=null;
  for(let attempt=1;attempt<=3;attempt++){
@@ -658,7 +664,7 @@ window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
   try{
    const response=await window.fetch(endpoint,{
     method:'POST',
-    headers:{'apikey':cfg.key,'Content-Type':'application/json'},
+    headers,
     body:JSON.stringify({messages,context,persona}),
     cache:'no-store',
     credentials:'omit',
