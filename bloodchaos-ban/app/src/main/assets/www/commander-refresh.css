@@ -32,3 +32,7 @@
 .game-card:has(#arcadeBoard) h3{color:#d9efff;text-shadow:0 0 14px #70c9e544}
 @media(prefers-reduced-motion:reduce){.tree-stage .tree.lit,.profile-overview:before{animation:none}}
 @media(max-width:600px){.profile-avatar-note{font-size:8px}.commander-avatar{flex:none}.tree-stage .tree.lit{animation-duration:5s}}
+
+.casino-rarity-reveal.rarity-bcoin{border-color:#e7c77f;background:radial-gradient(ellipse at 50% 0%,#e7c77f33,transparent 70%),linear-gradient(145deg,#2c2617,#11151b);box-shadow:0 0 24px #e7c77f44,inset 0 0 18px #e7c77f12}
+.casino-rarity-reveal.rarity-bcoin b{color:#ffe7a9;text-shadow:0 0 16px #f4d28a88}
+.casino-case-odds{display:block;padding:9px 11px;border:1px solid #d5b87944;border-radius:9px;background:#171b23;color:#f1d99f;font:800 9px/1.5 system-ui;letter-spacing:.3px}
