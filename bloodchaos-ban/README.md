@@ -53,3 +53,9 @@ Production Supabase project ref: `xqesmgtcxzafhsclwway`.
 - Не менять package ID и signing identity production-приложения.
 - Не публиковать debug APK как production.
 - Считать сборку проверенной на устройстве только после реального теста на Android.
+
+## Audio playback lifecycle
+
+- Tik Blood releases its own soundtrack and both video decoders whenever its screen is left or the app is backgrounded.
+- BLOODCHAOS MUSIC keeps its user-started playlist active while the Android app is backgrounded; the WebView event loop remains active so the player can automatically advance to the next shuffled track after `ended`.
+- When the music player is idle, Android continues to pause the WebView and its timers normally.
