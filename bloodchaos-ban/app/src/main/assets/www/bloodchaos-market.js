@@ -2,7 +2,6 @@
 if(window.__BC_PRODUCTS_MARKET__)return;window.__BC_PRODUCTS_MARKET__=true;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TG='https://t.me/spsno';
 const BUCKET='bc-market-images';
 const state={client:null,products:[],role:null,filter:'all',query:'',busy:false,editing:null,imageFile:null,imageUrl:null,imagePath:null};
 const categoryNames={digital:'ЦИФРОВЫЕ ТОВАРЫ',games:'ИГРЫ И КЛЮЧИ',accounts:'АККАУНТЫ',services:'УСЛУГИ',other:'ДРУГОЕ'};
@@ -50,7 +49,7 @@ async function uploadImage(file,productId){
  const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'})[file.type];
  const uid=String(window.BloodChaosAuth?.userId||'');
  if(!uid)throw new Error('Войди в аккаунт владельца для загрузки фото.');
- const path=uid+'/'+productId+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now())+'.'+ext;
+ const path=uid+'/'+productId+'/'+(window.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2))+'.'+ext;
  const {error}=await client().storage.from(BUCKET).upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
  if(error)throw error;
  const {data}=client().storage.from(BUCKET).getPublicUrl(path);
@@ -64,7 +63,7 @@ async function saveProduct(event){
  state.busy=true;$('bcProductSave').disabled=true;status('Сохраняем товар…');
  let uploaded=null;
  try{
-  const id=state.editing?.id||(crypto.randomUUID?crypto.randomUUID():null);
+  const id=state.editing?.id||(window.crypto?.randomUUID?.()||null);
   if(!id)throw new Error('Не удалось создать ID товара. Обнови приложение.');
   if(state.imageFile)uploaded=await uploadImage(state.imageFile,id);
   const old=state.editing;
