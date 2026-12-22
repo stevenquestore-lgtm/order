@@ -24,8 +24,8 @@ test('Steel Arena survival ends after seven cleared waves and displays a useful 
  assert.match(html,/id="tacticalRadar" width="360" height="240"/);
  assert.match(js,/if\(wave>=7\)/);
  assert.match(js,/operationWon=true;await finish\(\)/);
- assert.match(js,/runWaveRewards\\[wave\\]=reward/);
- assert.match(js,/Object\\.values\\(runWaveRewards\\)/);
+ assert.match(js,/runWaveRewards\[wave\]=reward/);
+ assert.match(js,/Object\.values\(runWaveRewards\)/);
  assert.match(js,/THREE\.MathUtils\.clamp\(cx\+\(x-px\)\*scale,8,w-8\)/);
  assert.match(css,/max-height:112px/);
  assert.doesNotMatch(html,/НЕОГРАНИЧЕННЫЕ ВОЛНЫ|БЕСКОНЕЧНЫЕ ВОЛНЫ/);
