@@ -45,11 +45,11 @@ test('chat and controls have responsive polished states',()=>{
 
 
 test('HIKARI sends Edge Function requests through the native fetch path with a real abortable deadline',()=>{
- assert.match(online,/window\\.fetch\\(endpoint/);
- assert.match(online,/headers:\\{['"]apikey['"]:cfg\\.key,['"]Content-Type['"]:'application\\/json'\\}/);
- assert.match(online,/signal:controller\\.signal/);
- assert.match(online,/controller\\.abort\\(\\)/);
- assert.match(online,/for\\(let attempt=1;attempt<=3;attempt\\+\\+\\)/);
- assert.doesNotMatch(online,/client\\.functions\\.invoke\\(['"]blood-ai/);
- assert.doesNotMatch(online,/Promise\\.race\\(\\[request,timeout\\]\\)/);
+ assert.ok(online.includes('window.fetch(endpoint'));
+ assert.ok(online.includes("headers:{'apikey':cfg.key,'Content-Type':'application/json'}"));
+ assert.ok(online.includes('signal:controller.signal'));
+ assert.ok(online.includes('controller.abort()'));
+ assert.ok(online.includes('for(let attempt=1;attempt<=3;attempt++)'));
+ assert.ok(!online.includes("client.functions.invoke('blood-ai'"));
+ assert.ok(!online.includes('Promise.race([request,timeout])'));
 });
