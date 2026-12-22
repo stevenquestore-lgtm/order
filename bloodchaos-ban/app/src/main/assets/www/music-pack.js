@@ -70,14 +70,14 @@
   status.textContent='СЕЙЧАС ДОСТУПНО 7 ОФЛАЙН-ТРЕКОВ · ПОЛНАЯ БИБЛИОТЕКА '+(config?config.trackCount:'171')+' ТРЕКОВ · '+size;
   button.textContent='СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ';button.disabled=false;
  }
- async function startDownload(){
+ async function startDownload(owner='manual'){
   const native=bridge();if(!native)return;
   buttonBusy(true);
   try{
    const meta=await loadConfig();
    readNativeStatus();
    if(state.downloading){paint();return}
-   native.downloadMusicPack(meta.url,meta.sha256,Number(meta.size));
+   native.downloadMusicPack(meta.url,meta.sha256,Number(meta.size),owner==='tikblood');
    state.error='';state.downloading=true;state.downloadedBytes=0;state.totalBytes=Number(meta.size);
    if(poll)clearInterval(poll);
    poll=setInterval(()=>{
@@ -88,8 +88,15 @@
   }catch(error){state.error=error&&error.message?error.message:'Ошибка запуска загрузки';paint()}
  }
  function buttonBusy(value){const button=$('bcMusicPackDownload');if(button)button.disabled=!!value}
- window.BloodChaosMusicPack={loadManifest,trackUrl,download:startDownload,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
- const button=$('bcMusicPackDownload');if(button)button.addEventListener('click',startDownload);
+ function cancelDownload(owner){
+  if(owner!=='tikblood')return false;
+  const native=bridge();
+  if(!native||typeof native.cancelTikBloodMusicPackDownload!=='function')return false;
+  native.cancelTikBloodMusicPackDownload();
+  readNativeStatus();paint();return true;
+ }
+ window.BloodChaosMusicPack={loadManifest,trackUrl,download:(owner)=>startDownload(owner||'manual'),cancelDownload,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
+ const button=$('bcMusicPackDownload');if(button)button.addEventListener('click',()=>startDownload('manual'));
  window.addEventListener('bc:music-pack-updated',async()=>{
   readNativeStatus();paint();
   try{await loadConfig()}catch(_){}

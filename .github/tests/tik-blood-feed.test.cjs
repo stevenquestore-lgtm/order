@@ -22,3 +22,20 @@ if (!js.includes('event.target.closest("button,a,input,textarea,select,[contente
 if (css.includes(".tb-play-toggle")) throw new Error("Tik Blood pause overlay styling must be removed");
 if (js.includes('tbPlayPause')) throw new Error("Tik Blood runtime must not bind the removed pause control");
 console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category states, server filtering, client routing and responsive UI.");
+
+
+// Exit lifecycle: Tik Blood must stop its own feed, media and automatic pack transfer.
+{
+ const js=read("bloodchaos-ban/app/src/main/assets/www/tik-blood.js");
+ const pack=read("bloodchaos-ban/app/src/main/assets/www/music-pack.js");
+ const native=read("bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java");
+ const css=read("bloodchaos-ban/app/src/main/assets/www/style.css");
+ const cleanup=js.slice(js.indexOf("function deactivateFeed()"),js.indexOf("window.BCTikBloodCleanup"));
+ if(!cleanup.includes("feedController.abort()"))throw new Error("Tik Blood exit must abort feed requests");
+ if(!cleanup.includes("clearMedia(video)")||!cleanup.includes("clearMedia(standby)"))throw new Error("Tik Blood exit must release both video elements");
+ if(!cleanup.includes("soundtrack.pause()")||!cleanup.includes('soundtrack.removeAttribute("src")'))throw new Error("Tik Blood exit must stop and release soundtrack audio");
+ if(!cleanup.includes("clearInterval(automaticPackProgressTimer)")||!cleanup.includes('cancelDownload?.("tikblood")'))throw new Error("Tik Blood exit must stop progress polling and request its owned music download cancellation");
+ if(!pack.includes("native.cancelTikBloodMusicPackDownload()")||!pack.includes("owner==='tikblood'"))throw new Error("Music pack cancellation must be owner-scoped");
+ if(!native.includes("musicPackStartedByTikBlood")||!native.includes("cancelTikBloodMusicPackDownload()")||!native.includes("ensureMusicPackDownloadActive()"))throw new Error("Native music pack transfer must support cooperative cancellation");
+ if(!css.includes("object-fit:cover!important"))throw new Error("Tik Blood video must fill the player without letterbox bars");
+}

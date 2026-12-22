@@ -217,7 +217,7 @@
     if (state.installed || state.downloading) return;
     automaticPackDownloadStarted = true;
     setStatus("ПОДКЛЮЧАЮ ПОЛНУЮ МУЗЫКАЛЬНУЮ БИБЛИОТЕКУ…");
-    Promise.resolve(manager.download()).then(() => {
+    Promise.resolve(manager.download("tikblood")).then(() => {
       if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
       automaticPackProgressTimer = window.setInterval(() => {
         const current = manager.status();
@@ -230,15 +230,17 @@
         }
         window.clearInterval(automaticPackProgressTimer);
         automaticPackProgressTimer = 0;
+        automaticPackDownloadStarted = false;
         if (current.installed) {
           if (isPageActive()) setStatus("ПОЛНАЯ МУЗЫКАЛЬНАЯ БИБЛИОТЕКА ГОТОВА");
         } else {
-          automaticPackDownloadStarted = false;
           if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ ВСЕ ТРЕКИ · ПОВТОРЮ ПРИ СЛЕДУЮЩЕМ ВХОДЕ");
         }
       }, 900);
     }).catch(error => {
       automaticPackDownloadStarted = false;
+      if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
+      automaticPackProgressTimer = 0;
       if (isPageActive()) setStatus("ЗАГРУЗКА МУЗЫКИ НЕ УДАЛАСЬ · " + (error.message || "ПОВТОРЮ ПОЗЖЕ"));
     });
   }
@@ -593,6 +595,15 @@
   function deactivateFeed() {
     active = false;
     hideHolidayGreeting();
+    // Stop Tik Blood-owned background music-pack downloads as soon as the user leaves.
+    if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
+    automaticPackProgressTimer = 0;
+    if (automaticPackDownloadStarted) {
+      try { window.BloodChaosMusicPack?.cancelDownload?.("tikblood"); } catch (error) {
+        console.warn("[Tik Blood] Could not request music-pack cancellation", error);
+      }
+      automaticPackDownloadStarted = false;
+    }
     feedGeneration++;
     refreshQueued = false;
     if (feedRetryTimer) window.clearTimeout(feedRetryTimer);
