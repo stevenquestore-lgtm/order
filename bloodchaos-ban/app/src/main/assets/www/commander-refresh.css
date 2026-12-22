@@ -3,8 +3,8 @@
 #bcWinterTools,#bcWinterCollectionUI,.bc-ny-album-button,.bc-ny-collection-button{display:none!important}
 .winter-tree3-panel{display:none!important}
 .tree-stage{filter:drop-shadow(0 0 15px #8bdcff38);transition:filter .35s ease}
-.tree-stage.lit{filter:drop-shadow(0 0 24px #b5edff88) drop-shadow(0 0 48px #e6c77b55);animation:bcTreePulse 3.8s ease-in-out infinite}
-.tree-stage.lit:after{content:"";position:absolute;inset:5% 12%;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#b5efff12,transparent 68%);mix-blend-mode:screen}
+.tree-stage .tree.lit{filter:drop-shadow(0 0 24px #b5edff88) drop-shadow(0 0 48px #e6c77b55);animation:bcTreePulse 3.8s ease-in-out infinite}
+ .tree-stage .tree.lit:after{content:"";position:absolute;inset:5% 12%;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#b5efff12,transparent 68%);mix-blend-mode:screen}
 @keyframes bcTreePulse{0%,100%{filter:drop-shadow(0 0 17px #8bdcff55) drop-shadow(0 0 30px #e6c77b22)}50%{filter:drop-shadow(0 0 30px #a9eaffaa) drop-shadow(0 0 58px #e6c77b66)}}
 .tree-experience{border-color:#9fc8d955;background:radial-gradient(ellipse at 50% 0%,#8bcde51a,transparent 62%),linear-gradient(155deg,#101d2aee,#090d16f5)}
 .tree-scene,.tree-set-picker button{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
@@ -30,5 +30,5 @@
 .range-board .arcade-ready{border:1px solid #a9d8e766;background:linear-gradient(145deg,#132c3bdf,#10131beF);box-shadow:0 0 26px #70c9e522}
 .game-card:has(#arcadeBoard){border-color:#7bbbd955;background:radial-gradient(ellipse at 90% 0%,#6bc6e51b,transparent 55%),linear-gradient(145deg,#151b26,#0a0d14)}
 .game-card:has(#arcadeBoard) h3{color:#d9efff;text-shadow:0 0 14px #70c9e544}
-@media(prefers-reduced-motion:reduce){.tree-stage.lit,.profile-overview:before{animation:none}}
-@media(max-width:600px){.profile-avatar-note{font-size:8px}.commander-avatar{flex:none}.tree-stage.lit{animation-duration:5s}}
+@media(prefers-reduced-motion:reduce){.tree-stage .tree.lit,.profile-overview:before{animation:none}}
+@media(max-width:600px){.profile-avatar-note{font-size:8px}.commander-avatar{flex:none}.tree-stage .tree.lit{animation-duration:5s}}
