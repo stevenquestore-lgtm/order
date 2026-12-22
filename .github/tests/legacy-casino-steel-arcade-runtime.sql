@@ -177,7 +177,7 @@ END
 $duel_runtime$;
 
 
-UPDATE public.bc_coin_accounts SET balance=1000 WHERE user_id='00000000-0000-0000-0000-000000000003';
+INSERT INTO public.bc_coin_accounts(user_id,balance) VALUES('00000000-0000-0000-0000-000000000003',1000) ON CONFLICT(user_id) DO UPDATE SET balance=excluded.balance;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $casino_bcoin_case_runtime$
