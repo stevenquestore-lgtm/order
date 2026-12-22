@@ -13,15 +13,29 @@ test('Brick Blast and Snappy Frog are isolated offline arcade modes',()=>{
  for(const id of ['launchBrickBlast','launchSnappyFrog','bcArcadeOverlay','bcArcadeCanvas','bcArcadeExit','bcArcadeRetry'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(html,/arcade-games\.css/);assert.match(html,/arcade-games\.js/);
  assert.match(js,/class BrickBlast/);assert.match(js,/class SnappyFrog/);
- assert.match(js,/BloodChaosArcadeBridge\?\.start/);
- assert.match(js,/BloodChaosArcadeBridge\?\.finish/);
+ assert.match(js,/BloodChaosArcadeBridge\?\.start\?\.\(key\)/);
+ assert.match(js,/BloodChaosArcadeBridge\?\.finish\?\.\(gameKey\)/);
  assert.match(js,/30/);
  assert.match(css,/bc-arcade-overlay/);
 });
 test('new arcade modes keep the existing BCoin-only server wallet and no XP references',()=>{
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  assert.match(app,/BloodChaosArcadeBridge/);
- assert.match(app,/startArcadeServerSession\('blastar'\)/);
- assert.match(app,/finishArcadeServerSession\('blastar'\)/);
+ assert.match(app,/brick:'brick_blast',frog:'snappy_frog'/);
+ assert.match(app,/finishArcadeServerSession\(game\)/);
  assert.doesNotMatch(app,/arcadeGamesXP|arcade_xp/);
+});
+
+test('Brick Blast and Snappy Frog use distinct server game IDs in the one BCoin arcade economy',()=>{
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ const migration=read('bloodchaos-ban/supabase/migrations/20261222120000_unified_bcoin_arcade_games.sql');
+ assert.match(app,/brick:'brick_blast',frog:'snappy_frog'/);
+ assert.match(app,/pending\.game!==game/);
+ assert.match(app,/reward_bc/);
+ assert.match(migration,/'brick_blast'::text,'snappy_frog'::text/);
+ assert.match(migration,/when 'brick_blast' then 5 when 'snappy_frog' then 5/);
+ assert.match(migration,/when 'brick_blast' then 30 when 'snappy_frog' then 30/);
+ assert.match(migration,/25-v_account\.daily_earned/);
+ assert.match(migration,/mission:three-games:/);
+ assert.match(migration,/bc_coin_award_verified_game/);
 });
