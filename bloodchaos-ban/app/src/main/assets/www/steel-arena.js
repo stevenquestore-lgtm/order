@@ -3,7 +3,7 @@ const THREE=window.THREE;if(!THREE)throw new Error('Локальный 3D-дви
 const $=id=>document.getElementById(id);
 const root=$('gameRoot'),viewport=$('gameViewport');
 let renderer,scene,camera,clock,shotAudio=null,arenaGroup=null,weatherGroup=null,selectedMap='depot',selectedWeather='snow',selectedMode='survival',waveKills=0,waveSpawned=0,waveTarget=4,waveBreak=0,objectiveProgress=0,objectiveTime=90,operationWon=false,objectiveMarker=null;
-let state='menu',raf=0,player=null,enemies=[],allies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,bossKills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null,cameraYaw=0,dodgeSide=1,steelOnline=false,activeRunId=null,activeRunUserId=null,finishRequestId=null,finishPromise=null,finishPending=false;
+let state='menu',raf=0,player=null,enemies=[],allies=[],shells=[],effects=[],obstacles=[],destructibles=[],crateSpawns=[],bossSpawnedWave=0,wave=1,kills=0,bossKills=0,spawnTimer=0,selectedClass='medium',fireHeld=false,keys={},garagePreview=false,garageDragging=false,garageLastX=0,garagePlatform=null,cameraYaw=0,dodgeSide=1,steelOnline=false,activeRunId=null,activeRunUserId=null,finishRequestId=null,finishPromise=null,finishPending=false,runWaveRewards={};
 const upgradePool=[{id:'armor',name:'УСИЛЕННАЯ БРОНЯ',desc:'+30 к максимальной прочности и ремонт',icon:'▰'},{id:'gun',name:'ПЕРЕЗАРЯЖАНИЕ',desc:'Орудие перезаряжается на 18% быстрее',icon:'◉'},{id:'caliber',name:'ТЯЖЁЛЫЙ СНАРЯД',desc:'+20% урона основного орудия',icon:'✦'},{id:'engine',name:'ТУРБОДВИГАТЕЛЬ',desc:'+15% скорости и быстрее разгон',icon:'➤'},{id:'field',name:'ПОЛЕВОЙ РЕМКОМПЛЕКТ',desc:'Восстановление 45 единиц прочности',icon:'✚'},{id:'shield',name:'ЭНЕРГОЩИТ',desc:'+45 единиц поглощаемого урона',icon:'⬡'},{id:'drone',name:'РЕМОНТНЫЙ ДРОН',desc:'Постепенно восстанавливает 2.5 HP/сек',icon:'✧'},{id:'critical',name:'КРИТИЧЕСКИЙ ПРИЦЕЛ',desc:'+8% шанс критического выстрела',icon:'◎'},{id:'piercing',name:'БРОНЕБОЙНЫЕ СНАРЯДЫ',desc:'+15% урона по всем противникам',icon:'➤'}];
 const eliteUpgradePool=[{id:'overdrive',name:'ЛЕГЕНДАРНЫЙ · ПЕРЕГРУЗКА',desc:'+25% урона и +20% скорости',icon:'⚡'},{id:'fortress',name:'ЛЕГЕНДАРНЫЙ · КРЕПОСТЬ',desc:'+40 HP и +75 единиц щита',icon:'⬡'},{id:'precision',name:'ЛЕГЕНДАРНЫЙ · АБСОЛЮТНЫЙ ПРИЦЕЛ',desc:'+20% критического шанса',icon:'✦'}];
 let upgradeLevels={armor:0,gun:0,caliber:0,engine:0,field:0,shield:0,drone:0,critical:0,piercing:0,overdrive:0,fortress:0,precision:0};
@@ -530,6 +530,7 @@ async function claimWaveReward(){
  try{localStorage.removeItem(key)}catch(e){}
  const data=result?.data||{},reward=Math.max(0,Number(data.reward_bc)||0);
  if(Number.isFinite(Number(data.state?.balance)))garageSave.balance=Math.max(0,Number(data.state.balance));
+ runWaveRewards[wave]=reward;
  refreshGarage();node.textContent=reward>0?'+'+reward+' BCOIN · ВОЛНА ПОДТВЕРЖДЕНА':data.already_claimed?'НАГРАДА ЗА ЭТУ ВОЛНУ УЖЕ ПОЛУЧЕНА':'ВОЛНА ПОДТВЕРЖДЕНА · ДНЕВНОЙ ЛИМИТ ДОСТИГНУТ';
  try{window.parent.postMessage({type:'bc-steel-wallet-updated',rewardBC:reward},'*')}catch(e){}
  return true
@@ -601,7 +602,7 @@ async function finish(){
     try{window.parent.postMessage({type:'bc-steel-reward-confirmed',rewardBC:awardBC},'*')}catch(e){}
    }
   }else resultMessage+=' ОФФЛАЙН-РЕЖИМ: серверные награды не сохраняются.';
-  $('resultTitle').textContent=verifiedWon?'ОПЕРАЦИЯ ВЫПОЛНЕНА':operationWon?'РЕЗУЛЬТАТ НЕ ПОДТВЕРЖДЁН':'МАШИНА ПОТЕРЯНА';$('resultText').textContent=resultMessage;$('resultKills').textContent=String(shownKills).padStart(2,'0');$('resultWave').textContent=String(shownWave).padStart(2,'0');$('resultBC').textContent='+'+awardBC+' BC';refreshGarage();$('resultScreen').classList.remove('hidden');
+  $('resultTitle').textContent=verifiedWon?'ОПЕРАЦИЯ ВЫПОЛНЕНА':operationWon?'РЕЗУЛЬТАТ НЕ ПОДТВЕРЖДЁН':'МАШИНА ПОТЕРЯНА';$('resultText').textContent=resultMessage;$('resultKills').textContent=String(shownKills).padStart(2,'0');$('resultWave').textContent=String(shownWave).padStart(2,'0');$('resultBC').textContent='+'+(awardBC+Object.values(runWaveRewards).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0))+' BC';refreshGarage();$('resultScreen').classList.remove('hidden');
  })();
  finishPromise=job;try{await job}finally{finishPromise=null}
 }
@@ -709,6 +710,7 @@ function tryDodge(){if(state!=='playing'||!player)return;const u=player.userData
 function resetBattle(){hideBossIntro();enemies.forEach(e=>scene.remove(e));allies.forEach(a=>scene.remove(a));shells.forEach(s=>scene.remove(s.mesh));effects.forEach(f=>scene.remove(f.object));enemies=[];allies=[];shells=[];effects=[];bossSpawnedWave=0;wave=1;kills=0;bossKills=0;waveKills=0;waveSpawned=0;waveTarget=selectedMode==='survival'?4+wave*2:999999;waveDuration=getWaveDuration(1);waveTimer=waveDuration;waveBreak=0;spawnTimer=1;fireHeld=false;objectiveProgress=0;objectiveTime=90;operationWon=false;upgradeLevels={armor:0,gun:0,caliber:0,engine:0,field:0,shield:0,drone:0,critical:0,piercing:0,overdrive:0,fortress:0,precision:0};$('upgradeScreen').classList.add('hidden');spawnPlayer(false);spawnAllies();paintHud();$('resultScreen').classList.add('hidden');state='playing';updateObjectiveHud();}
 async function begin(){
  if(state==='starting'||state==='playing')return;
+ runWaveRewards={};
  state='starting';$('startGame').disabled=true;
  let pendingRun=false;const existingPending=localStorage.getItem(STEEL_PENDING_KEY);if(existingPending){await retryPendingSteelFinish();pendingRun=!!localStorage.getItem(STEEL_PENDING_KEY)}
  const res=pendingRun?{error:{message:'Предыдущий результат ожидает восстановления'}}:await steelAction('start',{mode:selectedMode,map:selectedMap,class:selectedClass},makeSteelRequestId());
