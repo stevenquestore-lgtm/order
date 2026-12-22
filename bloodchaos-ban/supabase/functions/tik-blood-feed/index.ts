@@ -43,7 +43,7 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
   ) as any[];
   if (!variants.length) return null;
   const portrait = variants.filter(v => v.height > v.width);
-  // Keep the mobile stream light: choose the smallest usable 360p/480p variant
+  // Prefer a compact portrait/landscape variant: choose the smallest usable 360p/480p rendition
   // first so the active player does not compete with the standby player for bandwidth.
   // Fall back to 720p only when Pixabay has no compact rendition for this clip.
   const candidates = (portrait.length ? portrait : variants)
