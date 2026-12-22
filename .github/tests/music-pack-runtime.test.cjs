@@ -63,3 +63,15 @@ assert.match(tik, /Do not call play\(\) here: Android may reject playback outsid
 console.log("Offline music persistence and non-disruptive soundtrack refresh checks passed.");
 
 console.log("Offline music pack checks passed: APK starter set, private storage, verified archive, Music/Tik Blood integration and release metadata.");
+
+
+assert.match(read("bloodchaos-ban/app/src/main/AndroidManifest.xml"), /android\.permission\.ACCESS_NETWORK_STATE/,
+  "Android WebView needs network-state visibility so online/offline state follows the device network.");
+assert.match(java, /registerDefaultNetworkCallback\(networkCallback\)/,
+  "Native Android connectivity changes must be observed.");
+assert.match(java, /NET_CAPABILITY_INTERNET/,
+  "Network status must be based on Android INTERNET capability, not a stale WebView flag.");
+assert.match(java, /window\.dispatchEvent\(new Event\(s\.online\?'online':'offline'\)\)/,
+  "Native network transitions must reach Hikari and Tik Blood reconnect handlers.");
+assert.match(java, /@JavascriptInterface public String networkStatus\(\)/,
+  "The WebView must be able to query the real Android network state.");
