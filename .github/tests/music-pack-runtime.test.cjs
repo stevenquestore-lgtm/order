@@ -26,6 +26,7 @@ assert.match(java, /MessageDigest\.getInstance\("SHA-256"\)/, "The archive must 
 assert.match(java, /ZipInputStream/, "The archive must be safely extracted.");
 assert.match(java, /names\.length\(\) < 100/, "Partial music archives must be rejected.");
 assert.match(java, /name\.contains\("\.\."\)/, "Archive path traversal must be rejected.");
+assert.match(java, /musicPackBackup\.isDirectory\(\)/, "An interrupted atomic swap must restore the previous music pack.");
 assert.match(manager, /musicPackStatus/, "The manager must read native installation state.");
 assert.match(manager, /downloadMusicPack/, "The manager must start an explicit user-requested download.");
 assert.match(manager, /\/music-pack\/manifest\.json/, "The manager must prefer the installed full library.");
