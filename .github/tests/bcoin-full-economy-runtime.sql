@@ -275,6 +275,7 @@ $wallet_conversion$;
 \i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
 \i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
 \i bloodchaos-ban/supabase/migrations/20261222011104_blastar_bcoin_arcade_integration.sql
+\i bloodchaos-ban/supabase/migrations/20261222120000_unified_bcoin_arcade_games.sql
 
 do $conversion_idempotency$
 begin
@@ -743,3 +744,66 @@ begin
   end if;
 end;
 $blastar_bcoin_runtime$;
+
+
+-- Brick Blast and Snappy Frog use distinct server IDs but the same wallet, 25 BC cap,
+-- season activity, and existing three-session mission. Reuse the Blastar test account
+-- after its 22 BC in daily game earnings to verify partial and zero payouts at the cap.
+do $unified_arcade_runtime$
+declare
+  v_start jsonb;
+  v_finish jsonb;
+  v_session uuid;
+  v_balance bigint;
+  v_daily_earned integer;
+  v_daily_sessions integer;
+  v_ledger integer;
+  v_event_count integer;
+  v_reward integer;
+begin
+  v_start:=public.bc_arcade_action('start','{"game":"brick_blast"}'::jsonb,'10000000-0000-4000-8000-000000000010');
+  v_session:=(v_start->>'session_id')::uuid;
+  update public.bc_arcade_sessions set started_at=clock_timestamp()-interval '20 seconds' where id=v_session;
+  v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'10000000-0000-4000-8000-000000000011');
+  if v_finish->>'reason'<>'too_short' or coalesce((v_finish->>'reward_bc')::integer,0)<>0 then
+    raise exception 'Brick Blast server-side 30-second gate failed: %',v_finish;
+  end if;
+
+  v_start:=public.bc_arcade_action('start','{"game":"brick_blast"}'::jsonb,'10000000-0000-4000-8000-000000000012');
+  v_session:=(v_start->>'session_id')::uuid;
+  update public.bc_arcade_sessions set started_at=clock_timestamp()-interval '45 seconds' where id=v_session;
+  v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'10000000-0000-4000-8000-000000000013');
+  if v_finish->>'confirmed'<>'true' or coalesce((v_finish->>'reward_bc')::integer,0)<>3 then
+    raise exception 'Brick Blast did not receive the remaining shared BCoin daily allowance: %',v_finish;
+  end if;
+  v_reward:=coalesce((select reward_awarded from public.bc_coin_game_events
+    where user_id='00000000-0000-0000-0000-000000000007'
+      and source_key='arcade-session:'||v_session::text),-1);
+  if v_reward<>3 then raise exception 'Brick Blast event ledger did not record capped award: %',v_reward; end if;
+
+  v_start:=public.bc_arcade_action('start','{"game":"snappy_frog"}'::jsonb,'10000000-0000-4000-8000-000000000014');
+  v_session:=(v_start->>'session_id')::uuid;
+  update public.bc_arcade_sessions set started_at=clock_timestamp()-interval '45 seconds' where id=v_session;
+  v_finish:=public.bc_arcade_action('finish',jsonb_build_object('session_id',v_session),'10000000-0000-4000-8000-000000000015');
+  if v_finish->>'confirmed'<>'true' or coalesce((v_finish->>'reward_bc')::integer,0)<>0 then
+    raise exception 'Snappy Frog should confirm the session without exceeding the shared BCoin cap: %',v_finish;
+  end if;
+  v_reward:=coalesce((select reward_awarded from public.bc_coin_game_events
+    where user_id='00000000-0000-0000-0000-000000000007'
+      and source_key='arcade-session:'||v_session::text),-1);
+  if v_reward<>0 then raise exception 'Snappy Frog event ledger did not record zero capped award: %',v_reward; end if;
+
+  select balance,daily_earned into v_balance,v_daily_earned from public.bc_coin_accounts
+    where user_id='00000000-0000-0000-0000-000000000007';
+  select daily_sessions into v_daily_sessions from public.bc_arcade_accounts
+    where user_id='00000000-0000-0000-0000-000000000007';
+  select count(*) into v_ledger from public.bc_coin_ledger
+    where user_id='00000000-0000-0000-0000-000000000007' and source_key like 'arcade-session:%';
+  select count(*) into v_event_count from public.bc_coin_game_events
+    where user_id='00000000-0000-0000-0000-000000000007' and source_key like 'arcade-session:%';
+  if v_balance<>40 or v_daily_earned<>25 or v_daily_sessions<>5 or v_ledger<>4 or v_event_count<>5 then
+    raise exception 'Unified arcade BCoin invariants failed: balance %, daily %, sessions %, ledger %, events %',
+      v_balance,v_daily_earned,v_daily_sessions,v_ledger,v_event_count;
+  end if;
+end;
+$unified_arcade_runtime$;
