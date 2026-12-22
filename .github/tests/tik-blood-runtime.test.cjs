@@ -126,7 +126,7 @@ test('BLOODCHAOS boot overlay keeps the original countdown and 15-second fallbac
   assert.ok(html.includes('class="boot-countdown-row"'));
   assert.ok(html.includes('id="bootMemeText"'));
   assert.ok(html.includes('boot-screen-out'));
-  assert.ok(html.includes('17000'));
+  assert.ok(html.includes('15000'));
   assert.ok(intro.includes('setTimeout(show,2100)'));
 });
 
