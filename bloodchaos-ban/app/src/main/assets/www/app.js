@@ -1555,7 +1555,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   ensureVisualizer();
   if(current<0){current=Math.floor(Math.random()*tracks.length);refillBag(current);loadCurrent(false)}
   if(!audio.src)loadCurrent(false);
-  audio.play().then(()=>{$('bcPlayTrack').textContent='Ⅱ';render()}).catch(()=>{$('bcTrackArtist').textContent='Не удалось открыть аудио. Проверь файлы треков.'});
+  audio.play().then(()=>{$('bcPlayTrack').textContent='Ⅱ';render()}).catch(()=>{musicPlaybackRequested=false;$('bcTrackArtist').textContent='Не удалось открыть аудио. Проверь файлы треков.'});
  }
  window.BloodChaosPlayDanceTrack=()=>{if(!tracks.length)return false;next();return true};
  function next(){
