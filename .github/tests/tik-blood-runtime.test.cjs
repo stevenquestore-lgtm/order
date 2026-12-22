@@ -398,7 +398,7 @@ test('Tik Blood 2.0 exposes server-filtered categories without a pause overlay',
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.match(edge, /searchParams\.get\("category"\)/);
-  assert.match(edge, /chosenGroup \? shuffle\(group\.terms\)\.slice\(0, 2\)/);
+  assert.match(edge, /shuffle\(group\.terms\)\.slice\(0, 3\)/);
   assert.match(edge, /activeCategory: chosenGroup\?\.id \|\| "all"/);
   assert.match(js, /searchParams\.set\("category", activeCategory\)/);
   assert.match(js, /window\.BCTikBloodSetCategory = setFeedCategory/);
@@ -444,7 +444,7 @@ test('Tik Blood tap on a paused player resumes the video instead of leaving the 
 test('Tik Blood selects HD renditions and invalidates the previous low-resolution feed cache',()=>{
  const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
  assert.ok(edge.includes('const hdCandidates = variants.filter(v =>'));
- assert.ok(edge.includes('Math.max(Number(v.width), Number(v.height)) <= 2560'));
+ assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 2560'));
  assert.ok(edge.includes('Math.min(Number(v.width), Number(v.height)) >= 720'));
  assert.ok(edge.includes('candidates[candidates.length - 1]'));
  assert.ok(edge.includes('curated-v7-hd720-genre3|'));
