@@ -41,6 +41,8 @@ test('Hangar has responsive mobile and landscape layouts', () => {
 test('Steel Arena opens its hangar before remote wallet and garage synchronization finishes', () => {
   assert.ok(arena.includes("spawnPlayer(true);setGarageCamera();$('loadingScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden');animate();loadGarage().catch"));
   assert.ok(!arena.includes('await loadGarage();spawnPlayer(true)'));
+  assert.ok(arena.includes('camera.fov=compact?48:64'));
+  assert.ok(arena.includes('camera.position.set(compact?13.1:13.5,compact?4.2:6.6,compact?7.4:10.5)'));
 });
 
 test('Steel Arena uses the packaged Three.js module and does not depend on a CDN', () => {
