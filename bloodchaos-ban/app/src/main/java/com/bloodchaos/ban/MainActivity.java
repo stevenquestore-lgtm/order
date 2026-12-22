@@ -1882,6 +1882,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (pendingWebFileChooser != null) { pendingWebFileChooser.onReceiveValue(null); pendingWebFileChooser = null; }
         try { resetClusterBanState("onDestroy"); }
         finally {
         unregisterNetworkMonitor();
