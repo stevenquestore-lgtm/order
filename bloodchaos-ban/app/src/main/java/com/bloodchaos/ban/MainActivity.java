@@ -85,6 +85,7 @@ public class MainActivity extends Activity {
     private boolean clusterBanResetDone = false;
     private final Object clusterBanResetLock = new Object();
     private WebView web;
+    private ConnectivityManager.NetworkCallback networkCallback;
     private volatile boolean musicPackDownloading = false;
     private volatile long musicPackDownloadedBytes = 0L;
     private volatile long musicPackTotalBytes = 0L;
@@ -694,6 +695,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
         setContentView(web);
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
+        registerNetworkMonitor();
         IntentFilter statusFilter = new IntentFilter(FilterVpnService.ACTION_STATUS);
         IntentFilter downloadFilter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -706,7 +708,100 @@ public class MainActivity extends Activity {
         // The WebView updater owns discovery and presentation so errors and available versions are visible on the first screen.
     }
 
+    private org.json.JSONObject currentNetworkStatus() {
+        org.json.JSONObject status = new org.json.JSONObject();
+        boolean online = false, internet = false, validated = false, vpn = false, blocked = false;
+        String transport = "none";
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network active = manager == null ? null : manager.getActiveNetwork();
+            NetworkCapabilities caps = active == null || manager == null ? null : manager.getNetworkCapabilities(active);
+            if (caps != null) {
+                internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+                validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transport = "wifi";
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transport = "cellular";
+                else if (vpn) transport = "vpn";
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transport = "ethernet";
+                online = internet;
+            }
+        } catch (Exception error) {
+            Log.w("BLOODCHAOS-NETWORK", "Could not read Android default network", error);
+        }
+        try {
+            status.put("online", online);
+            status.put("internet", internet);
+            status.put("validated", validated);
+            status.put("vpn", vpn);
+            status.put("blocked", blocked);
+            status.put("transport", transport);
+            status.put("checkedAt", System.currentTimeMillis());
+        } catch (Exception ignored) { }
+        return status;
+    }
+
+    private void dispatchNativeNetworkStatus(String reason) {
+        if (web == null) return;
+        org.json.JSONObject status = currentNetworkStatus();
+        try { status.put("reason", reason == null ? "unknown" : reason); } catch (Exception ignored) { }
+        String payload = status.toString();
+        web.post(() -> {
+            if (web == null) return;
+            String script = "(function(){var s=" + payload + ";"
+                    + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
+                    + "window.dispatchEvent(new Event(s.online?'online':'offline'));"
+                    + "})();";
+            web.evaluateJavascript(script, null);
+        });
+    }
+
+    private void registerNetworkMonitor() {
+        if (android.os.Build.VERSION.SDK_INT < 24 || networkCallback != null) {
+            dispatchNativeNetworkStatus("startup");
+            return;
+        }
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager == null) {
+                dispatchNativeNetworkStatus("manager_unavailable");
+                return;
+            }
+            networkCallback = new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(Network network) {
+                    updateHandler.postDelayed(() -> dispatchNativeNetworkStatus("network_available"), 350);
+                }
+                @Override public void onLost(Network network) {
+                    updateHandler.postDelayed(() -> dispatchNativeNetworkStatus("network_lost"), 650);
+                }
+                @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                    updateHandler.post(() -> dispatchNativeNetworkStatus("capabilities_changed"));
+                }
+            };
+            manager.registerDefaultNetworkCallback(networkCallback);
+            dispatchNativeNetworkStatus("monitor_registered");
+            Log.i("BLOODCHAOS-NETWORK", "Android default-network monitor registered");
+        } catch (Exception error) {
+            networkCallback = null;
+            Log.e("BLOODCHAOS-NETWORK", "Could not register Android network monitor", error);
+            dispatchNativeNetworkStatus("monitor_error");
+        }
+    }
+
+    private void unregisterNetworkMonitor() {
+        if (networkCallback == null) return;
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager != null) manager.unregisterNetworkCallback(networkCallback);
+        } catch (Exception error) {
+            Log.w("BLOODCHAOS-NETWORK", "Could not unregister Android network monitor", error);
+        } finally {
+            networkCallback = null;
+        }
+    }
+
     private class Bridge {
+        @JavascriptInterface public String networkStatus() { return currentNetworkStatus().toString(); }
         @JavascriptInterface public void startBlastarGame(String sessionId) {
             runOnUiThread(() -> {
                 if (blastarActive) return;
@@ -1742,6 +1837,7 @@ public class MainActivity extends Activity {
             web.onResume();
             web.evaluateJavascript("if(window.BCTikBloodResume){window.BCTikBloodResume();}", null);
         }
+        dispatchNativeNetworkStatus("activity_resume");
         // Recreate the Android speech service after returning from a network outage
         // or after reopening the app, so a stale recognizer session is not reused.
         resetHikariRecognizer();
@@ -1750,6 +1846,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         try { resetClusterBanState("onDestroy"); }
         finally {
+        unregisterNetworkMonitor();
         if (web != null) {
             try { web.evaluateJavascript("if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}", null); } catch (Exception ignored) {}
             try { web.stopLoading(); } catch (Exception ignored) {}
