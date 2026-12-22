@@ -82,18 +82,18 @@ Production project status: `ACTIVE_HEALTHY`, PostgreSQL 17.
 Read-only catalog checks on 2026-12-22 found:
 
 - No ordinary tables in the `public` schema without a primary key.
-- 20 foreign-key columns without a matching leading index.
+- 20 foreign-key columns initially lacked a matching leading index; an additive migration (`20261222162947_add_missing_fk_indexes_non_tikblood.sql`) has now created all 20 indexes in production and the catalog verification found all 20 present.
 - `user_blocks` has overlapping permissive SELECT policies. One policy allows owners to manage their own block rows, another allows either participant to read relevant rows, and a separate account-lock policy gates operations. Do not combine these blindly: policy semantics differ, and a rewrite must preserve the read-own-or-relevant-block behavior and account-lock restrictions.
 
-The 20 missing FK index candidates are:
+The 20 indexes added and verified are:
 
 `chat_messages(user_id)`, `direct_messages(recipient_id)`, `user_blocks(blocked_id)`, `user_reports(reported_id)`, `duel_rooms(guest_id)`, `duel_rooms(host_id)`, `duel_rooms(winner_id)`, `bc_notifications(created_by)`, `bc_user_sanctions(created_by)`, `bc_admin_audit(actor_id)`, `duel_authority(winner_id)`, `duel_rewards(user_id)`, `bc_steel_rewards(user_id)`, `bc_coin_inventory(item_id)`, `bc_coin_equipment(item_id)`, `bc_coin_case_openings(item_id)`, `bc_underground_boss_rewards(battle_id)`, `bc_winter_wonder_claims(box_id)`, `bc_winter_wonder_box_collection(box_id)`, `bc_steel_wave_rewards(run_id)`.
 
-These are candidates for an additive, reviewed index migration. Before applying, inspect table sizes, existing partial/composite indexes and query plans to avoid redundant indexes and unnecessary write overhead.
+The pre-migration catalog check confirmed no valid index with the FK column as its leading key. All affected tables were small (8–64 kB total relation size at review time). The migration used additive `CREATE INDEX IF NOT EXISTS` statements only; it did not alter rows, constraints, balances, or save data.
 
 ## Safety decision
 
-No production migration was applied, repaired, deleted, renamed, or replayed during this maintenance pass. No production table, account, BCoin balance, research, room, reward, or save data was changed.
+One additive production migration was applied: `20261222162947` (`add_missing_fk_indexes_non_tikblood`). It created 20 verified FK indexes. No tables, rows, accounts, BCoin balances, research, rooms, rewards, or saves were modified. No existing migration was repaired, deleted, renamed, or replayed.
 
 The migration history remains a reconciliation task. The source repository and production history are not sufficiently aligned to safely replay or blanket-repair migrations. The five Steel Arena timestamp-prefixed records should be matched against their local SQL before any reconciliation operation.
 
@@ -103,7 +103,7 @@ The migration history remains a reconciliation task. The source repository and p
 2. Recover original sources from trusted historical artifacts where possible; otherwise label reconstructions clearly as reconstructions.
 3. Establish one canonical migration directory and explicit ownership for the legacy directory.
 4. Resolve timestamp collisions only after checking production order and all references.
-5. Review the 20 FK index candidates against existing indexes, table sizes and query plans; add only genuinely useful indexes.
+5. Completed: reviewed and added the 20 missing FK indexes in migration `20261222162947`; post-apply catalog verification found all 20.
 6. Rewrite the `user_blocks` policies only with a behavior-preserving test matrix.
 7. Validate a fresh disposable database from the canonical chain and compare it with production.
 8. Keep production changes additive and separately reviewed.
