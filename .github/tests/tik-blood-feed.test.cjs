@@ -34,7 +34,7 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  if(!cleanup.includes("feedController.abort()"))throw new Error("Tik Blood exit must abort feed requests");
  if(!cleanup.includes("clearMedia(video)")||!cleanup.includes("clearMedia(standby)"))throw new Error("Tik Blood exit must release both video elements");
  if(!cleanup.includes("soundtrack.pause()")||!cleanup.includes('soundtrack.removeAttribute("src")'))throw new Error("Tik Blood exit must stop and release soundtrack audio");
- if(!cleanup.includes("clearInterval(automaticPackProgressTimer)")||!cleanup.includes('cancelDownload?.("tikblood")'))throw new Error("Tik Blood exit must stop progress polling and request its owned music download cancellation");
+ if(!cleanup.includes("Let an already-started verified download finish"))throw new Error("Tik Blood exit must let the app-owned offline music archive finish installing");
  if(!pack.includes("native.cancelTikBloodMusicPackDownload()")||!pack.includes("owner==='tikblood'")||!pack.includes("tikBloodDownloadGeneration++")||!pack.includes("requestGeneration!==tikBloodDownloadGeneration"))throw new Error("Music pack cancellation must be owner-scoped and invalidate pending setup");
  if(!native.includes("musicPackStartedByTikBlood")||!native.includes("cancelTikBloodMusicPackDownload()")||!native.includes("ensureMusicPackDownloadActive()"))throw new Error("Native music pack transfer must support cooperative cancellation");
  if(!css.includes("object-fit:cover!important"))throw new Error("Tik Blood video must fill the player without letterbox bars");

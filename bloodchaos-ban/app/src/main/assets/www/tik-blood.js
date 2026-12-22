@@ -192,16 +192,26 @@
     }
   }
   window.addEventListener("bc:music-pack-updated", async () => {
-    soundtrackFiles = [];
-    soundtrackBag = [];
-    soundtrackLoadPromise = null;
-    currentSoundtrack = "";
+    // Refresh the available catalog without replacing a track that is already playing.
+    // Replacing its source here loses the original user gesture on Android WebView and
+    // can leave Tik Blood silent immediately after the archive finishes installing.
+    const wasPlaying = !soundtrack.paused && !soundtrack.ended;
+    const previousTrack = currentSoundtrack;
     try {
-      await loadSoundtrackLibrary();
-      if (soundEnabled && isPageActive()) {
-        prepareSoundtrack(true);
-        startSoundtrack(false).catch(error => console.warn("[Tik Blood] Full-library soundtrack playback is waiting for a user gesture", error));
-      }
+      const names = window.BloodChaosMusicPack
+        ? await window.BloodChaosMusicPack.loadManifest()
+        : await loadSoundtrackLibrary();
+      const refreshed = uniqueSoundtrackNames(names.filter(name => typeof name === "string" && /\.(mp3|m4a)$/i.test(name)).map(name => name.trim()).filter(Boolean));
+      if (!refreshed.length) throw new Error("В музыкальной библиотеке нет MP3/M4A");
+      soundtrackFiles = refreshed;
+      soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack));
+      soundtrackLoadPromise = Promise.resolve(soundtrackFiles);
+      currentSoundtrack = wasPlaying ? previousTrack : "";
+      if (isPageActive()) setStatus(wasPlaying
+        ? "ПОЛНАЯ БИБЛИОТЕКА ГОТОВА · ТЕКУЩИЙ ТРЕК ИГРАЕТ"
+        : "ПОЛНАЯ БИБЛИОТЕКА ГОТОВА · СЛУЧАЙНЫЙ ТРЕК ВЫБРАН");
+      // Do not call play() here: Android may reject playback outside a user gesture.
+      // The next track starts normally when the current one ends or the user taps sound.
     } catch (error) {
       console.warn("[Tik Blood] Full soundtrack library refresh failed", error);
     }
@@ -595,15 +605,9 @@
   function deactivateFeed() {
     active = false;
     hideHolidayGreeting();
-    // Stop Tik Blood-owned background music-pack downloads as soon as the user leaves.
-    if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
-    automaticPackProgressTimer = 0;
-    if (automaticPackDownloadStarted) {
-      try { window.BloodChaosMusicPack?.cancelDownload?.("tikblood"); } catch (error) {
-        console.warn("[Tik Blood] Could not request music-pack cancellation", error);
-      }
-      automaticPackDownloadStarted = false;
-    }
+    // The full music archive is an app-owned offline asset, not a feed request.
+    // Let an already-started verified download finish even if the user leaves Tik Blood.
+    // Video/feed requests and playback below are still stopped immediately.
     feedGeneration++;
     refreshQueued = false;
     if (feedRetryTimer) window.clearTimeout(feedRetryTimer);

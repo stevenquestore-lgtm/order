@@ -408,3 +408,24 @@ test('Tik Blood 2.0 exposes server-filtered categories without a pause overlay',
   assert.doesNotMatch(css, /\.tb-play-toggle/);
   assert.doesNotMatch(js, /tbPlayPause/);
 });
+
+
+test('Tik Blood lets its offline music archive finish after leaving the feed and does not interrupt the active track on install', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const deactivate = js.slice(js.indexOf('function deactivateFeed()'), js.indexOf('window.BCTikBloodCleanup'));
+  const update = js.slice(js.indexOf('bc:music-pack-updated'), js.indexOf('// Tik Blood automatically fetches'));
+  assert.doesNotMatch(deactivate, /cancelDownload/);
+  assert.match(deactivate, /Let an already-started verified download finish/);
+  assert.match(update, /const wasPlaying = !soundtrack\.paused && !soundtrack\.ended/);
+  assert.match(update, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== previousTrack\)\)/);
+  assert.doesNotMatch(update, /startSoundtrack\(false\)/);
+});
+
+test('Tik Blood video surface crops embedded letterbox bars on mobile and desktop', () => {
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
+  const tail = css.slice(css.lastIndexOf('/* TIK BLOOD · final full-bleed video surface'));
+  assert.match(tail, /object-fit:cover!important/);
+  assert.match(tail, /transform:scale\(1\.09\)!important/);
+  assert.match(tail, /width:100%!important/);
+  assert.match(tail, /height:min\(72svh,780px\)/);
+});
