@@ -382,9 +382,9 @@ test('Tik Blood can request the complete offline music pack and updates its cata
 test('Boot soundtrack is included in the offline APK starter set', () => {
   const gradle = read('bloodchaos-ban/app/build.gradle');
   const audio = read('bloodchaos-ban/app/src/main/assets/www/boot-audio.js');
-  assert.match(gradle, /'Da_budet_sneg \\(1\\)\\.mp3'/);
-  assert.match(audio, /Da_budet_sneg \\(1\\)\\.mp3/);
-  assert.match(audio, /17000/);
+  assert.ok(gradle.includes("'Da_budet_sneg (1).mp3'"));
+  assert.ok(audio.includes("Da_budet_sneg (1).mp3"));
+  assert.ok(audio.includes("17000"));
 });
 
 test('Tik Blood 2.0 exposes server-filtered categories without a pause overlay', () => {
