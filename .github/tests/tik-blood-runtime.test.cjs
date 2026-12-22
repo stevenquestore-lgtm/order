@@ -57,7 +57,7 @@ test('Android WebView keeps network enabled and stops Tik Blood on app backgroun
   assert.match(java, /web\.resumeTimers\(\)/);
 });
 
-test('BLOODCHAOS restores the 15-second boot splash and rapper intro', () => {
+test('BLOODCHAOS restores the 17-second boot splash and rapper intro', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const intro = read('bloodchaos-ban/app/src/main/assets/www/rapper-intro.js');
   assert.ok(html.includes('id="bootScreen"'));
