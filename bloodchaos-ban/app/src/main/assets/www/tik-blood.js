@@ -145,9 +145,9 @@
     if (soundtrackFiles.length) return soundtrackFiles;
     if (!soundtrackLoadPromise) {
       soundtrackLoadPromise = (async () => {
-        const response = await fetch(new URL("music/tracks/manifest.json", document.baseURI).href, { cache: "no-store" });
-        if (!response.ok) throw new Error("HTTP " + response.status);
-        const names = await response.json();
+        const names = window.BloodChaosMusicPack
+          ? await window.BloodChaosMusicPack.loadManifest()
+          : await (async()=>{const response=await fetch(new URL("music/tracks/manifest.json",document.baseURI).href,{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);return response.json()})();
         if (!Array.isArray(names)) throw new Error("Некорректный музыкальный manifest");
         soundtrackFiles = uniqueSoundtrackNames(names.filter(name => typeof name === "string" && /\.(mp3|m4a)$/i.test(name)).map(name => name.trim()).filter(Boolean));
         if (!soundtrackFiles.length) throw new Error("В музыкальной библиотеке нет MP3/M4A");
@@ -174,8 +174,9 @@
       currentSoundtrack = chooseSoundtrack();
       if (!currentSoundtrack) throw new Error("НЕТ ДОСТУПНЫХ МУЗЫКАЛЬНЫХ ТРЕКОВ");
       soundtrack.pause();
-      const trackUrl = new URL("music/tracks/" + currentSoundtrack, document.baseURI);
-      soundtrack.src = trackUrl.href;
+      soundtrack.src = window.BloodChaosMusicPack
+        ? window.BloodChaosMusicPack.trackUrl(currentSoundtrack)
+        : new URL("music/tracks/" + encodeURIComponent(currentSoundtrack), document.baseURI).href;
       soundtrack.load();
     }
     return currentSoundtrack;
@@ -190,6 +191,13 @@
       return Promise.reject(error);
     }
   }
+  window.addEventListener("bc:music-pack-updated", () => {
+    soundtrackFiles = [];
+    soundtrackBag = [];
+    soundtrackLoadPromise = null;
+    currentSoundtrack = "";
+    if (soundEnabled && isPageActive()) startSoundtrack(true).catch(error => console.warn("[Tik Blood] Offline soundtrack refresh failed", error));
+  });
   // The soundtrack manifest is loaded only while Tik Blood is active.
   const soundButton = $("tbSound");
   const volumeControl = $("tbMusicVolume");
