@@ -30,6 +30,8 @@ test('entry overlay and soundtrack both stop at 17 seconds using the exact reque
  assert.ok(html.indexOf('boot-audio.js')<html.indexOf('app.js'),'entry music module must start before the main app');
  assert.match(audio,/encodeURIComponent\('Da_budet_sneg \(1\)\.mp3'\)/);
  assert.match(audio,/setTimeout\(stop,17000\)/);
+ assert.doesNotMatch(html,/15000/);
+ assert.match(audio,/},17000\)/);
  assert.match(audio,/17000/);
  assert.ok(manifest.includes('Da_budet_sneg (1).mp3'));
  assert.equal(manifest.includes('Da_budet_sneg.mp3'),false,'do not duplicate the same snow track in the packaged music library');
