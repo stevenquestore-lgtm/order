@@ -445,7 +445,7 @@ test('Tik Blood selects HD renditions and invalidates the previous low-resolutio
  const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
  assert.ok(edge.includes('const hdCandidates = variants.filter(v =>'));
  assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 2560'));
- assert.ok(edge.includes('Math.min(Number(v.width), Number(v.height)) >= 720'));
+ assert.ok(edge.includes('MIN_VIDEO_SHORT_SIDE = 720'));
  assert.ok(edge.includes('candidates[candidates.length - 1]'));
  assert.ok(edge.includes('curated-v7-hd720-genre3|'));
  assert.ok(!edge.includes('curated-v5-mobile-lite-min30|'));
