@@ -49,11 +49,14 @@ test('login falls back to account metadata while profile lookup is delayed and n
  assert.ok(sync.includes('prepareLegacyBackupForImport()'));
  for(const write of ['.insert(','.upsert(','.update('])assert.ok(!sync.includes(write),'login fallback must not write profile data');
 });
-test('BCoin Storefront is a primary navigation destination and Market remains available',()=>{
+test('Products is a primary navigation destination and BCOIN showcase is in More without legacy Market',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const navStart=html.indexOf('<nav class="tabs"'),navEnd=html.indexOf('</nav>',navStart),nav=html.slice(navStart,navEnd);
- assert.ok(nav.includes('data-tab="bcoins"'));
- assert.ok(nav.includes('data-tab="market"'));
+ const moreStart=nav.indexOf('id="moreMenu"'),more=nav.slice(moreStart);
+ assert.ok(nav.includes('data-tab="products"'));
+ assert.ok(more.includes('data-tab="bcoins"'));
+ assert.ok(!nav.includes('data-tab="market"'));
+ assert.ok(!html.includes('<section id="market"'));
  assert.ok(!nav.includes('data-tab="bcoin-central"'));
 });
 test('Hikari entry points and account controls remain intact',()=>{

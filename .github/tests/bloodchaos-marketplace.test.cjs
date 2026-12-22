@@ -50,3 +50,27 @@ test('marketplace supports multi-photo products and an accessible detail gallery
  const html=read('app/src/main/assets/www/index.html');const js=read('app/src/main/assets/www/bloodchaos-market.js');const css=read('app/src/main/assets/www/bloodchaos-market.css');const migration=read('supabase/migrations/20261222210039_bc_marketplace_multi_image_gallery.sql');
  assert.match(html,/id="bcProductImages"[^>]*multiple/);assert.match(html,/id="bcProductDetail"[^>]*aria-hidden/);assert.match(js,/MAX_IMAGES=12/);assert.match(js,/image_urls:next\.map/);assert.match(js,/image_paths:next\.map/);assert.match(js,/data-detail-image/);assert.match(js,/data-image-cover/);assert.match(js,/bcProductDetailBuy.*BloodChaos\.openUrl/);assert.match(css,/bc-product-detail-panel/);assert.match(migration,/image_urls jsonb/i);assert.match(migration,/image_paths jsonb/i);
 });
+
+test('main navigation promotes products, moves BCOIN showcase into More, and removes the legacy Market page',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ const nav=html.slice(html.indexOf('<nav class="tabs"'),html.indexOf('</nav>',html.indexOf('<nav class="tabs"')));
+ assert.match(nav,/data-tab="products"[^>]*>.*?ТОВАРЫ/s);
+ assert.match(nav,/data-tab="bcoins"[^>]*>.*?ВИТРИНА BCOIN/s);
+ assert.doesNotMatch(nav,/data-tab="market"/);
+ assert.doesNotMatch(html,/<section id="market"/);
+});
+test('products include an ordered customer reviews subpage with all ten supplied reviewers',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ const js=read('app/src/main/assets/www/bloodchaos-market.js');
+ const names=['Andrey','am33r','Pasha','milka','Poka','Матвей Краснов','Cash Rountime','Soda','Vlone','gustavo'];
+ const start=html.indexOf('id="bcProductsReviewsView"');
+ const end=html.indexOf('</section>',start);
+ const reviews=html.slice(start,end);
+ assert.match(html,/data-products-view="catalog"/);
+ assert.match(html,/data-products-view="reviews"/);
+ assert.match(reviews,/<b>10<\/b><small>ОТЗЫВОВ<\/small>/);
+ let previous=-1;
+ for(const name of names){const at=reviews.indexOf('>'+name+'</b>');assert.ok(at>previous,'review order/name missing: '+name);previous=at}
+ assert.match(js,/data-products-view/);
+ assert.match(js,/bcProductsReviewsView/);
+});
