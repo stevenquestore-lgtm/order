@@ -289,7 +289,7 @@ window.BloodChaosArcadeBridge={
   if(!sessionId)return {blocked:true};
   return {sessionId,guest:false};
  },
- async finish(){await finishArcadeServerSession('blastar');window.dispatchEvent(new Event('bc:coins-updated'));return true},
+ async finish(){await finishArcadeServerSession('blastar');window.dispatchEvent(new Event('bc:coins-updated'));const status=document.querySelector('#arcadeVerifiedStatus span')?.textContent||'';return status.includes('СЕССИЯ ПОДТВЕРЖДЕНА СЕРВЕРОМ')},
  async abandon(){
   const pending=arcadeServerPending,uid=window.BloodChaosAuth?.userId;
   if(!pending||!uid||pending.userId!==uid||pending.game!=='blastar')return false;
