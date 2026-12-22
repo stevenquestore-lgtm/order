@@ -39,21 +39,21 @@ test('Hangar has responsive mobile and landscape layouts', () => {
 
 
 test('Steel Arena opens its hangar before remote wallet and garage synchronization finishes', () => {
-  assert.match(arena, /spawnPlayer\\(true\\);setGarageCamera\\(\\);/);
-  assert.doesNotMatch(arena, /await loadGarage\\(\\);spawnPlayer\\(true\\)/);
+  assert.ok(arena.includes("spawnPlayer(true);setGarageCamera();$('loadingScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden');animate();loadGarage().catch"));
+  assert.ok(!arena.includes('await loadGarage();spawnPlayer(true)'));
 });
 
 test('Steel Arena uses the packaged Three.js module and does not depend on a CDN', () => {
-  assert.match(html, /vendor\\/three\\.module\\.min\\.js/);
-  assert.match(html, /window\\.THREE=THREE/);
-  assert.doesNotMatch(html, /cdn\\.jsdelivr\\.net\\/npm\\/three/);
+  assert.ok(html.includes('vendor/three.module.min.js'));
+  assert.ok(html.includes('window.THREE=THREE'));
+  assert.ok(!html.includes('cdn.jsdelivr.net/npm/three'));
 });
 
 test('Hangar exposes the live tank preview and minimize/restore control', () => {
-  assert.match(hangar, /sa-hangar-open/);
-  assert.match(hangar, /saHangarRestore/);
-  assert.match(hangar, /data-sa-minimize/);
-  assert.match(css, /#gameRoot\\.sa-hangar-open #gameViewport/);
-  assert.match(css, /sa-panel\\[data-sa-panel="garage"\\]/);
-  assert.match(hangar, /showHangar/);
+  assert.ok(hangar.includes('sa-hangar-open'));
+  assert.ok(hangar.includes('saHangarRestore'));
+  assert.ok(hangar.includes('data-sa-minimize'));
+  assert.ok(css.includes('#gameRoot.sa-hangar-open #gameViewport'));
+  assert.ok(css.includes('sa-panel[data-sa-panel="garage"]'));
+  assert.ok(hangar.includes('showHangar'));
 });
