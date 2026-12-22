@@ -39,7 +39,7 @@ class BrickBlast{
  restart(){this.over=false;this.round=1;this.score=0;this.balls=1;this.blocks=[];this.projectiles=[];this.queue=0;this.waiting=true;this.spawnRow();this.aim={x:this.w/2,y:this.h*.35}}
 }
 class SnappyFrog{
- constructor(){this.over=false;this.w=360;this.h=600;this.score=0;this.best=Number(readBest().frog)||0;this.time=0;this.speed=175;this.gap=Math.max(140,Math.min(220,h*.42));this.bird={x:90,y:270,vy:0,r:14};this.pipes=[];this.spawn=0;this.flap=this.flap.bind(this);canvas.addEventListener('pointerdown',this.flap);this.key(' ')}
+ constructor(){this.over=false;this.w=360;this.h=600;this.score=0;this.best=Number(readBest().frog)||0;this.time=0;this.speed=175;this.gap=Math.max(140,Math.min(220,this.h*.42));this.bird={x:90,y:270,vy:0,r:14};this.pipes=[];this.spawn=0;this.flap=this.flap.bind(this);canvas.addEventListener('pointerdown',this.flap);this.key(' ')}
  resize(w,h){this.w=Math.max(240,w);this.h=Math.max(280,h);this.gap=Math.max(140,Math.min(220,this.h*.42));this.bird.x=this.w*.27;this.bird.r=Math.max(11,Math.min(15,this.w*.04));this.bird.y=Math.max(this.bird.r+8,Math.min(this.bird.y,this.h-this.bird.r-42));}
  start(){this.spawnPipe()}
  key(key){if(key===' '||key==='ArrowUp'||key==='w'||key==='W')this.flap()}
