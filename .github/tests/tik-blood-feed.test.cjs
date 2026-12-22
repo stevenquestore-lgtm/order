@@ -13,7 +13,7 @@ for (const id of ids) {
 }
 if (!js.includes('feedRequestUrl.searchParams.set("category", activeCategory)')) throw new Error("Client does not pass selected category");
 if (!edge.includes('searchParams.get("category")')) throw new Error("Edge Function does not read selected category");
-if (!edge.includes("chosenGroup ? shuffle(group.terms).slice(0, 2)")) throw new Error("Category feed does not sample multiple terms");
+if (!edge.includes("shuffle(group.terms).slice(0, 3)")) throw new Error("Category feed must sample three terms within the selected genre");
 if (!css.includes(".tb-category-strip button.is-active")) throw new Error("Category active state styling missing");
 if (!js.includes("window.BCTikBloodSetCategory = setFeedCategory")) throw new Error("Category controller missing");
 if (html.includes('id="tbPlayPause"')) throw new Error("Tik Blood pause overlay must be removed");
@@ -47,4 +47,17 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  if(!edge.includes("Math.max(Number(v.width), Number(v.height)) <= 1920"))throw new Error("Tik Blood HD selection must cap at Full HD");
  if(!edge.includes("hdCandidates[hdCandidates.length - 1]"))throw new Error("Tik Blood must choose the highest available HD rendition");
  if(!edge.includes("curated-v6-quality-min30|"))throw new Error("Tik Blood HD feed cache namespace must be refreshed");
+}
+
+{
+ const edge=read("bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts");
+ const js=read("bloodchaos-ban/app/src/main/assets/www/tik-blood.js");
+ if(!edge.includes("MIN_VIDEO_SHORT_SIDE = 720"))throw new Error("Tik Blood must require at least 720p short-side resolution");
+ if(!edge.includes("if (!hdCandidates.length) return null"))throw new Error("Low-resolution videos must be rejected, never used as fallback");
+ if(!edge.includes("curated-v7-hd720-genre3|"))throw new Error("HD-only cache namespace must invalidate old low-resolution cache");
+ if(!edge.includes("shuffle(group.terms).slice(0, 3)"))throw new Error("Selected genres must search three curated terms");
+ if(!js.includes('data.category === activeCategory'))throw new Error("Client cache must be scoped to the selected genre");
+ if(!js.includes('String(item.category || "") === activeCategory'))throw new Error("Client must reject cross-genre feed items");
+ if(!js.includes('responseCategory !== activeCategory'))throw new Error("Client must validate the server's selected genre");
+ if(!js.includes('bc_tikblood_pixabay_cache_v8'))throw new Error("Category-aware cache version missing");
 }
