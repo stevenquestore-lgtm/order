@@ -34,6 +34,6 @@ test('Steel Arena wave payouts are server-validated and use the shared BCoin wal
  assert.match(migration,/v_required_kills:=4\+p_wave\*2/);
  assert.match(migration,/v_valid_kills\*3\+case when p_wave=7 then 300 else 0 end/);
  assert.match(migration,/3000-v_daily\.rewarded/);
- assert.match(migration,/count\\(\\*\\)>=7/);
+ assert.match(migration,/count\(\*\)>=7/);
  assert.match(migration,/bc_steel_wave_rewards/);
 });
