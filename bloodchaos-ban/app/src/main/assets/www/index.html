@@ -350,15 +350,10 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
  </nav>
  <div class="tb-status" id="tbStatus" role="status">Подключаю случайную ленту видео…</div>
  <div class="tb-viewer" id="tbViewer">
-  <div class="tb-player-wrap" id="tbPlayerWrap"><video id="tbPlayer" title="Tik Blood · Pixabay" autoplay playsinline preload="auto"></video>
-   <div class="tb-holiday-overlay" id="tbHolidayOverlay" aria-live="polite" aria-atomic="true" hidden>
-   <span class="tb-holiday-snow" aria-hidden="true">✦　❄　✧</span>
-   <span class="tb-holiday-kicker" id="tbHolidayKicker">BLOODCHAOS · WINTER EDITION</span>
-   <strong id="tbHolidayText">Пусть день будет ярким</strong>
-   <span class="tb-holiday-signature">С ТЕПЛОМ · TIK BLOOD</span>
-  </div></div>
+  <div class="tb-player-wrap" id="tbPlayerWrap"><div class="tb-video-backdrop" id="tbVideoBackdrop" aria-hidden="true"></div><video id="tbPlayer" title="Tik Blood · Pixabay" autoplay playsinline preload="auto"></video></div>
   <div class="tb-controls"><button type="button" id="tbPrev" class="tb-nav-button tb-back-button" aria-label="Предыдущее видео"><span aria-hidden="true">‹</span><b>НАЗАД</b></button><span id="tbCounter">ЗАГРУЗКА…</span><button type="button" id="tbNext" class="tb-nav-button tb-next-button" aria-label="Следующее видео"><b>СЛЕДУЮЩЕЕ</b><span aria-hidden="true">›</span></button></div>
   <div class="tb-action-row"><button type="button" id="tbSound" class="tb-sound-button" aria-pressed="false"><span aria-hidden="true">♫</span> ВКЛЮЧИТЬ ЗВУК</button><button type="button" id="tbRefresh" class="tb-refresh-button"><span aria-hidden="true">✧</span> НОВАЯ ПОДБОРКА</button></div>
+  <div class="tb-library-callout" id="tbLibraryCallout" hidden><span id="tbLibraryHint">ДОСТУПНЫ СТАРТОВЫЕ ОФЛАЙН-ТРЕКИ</span><button type="button" id="tbDownloadMusicPack">ЗАГРУЗИТЬ ВСЮ МУЗЫКУ</button></div>
   <div class="tb-music-volume"><label for="tbMusicVolume">♫ ГРОМКОСТЬ ЗВУКА <b id="tbMusicVolumeValue">68%</b></label><input id="tbMusicVolume" type="range" min="0" max="100" step="1" value="68" aria-label="Громкость фоновой музыки"></div>
  </div>
  <div class="tb-foot"><span id="tbAttribution">ВИДЕО ПРЕДОСТАВЛЕНЫ PIXABAY</span><a href="https://pixabay.com/" target="_blank" rel="noopener">PIXABAY ↗</a></div>

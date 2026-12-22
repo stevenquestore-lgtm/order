@@ -354,19 +354,37 @@ test('Tik Blood uses an educational and skill-focused safe-search feed instead o
   assert.doesNotMatch(edge, /funny people|concert crowd|magic trick/);
 });
 
-test('Tik Blood renders festive messages on the player at the 5, 10 and 15 clip milestones', () => {
+test('Tik Blood removes seasonal greeting overlays and uses a blurred thumbnail backdrop', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
-  assert.match(js, /holidayMilestones = \[5, 10, 15\]/);
-  assert.match(js, /updateHolidayMilestone\(item\)/);
-  assert.match(js, /showHolidayGreeting\(item\)/);
-  assert.match(js, /Доброе утро/);
-  assert.match(js, /Хорошего дня/);
-  assert.match(js, /Тёплого вечера/);
-  assert.match(html, /id="tbHolidayOverlay"/);
-  assert.match(css, /\.tb-holiday-overlay\.is-visible/);
-  assert.match(css, /Georgia/);
+  assert.doesNotMatch(js, /holidayMilestones|showHolidayGreeting|С НОВЫМ ГОДОМ|Доброе утро/);
+  assert.doesNotMatch(html, /tbHolidayOverlay|tbHolidayText|tbHolidayKicker/);
+  assert.doesNotMatch(css, /tb-holiday-overlay|tb-holiday-snow/);
+  assert.ok(js.includes("function updateVideoBackdrop(item)"));
+  assert.ok(js.includes("tbVideoBackdrop"));
+  assert.ok(css.includes(".tb-video-backdrop"));
+  assert.ok(css.includes("object-fit:contain!important"));
+});
+
+test('Tik Blood can request the complete offline music pack and updates its catalog after install', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const pack = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  assert.ok(html.includes('id="tbDownloadMusicPack"'));
+  assert.ok(js.includes("BloodChaosMusicPack.download"));
+  assert.ok(js.includes("bc:music-pack-updated"));
+  assert.ok(pack.includes("download:startDownload"));
+  assert.ok(js.includes("soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack))"));
+  assert.ok(js.includes("if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))"));
+});
+
+test('Boot soundtrack is included in the offline APK starter set', () => {
+  const gradle = read('bloodchaos-ban/app/build.gradle');
+  const audio = read('bloodchaos-ban/app/src/main/assets/www/boot-audio.js');
+  assert.ok(gradle.includes("'Da_budet_sneg (1).mp3'"));
+  assert.ok(audio.includes("Da_budet_sneg (1).mp3"));
+  assert.ok(audio.includes("17000"));
 });
 
 test('Tik Blood 2.0 exposes server-filtered categories without a pause overlay', () => {

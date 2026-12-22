@@ -88,7 +88,7 @@
   }catch(error){state.error=error&&error.message?error.message:'Ошибка запуска загрузки';paint()}
  }
  function buttonBusy(value){const button=$('bcMusicPackDownload');if(button)button.disabled=!!value}
- window.BloodChaosMusicPack={loadManifest,trackUrl,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
+ window.BloodChaosMusicPack={loadManifest,trackUrl,download:startDownload,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
  const button=$('bcMusicPackDownload');if(button)button.addEventListener('click',startDownload);
  window.addEventListener('bc:music-pack-updated',async()=>{
   readNativeStatus();paint();
