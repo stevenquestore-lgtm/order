@@ -446,3 +446,13 @@ test('Tik Blood prefers compact mobile renditions and invalidates the old high-b
  assert.ok(edge.includes('curated-v5-mobile-lite-min30|'));
  assert.ok(!edge.includes('curated-v4-min30|'));
 });
+
+
+test('Tik Blood retries transient network failures and refreshes immediately after connectivity returns',()=>{
+ const js=read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+ assert.match(js,/for \(let attempt = 1; attempt <= 3; attempt\+\+\)/);
+ assert.match(js,/response\.status === 408 \|\| response\.status === 429 \|\| response\.status >= 500/);
+ assert.match(js,/window\.addEventListener\("online"/);
+ assert.match(js,/window\.addEventListener\("offline"/);
+ assert.match(js,/fetchFeed\(true\)/);
+});
