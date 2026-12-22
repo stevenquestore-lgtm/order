@@ -15,6 +15,8 @@ test('Brick Blast and Snappy Frog are isolated offline arcade modes',()=>{
  assert.ok(!html.includes('id="launchSnappyFrog"'));
  assert.match(html,/arcade-games\.css/);assert.match(html,/arcade-games\.js/);
  assert.match(js,/class BrickBlast/);assert.match(js,/class SnappyFrog/);
+ assert.match(js,/\$\('launchBrickBlast'\)\?\.addEventListener/);
+ assert.match(js,/\$\('launchSnappyFrog'\)\?\.addEventListener/);
  assert.match(js,/BloodChaosArcadeBridge\?\.start\?\.\(key\)/);
  assert.match(js,/BloodChaosArcadeBridge\?\.finish\?\.\(gameKey\)/);
  assert.match(js,/30/);
