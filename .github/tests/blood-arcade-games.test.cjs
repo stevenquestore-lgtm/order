@@ -10,7 +10,9 @@ test('Brick Blast and Snappy Frog are isolated offline arcade modes',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const js=read('bloodchaos-ban/app/src/main/assets/www/arcade-games.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/arcade-games.css');
- for(const id of ['launchBrickBlast','launchSnappyFrog','bcArcadeOverlay','bcArcadeCanvas','bcArcadeExit','bcArcadeRetry'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const id of ['bcArcadeOverlay','bcArcadeCanvas','bcArcadeExit','bcArcadeRetry'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.ok(!html.includes('id="launchBrickBlast"'));
+ assert.ok(!html.includes('id="launchSnappyFrog"'));
  assert.match(html,/arcade-games\.css/);assert.match(html,/arcade-games\.js/);
  assert.match(js,/class BrickBlast/);assert.match(js,/class SnappyFrog/);
  assert.match(js,/BloodChaosArcadeBridge\?\.start\?\.\(key\)/);
