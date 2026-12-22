@@ -7,6 +7,7 @@ const root=path.join(__dirname,'..','..');
 const base=path.join(root,'bloodchaos-ban/app/src/main/assets/www');
 const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
 const js=fs.readFileSync(path.join(base,'hikari-ai.js'),'utf8');
+const online=fs.readFileSync(path.join(base,'online.js'),'utf8');
 const css=fs.readFileSync(path.join(base,'style.css'),'utf8');
 
 test('HIKARI has a text composer beside the existing voice control',()=>{
@@ -40,4 +41,15 @@ test('chat and controls have responsive polished states',()=>{
  assert.match(css,/@media\(max-width:520px\)\{\.hikari-chat-box/);
  assert.doesNotMatch(css,/\.hikari-guide-actions/,'removed guide action buttons must not retain styling');
  assert.match(css,/\.hikari-central-guide-card/,'the compact in-central Hikari reply card must remain styled');
+});
+
+
+test('HIKARI sends Edge Function requests through the native fetch path with a real abortable deadline',()=>{
+ assert.match(online,/window\\.fetch\\(endpoint/);
+ assert.match(online,/headers:\\{['"]apikey['"]:cfg\\.key,['"]Content-Type['"]:'application\\/json'\\}/);
+ assert.match(online,/signal:controller\\.signal/);
+ assert.match(online,/controller\\.abort\\(\\)/);
+ assert.match(online,/for\\(let attempt=1;attempt<=3;attempt\\+\\+\\)/);
+ assert.doesNotMatch(online,/client\\.functions\\.invoke\\(['"]blood-ai/);
+ assert.doesNotMatch(online,/Promise\\.race\\(\\[request,timeout\\]\\)/);
 });
