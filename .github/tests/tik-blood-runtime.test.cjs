@@ -361,22 +361,22 @@ test('Tik Blood removes seasonal greeting overlays and uses a blurred thumbnail 
   assert.doesNotMatch(js, /holidayMilestones|showHolidayGreeting|С НОВЫМ ГОДОМ|Доброе утро/);
   assert.doesNotMatch(html, /tbHolidayOverlay|tbHolidayText|tbHolidayKicker/);
   assert.doesNotMatch(css, /tb-holiday-overlay|tb-holiday-snow/);
-  assert.match(js, /function updateVideoBackdrop\\(item\\)/);
-  assert.match(js, /tbVideoBackdrop/);
-  assert.match(css, /\\.tb-video-backdrop/);
-  assert.match(css, /object-fit:contain!important/);
+  assert.ok(js.includes("function updateVideoBackdrop(item)"));
+  assert.ok(js.includes("tbVideoBackdrop"));
+  assert.ok(css.includes(".tb-video-backdrop"));
+  assert.ok(css.includes("object-fit:contain!important"));
 });
 
 test('Tik Blood can request the complete offline music pack and updates its catalog after install', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const pack = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  assert.match(html, /id="tbDownloadMusicPack"/);
-  assert.match(js, /BloodChaosMusicPack\\.download/);
-  assert.match(js, /bc:music-pack-updated/);
-  assert.match(pack, /download:startDownload/);
-  assert.match(js, /soundtrackBag = shuffle\\(soundtrackFiles\\.filter\\(name => name !== previousTrack\\)\\)/);
-  assert.match(js, /if \\(!soundtrackBag\\.length\\) soundtrackBag = shuffle\\(soundtrackFiles\\.filter\\(name => name !== currentSoundtrack\\)\\)/);
+  assert.ok(html.includes('id="tbDownloadMusicPack"'));
+  assert.ok(js.includes("BloodChaosMusicPack.download"));
+  assert.ok(js.includes("bc:music-pack-updated"));
+  assert.ok(pack.includes("download:startDownload"));
+  assert.ok(js.includes("soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack))"));
+  assert.ok(js.includes("if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))"));
 });
 
 test('Boot soundtrack is included in the offline APK starter set', () => {
