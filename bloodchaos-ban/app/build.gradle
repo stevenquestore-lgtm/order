@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 465
-        versionName '1.7.349'
+        versionCode 466
+        versionName '1.7.350'
     }
 
     // Package only the generated asset tree. Music archives and source MP3s
@@ -485,7 +485,7 @@ def downloadBlastarAssets = tasks.register('downloadBlastarAssets') {
     }
 }
 
-// Keep a small seven-track offline starter set in the APK. The complete
+// Keep a small offline starter set in the APK. The complete
 // library remains available as a separately downloadable, verified offline pack.
 def musicBaseTrackNames = [
     '00a37339e6-21100.mp3',
@@ -494,7 +494,8 @@ def musicBaseTrackNames = [
     '104_-_Koroleva_Tik_Tok_(Zvyki.com).m4a',
     '119202c7e7b5c70f.mp3',
     '1219c35c4f-22240.mp3',
-    '13b3db868a-21925.mp3'
+    '13b3db868a-21925.mp3',
+    'Da_budet_sneg (1).mp3'
 ]
 def musicBaseDir = file("$buildDir/generated/musicBase/www/music/tracks")
 def prepareBloodChaosMusicBase = tasks.register('prepareBloodChaosMusicBase') {
