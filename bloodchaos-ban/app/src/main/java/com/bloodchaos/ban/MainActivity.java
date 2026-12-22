@@ -34,6 +34,9 @@ import android.util.Log;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
+import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
+import android.content.ActivityNotFoundException;
 import android.webkit.WebView;
 import android.view.View;
 import android.widget.Toast;
@@ -85,6 +88,8 @@ public class MainActivity extends Activity {
     private boolean clusterBanResetDone = false;
     private final Object clusterBanResetLock = new Object();
     private WebView web;
+    private static final int WEB_FILE_CHOOSER_REQUEST = 71;
+    private ValueCallback<Uri[]> pendingWebFileChooser;
     private ConnectivityManager.NetworkCallback networkCallback;
     private volatile boolean musicPackDownloading = false;
     private volatile long musicPackDownloadedBytes = 0L;
@@ -690,6 +695,29 @@ public class MainActivity extends Activity {
                 Uri uri = Uri.parse(url);
                 android.webkit.WebResourceResponse response = assetLoader.shouldInterceptRequest(uri);
                 return response;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+                if (pendingWebFileChooser != null) pendingWebFileChooser.onReceiveValue(null);
+                pendingWebFileChooser = filePathCallback;
+                try {
+                    Intent picker = fileChooserParams.createIntent();
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("image/*");
+                    startActivityForResult(picker, WEB_FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (ActivityNotFoundException error) {
+                    pendingWebFileChooser = null;
+                    filePathCallback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "Не найден выборщик изображений", Toast.LENGTH_LONG).show();
+                    return false;
+                } catch (Exception error) {
+                    pendingWebFileChooser = null;
+                    filePathCallback.onReceiveValue(null);
+                    Log.e("BLOODCHAOS-MARKET", "Could not open product image picker", error);
+                    return false;
+                }
             }
         });
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
@@ -1874,6 +1902,24 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == WEB_FILE_CHOOSER_REQUEST) {
+            ValueCallback<Uri[]> callback = pendingWebFileChooser;
+            pendingWebFileChooser = null;
+            if (callback != null) {
+                Uri[] selected = null;
+                if (result == RESULT_OK && data != null) {
+                    ClipData clip = data.getClipData();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        selected = new Uri[clip.getItemCount()];
+                        for (int i = 0; i < clip.getItemCount(); i++) selected[i] = clip.getItemAt(i).getUri();
+                    } else if (data.getData() != null) {
+                        selected = new Uri[]{data.getData()};
+                    }
+                }
+                callback.onReceiveValue(selected);
+            }
+            return;
+        }
         if (request == VPN_REQUEST) {
             if (result == RESULT_OK) launchFilter();
             else { filterStartPending = false; resetClusterBanState("vpn_permission_denied"); Toast.makeText(this, "Разрешение VPN не выдано", Toast.LENGTH_LONG).show(); notifyWeb("denied"); }
