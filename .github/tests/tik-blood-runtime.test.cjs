@@ -444,7 +444,7 @@ test('Tik Blood tap on a paused player resumes the video instead of leaving the 
 test('Tik Blood selects HD renditions and invalidates the previous low-resolution feed cache',()=>{
  const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
  assert.ok(edge.includes('const hdCandidates = variants.filter(v =>'));
- assert.ok(edge.includes('Math.max(Number(v.width), Number(v.height)) <= 1920'));
+ assert.ok(edge.includes('Math.max(Number(v.width), Number(v.height)) <= 2560'));
  assert.ok(edge.includes('Math.min(Number(v.width), Number(v.height)) >= 720'));
  assert.ok(edge.includes('candidates[candidates.length - 1]'));
  assert.ok(edge.includes('curated-v7-hd720-genre3|'));
