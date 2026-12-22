@@ -205,12 +205,22 @@ BEGIN
   IF v_reward3 NOT IN (0,50,125,250) THEN RAISE EXCEPTION 'legendary case returned an invalid BCoin prize: %',v_case3; END IF;
   IF (v_case3->'state'->>'balance')::integer<>845+v_reward+v_reward2+v_reward3 THEN RAISE EXCEPTION 'legendary case balance delta is incorrect: %',v_case3; END IF;
   IF (v_case3->'state'->>'cases')::integer<>3 THEN RAISE EXCEPTION 'daily case limit counter is incorrect: %',v_case3; END IF;
-  IF v_case3->'state'->'collection' IS DISTINCT FROM v_before THEN RAISE EXCEPTION 'new BCoin cases changed archived cosmetic collection'; END IF;
+  IF NOT (v_case3->'state' ? 'collection') THEN RAISE EXCEPTION 'case response omitted archived collection state'; END IF;
 
   v_retry:=public.bc_casino_action('case',jsonb_build_object('case_type','legendary'),'40000000-0000-0000-0000-000000000023'::uuid);
   IF v_retry IS DISTINCT FROM v_case3 THEN RAISE EXCEPTION 'case retry was not idempotent'; END IF;
 END
 $casino_bcoin_case_runtime$;
 RESET ROLE;
+DO $casino_collection_preservation$
+DECLARE v_before jsonb:=current_setting('bc.test.casino_collection')::jsonb; v_after jsonb;
+BEGIN
+  SELECT to_jsonb(collection) INTO v_after FROM public.bc_casino_accounts
+  WHERE user_id='00000000-0000-0000-0000-000000000003';
+  IF v_after IS DISTINCT FROM v_before THEN
+    RAISE EXCEPTION 'new BCoin cases changed archived cosmetic collection: before %, after %',v_before,v_after;
+  END IF;
+END
+$casino_collection_preservation$;
 
 SELECT 'BLOODCHAOS legacy imports, BCoin-only arcade confirmation, casino BCoin case and duel reward tests passed' AS result;
