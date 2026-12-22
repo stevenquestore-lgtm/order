@@ -70,12 +70,26 @@
  <div id="resultScreen" class="screen-layer result-screen hidden"><div class="result-panel"><div class="result-kicker">BC <span>· AFTER ACTION REPORT</span></div><div class="result-status">ОТЧЁТ О ВЫПОЛНЕНИИ ОПЕРАЦИИ</div><h1 id="resultTitle">ТАНК УНИЧТОЖЕН</h1><p id="resultText">Бой окончен.</p><div class="result-stats"><div><small>УНИЧТОЖЕНО</small><b id="resultKills">00</b></div><div><small>ДОСТИГНУТАЯ ВОЛНА</small><b id="resultWave">01</b></div><div><small>ПОЛУЧЕНО BCoin</small><b id="resultBC">+0 BC</b></div></div><button id="restartGame" class="primary-button"><span>ПОВТОРИТЬ БОЙ</span><b>↗</b></button><button id="backToMenu" class="secondary-button">В ГЛАВНОЕ МЕНЮ</button></div></div>
  <div id="errorScreen" class="screen-layer hidden"><div class="panel"><small>ГРАФИЧЕСКАЯ СИСТЕМА</small><h1>НЕ УДАЛОСЬ <em>ЗАПУСТИТЬ</em></h1><p id="errorText">Проверь подключение к интернету и поддержку WebGL.</p><button id="errorExit" class="secondary-button">НАЗАД В ПРИЛОЖЕНИЕ</button></div></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="steel-arena.js"></script>
-<script src="steel-arena-modules.js"></script>
-<script src="steel-arena-equipment.js"></script>
-<script src="steel-arena-progression.js"></script>
-<script src="steel-arena-collection.js"></script>
-<script src="steel-arena-hangar.js"></script>
-<script src="steel-arena-polish.js"></script>
+<script type="module">
+(async()=>{
+ try{
+  const THREE=await import('./vendor/three.module.min.js');
+  window.THREE=THREE;
+  await import('./steel-arena.js');
+  await import('./steel-arena-modules.js');
+  await import('./steel-arena-equipment.js');
+  await import('./steel-arena-progression.js');
+  await import('./steel-arena-collection.js');
+  await import('./steel-arena-hangar.js');
+  await import('./steel-arena-polish.js');
+ }catch(error){
+  const loading=document.getElementById('loadingScreen');
+  const failure=document.getElementById('errorScreen');
+  const message=document.getElementById('errorText');
+  if(loading)loading.classList.add('hidden');
+  if(message)message.textContent='Не удалось загрузить локальный 3D-движок: '+(error?.message||'ошибка модуля');
+  if(failure)failure.classList.remove('hidden');
+ }
+})();
+</script>
 </body></html>
