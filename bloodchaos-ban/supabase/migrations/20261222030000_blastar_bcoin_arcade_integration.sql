@@ -115,8 +115,7 @@ begin
   update public.bc_arcade_requests set response=v_response where user_id=v_user and request_id=p_request_id;
   return v_response;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.bc_coin_award_verified_game(p_user uuid, p_source text, p_source_key text, p_reward integer, p_description text)
  RETURNS void
@@ -167,8 +166,7 @@ begin
   update public.bc_coin_game_events set reward_awarded=v_award
   where user_id=p_user and source_key=p_source_key;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.bc_coin_award_arcade()
  RETURNS trigger
@@ -237,5 +235,4 @@ begin
   end if;
   return new;
 end;
-$function$
-
+$function$;
