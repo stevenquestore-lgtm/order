@@ -367,7 +367,7 @@ begin
   returning id into v_run;
   v_response:=public.bc_steel_wave_reward_action(v_run,1,6,'22222222-2222-4222-8222-222222222222');
   if coalesce(v_response->>'confirmed','false')<>'true'
-     or (v_response->>'reward_bc')::bigint<>10
+     or (v_response->>'reward_bc')::bigint<>18
      or (v_response->>'validated_wave')::integer<>1
      or (v_response->>'validated_kills')::integer<>6 then
     raise exception 'Steel Arena wave 1 reward was not validated: %',v_response;
@@ -394,7 +394,7 @@ begin
   select count(*) into v_ledger_count from public.bc_coin_ledger
   where user_id='00000000-0000-0000-0000-000000000004'
     and source='steel_wave_milestone' and source_key='steel-wave:'||v_run::text||':1';
-  if v_after<>v_before+10 or v_daily<>10 or v_ledger_count<>1 then
+  if v_after<>v_before+18 or v_daily<>18 or v_ledger_count<>1 then
     raise exception 'Steel Arena wave reward wallet/ledger invariant failed: balance %, daily %, ledger %',
       v_after,v_daily,v_ledger_count;
   end if;
