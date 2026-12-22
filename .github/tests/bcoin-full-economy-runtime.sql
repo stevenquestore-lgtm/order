@@ -868,3 +868,5 @@ begin
   end if;
 end;
 $steel_seven_wave_runtime$;
+
+-- End-to-end seven-wave reward and victory verification is included above.
