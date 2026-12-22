@@ -2,7 +2,7 @@
  const $=id=>document.getElementById(id);
  const bridge=()=>window.BloodChaos&&typeof window.BloodChaos.musicPackStatus==='function'?window.BloodChaos:null;
  let state={installed:false,installedSha256:'',downloading:false,downloadedBytes:0,totalBytes:0,error:''};
- let config=null,poll=null;
+ let config=null,poll=null,tikBloodDownloadGeneration=0;
  const formatBytes=value=>{const n=Math.max(0,Number(value)||0);if(n<1024*1024)return Math.round(n/1024)+' KB';return (n/(1024*1024)).toFixed(1)+' MB'};
  function readNativeStatus(){
   const native=bridge();if(!native)return state;
@@ -72,9 +72,11 @@
  }
  async function startDownload(owner='manual'){
   const native=bridge();if(!native)return;
+  const requestGeneration=owner==='tikblood'?++tikBloodDownloadGeneration:0;
   buttonBusy(true);
   try{
    const meta=await loadConfig();
+   if(owner==='tikblood'&&requestGeneration!==tikBloodDownloadGeneration){buttonBusy(false);return}
    readNativeStatus();
    if(state.downloading){paint();return}
    native.downloadMusicPack(meta.url,meta.sha256,Number(meta.size),owner==='tikblood');
@@ -90,6 +92,9 @@
  function buttonBusy(value){const button=$('bcMusicPackDownload');if(button)button.disabled=!!value}
  function cancelDownload(owner){
   if(owner!=='tikblood')return false;
+  // Invalidate a pending config fetch too, so it cannot start a download after exit.
+  tikBloodDownloadGeneration++;
+  if(poll){clearInterval(poll);poll=null}
   const native=bridge();
   if(!native||typeof native.cancelTikBloodMusicPackDownload!=='function')return false;
   native.cancelTikBloodMusicPackDownload();
