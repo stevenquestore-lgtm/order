@@ -94,7 +94,7 @@ $('bcProductCancel')?.addEventListener('click',clearForm);
 $('bcProductImage')?.addEventListener('change',e=>{const f=e.target.files?.[0]||null;state.imageFile=f;if(f){const reader=new FileReader();reader.onload=()=>imagePreview(String(reader.result||''));reader.readAsDataURL(f)}else imagePreview(state.imageUrl)});
 $('bcProductsSearch')?.addEventListener('input',e=>{state.query=e.target.value;render()});
 document.querySelectorAll('[data-product-filter]').forEach(b=>b.addEventListener('click',()=>{state.filter=b.dataset.productFilter;document.querySelectorAll('[data-product-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});render()}));
-$('bcProductsGrid')?.addEventListener('click',e=>{const edit=e.target.closest('[data-product-edit]');if(edit){editProduct(edit.dataset.productEdit);return}const del=e.target.closest('[data-product-delete]');if(del)deleteProduct(del.dataset.productDelete)});
+$('bcProductsGrid')?.addEventListener('click',e=>{const buy=e.target.closest('a.bc-product-buy');if(buy){e.preventDefault();if(window.BloodChaos&&typeof BloodChaos.openUrl==='function')BloodChaos.openUrl(buy.href);else window.open(buy.href,'_blank','noopener');return}const edit=e.target.closest('[data-product-edit]');if(edit){editProduct(edit.dataset.productEdit);return}const del=e.target.closest('[data-product-delete]');if(del)deleteProduct(del.dataset.productDelete)});
 window.addEventListener('bc:auth-state',()=>{state.role=null;state.products=[];render();void load()});
 window.addEventListener('bc:auth-identity',()=>void load());
 window.addEventListener('focus',()=>{if(!document.hidden)void load()});
