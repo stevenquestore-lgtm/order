@@ -1,0 +1,9 @@
+package com.bloodchaos.ban.blastar.utils;
+
+/**
+ * Created by Dylan on 8/7/2017.
+ */
+
+public enum Sound {
+    ENTRY, LEVEL_SELECTION, BATTLE;
+}

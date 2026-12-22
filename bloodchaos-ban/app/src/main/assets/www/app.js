@@ -281,6 +281,60 @@ async function finishArcadeServerSession(game){
   paintArcadeServer();
  }catch(e){paintArcadeServer()}
 }
+let blastarLaunchBusy=false;
+const blastarLaunchButton=document.getElementById('launchBlastar');
+if(blastarLaunchButton)blastarLaunchButton.addEventListener('click',async()=>{
+ if(blastarLaunchBusy)return;
+ blastarLaunchBusy=true;blastarLaunchButton.disabled=true;
+ const status=document.getElementById('blastarLaunchStatus');
+ let launched=false;
+ try{
+  let sessionId=null;
+  if(window.BloodChaosAuth?.isAuthenticated){
+   sessionId=await startArcadeServerSession('blastar');
+   if(!sessionId){if(status)status.textContent='Сервер не зарегистрировал сессию. Проверь подключение или закрой предыдущую игру.';return}
+  }
+  if(!window.BloodChaos||typeof window.BloodChaos.startBlastarGame!=='function'){
+   if(sessionId&&window.BloodChaosArcadeAPI){
+    await window.BloodChaosArcadeAPI.action('abandon',{session_id:sessionId},arcadeServerUuid());
+    localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;
+   }
+   if(status)status.textContent='BLOOD SPACE доступен в Android-приложении. Открой эту вкладку на устройстве.';
+   return;
+  }
+  window.BloodChaos.startBlastarGame(sessionId||'');
+  launched=true;
+  if(status)status.textContent='BLOOD SPACE запущен. После выхода результат вернётся в BCoin Arcade.';
+ }catch(error){
+  if(status)status.textContent=error?.message||'Не удалось запустить BLOOD SPACE.';
+ }finally{
+  if(!launched){blastarLaunchBusy=false;blastarLaunchButton.disabled=false}
+ }
+});
+window.BloodChaosBlastarResult=async result=>{
+ const status=document.getElementById('blastarLaunchStatus');
+ try{
+  const pending=arcadeServerPending;
+  if(pending&&pending.userId===window.BloodChaosAuth?.userId&&pending.game==='blastar'){
+   if(result?.completed){
+    await finishArcadeServerSession('blastar');
+   }else if(pending.sessionId&&window.BloodChaosArcadeAPI){
+    const abandoned=await window.BloodChaosArcadeAPI.action('abandon',{session_id:pending.sessionId},arcadeServerUuid());
+    if(!abandoned?.error){localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;paintArcadeServer()}
+   }
+  }
+  if(status){
+   if(result?.completed)status.textContent='УРОВЕНЬ '+(Number(result.level)||1)+' ПРОЙДЕН · СЕССИЯ ОТПРАВЛЕНА НА ПРОВЕРКУ BCoin.';
+   else status.textContent='Сессия закрыта без завершённого уровня. BCoin за неё не начисляется.';
+  }
+ }catch(error){if(status)status.textContent='Результат сохранён для повторной синхронизации после восстановления связи.'}
+ finally{
+  blastarLaunchBusy=false;
+  if(blastarLaunchButton)blastarLaunchButton.disabled=false;
+  if(result?.completed){window.dispatchEvent(new Event('bc:coins-updated'));window.dispatchEvent(new Event('bc:commander-rating-updated'))}
+ }
+};
+
 window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)loadArcadeServer();else{arcadeServerState={verifiedSessions:0,dailySessions:0};arcadeServerPending=null;arcadeServerLoadQueued=false;paintArcadeServer()}});
 window.addEventListener('bc-view-changed',()=>{if(isArcadePageActive())loadArcadeServer()});
 if(window.BloodChaosAuth?.isAuthenticated)loadArcadeServer();
