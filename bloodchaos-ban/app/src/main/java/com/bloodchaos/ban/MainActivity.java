@@ -683,7 +683,9 @@ public class MainActivity extends Activity {
         s.setLoadsImagesAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        // Android's native WebView file chooser returns a user-selected content:// URI for product photos.
+        // JavaScript is limited to the trusted bundled app origin; file:// access remains disabled.
+        s.setAllowContentAccess(true);
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setWebViewClient(new WebViewClientCompat() {
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
