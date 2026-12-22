@@ -364,8 +364,8 @@ function frame(now) {
     if (activeGesture === 'bow' && rig.spine) rig.spine.rotation.x = rig.spineBase.x - .2 * Math.max(0, 1 - (now - gestureStarted) / 650);
     if (danceName) {
       const elapsed = Math.max(0, (now - danceStarted) / 1000);
-      const danceStyle = danceName === 'auto' ? ['aurora','pop','ballet','victory'][Math.floor(elapsed / 3.5) % 4] : danceName;
-      const rate = danceStyle === 'ballet' ? 1.45 : danceStyle === 'pop' ? 2.45 : danceStyle === 'victory' ? 1.9 : 1.05;
+      const danceStyle = danceName === 'auto' ? ['sixseven','shuffle','wave','step','twirl','pop','ballet','victory'][Math.floor(elapsed / 5) % 8] : danceName;
+      const rate = danceStyle === 'ballet' || danceStyle === 'twirl' ? 1.45 : danceStyle === 'shuffle' ? 3.1 : danceStyle === 'step' ? 2.8 : danceStyle === 'sixseven' ? 2.2 : danceStyle === 'pop' ? 2.45 : danceStyle === 'victory' ? 1.9 : 1.7;
       const beat = elapsed * Math.PI * 2 * rate;
       const sway = Math.sin(beat);
       const beatPulse = now < danceBeatUntil ? danceBeatPulse : 0;
@@ -380,7 +380,72 @@ function frame(now) {
         node.rotation.y = base.y + y * strength;
         node.rotation.z = base.z + z * strength;
       };
-      if (danceStyle === 'ballet') {
+      if (danceStyle === 'sixseven') {
+        const accent = Math.sin(beat * 1.5), switchStep = Math.sin(beat * .5);
+        pose('hips', .07 * switchStep, .2 * sway, .11 * sway);
+        pose('spine', -.045 + .06 * bounce, .04 * accent, .035 * sway);
+        pose('leftUpperArm', -.38 + .22 * accent, 0, -.95 + .2 * sway);
+        pose('rightUpperArm', -.18 - .2 * accent, 0, .78 - .28 * sway);
+        pose('leftLowerArm', -.22 + .18 * sway, 0, -.32);
+        pose('rightLowerArm', -.12 - .2 * accent, 0, .28);
+        pose('leftUpperLeg', .28 * switchStep, 0, -.07);
+        pose('rightUpperLeg', -.28 * switchStep, 0, .07);
+        pose('leftLowerLeg', .3 * bounce + .16 * Math.max(0, switchStep), 0, 0);
+        pose('rightLowerLeg', .3 * bounce + .16 * Math.max(0, -switchStep), 0, 0);
+        pose('leftFoot', .12 * Math.max(0, switchStep), 0, 0);
+        pose('rightFoot', .12 * Math.max(0, -switchStep), 0, 0);
+      } else if (danceStyle === 'shuffle') {
+        const fast = Math.sin(beat * 1.7), alternate = Math.cos(beat * 1.7);
+        pose('hips', .04 * fast, .13 * fast, .06 * fast);
+        pose('spine', -.025 + .04 * bounce, .035 * alternate, .025 * fast);
+        pose('leftUpperArm', -.32 + .12 * fast, 0, -.82 + .18 * alternate);
+        pose('rightUpperArm', -.32 - .12 * fast, 0, .82 - .18 * alternate);
+        pose('leftLowerArm', -.28 * alternate, 0, -.2);
+        pose('rightLowerArm', .28 * alternate, 0, .2);
+        pose('leftUpperLeg', .24 * fast, 0, -.04);
+        pose('rightUpperLeg', -.24 * fast, 0, .04);
+        pose('leftLowerLeg', .34 * Math.max(0, alternate), 0, 0);
+        pose('rightLowerLeg', .34 * Math.max(0, -alternate), 0, 0);
+        pose('leftFoot', .16 * fast, 0, -.08 * fast);
+        pose('rightFoot', -.16 * fast, 0, .08 * fast);
+      } else if (danceStyle === 'wave') {
+        const wave = Math.sin(beat * .7);
+        pose('hips', .025 * sway, .09 * sway, .035 * sway);
+        pose('spine', .08 * wave, .05 * sway, -.04 * wave);
+        pose('leftUpperArm', -.2 + .12 * wave, 0, -.9 + .55 * Math.sin(beat * .55));
+        pose('rightUpperArm', -.24 - .12 * wave, 0, .72 - .24 * sway);
+        pose('leftLowerArm', -.35 * Math.sin(beat * .8), 0, -.2);
+        pose('rightLowerArm', .18 * sway, 0, .2);
+        pose('leftUpperLeg', .08 * sway, 0, -.04);
+        pose('rightUpperLeg', -.08 * sway, 0, .04);
+        pose('leftLowerLeg', .12 * bounce, 0, 0);
+        pose('rightLowerLeg', .1 * (1 - bounce), 0, 0);
+      } else if (danceStyle === 'step') {
+        const foot = Math.sin(beat * 1.35), arm = Math.cos(beat * .7);
+        pose('hips', .035 * foot, .12 * foot, .055 * foot);
+        pose('spine', -.04 + .035 * bounce, 0, .025 * foot);
+        pose('leftUpperArm', -.42 + .12 * arm, 0, -.68);
+        pose('rightUpperArm', -.42 - .12 * arm, 0, .68);
+        pose('leftLowerArm', -.2 * arm, 0, -.18);
+        pose('rightLowerArm', .2 * arm, 0, .18);
+        pose('leftUpperLeg', .26 * foot, 0, -.05);
+        pose('rightUpperLeg', -.26 * foot, 0, .05);
+        pose('leftLowerLeg', .28 * Math.max(0, foot), 0, 0);
+        pose('rightLowerLeg', .28 * Math.max(0, -foot), 0, 0);
+        pose('leftFoot', .12 * Math.max(0, foot), 0, 0);
+        pose('rightFoot', .12 * Math.max(0, -foot), 0, 0);
+      } else if (danceStyle === 'twirl') {
+        pose('hips', .035 * sway, elapsed * .32 % (Math.PI * 2), .045 * sway);
+        pose('spine', .025 * sway, .08 * sway, .025 * sway);
+        pose('leftUpperArm', -.3 + .08 * sway, 0, -1.05);
+        pose('rightUpperArm', -.3 - .08 * sway, 0, 1.05);
+        pose('leftLowerArm', -.2, 0, -.25);
+        pose('rightLowerArm', -.2, 0, .25);
+        pose('leftUpperLeg', .1 * sway, 0, -.06);
+        pose('rightUpperLeg', -.1 * sway, 0, .06);
+        pose('leftLowerLeg', .16 * bounce, 0, 0);
+        pose('rightLowerLeg', .16 * (1 - bounce), 0, 0);
+      } else if (danceStyle === 'ballet') {
         pose('hips', .025 * sway, .08 * sway, .045 * sway);
         pose('spine', .035 * sway, 0, -.035 * sway);
         pose('leftUpperArm', -.18 + .12 * sway, 0, -.92 + .12 * sway);
@@ -725,13 +790,13 @@ async function boot() {
         else if(performance.now()>=danceBeatUntil)danceBeatPulse=0;
         return danceAudioLevel;
       },
-      playDance(style='aurora', duration=18000) {
-        const allowed = ['auto','aurora','ballet','pop','victory'];
+      playDance(style='aurora', duration=40000) {
+        const allowed = ['auto','sixseven','shuffle','wave','step','twirl','aurora','ballet','pop','victory'];
         if (!loaded || !vrm || reducedMotion || !allowed.includes(style)) return false;
         danceName=style;
         danceAudioLevel=0;danceBeatPulse=0;danceBeatUntil=0;
         danceStarted=performance.now();
-        danceUntil=danceStarted+clamp(Number(duration)||18000,5000,45000);
+        danceUntil=danceStarted+clamp(Number(duration)||40000,5000,45000);
         danceLoop=false;
         gestureName='idle';
         gestureUntil=0;
@@ -758,9 +823,9 @@ async function boot() {
       if (button) button.addEventListener('click', () => window.HikariVRM && window.HikariVRM.perform(actionMap[id]||'happy'));
     });
     document.querySelectorAll('[data-hikari-dance="auto"]').forEach(button => button.addEventListener('click', () => {
-      const started = window.HikariVRM?.playDance('auto', 18000);
+      const started = window.HikariVRM?.playDance('auto', 40000);
       const state = document.getElementById('hikariDanceStatus');
-      if (state) state.textContent = started ? 'Хикари танцует и сама меняет движения.' : 'Танец сейчас недоступен. Дождись загрузки 3D-модели.';
+      if (state) state.textContent = started ? 'Хикари танцует 40 секунд: Six Seven, Shuffle, Wave, Footwork и ещё четыре связки.' : 'Танец сейчас недоступен. Дождись загрузки 3D-модели.';
     }));
     document.querySelectorAll('[data-hikari-dance-stop]').forEach(button => button.addEventListener('click', () => {
       window.HikariVRM?.stopDance();

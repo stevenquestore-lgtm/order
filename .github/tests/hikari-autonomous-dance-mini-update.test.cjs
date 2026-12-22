@@ -28,13 +28,14 @@ test('manual emotion picker is hidden and autonomous reactions wait for the VRM 
  assert.match(autonomy,/!window\.HikariVRM/);
 });
 
-test('Hikari dance studio exposes one automatic choreography with four changing styles',()=>{
+test('Hikari dance studio exposes one automatic choreography with eight changing styles',()=>{
  const start=html.indexOf('<div class="hikari-dance-studio"');
  const end=html.indexOf('<div class="hikari-reaction-studio',start);
  const studio=html.slice(start,end);
  assert.match(studio,/data-hikari-dance="auto"/);
  assert.doesNotMatch(studio,/data-hikari-dance="(?:aurora|ballet|pop|victory)"/);
- assert.match(vrm,/\['aurora','pop','ballet','victory'\]\[Math\.floor\(elapsed \/ 3\.5\) % 4\]/);
- assert.match(vrm,/playDance\('auto', 18000\)/);
+ assert.ok(vrm.includes("['sixseven','shuffle','wave','step','twirl','pop','ballet','victory']"));
+ assert.ok(vrm.includes("Math.floor(elapsed / 5) % 8"));
+ assert.match(vrm,/playDance\('auto', 40000\)/);
  assert.match(studio,/data-hikari-dance-stop/);
 });

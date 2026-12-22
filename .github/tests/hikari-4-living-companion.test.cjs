@@ -32,9 +32,9 @@ test('dance studio exposes one automatic choreography and a stop control', () =>
   const vrm = read('hikari-vrm.js');
   assert.match(html, /data-hikari-dance="auto"/);
   assert.equal((html.match(/data-hikari-dance="/g) || []).length, 1);
-  assert.match(vrm, /playDance\('auto', 18000\)/);
-  assert.match(vrm, /danceName === 'auto' \? \['aurora','pop','ballet','victory'\]/);
-  assert.match(vrm, /3500/);
+  assert.match(vrm, /playDance\('auto', 40000\)/);
+  assert.match(vrm, /danceName === 'auto' \? \['sixseven','shuffle','wave','step','twirl','pop','ballet','victory'\]/);
+  assert.match(vrm, /5000/);
   assert.match(app, /auto:'Автотанец Хикари'/);
   assert.match(html, /data-hikari-dance-stop/);
   assert.match(app, /stopDance/);
@@ -45,10 +45,10 @@ test('VRM runtime animates normalized full-body bones and exposes a bounded danc
   for (const bone of ['hips','spine','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg']) {
     assert.match(vrm, new RegExp("bone\\('" + bone + "'\\)"));
   }
-  assert.match(vrm, /playDance\(style='aurora', duration=18000\)/);
-  assert.match(vrm, /clamp\(Number\(duration\)\|\|18000,5000,45000\)/);
+  assert.match(vrm, /playDance\(style='aurora', duration=40000\)/);
+  assert.match(vrm, /clamp\(Number\(duration\)\|\|40000,5000,45000\)/);
   assert.match(vrm, /stopDance\(\)/);
-  assert.match(vrm, /danceName === 'auto' \? \['aurora','pop','ballet','victory'\]/);
+  assert.match(vrm, /danceName === 'auto' \? \['sixseven','shuffle','wave','step','twirl','pop','ballet','victory'\]/);
   assert.match(vrm, /danceStyle === 'ballet'/);
   assert.match(vrm, /danceStyle === 'pop'/);
   assert.match(vrm, /danceStyle === 'victory'/);
@@ -67,4 +67,26 @@ test('HIKARI 4.0 does not change account cosmetics, Supabase schema or economy',
   assert.match(app, /const HIKARI_LOOKS_KEY='bc_hikari_saved_looks_v1'/);
   assert.match(app, /const petServerKeys=\['skin','accessory'\]/);
   assert.doesNotMatch(app, /HIKARI_LOOKS_KEY[\s\S]{0,300}BloodChaosCoins/);
+});
+
+
+test('HIKARI auto dance runs eight original full-body choreography phases for 40 seconds then settles to idle', () => {
+  const html = read('index.html');
+  const vrm = read('hikari-vrm.js');
+  const app = read('app.js');
+  assert.ok(html.includes('АВТОТАНЕЦ · 40 СЕКУНД'));
+  assert.match(vrm, /\['sixseven','shuffle','wave','step','twirl','pop','ballet','victory'\]\[Math\.floor\(elapsed \/ 5\) % 8\]/);
+  assert.match(vrm, /danceUntil=danceStarted\+clamp\(Number\(duration\)\|\|40000,5000,45000\)/);
+  assert.match(vrm, /if \(danceName && !danceLoop && now >= danceUntil\) danceName = ''/);
+  for (const phase of ['sixseven','shuffle','wave','step','twirl']) assert.ok(vrm.includes("danceStyle === '" + phase + "'"));
+  assert.match(app, /playDance\?\.\(style,40000\)/);
+  assert.match(app, /start\?\.\(40000\)/);
+});
+
+test('Commander badge is upgraded to ELITE and the three retired games are removed from the visible lobby only', () => {
+  const html = read('index.html');
+  assert.ok(html.includes('<b>ELITE</b>'));
+  assert.ok(!html.includes('<b>PRO</b>'));
+  for (const retired of ['Космическая операция','BRICK BLAST · РАЗРУШИТЕЛЬ','SNAPPY FROG · ПРЫЖОК']) assert.ok(!html.includes(retired));
+  assert.ok(html.includes('СТАЛЬНАЯ АРЕНА'));
 });

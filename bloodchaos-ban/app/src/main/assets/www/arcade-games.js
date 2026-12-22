@@ -22,8 +22,8 @@ function loop(now){if(!active)return;const dt=Math.min(.034,Math.max(0,(now-last
 function restart(){if(!active)return;clearPanel();active.restart();lastFrame=performance.now();stopLoop();raf=requestAnimationFrame(loop)}
 $('bcArcadeExit').addEventListener('click',closeGame);
 $('bcArcadeRetry').addEventListener('click',()=>{if(finished){closeGame();return}if($('bcArcadeRetry').textContent==='ЗАКРЫТЬ'){closeGame();return}restart()});
-$('launchBrickBlast').addEventListener('click',()=>openGame('brick','BRICK BLAST'));
-$('launchSnappyFrog').addEventListener('click',()=>openGame('frog','SNAPPY FROG'));
+$('launchBrickBlast')?.addEventListener('click',()=>openGame('brick','BRICK BLAST'));
+$('launchSnappyFrog')?.addEventListener('click',()=>openGame('frog','SNAPPY FROG'));
 document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Escape'){closeGame();return}active.key?.(e.key)});
 function fitText(text,x,y,max){ctx.font='800 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#f2e7d4';ctx.fillText(text,x,y,max)}
 class BrickBlast{

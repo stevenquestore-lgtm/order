@@ -36,17 +36,13 @@ test('native game stays isolated and is not an exported launcher activity', () =
   assert.match(play, /new java\.io\.File\(act\.getFilesDir\(\), HIGHSCORE_FILE\)/);
 });
 
-test('Android bridge returns completed BLOOD SPACE sessions to the WebView', () => {
+test('Android bridge retains legacy BLOOD SPACE result handling while its lobby launcher is retired', () => {
   const host = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   assert.match(host, /startBlastarGame\(String sessionId\)/);
   assert.match(host, /BLASTAR_REQUEST/);
   assert.match(host, /BloodChaosBlastarResult/);
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  assert.match(html, /id="launchBlastar"/);
-  assert.match(html, /id="blastarLaunchStatus"/);
-  assert.match(html, /ДО 10 BC · ДНЕВНОЙ ЛИМИТ 25 BC/);
-  assert.match(html, /ещё \+15 BC/);
-  assert.match(html, /licenses\/blastar-MIT\.txt/);
+  assert.doesNotMatch(html, /id="launchBlastar"|id="blastarLaunchStatus"|КОСМИЧЕСКАЯ ОПЕРАЦИЯ/);
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   assert.match(app, /startArcadeServerSession\('blastar'\)/);
   assert.match(app, /finishArcadeServerSession\('blastar'\)/);
