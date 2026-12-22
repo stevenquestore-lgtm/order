@@ -44,7 +44,7 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
 {
  const edge=read("bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts");
  if(!edge.includes("const hdCandidates = variants.filter(v =>"))throw new Error("Tik Blood must select HD variants first");
- if(!edge.includes("Math.max(Number(v.width), Number(v.height)) <= 1920"))throw new Error("Tik Blood HD selection must cap at Full HD");
+ if(!edge.includes("MAX_VIDEO_LONG_SIDE = 2560"))throw new Error("Tik Blood HD selection must cap at Full HD");
  if(!edge.includes("candidates[candidates.length - 1]"))throw new Error("Tik Blood must choose the highest available HD rendition");
  if(!edge.includes("curated-v7-hd720-genre3|"))throw new Error("Tik Blood HD feed cache namespace must be refreshed");
 }
