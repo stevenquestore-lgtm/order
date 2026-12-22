@@ -68,7 +68,7 @@ test('products include an ordered customer reviews subpage with all ten supplied
  const reviews=html.slice(start,end);
  assert.match(html,/data-products-view="catalog"/);
  assert.match(html,/data-products-view="reviews"/);
- assert.match(reviews,/<b>10<\\/b><small>ОТЗЫВОВ<\\/small>/);
+ assert.match(reviews,/<b>10<\/b><small>ОТЗЫВОВ<\/small>/);
  let previous=-1;
  for(const name of names){const at=reviews.indexOf('>'+name+'</b>');assert.ok(at>previous,'review order/name missing: '+name);previous=at}
  assert.match(js,/data-products-view/);
