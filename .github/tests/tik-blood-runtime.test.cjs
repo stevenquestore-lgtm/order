@@ -429,3 +429,11 @@ test('Tik Blood video surface crops embedded letterbox bars on mobile and deskto
   assert.match(tail, /width:100%!important/);
   assert.match(tail, /height:min\(72svh,780px\)/);
 });
+
+
+test('Tik Blood tap on a paused player resumes the video instead of leaving the WebView play glyph stuck', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const pointer = js.slice(js.indexOf('viewer.addEventListener("pointerup"'), js.indexOf('viewer.addEventListener("pointercancel"'));
+  assert.match(pointer, /if \(video\.paused && isPageActive\(\)\)[\s\S]*playActive\(\)/);
+  assert.match(js, /function playActive\(\)/);
+});
