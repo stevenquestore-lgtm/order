@@ -297,24 +297,39 @@ do $casino_case_bcoin_runtime$
 declare
   v_case jsonb; v_case2 jsonb; v_case3 jsonb; v_retry jsonb;
   v_reward integer; v_reward2 integer; v_reward3 integer;
+  v_bonus integer; v_expected_balance bigint:=1000;
 begin
   v_case:=public.bc_casino_action('case',jsonb_build_object('case_type','standard'),'90000000-0000-4000-8000-000000000001'::uuid);
   v_reward:=(v_case->'result'->>'bcoin_reward')::integer;
-  if v_reward not in (0,10,25,50) or (v_case->'state'->>'balance')::integer<>975+v_reward then
-    raise exception 'Standard BCoin case reward/balance failed: %',v_case;
+  if v_reward not in (0,10,25,50) then raise exception 'Standard BCoin case returned an invalid prize: %',v_case; end if;
+  select coalesce(sum((a->>'reward')::integer),0) into v_bonus
+    from jsonb_array_elements(coalesce(v_case->'new_achievements','[]'::jsonb)) a;
+  v_expected_balance:=v_expected_balance-25+v_reward+v_bonus;
+  if (v_case->'state'->>'balance')::bigint<>v_expected_balance then
+    raise exception 'Standard BCoin case balance mismatch: expected %, response %',v_expected_balance,v_case;
   end if;
+
   perform pg_sleep(0.12);
   v_case2:=public.bc_casino_action('case',jsonb_build_object('case_type','premium'),'90000000-0000-4000-8000-000000000002'::uuid);
   v_reward2:=(v_case2->'result'->>'bcoin_reward')::integer;
-  if v_reward2 not in (0,25,50,125) or (v_case2->'state'->>'balance')::integer<>925+v_reward+v_reward2 then
-    raise exception 'Premium BCoin case reward/balance failed: %',v_case2;
+  if v_reward2 not in (0,25,50,125) then raise exception 'Premium BCoin case returned an invalid prize: %',v_case2; end if;
+  select coalesce(sum((a->>'reward')::integer),0) into v_bonus
+    from jsonb_array_elements(coalesce(v_case2->'new_achievements','[]'::jsonb)) a;
+  v_expected_balance:=v_expected_balance-50+v_reward2+v_bonus;
+  if (v_case2->'state'->>'balance')::bigint<>v_expected_balance then
+    raise exception 'Premium BCoin case balance mismatch: expected %, response %',v_expected_balance,v_case2;
   end if;
+
   perform pg_sleep(0.12);
   v_case3:=public.bc_casino_action('case',jsonb_build_object('case_type','legendary'),'90000000-0000-4000-8000-000000000003'::uuid);
   v_reward3:=(v_case3->'result'->>'bcoin_reward')::integer;
-  if v_reward3 not in (0,50,125,250) or (v_case3->'state'->>'balance')::integer<>845+v_reward+v_reward2+v_reward3
+  if v_reward3 not in (0,50,125,250) then raise exception 'Legendary BCoin case returned an invalid prize: %',v_case3; end if;
+  select coalesce(sum((a->>'reward')::integer),0) into v_bonus
+    from jsonb_array_elements(coalesce(v_case3->'new_achievements','[]'::jsonb)) a;
+  v_expected_balance:=v_expected_balance-80+v_reward3+v_bonus;
+  if (v_case3->'state'->>'balance')::bigint<>v_expected_balance
      or (v_case3->'state'->>'cases')::integer<>3 then
-    raise exception 'Legendary BCoin case reward/balance/daily counter failed: %',v_case3;
+    raise exception 'Legendary BCoin case balance/daily counter mismatch: expected %, response %',v_expected_balance,v_case3;
   end if;
   v_retry:=public.bc_casino_action('case',jsonb_build_object('case_type','legendary'),'90000000-0000-4000-8000-000000000003'::uuid);
   if v_retry is distinct from v_case3 then raise exception 'Casino case retry was not idempotent'; end if;
