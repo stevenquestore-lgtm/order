@@ -42,7 +42,7 @@ test('Steel Arena opens its hangar before remote wallet and garage synchronizati
   assert.ok(arena.includes("spawnPlayer(true);setGarageCamera();$('loadingScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden');animate();loadGarage().catch"));
   assert.ok(!arena.includes('await loadGarage();spawnPlayer(true)'));
   assert.ok(arena.includes('const THREE=window.THREE'));
-  assert.equal((arena.match(/const THREE=window\\.THREE/g)||[]).length,1);
+  assert.equal(arena.split('const THREE=window.THREE').length-1,1);
   assert.ok(arena.includes('camera.fov=compact?48:64'));
   assert.ok(arena.includes('camera.position.set(compact?13.1:13.5,compact?4.2:6.6,compact?7.4:10.5)'));
 });
