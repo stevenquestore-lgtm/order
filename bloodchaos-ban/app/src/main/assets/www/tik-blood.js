@@ -850,7 +850,13 @@
     if (!pointerStart) return;
     const dx = event.clientX - pointerStart.x, dy = event.clientY - pointerStart.y;
     pointerStart = null;
-    if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx) * 1.15) next(dy < 0 ? 1 : -1);
+    if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+      next(dy < 0 ? 1 : -1);
+    } else if (video.paused && isPageActive()) {
+      // A paused WebView video shows its native play glyph. A tap must resume
+      // the actual clip as well as (when available) the background soundtrack.
+      playActive();
+    }
   });
   viewer.addEventListener("pointercancel", () => { pointerStart = null; });
   viewer.addEventListener("wheel", event => {
