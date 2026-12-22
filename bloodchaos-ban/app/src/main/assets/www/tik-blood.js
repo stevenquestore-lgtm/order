@@ -486,13 +486,39 @@
         if (activeCategory !== "all") feedRequestUrl.searchParams.set("category", activeCategory);
         // Use a header-free GET: Android WebView was sending OPTIONS but never following it with POST.
         // The public Edge Function keeps Pixabay credentials server-side.
-        const response = await fetch(feedRequestUrl.href, {
-          method: "GET",
-          signal: controller.signal,
-          cache: "no-store",
-          credentials: "omit"
-        });
-        const data = await response.json().catch(() => ({}));
+        let response = null, data = {};
+        let lastNetworkError = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            response = await fetch(feedRequestUrl.href, {
+              method: "GET",
+              signal: controller.signal,
+              cache: "no-store",
+              credentials: "omit"
+            });
+            data = await response.json().catch(() => ({}));
+            const retryableStatus = response.status === 408 || response.status === 429 || response.status >= 500;
+            if (retryableStatus && attempt < 3) {
+              const retryAfter = Number(response.headers.get("Retry-After") || 0);
+              const delay = retryAfter > 0 ? Math.min(5000, retryAfter * 1000) : attempt * 900;
+              diag("tik.feed.retry", { attempt, status: response.status, delay_ms: delay });
+              await new Promise(resolve => window.setTimeout(resolve, delay));
+              continue;
+            }
+            break;
+          } catch (networkError) {
+            lastNetworkError = networkError;
+            if (controller.signal.aborted || attempt >= 3) throw networkError;
+            const delay = attempt * 900;
+            diag("tik.feed.retry", {
+              attempt,
+              error_name: ["AbortError", "TimeoutError", "TypeError"].includes(networkError?.name) ? networkError.name : "Error",
+              delay_ms: delay
+            });
+            await new Promise(resolve => window.setTimeout(resolve, delay));
+          }
+        }
+        if (!response && lastNetworkError) throw lastNetworkError;
         if (generation !== feedGeneration || !isPageActive()) return null;
         if (!response.ok) {
           const retryAfter = Number(response.headers.get("Retry-After") || 0);
@@ -601,6 +627,22 @@
   window.BCTikBloodResume = () => {
     if (!document.hidden && !page.classList.contains("hidden")) activateFeed();
   };
+  window.addEventListener("online", () => {
+    if (!isPageActive()) return;
+    diag("tik.network.online", { source: "browser-online-event" });
+    if (feedRetryTimer) { window.clearTimeout(feedRetryTimer); feedRetryTimer = 0; }
+    feedRetryDelay = 8000;
+    fetchFeed(true);
+    if (video && video.error && videos[index]) {
+      video.load();
+      playActive();
+    }
+  });
+  window.addEventListener("offline", () => {
+    if (!isPageActive()) return;
+    diag("tik.network.offline", { source: "browser-offline-event" });
+    setStatus("СЕТЬ ПРЕРВАЛАСЬ · СОХРАНЯЮ ТЕКУЩЕЕ ВИДЕО И ПОВТОРЮ ПОДКЛЮЧЕНИЕ");
+  });
 
   function deactivateFeed() {
     active = false;
