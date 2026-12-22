@@ -11,7 +11,7 @@ function context(){return window.BloodChaosStoreContext||null}
 function client(){return state.client||context()?.client||null}
 function isOwner(){return state.role==='owner'}
 function setAdminVisibility(){const box=$('bcProductsAdmin');if(box)box.classList.toggle('hidden',!isOwner())}
-function clearForm(){state.editing=null;state.imageFile=null;state.imageUrl=null;state.imagePath=null;$('bcProductForm')?.reset();$('bcProductImagePreview')?.classList.add('hidden');$('bcProductImagePreview')?.removeAttribute('src');$('bcProductFormTitle').textContent='＋ ДОБАВИТЬ ТОВАР';$('bcProductSave').textContent='ОПУБЛИКОВАТЬ ТОВАР';$('bcProductCancel').classList.add('hidden');status('Фото до 8 МБ · JPG, PNG, WEBP или AVIF.')}
+function clearForm(){state.editing=null;state.imageFile=null;state.imageUrl=null;state.imagePath=null;$('bcProductForm')?.reset();$('bcProductImagePreview')?.classList.add('hidden');$('bcProductImagePreview')?.removeAttribute('src');const formTitle=$('bcProductFormTitle');if(formTitle)formTitle.textContent='＋ ДОБАВИТЬ ТОВАР';$('bcProductSave').textContent='ОПУБЛИКОВАТЬ ТОВАР';$('bcProductCancel').classList.add('hidden');status('Фото до 8 МБ · JPG, PNG, WEBP или AVIF.')}
 function imagePreview(url){const img=$('bcProductImagePreview');if(!img)return;if(url){img.src=url;img.classList.remove('hidden')}else{img.removeAttribute('src');img.classList.add('hidden')}}
 function render(){
  const host=$('bcProductsGrid');if(!host)return;
@@ -60,7 +60,7 @@ async function saveProduct(event){
  const c=client();if(!c)return;
  const title=$('bcProductTitle').value.trim(),description=$('bcProductDescription').value.trim(),price=Number($('bcProductPrice').value),category=$('bcProductCategory').value,currency=$('bcProductCurrency').value;
  if(title.length<2||!Number.isFinite(price)||price<0||!description)return status('Заполни название, описание и корректную цену.',true);
- state.busy=true;$('bcProductSave').disabled=true;status('Сохраняем товар…');
+ state.busy=true;state.persisted=false;$('bcProductSave').disabled=true;status('Сохраняем товар…');
  let uploaded=null;
  try{
   const id=state.editing?.id||(window.crypto?.randomUUID?.()||null);
@@ -73,9 +73,9 @@ async function saveProduct(event){
   const result=old?await c.from('bc_market_products').update(row).eq('id',id).select().single():await c.from('bc_market_products').insert(row).select().single();
   if(result.error)throw result.error;
   if(uploaded&&old?.image_path)await c.storage.from(BUCKET).remove([old.image_path]);
-  clearForm();await load();status(old?'Товар обновлён и сохранён.':'Товар опубликован в каталоге.');
+  state.persisted=true;clearForm();await load();status(old?'Товар обновлён и сохранён.':'Товар опубликован в каталоге.');
  }catch(error){
-  if(uploaded)await c.storage.from(BUCKET).remove([uploaded.path]).catch(()=>{});
+  if(uploaded&&!state.persisted)await c.storage.from(BUCKET).remove([uploaded.path]).catch(()=>{});
   status('Не удалось сохранить: '+(error.message||'ошибка сервера'),true);
  }finally{state.busy=false;$('bcProductSave').disabled=false}
 }
@@ -83,7 +83,7 @@ function editProduct(id){
  if(!isOwner())return;const p=state.products.find(x=>x.id===id);if(!p)return;
  state.editing=p;state.imageFile=null;state.imageUrl=p.image_url;state.imagePath=p.image_path;
  $('bcProductTitle').value=p.title;$('bcProductDescription').value=p.description||'';$('bcProductPrice').value=p.price;$('bcProductCategory').value=p.category;$('bcProductCurrency').value=p.currency||'EUR';$('bcProductActive').checked=!!p.is_active;$('bcProductFeatured').checked=!!p.is_featured;
- $('bcProductFormTitle').textContent='✎ РЕДАКТИРОВАТЬ ТОВАР';$('bcProductSave').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';$('bcProductCancel').classList.remove('hidden');imagePreview(p.image_url);$('bcProductsAdmin').scrollIntoView({behavior:'smooth',block:'start'});status('Режим редактирования · фото можно заменить.');
+ const formTitle=$('bcProductFormTitle');if(formTitle)formTitle.textContent='✎ РЕДАКТИРОВАТЬ ТОВАР';$('bcProductSave').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';$('bcProductCancel').classList.remove('hidden');imagePreview(p.image_url);$('bcProductsAdmin').scrollIntoView({behavior:'smooth',block:'start'});status('Режим редактирования · фото можно заменить.');
 }
 async function deleteProduct(id){
  if(!isOwner()||state.busy)return;const p=state.products.find(x=>x.id===id);if(!p||!confirm('Удалить товар «'+p.title+'»?'))return;
