@@ -1,16 +1,16 @@
 {
-  "versionName": "1.7.354",
-  "versionCode": 470,
-  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.354/BLOODCHAOS-1.7.354.apk",
+  "versionName": "1.7.355",
+  "versionCode": 471,
+  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.355/BLOODCHAOS-1.7.355.apk",
   "urls": [
-    "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.354/BLOODCHAOS-1.7.354.apk",
+    "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.355/BLOODCHAOS-1.7.355.apk",
     "https://github.com/stevenquestore-lgtm/order/releases/latest/download/BLOODCHAOS-latest.apk"
   ],
-  "sha256": "02c6378e5559e3f847bdea8c07791e7e10d598f86aa9a387ff7cff9c02d77c26",
-  "size": 38778270,
-  "musicPackUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.354/BLOODCHAOS-music-pack.zip",
+  "sha256": "8b40b0e9a1403b73952e59887d5bc96a6f9320bf17d13534365879cab489b9ab",
+  "size": 38778894,
+  "musicPackUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.355/BLOODCHAOS-music-pack.zip",
   "musicPackSha256": "88254338b289d1c43010382def2062aadfde6c324370a7df000ee598536417cf",
   "musicPackSize": 431836341,
   "musicTrackCount": 176,
-  "releaseNotes": "Обновление BLOODCHAOS 1.7.354 · облегчённый APK и полная офлайн-библиотека по запросу"
+  "releaseNotes": "Обновление BLOODCHAOS 1.7.355 · облегчённый APK и полная офлайн-библиотека по запросу"
 }
