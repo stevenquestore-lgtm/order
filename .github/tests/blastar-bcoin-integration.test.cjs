@@ -43,7 +43,6 @@ test('Android bridge retains legacy BLOOD SPACE result handling while its lobby 
   assert.match(host, /BloodChaosBlastarResult/);
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   assert.doesNotMatch(html, /id="launchBlastar"|id="blastarLaunchStatus"|КОСМИЧЕСКАЯ ОПЕРАЦИЯ/);
-  assert.match(app, /startArcadeServerSession\('blastar'\)/);
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   assert.match(app, /startArcadeServerSession\('blastar'\)/);
   assert.match(app, /finishArcadeServerSession\('blastar'\)/);
