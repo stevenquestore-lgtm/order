@@ -93,5 +93,5 @@ test('products page removes the legacy Telegram payment disclaimer and retains n
  const html=read('app/src/main/assets/www/index.html');
  assert.doesNotMatch(html,/Все заказы подтверждаются лично в Telegram/);
  assert.match(html,/сначала очковал/);
- assert.match(html,/+реп не кину/);
+ assert.ok(html.includes('+реп не кину'));
 });
