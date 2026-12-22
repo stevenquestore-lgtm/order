@@ -233,6 +233,7 @@ grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to s
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
+\i bloodchaos-ban/supabase/migrations/20261223010000_bc_casino_bcoin_case_rewards.sql
 \i bloodchaos-ban/supabase/migrations/20261220137000_bc_hikari_snowball_bcoin_reward.sql
 \i bloodchaos-ban/supabase/migrations/20261220138000_bc_mark_legacy_xp_archive.sql
 \i bloodchaos-ban/supabase/migrations/20261220139000_bc_season_2_activity_progress.sql
@@ -280,6 +281,55 @@ $wallet_conversion$;
 \i bloodchaos-ban/supabase/migrations/20261222153000_steel_arena_wave_clock_alignment.sql
 \i bloodchaos-ban/supabase/migrations/20261222160000_steel_arena_wave_reward_cap_3000.sql
 \i bloodchaos-ban/supabase/migrations/20261222161000_steel_arena_wave_reward_row_cap_3000.sql
+
+-- Casino cases now pay server-random BCoin prizes and preserve archived cosmetics.
+insert into auth.users(id,email,raw_user_meta_data)
+values('00000000-0000-0000-0000-000000000009','casino-cases@example.test','{"username":"CasinoCasesTest"}'::jsonb);
+insert into public.bc_coin_accounts(user_id,balance,lifetime_earned,lifetime_spent)
+values('00000000-0000-0000-0000-000000000009',1000,1000,0);
+insert into public.bc_casino_accounts(user_id) values('00000000-0000-0000-0000-000000000009');
+select set_config('bc.test.casino_collection',
+  (select to_jsonb(collection)::text from public.bc_casino_accounts where user_id='00000000-0000-0000-0000-000000000009'),false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000009',false);
+set role authenticated;
+do $casino_case_bcoin_runtime$
+declare
+  v_case jsonb; v_case2 jsonb; v_case3 jsonb; v_retry jsonb;
+  v_reward integer; v_reward2 integer; v_reward3 integer;
+begin
+  v_case:=public.bc_casino_action('case',jsonb_build_object('case_type','standard'),'90000000-0000-4000-8000-000000000001'::uuid);
+  v_reward:=(v_case->'result'->>'bcoin_reward')::integer;
+  if v_reward not in (0,10,25,50) or (v_case->'state'->>'balance')::integer<>975+v_reward then
+    raise exception 'Standard BCoin case reward/balance failed: %',v_case;
+  end if;
+  perform pg_sleep(0.12);
+  v_case2:=public.bc_casino_action('case',jsonb_build_object('case_type','premium'),'90000000-0000-4000-8000-000000000002'::uuid);
+  v_reward2:=(v_case2->'result'->>'bcoin_reward')::integer;
+  if v_reward2 not in (0,25,50,125) or (v_case2->'state'->>'balance')::integer<>925+v_reward+v_reward2 then
+    raise exception 'Premium BCoin case reward/balance failed: %',v_case2;
+  end if;
+  perform pg_sleep(0.12);
+  v_case3:=public.bc_casino_action('case',jsonb_build_object('case_type','legendary'),'90000000-0000-4000-8000-000000000003'::uuid);
+  v_reward3:=(v_case3->'result'->>'bcoin_reward')::integer;
+  if v_reward3 not in (0,50,125,250) or (v_case3->'state'->>'balance')::integer<>845+v_reward+v_reward2+v_reward3
+     or (v_case3->'state'->>'cases')::integer<>3 then
+    raise exception 'Legendary BCoin case reward/balance/daily counter failed: %',v_case3;
+  end if;
+  v_retry:=public.bc_casino_action('case',jsonb_build_object('case_type','legendary'),'90000000-0000-4000-8000-000000000003'::uuid);
+  if v_retry is distinct from v_case3 then raise exception 'Casino case retry was not idempotent'; end if;
+end
+$casino_case_bcoin_runtime$;
+reset role;
+do $casino_case_collection_preservation$
+declare v_before jsonb:=current_setting('bc.test.casino_collection')::jsonb; v_after jsonb;
+begin
+  select to_jsonb(collection) into v_after from public.bc_casino_accounts
+  where user_id='00000000-0000-0000-0000-000000000009';
+  if v_after is distinct from v_before then
+    raise exception 'BCoin cases modified archived cosmetic collection: before %, after %',v_before,v_after;
+  end if;
+end
+$casino_case_collection_preservation$;
 
 do $conversion_idempotency$
 begin
