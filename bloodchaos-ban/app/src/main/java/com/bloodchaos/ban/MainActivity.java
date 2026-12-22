@@ -719,13 +719,12 @@ public class MainActivity extends Activity {
             if (caps != null) {
                 internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
                 validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
-                if (android.os.Build.VERSION.SDK_INT >= 28) blocked = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_BLOCKED);
                 vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
                 if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transport = "wifi";
                 else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transport = "cellular";
                 else if (vpn) transport = "vpn";
                 else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transport = "ethernet";
-                online = internet && !blocked;
+                online = internet;
             }
         } catch (Exception error) {
             Log.w("BLOODCHAOS-NETWORK", "Could not read Android default network", error);
