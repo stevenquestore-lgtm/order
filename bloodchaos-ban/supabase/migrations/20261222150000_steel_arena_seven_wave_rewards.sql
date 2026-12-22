@@ -12,8 +12,10 @@ begin
   if position(v_old in v_def)=0 then raise exception 'Expected wave limit was not found'; end if;
   v_def := replace(v_def,v_old,'p_wave>7');
 
-  v_old := 'v_valid_kills:=least(v_claimed_kills,greatest(0,floor(v_elapsed*0.35)::integer),500);\n  v_required_kills:=4+p_wave*2;';
-  v_new := 'v_required_kills:=4+p_wave*2;\n  v_valid_kills:=least(v_claimed_kills,greatest(0,floor(v_elapsed*0.35)::integer),v_required_kills);';
+  v_old := 'v_valid_kills:=least(v_claimed_kills,greatest(0,floor(v_elapsed*0.35)::integer),500);
+  v_required_kills:=4+p_wave*2;';
+  v_new := 'v_required_kills:=4+p_wave*2;
+  v_valid_kills:=least(v_claimed_kills,greatest(0,floor(v_elapsed*0.35)::integer),v_required_kills);';
   if position(v_old in v_def)=0 then raise exception 'Expected kill validation was not found'; end if;
   v_def := replace(v_def,v_old,v_new);
 
