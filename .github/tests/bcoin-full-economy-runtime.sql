@@ -233,7 +233,7 @@ grant execute on function public.bc_award_duel_rewards(uuid,uuid,uuid,uuid) to s
 \i bloodchaos-ban/supabase/migrations/20261220134000_bc_retire_xp_admin_and_reward_apis.sql
 \i bloodchaos-ban/supabase/migrations/20261220135000_bc_retire_companion_xp.sql
 \i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
-\i bloodchaos-ban/supabase/migrations/20261223010000_bc_casino_bcoin_case_rewards.sql
+\i bloodchaos-ban/supabase/migrations/20261222233822_bc_casino_bcoin_case_rewards.sql
 \i bloodchaos-ban/supabase/migrations/20261220137000_bc_hikari_snowball_bcoin_reward.sql
 \i bloodchaos-ban/supabase/migrations/20261220138000_bc_mark_legacy_xp_archive.sql
 \i bloodchaos-ban/supabase/migrations/20261220139000_bc_season_2_activity_progress.sql
@@ -273,7 +273,7 @@ $wallet_conversion$;
 -- Re-run the two conversion migrations to prove the source-key guards prevent double credit.
 \i bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql
 \i bloodchaos-ban/supabase/migrations/20261220136000_bc_casino_unified_bcoin.sql
-\i bloodchaos-ban/supabase/migrations/20261223010000_bc_casino_bcoin_case_rewards.sql
+\i bloodchaos-ban/supabase/migrations/20261222233822_bc_casino_bcoin_case_rewards.sql
 \i bloodchaos-ban/supabase/migrations/20261221100000_bc_steel_arena_reforged_vehicle_roster.sql
 \i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
 \i bloodchaos-ban/supabase/migrations/20261222011104_blastar_bcoin_arcade_integration.sql
