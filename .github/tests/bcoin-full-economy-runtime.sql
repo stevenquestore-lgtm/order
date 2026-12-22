@@ -302,8 +302,8 @@ begin
   v_case:=public.bc_casino_action('case',jsonb_build_object('case_type','standard'),'90000000-0000-4000-8000-000000000001'::uuid);
   v_reward:=(v_case->'result'->>'bcoin_reward')::integer;
   if v_reward not in (0,10,25,50) then raise exception 'Standard BCoin case returned an invalid prize: %',v_case; end if;
-  select coalesce(sum((a->>'reward')::integer),0) into v_bonus
-    from jsonb_array_elements(coalesce(v_case->'new_achievements','[]'::jsonb)) a;
+  select coalesce(sum((e.value->>'reward')::integer),0) into v_bonus
+    from jsonb_array_elements(coalesce(v_case->'new_achievements','[]'::jsonb)) as e(value);
   v_expected_balance:=v_expected_balance-25+v_reward+v_bonus;
   if (v_case->'state'->>'balance')::bigint<>v_expected_balance then
     raise exception 'Standard BCoin case balance mismatch: expected %, response %',v_expected_balance,v_case;
@@ -313,8 +313,8 @@ begin
   v_case2:=public.bc_casino_action('case',jsonb_build_object('case_type','premium'),'90000000-0000-4000-8000-000000000002'::uuid);
   v_reward2:=(v_case2->'result'->>'bcoin_reward')::integer;
   if v_reward2 not in (0,25,50,125) then raise exception 'Premium BCoin case returned an invalid prize: %',v_case2; end if;
-  select coalesce(sum((a->>'reward')::integer),0) into v_bonus
-    from jsonb_array_elements(coalesce(v_case2->'new_achievements','[]'::jsonb)) a;
+  select coalesce(sum((e.value->>'reward')::integer),0) into v_bonus
+    from jsonb_array_elements(coalesce(v_case2->'new_achievements','[]'::jsonb)) as e(value);
   v_expected_balance:=v_expected_balance-50+v_reward2+v_bonus;
   if (v_case2->'state'->>'balance')::bigint<>v_expected_balance then
     raise exception 'Premium BCoin case balance mismatch: expected %, response %',v_expected_balance,v_case2;
@@ -324,8 +324,8 @@ begin
   v_case3:=public.bc_casino_action('case',jsonb_build_object('case_type','legendary'),'90000000-0000-4000-8000-000000000003'::uuid);
   v_reward3:=(v_case3->'result'->>'bcoin_reward')::integer;
   if v_reward3 not in (0,50,125,250) then raise exception 'Legendary BCoin case returned an invalid prize: %',v_case3; end if;
-  select coalesce(sum((a->>'reward')::integer),0) into v_bonus
-    from jsonb_array_elements(coalesce(v_case3->'new_achievements','[]'::jsonb)) a;
+  select coalesce(sum((e.value->>'reward')::integer),0) into v_bonus
+    from jsonb_array_elements(coalesce(v_case3->'new_achievements','[]'::jsonb)) as e(value);
   v_expected_balance:=v_expected_balance-80+v_reward3+v_bonus;
   if (v_case3->'state'->>'balance')::bigint<>v_expected_balance
      or (v_case3->'state'->>'cases')::integer<>3 then
