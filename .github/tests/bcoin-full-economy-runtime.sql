@@ -276,6 +276,8 @@ $wallet_conversion$;
 \i bloodchaos-ban/supabase/migrations/20261221120000_bc_steel_arena_modular_system.sql
 \i bloodchaos-ban/supabase/migrations/20261222011104_blastar_bcoin_arcade_integration.sql
 \i bloodchaos-ban/supabase/migrations/20261222120000_unified_bcoin_arcade_games.sql
+\i bloodchaos-ban/supabase/migrations/20261222150000_steel_arena_seven_wave_rewards.sql
+\i bloodchaos-ban/supabase/migrations/20261222153000_steel_arena_wave_clock_alignment.sql
 
 do $conversion_idempotency$
 begin
@@ -807,3 +809,62 @@ begin
   end if;
 end;
 $unified_arcade_runtime$;
+
+
+-- Steel Arena seven-wave Survival: 3 BC per verified enemy and +300 BC at wave 7.
+insert into auth.users(id,email,raw_user_meta_data)
+values('00000000-0000-0000-0000-000000000008','steel-seven-waves@example.test','{"username":"SteelSevenWavesTest"}'::jsonb);
+insert into public.bc_coin_accounts(user_id,balance,lifetime_earned,lifetime_spent)
+values('00000000-0000-0000-0000-000000000008',0,0,0);
+insert into public.bc_steel_runs(id,user_id,mode,map,tank_class,started_at,status)
+values('70000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000008',
+  'survival','depot','medium',clock_timestamp()-interval '283 seconds','active');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000008',false);
+do $steel_seven_wave_runtime$
+declare
+  v_run uuid:='70000000-0000-4000-8000-000000000001';
+  v_kills integer[]:=array[6,8,10,12,14,16,18];
+  v_result jsonb;
+  v_finish jsonb;
+  v_expected integer;
+  v_total integer:=0;
+  v_balance bigint;
+  v_daily integer;
+  v_ledger integer;
+  v_wave integer;
+begin
+  for v_wave in 1..7 loop
+    v_expected:=v_kills[v_wave]*3+case when v_wave=7 then 300 else 0 end;
+    v_result:=public.bc_steel_wave_reward_action(
+      v_run,v_wave,v_kills[v_wave],
+      ('71000000-0000-4000-8000-'||lpad(v_wave::text,12,'0'))::uuid
+    );
+    if coalesce((v_result->>'confirmed')::boolean,false) is not true
+       or coalesce((v_result->>'reward_bc')::integer,-1)<>v_expected then
+      raise exception 'Steel Arena wave % reward mismatch: expected %, response %',
+        v_wave,v_expected,v_result;
+    end if;
+    v_total:=v_total+v_expected;
+  end loop;
+
+  v_finish:=public.bc_steel_action(
+    'finish',
+    jsonb_build_object('run_id',v_run,'kills',84,'wave',7,'bosses',1,'won',true),
+    '72000000-0000-4000-8000-000000000001'
+  );
+  if coalesce((v_finish->>'won')::boolean,false) is not true
+     or coalesce((v_finish->>'validated_wave')::integer,0)<>7 then
+    raise exception 'Steel Arena seven-wave win was not server-verified: %',v_finish;
+  end if;
+
+  select balance,daily_earned into v_balance,v_daily
+    from public.bc_coin_accounts where user_id='00000000-0000-0000-0000-000000000008';
+  select count(*) into v_ledger from public.bc_coin_ledger
+    where user_id='00000000-0000-0000-0000-000000000008'
+      and source in ('steel_wave_milestone','steel_arena');
+  if v_balance<>v_total+5 or v_daily<>v_total+5 or v_ledger<>8 then
+    raise exception 'Steel Arena seven-wave BCoin ledger mismatch: balance %, daily %, ledger %, wave total %',
+      v_balance,v_daily,v_ledger,v_total;
+  end if;
+end;
+$steel_seven_wave_runtime$;
