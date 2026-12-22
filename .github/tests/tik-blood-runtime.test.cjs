@@ -233,7 +233,7 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "curated-v5-mobile-lite-min30|" + group.id + "|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
@@ -263,7 +263,7 @@ test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After 
 test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous page-one catalog', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order;'));
+  assert.ok(edge.includes('const key = "curated-v5-mobile-lite-min30|" + group.id + "|" + term + "|" + page + "|" + order;'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
 });
 
@@ -272,7 +272,7 @@ test('Tik Blood feed excludes clips shorter than 30 seconds and uses a curated c
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 30'));
   assert.ok(edge.includes('video.duration >= MIN_VIDEO_DURATION_SECONDS'));
-  assert.ok(edge.includes('curated-v4-min30|'));
+  assert.ok(edge.includes('curated-v5-mobile-lite-min30|'));
 });
 
 test('Tik Blood keeps all separately uploaded music filenames in the shuffled library', () => {
@@ -436,4 +436,13 @@ test('Tik Blood tap on a paused player resumes the video instead of leaving the 
   const pointer = js.slice(js.indexOf('viewer.addEventListener("pointerup"'), js.indexOf('viewer.addEventListener("pointercancel"'));
   assert.match(pointer, /if \(video\.paused && isPageActive\(\)\)[\s\S]*playActive\(\)/);
   assert.match(js, /function playActive\(\)/);
+});
+
+
+test('Tik Blood prefers compact mobile renditions and invalidates the old high-bandwidth feed cache',()=>{
+ const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+ assert.match(edge,/Number\\(v\\.width\\) >= 320 && Number\\(v\\.width\\) <= 480 && Number\\(v\\.height\\) <= 854/);
+ assert.match(edge,/Fall back to 720p only when Pixabay has no compact rendition/);
+ assert.ok(edge.includes('curated-v5-mobile-lite-min30|'));
+ assert.ok(!edge.includes('curated-v4-min30|'));
 });
