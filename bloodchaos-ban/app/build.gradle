@@ -516,7 +516,7 @@ def prepareBloodChaosMusicBase = tasks.register('prepareBloodChaosMusicBase') {
             copy { from(new File(fullDir, name)); into(musicBaseDir) }
         }
         new File(musicBaseDir, 'manifest.json').setText(groovy.json.JsonOutput.toJson(musicBaseTrackNames), 'UTF-8')
-        println("BLOODCHAOS MUSIC: \${musicBaseTrackNames.size()} starter tracks stay available offline in the APK.")
+        println("BLOODCHAOS MUSIC: ${musicBaseTrackNames.size()} starter tracks stay available offline in the APK.")
     }
 }
 
@@ -569,12 +569,12 @@ def createBloodChaosMusicPack = tasks.register('createBloodChaosMusicPack') {
         def config = [
             versionName: version,
             trackCount: tracks.size(),
-            url: "https://github.com/stevenquestore-lgtm/order/releases/download/v\${version}/BLOODCHAOS-music-pack.zip",
+            url: "https://github.com/stevenquestore-lgtm/order/releases/download/v${version}/BLOODCHAOS-music-pack.zip",
             sha256: hash,
             size: musicPackArchive.length()
         ]
         new File(musicPackConfigDir, 'music-pack.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(config)) + '\n', 'UTF-8')
-        println("BLOODCHAOS MUSIC PACK: \${tracks.size()} tracks, \${musicPackArchive.length()} bytes, SHA-256 \${hash}.")
+        println("BLOODCHAOS MUSIC PACK: ${tracks.size()} tracks, ${musicPackArchive.length()} bytes, SHA-256 ${hash}.")
     }
 }
 
