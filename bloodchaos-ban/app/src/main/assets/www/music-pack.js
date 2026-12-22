@@ -1,0 +1,99 @@
+(()=>{'use strict';
+ const $=id=>document.getElementById(id);
+ const bridge=()=>window.BloodChaos&&typeof window.BloodChaos.musicPackStatus==='function'?window.BloodChaos:null;
+ let state={installed:false,installedSha256:'',downloading:false,downloadedBytes:0,totalBytes:0,error:''};
+ let config=null,poll=null;
+ const formatBytes=value=>{const n=Math.max(0,Number(value)||0);if(n<1024*1024)return Math.round(n/1024)+' KB';return (n/(1024*1024)).toFixed(1)+' MB'};
+ function readNativeStatus(){
+  const native=bridge();if(!native)return state;
+  try{const parsed=JSON.parse(native.musicPackStatus()||'{}');state={...state,...parsed}}catch(error){console.warn('[BLOODCHAOS MUSIC] Native status unavailable',error)}
+  return state;
+ }
+ async function loadConfig(){
+  if(config)return config;
+  const response=await fetch(new URL('music-pack.json',document.baseURI).href,{cache:'no-store'});
+  if(!response.ok)throw new Error('Не удалось получить параметры музыкальной библиотеки.');
+  const value=await response.json();
+  if(!value||typeof value.url!=='string'||!/^https:\/\/github\.com\/stevenquestore-lgtm\/order\/releases\/download\/v\d+\.\d+\.\d+\/BLOODCHAOS-music-pack\.zip$/.test(value.url)||!/^[a-f0-9]{64}$/i.test(value.sha256)||!Number.isSafeInteger(Number(value.size))||Number(value.size)<1048576||Number(value.trackCount)<100)throw new Error('Параметры музыкальной библиотеки не прошли проверку.');
+  config=value;return config;
+ }
+ async function loadManifest(){
+  readNativeStatus();
+  const candidates=state.installed?['/music-pack/manifest.json','music/tracks/manifest.json']:['music/tracks/manifest.json'];
+  let lastError=null;
+  for(const path of candidates){
+   try{
+    const response=await fetch(new URL(path,document.baseURI).href,{cache:'no-store'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const names=await response.json();
+    if(!Array.isArray(names)||!names.length)throw new Error('Некорректный список композиций');
+    return names.filter(name=>typeof name==='string'&&/\.(mp3|m4a)$/i.test(name));
+   }catch(error){lastError=error}
+  }
+  throw lastError||new Error('Музыкальная библиотека недоступна.');
+ }
+ function trackUrl(name){
+  const prefix=state.installed?'/music-pack/':'music/tracks/';
+  return new URL(prefix+encodeURIComponent(name),document.baseURI).href;
+ }
+ function paint(){
+  const status=$('bcMusicPackStatus'),button=$('bcMusicPackDownload'),fill=$('bcMusicPackProgressFill'),progress=$('bcMusicPackProgress');
+  if(!status||!button)return;
+  readNativeStatus();
+  if(!bridge()){
+   status.textContent='В браузере доступны только встроенные офлайн-треки. Полный архив устанавливается в Android-приложении.';
+   button.classList.add('hidden');if(progress)progress.classList.add('hidden');return;
+  }
+  button.classList.remove('hidden');
+  if(state.downloading){
+   const percent=state.totalBytes>0?Math.min(100,Math.floor(state.downloadedBytes*100/state.totalBytes)):0;
+   status.textContent='ЗАГРУЗКА ПОЛНОЙ БИБЛИОТЕКИ · '+percent+'% · '+formatBytes(state.downloadedBytes)+' / '+formatBytes(state.totalBytes);
+   button.textContent='ЗАГРУЗКА…';button.disabled=true;
+   if(progress)progress.classList.remove('hidden');if(fill)fill.style.width=percent+'%';
+   return;
+  }
+  if(progress)progress.classList.add('hidden');
+  if(state.error){
+   status.textContent='Не удалось установить библиотеку: '+state.error;
+   button.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';button.disabled=false;return;
+  }
+  const current=!!(config&&state.installed&&state.installedSha256&&state.installedSha256.toLowerCase()===config.sha256.toLowerCase());
+  if(current){
+   status.textContent='ПОЛНАЯ БИБЛИОТЕКА УСТАНОВЛЕНА · '+config.trackCount+' ТРЕКОВ · РАБОТАЕТ БЕЗ ИНТЕРНЕТА';
+   button.textContent='БИБЛИОТЕКА УСТАНОВЛЕНА';button.disabled=true;return;
+  }
+  if(state.installed){
+   status.textContent='Установлена предыдущая версия полной библиотеки. Доступно обновление.';
+   button.textContent='ОБНОВИТЬ МУЗЫКАЛЬНУЮ БИБЛИОТЕКУ';button.disabled=false;return;
+  }
+  const size=config?formatBytes(config.size):'';
+  status.textContent='СЕЙЧАС ДОСТУПНО 7 ОФЛАЙН-ТРЕКОВ · ПОЛНАЯ БИБЛИОТЕКА '+(config?config.trackCount:'171')+' ТРЕКОВ · '+size;
+  button.textContent='СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ';button.disabled=false;
+ }
+ async function startDownload(){
+  const native=bridge();if(!native)return;
+  buttonBusy(true);
+  try{
+   const meta=await loadConfig();
+   readNativeStatus();
+   if(state.downloading){paint();return}
+   native.downloadMusicPack(meta.url,meta.sha256,Number(meta.size));
+   state.error='';state.downloading=true;state.downloadedBytes=0;state.totalBytes=Number(meta.size);
+   if(poll)clearInterval(poll);
+   poll=setInterval(()=>{
+    readNativeStatus();paint();
+    if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'))}
+   },900);
+   paint();
+  }catch(error){state.error=error&&error.message?error.message:'Ошибка запуска загрузки';paint()}
+ }
+ function buttonBusy(value){const button=$('bcMusicPackDownload');if(button)button.disabled=!!value}
+ window.BloodChaosMusicPack={loadManifest,trackUrl,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
+ const button=$('bcMusicPackDownload');if(button)button.addEventListener('click',startDownload);
+ window.addEventListener('bc:music-pack-updated',async()=>{
+  readNativeStatus();paint();
+  try{await loadConfig()}catch(_){}
+  paint();
+ });
+ (async()=>{try{await loadConfig()}catch(error){state.error=error.message}readNativeStatus();paint();if(state.downloading){if(poll)clearInterval(poll);poll=setInterval(()=>{readNativeStatus();paint();if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'))}},900)}})();
+})();
