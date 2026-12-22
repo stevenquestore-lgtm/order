@@ -9,6 +9,7 @@ const html = read("bloodchaos-ban/app/src/main/assets/www/index.html");
 const manager = read("bloodchaos-ban/app/src/main/assets/www/music-pack.js");
 const app = read("bloodchaos-ban/app/src/main/assets/www/app.js");
 const tik = read("bloodchaos-ban/app/src/main/assets/www/tik-blood.js");
+const winter = read("bloodchaos-ban/app/src/main/assets/www/new-year-events.js");
 const release = read(".github/workflows/bloodchaos-ban.yml");
 const validation = read(".github/workflows/bloodchaos-validation.yml");
 
@@ -33,6 +34,8 @@ assert.match(app, /BloodChaosMusicPack\.loadManifest\(\)/, "BLOODCHAOS Music mus
 assert.match(app, /BloodChaosMusicPack\.trackUrl\(name\)/, "BLOODCHAOS Music and gift playback must resolve installed pack URLs.");
 assert.match(tik, /BloodChaosMusicPack\.loadManifest\(\)/, "Tik Blood must use the shared library manifest.");
 assert.match(tik, /BloodChaosMusicPack\.trackUrl\(currentSoundtrack\)/, "Tik Blood soundtrack must use installed pack URLs.");
+assert.match(winter, /BloodChaosMusicPack\.loadManifest\(\)/, "Winter gift drops must select from tracks actually installed offline.");
+assert.match(winter, /bc:music-pack-updated/, "Winter gift track selection must refresh after a full pack install.");
 assert.match(html, /id="bcMusicPackDownload"/, "The full-library download control must be visible in the Music section.");
 assert.match(html, /src="music-pack\.js"><\/script><script src="app\.js"/, "The music manager must load before app.js.");
 assert.match(release, /release\/BLOODCHAOS-music-pack\.zip/, "The release must attach the full offline music archive.");
