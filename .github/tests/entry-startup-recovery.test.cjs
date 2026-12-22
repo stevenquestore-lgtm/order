@@ -65,5 +65,5 @@ test('entry soundtrack uses the requested packaged local track and stops after 1
   const audio = read('bloodchaos-ban/app/src/main/assets/www/boot-audio.js');
   assert.ok(html.indexOf('boot-audio.js') < html.indexOf('app.js'));
   assert.match(audio, /Da_budet_sneg \(1\)\.mp3/);
-  assert.match(audio, /setTimeout\(stop,17000\)/);
+  assert.match(audio, /setTimeout\(stop,15000\)/);
 });
