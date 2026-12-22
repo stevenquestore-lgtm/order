@@ -435,11 +435,11 @@ def downloadSupabaseBrowserLibrary = tasks.register('downloadSupabaseBrowserLibr
 
 def downloadBlastarAssets = tasks.register('downloadBlastarAssets') {
     def outputDir = file("$buildDir/generated/blastarAssets")
-    inputs.file('blastar-assets.json')
+    inputs.file('../blastar-assets.json')
     outputs.dir(outputDir)
     doLast {
         delete outputDir
-        def manifest = new groovy.json.JsonSlurper().parse(file('blastar-assets.json'))
+        def manifest = new groovy.json.JsonSlurper().parse(file('../blastar-assets.json'))
         manifest.files.each { item ->
             def target = new File(outputDir, item.target as String)
             target.parentFile.mkdirs()
