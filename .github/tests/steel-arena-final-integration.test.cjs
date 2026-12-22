@@ -22,11 +22,13 @@ const progressionSql=fs.readFileSync(path.join(migrations,'20261221160000_bc_ste
 const cosmeticSql=fs.readFileSync(path.join(migrations,'20261221180000_bc_steel_arena_collection_cosmetics.sql'),'utf8');
 
 test('all Reforged runtime modules load once and in dependency order',()=>{
- const scripts=[...html.matchAll(/<script src="([^"]+\.js)"><\/script>/g)].map(x=>x[1]);
+ const scripts=[...html.matchAll(/await import\('\.\/([^']+\.js)'\)/g)].map(x=>x[1]);
  for(const name of ['steel-arena.js','steel-arena-modules.js','steel-arena-equipment.js','steel-arena-progression.js','steel-arena-collection.js','steel-arena-hangar.js'])assert.equal(scripts.filter(x=>x===name).length,1,name+' must load once');
  assert.ok(scripts.indexOf('steel-arena.js')<scripts.indexOf('steel-arena-modules.js'));
  assert.ok(scripts.indexOf('steel-arena-modules.js')<scripts.indexOf('steel-arena-hangar.js'));
  assert.ok(scripts.indexOf('steel-arena-collection.js')<scripts.indexOf('steel-arena-hangar.js'));
+ assert.match(html,/vendor\/three\.module\.min\.js/);
+ assert.doesNotMatch(html,/cdn\.jsdelivr\.net\/npm\/three/);
  assert.match(html,/id="gameViewport"/);
  assert.match(html,/id="startGame"/);
  assert.match(html,/id="resultScreen"/);
