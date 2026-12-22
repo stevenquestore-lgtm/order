@@ -13,14 +13,16 @@ The repository has two migration directories:
 - `supabase/migrations/` — legacy/shared platform migrations.
 - `bloodchaos-ban/supabase/migrations/` — BLOODCHAOS feature migrations.
 
-Read-only inventory on 2026-12-22:
+Baseline inventory before the FK-index migration on 2026-12-22:
 
 - 97 SQL migration files across both directories.
 - 100 applied migration records in production.
-- 84 database migration names match a local source file after removing the timestamp prefix.
-- 16 applied database migration names have no same-named source file in the current repository.
-- 13 local migration names have no same-named applied database record.
-- Four duplicate timestamp groups exist in `bloodchaos-ban/supabase/migrations/`.
+- 84 database migration names matched a local source file after removing the timestamp prefix.
+- 16 applied database migration names had no same-named source file in the repository.
+- 14 local migration names had no same-named applied database record.
+- Four duplicate timestamp groups existed in `bloodchaos-ban/supabase/migrations/`.
+
+Post-migration inventory: 98 local SQL files and 101 applied production records; 85 normalized names match, with 16 applied records and 14 local migrations still unmatched. The new FK-index migration is the one additional matched file/record.
 
 The inventory compares normalized migration names, not timestamps. Production assigned different version timestamps to several migrations whose local filenames use a timestamp prefix; therefore a timestamp-only comparison is not meaningful.
 
@@ -90,6 +92,10 @@ The 20 indexes added and verified are:
 `chat_messages(user_id)`, `direct_messages(recipient_id)`, `user_blocks(blocked_id)`, `user_reports(reported_id)`, `duel_rooms(guest_id)`, `duel_rooms(host_id)`, `duel_rooms(winner_id)`, `bc_notifications(created_by)`, `bc_user_sanctions(created_by)`, `bc_admin_audit(actor_id)`, `duel_authority(winner_id)`, `duel_rewards(user_id)`, `bc_steel_rewards(user_id)`, `bc_coin_inventory(item_id)`, `bc_coin_equipment(item_id)`, `bc_coin_case_openings(item_id)`, `bc_underground_boss_rewards(battle_id)`, `bc_winter_wonder_claims(box_id)`, `bc_winter_wonder_box_collection(box_id)`, `bc_steel_wave_rewards(run_id)`.
 
 The pre-migration catalog check confirmed no valid index with the FK column as its leading key. All affected tables were small (8–64 kB total relation size at review time). The migration used additive `CREATE INDEX IF NOT EXISTS` statements only; it did not alter rows, constraints, balances, or save data.
+
+## Read-only economy integrity checks
+
+Aggregate checks on production confirmed no negative BCoin balances or lifetime totals, no duplicate ledger `(user, source, source_key)` entries, no duplicate case-opening request IDs, and no mismatch between the current BCoin account balance and the latest/net ledger balance. Legacy XP values remain present in historical/compatibility columns in season and Steel Arena records; those fields were deliberately left untouched so old progress is not erased.
 
 ## Safety decision
 
