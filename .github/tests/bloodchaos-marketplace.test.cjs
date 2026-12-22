@@ -25,3 +25,12 @@ test('product catalog uses owner-only server permissions and Telegram checkout',
  assert.match(migration,/bc-market-images/);
  assert.match(migration,/storage\.objects/);
 });
+
+test('Android WebView supports secure image picker flow for product photos',()=>{
+ const java=read('app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+ assert.match(java,/setWebChromeClient\(new WebChromeClient/);
+ assert.match(java,/onShowFileChooser/);
+ assert.match(java,/picker\.setType\("image\/\*"\)/);
+ assert.match(java,/WEB_FILE_CHOOSER_REQUEST/);
+ assert.match(java,/callback\.onReceiveValue\(selected\)/);
+});
