@@ -485,19 +485,114 @@ def downloadBlastarAssets = tasks.register('downloadBlastarAssets') {
     }
 }
 
+// Keep a small seven-track offline starter set in the APK. The complete
+// library remains available as a separately downloadable, verified offline pack.
+def musicBaseTrackNames = [
+    '00a37339e6-21100.mp3',
+    '0ae970269e-17811.mp3',
+    '0f16c0ed4f-17520.mp3',
+    '104_-_Koroleva_Tik_Tok_(Zvyki.com).m4a',
+    '119202c7e7b5c70f.mp3',
+    '1219c35c4f-22240.mp3',
+    '13b3db868a-21925.mp3'
+]
+def musicBaseDir = file("$buildDir/generated/musicBase/www/music/tracks")
+def prepareBloodChaosMusicBase = tasks.register('prepareBloodChaosMusicBase') {
+    dependsOn(unpackBloodChaosMusic)
+    inputs.dir(file('src/main/assets/www/music/tracks'))
+    outputs.dir(musicBaseDir)
+    doLast {
+        def fullDir = file('src/main/assets/www/music/tracks')
+        def fullManifestFile = new File(fullDir, 'manifest.json')
+        if (!fullManifestFile.isFile()) throw new GradleException('Full BLOODCHAOS music manifest is missing.')
+        def fullNames = new groovy.json.JsonSlurper().parse(fullManifestFile)
+        if (!(fullNames instanceof List) || fullNames.size() < 100) throw new GradleException('Full BLOODCHAOS music manifest is incomplete.')
+        if (!musicBaseTrackNames.every { fullNames.contains(it) && new File(fullDir, it).isFile() }) {
+            throw new GradleException('One or more offline starter tracks are missing.')
+        }
+        delete(musicBaseDir)
+        musicBaseDir.mkdirs()
+        musicBaseTrackNames.each { name ->
+            copy { from(new File(fullDir, name)); into(musicBaseDir) }
+        }
+        new File(musicBaseDir, 'manifest.json').setText(groovy.json.JsonOutput.toJson(musicBaseTrackNames), 'UTF-8')
+        println("BLOODCHAOS MUSIC: \${musicBaseTrackNames.size()} starter tracks stay available offline in the APK.")
+    }
+}
+
+def musicPackArchive = file("$buildDir/outputs/music/BLOODCHAOS-music-pack.zip")
+def musicPackConfigDir = file("$buildDir/generated/musicPackConfig/www")
+def createBloodChaosMusicPack = tasks.register('createBloodChaosMusicPack') {
+    dependsOn(unpackBloodChaosMusic)
+    inputs.dir(file('src/main/assets/www/music/tracks'))
+    outputs.file(musicPackArchive)
+    outputs.file(new File(musicPackConfigDir, 'music-pack.json'))
+    doLast {
+        def fullDir = file('src/main/assets/www/music/tracks')
+        def manifestFile = new File(fullDir, 'manifest.json')
+        def names = new groovy.json.JsonSlurper().parse(manifestFile)
+        if (!(names instanceof List) || names.size() < 100 || names.toSet().size() != names.size()) {
+            throw new GradleException('Refusing to create an incomplete or duplicate BLOODCHAOS music pack.')
+        }
+        def tracks = names.collect { name ->
+            if (!(name instanceof String) || !(name ==~ /(?i)[a-z0-9 _().,&'А-Яа-яЁё-]+\.(mp3|m4a)/) || name.contains('..')) {
+                throw new GradleException('Unsafe track name in BLOODCHAOS music manifest: ' + name)
+            }
+            def audio = new File(fullDir, name)
+            if (!audio.isFile() || audio.length() < 1024L) throw new GradleException('Missing or invalid music track: ' + name)
+            audio
+        }
+        musicPackArchive.parentFile.mkdirs()
+        musicPackArchive.delete()
+        new java.util.zip.ZipOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(musicPackArchive))).withCloseable { zip ->
+            ([manifestFile] + tracks.sort { it.name }).each { source ->
+                def entry = new java.util.zip.ZipEntry(source.name)
+                entry.time = 0L
+                zip.putNextEntry(entry)
+                source.withInputStream { input ->
+                    byte[] buffer = new byte[65536]
+                    int count
+                    while ((count = input.read(buffer)) != -1) zip.write(buffer, 0, count)
+                }
+                zip.closeEntry()
+            }
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        musicPackArchive.withInputStream { input ->
+            byte[] buffer = new byte[65536]
+            int count
+            while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+        }
+        def hash = digest.digest().collect { String.format('%02x', it & 0xff) }.join()
+        def version = android.defaultConfig.versionName
+        musicPackConfigDir.mkdirs()
+        def config = [
+            versionName: version,
+            trackCount: tracks.size(),
+            url: "https://github.com/stevenquestore-lgtm/order/releases/download/v\${version}/BLOODCHAOS-music-pack.zip",
+            sha256: hash,
+            size: musicPackArchive.length()
+        ]
+        new File(musicPackConfigDir, 'music-pack.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(config)) + '\n', 'UTF-8')
+        println("BLOODCHAOS MUSIC PACK: \${tracks.size()} tracks, \${musicPackArchive.length()} bytes, SHA-256 \${hash}.")
+    }
+}
+
 def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
-    dependsOn(unpackBloodChaosMusic, downloadHikariVoicePack, downloadHikari3dRuntime, downloadHikariDefaultModel, downloadSupabaseBrowserLibrary, downloadBlastarAssets)
+    dependsOn(unpackBloodChaosMusic, prepareBloodChaosMusicBase, createBloodChaosMusicPack, downloadHikariVoicePack, downloadHikari3dRuntime, downloadHikariDefaultModel, downloadSupabaseBrowserLibrary, downloadBlastarAssets)
     from(downloadHikariVoicePack) { into 'www/hikari' }
     from(downloadHikari3dRuntime) { into 'www' }
     from(downloadHikariDefaultModel) { into 'www/hikari' }
     from(downloadSupabaseBrowserLibrary) { into 'www/vendor' }
     from(downloadBlastarAssets) { into 'blastar' }
+    from(prepareBloodChaosMusicBase) { into 'www/music/tracks' }
+    from(musicPackConfigDir) { into 'www' }
     from('src/main/assets') {
         // The generated 3D runtime is deliberately first in the Sync source order.
-        // Exclude its source-tree counterparts to avoid Gradle 8 duplicate-path
-        // failures while ensuring the pinned build-time artifacts are packaged.
+        // Exclude generated runtimes and the full source library from the installed APK.
         exclude 'www/vendor/three-addons/**'
         exclude 'www/vendor/three-vrm.bundle.js'
+        exclude 'www/music/tracks/**'
         exclude 'www/music/*.zip'
         exclude 'www/music/*.mp3'
         exclude 'www/music/*.m4a'
