@@ -386,21 +386,29 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
    <div id="bcProductsStatus" class="bc-products-status" aria-live="polite">Панель доступна только владельцу BLOODCHAOS.</div>
   </form>
  </section>
- <p class="bc-products-admin-note">Все заказы подтверждаются лично в Telegram. Оплата и способ передачи товара согласуются до оплаты. Никогда не передавай пароли и коды входа.</p>
  </div>
  <section id="bcProductsReviewsView" class="bc-products-reviews hidden" aria-label="Отзывы покупателей">
-  <div class="bc-products-reviews-heading"><div><small>ОПЫТ ПОКУПАТЕЛЕЙ</small><h3>ОТЗЫВЫ <em>КЛИЕНТОВ</em></h3><p>Мнения покупателей о заказах и работе магазина.</p></div><span class="bc-products-reviews-total"><b>10</b><small>ОТЗЫВОВ</small></span></div>
+  <div class="bc-products-reviews-heading"><div><small>ОПЫТ ПОКУПАТЕЛЕЙ</small><h3>ОТЗЫВЫ <em>КЛИЕНТОВ</em></h3><p>Мнения покупателей о заказах и работе магазина.</p></div><span class="bc-products-reviews-total"><b id="bcProductsReviewsCount">10</b><small>ОТЗЫВОВ</small></span></div>
+  <section class="bc-products-review-composer" aria-label="Оставить отзыв">
+   <div class="bc-products-review-composer-head"><b>ТВОЙ ОТЗЫВ</b><small>ОДИН ОТЗЫВ НА АККАУНТ · ДО 500 СИМВОЛОВ</small></div>
+   <div id="bcProductsReviewLogin" class="bc-products-review-login">Войди в аккаунт BLOODCHAOS, чтобы поделиться впечатлением.</div>
+   <form id="bcProductsReviewForm" class="bc-products-review-form hidden">
+    <textarea id="bcProductsReviewText" maxlength="500" minlength="3" rows="3" placeholder="Расскажи, как всё прошло…" required></textarea>
+    <div class="bc-products-review-form-footer"><small id="bcProductsReviewStatus" aria-live="polite">Текст будет опубликован под твоим игровым ником.</small><button id="bcProductsReviewSubmit" type="submit">ОПУБЛИКОВАТЬ ОТЗЫВ</button></div>
+   </form>
+  </section>
+  <div id="bcProductsCommunityReviews" class="bc-products-community-reviews" aria-live="polite"></div>
   <div class="bc-products-review-list">
-   <article class="bc-products-review"><span class="bc-review-number">01</span><span class="bc-review-avatar">A</span><div><b>Andrey</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Спасибо, всё быстро и чётко».</p></div><span class="bc-review-mark">✦</span></article>
-   <article class="bc-products-review"><span class="bc-review-number">02</span><span class="bc-review-avatar">A</span><div><b>am33r</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Не подвели) Сначала боялся, но решил взять — и быстро начислили. Спасибо!»</p></div><span class="bc-review-mark">✦</span></article>
-   <article class="bc-products-review"><span class="bc-review-number">03</span><span class="bc-review-avatar">P</span><div><b>Pasha</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Спасибо большое вам».</p></div><span class="bc-review-mark">✦</span></article>
-   <article class="bc-products-review"><span class="bc-review-number">04</span><span class="bc-review-avatar">M</span><div><b>milka</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«+реп не кинули».</p></div><span class="bc-review-mark">✦</span></article>
-   <article class="bc-products-review"><span class="bc-review-number">05</span><span class="bc-review-avatar">P</span><div><b>Poka</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Всё чётко и без обмана».</p></div><span class="bc-review-mark">✦</span></article>
-   <article class="bc-products-review"><span class="bc-review-number">06</span><span class="bc-review-avatar">М</span><div><b>Матвей Краснов</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Беру не первый раз. Продавец отличный и быстро делает свою работу».</p></div><span class="bc-review-mark">✦</span></article>
-   <article class="bc-products-review"><span class="bc-review-number">07</span><span class="bc-review-avatar">C</span><div><b>Cash Rountime</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Ебать, большое вам спасибо! Всё прошло без обмана».</p></div><span class="bc-review-mark">✦</span></article>
-   <article class="bc-products-review"><span class="bc-review-number">08</span><span class="bc-review-avatar">S</span><div><b>Soda</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Сначала думал, скам, но когда взял, был удивлён, что всё быстро сделали».</p></div><span class="bc-review-mark">✦</span></article>
-   <article class="bc-products-review"><span class="bc-review-number">09</span><span class="bc-review-avatar">V</span><div><b>Vlone</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Респект! Всё сделано на высшем уровне и не обманули».</p></div><span class="bc-review-mark">✦</span></article>
-   <article class="bc-products-review"><span class="bc-review-number">10</span><span class="bc-review-avatar">g</span><div><b>gustavo</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Буду брать всегда, тут не обманывают».</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">01</span><span class="bc-review-avatar">A</span><div><b>Andrey</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Спасибо, всё быстро сделали»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">02</span><span class="bc-review-avatar">A</span><div><b>am33r</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Не подвели) сначала очковал, но всё быстро начислили, спасибо»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">03</span><span class="bc-review-avatar">P</span><div><b>Pasha</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Спасибо вам большое»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">04</span><span class="bc-review-avatar">M</span><div><b>milka</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«+реп не кину»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">05</span><span class="bc-review-avatar">P</span><div><b>Poka</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Всё чётко, без обмана»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">06</span><span class="bc-review-avatar">М</span><div><b>Матвей Краснов</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Беру уже не первый раз, продавец норм, всё быстро делает»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">07</span><span class="bc-review-avatar">C</span><div><b>Cash Rountime</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Ебать, спасибо большое, всё прошло без обмана»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">08</span><span class="bc-review-avatar">S</span><div><b>Soda</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Думал сначала скам, но рискнул и удивился — всё быстро сделали»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">09</span><span class="bc-review-avatar">V</span><div><b>Vlone</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Респект, всё сделали на высоте, не обманули»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">10</span><span class="bc-review-avatar">g</span><div><b>gustavo</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Буду ещё брать, тут не обманывают»</p></div><span class="bc-review-mark">✦</span></article>
   </div>
   <div class="bc-products-reviews-foot">СПАСИБО ЗА ДОВЕРИЕ · BLOODCHAOS</div>
  </section>

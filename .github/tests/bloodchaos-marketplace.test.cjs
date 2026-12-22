@@ -64,13 +64,34 @@ test('products include an ordered customer reviews subpage with all ten supplied
  const js=read('app/src/main/assets/www/bloodchaos-market.js');
  const names=['Andrey','am33r','Pasha','milka','Poka','Матвей Краснов','Cash Rountime','Soda','Vlone','gustavo'];
  const start=html.indexOf('id="bcProductsReviewsView"');
- const end=html.indexOf('</section>',start);
+ const end=html.indexOf('<div class="bc-products-reviews-foot">',start);
  const reviews=html.slice(start,end);
  assert.match(html,/data-products-view="catalog"/);
  assert.match(html,/data-products-view="reviews"/);
- assert.match(reviews,/<b>10<\/b><small>ОТЗЫВОВ<\/small>/);
+ assert.match(reviews,/<b[^>]*>10<\/b><small>ОТЗЫВОВ<\/small>/);
  let previous=-1;
  for(const name of names){const at=reviews.indexOf('>'+name+'</b>');assert.ok(at>previous,'review order/name missing: '+name);previous=at}
  assert.match(js,/data-products-view/);
  assert.match(js,/bcProductsReviewsView/);
+});
+
+test('community reviews require an authenticated account and use per-account ownership',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ const js=read('app/src/main/assets/www/bloodchaos-market.js');
+ const migration=read('supabase/migrations/20261223020000_bc_marketplace_customer_reviews.sql');
+ assert.match(html,/id="bcProductsReviewForm"/);
+ assert.match(html,/id="bcProductsCommunityReviews"/);
+ assert.match(js,/from\('bc_market_reviews'\)/);
+ assert.match(js,/BloodChaosAuth\?\.userId/);
+ assert.match(js,/state\.myReview\?\.id/);
+ assert.match(migration,/enable row level security/i);
+ assert.match(migration,/auth\.uid\(\)/i);
+ assert.match(migration,/unique\s*\(\s*author_id\s*\)/i);
+ assert.match(migration,/profiles/i);
+});
+test('products page removes the legacy Telegram payment disclaimer and retains naturalized seed reviews',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ assert.doesNotMatch(html,/Все заказы подтверждаются лично в Telegram/);
+ assert.match(html,/сначала очковал/);
+ assert.ok(html.includes('+реп не кину'));
 });
