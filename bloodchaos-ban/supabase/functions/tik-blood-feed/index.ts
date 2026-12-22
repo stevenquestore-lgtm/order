@@ -43,11 +43,13 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
   ) as any[];
   if (!variants.length) return null;
   const portrait = variants.filter(v => v.height > v.width);
-  // Mobile WebViews were receiving oversized 720p/1080p files and repeatedly
-  // buffering. Prefer a compact portrait/landscape variant for reliable playback.
+  // Keep the mobile stream light: choose the smallest usable 360p/480p variant
+  // first so the active player does not compete with the standby player for bandwidth.
+  // Fall back to 720p only when Pixabay has no compact rendition for this clip.
   const candidates = (portrait.length ? portrait : variants)
     .sort((a, b) => Number(a.width) * Number(a.height) - Number(b.width) * Number(b.height));
-  const selected = candidates.find(v => Number(v.width) >= 480 && Number(v.width) <= 720 && Number(v.height) <= 1280) ||
+  const selected = candidates.find(v => Number(v.width) >= 320 && Number(v.width) <= 480 && Number(v.height) <= 854) ||
+    candidates.find(v => Number(v.width) >= 480 && Number(v.width) <= 720 && Number(v.height) <= 1280) ||
     candidates.find(v => Number(v.width) <= 720) || candidates[0];
   return {
     id: String(hit.id), url: selected.url, width: Number(selected.width), height: Number(selected.height),
@@ -59,7 +61,7 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
 async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
   const page = 1 + Math.floor(Math.random() * 3);
-  const key = "curated-v4-min30|" + group.id + "|" + term + "|" + page + "|" + order;
+  const key = "curated-v5-mobile-lite-min30|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;
