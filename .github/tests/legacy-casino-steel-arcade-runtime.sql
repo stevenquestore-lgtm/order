@@ -178,12 +178,12 @@ $duel_runtime$;
 
 
 INSERT INTO public.bc_coin_accounts(user_id,balance) VALUES('00000000-0000-0000-0000-000000000003',1000) ON CONFLICT(user_id) DO UPDATE SET balance=excluded.balance;
+SELECT set_config('bc.test.casino_collection',(SELECT to_jsonb(collection)::text FROM public.bc_casino_accounts WHERE user_id='00000000-0000-0000-0000-000000000003'),false);
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $casino_bcoin_case_runtime$
-DECLARE v_before jsonb; v_case jsonb; v_retry jsonb; v_reward integer;
+DECLARE v_before jsonb:=current_setting('bc.test.casino_collection')::jsonb; v_case jsonb; v_retry jsonb; v_reward integer;
 BEGIN
-  v_before:=public.bc_casino_action('load','{}'::jsonb,'40000000-0000-0000-0000-000000000021'::uuid)->'state'->'collection';
   v_case:=public.bc_casino_action('case',jsonb_build_object('case_type','standard'),'40000000-0000-0000-0000-000000000020'::uuid);
   v_reward:=(v_case->'result'->>'bcoin_reward')::integer;
   IF v_reward NOT IN (0,10,25,50) THEN RAISE EXCEPTION 'standard case returned an invalid BCoin prize: %',v_case; END IF;
