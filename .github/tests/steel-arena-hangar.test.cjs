@@ -56,4 +56,6 @@ test('Hangar exposes the live tank preview and minimize/restore control', () => 
   assert.ok(css.includes('#gameRoot.sa-hangar-open #gameViewport'));
   assert.ok(css.includes('sa-panel[data-sa-panel="garage"]'));
   assert.ok(hangar.includes('showHangar'));
+  assert.ok(hangar.includes('сервер ангара не ответил'));
+  assert.ok(hangar.includes('hideHangar(false)'));
 });
