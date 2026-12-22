@@ -654,6 +654,12 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
         File musicPackDirectory = new File(getFilesDir(), "music-pack");
+        File musicPackBackup = new File(getFilesDir(), "music-pack.previous");
+        File musicPackStaging = new File(getFilesDir(), "music-pack.installing");
+        // Recover safely if Android stopped the process during the atomic pack swap.
+        if (!musicPackDirectory.isDirectory() && musicPackBackup.isDirectory()) musicPackBackup.renameTo(musicPackDirectory);
+        else if (musicPackDirectory.isDirectory()) deleteMusicPackTree(musicPackBackup);
+        deleteMusicPackTree(musicPackStaging);
         if (!musicPackDirectory.exists()) musicPackDirectory.mkdirs();
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
