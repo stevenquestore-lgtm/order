@@ -760,6 +760,13 @@ public class MainActivity extends Activity {
                 musicPackError = "Сервер передал некорректные данные музыкального архива.";
                 return;
             }
+            File installedDirectory = new File(getFilesDir(), "music-pack");
+            long requiredSpace = size * 2L + 64L * 1024L * 1024L + musicPackDirectorySize(installedDirectory);
+            long availableSpace = new android.os.StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes();
+            if (availableSpace < requiredSpace) {
+                musicPackError = "Недостаточно свободного места. Нужно примерно " + (requiredSpace / (1024L * 1024L)) + " МБ.";
+                return;
+            }
             synchronized (musicPackDownloadLock) {
                 if (musicPackDownloading) return;
                 String installedHash = getPreferences(MODE_PRIVATE).getString("music_pack_sha256", "");
@@ -1097,6 +1104,15 @@ public class MainActivity extends Activity {
                 if (!musicPackError.isEmpty()) Toast.makeText(MainActivity.this, musicPackError, Toast.LENGTH_LONG).show();
             });
         }
+    }
+
+    private long musicPackDirectorySize(File target) {
+        if (target == null || !target.exists()) return 0L;
+        if (target.isFile()) return target.length();
+        long total = 0L;
+        File[] children = target.listFiles();
+        if (children != null) for (File child : children) total += musicPackDirectorySize(child);
+        return total;
     }
 
     private void deleteMusicPackTree(File target) {
