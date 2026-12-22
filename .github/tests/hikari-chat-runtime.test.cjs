@@ -46,7 +46,8 @@ test('chat and controls have responsive polished states',()=>{
 
 test('HIKARI sends Edge Function requests through the native fetch path with a real abortable deadline',()=>{
  assert.ok(online.includes('window.fetch(endpoint'));
- assert.ok(online.includes("headers:{'apikey':cfg.key,'Content-Type':'application/json'}"));
+ assert.ok(online.includes("const headers={'apikey':cfg.key,'Content-Type':'application/json'}"));
+ assert.ok(online.includes('headers,'));
  assert.ok(online.includes('signal:controller.signal'));
  assert.ok(online.includes('controller.abort()'));
  assert.ok(online.includes('for(let attempt=1;attempt<=3;attempt++)'));
