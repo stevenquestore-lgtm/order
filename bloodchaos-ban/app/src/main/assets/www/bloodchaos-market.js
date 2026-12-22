@@ -36,11 +36,10 @@ async function loadReviews(){
  const login=$('bcProductsReviewLogin'),form=$('bcProductsReviewForm');
  if(login)login.classList.toggle('hidden',!!uid);
  if(form)form.classList.toggle('hidden',!uid);
- if(!uid){state.reviews=[];state.myReview=null;renderReviews();return}
  const {data,error}=await c.from('bc_market_reviews').select('id,author_id,author_name,body,created_at,updated_at').order('created_at',{ascending:false}).limit(100);
  if(error){const statusNode=$('bcProductsReviewStatus');if(statusNode)statusNode.textContent='Не удалось загрузить отзывы. Проверь подключение и повтори позже.';return}
  state.reviews=Array.isArray(data)?data:[];
- state.myReview=state.reviews.find(r=>r.author_id===uid)||null;
+ state.myReview=uid?state.reviews.find(r=>r.author_id===uid)||null:null;
  const input=$('bcProductsReviewText');if(input)input.value=state.myReview?.body||'';
  const submit=$('bcProductsReviewSubmit');if(submit)submit.textContent=state.myReview?'ОБНОВИТЬ МОЙ ОТЗЫВ':'ОПУБЛИКОВАТЬ ОТЗЫВ';
  const statusNode=$('bcProductsReviewStatus');if(statusNode)statusNode.textContent=state.myReview?'Ты уже оставил отзыв. Можешь изменить его — останется один отзыв на аккаунт.':'Отзыв будет опубликован под твоим игровым ником.';
