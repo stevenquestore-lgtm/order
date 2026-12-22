@@ -155,6 +155,8 @@ jobs:
         run: node --test .github/tests/tik-blood-runtime.test.cjs
       - name: Test optional offline music pack packaging and runtime
         run: node .github/tests/music-pack-runtime.test.cjs
+      - name: Test Tik Blood cleanup and background music continuation
+        run: node --test .github/tests/music-background-lifecycle.test.cjs
       - name: Syntax-check optional offline music manager
         run: node --check bloodchaos-ban/app/src/main/assets/www/music-pack.js
 
