@@ -1599,13 +1599,13 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
   let files=null;
   if(window.BloodChaosMusicPack)files=await window.BloodChaosMusicPack.loadManifest();
   else{const response=await fetch(new URL('music/tracks/manifest.json',document.baseURI).href,{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);files=await response.json()}
-  const audioFiles=files.filter(name=>typeof name==='string'&&/\\.(mp3|m4a)$/i.test(name));
+  const audioFiles=files.filter(name=>typeof name==='string'&&/\.(mp3|m4a)$/i.test(name));
   if(!audioFiles.length)throw new Error('В сборке нет MP3/M4A');
   const currentName=tracks[current]?.name||saved('lastTrackName')||'';
   const wasPlaying=!audio.paused;
   tracks=audioFiles.map((name,index)=>({id:index+1,name,url:window.BloodChaosMusicPack?window.BloodChaosMusicPack.trackUrl(name):'music/tracks/'+encodeURIComponent(name)}));
-  current=Math.max(0,tracks.findIndex(track=>track.name===currentName));
-  if(current<0)current=randomInitialIndex();
+  const matchedIndex=tracks.findIndex(track=>track.name===currentName);
+  current=matchedIndex>=0?matchedIndex:randomInitialIndex();
   history=[];refillBag(current);render();loadCurrent(wasPlaying);
   $('bcTrackArtist').textContent='BLOODCHAOS · '+tracks.length+' ТРЕКОВ ОФЛАЙН';
  };
