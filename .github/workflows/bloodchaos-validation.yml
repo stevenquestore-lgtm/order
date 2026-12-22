@@ -46,6 +46,8 @@ jobs:
 
       - name: Test classic login restoration and startup reliability
         run: node --test .github/tests/entry-startup-recovery.test.cjs
+      - name: Test exact 17-second startup timing
+        run: node .github/tests/startup-screen-timing.test.cjs
 
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
@@ -65,7 +67,7 @@ jobs:
         run: node --test .github/tests/hikari-4-6-dance-sync.test.cjs
       - name: Test HIKARI 4.7 contextual companion game-event reactions
         run: node --test .github/tests/hikari-4-7-companion-events.test.cjs
-      - name: Test HIKARI autonomous emotions, auto dance and 15-second startup
+      - name: Test HIKARI autonomous emotions, auto dance and 17-second startup
         run: node --test .github/tests/hikari-autonomous-dance-mini-update.test.cjs
       - name: Syntax-check HIKARI runtime and app integration
         run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-autonomy.js
