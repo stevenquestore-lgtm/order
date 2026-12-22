@@ -128,6 +128,9 @@ jobs:
       - name: Test BLOOD SPACE native Android port and BCoin session integration
         run: node --test .github/tests/blastar-bcoin-integration.test.cjs
 
+      - name: Test Brick Blast and Snappy Frog BCoin Arcade integration
+        run: node --test .github/tests/blood-arcade-games.test.cjs
+
       - name: Test BCOIN SEASON 2.0 progression and rewards
         run: node --test .github/tests/bcoin-season-2.test.cjs
 
