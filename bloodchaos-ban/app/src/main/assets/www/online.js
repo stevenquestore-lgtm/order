@@ -647,14 +647,51 @@ document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom
 async function moderate(kind){const nick=prompt(kind==='report'?'Ник игрока, на которого жалоба:':'Ник игрока для блокировки:');if(!nick)return;const target=playersCache.find(p=>p.username.toLowerCase()===nick.trim().toLowerCase());if(!target)return alert('Сначала найди игрока во вкладке «Игроки», затем повтори действие.');if(kind==='block'){const {error}=await client.from('user_blocks').insert({blocker_id:user.id,blocked_id:target.id});alert(error?'Не удалось заблокировать: '+error.message:'Игрок заблокирован. Его личные сообщения больше не будут показываться.')}else{const reason=prompt('Причина жалобы:')||'Нарушение правил';const {error}=await client.from('user_reports').insert({reporter_id:user.id,reported_id:target.id,reason:reason.slice(0,500)});alert(error?'Жалоба не отправлена: '+error.message:'Жалоба отправлена модераторам.')}}
 $('reportUser').onclick=()=>moderate('report');$('blockUser').onclick=()=>moderate('block');
 window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
- if(!client)throw Error('Сервис Хикари ещё подключается. Проверь интернет и повтори запрос.');
- let timer;
- try{
-  const request=client.functions.invoke('blood-ai',{body:{messages,context,persona}});
-  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Хикари не получила ответ от сервера за 25 секунд. Проверь соединение и нажми отправить ещё раз.')),25000)});
-  const {data,error}=await Promise.race([request,timeout]);
-  if(error)throw error;if(!data?.reply)throw Error(data?.error||'Сервер не вернул ответ.');return String(data.reply);
- }finally{clearTimeout(timer)}
+ const cfg=config();
+ if(!cfg)throw Error('Сервис Хикари ещё подключается. Проверь интернет и повтори запрос.');
+ const endpoint=cfg.url.replace(/\\/$/,'')+'/functions/v1/blood-ai';
+ const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
+ let lastError=null;
+ for(let attempt=1;attempt<=3;attempt++){
+  const startedAt=Date.now(),controller=new AbortController();
+  const timer=window.setTimeout(()=>controller.abort(),22000);
+  try{
+   const response=await window.fetch(endpoint,{
+    method:'POST',
+    headers:{'apikey':cfg.key,'Content-Type':'application/json'},
+    body:JSON.stringify({messages,context,persona}),
+    cache:'no-store',
+    credentials:'omit',
+    signal:controller.signal
+   });
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok){
+    const detail=String(payload?.error||'');
+    const error=new Error(detail||('BLOOD AI HTTP '+response.status));
+    error.status=response.status;
+    error.retryable=response.status===408||response.status===429||response.status>=500;
+    const retryAfter=Number(response.headers.get('Retry-After')||0);
+    if(error.retryable&&attempt<3)await wait(retryAfter>0?Math.min(4000,retryAfter*1000):attempt*650);
+    throw error;
+   }
+   if(typeof payload?.reply!=='string'||!payload.reply.trim()){
+    const error=new Error(payload?.error||'Сервер BLOOD AI не вернул текстовый ответ.');
+    error.retryable=false;
+    throw error;
+   }
+   window.BloodChaosDiagnostics?.log('hikari.ai.response',{attempt,status:response.status,duration_ms:Date.now()-startedAt});
+   return payload.reply.trim();
+  }catch(error){
+   lastError=error;
+   window.BloodChaosDiagnostics?.log('hikari.ai.failure',{
+    attempt,status:Number(error?.status)||0,duration_ms:Date.now()-startedAt,
+    error_name:['AbortError','TimeoutError','TypeError'].includes(error?.name)?error.name:'Error'
+   });
+   if(attempt>=3||error?.retryable===false)break;
+   if(error?.status!==429)await wait(attempt*650);
+  }finally{window.clearTimeout(timer)}
+ }
+ throw lastError||new Error('Не удалось связаться с сервером BLOOD AI. Проверь интернет и повтори запрос.');
  },async syncCommanderRating(){if(!client||!user)return;try{const {data,error}=await client.rpc('bc_commander_progress_action',{p_action:'load'});if(!error&&data)say('myOnlineRating',Number(data.rating||0).toLocaleString('ru-RU'))}catch(e){}}};
 window.addEventListener('bc-view-changed',()=>{if(isOnlinePageActive())ensureOnlineServices().catch(error=>{console.warn('BLOODCHAOS Online startup failed:',error);say('chatConnection','Не удалось подключиться · повтори вход в ONLINE')});if(isSystemPageActive())loadCloudNotifications().catch(error=>console.warn('BLOODCHAOS notification load failed:',error))});
 window.addEventListener('online',()=>{if(client&&user){if(isOnlinePageActive()){if(onlineServicesReadyUserId===user.id)loadGlobal();else ensureOnlineServices().catch(error=>console.warn('BLOODCHAOS Online reconnect failed:',error))}if(isSystemPageActive())loadCloudNotifications(true);else loadCloudNotificationCount()}});
