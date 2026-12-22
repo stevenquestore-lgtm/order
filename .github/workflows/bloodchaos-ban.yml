@@ -64,8 +64,10 @@ jobs:
           node --check bloodchaos-ban/app/src/main/assets/www/tree-3d.js
           node --check bloodchaos-ban/app/src/main/assets/www/new-year-events.js
           node --check bloodchaos-ban/app/src/main/assets/www/tik-blood.js
+          node --check bloodchaos-ban/app/src/main/assets/www/music-pack.js
           node .github/tests/tik-blood-feed.test.cjs
           node .github/tests/startup-screen-timing.test.cjs
+          node .github/tests/music-pack-runtime.test.cjs
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -156,9 +158,17 @@ jobs:
           mkdir -p release
           cp bloodchaos-ban/app/build/outputs/apk/release/app-release.apk "release/$APK_NAME"
           cp "release/$APK_NAME" "release/BLOODCHAOS-latest.apk"
+          cp bloodchaos-ban/app/build/outputs/music/BLOODCHAOS-music-pack.zip release/BLOODCHAOS-music-pack.zip
           APK_SHA256=$(sha256sum "release/$APK_NAME" | cut -d ' ' -f 1)
           APK_SIZE=$(stat -c%s "release/$APK_NAME")
-          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_NAME="$APK_NAME" APK_SHA256="$APK_SHA256" APK_SIZE="$APK_SIZE" node -e "const fs=require('fs'); const v=process.env.VERSION_NAME; const c=Number(process.env.VERSION_CODE); const a=process.env.APK_NAME; const h=process.env.APK_SHA256; const u='https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/'+a; const latest='https://github.com/stevenquestore-lgtm/order/releases/latest/download/BLOODCHAOS-latest.apk'; fs.writeFileSync('release/latest.json', JSON.stringify({versionName:v,versionCode:c,apkUrl:u,urls:[u,latest],sha256:h,size:Number(process.env.APK_SIZE),releaseNotes:'Обновление BLOODCHAOS '+v}, null, 2)+'\\n');"
+          MUSIC_PACK_SHA256=$(sha256sum release/BLOODCHAOS-music-pack.zip | cut -d ' ' -f 1)
+          MUSIC_PACK_SIZE=$(stat -c%s release/BLOODCHAOS-music-pack.zip)
+          MUSIC_TRACK_COUNT=$(node -e "const j=require('./bloodchaos-ban/app/build/generated/musicPackConfig/www/music-pack.json'); process.stdout.write(String(j.trackCount))")
+          MUSIC_PACK_SHA256_EXPECTED=$(node -e "const j=require('./bloodchaos-ban/app/build/generated/musicPackConfig/www/music-pack.json'); process.stdout.write(j.sha256)")
+          MUSIC_PACK_SIZE_EXPECTED=$(node -e "const j=require('./bloodchaos-ban/app/build/generated/musicPackConfig/www/music-pack.json'); process.stdout.write(String(j.size))")
+          test "$MUSIC_PACK_SHA256" = "$MUSIC_PACK_SHA256_EXPECTED"
+          test "$MUSIC_PACK_SIZE" = "$MUSIC_PACK_SIZE_EXPECTED"
+          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_NAME="$APK_NAME" APK_SHA256="$APK_SHA256" APK_SIZE="$APK_SIZE" MUSIC_PACK_SHA256="$MUSIC_PACK_SHA256" MUSIC_PACK_SIZE="$MUSIC_PACK_SIZE" MUSIC_TRACK_COUNT="$MUSIC_TRACK_COUNT" node -e "const fs=require('fs'); const v=process.env.VERSION_NAME; const c=Number(process.env.VERSION_CODE); const a=process.env.APK_NAME; const h=process.env.APK_SHA256; const u='https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/'+a; const latest='https://github.com/stevenquestore-lgtm/order/releases/latest/download/BLOODCHAOS-latest.apk'; const musicUrl='https://github.com/stevenquestore-lgtm/order/releases/download/v'+v+'/BLOODCHAOS-music-pack.zip'; fs.writeFileSync('release/latest.json', JSON.stringify({versionName:v,versionCode:c,apkUrl:u,urls:[u,latest],sha256:h,size:Number(process.env.APK_SIZE),musicPackUrl:musicUrl,musicPackSha256:process.env.MUSIC_PACK_SHA256,musicPackSize:Number(process.env.MUSIC_PACK_SIZE),musicTrackCount:Number(process.env.MUSIC_TRACK_COUNT),releaseNotes:'Обновление BLOODCHAOS '+v+' · облегчённый APK и полная офлайн-библиотека по запросу'}, null, 2)+'\\n');"
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
@@ -189,10 +199,11 @@ jobs:
           tag_name: v${{ steps.meta.outputs.version }}
           target_commitish: ${{ steps.meta.outputs.target }}
           name: BLOODCHAOS v${{ steps.meta.outputs.version }}
-          body: "Новое обновление BLOODCHAOS для Android. Скачивание доступно прямо из приложения."
+          body: "Новое обновление BLOODCHAOS для Android. Полная офлайн-музыкальная библиотека устанавливается отдельно по желанию и после загрузки работает без интернета."
           files: |
             release/${{ steps.meta.outputs.apk }}
             release/BLOODCHAOS-latest.apk
+            release/BLOODCHAOS-music-pack.zip
           make_latest: true
 
       - name: Publish updater manifest after APK is live

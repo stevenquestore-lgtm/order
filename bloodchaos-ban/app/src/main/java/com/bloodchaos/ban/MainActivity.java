@@ -46,11 +46,15 @@ import java.net.Socket;
 import java.net.InetSocketAddress;
 import java.net.InetAddress;
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import android.speech.tts.TextToSpeech;
 
 public class MainActivity extends Activity {
@@ -81,6 +85,12 @@ public class MainActivity extends Activity {
     private boolean clusterBanResetDone = false;
     private final Object clusterBanResetLock = new Object();
     private WebView web;
+    private volatile boolean musicPackDownloading = false;
+    private volatile long musicPackDownloadedBytes = 0L;
+    private volatile long musicPackTotalBytes = 0L;
+    private volatile String musicPackError = "";
+    private volatile String musicPackRequestedSha256 = "";
+    private final Object musicPackDownloadLock = new Object();
     private boolean gameImmersiveMode = false;
     private int previousSystemUiVisibility = -1;
     private int previousRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
@@ -643,8 +653,17 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(8,10,17));
+        File musicPackDirectory = new File(getFilesDir(), "music-pack");
+        File musicPackBackup = new File(getFilesDir(), "music-pack.previous");
+        File musicPackStaging = new File(getFilesDir(), "music-pack.installing");
+        // Recover safely if Android stopped the process during the atomic pack swap.
+        if (!musicPackDirectory.isDirectory() && musicPackBackup.isDirectory()) musicPackBackup.renameTo(musicPackDirectory);
+        else if (musicPackDirectory.isDirectory()) deleteMusicPackTree(musicPackBackup);
+        deleteMusicPackTree(musicPackStaging);
+        if (!musicPackDirectory.exists()) musicPackDirectory.mkdirs();
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/music-pack/", new WebViewAssetLoader.InternalStoragePathHandler(this, musicPackDirectory))
                 .build();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -722,6 +741,52 @@ public class MainActivity extends Activity {
                 resetClusterBanState("user_stop");
                 notifyWeb("stopped", "VPN-фильтр выключен. Все 6 кластеров доступны; обычное подключение восстановлено.");
             });
+        }
+        @JavascriptInterface public String musicPackStatus() {
+            org.json.JSONObject state = new org.json.JSONObject();
+            try {
+                File directory = new File(getFilesDir(), "music-pack");
+                File manifest = new File(directory, "manifest.json");
+                state.put("installed", manifest.isFile() && manifest.length() > 2L);
+                state.put("installedSha256", getPreferences(MODE_PRIVATE).getString("music_pack_sha256", ""));
+                state.put("downloading", musicPackDownloading);
+                state.put("downloadedBytes", musicPackDownloadedBytes);
+                state.put("totalBytes", musicPackTotalBytes);
+                state.put("error", musicPackError);
+            } catch (Exception error) {
+                try { state.put("installed", false); state.put("downloading", musicPackDownloading); state.put("error", error.getMessage()); } catch (Exception ignored) { }
+            }
+            return state.toString();
+        }
+        @JavascriptInterface public void downloadMusicPack(String url, String sha256, long size) {
+            final String safeUrl = url == null ? "" : url.trim();
+            final String safeHash = sha256 == null ? "" : sha256.trim().toLowerCase(Locale.ROOT);
+            if (!safeUrl.matches("https://github\\.com/stevenquestore-lgtm/order/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/BLOODCHAOS-music-pack\\.zip")
+                    || !safeHash.matches("[0-9a-f]{64}") || size < 1024L * 1024L || size > 900L * 1024L * 1024L) {
+                musicPackError = "Сервер передал некорректные данные музыкального архива.";
+                return;
+            }
+            File installedDirectory = new File(getFilesDir(), "music-pack");
+            long requiredSpace = size * 2L + 64L * 1024L * 1024L + musicPackDirectorySize(installedDirectory);
+            long availableSpace = new android.os.StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes();
+            if (availableSpace < requiredSpace) {
+                musicPackError = "Недостаточно свободного места. Нужно примерно " + (requiredSpace / (1024L * 1024L)) + " МБ.";
+                return;
+            }
+            synchronized (musicPackDownloadLock) {
+                if (musicPackDownloading) return;
+                String installedHash = getPreferences(MODE_PRIVATE).getString("music_pack_sha256", "");
+                if (installedHash.equalsIgnoreCase(safeHash)) {
+                    musicPackError = "";
+                    return;
+                }
+                musicPackDownloading = true;
+                musicPackDownloadedBytes = 0L;
+                musicPackTotalBytes = size;
+                musicPackError = "";
+                musicPackRequestedSha256 = safeHash;
+            }
+            new Thread(() -> downloadAndInstallMusicPack(safeUrl, safeHash, size), "BLOODCHAOS-Music-Pack").start();
         }
         @JavascriptInterface public String appName() { return "BLOODCHAOS"; }
         @JavascriptInterface public void setGameFullscreen(boolean enabled) {
@@ -936,6 +1001,131 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void startVoiceRecognition() { startHikariRecognition(); }
         @JavascriptInterface public void stopVoiceRecognition() { stopHikariRecognition(); }
+    }
+
+    private void downloadAndInstallMusicPack(String url, String expectedSha256, long expectedSize) {
+        File archive = new File(getCacheDir(), "bloodchaos-music-pack.zip.download");
+        File staging = new File(getFilesDir(), "music-pack.installing");
+        File installed = new File(getFilesDir(), "music-pack");
+        File backup = new File(getFilesDir(), "music-pack.previous");
+        HttpURLConnection connection = null;
+        try {
+            archive.delete();
+            URL source = new URL(url);
+            connection = (HttpURLConnection) source.openConnection();
+            connection.setInstanceFollowRedirects(true);
+            connection.setConnectTimeout(30000);
+            connection.setReadTimeout(120000);
+            connection.setRequestProperty("User-Agent", "BLOODCHAOS-Offline-Music/1.0");
+            connection.setRequestProperty("Accept", "application/zip, application/octet-stream, */*");
+            int responseCode = connection.getResponseCode();
+            if (responseCode != HttpURLConnection.HTTP_OK) throw new IOException("Сервер музыкальной библиотеки ответил: HTTP " + responseCode);
+            musicPackTotalBytes = expectedSize;
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            long total = 0L;
+            try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(archive)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    total += count;
+                    if (total > expectedSize || total > 900L * 1024L * 1024L) throw new IOException("Размер музыкального архива превышает ожидаемый.");
+                    digest.update(buffer, 0, count);
+                    output.write(buffer, 0, count);
+                    musicPackDownloadedBytes = total;
+                }
+                output.getFD().sync();
+            }
+            if (total != expectedSize) throw new IOException("Музыкальный архив загружен не полностью: " + total + " из " + expectedSize + " байт.");
+            StringBuilder actualHash = new StringBuilder();
+            for (byte value : digest.digest()) actualHash.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+            if (!expectedSha256.equalsIgnoreCase(actualHash.toString())) throw new IOException("SHA-256 музыкального архива не совпал. Архив отклонён.");
+            deleteMusicPackTree(staging);
+            if (!staging.mkdirs() && !staging.isDirectory()) throw new IOException("Не удалось подготовить место для музыкальной библиотеки.");
+            int entries = 0;
+            long expandedBytes = 0L;
+            try (ZipInputStream zip = new ZipInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(archive)))) {
+                ZipEntry entry;
+                byte[] buffer = new byte[65536];
+                while ((entry = zip.getNextEntry()) != null) {
+                    if (entry.isDirectory()) throw new IOException("В музыкальном архиве обнаружена неожиданная папка.");
+                    String name = entry.getName();
+                    if (name == null || name.contains("/") || name.contains("\\\\") || name.contains("..")
+                            || !(name.equals("manifest.json") || name.matches("[a-zA-Z0-9 _().,&'А-Яа-яЁё-]+\\.(mp3|m4a)"))) {
+                        throw new IOException("Недопустимое имя файла в музыкальном архиве.");
+                    }
+                    if (++entries > 200) throw new IOException("В музыкальном архиве слишком много файлов.");
+                    File outputFile = new File(staging, name);
+                    try (FileOutputStream output = new FileOutputStream(outputFile)) {
+                        int count;
+                        while ((count = zip.read(buffer)) != -1) {
+                            expandedBytes += count;
+                            if (expandedBytes > 900L * 1024L * 1024L) throw new IOException("Распакованный музыкальный архив слишком велик.");
+                            output.write(buffer, 0, count);
+                        }
+                    }
+                    zip.closeEntry();
+                }
+            }
+            File manifestFile = new File(staging, "manifest.json");
+            if (!manifestFile.isFile() || manifestFile.length() < 10L) throw new IOException("В музыкальном архиве нет manifest.json.");
+            String manifestText;
+            try (InputStream input = new java.io.FileInputStream(manifestFile)) {
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                manifestText = bytes.toString("UTF-8");
+            }
+            org.json.JSONArray names = new org.json.JSONArray(manifestText);
+            if (names.length() < 100 || names.length() + 1 != entries) throw new IOException("Полная музыкальная библиотека неполная или повреждена.");
+            java.util.HashSet<String> unique = new java.util.HashSet<>();
+            for (int i = 0; i < names.length(); i++) {
+                String name = names.optString(i, "");
+                if (!name.matches("[a-zA-Z0-9 _().,&'А-Яа-яЁё-]+\\.(mp3|m4a)") || !unique.add(name)) {
+                    throw new IOException("Список музыкальных файлов содержит ошибку.");
+                }
+                File track = new File(staging, name);
+                if (!track.isFile() || track.length() < 1024L) throw new IOException("Не найден трек из музыкального списка: " + name);
+            }
+            deleteMusicPackTree(backup);
+            if (installed.exists() && !installed.renameTo(backup)) throw new IOException("Не удалось сохранить предыдущую музыкальную библиотеку.");
+            if (!staging.renameTo(installed)) {
+                if (backup.exists()) backup.renameTo(installed);
+                throw new IOException("Не удалось установить новую музыкальную библиотеку.");
+            }
+            deleteMusicPackTree(backup);
+            getPreferences(MODE_PRIVATE).edit().putString("music_pack_sha256", expectedSha256).apply();
+            musicPackError = "";
+            Log.i("BLOODCHAOS-MUSIC", "Installed verified offline library: " + names.length() + " tracks, " + total + " bytes.");
+        } catch (Exception error) {
+            musicPackError = error.getMessage() == null ? "Не удалось загрузить музыкальную библиотеку." : error.getMessage();
+            Log.e("BLOODCHAOS-MUSIC", "Offline music pack installation failed", error);
+            deleteMusicPackTree(staging);
+        } finally {
+            if (connection != null) connection.disconnect();
+            archive.delete();
+            musicPackDownloading = false;
+            runOnUiThread(() -> {
+                if (web != null) web.evaluateJavascript("window.dispatchEvent(new Event('bc:music-pack-updated'))", null);
+                if (!musicPackError.isEmpty()) Toast.makeText(MainActivity.this, musicPackError, Toast.LENGTH_LONG).show();
+            });
+        }
+    }
+
+    private long musicPackDirectorySize(File target) {
+        if (target == null || !target.exists()) return 0L;
+        if (target.isFile()) return target.length();
+        long total = 0L;
+        File[] children = target.listFiles();
+        if (children != null) for (File child : children) total += musicPackDirectorySize(child);
+        return total;
+    }
+
+    private void deleteMusicPackTree(File target) {
+        if (target == null || !target.exists()) return;
+        File[] children = target.listFiles();
+        if (children != null) for (File child : children) deleteMusicPackTree(child);
+        if (!target.delete()) Log.w("BLOODCHAOS-MUSIC", "Could not delete temporary music path: " + target.getAbsolutePath());
     }
 
     private void playNativeIntro(String style) {

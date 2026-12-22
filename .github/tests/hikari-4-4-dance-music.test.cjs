@@ -21,7 +21,7 @@ test('HIKARI dance music uses the packaged offline library, not a separate picke
   const music = between(app, '/* BLOODCHAOS MUSIC · shuffled offline mix', '/* BLOOD PET REBORN */');
   assert.match(music, /music\/tracks\/manifest\.json/);
   assert.match(music, /files\.filter\(name=>typeof name==='string'&&\/\\.\(mp3\|m4a\)\$\/i\.test\(name\)\)/);
-  assert.match(music, /tracks=audioFiles\.map\(\(name,index\)=>\(\{id:index\+1,name,url:'music\/tracks\/'\+encodeURIComponent\(name\)\}\)\)/);
+  assert.match(music, /tracks=audioFiles\.map\(\(name,index\)=>\(\{id:index\+1,name,url:window\.BloodChaosMusicPack\?window\.BloodChaosMusicPack\.trackUrl\(name\):'music\/tracks\/'\+encodeURIComponent\(name\)\}\)\)/);
   assert.match(music, /window\.BloodChaosHikariDanceMusic=/);
   assert.match(music, /const track=pickHikariDanceTrack\(\)/);
   assert.match(music, /player\.src=new URL\(track\.url,document\.baseURI\)\.href/);
