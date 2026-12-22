@@ -281,6 +281,28 @@ async function finishArcadeServerSession(game){
   paintArcadeServer();
  }catch(e){paintArcadeServer()}
 }
+
+window.BloodChaosArcadeBridge={
+ async start(){
+  if(!window.BloodChaosAuth?.isAuthenticated)return {sessionId:null,guest:true};
+  const sessionId=await startArcadeServerSession('blastar');
+  if(!sessionId)return {blocked:true};
+  return {sessionId,guest:false};
+ },
+ async finish(){await finishArcadeServerSession('blastar');window.dispatchEvent(new Event('bc:coins-updated'));return true},
+ async abandon(){
+  const pending=arcadeServerPending,uid=window.BloodChaosAuth?.userId;
+  if(!pending||!uid||pending.userId!==uid||pending.game!=='blastar')return false;
+  try{
+   if(pending.sessionId&&window.BloodChaosArcadeAPI){
+    const result=await window.BloodChaosArcadeAPI.action('abandon',{session_id:pending.sessionId},arcadeServerUuid());
+    if(result?.error)return false;
+   }
+   localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;paintArcadeServer();return true;
+  }catch(error){return false}
+ }
+};
+
 let blastarLaunchBusy=false;
 const blastarLaunchButton=document.getElementById('launchBlastar');
 if(blastarLaunchButton)blastarLaunchButton.addEventListener('click',async()=>{
