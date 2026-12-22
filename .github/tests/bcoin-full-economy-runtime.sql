@@ -278,6 +278,8 @@ $wallet_conversion$;
 \i bloodchaos-ban/supabase/migrations/20261222120000_unified_bcoin_arcade_games.sql
 \i bloodchaos-ban/supabase/migrations/20261222150000_steel_arena_seven_wave_rewards.sql
 \i bloodchaos-ban/supabase/migrations/20261222153000_steel_arena_wave_clock_alignment.sql
+\i bloodchaos-ban/supabase/migrations/20261222160000_steel_arena_wave_reward_cap_3000.sql
+\i bloodchaos-ban/supabase/migrations/20261222161000_steel_arena_wave_reward_row_cap_3000.sql
 
 do $conversion_idempotency$
 begin
@@ -868,3 +870,5 @@ begin
   end if;
 end;
 $steel_seven_wave_runtime$;
+
+-- End-to-end seven-wave reward and victory verification is included above.
