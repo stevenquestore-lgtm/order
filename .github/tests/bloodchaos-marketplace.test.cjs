@@ -74,3 +74,24 @@ test('products include an ordered customer reviews subpage with all ten supplied
  assert.match(js,/data-products-view/);
  assert.match(js,/bcProductsReviewsView/);
 });
+
+test('community reviews require an authenticated account and use per-account ownership',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ const js=read('app/src/main/assets/www/bloodchaos-market.js');
+ const migration=read('supabase/migrations/20261223020000_bc_marketplace_customer_reviews.sql');
+ assert.match(html,/id="bcProductsReviewForm"/);
+ assert.match(html,/id="bcProductsCommunityReviews"/);
+ assert.match(js,/from\('bc_market_reviews'\)/);
+ assert.match(js,/BloodChaosAuth\?\.userId/);
+ assert.match(js,/state\.myReview\?\.id/);
+ assert.match(migration,/enable row level security/i);
+ assert.match(migration,/auth\.uid\(\)/i);
+ assert.match(migration,/unique\s*\(\s*author_id\s*\)/i);
+ assert.match(migration,/profiles/i);
+});
+test('products page removes the legacy Telegram payment disclaimer and retains naturalized seed reviews',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ assert.doesNotMatch(html,/Все заказы подтверждаются лично в Telegram/);
+ assert.match(html,/сначала очковал/);
+ assert.match(html,/реп, не кинули/);
+});
