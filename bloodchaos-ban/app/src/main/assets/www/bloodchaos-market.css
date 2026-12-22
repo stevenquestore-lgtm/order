@@ -84,3 +84,22 @@
 .bc-review-mark{padding-top:2px;color:#c9a65a;font-size:12px;opacity:.8}
 .bc-products-reviews-foot{margin:15px 0;padding:13px;border:1px solid #d6b66f35;border-radius:10px;background:#d6b66f0b;color:#cdb477;text-align:center;font-size:8px;font-weight:900;letter-spacing:2px}
 @media(min-width:650px){.bc-products-review-list{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-products-review{min-height:112px}}
+
+/* Community reviews */
+.bc-products-review-composer{margin:14px 0;padding:15px;border:1px solid #d7b76c38;border-radius:15px;background:linear-gradient(145deg,#171c28,#0c1018)}
+.bc-products-review-composer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.bc-products-review-composer-head b,.bc-products-community-heading{color:#e5ca8b;font-size:10px;font-weight:900;letter-spacing:1.5px}
+.bc-products-review-composer-head small{color:#8290a2;font-size:8px;letter-spacing:.7px;text-align:right}
+.bc-products-review-login{padding:12px;border:1px dashed #ffffff25;border-radius:10px;color:#aab4c3;font-size:11px;line-height:1.5}
+.bc-products-review-form textarea{display:block;width:100%;min-height:82px;resize:vertical;padding:11px;border:1px solid #ffffff20;border-radius:10px;background:#090d15;color:#fff;font:inherit;font-size:12px;line-height:1.5}
+.bc-products-review-form textarea:focus{outline:1px solid #d7b76c88;border-color:#d7b76c88}
+.bc-products-review-form-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}
+.bc-products-review-form-footer small{color:#8794a5;font-size:9px;line-height:1.4}
+.bc-products-review-form-footer button{flex:0 0 auto;padding:10px 13px;border:1px solid #d7b76c77;border-radius:9px;background:linear-gradient(135deg,#594629,#2a2115);color:#f5dfa4;font-size:9px;font-weight:900;letter-spacing:.7px}
+.bc-products-review-form-footer button:disabled{opacity:.55}
+.bc-products-community-reviews{display:grid;gap:8px;margin:12px 0}
+.bc-products-community-heading{display:flex;justify-content:space-between;align-items:center;padding:4px 2px}
+.bc-products-community-heading span{color:#aab4c3}
+.bc-products-review-community{border-color:#d7b76c25}
+.bc-products-community-empty{padding:14px;border:1px dashed #ffffff20;border-radius:12px;color:#8f9bad;text-align:center;font-size:11px}
+@media(max-width:420px){.bc-products-review-composer-head{align-items:flex-start;flex-direction:column}.bc-products-review-form-footer{align-items:stretch;flex-direction:column}.bc-products-review-form-footer button{width:100%}}
