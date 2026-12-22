@@ -31,8 +31,22 @@ test('Android WebView supports secure image picker flow for product photos',()=>
  assert.match(java,/setWebChromeClient\(new WebChromeClient/);
  assert.match(java,/onShowFileChooser/);
  assert.match(java,/picker\.setType\("image\/\*"\)/);
+ assert.match(java,/Intent\.EXTRA_ALLOW_MULTIPLE, fileChooserParams\.getMode\(\) == FileChooserParams\.MODE_OPEN_MULTIPLE/);
  assert.match(java,/setAllowContentAccess\(true\)/);
  assert.match(java,/setAllowFileAccess\(false\)/);
  assert.match(java,/WEB_FILE_CHOOSER_REQUEST/);
  assert.match(java,/callback\.onReceiveValue\(selected\)/);
+});
+
+test('marketplace edit and save flows have a real form title and guard post-save cleanup',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ const js=read('app/src/main/assets/www/bloodchaos-market.js');
+ assert.match(html,/id="bcProductFormTitle"/);
+ assert.match(js,/\$\('bcProductFormTitle'\)\.textContent/);
+ assert.match(js,/!state\.persisted&&uploaded\.length/);
+});
+
+test('marketplace supports multi-photo products and an accessible detail gallery',()=>{
+ const html=read('app/src/main/assets/www/index.html');const js=read('app/src/main/assets/www/bloodchaos-market.js');const css=read('app/src/main/assets/www/bloodchaos-market.css');const migration=read('supabase/migrations/20261222210039_bc_marketplace_multi_image_gallery.sql');
+ assert.match(html,/id="bcProductImages"[^>]*multiple/);assert.match(html,/id="bcProductDetail"[^>]*aria-hidden/);assert.match(js,/MAX_IMAGES=12/);assert.match(js,/image_urls:next\.map/);assert.match(js,/image_paths:next\.map/);assert.match(js,/data-detail-image/);assert.match(js,/data-image-cover/);assert.match(js,/bcProductDetailBuy.*BloodChaos\.openUrl/);assert.match(css,/bc-product-detail-panel/);assert.match(migration,/image_urls jsonb/i);assert.match(migration,/image_paths jsonb/i);
 });

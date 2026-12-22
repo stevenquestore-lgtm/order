@@ -707,6 +707,7 @@ public class MainActivity extends Activity {
                     Intent picker = fileChooserParams.createIntent();
                     picker.addCategory(Intent.CATEGORY_OPENABLE);
                     picker.setType("image/*");
+                    picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, fileChooserParams.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                     startActivityForResult(picker, WEB_FILE_CHOOSER_REQUEST);
                     return true;
                 } catch (ActivityNotFoundException error) {
