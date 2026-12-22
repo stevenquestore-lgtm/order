@@ -33,10 +33,13 @@ test('password sign-in is single-flight and reports profile sync failures withou
   assert.ok(online.includes('}finally{\n  signInBusy=false;if(button)button.disabled=false;'));
 });
 
-test('Hikari AI requests time out instead of leaving the companion thinking forever', () => {
-  assert.match(online, /setTimeout\(\(\)=>reject\(new Error\('Хикари не получила ответ от сервера за 25 секунд/);
-  assert.match(online, /Promise\.race\(\[request,timeout\]\)/);
-  assert.match(online, /finally\{clearTimeout\(timer\)\}/);
+test('Hikari AI requests use an abortable deadline and bounded retries', () => {
+  assert.ok(online.includes('const timer=window.setTimeout(()=>controller.abort(),22000)'));
+  assert.ok(online.includes('for(let attempt=1;attempt<=3;attempt++)'));
+  assert.ok(online.includes('signal:controller.signal'));
+  assert.ok(online.includes('window.clearTimeout(timer)'));
+  assert.ok(online.includes("headers.Authorization='Bearer '+accessToken"));
+  assert.ok(!online.includes('Promise.race([request,timeout])'));
 });
 
 test('Supabase auth refresh and profile requests have shorter bounded timeouts', () => {
