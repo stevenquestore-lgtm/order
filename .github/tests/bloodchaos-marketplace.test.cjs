@@ -36,3 +36,11 @@ test('Android WebView supports secure image picker flow for product photos',()=>
  assert.match(java,/WEB_FILE_CHOOSER_REQUEST/);
  assert.match(java,/callback\.onReceiveValue\(selected\)/);
 });
+
+test('marketplace edit and save flows have a real form title and guard post-save cleanup',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ const js=read('app/src/main/assets/www/bloodchaos-market.js');
+ assert.match(html,/id="bcProductFormTitle"/);
+ assert.match(js,/const formTitle=\$\('bcProductFormTitle'\);if\(formTitle\)/);
+ assert.match(js,/uploaded&&!state\.persisted/);
+});
