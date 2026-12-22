@@ -96,12 +96,10 @@ test('Legacy Blood Pass XP listeners are detached while the old collection remai
   assert.doesNotMatch(app, /XP ЗА ДЕЙСТВИЕ|seasonPassNext.*XP|state\.xp/);
 });
 
-test('Legacy holiday unlocks migrate once to non-currency game milestones', () => {
-  assert.match(app, /legacyProgressMigration/);
-  assert.match(app, /legacyProgressMigrated/);
-  assert.match(app, /saved\.unlockedLooks/);
-  assert.match(app, /Number\(s\.played\).*item\.played/);
-  assert.match(app, /СЫГРАНО '\+played\+' БОЁВ/);
+test('Winter tree decorations and styles are free and do not depend on gameplay currency', () => {
+  assert.match(app, /const unlocked=item=>\{const owned=Array\.isArray\(saved\.unlocked\)\?saved\.unlocked:\[\];[\s\S]*?return true\}/);
+  assert.match(app, /ВСЕ УКРАШЕНИЯ ДОСТУПНЫ БЕСПЛАТНО/);
+  assert.match(app, /const open=true,active=/);
   assert.doesNotMatch(app, /item\.xp|stats\.xp|starXpSeen/);
 });
 

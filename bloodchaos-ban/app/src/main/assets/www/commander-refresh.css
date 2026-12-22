@@ -1,0 +1,38 @@
+/* BLOODCHAOS · winter home, commander profile and arcade visual refresh */
+:root{--bc-winter-gold:#e7c77f;--bc-winter-ice:#a9eaff;--bc-winter-red:#a92d49}
+#bcWinterTools,#bcWinterCollectionUI,.bc-ny-album-button,.bc-ny-collection-button{display:none!important}
+.winter-tree3-panel{display:none!important}
+.tree-stage{filter:drop-shadow(0 0 15px #8bdcff38);transition:filter .35s ease}
+.tree-stage .tree.lit{filter:drop-shadow(0 0 24px #b5edff88) drop-shadow(0 0 48px #e6c77b55);animation:bcTreePulse 3.8s ease-in-out infinite}
+ .tree-stage .tree.lit:after{content:"";position:absolute;inset:5% 12%;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#b5efff12,transparent 68%);mix-blend-mode:screen}
+@keyframes bcTreePulse{0%,100%{filter:drop-shadow(0 0 17px #8bdcff55) drop-shadow(0 0 30px #e6c77b22)}50%{filter:drop-shadow(0 0 30px #a9eaffaa) drop-shadow(0 0 58px #e6c77b66)}}
+.tree-experience{border-color:#9fc8d955;background:radial-gradient(ellipse at 50% 0%,#8bcde51a,transparent 62%),linear-gradient(155deg,#101d2aee,#090d16f5)}
+.tree-scene,.tree-set-picker button{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.tree-scene:active,.tree-set-picker button:active{transform:scale(.97)}
+.tree-look{color:#f4dfad;text-shadow:0 0 14px #f4d58c66}
+.profile-overview{position:relative;overflow:hidden;border-color:#a88b5b66;background:radial-gradient(ellipse at 15% 0%,#9b29452a,transparent 52%),radial-gradient(ellipse at 100% 20%,#65b9d51b,transparent 48%),linear-gradient(145deg,#171923,#0a0d15 75%)}
+.profile-overview:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 20%,#ffffff08 48%,transparent 72%);transform:translateX(-100%);animation:bcProfileSweep 9s ease-in-out infinite}
+@keyframes bcProfileSweep{50%,100%{transform:translateX(100%)}}
+.commander-card{position:relative;border:1px solid #d5b87966;background:linear-gradient(125deg,#22202a,#111923 58%,#17121b);box-shadow:0 12px 30px #0007,inset 0 1px #ffffff12}
+.commander-avatar{position:relative;display:grid;place-items:center;overflow:hidden;font-size:0!important;color:transparent!important;border:2px solid #e1c17d!important;background:radial-gradient(circle at 50% 34%,#f2dfb6 0 5%,#8e2944 6% 23%,#1d2735 24% 58%,#090d14 60%)!important;box-shadow:0 0 0 4px #d4b16a18,0 0 26px #e3c17b55,inset 0 0 18px #ffffff18!important}
+.commander-avatar:before{content:"";position:absolute;width:43%;height:43%;top:20%;left:28%;border:2px solid #f4d995;border-radius:50% 50% 42% 42%;transform:rotate(45deg);box-shadow:0 0 14px #f3d48b88}
+.commander-avatar:after{content:"⚔";position:relative;z-index:1;color:#fff0c8;font:900 24px/1 system-ui;text-shadow:0 2px 8px #000,0 0 12px #f0d28b}
+.profile-avatar-note{margin:8px 0 12px;padding:8px 10px;border:1px solid #b18b5944;border-radius:9px;color:#cdbb9a;background:#171820;font:800 9px system-ui;letter-spacing:1.2px;text-align:center}
+.profile-edit{border:1px solid #a88b5b55;background:linear-gradient(145deg,#171923,#0d1018);box-shadow:0 12px 28px #0005}
+.profile-edit input{border-color:#8f7955}
+#saveCommander{box-shadow:0 0 18px #d8b66f25}
+.casino-tab[data-casino-tab="collection"],#casinoCollection,[data-casino-tab="collection"].casino-lobby-card,.casino-lobby-progress>div:first-child{display:none!important}
+#casinoSlots .casino-machine{border-color:#bd9b5b66;background:radial-gradient(ellipse at 50% 0%,#b52e4b25,transparent 60%),linear-gradient(145deg,#20151d,#090d16)}
+#casinoSlots .casino-reel{border-color:#e0bd7555;box-shadow:inset 0 0 22px #0008,0 0 16px #e1bd7530}
+#casinoCases .casino-case-visual{filter:drop-shadow(0 0 20px #9b75dc55)}
+.range-board{border-color:#b5c6d955;background:radial-gradient(ellipse at 50% 45%,#1a3b4b55,transparent 65%),linear-gradient(160deg,#0b1722,#080c14)}
+.range-board .range-grid{opacity:.55}
+.range-board .arcade-ready{border:1px solid #a9d8e766;background:linear-gradient(145deg,#132c3bdf,#10131beF);box-shadow:0 0 26px #70c9e522}
+.game-card:has(#arcadeBoard){border-color:#7bbbd955;background:radial-gradient(ellipse at 90% 0%,#6bc6e51b,transparent 55%),linear-gradient(145deg,#151b26,#0a0d14)}
+.game-card:has(#arcadeBoard) h3{color:#d9efff;text-shadow:0 0 14px #70c9e544}
+@media(prefers-reduced-motion:reduce){.tree-stage .tree.lit,.profile-overview:before{animation:none}}
+@media(max-width:600px){.profile-avatar-note{font-size:8px}.commander-avatar{flex:none}.tree-stage .tree.lit{animation-duration:5s}}
+
+.casino-rarity-reveal.rarity-bcoin{border-color:#e7c77f;background:radial-gradient(ellipse at 50% 0%,#e7c77f33,transparent 70%),linear-gradient(145deg,#2c2617,#11151b);box-shadow:0 0 24px #e7c77f44,inset 0 0 18px #e7c77f12}
+.casino-rarity-reveal.rarity-bcoin b{color:#ffe7a9;text-shadow:0 0 16px #f4d28a88}
+.casino-case-odds{display:block;padding:9px 11px;border:1px solid #d5b87944;border-radius:9px;background:#171b23;color:#f1d99f;font:800 9px/1.5 system-ui;letter-spacing:.3px}
