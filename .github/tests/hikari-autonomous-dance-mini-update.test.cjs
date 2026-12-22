@@ -34,7 +34,7 @@ test('Hikari dance studio exposes one automatic choreography with four changing 
  const studio=html.slice(start,end);
  assert.match(studio,/data-hikari-dance="auto"/);
  assert.doesNotMatch(studio,/data-hikari-dance="(?:aurora|ballet|pop|victory)"/);
- assert.match(vrm,/\['sixseven','shuffle','wave','step','twirl','pop','ballet','victory'\]\[Math\.floor\(elapsed \/ 3\.5\) % 4\]/);
+ assert.match(vrm,/\\['sixseven','shuffle','wave','step','twirl','pop','ballet','victory'\\]\\[Math\\.floor\\(elapsed \\/ 5\\) % 8\\]/);
  assert.match(vrm,/playDance\('auto', 40000\)/);
  assert.match(studio,/data-hikari-dance-stop/);
 });
