@@ -44,6 +44,8 @@ test('Android bridge returns completed BLOOD SPACE sessions to the WebView', () 
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   assert.match(html, /id="launchBlastar"/);
   assert.match(html, /id="blastarLaunchStatus"/);
+  assert.match(html, /ДО 10 BC · ДНЕВНОЙ ЛИМИТ 25 BC/);
+  assert.match(html, /ещё \+15 BC/);
   assert.match(html, /licenses\/blastar-MIT\.txt/);
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   assert.match(app, /startArcadeServerSession\('blastar'\)/);

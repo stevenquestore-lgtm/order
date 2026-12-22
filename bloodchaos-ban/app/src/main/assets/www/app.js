@@ -296,8 +296,8 @@ if(blastarLaunchButton)blastarLaunchButton.addEventListener('click',async()=>{
   }
   if(!window.BloodChaos||typeof window.BloodChaos.startBlastarGame!=='function'){
    if(sessionId&&window.BloodChaosArcadeAPI){
-    await window.BloodChaosArcadeAPI.action('abandon',{session_id:sessionId},arcadeServerUuid());
-    localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;
+    const abandoned=await window.BloodChaosArcadeAPI.action('abandon',{session_id:sessionId},arcadeServerUuid());
+    if(!abandoned?.error){localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null}
    }
    if(status)status.textContent='BLOOD SPACE доступен в Android-приложении. Открой эту вкладку на устройстве.';
    return;
@@ -316,8 +316,11 @@ window.BloodChaosBlastarResult=async result=>{
  try{
   const pending=arcadeServerPending;
   if(pending&&pending.userId===window.BloodChaosAuth?.userId&&pending.game==='blastar'){
+   if(result?.session_id&&pending.sessionId&&result.session_id!==pending.sessionId)throw new Error('Игровая сессия не совпадает с серверной.');
    if(result?.completed){
     await finishArcadeServerSession('blastar');
+    const verifiedText=document.querySelector('#arcadeVerifiedStatus span')?.textContent;
+    if(status&&verifiedText)status.textContent=verifiedText;
    }else if(pending.sessionId&&window.BloodChaosArcadeAPI){
     const abandoned=await window.BloodChaosArcadeAPI.action('abandon',{session_id:pending.sessionId},arcadeServerUuid());
     if(!abandoned?.error){localStorage.removeItem(arcadeServerPendingKey);arcadeServerPending=null;paintArcadeServer()}
