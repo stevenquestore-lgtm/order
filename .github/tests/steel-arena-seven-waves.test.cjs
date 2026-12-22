@@ -9,7 +9,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('arcade mini-games launch locally before server rewards finish syncing',()=>{
  const js=read('bloodchaos-ban/app/src/main/assets/www/arcade-games.js');
  assert.match(js,/active=key==='brick'\?new BrickBlast\(\):new SnappyFrog\(\)/);
- assert.match(js,/startPromise\.then\(result=>/);
+ assert.match(js,/startPromise\.then\(result=>/);\n assert.ok(js.includes('active.start?.()'));
  assert.doesNotMatch(js,/if\(result\?\.blocked\).*return/);
  assert.match(js,/this\.gap=Math\.max\(140,Math\.min\(220,this\.h\*\.42\)\)/);
  assert.match(js,/maxTop=Math\.max\(minTop,this\.h-32-this\.gap/);
