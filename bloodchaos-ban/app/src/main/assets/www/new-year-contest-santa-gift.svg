@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="title desc">
+<title id="title">Дед Мороз держит подарок — новогодний конкурс BLOODCHAOS</title>
+<desc id="desc">Праздничная иллюстрация: Дед Мороз держит огромный красный подарок с золотой лентой. На подарке написано «КОНКУРС — НАЖМИ НА МЕНЯ».</desc>
+<defs>
+ <linearGradient id="night" x2="0" y2="1"><stop stop-color="#14283a" stop-opacity=".08"/><stop offset="1" stop-color="#050b16" stop-opacity=".72"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#f8d78a" stop-opacity=".36"/><stop offset="1" stop-color="#f8d78a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="red" x2="1" y2="1"><stop stop-color="#ff5964"/><stop offset=".48" stop-color="#b51d37"/><stop offset="1" stop-color="#681326"/></linearGradient>
+ <linearGradient id="redTop" x2="0" y2="1"><stop stop-color="#f75b64"/><stop offset="1" stop-color="#9f1831"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".45" stop-color="#e7b957"/><stop offset="1" stop-color="#9e6927"/></linearGradient>
+ <linearGradient id="coat" x2="1" y2="1"><stop stop-color="#e34a56"/><stop offset="1" stop-color="#82172b"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="13"/></filter>
+ <filter id="shine"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="505" cy="340" rx="340" ry="25" fill="#000" opacity=".45" filter="url(#shadow)"/>
+<ellipse cx="510" cy="190" rx="390" ry="205" fill="url(#glow)"/>
+<g fill="#f7dfaa" opacity=".9">
+ <path d="M92 65l5 14 14 5-14 5-5 14-5-14-14-5 14-5z"/><path d="M820 54l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/>
+ <circle cx="185" cy="42" r="3"/><circle cx="750" cy="106" r="3"/><circle cx="70" cy="245" r="2.5"/><circle cx="845" cy="260" r="3"/>
+</g>
+<g opacity=".55" fill="none" stroke="#dcecf2" stroke-width="2">
+ <path d="M125 135q-22-20 0-40m0 40q22-20 0-40M790 175q-18-17 0-34m0 34q18-17 0-34"/>
+</g>
+<!-- Santa -->
+<g transform="translate(48 22)">
+ <ellipse cx="178" cy="322" rx="132" ry="17" fill="#000" opacity=".28"/>
+ <!-- legs and boots -->
+ <path d="M105 268l-9 53q-2 17 20 17h57q17-4 6-20l-30-53z" fill="#572032"/>
+ <path d="M181 268l24 49q5 14 25 14h43q19-7 3-22l-58-57z" fill="#572032"/>
+ <path d="M90 321q22-10 42 2l24 9q13 10-1 17H91q-24-3-1-28zM214 319q24-9 42 6l24 8q12 11-5 17h-59q-23-4-2-31z" fill="#161c2b" stroke="#e8c77d" stroke-width="4"/>
+ <!-- coat -->
+ <path d="M80 143q15-43 72-48h72q55 14 72 69l18 119q-87 48-238 0l8-96z" fill="url(#coat)" stroke="#f0c77b" stroke-width="4"/>
+ <path d="M169 102q28 25 51 0l29 168h-93z" fill="#f8ead9"/>
+ <path d="M165 111l-20 156m80-156 19 156" stroke="#e8c77d" stroke-width="5" opacity=".9"/>
+ <path d="M84 185q-28 26-28 65l28 28q25-9 35-29l-12-52zM282 179q33 20 41 59l-24 34q-27-4-40-26l9-53z" fill="#c52d43" stroke="#f0c77b" stroke-width="4"/>
+ <path d="M55 246q17-16 36-2l14 17q-7 22-27 21-25-5-23-36zM294 237q20-11 33 8l-1 31q-17 14-34-1l-9-17z" fill="#f4eee5"/>
+ <!-- face -->
+ <path d="M135 56q-2-40 42-49 48-4 65 37l-4 58q-20 40-63 31-43-13-40-77z" fill="#efb98e" stroke="#f9d5b0" stroke-width="3"/>
+ <path d="M130 67q-20-11-17 11 5 20 25 14M237 66q20-10 19 10-3 20-20 17" fill="#efb98e"/>
+ <path d="M137 83q18-28 39-9 18-17 47 5l-7 46q-13 31-40 31-33-4-41-42z" fill="#fff7ec"/>
+ <path d="M155 72q9-8 19 0m24 0q11-8 20 0" fill="none" stroke="#643b35" stroke-width="4" stroke-linecap="round"/>
+ <circle cx="166" cy="79" r="3.5" fill="#302b32"/><circle cx="209" cy="79" r="3.5" fill="#302b32"/>
+ <path d="M181 91q8 6 15 0" fill="none" stroke="#9e4b45" stroke-width="3" stroke-linecap="round"/>
+ <path d="M170 112q19 15 39 0" fill="none" stroke="#b65d55" stroke-width="3" stroke-linecap="round"/>
+ <path d="M141 94q-5 24 11 43 12 16 31 16 23-2 34-22 8-14 4-33-11 18-27 16-14-1-25-12-13 11-28-8z" fill="#fff8ed"/>
+ <!-- hat -->
+ <path d="M123 48q8-46 60-47 48 2 65 46-38-14-62-4-32-3-63 5z" fill="#c62840" stroke="#e7b85f" stroke-width="4"/>
+ <path d="M123 47q65-19 125 0l-3 16q-57-14-120 0z" fill="#fff5e8" stroke="#e5d6c6" stroke-width="3"/>
+ <path d="M174 5q-7-26 20-24 23 5 13 29" fill="#c62840" stroke="#e7b85f" stroke-width="3"/>
+ <circle cx="203" cy="7" r="13" fill="#fff5e8" stroke="#e5d6c6" stroke-width="3"/>
+ <!-- arms reaching to present -->
+ <path d="M286 198q31-13 50 9l42 48-26 30-58-43z" fill="url(#coat)" stroke="#e7bd72" stroke-width="4"/>
+ <path d="M350 254q17-15 33 1l17 20q4 17-13 23-22 4-36-17z" fill="#efb98e" stroke="#f9d5b0" stroke-width="3"/>
+ <path d="M83 196q-29 1-42 28l-24 45q-4 20 16 24 20 1 32-19l38-43z" fill="url(#coat)" stroke="#e7bd72" stroke-width="4"/>
+ <path d="M18 261q-3-17 14-22 19-4 29 13l-2 23q-14 16-31 6z" fill="#efb98e" stroke="#f9d5b0" stroke-width="3"/>
+ <path d="M82 187q-22 8-29 34l-8 18q18 17 39 9l18-29zM291 190q23 7 31 31l9 18q-15 18-39 11l-20-27z" fill="#fff5e8"/>
+</g>
+<!-- Huge gift box -->
+<g transform="translate(355 54)">
+ <ellipse cx="276" cy="280" rx="260" ry="22" fill="#000" opacity=".35" filter="url(#shadow)"/>
+ <path d="M35 86l490-4 36 42-518 6z" fill="url(#redTop)" stroke="#f2cc78" stroke-width="4"/>
+ <path d="M43 125l518-1-15 194-490 0z" fill="url(#red)" stroke="#f2c976" stroke-width="5"/>
+ <path d="M252 84l92-1 12 235h-92z" fill="url(#gold)" stroke="#fff0b0" stroke-width="2"/>
+ <path d="M35 86l490-4 36 42-518 6z" fill="none" stroke="#ffd98b" stroke-width="3"/>
+ <path d="M263 84q-100-38-102-65-4-28 36-24 55 5 112 89-25 16-46 0z" fill="url(#gold)" stroke="#fff0b0" stroke-width="4"/>
+ <path d="M322 84q95-44 97-67 3-28-37-22-55 8-104 91 23 16 44-2z" fill="url(#gold)" stroke="#fff0b0" stroke-width="4"/>
+ <path d="M280 77q-12-43 10-48 24 3 14 54" fill="none" stroke="#fff0b0" stroke-width="4"/>
+ <rect x="95" y="150" width="395" height="120" rx="18" fill="#260d19" opacity=".48"/>
+ <rect x="89" y="143" width="395" height="120" rx="18" fill="#f7e4b5" stroke="#fff0b0" stroke-width="5"/>
+ <rect x="98" y="152" width="377" height="102" rx="12" fill="#17283a" stroke="#b78338" stroke-width="3"/>
+ <text x="286" y="201" text-anchor="middle" fill="#ffe5a0" font-family="Arial,sans-serif" font-size="54" font-weight="900" letter-spacing="3">КОНКУРС</text>
+ <path d="M153 214h266" stroke="#c58d42" stroke-width="2" opacity=".9"/>
+ <text x="286" y="240" text-anchor="middle" fill="#fff8e9" font-family="Arial,sans-serif" font-size="23" font-weight="900" letter-spacing="1.5">НАЖМИ НА МЕНЯ</text>
+ <path d="M20 124l24-2-8 195-12 0zM537 123l19 0-15 195h-17z" fill="#e7b958" opacity=".7"/>
+</g>
+<g fill="#ffe5a0" filter="url(#shine)"><path d="M790 50l7 18 18 7-18 7-7 18-7-18-18-7 18-7z"/><path d="M332 45l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/></g>
+</svg>
