@@ -20,7 +20,7 @@
   let feedController = null, feedPromise = null, lastFeedAt = 0, feedRetryDelay = 8000;
   let pointerStart = null, lastErrorUrl = "", soundEnabled = (() => { try { const saved = localStorage.getItem(SOUND_KEY); return saved === null ? true : saved === "1"; } catch (_) { return true; } })(), forcedExclusions = [];
   let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
-  let feedGeneration = 0;
+  let feedGeneration = 0, lifecycleGeneration = 0;
   let standby = document.createElement("video");
   let currentSoundtrack = "", soundtrackFiles = [], soundtrackBag = [], soundtrackLoadPromise = null;
   const SOUND_VOLUME_KEY = "bc_tikblood_music_volume_v1";
@@ -188,11 +188,11 @@
       // Keep play() in the same user-gesture task when the sound button is pressed.
       // If navigation/backgrounding happens while play() is pending, never let it
       // resolve later and resurrect Tik Blood audio behind another screen.
-      const generation = feedGeneration;
+      const generation = lifecycleGeneration;
       const playback = soundtrack.play();
       if (playback && typeof playback.then === "function") {
         return playback.then(() => {
-          if (generation !== feedGeneration || !isPageActive()) {
+          if (generation !== lifecycleGeneration || !isPageActive()) {
             soundtrack.pause();
             try { soundtrack.currentTime = 0; } catch (_) {}
             return false;
@@ -404,10 +404,10 @@
     video.playbackRate = 1;
     video.defaultPlaybackRate = 1;
     video.muted = true;
-    const generation = feedGeneration;
+    const generation = lifecycleGeneration;
     const result = video.play();
     if (result && result.then) result.then(() => {
-      if (generation !== feedGeneration || !isPageActive()) {
+      if (generation !== lifecycleGeneration || !isPageActive()) {
         try { video.pause(); } catch (_) {}
       }
     }).catch(error => { if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) { setStatus("НАЖМИ НА ВИДЕО, ЧТОБЫ НАЧАТЬ ВОСПРОИЗВЕДЕНИЕ"); return; } setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ВИДЕО · ПРОВЕРЯЮ ПОТОК…"); });
@@ -687,6 +687,7 @@
   });
 
   function deactivateFeed() {
+    lifecycleGeneration++;
     active = false;
     hideHolidayGreeting();
     // Pause only Tik Blood's automatic archive download. The native layer keeps
