@@ -307,9 +307,11 @@ test('Hikari remains a full-body heroine while removed daily actions stay out of
     assert.doesNotMatch(pet, new RegExp('id="' + id + '"'));
   }
   assert.doesNotMatch(pet, /id="petFly"|id="petTrick"/, 'flight and trick controls were intentionally retired');
-  assert.doesNotMatch(pet, /hikari-dialogue-actions|hikari-guide-actions|hikariFun/, 'Hikari must stay a compact guide; only the two requested quick actions are allowed');
+  assert.doesNotMatch(pet, /hikari-dialogue-actions|hikari-guide-actions|hikariFun/, 'Hikari must stay a compact guide with only the three requested quick actions');
   assert.match(pet, /id="hikariRandomAction"/);
   assert.match(pet, /id="hikariKnowledgeAction"/);
+  assert.match(pet, /id="hikariMoodAction"/);
+  assert.match(read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js'), /moodAction\?\.addEventListener\('click'/);
   assert.doesNotMatch(app, /bindPetAction\('petFly',fly\)|bindPetAction\('petTrick',trick\)/, 'retired controls must not be rebound');
   assert.match(css, /\.pet-showcase\{height:clamp\(490px,132vw,610px\)/);
 });
