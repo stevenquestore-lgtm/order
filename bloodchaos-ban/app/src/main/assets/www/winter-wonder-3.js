@@ -11,8 +11,6 @@
  panel.innerHTML=`
   <div class="winter-tree3-heading"><div><small>WINTER WONDER · CUSTOM TREE</small><h3>ТВОЯ НОВОГОДНЯЯ ЁЛКА</h3></div><span class="winter-tree3-free">ВСЁ БЕСПЛАТНО</span></div>
   <p class="winter-tree3-intro">Выбирай оформление, игрушки и украшения в мастерской. Все стили доступны сразу — без покупок, уровней и заданий.</p>
-  <div class="winter-tree3-style-head"><b>СТИЛЬ ЁЛКИ</b><small>ВЫБИРАЙ И МЕНЯЙ В ЛЮБОЙ МОМЕНТ</small></div>
-  <div class="winter-tree3-styles" id="winterTree3Styles"></div>
   <div class="winter-riddle-card" id="winterRiddleCard">
    <div class="winter-riddle-kicker">✦ ЕЖЕДНЕВНОЕ ИСПЫТАНИЕ · WINTER WONDER</div>
    <div class="winter-riddle-title-row"><h3>ЗАГАДКИ ДНЯ</h3><b id="winterRiddleCounter">10 ЗАГАДОК</b></div>
@@ -24,6 +22,8 @@
    <div class="winter-riddle-status" id="winterRiddleStatus">За каждый правильный ответ — 50 BCOIN. Ошибка не мешает перейти к следующей загадке.</div>
    <div class="winter-riddle-reward">НАГРАДА ЗА ПРАВИЛЬНЫЙ ОТВЕТ <b>+50 BCOIN</b></div>
   </div>
+  <div class="winter-tree3-style-head"><b>СТИЛЬ ЁЛКИ</b><small>ВЫБИРАЙ И МЕНЯЙ В ЛЮБОЙ МОМЕНТ</small></div>
+  <div class="winter-tree3-styles" id="winterTree3Styles"></div>
   <div class="winter-tree3-footer"><span id="winterTree3Status">УКРАШЕНИЯ И СТИЛИ ДОСТУПНЫ БЕСПЛАТНО</span><button type="button" id="winterTree3Gifts">ОТКРЫТЬ ПОДАРКИ</button></div>`;
  const workshop=experience.querySelector('.tree-workshop');if(workshop)workshop.insertAdjacentElement('afterend',panel);else experience.appendChild(panel);
  function applyStyle(id){const style=STYLES.find(s=>s.id===id);if(!style)return;saved=read();saved.treeStyle=id;save();if(typeof window.BloodChaosTreeSetColor==='function')window.BloodChaosTreeSetColor(id);stage.dataset.winterStyle=id;stage.classList.remove(...STYLES.map(s=>'winter-tree-style-'+s.id));stage.classList.add('winter-tree-style-'+id);renderStyles();const status=$('winterTree3Status');if(status)status.textContent='АКТИВНЫЙ СТИЛЬ: '+style.name;}
