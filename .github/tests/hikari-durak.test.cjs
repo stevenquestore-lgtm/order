@@ -27,7 +27,7 @@ test('Durak client uses authenticated server state, authoritative legal cards, r
  assert.match(online,/BloodChaosDurakAPI=.*bc_hikari_durak_action/);
  assert.match(js,/call\('start'/);
  assert.match(js,/move\('pickup'/);
- assert.match(js,/call\('load'/);
+ assert.match(js,/call\('load'/);\n assert.match(js,/client_version:2/);
  assert.match(js,/legalAttackCards/);
  assert.match(js,/legalDefenseCards/);
  assert.match(js,/legalTransferCards/);
