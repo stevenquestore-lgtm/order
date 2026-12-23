@@ -790,19 +790,7 @@ async function boot() {
         else if(performance.now()>=danceBeatUntil)danceBeatPulse=0;
         return danceAudioLevel;
       },
-      playDance(style='aurora', duration=40000) {
-        const allowed = ['auto','sixseven','shuffle','wave','step','twirl','aurora','ballet','pop','victory'];
-        if (!loaded || !vrm || reducedMotion || !allowed.includes(style)) return false;
-        danceName=style;
-        danceAudioLevel=0;danceBeatPulse=0;danceBeatUntil=0;
-        danceStarted=performance.now();
-        danceUntil=danceStarted+clamp(Number(duration)||40000,5000,45000);
-        danceLoop=false;
-        gestureName='idle';
-        gestureUntil=0;
-        this.setMood('happy');
-        return true;
-      },
+      playDance() { return false; },
       stopDance() { danceName=''; danceUntil=0; danceLoop=false; danceAudioLevel=0; danceBeatPulse=0; danceBeatUntil=0; gestureName='idle'; gestureUntil=0; return true; },
       speak(ms=1800) { speakingUntil = performance.now() + clamp(Number(ms) || 1800, 250, 12000); },
       stopSpeaking() { speakingUntil = 0; clearMouth(); },
@@ -822,16 +810,6 @@ async function boot() {
       const button = document.getElementById(id);
       if (button) button.addEventListener('click', () => window.HikariVRM && window.HikariVRM.perform(actionMap[id]||'happy'));
     });
-    document.querySelectorAll('[data-hikari-dance="auto"]').forEach(button => button.addEventListener('click', () => {
-      const started = window.HikariVRM?.playDance('auto', 40000);
-      const state = document.getElementById('hikariDanceStatus');
-      if (state) state.textContent = started ? 'Хикари танцует 40 секунд: Six Seven, Shuffle, Wave, Footwork и ещё четыре связки.' : 'Танец сейчас недоступен. Дождись загрузки 3D-модели.';
-    }));
-    document.querySelectorAll('[data-hikari-dance-stop]').forEach(button => button.addEventListener('click', () => {
-      window.HikariVRM?.stopDance();
-      const state = document.getElementById('hikariDanceStatus');
-      if (state) state.textContent = 'Танец остановлен.';
-    }));
     canvas.addEventListener('click', () => { if (window.HikariVRM && dragPointer === null) window.HikariVRM.perform('greet'); });
     status('ХИКАРИ ГОТОВА', (loadedCustomModel ? 'ТВОЯ VRM-МОДЕЛЬ · ' : 'ЛИЦЕНЗИОННАЯ VRM-БАЗА · ') + 'поворот, мимика и гардероб активны');
     if (statusNode) { statusNode.classList.add('is-ready'); window.setTimeout(hideStatus, 1700); }
