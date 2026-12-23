@@ -10,14 +10,14 @@ const js=read(www+'hikari-durak.js');
 const css=read(www+'hikari-durak.css');
 const html=read(www+'index.html');
 const online=read(www+'online.js');
-const migration=read('bloodchaos-ban/supabase/migrations/20261223161542_hikari_durak_bcoin.sql');
+const migration=read('bloodchaos-ban/supabase/migrations/20261223163819_hikari_durak_rules_overhaul.sql');
 
 test('Hikari Durak is isolated, reachable from Arcade and has its own responsive overlay',()=>{
- for(const id of ['hikariDurakLaunch','hikariDurakOverlay','hikariDurakHand','hikariDurakTable','hikariDurakPickup','hikariDurakResult','hikariDurakRestart'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const id of ['hikariDurakLaunch','hikariDurakOverlay','hikariDurakLobby','hikariDurakModes','hikariDurakStart','hikariDurakMatch','hikariDurakHand','hikariDurakTable','hikariDurakPickup','hikariDurakFinishAttack','hikariDurakFinishDefense','hikariDurakTransfer','hikariDurakResult','hikariDurakRestart'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(html,/hikari-durak\.css/);
  assert.ok(html.includes('<script src="online.js"></script><script src="hikari-durak.js">'));
  assert.match(css,/safe-area-inset-top/);
- assert.match(css,/max-width:370px/);
+ assert.match(css,/max-width:370px/);\n assert.match(css,/hd-pair/);\n assert.match(css,/hd-modes/);\n for(const mode of ['podkidnoy','perevodnoy','potainoy'])assert.ok(html.includes('data-mode="'+mode+'"'),mode);
 });
 
 test('Durak client uses authenticated server state, legal defense affordance and recovers after network loss',()=>{
