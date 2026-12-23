@@ -71,7 +71,10 @@ function resize() {
   const rect = stage.getBoundingClientRect();
   const w = Math.max(1, Math.round(rect.width || window.innerWidth));
   const h = Math.max(1, Math.round(rect.height || window.innerHeight));
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  // ResizeObserver and orientation events can fire repeatedly. Avoid resetting
+  // the WebGL drawing buffer when the effective device pixel ratio is unchanged.
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
