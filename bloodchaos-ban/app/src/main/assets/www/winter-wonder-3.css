@@ -85,3 +85,13 @@
 .tree-meme-banner b.tree-tip-changing{opacity:.15;transform:translateY(3px)}
 .tree-meme-banner b{transition:opacity .18s ease,transform .18s ease}
 @media(prefers-reduced-motion:reduce){.winter-riddle-progress i,.tree-meme-banner b{transition:none}}
+
+
+/* WINTER WONDER · soft layered snowfall around the tree */
+.tree-stage{isolation:isolate}
+.winter-tree-snowfall{position:absolute;inset:-22px -5px 0;z-index:6;overflow:hidden;pointer-events:none;mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 86%,transparent 100%)}
+.winter-snowflake{position:absolute;top:-12px;width:var(--flake-size,5px);height:var(--flake-size,5px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#e9f8ff 48%,#b5d8ed 100%);box-shadow:0 0 7px #dff5ff99;animation:winterSnowDrift linear infinite;will-change:transform}
+@keyframes winterSnowDrift{0%{transform:translate3d(0,-12px,0) rotate(0);opacity:0}12%{opacity:.9}50%{transform:translate3d(13px,180px,0) rotate(130deg)}88%{opacity:.7}100%{transform:translate3d(-9px,390px,0) rotate(260deg);opacity:0}}
+.winter-riddle-card.riddle-focus{animation:winterRiddleFocus 1.1s ease-out}
+@keyframes winterRiddleFocus{0%{box-shadow:0 0 0 0 #e7c77b00}25%{box-shadow:0 0 0 3px #e7c77b99,0 0 30px #e7c77b55}100%{box-shadow:0 10px 26px #0006}}
+@media(prefers-reduced-motion:reduce){.winter-snowflake{animation:none;display:none}.winter-riddle-card.riddle-focus{animation:none}}
