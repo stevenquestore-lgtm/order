@@ -27,7 +27,8 @@ test('Durak client uses authenticated server state, authoritative legal cards, r
  assert.match(online,/BloodChaosDurakAPI=.*bc_hikari_durak_action/);
  assert.match(js,/call\('start'/);
  assert.match(js,/move\('pickup'/);
- assert.match(js,/call\('load'/);\n assert.match(js,/client_version:2/);
+ assert.match(js,/call\('load'/);
+ assert.match(js,/client_version:2/);
  assert.match(js,/legalAttackCards/);
  assert.match(js,/legalDefenseCards/);
  assert.match(js,/legalTransferCards/);
@@ -37,6 +38,7 @@ test('Durak client uses authenticated server state, authoritative legal cards, r
  assert.match(js,/lastSpokenLine/);
  assert.match(js,/speakEvent/);
  assert.match(js,/hikari_throwin/);
+ assert.match(js,/message\.textContent=line/);
  assert.match(js,/HikariVoice\?\.speakSequence/);
  assert.match(js,/bc:coins-updated/);
  assert.match(js,/bc:auth-state/);
@@ -56,6 +58,13 @@ test('Durak engine enforces real defense, throw-in, transfer, pickup and hidden-
  assert.match(migration,/v_table:=v_table\|\|jsonb_build_array/);
  assert.match(migration,/trump_hidden/);
  assert.match(migration,/Этой картой нельзя побить выбранную карту/);
+});
+
+test('Durak keeps old APK sessions working while the new client upgrades them safely',()=>{
+ assert.match(migration,/create or replace function public\.bc_hikari_durak_action_legacy/);
+ assert.match(migration,/bc_hikari_durak_action_legacy\(p_action,p_payload,p_request_id\)/);
+ assert.match(migration,/client_version/);
+ assert.match(js,/client_version:2/);
 });
 
 test('Durak rewards remain server-authoritative, idempotent and capped at three escalating daily wins',()=>{
