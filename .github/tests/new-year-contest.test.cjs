@@ -25,7 +25,7 @@ test('Contest has five prizes, Moscow deadline, registration list and join actio
 });
 
 test('Contest backend accepts one real entry per authenticated account and draws once after deadline', () => {
-  const sql = read('bloodchaos-ban/supabase/migrations/20261224140000_bc_new_year_contest_2027.sql');
+  const sql = read('bloodchaos-ban/supabase/migrations/20261223225808_bc_new_year_contest_2027.sql');
   assert.match(sql, /unique \(user_id\)/i);
   assert.match(sql, /auth\.uid\(\)/);
   assert.match(sql, /clock_timestamp\(\) >= v_meta\.ends_at/);
