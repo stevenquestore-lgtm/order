@@ -86,6 +86,8 @@ test('Tik Blood fully stops on navigation and Android background without touchin
  assert.ok(tik.includes('window.addEventListener("bc:app-background", deactivateFeed)'),'Tik Blood must stop on native Activity pause');
  assert.ok(tik.includes('soundtrack.pause()'),'Tik Blood soundtrack must pause on exit');
  assert.ok(tik.includes('soundtrack.removeAttribute("src")'),'Tik Blood soundtrack source must be released');
+ assert.ok(tik.includes('lifecycleGeneration++'),'leaving the page must invalidate any pending media play promise');
+ assert.ok(tik.includes('generation !== lifecycleGeneration || !isPageActive()'),'late video/audio play promises must not restart playback after exit');
  assert.ok(tik.includes('videos = [];')&&tik.includes('index = 0;')&&tik.includes('feedStarted = false;')&&tik.includes('lastFeedAt = 0;'),'the next Tik Blood entry must start a fresh feed');
  assert.ok(app.includes("if(activeView==='tikblood'&&target!=='tikblood'&&typeof window.BCTikBloodCleanup==='function')"),'leaving Tik Blood must synchronously invoke its cleanup');
  assert.ok(native.includes("window.dispatchEvent(new Event('bc:app-background'));"),'Android onPause must notify the WebView before pausing timers');
