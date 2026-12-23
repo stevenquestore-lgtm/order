@@ -51,20 +51,19 @@ test('Godot is not part of the live Android tree bundle', () => {
   assert.equal(fs.existsSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/godot-sanctuary')), false);
 });
 
-test('Winter Wonder makes tree styles free and exposes the ten-question daily riddle round', () => {
+test('Winter Wonder keeps free tree customization and removes the broken daily riddle challenge', () => {
   const ui = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   assert.match(ui, /ВСЁ БЕСПЛАТНО/);
-  assert.match(ui, /ЗАГАДКИ ДНЯ/);
-  assert.match(ui, /СЛЕДУЮЩАЯ ЗАГАДКА/);
-  assert.match(ui, /completedCount/);
-  assert.match(ui, /50 BCOIN/);
   assert.match(ui, /bc_tree_garage/);
   assert.match(ui, /BloodChaosTreeSetColor/);
   assert.match(ui, /bc-ny-album-button/);
   assert.doesNotMatch(ui, /treeMissions|treeLevel|ЗИМНИЕ ИСПЫТАНИЯ|first_light|collector/);
+  assert.doesNotMatch(ui, /ЗАГАДКИ ДНЯ|СЛЕДУЮЩАЯ ЗАГАДКА|completedCount|50 BCOIN/);
+  assert.doesNotMatch(html, /treeRiddleJump|winterRiddleCard/);
+  assert.doesNotMatch(css, /winter-riddle-card|winter-riddle-progress/);
   assert.match(css, /winter-tree3-panel/);
-  assert.match(css, /winter-riddle-card/);
   assert.match(css, /prefers-reduced-motion/);
   assert.doesNotMatch(ui, /bc_coin_accounts|bc_coin_ledger|\\bXP\\b|legacyXp/i);
 });
