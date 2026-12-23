@@ -764,14 +764,14 @@ $('authSaveNewPassword').onclick=async()=>{
 };
 $('signOut').onclick=async()=>{
  const button=$('signOut');if(button)button.disabled=true;
- // Save pending progress when possible, but never let a failed backup trap the user in an authenticated session.
+ // Best-effort save: a slow network must never keep the account signed in.
  try{
-  if(backupBusy)await waitForBackupIdle();
-  if(backupDirty){clearTimeout(backupTimer);await syncLocalBackup()}
+  const save=async()=>{if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);await syncLocalBackup()}};
+  await Promise.race([save(),new Promise(resolve=>window.setTimeout(resolve,1800))]);
  }catch(error){console.warn('BLOODCHAOS backup before logout did not finish; local data is retained:',error)}
- try{if(duelRoom)await duelLeave()}catch(error){console.warn('Duel cleanup during logout:',error)}
+ try{if(duelRoom)await Promise.race([duelLeave(),new Promise(resolve=>window.setTimeout(resolve,1200))])}catch(error){console.warn('Duel cleanup during logout:',error)}
  const channels=[globalChannel,presenceChannel,dmChannel,notificationChannel].filter(Boolean);
- if(client&&channels.length)await Promise.allSettled(channels.map(channel=>client.removeChannel(channel)));
+ if(client&&channels.length)void Promise.allSettled(channels.map(channel=>client.removeChannel(channel)));
  globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
  try{if(client)await client.auth.signOut({scope:'local'})}catch(error){console.warn('Local Supabase sign-out reported an error:',error)}
  user=null;profile=null;adminRole=null;
@@ -785,7 +785,7 @@ $('signOut').onclick=async()=>{
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
  $('globalMessages').innerHTML='';$('directMessages').innerHTML='';
  say('onlineCount','—');say('authStatus','ВЫ ВЫШЛИ ИЗ АККАУНТА. Чтобы войти снова, введи email и пароль.');
- await bloodAuthChanged();showApp();
+ void bloodAuthChanged();showApp();
  if(button)button.disabled=false;
 };
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
