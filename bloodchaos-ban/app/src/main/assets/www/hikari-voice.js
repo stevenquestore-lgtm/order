@@ -1,8 +1,48 @@
-/* BLOODCHAOS · HIKARI VOICE · HeyGen Alisa TTS only; no reserve voice */
+/* BLOODCHAOS · HIKARI VOICE · Speechify multi-voice TTS only; no reserve voice */
 (function(){
  'use strict';
  let dynamicAudio=null,dynamicObjectUrl=null,dynamicToken=0,sequenceToken=0,playbackStateCallback=null;
  let dynamicRequestController=null,dynamicPlaybackCancel=null,dynamicWaitCancel=null;
+ let voiceCatalog=[],defaultVoiceId='',selectedVoiceId='',voiceCatalogPromise=null;
+ const VOICE_STORAGE_KEY='bc_hikari_voice_v1';
+ const selectedVoice=()=>voiceCatalog.find(voice=>voice.id===selectedVoiceId)||voiceCatalog.find(voice=>voice.id===defaultVoiceId)||voiceCatalog[0]||null;
+ function renderVoicePicker(){
+  const select=document.getElementById('hikariVoiceSelect'),button=document.getElementById('hikariVoicePreview'),status=document.getElementById('hikariVoicePickerStatus');
+  if(!select)return;
+  select.replaceChildren();
+  for(const voice of voiceCatalog){const option=document.createElement('option');option.value=voice.id;option.textContent=(voice.display_name||'Голос Хикари')+(Array.isArray(voice.tags)&&voice.tags.length?' · '+voice.tags.slice(0,2).join(', '):'');select.appendChild(option)}
+  select.disabled=!voiceCatalog.length;
+  if(selectedVoiceId)select.value=selectedVoiceId;
+  if(button)button.disabled=!voiceCatalog.length;
+  if(status)status.textContent=voiceCatalog.length?'Голос сохранится на этом устройстве · '+voiceCatalog.length+' вариантов':'Голоса временно недоступны · используется голос по умолчанию';
+ }
+ function setVoice(id){
+  const voice=voiceCatalog.find(item=>item.id===id);if(!voice)return false;
+  selectedVoiceId=voice.id;try{localStorage.setItem(VOICE_STORAGE_KEY,voice.id)}catch(e){}
+  const select=document.getElementById('hikariVoiceSelect');if(select&&select.value!==voice.id)select.value=voice.id;
+  const status=document.getElementById('hikariVoicePickerStatus');if(status)status.textContent='Выбран голос: '+(voice.display_name||'Хикари')+' · сохранено на устройстве';
+  return true;
+ }
+ async function loadVoices(force=false){
+  if(voiceCatalogPromise&&!force)return voiceCatalogPromise;
+  const cfg=window.BC_SUPABASE_CONFIG;if(!cfg||!cfg.url||!cfg.key)return false;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return false;
+  voiceCatalogPromise=(async()=>{
+   try{
+    const response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},body:JSON.stringify({action:'list_voices'}),cache:'no-store'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const payload=await response.json();
+    const voices=Array.isArray(payload.voices)?payload.voices.filter(voice=>voice&&typeof voice.id==='string'&&typeof voice.display_name==='string'):[];
+    if(!voices.length)throw new Error('Каталог голосов пуст');
+    voiceCatalog=voices;defaultVoiceId=typeof payload.defaultVoiceId==='string'?payload.defaultVoiceId:voices[0].id;
+    let saved='';try{saved=localStorage.getItem(VOICE_STORAGE_KEY)||''}catch(e){}
+    selectedVoiceId=voices.some(voice=>voice.id===saved)?saved:(voices.some(voice=>voice.id===defaultVoiceId)?defaultVoiceId:voices[0].id);
+    renderVoicePicker();return true;
+   }catch(error){voiceCatalogPromise=null;console.warn('[Hikari] Не удалось загрузить каталог голосов:',error);renderVoicePicker();return false}
+  })();
+  return voiceCatalogPromise;
+ }
+
  function notifyPlaybackState(value){try{if(typeof playbackStateCallback==='function')playbackStateCallback(!!value)}catch(e){}}
  const voiceEnabled=()=>{try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}};
  const diag=(event,details={})=>{try{window.BloodChaosDiagnostics?.log(event,details)}catch(e){}};
@@ -82,7 +122,7 @@
     try{
      response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{
       method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},
-      body:JSON.stringify({text,mood:emotion||''}),cache:'no-store',signal:requestController.signal
+      body:JSON.stringify({text,mood:emotion||'',voiceId:settings.voiceId||selectedVoiceId||undefined}),cache:'no-store',signal:requestController.signal
      });
      responseStatus=response.status;
      if(!response.ok){let detail='';try{const payload=await response.json();detail=payload.error||''}catch(e){}const error=new Error(detail||('TTS HTTP '+response.status));error.retryable=response.status>=500||response.status===408;throw error}
@@ -130,7 +170,7 @@
    }
   }
   if(token!==dynamicToken)return false;
-  console.warn('[Hikari] HeyGen TTS unavailable after '+(lastError&&lastError.retryable===false?'a non-retryable response':'3 attempts')+':',lastError);notifyPlaybackState(false);playbackStateCallback=null;if(!settings.keepFeedPaused)resumeTikBloodIfVisible();
+  console.warn('[Hikari] Speechify TTS unavailable after '+(lastError&&lastError.retryable===false?'a non-retryable response':'3 attempts')+':',lastError);notifyPlaybackState(false);playbackStateCallback=null;if(!settings.keepFeedPaused)resumeTikBloodIfVisible();
   return false;
  }
  async function speakSequence(line,element,emotion,onPlaybackState){
@@ -148,7 +188,30 @@
    if(token===sequenceToken){notifyPlaybackState(false);playbackStateCallback=null;try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}resumeTikBloodIfVisible()}
   }
  }
+ async function preview(voiceId){
+  const voice=voiceCatalog.find(item=>item.id===(voiceId||selectedVoiceId));if(!voice||!voiceEnabled())return false;
+  if(!voice.preview_audio)return speakDynamic('Привет, командир. Я Хикари. Рада тебя слышать.',document.getElementById('petSpeech'),'',null,{voiceId:voice.id,preserveElement:true});
+  stop(false);const token=++dynamicToken;
+  return new Promise(resolve=>{
+   let settled=false;const audio=new Audio(voice.preview_audio);dynamicAudio=audio;audio.preload='auto';
+   const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);if(dynamicPlaybackCancel===cancel)dynamicPlaybackCancel=null;notifyPlaybackState(false);try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}releaseDynamicAudio();resumeTikBloodIfVisible();resolve(!!ok)};
+   const cancel=()=>finish(false);dynamicPlaybackCancel=cancel;
+   const timer=setTimeout(()=>finish(false),25000);
+   audio.onplay=()=>{notifyPlaybackState(true);try{window.HikariVRM&&window.HikariVRM.speak(2600)}catch(e){}};
+   audio.onended=()=>finish(true);audio.onerror=()=>finish(false);
+   const result=audio.play();if(result&&typeof result.then==='function')result.catch(()=>finish(false));
+   if(token!==dynamicToken)finish(false);
+  });
+ }
+ function initVoicePicker(){
+  if(typeof document==='undefined'||typeof document.getElementById!=='function')return;
+  const select=document.getElementById('hikariVoiceSelect'),button=document.getElementById('hikariVoicePreview');if(!select)return;
+  select.addEventListener('change',()=>setVoice(select.value));
+  if(button)button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;const original=button.textContent;button.textContent='СЛУШАЕМ…';try{const ok=await preview(select.value);button.textContent=ok?'ПОВТОРИТЬ':'ПОПРОБОВАТЬ ЕЩЁ';}finally{button.disabled=false;if(button.textContent==='СЛУШАЕМ…')button.textContent=original}});
+  void loadVoices();
+  window.addEventListener('online',()=>void loadVoices(true));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initVoicePicker,{once:true});else initVoicePicker();
  function speak(){return false}
- function preview(){return false}
- window.HikariVoice={speak,speakDynamic,speakSequence,splitSpeech,preview,stop,get count(){return 0},get voice(){return 'Хикари · HeyGen Alisa'},get cues(){return []}};
+ window.HikariVoice={speak,speakDynamic,speakSequence,splitSpeech,preview,setVoice,loadVoices,stop,get count(){return 0},get voice(){return 'Хикари · '+(selectedVoice()?.display_name||'голос по умолчанию')},get voiceId(){return selectedVoiceId||defaultVoiceId},get voices(){return voiceCatalog.map(voice=>({...voice}))},get cues(){return []}};
 })();

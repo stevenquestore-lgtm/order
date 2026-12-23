@@ -24,14 +24,14 @@ test('ROB RUN is isolated and wired into the BLOODCHAOS arcade', () => {
   assert.match(js, /storedRun\.x/);
 });
 
-test('Hikari routes dynamic BLOOD AI replies through the configured HeyGen TTS voice without a reserve voice', () => {
+test('Hikari routes dynamic BLOOD AI replies through the configured Speechify TTS voice without a reserve voice', () => {
   const voice = read('hikari-voice.js');
   const ai = read('hikari-ai.js');
   const tts = fs.readFileSync(path.join(__dirname, '../../supabase/functions/hikari-tts/index.ts'), 'utf8');
   assert.match(voice, /functions\/v1\/hikari-tts/);
   assert.match(voice, /speakDynamic/);
   assert.match(voice, /BC_SUPABASE_CONFIG/);
-  assert.match(tts, /const VOICE_ID = "cb404f2d35334184839c66cbab7937b2"/);
+  assert.match(tts, /https:\/\/api\.speechify\.ai\/v1\/audio\/speech/);
   assert.doesNotMatch(voice, /browserFallback|speechSynthesis|SpeechSynthesisUtterance/);
   assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);
   assert.match(ai, /speakDynamic\(answer,bubble,emotion\)/);

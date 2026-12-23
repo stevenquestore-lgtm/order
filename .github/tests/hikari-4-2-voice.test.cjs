@@ -32,9 +32,9 @@ test('HIKARI 4.2 avoids wasteful retries for client errors and offline requests'
  assert.match(voice,/for\(let attempt=1;attempt<=3;attempt\+\+\)/);
 });
 
-test('HIKARI 4.2 preserves Alisa-only playback and the current release version', () => {
+test('HIKARI 4.2 preserves Speechify-only playback and the current release version', () => {
  const voice=read('hikari-voice.js'),gradle=fs.readFileSync(path.join(root,'bloodchaos-ban/app/build.gradle'),'utf8');
  assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance|BloodChaos\.speak/);
- assert.match(voice,/HeyGen Alisa/);
+ assert.match(voice,/Speechify multi-voice/);
  assert.match(gradle,/versionCode\s+[1-9]\d*/);assert.match(gradle,/versionName\s+'\d+\.\d+\.\d+'/);
 });

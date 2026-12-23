@@ -49,6 +49,9 @@ jobs:
       - name: Test exact 17-second startup timing
         run: node .github/tests/startup-screen-timing.test.cjs
 
+      - name: Test reliable automatic home update notifications
+        run: node --test .github/tests/auto-update-notification.test.cjs
+
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
       - name: Test HIKARI 4.0 dance studio and voice-only wardrobe previews
@@ -70,7 +73,7 @@ jobs:
       - name: Test HIKARI autonomous emotions, auto dance and 17-second startup
         run: node --test .github/tests/hikari-autonomous-dance-mini-update.test.cjs
       - name: Syntax-check HIKARI runtime and app integration
-        run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-autonomy.js
+        run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-voice.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-autonomy.js
       - name: Test Hikari local Three.js and VRM dependency integrity
         run: node --test .github/tests/hikari-vrm-assets.test.cjs
       - name: Test stable Tik Blood entry, tree and Hikari restoration
@@ -235,7 +238,7 @@ jobs:
         run: |
           find app/src/main/assets/www -maxdepth 1 -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
-      - name: Validate Hikari HeyGen TTS integration (no reserve voice)
+      - name: Validate Hikari Speechify TTS integration (no reserve voice)
         working-directory: bloodchaos-ban
         run: |
           node <<'NODE'
@@ -248,13 +251,16 @@ jobs:
           if (!voice.includes('/functions/v1/hikari-tts') || !voice.includes('speakDynamic')) throw new Error('Hikari dynamic TTS endpoint is not wired.');
           if (!voice.includes('for(let attempt=1;attempt<=3;attempt++)') || !voice.includes('playbackTimer=setTimeout')) throw new Error('Hikari TTS retry or playback watchdog is missing.');
           if (/browserFallback|speechSynthesis|SpeechSynthesisUtterance/.test(voice)) throw new Error('A reserve browser/system voice must not be present.');
-          if (!tts.includes('const VOICE_ID = "cb404f2d35334184839c66cbab7937b2"')) throw new Error('Configured HeyGen Alisa voice is missing.');
+          if (!tts.includes('https://api.speechify.ai/v1/audio/speech') || !tts.includes('getRussianFemaleVoices') || !tts.includes('body.action === "list_voices"')) throw new Error('Hikari Speechify multi-voice TTS or voice catalogue is missing.');
           for (const [name, source] of [['app.js', app], ['pet-brain.js', brain]]) {
             if (!source.includes('window.HikariVoice')) throw new Error(name + ' is not connected to Hikari voice.');
           }
           if (!html.includes('<script src="hikari-voice.js"></script>')) throw new Error('Hikari voice module is not loaded by the app.');
-          console.log('Hikari TTS: HeyGen voice, three attempts, playback watchdog, no reserve voice.');
+          console.log('Hikari TTS: Speechify voice, three attempts, playback watchdog, no reserve voice.');
           NODE
+
+      - name: Test Hikari multi-voice selection and Speechify catalog validation
+        run: node --test .github/tests/hikari-multi-voice.test.cjs
 
       - name: Validate Hikari personality OS
         working-directory: bloodchaos-ban
