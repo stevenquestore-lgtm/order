@@ -12,6 +12,9 @@ test('Winter Wonder exposes ten daily riddles with a visible progress counter an
  assert.ok(ui.includes('ЗАГАДКИ ДНЯ'));
  assert.ok(html.includes('id="treeRiddleJump"'));
  assert.ok(ui.includes("$('treeRiddleJump')?.addEventListener('click'"));
+ assert.ok(ui.includes('window.BloodChaosOpenWinterRiddles=openDailyRiddles'),'the daily-riddle action must be exposed for a reliable direct button binding');
+ assert.ok(ui.includes('event.preventDefault();openDailyRiddles();'),'the button tap must invoke the daily-riddle action directly');
+ assert.ok(!ui.includes("if(!window.BloodChaosAuth?.isAuthenticated){q.textContent='Загадки доступны после входа"),'startup auth races must not silently block the riddle request');
  assert.ok(ui.includes("block:'start'"),'the daily-riddle shortcut must bring the challenge into view');
  assert.ok(ui.includes("riddleLoaded=false;void loadRiddle()"),'the shortcut must explicitly retry the daily round');
  assert.ok(ui.includes("if(riddleLoading){if(status)status.textContent='Подключаем ежедневный раунд…';return;}"),'the daily-riddle entry button must give immediate feedback while auth initializes');
@@ -33,6 +36,7 @@ test('Daily riddle answers are server-validated, each question is attempted once
  for(const s of ['primary key (user_id, riddle_day, riddle_number)','check (riddle_number between 1 and 10)','generate_series(1,10)','p_question_number<>v_question_number','on conflict(user_id,riddle_day,riddle_number) do nothing','case when v_correct then 50 else 0 end','lifetime_earned=lifetime_earned+50','bc_coin_ledger','v_completed=10'])assert.ok(sql.includes(s),s);
  assert.ok(online.includes("bc_winter_riddle_round_action"));
  assert.ok(online.includes("window.addEventListener('bc:auth-state',onAuth)"),'the RPC must wait for the authenticated session to finish initializing');
+ assert.ok(online.includes('window.setTimeout(()=>finish(false),20000)'),'the riddle RPC must allow the native app session to initialize before failing');
  assert.ok(online.includes('p_question_number:questionNumber'));
  assert.ok(!online.includes("bc_winter_riddle_action',{p_action:action,p_answer:answer}"));
 });
