@@ -15,7 +15,7 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  const resume=native.slice(native.indexOf('protected void onResume()'),native.indexOf('protected void onDestroy()'));
  assert.ok(resume.includes('registerNetworkMonitor();'),'Android must retry monitor registration when the Activity resumes');
  assert.ok(online.includes("window.addEventListener('bc:native-network'"));
- assert.ok(online.includes("window.addEventListener('online',()=>scheduleAuthRecovery"));
+ assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');scheduleSupabaseProbe('browser_online')})"));
  assert.ok(online.includes("async function recoverAuthSession(reason='network')"));
  assert.ok(online.includes('let initPromise=null,networkProbePromise=null,networkProbeTimer=0;'),'startup and endpoint probes need single-flight guards');
  assert.ok(online.includes('function emitNetworkDiagnostics()'));
