@@ -29,7 +29,7 @@ function getMount(){
  const commander=document.querySelector('#homeDashboard .home-commander');
  const anchor=document.getElementById('petHomeOpen');
  const hero=document.querySelector('#homeDashboard .hero');
- if(commander?.parentNode&&host.parentNode!==commander.parentNode) commander.insertAdjacentElement('afterend',host);
+ if(commander?.parentNode&&commander.nextElementSibling!==host) commander.insertAdjacentElement('afterend',host);
  else if(!host.isConnected&&anchor?.parentNode) anchor.insertAdjacentElement('afterend',host);
  else if(!host.isConnected&&hero?.parentNode) hero.parentNode.insertBefore(host,hero);
  else if(!host.isConnected) document.body.append(host);
