@@ -18,7 +18,22 @@ function showToast(message){
 }
 function getMount(){
  let host=document.getElementById('bcWinterTools');
- if(!host){host=document.createElement('div');host.id='bcWinterTools';host.className='bc-winter-tools';const tree=document.querySelector('.tree-experience');const hero=document.querySelector('.hero');if(tree?.parentNode)tree.insertAdjacentElement('afterend',host);else if(hero?.parentNode)hero.parentNode.insertBefore(host,hero.nextSibling);else document.body.append(host)}
+ if(!host){
+  host=document.createElement('div');
+  host.id='bcWinterTools';
+  host.className='bc-winter-tools';
+  host.setAttribute('aria-label','Зимняя коллекция и новогодний конкурс');
+ }
+ // Keep the shared winter tools container visible in the central home area.
+ // The winter-events module may create it after the tree; move it below Hikari
+ // so the contest launch card is immediately visible without scrolling past the tree.
+ const anchor=document.getElementById('petHomeOpen');
+ const commander=document.querySelector('#homeDashboard .home-commander');
+ const hero=document.querySelector('#homeDashboard .hero');
+ if(anchor?.parentNode) anchor.insertAdjacentElement('afterend',host);
+ else if(commander?.parentNode) commander.insertAdjacentElement('afterend',host);
+ else if(hero?.parentNode) hero.parentNode.insertBefore(host,hero);
+ else if(!host.isConnected) document.body.append(host);
  return host;
 }
 function ensureLaunchButton(){
