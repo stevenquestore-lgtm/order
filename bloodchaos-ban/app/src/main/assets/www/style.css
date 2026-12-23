@@ -4073,3 +4073,24 @@ html,body{margin:0}
 .hikari-dance-grid button[data-hikari-dance="auto"]>b{color:#f4d18a;font-size:22px;text-shadow:0 0 16px #f0c77b99}
 .hikari-dance-grid button[data-hikari-dance="auto"]>span{font-size:11px;letter-spacing:1.2px}
 .hikari-dance-grid button[data-hikari-dance="auto"]>small{max-width:440px;font-size:10px;line-height:1.5}
+
+/* WINTER WONDER · dramatic scene lighting for the illustrated and 3D tree */
+.hero.tree-scene-warm{background:radial-gradient(ellipse at 50% 46%,rgba(255,157,63,.38),rgba(174,89,29,.17) 34%,transparent 67%),linear-gradient(155deg,#392315 0%,#1d1714 48%,#080d10 100%);border-color:#b98243;box-shadow:0 0 28px #d98b3b24,inset 0 0 34px #ffb34a16}
+.hero.tree-scene-aurora{background:radial-gradient(ellipse at 50% 44%,rgba(40,255,206,.38),rgba(27,139,145,.18) 36%,transparent 68%),linear-gradient(155deg,#0b3335 0%,#10232d 54%,#071018 100%);border-color:#43c9ad;box-shadow:0 0 32px #27e5c52b,inset 0 0 36px #45f2d01b}
+.hero.tree-scene-night{background:radial-gradient(ellipse at 50% 44%,rgba(82,132,255,.35),rgba(43,65,143,.2) 38%,transparent 69%),linear-gradient(155deg,#111d42 0%,#10172b 50%,#050914 100%);border-color:#617fd0;box-shadow:0 0 32px #547bff30,inset 0 0 40px #6289ff1a}
+.hero.tree-scene-warm .tree-stage:before{background:radial-gradient(ellipse at 50% 48%,rgba(255,186,92,.64),rgba(255,116,43,.22) 42%,transparent 74%);filter:blur(8px);opacity:1}
+.hero.tree-scene-aurora .tree-stage:before{background:radial-gradient(ellipse at 50% 48%,rgba(73,255,221,.62),rgba(42,148,220,.2) 45%,transparent 75%);filter:blur(9px);opacity:1}
+.hero.tree-scene-night .tree-stage:before{background:radial-gradient(ellipse at 50% 48%,rgba(119,158,255,.58),rgba(71,90,197,.2) 44%,transparent 76%);filter:blur(9px);opacity:1}
+.hero.tree-scene-warm .tree{filter:drop-shadow(0 13px 20px #000d) drop-shadow(0 0 24px #ffb64f) drop-shadow(0 0 52px #f07832aa)}
+.hero.tree-scene-aurora .tree{filter:drop-shadow(0 13px 20px #000d) drop-shadow(0 0 26px #45ffe0) drop-shadow(0 0 54px #36baffaa)}
+.hero.tree-scene-night .tree{filter:drop-shadow(0 13px 20px #000d) drop-shadow(0 0 27px #9dbaff) drop-shadow(0 0 58px #426dffbb)}
+.hero.tree-scene-warm .tree-garland-lights{filter:drop-shadow(0 0 5px #ffe2a0) drop-shadow(0 0 13px #ff9a38) brightness(1.5)}
+.hero.tree-scene-aurora .tree-garland-lights{filter:drop-shadow(0 0 6px #9affec) drop-shadow(0 0 17px #35e8d0) hue-rotate(70deg) saturate(1.8) brightness(1.55)}
+.hero.tree-scene-night .tree-garland-lights{filter:drop-shadow(0 0 6px #dce8ff) drop-shadow(0 0 18px #648cff) hue-rotate(165deg) saturate(1.65) brightness(1.65)}
+.hero.tree-scene-warm .tree-garland{stroke:#ffd27c;filter:drop-shadow(0 0 7px #ff9e38)}
+.hero.tree-scene-aurora .tree-garland{stroke:#78ffe4;filter:drop-shadow(0 0 8px #2ce8cb)}
+.hero.tree-scene-night .tree-garland{stroke:#a8c4ff;filter:drop-shadow(0 0 8px #628cff)}
+.hero.tree-scene-warm .tree-stage-3d{background:radial-gradient(ellipse at 50% 55%,#ffb34a30,transparent 70%)}
+.hero.tree-scene-aurora .tree-stage-3d{background:radial-gradient(ellipse at 50% 55%,#37f1d52c,transparent 70%)}
+.hero.tree-scene-night .tree-stage-3d{background:radial-gradient(ellipse at 50% 55%,#648cff35,transparent 70%)}
+@media(prefers-reduced-motion:reduce){.hero.tree-scene-warm .tree,.hero.tree-scene-aurora .tree,.hero.tree-scene-night .tree{filter:none}}
