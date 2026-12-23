@@ -26,7 +26,7 @@ window.BloodChaosCoinSeason2API={action:(action='load',options={})=>{if(!client|
 window.BloodChaosWinterWonderAPI={action:(action='load',requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы получать праздничные награды.'}});return client.rpc('bc_winter_wonder_action',{p_action:action,p_request_id:requestId||null})}};
 window.BloodChaosWinterCollectionAPI={action:async(action='load')=>{if(!client||!user)return{data:null,error:{message:'Войди в аккаунт, чтобы открыть зимнюю коллекцию.'}};const result=await client.rpc('bc_winter_wonder_action',{p_action:'load',p_request_id:null});if(result.error)return result;const d=result.data||{},events=[];if(d.activeEvent)events.push({code:d.activeEvent.id,title:d.activeEvent.title,startsAt:d.activeEvent.startsAt,endsAt:d.activeEvent.endsAt,bonus:Number(d.activeEvent.bonus||0),active:true});if(d.nextEvent)events.push({code:d.nextEvent.id,title:d.nextEvent.title,startsAt:d.nextEvent.startsAt,endsAt:d.nextEvent.endsAt,bonus:Number(d.nextEvent.bonus||0),active:false});return{data:{boxes:(d.boxes||[]).map(x=>({code:x.id,name:x.title,createdAt:x.discoveredAt})),uniqueBoxes:Number(d.boxCount||0),events}}}};
 window.BloodChaosWinterCompletionAPI={action:(action='load')=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть секретный финал.'}});return client.rpc('bc_winter_wonder_completion_action',{p_action:action})}};
-window.BloodChaosWinterRiddleAPI={action:async(action='load',answer=null,questionNumber=null)=>{if(!client||!user){const ready=await new Promise(resolve=>{let settled=false;const finish=value=>{if(settled)return;settled=true;window.clearTimeout(timer);window.removeEventListener('bc:auth-state',onAuth);resolve(value)};const onAuth=()=>{if(client&&user)finish(true)};const timer=window.setTimeout(()=>finish(false),20000);window.addEventListener('bc:auth-state',onAuth);if(client&&user)finish(true)});if(!ready||!client||!user)return{data:null,error:{message:'Не удалось подтвердить вход на сервере. Проверь интернет/VPN, затем нажми «Повторить загрузку».'}}}return client.rpc('bc_winter_riddle_round_action',{p_action:action,p_answer:answer,p_question_number:questionNumber})}};
+window.BloodChaosWinterRiddleAPI={action:async(action='load',answer=null,questionNumber=null)=>{if(!client){const ready=await new Promise(resolve=>{let settled=false;const finish=value=>{if(settled)return;settled=true;window.clearTimeout(timer);window.removeEventListener('bc:supabase-ready',onReady);resolve(value)};const onReady=()=>{if(client)finish(true)};const timer=window.setTimeout(()=>finish(false),10000);window.addEventListener('bc:supabase-ready',onReady);if(client)finish(true)});if(!ready||!client)return{data:null,error:{message:'Сервер ещё подключается. Нажми «Повторить загрузку».'}}}try{const sessionResult=await client.auth.getSession();if(sessionResult.error)throw sessionResult.error;if(!sessionResult.data?.session?.user)return{data:null,error:{message:'Войди в аккаунт, чтобы решить загадки дня.'}}}catch(error){return{data:null,error}}return client.rpc('bc_winter_riddle_round_action',{p_action:action,p_answer:answer,p_question_number:questionNumber})}};
 
 window.BloodChaosCoinContractsAPI={action:(action='load',contractId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть контракты.'}});return withAbortSignal(client.rpc('bc_coin_contracts_action',{p_action:action,p_contract_id:contractId}),options)}};
 window.BloodChaosCommanderAPI={action:(action='load',options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть ранг командира.'}});return withAbortSignal(client.rpc('bc_commander_progress_action',{p_action:action}),options)}};
@@ -519,13 +519,17 @@ async function syncProfileForUser(requestedUserId,epoch){
  // Render the authenticated account immediately. A delayed profile/sanction lookup must
  // never leave the sign-in screen looking frozen; no profile or save row is written here.
  profile={id:requestedUserId,username:fallbackName};
- let profileTimer=0;
- const profileRequest=client.from('profiles').select('id,username').eq('id',requestedUserId).maybeSingle();
+ const profileRequest=Promise.resolve(client.from('profiles').select('id,username').eq('id',requestedUserId).maybeSingle());
+ void profileRequest.then(result=>{
+  if(profileSyncEpoch===epoch&&user?.id===requestedUserId&&result?.data?.username){
+   profile=result.data;say('myNickname',profile.username);
+  }
+ }).catch(error=>console.warn('BLOODCHAOS late profile lookup:',error));
  const [accessResult,profileResult]=await Promise.allSettled([
   checkAccountAccess(),
   Promise.race([
    profileRequest,
-   new Promise(resolve=>window.setTimeout(()=>resolve({data:null,error:{message:'PROFILE_LOOKUP_TIMEOUT'}}),8000))
+   new Promise(resolve=>window.setTimeout(()=>resolve({data:null,error:{message:'PROFILE_LOOKUP_TIMEOUT'}}),4000))
   ])
  ]);
  if(accessResult.status==='rejected')console.warn('BLOODCHAOS account access check deferred:',accessResult.reason);
@@ -591,8 +595,9 @@ async function init(){
  try{
   await ensureSupabaseLibrary();
   client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
+  window.dispatchEvent(new Event('bc:supabase-ready'));
   const {data}=await client.auth.getSession();
-  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);await syncProfile()}
+  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
   if(pendingAuthCallbackUrl){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
  }catch(e){
@@ -609,7 +614,7 @@ window.addEventListener('online',async()=>{
  try{
   const {data,error}=await client.auth.getSession();
   if(error)throw error;
-  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);await syncProfile()}
+  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
  }catch(error){
   console.warn('BLOODCHAOS auth recovery is waiting for network:',error);
  }finally{authRecoveryInProgress=false}
@@ -633,7 +638,7 @@ $('signUp').onclick=async()=>{
    return;
   }
   if(data.session&&data.user){
-   user=data.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);
+   user=data.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();
    const ready=await syncProfile();
    say('authStatus',ready?'АККАУНТ СОЗДАН. ДОБРО ПОЖАЛОВАТЬ!':'Аккаунт создан. Сессия сохранена; профиль синхронизируется при восстановлении связи.');
   }else{
@@ -663,6 +668,7 @@ $('signIn').onclick=async()=>{
   if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
   user=data.user;
   window.BloodChaosDiagnostics?.configure(client,user.id,null);
+  void bloodAuthChanged();
   say('authStatus','ВХОД ПОДТВЕРЖДЁН · ЗАГРУЖАЮ ПРОФИЛЬ И ПРОВЕРЯЮ ДОСТУП…');
   const ready=await syncProfile();
   if(!ready)say('authStatus','СЕССИЯ СОХРАНЕНА. ПРОВЕРКА ДОСТУПА НЕ ЗАВЕРШЕНА — ПОВТОРИ ПОПЫТКУ ЧЕРЕЗ НЕСКОЛЬКО СЕКУНД. ПРОГРЕСС НЕ СБРОШЕН.');
@@ -697,7 +703,7 @@ async function handleAuthCallbackUrl(rawUrl){
   }
   if(error)throw error;
   user=data?.user||data?.session?.user||user;
-  if(user)window.BloodChaosDiagnostics?.configure(client,user.id,null);
+  if(user){window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();}
   if(data?.session&&user){
    try{await syncProfile()}catch(syncError){console.warn('Auth callback profile sync:',syncError)}
   }
