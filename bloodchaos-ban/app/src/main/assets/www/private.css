@@ -100,7 +100,7 @@
 .private-cluster-module .cluster .info b{color:#ead7b4;font-size:12px}
 .private-cluster-module .cluster .info small{font-size:9px}
 .private-cluster-module .cluster .pill{font-size:8px;padding:4px 5px}
-.private-cluster-module .cluster-toggle{max-width:106px;padding:7px 5px;border:1px solid #8c7049;border-radius:7px;background:#1a1415;color:#e8d2a4;font:700 8px Oswald,Arial,sans-serif;letter-spacing:.3px}
+ .private-cluster-module .cluster-toggle{flex:0 0 auto;min-width:116px;max-width:none;padding:7px 5px;border:1px solid #8c7049;border-radius:7px;background:#1a1415;color:#e8d2a4;font:700 8px Oswald,Arial,sans-serif;letter-spacing:.3px}
 .private-cluster-module .cluster-toggle.blocked{border-color:#a94a58;background:#38131e;color:#ffc1c8}
 .private-cluster-module .cluster-toggle.unblocked{border-color:#397e65;background:#102b24;color:#a5edce}
 @media(max-width:390px){.private-cluster-entry{gap:10px;padding:14px 11px}.private-cluster-entry-icon{flex-basis:44px;height:44px}.private-cluster-entry-copy b{font-size:20px}.private-cluster-module .cluster{flex-wrap:wrap}.private-cluster-module .cluster .info{min-width:105px}.private-cluster-module .cluster-toggle{margin-left:auto}}
