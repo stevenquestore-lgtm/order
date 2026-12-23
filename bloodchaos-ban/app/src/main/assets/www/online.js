@@ -777,9 +777,9 @@ $('signOut').onclick=async()=>{
  user=null;profile=null;adminRole=null;
  profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();
  onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;
- postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;
+ postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState();
  window.BloodChaosDiagnostics?.configure(null,null,null);
- resetCloudNotificationState();setChatMuted(false);activeRoom='general';
+ setChatMuted(false);activeRoom='general';
  try{sessionStorage.removeItem('bc_private_open')}catch(error){}
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
