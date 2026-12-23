@@ -14,6 +14,8 @@ test('cluster controls match the standalone APK workflow', () => {
   assert.doesNotMatch(html, /data-tab="cluster-ban"/, "Cluster Ban must not remain in general navigation");
   assert.match(html, /id="privateClusterOpen"/);
   assert.match(html, /id="cluster-ban" class="private-cluster-module hidden"/);
+  assert.equal((html.match(/id="cluster-ban"/g)||[]).length, 1, "there must be only one Cluster Ban module");
+  assert.doesNotMatch(html, /<section id="cluster-ban" class="store hidden">/, "the old standalone page must be removed");
   assert.match(html, /id="privateClusterBack"/);
   assert.match(html, /id="privateLibrary"[\s\S]*?id="privateClusterOpen"[\s\S]*?id="cluster-ban"/);
   assert.match(html, /<script src="vendor\/supabase\.js"><\/script>/);
