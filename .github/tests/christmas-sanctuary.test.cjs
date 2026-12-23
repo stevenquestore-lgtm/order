@@ -51,18 +51,18 @@ test('Godot is not part of the live Android tree bundle', () => {
   assert.equal(fs.existsSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/godot-sanctuary')), false);
 });
 
-test('Winter Wonder 3.0 adds ten-level tree growth, five unlockable styles and cosmetic missions without changing BCoin', () => {
+test('Winter Wonder 3.1 makes tree styles free, removes progression missions and adds the one-shot riddle panel', () => {
   const ui = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css');
-  assert.match(ui, /const LEVELS=\[0,1,3,5,8,12,17,23,30,40\]/);
-  assert.match(ui, /WINTER VICTORY|winter_victory|ЗИМНЯЯ ПОБЕДА/);
-  assert.match(ui, /first_light/);
-  assert.match(ui, /collector/);
+  assert.match(ui, /ВСЁ БЕСПЛАТНО/);
+  assert.match(ui, /ЗАГАДКА ДНЯ/);
+  assert.match(ui, /50 BCOIN/);
   assert.match(ui, /bc_tree_garage/);
-  assert.match(ui, /treeLevel/);
   assert.match(ui, /BloodChaosTreeSetColor/);
   assert.match(ui, /bc-ny-album-button/);
+  assert.doesNotMatch(ui, /treeMissions|treeLevel|ЗИМНИЕ ИСПЫТАНИЯ|first_light|collector/);
   assert.match(css, /winter-tree3-panel/);
+  assert.match(css, /winter-riddle-card/);
   assert.match(css, /prefers-reduced-motion/);
-  assert.doesNotMatch(ui, /bc_coin_accounts|bc_coin_ledger|\bXP\b|legacyXp/i);
+  assert.doesNotMatch(ui, /bc_coin_accounts|bc_coin_ledger|\\bXP\\b|legacyXp/i);
 });
