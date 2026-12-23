@@ -119,6 +119,8 @@ jobs:
 
       - name: Test Winter Wonder gift confirmation and idempotent retry
         run: node --test .github/tests/winter-wonder-runtime.test.cjs
+      - name: Test New Year 2027 contest registration, display and draw contract
+        run: node --test .github/tests/new-year-contest.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/new-year-contest.js
 
       - name: Test native cluster-ban integration
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
