@@ -29,14 +29,17 @@ test('Opening Hikari never plays an automatic greeting or voice line',()=>{
  assert.deepEqual(app.calls.voices,[]);
 });
 
-test('Hikari quick actions are present and wired to separate random and knowledge prompts',()=>{
+test('Hikari quick actions are present and wired to random, knowledge and mood prompts',()=>{
  const pet=html.slice(html.indexOf('<section id="pet"'),html.indexOf('<section id="music"'));
  const ai=fs.readFileSync(path.join(www,'hikari-ai.js'),'utf8');
  assert.ok(pet.includes('id="hikariRandomAction">✦ РАНДОМ'));
  assert.ok(pet.includes('id="hikariKnowledgeAction">✧ ПОЗНАНИЕ'));
+ assert.ok(pet.includes('id="hikariMoodAction">☾ НАСТРОЕНИЕ'));
  assert.ok(ai.includes('randomPrompts'));
  assert.ok(ai.includes("randomAction?.addEventListener('click'"));
  assert.ok(ai.includes("knowledgeAction?.addEventListener('click'"));
+ assert.ok(ai.includes("moodAction?.addEventListener('click'"));
+ assert.ok(ai.includes('hikariMoods'));
 });
 
 test('Hikari autonomy retains event-only reactions without greeting or voice APIs',()=>{
