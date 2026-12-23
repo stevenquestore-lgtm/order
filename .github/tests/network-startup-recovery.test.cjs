@@ -72,7 +72,7 @@ test('Supabase health probe distinguishes HTTP service errors from connection fa
    AbortController,
    Date
   };
-  return vm.runInNewContext(source+'\\nprobeSupabaseReachability',context);
+  return vm.runInNewContext(source+'\nprobeSupabaseReachability',context);
  };
  let request=null;
  const reachable=await makeProbe(async(url,options)=>{request={url,options};return{status:204}})('test_reachable');
