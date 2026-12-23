@@ -12,7 +12,17 @@ const json = (body: unknown, status = 200) =>
   });
 
 const requests = new Map<string, number[]>();
-const VOICE_ID = "cb404f2d35334184839c66cbab7937b2";
+const DEFAULT_VOICE_ID = "cb404f2d35334184839c66cbab7937b2";
+const ALLOWED_VOICE_IDS = new Set([
+  "cb404f2d35334184839c66cbab7937b2", // Alisa - Vibrant & Punchy
+  "86c8273fd10b407092f725aa3d9ebb4a", // Galina - Warm & Expressive
+  "e73c775c2e6f4400a125dd6ee2f07e2e", // Svetlana - Clear & Composed
+  "655364e79506483a8f768ba50199cbb4", // Polina - Bright & Articulate
+  "cc484a0bd95445c589a86316513cc64c", // Evgeniya - Confident & Persuasive
+  "1az9h58igeqXtVLsW4FP", // Anna - Voice 1
+  "PRIrTq8BsZXJnFV4mUD2", // Anna - Voice 3
+  "U9FnQtfVsN1sKGhJSIm6", // Matreshka - Voice 1
+]);
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -39,10 +49,13 @@ Deno.serve(async (req: Request) => {
   recent.push(now);
   requests.set(clientIp, recent);
 
-  let body: { text?: unknown };
+  let body: { text?: unknown; voiceId?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
   if (typeof body.text !== "string") return json({ error: "Не передан текст для озвучивания." }, 400);
   const text = body.text.trim();
+  const requestedVoiceId = typeof body.voiceId === "string" ? body.voiceId : "";
+  if (body.voiceId !== undefined && !ALLOWED_VOICE_IDS.has(requestedVoiceId)) return json({ error: "Выбранный голос Хикари недоступен." }, 400);
+  const voiceId = requestedVoiceId || DEFAULT_VOICE_ID;
   const mood = typeof body.mood === 'string' && ['laughs', 'whispers', 'sad'].includes(body.mood) ? body.mood : '';
   const speechText = mood ? '[' + mood + '] ' + text : text;
   if (!text || text.length > 3000) return json({ error: "Текст должен содержать от 1 до 3000 символов." }, 400);
@@ -60,7 +73,7 @@ Deno.serve(async (req: Request) => {
       },
       body: JSON.stringify({
         model: "heygen-voice-1-turbo-free",
-        voice_id: VOICE_ID,
+        voice_id: voiceId,
         text: speechText,
       }),
     });
