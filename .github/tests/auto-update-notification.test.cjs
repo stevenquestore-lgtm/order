@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets
 const native = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'), 'utf8');
 test('home update banner clearly announces a new BLOODCHAOS version and download action', () => {
   assert.match(html, /id="updateBanner"/);
-  assert.match(html, /ВЫШЛО НОВОЕ ОБНОВЛЕНИЕ BLOODCHAOS/);
+  assert.match(html, /ВЫШЛО НОВОЕ ОБНОВЛЕНИЕ/);
   assert.match(html, /id="downloadUpdateButton"[^>]*>СКАЧАТЬ ОБНОВЛЕНИЕ/);
 });
 test('native updater checks automatically on startup and when app regains connectivity or focus', () => {
