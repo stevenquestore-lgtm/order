@@ -1,4 +1,4 @@
-/* HIKARI 4.7 · autonomous presence and game-event awareness */
+/* HIKARI · contextual visual reactions to game events */
 (()=>{
  'use strict';
  if(window.HikariAutonomy)return;
@@ -14,12 +14,9 @@
   try{
    const value=JSON.parse(localStorage.getItem(STORAGE+uid)||'null');
    return {
-    lastGreetingAt:Math.max(0,Number(value?.lastGreetingAt)||0),
-    lastVisitAt:Math.max(0,Number(value?.lastVisitAt)||0),
-    lastPresentedGameEvent:String(value?.lastPresentedGameEvent||''),
-    lastVisualAt:Math.max(0,Number(value?.lastVisualAt)||0)
+    lastPresentedGameEvent:String(value?.lastPresentedGameEvent||'')
    };
-  }catch(error){return {lastGreetingAt:0,lastVisitAt:0,lastPresentedGameEvent:'',lastVisualAt:0}}
+  }catch(error){return {lastPresentedGameEvent:''}}
  };
  const write=(uid,state)=>{try{localStorage.setItem(STORAGE+uid,JSON.stringify(state))}catch(error){}};
  const isHikariVisible=()=>{
@@ -44,7 +41,6 @@
   const uid=accountId(),now=Date.now(),state=read(uid),event=pendingGameEvent(state,now);
   if(!event)return false;
   state.lastPresentedGameEvent=event.key;
-  state.lastVisualAt=now;
   write(uid,state);
   try{window.HikariVRM?.react?.(eventGestures[event.type]||'smile')}catch(error){}
   return true;
