@@ -66,3 +66,41 @@
 @media(max-width:420px){.private-overlay{padding:10px}.private-panel{max-height:94dvh;padding:26px 17px 20px;border-radius:18px}.private-panel:after{inset:8px}.private-heading{letter-spacing:4px}.private-lock-form{padding:17px 12px 10px}}
 @media(prefers-reduced-motion:no-preference){.private-panel{animation:private-arrive .32s cubic-bezier(.2,.8,.2,1) both}.private-home-card{transition:transform .22s,border-color .22s,box-shadow .22s}.private-home-card:hover{transform:translateY(-2px);border-color:#e4c47f;box-shadow:0 14px 34px #000a,0 0 22px #d5ae5b20,inset 0 0 24px #d5ad5b18}}
 @keyframes private-arrive{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+
+/* CLUSTER BAN — private VIP module */
+.private-cluster-entry{position:relative;display:flex;align-items:center;gap:14px;width:100%;margin:2px 0 17px;padding:17px 15px;text-align:left;color:#f4e3bf;border:1px solid #c09a58;border-radius:15px;overflow:hidden;background:radial-gradient(ellipse at 92% 0%,#d1a34b38,transparent 48%),linear-gradient(115deg,#19151d,#090a10 62%,#211018);box-shadow:0 12px 30px #0009,inset 0 0 28px #d5ad5b12;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.private-cluster-entry:before{content:"";position:absolute;inset:5px;border:1px solid #d5b66b35;border-radius:10px;pointer-events:none}
+.private-cluster-entry:hover{transform:translateY(-2px);border-color:#f0d18a;box-shadow:0 16px 36px #000a,0 0 24px #d5ad5b24}
+.private-cluster-entry-icon{display:grid;place-items:center;flex:0 0 51px;height:51px;border:1px solid #d7b76c;border-radius:13px;background:linear-gradient(145deg,#44301c,#151018);color:#f2d28c;font:28px Georgia,serif;text-shadow:0 0 17px #e6bd6b;box-shadow:0 0 20px #d5ae5b25}
+.private-cluster-entry-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.private-cluster-entry-copy small{color:#c3a36a;font:700 8px Oswald,Arial,sans-serif;letter-spacing:2px}
+.private-cluster-entry-copy b{color:#f8e7bd;font:700 23px/1 Georgia,serif;letter-spacing:2px;text-shadow:0 0 17px #d5ad5b55}
+.private-cluster-entry-copy em{color:#a99b89;font:700 8px Oswald,Arial,sans-serif;letter-spacing:1px;font-style:normal}
+.private-cluster-entry-arrow{color:#e2c17c;font:24px Georgia,serif}
+.private-cluster-module{display:block;margin:0;padding:0;animation:private-arrive .28s ease both}
+.private-cluster-hero{position:relative;display:flex;align-items:center;gap:14px;margin:0 0 13px;padding:17px 14px;border:1px solid #b48b4e88;border-radius:14px;background:radial-gradient(ellipse at 90% 0%,#c1944b30,transparent 55%),linear-gradient(120deg,#1d1720,#0a0b11 68%,#1d1018);box-shadow:inset 0 1px #fff1,0 12px 28px #0006}
+.private-cluster-symbol{display:grid;place-items:center;flex:0 0 54px;height:54px;border:1px solid #d5b36c;border-radius:14px;color:#f0d08a;font:30px Georgia,serif;text-shadow:0 0 18px #e1b969;box-shadow:0 0 20px #d5ae5b22}
+.private-cluster-hero small{color:#c6a66c;font:700 8px Oswald,Arial,sans-serif;letter-spacing:2px}
+.private-cluster-hero h3{margin:4px 0;color:#f6e2b9;font:700 25px/1 Georgia,serif;letter-spacing:2px}
+.private-cluster-hero h3 em{color:#e3bd72;font-style:normal}
+.private-cluster-hero p{margin:5px 0 0;color:#a99b89;font:11px/1.35 Rajdhani,Arial,sans-serif}
+.private-cluster-back{display:block;margin:0 0 13px;padding:9px 12px;border:1px solid #806744;border-radius:8px;background:#100f14;color:#d9bd87;font:700 9px Oswald,Arial,sans-serif;letter-spacing:1.5px}
+.private-cluster-status{margin:0 0 13px}
+.private-cluster-module .cluster-manager{margin-top:0}
+.private-cluster-module .cluster-manager-toggle{border-color:#9c7948;background:linear-gradient(110deg,#201923,#101017 68%,#21151b);box-shadow:inset 0 1px #fff1,0 8px 22px #0006}
+.private-cluster-module .cluster-manager-icon{color:#e6c47b;text-shadow:0 0 14px #d7ad5b}
+.private-cluster-module .cluster-manager-copy b{color:#f4dfb1;letter-spacing:1.4px}
+.private-cluster-module .cluster-manager-action{color:#d7b875}
+.private-cluster-module .cluster-manager-details{padding:12px 0 0}
+.private-cluster-module .cluster-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.private-cluster-module .cluster-tools button{min-height:39px;border:1px solid #8e7045;border-radius:8px;background:linear-gradient(110deg,#302217,#17131a);color:#e8d2a4;font:700 9px Oswald,Arial,sans-serif;letter-spacing:1px}
+.private-cluster-module .clusters{border-color:#6f5739;background:#08090f}
+.private-cluster-module .cluster{gap:7px;padding:10px 8px;border-color:#382e28}
+.private-cluster-module .cluster .info b{color:#ead7b4;font-size:12px}
+.private-cluster-module .cluster .info small{font-size:9px}
+.private-cluster-module .cluster .pill{font-size:8px;padding:4px 5px}
+.private-cluster-module .cluster-toggle{max-width:106px;padding:7px 5px;border:1px solid #8c7049;border-radius:7px;background:#1a1415;color:#e8d2a4;font:700 8px Oswald,Arial,sans-serif;letter-spacing:.3px}
+.private-cluster-module .cluster-toggle.blocked{border-color:#a94a58;background:#38131e;color:#ffc1c8}
+.private-cluster-module .cluster-toggle.unblocked{border-color:#397e65;background:#102b24;color:#a5edce}
+@media(max-width:390px){.private-cluster-entry{gap:10px;padding:14px 11px}.private-cluster-entry-icon{flex-basis:44px;height:44px}.private-cluster-entry-copy b{font-size:20px}.private-cluster-module .cluster{flex-wrap:wrap}.private-cluster-module .cluster .info{min-width:105px}.private-cluster-module .cluster-toggle{margin-left:auto}}
