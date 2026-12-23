@@ -109,3 +109,69 @@ begin
   end if;
 end
 $durak_v2_test$;
+
+
+do $durak_v2_full_match_test$
+declare
+  v_user uuid:='00000000-0000-4000-8000-000000000092';
+  v_mode text;
+  v_start jsonb;
+  v_result jsonb;
+  v_game jsonb;
+  v_sid uuid;
+  v_action text;
+  v_card integer;
+  v_steps integer;
+  v_winner text;
+begin
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  foreach v_mode in array array['podkidnoy','perevodnoy','potainoy'] loop
+    v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode',v_mode),gen_random_uuid());
+    v_sid:=(v_start->>'session_id')::uuid;
+    update public.bc_hikari_durak_sessions set started_at=clock_timestamp()-interval '3 minutes' where id=v_sid;
+    v_game:=v_start->'game';
+    v_winner:=null;
+    for v_steps in 1..400 loop
+      exit when v_winner is not null;
+      if v_game->>'phase'='player_attack' then
+        if jsonb_array_length(coalesce(v_game->'table','[]'::jsonb))=0 then
+          v_action:='attack';
+          select value::integer into v_card from jsonb_array_elements_text(v_game->'legalAttackCards') limit 1;
+          if v_card is null then raise exception 'No legal opening attack card in mode %',v_mode; end if;
+          v_result:=public.bc_hikari_durak_action(v_action,jsonb_build_object('session_id',v_sid,'card',v_card),gen_random_uuid());
+        elsif jsonb_array_length(coalesce(v_game->'legalAttackCards','[]'::jsonb))>0 and random()<0.25 then
+          v_action:='attack';
+          select value::integer into v_card from jsonb_array_elements_text(v_game->'legalAttackCards') limit 1;
+          v_result:=public.bc_hikari_durak_action(v_action,jsonb_build_object('session_id',v_sid,'card',v_card),gen_random_uuid());
+        else
+          v_result:=public.bc_hikari_durak_action('finish_attack',jsonb_build_object('session_id',v_sid),gen_random_uuid());
+        end if;
+      elsif v_game->>'phase'='player_defend' then
+        if coalesce((v_game->>'canFinishDefense')::boolean,false) then
+          v_result:=public.bc_hikari_durak_action('finish_defense',jsonb_build_object('session_id',v_sid),gen_random_uuid());
+        elsif jsonb_array_length(coalesce(v_game->'legalDefenseCards','[]'::jsonb))>0 then
+          select value::integer into v_card from jsonb_array_elements_text(v_game->'legalDefenseCards') limit 1;
+          v_result:=public.bc_hikari_durak_action('defend',jsonb_build_object('session_id',v_sid,'card',v_card),gen_random_uuid());
+        elsif coalesce((v_game->>'canTransfer')::boolean,false) then
+          select value::integer into v_card from jsonb_array_elements_text(v_game->'legalTransferCards') limit 1;
+          v_result:=public.bc_hikari_durak_action('transfer',jsonb_build_object('session_id',v_sid,'card',v_card),gen_random_uuid());
+        else
+          v_result:=public.bc_hikari_durak_action('pickup',jsonb_build_object('session_id',v_sid),gen_random_uuid());
+        end if;
+      else
+        raise exception 'Unexpected phase % in mode %',v_game->>'phase',v_mode;
+      end if;
+      v_game:=v_result->'game';
+      v_winner:=v_result->>'winner';
+    end loop;
+    if v_winner is null then raise exception 'Full match did not finish in 400 actions for mode %',v_mode; end if;
+    if not exists(select 1 from public.bc_hikari_durak_sessions where id=v_sid and status='completed') then
+      raise exception 'Completed match not persisted for mode %',v_mode;
+    end if;
+    if coalesce((select reward_bc from public.bc_hikari_durak_sessions where id=v_sid),0)>400 then
+      raise exception 'Reward exceeds the configured win reward in mode %',v_mode;
+    end if;
+  end loop;
+end
+$durak_v2_full_match_test$;
