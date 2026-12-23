@@ -62,11 +62,19 @@ begin
 
   select * into v_meta
   from public.bc_new_year_contest_meta
-  where id = true
-  for update;
+  where id = true;
 
   if not found then
     raise exception 'Настройки конкурса не найдены.';
+  end if;
+
+  -- Lock the single contest row only for joins and deadline finalization. Ordinary
+  -- participant-list reads remain concurrent instead of queuing behind each other.
+  if v_action = 'join' or (clock_timestamp() >= v_meta.ends_at and v_meta.finalized_at is null) then
+    select * into v_meta
+    from public.bc_new_year_contest_meta
+    where id = true
+    for update;
   end if;
 
   -- The draw is finalized once, on the first server request at/after the Moscow deadline.
