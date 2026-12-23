@@ -34,8 +34,8 @@ The CI workflow runs the dedicated voice sequencing tests and the existing Hikar
 
 
 ## HIKARI voice selection (added in BLOODCHAOS update PR #186)
-- The commander can choose among eight verified active female Russian HeyGen voices.
+- The commander can choose from the current Speechify catalogue of Russian female voices compatible with Simba 3.5.
 - The selected voice is stored locally on the device and applies to all generated Hikari replies.
 - Alisa remains the default for older clients and devices without a saved selection.
-- A short preview can be requested from the Hikari panel. Automatic greetings remain disabled.
+- A short preview can be played from each voice's Speechify preview sample. Automatic greetings remain disabled.
 - The server accepts only the fixed voice-ID allowlist and retains the existing app-key check and rate limit.
