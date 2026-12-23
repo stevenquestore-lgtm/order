@@ -34,9 +34,13 @@ test('Hikari quick actions are present and wired to separate random and knowledg
  const ai=fs.readFileSync(path.join(www,'hikari-ai.js'),'utf8');
  assert.ok(pet.includes('id="hikariRandomAction">✦ РАНДОМ'));
  assert.ok(pet.includes('id="hikariKnowledgeAction">✧ ПОЗНАНИЕ'));
+ assert.ok(pet.includes('id="hikariMoodAction">♡ НАСТРОЕНИЕ'));
+ assert.ok(pet.includes('class="hikari-quick-actions"'));
+ assert.ok(pet.indexOf('class="hikari-quick-actions"')>pet.indexOf('class="pet-showcase"'),'quick actions must sit outside the clipped character stage');
  assert.ok(ai.includes('randomPrompts'));
  assert.ok(ai.includes("randomAction?.addEventListener('click'"));
  assert.ok(ai.includes("knowledgeAction?.addEventListener('click'"));
+ assert.ok(ai.includes("moodAction?.addEventListener('click'"));
 });
 
 test('Hikari autonomy retains event-only reactions without greeting or voice APIs',()=>{

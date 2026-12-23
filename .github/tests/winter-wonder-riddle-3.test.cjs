@@ -12,6 +12,8 @@ test('Winter Wonder exposes ten daily riddles with a visible progress counter an
  assert.ok(ui.includes('ЗАГАДКИ ДНЯ'));
  assert.ok(html.includes('id="treeRiddleJump"'));
  assert.ok(ui.includes("$('treeRiddleJump')?.addEventListener('click'"));
+ assert.ok(ui.includes('if(!riddleLoaded&&!riddleLoading)void loadRiddle()'),'the daily-riddle entry button must retry loading instead of only scrolling');
+ assert.ok(ui.includes("button.textContent='ПОВТОРИТЬ ЗАГРУЗКУ'"),'a failed riddle request must leave a usable retry action');
  assert.ok(ui.includes('ЗАГАДКА 1 ИЗ 10'));
  assert.ok(ui.includes('СЛЕДУЮЩАЯ ЗАГАДКА'));
  assert.ok(ui.includes('Одна попытка на эту загадку'));
