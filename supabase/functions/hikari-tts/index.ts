@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
   recent.push(now);
   requests.set(clientIp, recent);
 
-  let body: { text?: unknown; voiceId?: unknown };
+  let body: { text?: unknown; mood?: unknown; voiceId?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
   if (typeof body.text !== "string") return json({ error: "Не передан текст для озвучивания." }, 400);
   const text = body.text.trim();
