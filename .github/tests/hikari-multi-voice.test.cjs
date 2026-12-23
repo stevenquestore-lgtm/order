@@ -40,3 +40,10 @@ test('Hikari multi-voice UI does not add browser or Android fallback speech',()=
  assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance|BloodChaos\.speak/);
  assert.match(html,/ГОЛОС ХИКАРИ/);
 });
+
+test('Hikari Android packaging does not depend on an expired fixed HeyGen MP3 URL',()=>{
+ const gradle=read('bloodchaos-ban/app/build.gradle');
+ assert.doesNotMatch(gradle,/downloadHikariVoicePack|resource2\.heygen\.ai/);
+ assert.match(gradle,/downloadHikari3dRuntime/);
+ assert.match(gradle,/downloadHikariDefaultModel/);
+});
