@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
@@ -12,6 +13,10 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  assert.ok(native.includes("window.dispatchEvent(new Event(s.online?'online':'offline'));"));
  assert.ok(native.includes('status.put("blocked", org.json.JSONObject.NULL)'),'Android must not claim a provider/VPN block is false when it has not tested Supabase reachability');
  assert.ok(native.includes('status.put("blockStatus", "not_determined")'));
+ const statusBlock=native.slice(native.indexOf('private org.json.JSONObject currentNetworkStatus()'),native.indexOf('private void dispatchNativeNetworkStatus'));
+ assert.ok(statusBlock.indexOf('if (vpn) transport = "vpn"')>=0&&statusBlock.indexOf('if (vpn) transport = "vpn"')<statusBlock.indexOf('TRANSPORT_WIFI'),'VPN must be reported as the active default route before underlying Wi-Fi/cellular transports');
+ assert.ok(statusBlock.includes('internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)'));
+ assert.ok(statusBlock.includes('validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)'));
  const resume=native.slice(native.indexOf('protected void onResume()'),native.indexOf('protected void onDestroy()'));
  assert.ok(resume.includes('registerNetworkMonitor();'),'Android must retry monitor registration when the Activity resumes');
  assert.ok(online.includes("window.addEventListener('bc:native-network'"));
@@ -53,4 +58,46 @@ test('Network recovery does not reset or rewrite account data',()=>{
  assert.ok(!recovery.includes("localStorage.clear()"));
  assert.ok(!recovery.includes("client.auth.signOut()"));
  assert.ok(!recovery.includes("bc_coin_action"));
+});
+
+test('Supabase health probe distinguishes HTTP service errors from connection failures and timeouts',async()=>{
+ const source=online.slice(online.indexOf('async function probeSupabaseReachability'),online.indexOf('function scheduleSupabaseProbe'));
+ const makeProbe=fetchImpl=>{
+  const context={
+   networkProbePromise:null,
+   config:()=>({url:'https://xqesmgtcxzafhsclwway.supabase.co'}),
+   emitNetworkDiagnostics:()=>{},
+   recordNetworkProbe:()=>{},
+   window:{fetch:fetchImpl,setTimeout:()=>1,clearTimeout:()=>{},BCNetworkDiagnostics:{android:{validated:true,vpn:true,transport:'vpn'}}},
+   AbortController,
+   Date
+  };
+  return vm.runInNewContext(source+'\\nprobeSupabaseReachability',context);
+ };
+ let request=null;
+ const reachable=await makeProbe(async(url,options)=>{request={url,options};return{status:204}})('test_reachable');
+ assert.equal(reachable.state,'reachable');
+ assert.equal(reachable.reachable,true);
+ assert.equal(reachable.httpStatus,204);
+ assert.equal(request.url,'https://xqesmgtcxzafhsclwway.supabase.co/auth/v1/health');
+ assert.equal(request.options.method,'GET');
+ assert.equal(request.options.credentials,'omit');
+ const serviceError=await makeProbe(async()=>({status:503}))('test_service_error');
+ assert.equal(serviceError.state,'service_error');
+ assert.equal(serviceError.reachable,true);
+ assert.equal(serviceError.httpStatus,503);
+ const connectionError=await makeProbe(async()=>{throw new TypeError('fetch failed')})('test_connection_error');
+ assert.equal(connectionError.state,'connection_error');
+ assert.equal(connectionError.reachable,false);
+ assert.equal(connectionError.errorClass,'dns_tls_cors_or_connection');
+ const timeout=await makeProbe(async()=>{const error=new Error('timed out');error.name='AbortError';throw error})('test_timeout');
+ assert.equal(timeout.state,'timeout');
+ assert.equal(timeout.errorClass,'timeout');
+});
+test('network probe telemetry is allowlisted and contains no endpoint, account, or raw error text',()=>{
+ const diagnostics=read('bloodchaos-ban/app/src/main/assets/www/bc-diagnostics.js');
+ assert.ok(diagnostics.includes("'network.probe':{state:"));
+ assert.ok(online.includes("window.BloodChaosDiagnostics?.log('network.probe'"));
+ assert.ok(online.includes("error_class:result.errorClass||'none'"));
+ assert.ok(!online.includes("log('network.probe',{url:"));
 });
