@@ -259,6 +259,9 @@ jobs:
           console.log('Hikari TTS: HeyGen voice, three attempts, playback watchdog, no reserve voice.');
           NODE
 
+      - name: Test Hikari multi-voice selection and TTS allowlist
+        run: node --test .github/tests/hikari-multi-voice.test.cjs
+
       - name: Validate Hikari personality OS
         working-directory: bloodchaos-ban
         run: |
