@@ -73,7 +73,7 @@ jobs:
       - name: Test HIKARI autonomous emotions, auto dance and 17-second startup
         run: node --test .github/tests/hikari-autonomous-dance-mini-update.test.cjs
       - name: Syntax-check HIKARI runtime and app integration
-        run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-autonomy.js
+        run: node --check bloodchaos-ban/app/src/main/assets/www/app.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-voice.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-vrm.js && node --check bloodchaos-ban/app/src/main/assets/www/hikari-autonomy.js
       - name: Test Hikari local Three.js and VRM dependency integrity
         run: node --test .github/tests/hikari-vrm-assets.test.cjs
       - name: Test stable Tik Blood entry, tree and Hikari restoration
