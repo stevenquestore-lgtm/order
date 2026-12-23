@@ -231,9 +231,11 @@ async function start(){
  finally{setBusy(false);paint()}
 }
 function openLobby(){
- show();showLobby();$('hikariDurakLogin').classList.add('hidden');
- if(!window.BloodChaosAuth?.isAuthenticated){$('hikariDurakLogin').classList.remove('hidden');setStatus('НУЖЕН АККАУНТ');return}
- setStatus('ВЫБЕРИ РЕЖИМ');
+ show();$('hikariDurakLogin').classList.add('hidden');
+ if(!window.BloodChaosAuth?.isAuthenticated){showLobby();$('hikariDurakLogin').classList.remove('hidden');setStatus('НУЖЕН АККАУНТ');return}
+ let saved='';try{saved=localStorage.getItem(key())||''}catch(e){}
+ if(game||saved){void start();return}
+ showLobby();setStatus('ВЫБЕРИ РЕЖИМ');
 }
 function close(){if(busy)return;transferSelectMode=false;hide();if(game)setStatus('ПАРТИЯ СОХРАНЕНА · МОЖНО ВЕРНУТЬСЯ')}
 launch.addEventListener('click',openLobby);
