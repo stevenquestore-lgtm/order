@@ -33,6 +33,23 @@ alter table public.bc_hikari_durak_daily enable row level security;
 alter table public.bc_hikari_durak_requests enable row level security;
 revoke all on public.bc_hikari_durak_sessions,public.bc_hikari_durak_daily,public.bc_hikari_durak_requests from public,anon,authenticated;
 
+create or replace function public.bc_hikari_durak_action_snapshot(p_state jsonb)
+returns jsonb language sql immutable security definer set search_path=''
+as $function$
+  select jsonb_build_object(
+    'playerHand',coalesce(p_state->'player_hand','[]'::jsonb),
+    'aiHandCount',jsonb_array_length(coalesce(p_state->'ai_hand','[]'::jsonb)),
+    'deckCount',jsonb_array_length(coalesce(p_state->'deck','[]'::jsonb)),
+    'trumpSuit',p_state->'trump_suit',
+    'phase',p_state->'phase',
+    'table',coalesce(p_state->'table','[]'::jsonb),
+    'message',coalesce(p_state->'message','""'::jsonb),
+    'winner',p_state->'winner'
+  );
+$function$;
+revoke all on function public.bc_hikari_durak_action(text,jsonb,uuid) from public,anon;
+grant execute on function public.bc_hikari_durak_action(text,jsonb,uuid) to authenticated;
+
 create or replace function public.bc_hikari_durak_action(
   p_action text, p_payload jsonb default '{}'::jsonb, p_request_id uuid default null
 ) returns jsonb
@@ -198,6 +215,18 @@ begin
     v_state:=jsonb_set(v_state,'{message}',to_jsonb('Ты забрал карту. Хикари продолжает атаку.'));
   end if;
 
+  -- Hikari takes her turn after the player has completed a defense or pickup,
+  -- and immediately after she successfully defends the player's attack.
+  if v_phase='ai_attack' and v_action in ('attack','defend','pickup') then
+    if cardinality(v_ah)>0 then
+      select x into v_attack from unnest(v_ah) x
+        order by case when x/9=v_trump then 1 else 0 end,x%9 limit 1;
+      v_ah:=array_remove(v_ah,v_attack);
+      v_table:=jsonb_build_array(jsonb_build_object('attack',v_attack,'defense',null));
+      v_phase:='player_defend';
+    else v_phase:='player_attack'; end if;
+  end if;
+
   -- Resolve the AI attack after the player successfully defended or picked up.
   if v_phase='ai_attack' and v_action in ('defend','pickup') then
     if cardinality(v_ah)>0 then
@@ -248,20 +277,4 @@ begin
 end;
 $function$;
 
-create or replace function public.bc_hikari_durak_action_snapshot(p_state jsonb)
-returns jsonb language sql immutable security definer set search_path=''
-as $function$
-  select jsonb_build_object(
-    'playerHand',coalesce(p_state->'player_hand','[]'::jsonb),
-    'aiHandCount',jsonb_array_length(coalesce(p_state->'ai_hand','[]'::jsonb)),
-    'deckCount',jsonb_array_length(coalesce(p_state->'deck','[]'::jsonb)),
-    'trumpSuit',p_state->'trump_suit',
-    'phase',p_state->'phase',
-    'table',coalesce(p_state->'table','[]'::jsonb),
-    'message',coalesce(p_state->'message','""'::jsonb),
-    'winner',p_state->'winner'
-  );
-$function$;
-revoke all on function public.bc_hikari_durak_action(text,jsonb,uuid) from public,anon;
-grant execute on function public.bc_hikari_durak_action(text,jsonb,uuid) to authenticated;
 revoke all on function public.bc_hikari_durak_action_snapshot(jsonb) from public,anon,authenticated;
