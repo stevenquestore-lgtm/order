@@ -15,7 +15,7 @@ const migration=read('bloodchaos-ban/supabase/migrations/20261223170000_hikari_d
 test('Hikari Durak is isolated, reachable from Arcade and has its own responsive overlay',()=>{
  for(const id of ['hikariDurakLaunch','hikariDurakOverlay','hikariDurakHand','hikariDurakTable','hikariDurakPickup','hikariDurakResult','hikariDurakRestart'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(html,/hikari-durak\.css/);
- assert.match(html,/online\.js"><script src="hikari-durak\.js"/);
+ assert.match(html,/online\\.js"><\\/script><script src="hikari-durak\\.js"/);
  assert.match(css,/safe-area-inset-top/);
  assert.match(css,/max-width:370px/);
 });
