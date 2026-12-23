@@ -104,3 +104,5 @@
 .private-cluster-module .cluster-toggle.blocked{border-color:#a94a58;background:#38131e;color:#ffc1c8}
 .private-cluster-module .cluster-toggle.unblocked{border-color:#397e65;background:#102b24;color:#a5edce}
 @media(max-width:390px){.private-cluster-entry{gap:10px;padding:14px 11px}.private-cluster-entry-icon{flex-basis:44px;height:44px}.private-cluster-entry-copy b{font-size:20px}.private-cluster-module .cluster{flex-wrap:wrap}.private-cluster-module .cluster .info{min-width:105px}.private-cluster-module .cluster-toggle{margin-left:auto}}
+
+.private-cluster-module.hidden{display:none!important}
