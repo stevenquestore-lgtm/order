@@ -204,6 +204,7 @@
   });
  }
  function initVoicePicker(){
+  if(typeof document==='undefined'||typeof document.getElementById!=='function')return;
   const select=document.getElementById('hikariVoiceSelect'),button=document.getElementById('hikariVoicePreview');if(!select)return;
   select.addEventListener('change',()=>setVoice(select.value));
   if(button)button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;const original=button.textContent;button.textContent='СЛУШАЕМ…';try{const ok=await preview(select.value);button.textContent=ok?'ПОВТОРИТЬ':'ПОПРОБОВАТЬ ЕЩЁ';}finally{button.disabled=false;if(button.textContent==='СЛУШАЕМ…')button.textContent=original}});
