@@ -618,7 +618,7 @@ async function probeSupabaseReachability(reason='startup'){
  networkProbePromise=(async()=>{
   try{
    timer=window.setTimeout(()=>controller.abort(),6500);
-   const endpoint=c.url.replace(/\\/$/,'')+'/auth/v1/health';
+   const endpoint=c.url.replace(/\/$/,'')+'/auth/v1/health';
    const response=await window.fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
    const result={state:response.status>=500?'service_error':'reachable',reachable:true,httpStatus:response.status,checkedAt:Date.now(),reason,errorClass:null};
    window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
