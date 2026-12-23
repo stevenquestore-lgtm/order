@@ -15,6 +15,7 @@
   if(selectedVoiceId)select.value=selectedVoiceId;
   if(button)button.disabled=!voiceCatalog.length;
   if(status)status.textContent=voiceCatalog.length?'Голос сохранится на этом устройстве · '+voiceCatalog.length+' вариантов':'Голоса временно недоступны · используется голос по умолчанию';
+  const retry=document.getElementById('hikariVoiceRetry');if(retry)retry.hidden=!!voiceCatalog.length;
  }
  function setVoice(id){
   const voice=voiceCatalog.find(item=>item.id===id);if(!voice)return false;
@@ -205,11 +206,12 @@
  }
  function initVoicePicker(){
   if(typeof document==='undefined'||typeof document.getElementById!=='function')return;
-  const select=document.getElementById('hikariVoiceSelect'),button=document.getElementById('hikariVoicePreview');if(!select)return;
+  const select=document.getElementById('hikariVoiceSelect'),button=document.getElementById('hikariVoicePreview'),retry=document.getElementById('hikariVoiceRetry');if(!select)return;
   select.addEventListener('change',()=>setVoice(select.value));
   if(button)button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;const original=button.textContent;button.textContent='СЛУШАЕМ…';try{const ok=await preview(select.value);button.textContent=ok?'ПОВТОРИТЬ':'ПОПРОБОВАТЬ ЕЩЁ';}finally{button.disabled=false;if(button.textContent==='СЛУШАЕМ…')button.textContent=original}});
-  void loadVoices();
-  window.addEventListener('online',()=>void loadVoices(true));
+  if(retry)retry.addEventListener('click',async()=>{retry.disabled=true;retry.textContent='ПОДКЛЮЧАЕМСЯ…';await loadVoices(true);retry.disabled=false;retry.textContent='↻ ПОВТОРИТЬ ЗАГРУЗКУ ГОЛОСОВ'});
+  const retryIfNeeded=()=>{if(!voiceCatalog.length&&(!navigator||navigator.onLine!==false))void loadVoices(true)};
+  void loadVoices();window.addEventListener('online',retryIfNeeded);window.addEventListener('focus',retryIfNeeded);window.addEventListener('bc:auth-state',retryIfNeeded);document.addEventListener('visibilitychange',()=>{if(!document.hidden)retryIfNeeded()});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initVoicePicker,{once:true});else initVoicePicker();
  function speak(){return false}

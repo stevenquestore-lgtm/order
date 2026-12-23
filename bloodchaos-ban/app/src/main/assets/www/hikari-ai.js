@@ -108,7 +108,7 @@
    try{window.BloodChaos.startVoiceRecognition()}catch(e){setStatus('Не удалось запустить микрофон Android.')}
   }else startBrowserRecognition();
  }
- const randomAction=$('hikariRandomAction'),knowledgeAction=$('hikariKnowledgeAction');
+ const randomAction=$('hikariRandomAction'),knowledgeAction=$('hikariKnowledgeAction'),moodAction=$('hikariMoodAction');
   const randomPrompts=[
    'Хикари, удиви меня чем-нибудь неожиданным и интересным. Выбери сама тему и расскажи коротко.',
    'Хикари, придумай для меня необычный мини-челлендж на сегодня.',
@@ -118,6 +118,7 @@
   ];
   randomAction?.addEventListener('click',()=>{if(busy)return;try{window.HikariVRM?.react?.(['smile','curious','laugh','heart'][Math.floor(Math.random()*4)])}catch(e){}askHikari(randomPrompts[Math.floor(Math.random()*randomPrompts.length)])});
   knowledgeAction?.addEventListener('click',()=>{if(busy)return;try{window.HikariVRM?.react?.('curious')}catch(e){}askHikari('Хикари, давай режим познания: расскажи один действительно интересный и проверяемый факт из науки, истории, технологий или природы. Объясни, почему это важно, простыми словами.')});
+  moodAction?.addEventListener('click',()=>{if(busy)return;try{window.HikariVRM?.react?.('smile')}catch(e){}askHikari('Хикари, давай поговорим о настроении. Расскажи, какое у тебя сейчас настроение в нашей беседе, подбери ему красивое короткое описание и спроси, как настроение у командира. Не утверждай, что у тебя есть человеческие чувства — отвечай тепло, как виртуальная напарница.')});
   button.addEventListener('click',startListening);
  const switchAccount=()=>{const next=accountId();if(next===historyAccount)return;sessionGeneration++;historyAccount=next;history=loadHistory(next);busy=false;voiceStopRequested=true;lastSpokenAnswer='';lastSpokenEmotion='';try{recognition?.abort()}catch(e){}try{window.HikariVoice?.stop()}catch(e){}setListening(false);setBusy(false);setSpeaking(false);setReply('');setStatus(next==='guest'?'Гостевой диалог Хикари':'Диалог загружен для текущего аккаунта');renderChat(history)};
  window.addEventListener('bc:auth-state',switchAccount);
