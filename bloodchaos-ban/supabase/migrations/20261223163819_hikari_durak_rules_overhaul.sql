@@ -41,6 +41,9 @@ as $$
     'canTransfer',coalesce(p_state->>'phase','')='player_defend'
       and coalesce(p_state->>'mode','podkidnoy')='perevodnoy'
       and not exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e where e->'defense'<>'null'::jsonb)
+      and jsonb_array_length(coalesce(p_state->'player_hand','[]'::jsonb))>jsonb_array_length(coalesce(p_state->'table','[]'::jsonb))+1
+      and exists(select 1 from jsonb_array_elements_text(coalesce(p_state->'player_hand','[]'::jsonb)) c
+        where exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e where (e->>'attack')::integer%9=c::integer%9))
   );
 $$;
 
@@ -151,6 +154,8 @@ begin
       v_state:=jsonb_set(v_state,'{ai_hand}',to_jsonb(v_ah),true);
       v_state:=jsonb_set(v_state,'{phase}','"player_defend"'::jsonb,true);
       v_state:=jsonb_set(v_state,'{defender_limit}',to_jsonb(v_defender_limit),true);
+    v_state:=jsonb_set(v_state,'{player_limit}',to_jsonb(v_player_limit),true);
+      v_state:=jsonb_set(v_state,'{player_limit}',to_jsonb(least(6,cardinality(v_ph))),true);
       v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари открывает атаку. Смотри на каждую карту и выбирай защиту.'::text),true);
       v_state:=jsonb_set(v_state,'{event}','"hikari_attack"'::jsonb,true);
     end if;
@@ -335,6 +340,7 @@ begin
           v_table:=v_table||jsonb_build_array(jsonb_build_object('attack',v_card,'defense',null));
         end loop;
         v_phase:='player_defend';
+        v_player_limit:=least(6,cardinality(v_ph));
         v_event:='hikari_attack';
         v_message:='Моя очередь. Попробуй отбить каждую карту!';
       else
@@ -416,7 +422,7 @@ begin
           v_ah:=array_remove(v_ah,v_card);
           v_table:=v_table||jsonb_build_array(jsonb_build_object('attack',v_card,'defense',null));
         end loop;
-        v_phase:='player_defend';v_event:='hikari_attack';v_message:='Хикари снова атакует. Сможешь отбиться?';
+        v_phase:='player_defend';v_player_limit:=least(6,cardinality(v_ph));v_event:='hikari_attack';v_message:='Хикари снова атакует. Сможешь отбиться?';
       else
         v_phase:='player_attack';v_table:='[]'::jsonb;v_event:='player_attack';v_message:='Твой ход. Стол чистый.';
       end if;
@@ -459,14 +465,14 @@ begin
           v_ah:=array_remove(v_ah,v_card);
           v_table:=v_table||jsonb_build_array(jsonb_build_object('attack',v_card,'defense',null));
         end loop;
-        v_phase:='player_defend';v_event:='hikari_attack';v_message:='Карты забрал — но атака продолжается. Защищайся!';
+        v_phase:='player_defend';v_player_limit:=least(6,cardinality(v_ph));v_event:='hikari_attack';v_message:='Карты забрал — но атака продолжается. Защищайся!';
       else
         v_phase:='player_attack';v_event:='player_attack';v_message:='Хикари осталась без карт. Твой ход!';
       end if;
     end if;
 
   elsif v_action='transfer' then
-    if v_mode<>'perevodnoy' then raise exception 'Перевод доступен только в режиме «Переводной».''; end if;
+    if v_mode<>'perevodnoy' then raise exception 'Перевод доступен только в режиме «Переводной». '; end if;
     if v_phase<>'player_defend' then raise exception 'Сейчас нельзя переводить атаку.'; end if;
     if exists(select 1 from jsonb_array_elements(v_table) e where e->'defense'<>'null'::jsonb) then
       raise exception 'Перевести можно только до того, как побита первая карта.';
