@@ -24,23 +24,26 @@ function getMount(){
   host.className='bc-winter-tools';
   host.setAttribute('aria-label','Зимняя коллекция и новогодний конкурс');
  }
- // Keep the shared winter tools container visible in the central home area.
- // The winter-events module may create it after the tree; move it below Hikari
- // so the contest launch card is immediately visible without scrolling past the tree.
- const anchor=document.getElementById('petHomeOpen');
+ // The contest mount is a permanent home-screen slot directly below the commander card.
+ // Prefer that anchor over Hikari so later DOMContentLoaded insertions cannot push the gift away.
  const commander=document.querySelector('#homeDashboard .home-commander');
+ const anchor=document.getElementById('petHomeOpen');
  const hero=document.querySelector('#homeDashboard .hero');
- if(anchor?.parentNode) anchor.insertAdjacentElement('afterend',host);
- else if(commander?.parentNode) commander.insertAdjacentElement('afterend',host);
- else if(hero?.parentNode) hero.parentNode.insertBefore(host,hero);
+ if(commander?.parentNode&&host.parentNode!==commander.parentNode) commander.insertAdjacentElement('afterend',host);
+ else if(!host.isConnected&&anchor?.parentNode) anchor.insertAdjacentElement('afterend',host);
+ else if(!host.isConnected&&hero?.parentNode) hero.parentNode.insertBefore(host,hero);
  else if(!host.isConnected) document.body.append(host);
  return host;
 }
 function ensureLaunchButton(){
- const host=getMount();if(host.querySelector('#bcNewYearContestLaunch'))return;
- const button=document.createElement('button');button.type='button';button.id='bcNewYearContestLaunch';button.className='bc-ny-contest-launch';
- button.innerHTML='<span class="bc-ny-contest-launch-gift">🎁</span><span><b>КОНКУРС</b><small>5 НОВОГОДНИХ ПРИЗОВ · ДО 1000 ₽</small></span><i>ОТКРЫТЬ ↗</i>';
- button.addEventListener('click',openContest);host.prepend(button);
+ const host=getMount();
+ let button=host.querySelector('#bcNewYearContestLaunch');
+ if(!button){
+  button=document.createElement('button');button.type='button';button.id='bcNewYearContestLaunch';button.className='bc-ny-contest-launch';
+  button.innerHTML='<span class="bc-ny-contest-launch-gift">🎁</span><span><b>КОНКУРС</b><small>5 ПРИЗОВЫХ МЕСТ · ПРИЗЫ ДО 1000 ₽</small></span><i>УЧАСТВОВАТЬ ↗</i>';
+  host.prepend(button);
+ }
+ if(button.dataset.contestHandler!=='1'){button.addEventListener('click',openContest);button.dataset.contestHandler='1'}
 }
 function closePanel(){const panel=document.getElementById('bcNewYearContestPanel');if(panel)panel.remove();if(deadlineTimer){clearInterval(deadlineTimer);deadlineTimer=null}}
 function createPanel(){
