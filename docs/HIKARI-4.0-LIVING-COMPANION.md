@@ -55,7 +55,7 @@ Android candidate build is run by the repository's `bloodchaos-validation.yml` w
 1. Install over the prior signed candidate without uninstalling.
 2. Open Hikari and wait for the default 3D VRM model to finish loading.
 3. Open wardrobe and select each of the five outfits; confirm Hikari's selected Speechify voice speaks.
-4. Select an accessory; confirm Hikari's HeyGen voice speaks.
+4. Select an accessory; confirm Hikari's selected Speechify voice speaks.
 5. Turn off network and select an outfit; confirm the outfit still applies and no Android robotic voice starts.
 6. Apply a saved look; confirm one combined voice line rather than two overlapping lines.
 7. Run all four dances and stop each manually.
