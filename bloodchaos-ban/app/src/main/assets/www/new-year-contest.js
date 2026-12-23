@@ -18,7 +18,7 @@ function showToast(message){
 }
 function getMount(){
  let host=document.getElementById('bcWinterTools');
- if(!host){host=document.createElement('div');host.id='bcWinterTools';host.className='bc-winter-tools';const hero=document.querySelector('.hero');if(hero?.parentNode)hero.parentNode.insertBefore(host,hero.nextSibling);else document.body.append(host)}
+ if(!host){host=document.createElement('div');host.id='bcWinterTools';host.className='bc-winter-tools';const tree=document.querySelector('.tree-experience');const hero=document.querySelector('.hero');if(tree?.parentNode)tree.insertAdjacentElement('afterend',host);else if(hero?.parentNode)hero.parentNode.insertBefore(host,hero.nextSibling);else document.body.append(host)}
  return host;
 }
 function ensureLaunchButton(){
