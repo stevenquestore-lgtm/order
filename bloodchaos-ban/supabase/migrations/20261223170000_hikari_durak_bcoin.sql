@@ -7,6 +7,7 @@ create table if not exists public.bc_hikari_durak_sessions (
   turn_count integer not null default 0 check (turn_count >= 0),
   winner text check (winner in ('player','ai')),
   reward_bc integer not null default 0 check (reward_bc between 0 and 400),
+  reward_reason text not null default 'not_a_win' check (reward_reason in ('not_a_win','awarded','daily_cap','too_fast')),
   started_at timestamptz not null default clock_timestamp(),
   finished_at timestamptz,
   updated_at timestamptz not null default clock_timestamp()
@@ -137,7 +138,7 @@ begin
   if v_action='load' then
     return jsonb_build_object('session_id',v_session.id,'status',v_session.status,
       'game',public.bc_hikari_durak_action_snapshot(v_session.state),
-      'winner',v_session.winner,'reward_bc',v_session.reward_bc);
+      'winner',v_session.winner,'reward_bc',v_session.reward_bc,'reward_reason',v_session.reward_reason);
   end if;
   if v_action='abandon' then
     if v_session.status='active' then
@@ -275,7 +276,7 @@ begin
       end if;
     end if;
   end if;
-  update public.bc_hikari_durak_sessions set reward_bc=v_reward where id=v_session.id;
+  update public.bc_hikari_durak_sessions set reward_bc=v_reward,reward_reason=v_reward_reason where id=v_session.id;
   v_response:=jsonb_build_object('session_id',v_session.id,'status',v_session.status,
     'game',public.bc_hikari_durak_action_snapshot(v_state),'winner',v_winner,'reward_bc',v_reward,'reward_reason',v_reward_reason);
   update public.bc_hikari_durak_requests set response=v_response where user_id=v_user and request_id=p_request_id;
