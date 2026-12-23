@@ -56,3 +56,12 @@ test('Leaving Tik Blood pauses its automatic music-pack download and keeps the p
   const pause = java.slice(java.indexOf('@Override protected void onPause()'), java.indexOf('@Override protected void onResume()'));
   assert.match(pause, /new Bridge\(\)\.pauseTikBloodMusicPackDownload\(\)/);
 });
+
+
+test('Returning to the app advances or resumes a BLOODCHAOS MUSIC track that ended while backgrounded', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  assert.match(app, /window\.BloodChaosMusicOnForeground=\(\)=>/);
+  assert.match(app, /if\(audio\.ended\)\{trackAdvancePending=false;next\(\)/);
+  assert.match(java, /BloodChaosMusicOnForeground/);
+});
