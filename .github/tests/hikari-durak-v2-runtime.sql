@@ -188,7 +188,7 @@ declare
 begin
   insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at,is_sso_user,is_anonymous)
     values(v_user,'authenticated','authenticated',v_email,'',clock_timestamp(),clock_timestamp(),false,false);
-  insert into public.profiles(id,username) values(v_user,'durakrewardtest');
+  insert into public.profiles(id,username) values(v_user,'durakrewardtest') on conflict(id) do update set username=excluded.username;
   perform set_config('request.jwt.claim.sub',v_user::text,true);
   perform set_config('request.jwt.claim.role','authenticated',true);
   foreach v_expected in array v_rewards loop
