@@ -6,11 +6,6 @@ concurrency:
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'bloodchaos-ban/app/build.gradle'
 
 permissions:
   contents: write
