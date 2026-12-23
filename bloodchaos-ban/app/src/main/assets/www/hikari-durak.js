@@ -244,14 +244,14 @@ $('hikariDurakFinishDefense').addEventListener('click',()=>move('finish_defense'
 $('hikariDurakPickup').addEventListener('click',()=>move('pickup'));
 $('hikariDurakTransfer').addEventListener('click',()=>{if(busy||!game?.canTransfer)return;transferSelectMode=!transferSelectMode;paint()});
 $('hikariDurakRestart').addEventListener('click',()=>{if(busy)return;sessionId='';game=null;transferSelectMode=false;try{localStorage.removeItem(key())}catch(e){}$('hikariDurakResult').classList.add('hidden');showLobby();setStatus('ВЫБЕРИ РЕЖИМ ДЛЯ РЕВАНША')});
-document.querySelectorAll('#hikariDurakModes [data-mode]').forEach(button=>button.addEventListener('click',()=>{
+document.querySelectorAll('#hikariDurakModes [data-durak-mode]').forEach(button=>button.addEventListener('click',()=>{
  if(busy||game)return;
- selectedMode=button.dataset.mode||'podkidnoy';
+ selectedMode=button.dataset.durakMode||'podkidnoy';
  try{localStorage.setItem(modeKey(),selectedMode)}catch(e){}
- document.querySelectorAll('#hikariDurakModes [data-mode]').forEach(item=>{const active=item===button;item.classList.toggle('is-selected',active);item.setAttribute('aria-pressed',String(active))});
+ document.querySelectorAll('#hikariDurakModes [data-durak-mode]').forEach(item=>{const active=item===button;item.classList.toggle('is-selected',active);item.setAttribute('aria-pressed',String(active))});
 }));
 try{const savedMode=localStorage.getItem(modeKey());if(savedMode&&modeNames[savedMode])selectedMode=savedMode}catch(e){}
-document.querySelectorAll('#hikariDurakModes [data-mode]').forEach(button=>{const active=button.dataset.mode===selectedMode;button.classList.toggle('is-selected',active);button.setAttribute('aria-pressed',String(active))});
+document.querySelectorAll('#hikariDurakModes [data-durak-mode]').forEach(button=>{const active=button.dataset.durakMode===selectedMode;button.classList.toggle('is-selected',active);button.setAttribute('aria-pressed',String(active))});
 $('hikariDurakLoginButton').addEventListener('click',()=>{hide();document.querySelector('[data-tab="profile"]')?.click()});
 window.addEventListener('bc:auth-state',()=>{if(!overlay.classList.contains('hidden')&&!window.BloodChaosAuth?.isAuthenticated){sessionId='';game=null;showLobby();$('hikariDurakLogin').classList.remove('hidden');message.textContent='Сессия аккаунта завершена. Войди снова, чтобы продолжить.';setStatus('НУЖЕН ВХОД')}});
 })();
