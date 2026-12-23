@@ -1,12 +1,13 @@
-#bcNewYearContestLaunch{position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:76px;display:flex;align-items:center;gap:14px;margin:12px 0 15px;padding:14px 16px;border:1px solid #e1bf70;border-radius:15px;background:radial-gradient(ellipse at 12% 0%,#8c3444 0%,transparent 52%),radial-gradient(ellipse at 90% 100%,#6c4a20 0%,transparent 48%),linear-gradient(115deg,#29111c,#111a29 72%,#302313);color:#fff2cf;text-align:left;box-shadow:0 0 28px #d6ad5b44,inset 0 1px #fff4;cursor:pointer;animation:bcContestGlow 3s ease-in-out infinite}
-#bcNewYearContestLaunch:before{content:"";position:absolute;inset:5px;border:1px solid #f4d58b33;border-radius:10px;pointer-events:none;z-index:-1}
-#bcNewYearContestLaunch .bc-ny-contest-launch-gift{flex:0 0 auto;font-size:40px;filter:drop-shadow(0 0 14px #f4c66b);animation:bcGiftFloat 2.4s ease-in-out infinite}
-@keyframes bcGiftFloat{50%{transform:translateY(-3px) rotate(-4deg)}}
-#bcNewYearContestLaunch span:nth-child(2){display:grid;gap:3px;flex:1}
-#bcNewYearContestLaunch b{font:900 19px/1 system-ui;letter-spacing:2px;color:#ffe4a0;text-shadow:0 0 15px #e2b55c88}
-#bcNewYearContestLaunch small{font:700 8px system-ui;letter-spacing:1.2px;color:#c9b8a0}
-#bcNewYearContestLaunch i{font:800 9px system-ui;letter-spacing:1px;color:#f8d994;font-style:normal}
-@keyframes bcContestGlow{50%{box-shadow:0 0 32px #d6ad5b55,inset 0 1px #fff5}}
+#bcNewYearContestLaunch{position:relative;display:block;width:min(100%,760px);margin:14px auto 18px;padding:0;overflow:hidden;border:1px solid #e4c477;border-radius:20px;background:radial-gradient(ellipse at 50% 40%,#563044 0%,#111b2b 68%,#080d17 100%);box-shadow:0 0 34px #d6ad5b55,0 15px 34px #0008,inset 0 1px #fff5;color:#fff2cf;cursor:pointer;line-height:0;isolation:isolate;animation:bcContestGlow 3s ease-in-out infinite}
+#bcNewYearContestLaunch:before{content:"";position:absolute;inset:6px;z-index:1;border:1px solid #f4d58b55;border-radius:14px;pointer-events:none}
+#bcNewYearContestLaunch:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(115deg,#fff0 25%,#fff2 48%,#fff0 68%);transform:translateX(-120%);animation:bcContestSweep 6s ease-in-out infinite;pointer-events:none}
+#bcNewYearContestLaunch .bc-ny-contest-art{display:block;position:relative;z-index:0;width:100%;height:auto;max-height:310px;object-fit:contain;filter:drop-shadow(0 8px 14px #0008);transition:transform .25s ease}
+#bcNewYearContestLaunch:active .bc-ny-contest-art{transform:scale(.985)}
+#bcNewYearContestLaunch:focus-visible{outline:3px solid #ffe4a0;outline-offset:4px}
+@keyframes bcContestGlow{50%{box-shadow:0 0 42px #d6ad5b77,0 15px 34px #0008,inset 0 1px #fff7}}
+@keyframes bcContestSweep{0%,55%{transform:translateX(-120%)}78%,100%{transform:translateX(120%)}}
+@media(max-width:480px){#bcNewYearContestLaunch{margin:11px auto 15px;border-radius:16px}#bcNewYearContestLaunch:before{inset:4px;border-radius:12px}#bcNewYearContestLaunch .bc-ny-contest-art{max-height:none}}
+@media(prefers-reduced-motion:reduce){#bcNewYearContestLaunch,#bcNewYearContestLaunch:after{animation:none}}
 .bc-ny-contest-overlay{position:fixed;z-index:100050;inset:0;display:grid;place-items:center;padding:12px;background:#03060beF;backdrop-filter:blur(12px);overflow:auto;animation:bcContestFade .28s ease}
 .bc-ny-contest-scene{position:relative;isolation:isolate;width:min(100%,560px);max-height:calc(100dvh - 24px);overflow:auto;padding:26px 18px 20px;border:1px solid #d8b96f;border-radius:20px;background:radial-gradient(ellipse at 50% -10%,#725037 0%,transparent 42%),radial-gradient(ellipse at 0% 40%,#4a1b32 0%,transparent 40%),linear-gradient(155deg,#17263a,#090e19 68%,#211725);box-shadow:0 0 55px #d5ae5c33,0 30px 100px #000; color:#f8edda;animation:bcContestRise .38s cubic-bezier(.2,.8,.2,1)}
 .bc-ny-contest-scene:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#d7b76d 1px,transparent 1.5px);background-size:39px 47px,67px 71px;background-position:0 0,20px 30px;opacity:.22}

@@ -40,7 +40,7 @@ function ensureLaunchButton(){
  let button=host.querySelector('#bcNewYearContestLaunch');
  if(!button){
   button=document.createElement('button');button.type='button';button.id='bcNewYearContestLaunch';button.className='bc-ny-contest-launch';
-  button.innerHTML='<span class="bc-ny-contest-launch-gift">🎁</span><span><b>КОНКУРС</b><small>5 ПРИЗОВЫХ МЕСТ · ПРИЗЫ ДО 1000 ₽</small></span><i>УЧАСТВОВАТЬ ↗</i>';
+  button.setAttribute('aria-label','Открыть новогодний конкурс');button.innerHTML='<img class="bc-ny-contest-art" src="./new-year-contest-santa-gift.svg" alt="Дед Мороз держит большой подарок с надписью КОНКУРС — НАЖМИ НА МЕНЯ" decoding="async">';
   host.prepend(button);
  }
  if(button.dataset.contestHandler!=='1'){button.addEventListener('click',openContest);button.dataset.contestHandler='1'}
