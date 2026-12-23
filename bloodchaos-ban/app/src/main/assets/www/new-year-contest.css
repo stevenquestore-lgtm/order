@@ -1,5 +1,7 @@
-#bcNewYearContestLaunch{width:100%;display:flex;align-items:center;gap:12px;margin:10px 0;padding:13px 15px;border:1px solid #d5b66e;border-radius:13px;background:radial-gradient(ellipse at 12% 0%,#6b2b35 0%,transparent 48%),linear-gradient(115deg,#251018,#101a2a 72%,#2b2114);color:#fff2cf;text-align:left;box-shadow:0 0 24px #d6ad5b2b,inset 0 1px #fff3;cursor:pointer;animation:bcContestGlow 3s ease-in-out infinite}
-#bcNewYearContestLaunch .bc-ny-contest-launch-gift{font-size:34px;filter:drop-shadow(0 0 12px #f4c66b)}
+#bcNewYearContestLaunch{position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:76px;display:flex;align-items:center;gap:14px;margin:12px 0 15px;padding:14px 16px;border:1px solid #e1bf70;border-radius:15px;background:radial-gradient(ellipse at 12% 0%,#8c3444 0%,transparent 52%),radial-gradient(ellipse at 90% 100%,#6c4a20 0%,transparent 48%),linear-gradient(115deg,#29111c,#111a29 72%,#302313);color:#fff2cf;text-align:left;box-shadow:0 0 28px #d6ad5b44,inset 0 1px #fff4;cursor:pointer;animation:bcContestGlow 3s ease-in-out infinite}
+#bcNewYearContestLaunch:before{content:"";position:absolute;inset:5px;border:1px solid #f4d58b33;border-radius:10px;pointer-events:none;z-index:-1}
+#bcNewYearContestLaunch .bc-ny-contest-launch-gift{flex:0 0 auto;font-size:40px;filter:drop-shadow(0 0 14px #f4c66b);animation:bcGiftFloat 2.4s ease-in-out infinite}
+@keyframes bcGiftFloat{50%{transform:translateY(-3px) rotate(-4deg)}}
 #bcNewYearContestLaunch span:nth-child(2){display:grid;gap:3px;flex:1}
 #bcNewYearContestLaunch b{font:900 19px/1 system-ui;letter-spacing:2px;color:#ffe4a0;text-shadow:0 0 15px #e2b55c88}
 #bcNewYearContestLaunch small{font:700 8px system-ui;letter-spacing:1.2px;color:#c9b8a0}
