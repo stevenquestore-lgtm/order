@@ -31,7 +31,7 @@ test('Hikari routes dynamic BLOOD AI replies through the configured HeyGen TTS v
   assert.match(voice, /functions\/v1\/hikari-tts/);
   assert.match(voice, /speakDynamic/);
   assert.match(voice, /BC_SUPABASE_CONFIG/);
-  assert.match(tts, /const VOICE_ID = "cb404f2d35334184839c66cbab7937b2"/);
+  assert.match(tts, /const DEFAULT_VOICE_ID = "cb404f2d35334184839c66cbab7937b2"/);
   assert.doesNotMatch(voice, /browserFallback|speechSynthesis|SpeechSynthesisUtterance/);
   assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);
   assert.match(ai, /speakDynamic\(answer,bubble,emotion\)/);
