@@ -192,11 +192,33 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Verify release publishing credential
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          RELEASE_TOKEN: ${{ secrets.BLOODCHAOS_RELEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::error::BLOODCHAOS_RELEASE_TOKEN is missing or unavailable to this workflow. No fallback token will be used."
+            exit 1
+          fi
+          HTTP_CODE=$(curl -sS -o "$RUNNER_TEMP/release-token-check.json" -w "%{http_code}" \
+            -H "Authorization: Bearer $RELEASE_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/stevenquestore-lgtm/order)
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::BLOODCHAOS_RELEASE_TOKEN cannot access this repository (HTTP $HTTP_CODE). Check token repository access and expiration."
+            cat "$RUNNER_TEMP/release-token-check.json"
+            exit 1
+          fi
+          echo "Release token is present and can access the target repository."
+
       - name: Publish GitHub Release
         if: steps.signing.outputs.ready == 'true'
         uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.BLOODCHAOS_RELEASE_TOKEN }}
         with:
-          token: ${{ secrets.BLOODCHAOS_RELEASE_TOKEN || github.token }}
+          token: ${{ secrets.BLOODCHAOS_RELEASE_TOKEN }}
           tag_name: v${{ steps.meta.outputs.version }}
           target_commitish: ${{ steps.meta.outputs.target }}
           name: BLOODCHAOS v${{ steps.meta.outputs.version }}
