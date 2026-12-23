@@ -32,14 +32,6 @@
  const voiceEnabled=()=>{
   try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(error){return true}
  };
- const greeting=(now,lastVisit)=>{
-  if(lastVisit&&now-lastVisit>=RETURN_GAP)return 'С возвращением, командир. Я на месте — продолжим с того, на чём остановились.';
-  const hour=new Date(now).getHours();
-  if(hour>=5&&hour<11)return 'Доброе утро, командир. Я уже здесь. С чего начнём?';
-  if(hour>=11&&hour<17)return 'Рада тебя видеть, командир. Я готова помочь с делами в BLOODCHAOS.';
-  if(hour>=17&&hour<23)return 'С возвращением, командир. Я рядом — давай спокойно разберёмся с делами.';
-  return 'Ты ещё не спишь? Я рядом, если понадобится помощь.';
- };
  function pendingGameEvent(state,now){
   let event=null;
   try{event=window.HikariPersonality?.state?.lastGameEvent||null}catch(error){}
@@ -55,27 +47,11 @@
   timer=0;
   if(!isHikariVisible()||!window.HikariVRM)return false;
   const uid=accountId(),now=Date.now(),state=read(uid),event=pendingGameEvent(state,now);
-  // Every genuine visit gets a fresh, non-verbal expression; spoken greetings keep their longer cooldown.
-  if(!event&&now-state.lastVisualAt<12000)return false;
-  const line=event?event.line:greeting(now,state.lastVisitAt);
-  if(event)state.lastPresentedGameEvent=event.key;
+  if(!event)return false;
+  state.lastPresentedGameEvent=event.key;
   state.lastVisualAt=now;
-  const action=event?(eventGestures[event.type]||'smile'):['greet','smile','curious','shy','heart','cheer'][Math.floor(Math.random()*6)];
-  try{window.HikariVRM?.react?.(action)}catch(error){}
-  const canGreet=!!event||!state.lastGreetingAt||now-state.lastGreetingAt>=COOLDOWN;
-  if(!canGreet){write(uid,state);return true;}
-  state.lastGreetingAt=now;state.lastVisitAt=now;write(uid,state);
-  const status=document.getElementById('hikariReactionStatus');
-  if(status)status.textContent=line;
-  const replyShell=document.getElementById('hikariReplyShell'),chatState=document.getElementById('hikariChatState');
-  const chatBusy=!!replyShell?.classList.contains('is-speaking')||/слушаю|думает|отвечает/i.test(String(chatState?.textContent||''));
-  const typing=!!document.activeElement?.closest?.('.hikari-dialogue-panel');
-  if(voiceEnabled()&&!chatBusy&&!typing&&window.HikariVoice&&typeof window.HikariVoice.speakDynamic==='function'){
-   try{
-    const playback=window.HikariVoice.speakDynamic(line,null,'happy');
-    if(playback&&typeof playback.catch==='function')playback.catch(error=>console.warn('[Hikari] Companion voice unavailable:',error));
-   }catch(error){console.warn('[Hikari] Companion voice unavailable:',error)}
-  }
+  write(uid,state);
+  try{window.HikariVRM?.react?.(eventGestures[event.type]||'smile')}catch(error){}
   return true;
  }
  function schedule(){
