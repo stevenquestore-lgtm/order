@@ -552,7 +552,7 @@ begin
       v_transfer_card:=null;
       if v_mode='perevodnoy'
         and not exists(select 1 from jsonb_array_elements(v_table) e where e->'defense'<>'null'::jsonb)
-        and cardinality(v_ah)>jsonb_array_length(v_table) then
+        and cardinality(v_ah)>jsonb_array_length(v_table)+1 then
         select x into v_transfer_card from unnest(v_ah) x
           where exists(select 1 from jsonb_array_elements(v_table) e where (e->>'attack')::integer%9=x%9)
           order by case when x/9=v_trump then 1 else 0 end,x%9 limit 1;
