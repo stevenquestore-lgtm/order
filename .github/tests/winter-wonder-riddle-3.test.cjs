@@ -24,7 +24,7 @@ test('Winter Wonder exposes ten daily riddles with a visible progress counter an
 });
 
 test('Daily riddle answers are server-validated, each question is attempted once, and wrong answers do not block later questions',()=>{
- const sql=read('bloodchaos-ban/supabase/migrations/20261223030000_bc_winter_riddle_round_v2.sql');
+ const sql=read('bloodchaos-ban/supabase/migrations/20261223014740_bc_winter_riddle_round_v2.sql');
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  for(const s of ['primary key (user_id, riddle_day, riddle_number)','check (riddle_number between 1 and 10)','generate_series(1,10)','p_question_number<>v_question_number','on conflict(user_id,riddle_day,riddle_number) do nothing','case when v_correct then 50 else 0 end','lifetime_earned=lifetime_earned+50','bc_coin_ledger','v_completed=10'])assert.ok(sql.includes(s),s);
  assert.ok(online.includes("bc_winter_riddle_round_action"));
