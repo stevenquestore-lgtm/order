@@ -238,7 +238,7 @@ jobs:
         run: |
           find app/src/main/assets/www -maxdepth 1 -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
-      - name: Validate Hikari HeyGen TTS integration (no reserve voice)
+      - name: Validate Hikari Speechify TTS integration (no reserve voice)
         working-directory: bloodchaos-ban
         run: |
           node <<'NODE'
@@ -256,7 +256,7 @@ jobs:
             if (!source.includes('window.HikariVoice')) throw new Error(name + ' is not connected to Hikari voice.');
           }
           if (!html.includes('<script src="hikari-voice.js"></script>')) throw new Error('Hikari voice module is not loaded by the app.');
-          console.log('Hikari TTS: HeyGen voice, three attempts, playback watchdog, no reserve voice.');
+          console.log('Hikari TTS: Speechify voice, three attempts, playback watchdog, no reserve voice.');
           NODE
 
       - name: Test Hikari multi-voice selection and TTS allowlist
