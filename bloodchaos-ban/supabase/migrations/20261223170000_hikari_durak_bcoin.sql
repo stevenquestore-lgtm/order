@@ -114,6 +114,16 @@ begin
     v_state:=jsonb_build_object('deck',to_jsonb(v_deck),'player_hand',to_jsonb(v_ph),
       'ai_hand',to_jsonb(v_ah),'trump_suit',v_trump,'phase',v_phase,'table','[]'::jsonb,
       'message','Карты розданы. Удачи, командир!');
+    if v_phase='ai_attack' then
+      select x into v_attack from unnest(v_ah) x order by case when x/9=v_trump then 1 else 0 end,x%9 limit 1;
+      v_ah:=array_remove(v_ah,v_attack);
+      v_table:=jsonb_build_array(jsonb_build_object('attack',v_attack,'defense',null));
+      v_phase:='player_defend';
+      v_state:=jsonb_set(v_state,'{phase}',to_jsonb(v_phase),true);
+      v_state:=jsonb_set(v_state,'{table}',v_table,true);
+      v_state:=jsonb_set(v_state,'{ai_hand}',to_jsonb(v_ah),true);
+      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари открывает атаку. Твоя защита!'),true);
+    end if;
     insert into public.bc_hikari_durak_sessions(user_id,state) values(v_user,v_state) returning * into v_session;
     v_response:=jsonb_build_object('session_id',v_session.id,'game',public.bc_hikari_durak_action_snapshot(v_state));
     update public.bc_hikari_durak_requests set response=v_response where user_id=v_user and request_id=p_request_id;
