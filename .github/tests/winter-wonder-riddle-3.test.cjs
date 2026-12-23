@@ -5,46 +5,27 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
-test('Winter Wonder exposes ten daily riddles with a visible progress counter and next-question action',()=>{
+test('Daily riddles are retired from the app UI and client runtime without touching historical reward data',()=>{
  const ui=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- assert.ok(ui.includes('ЗАГАДКИ ДНЯ'));
- assert.ok(html.includes('id="treeRiddleJump"'));
- assert.ok(ui.includes("const riddleJumpButton=$('treeRiddleJump');if(riddleJumpButton)riddleJumpButton.addEventListener('click'"),'the daily-riddle shortcut must have a direct click binding');
- assert.ok(ui.includes('window.BloodChaosOpenWinterRiddles=openDailyRiddles'),'the daily-riddle action must be exposed for a reliable direct button binding');
- assert.ok(ui.includes("card.style.display='block'"),'opening the challenge must explicitly reveal the riddle card');
- assert.ok(ui.includes("withRiddleTimeout(window.BloodChaosWinterRiddleAPI.action('load'))"),'a hung initial server request must time out and leave retry available');
- assert.ok(ui.includes('event.preventDefault();event.stopPropagation();openDailyRiddles();'),'the button tap must invoke the daily-riddle action directly');
- assert.ok(!ui.includes("if(!window.BloodChaosAuth?.isAuthenticated){q.textContent='Загадки доступны после входа"),'startup auth races must not silently block the riddle request');
- assert.ok(ui.includes("block:'center'"),'the daily-riddle shortcut must bring the challenge into the center of the viewport');
- assert.ok(ui.includes("riddleLoaded=false;void loadRiddle()"),'the shortcut must explicitly retry the daily round');
- assert.ok(ui.includes("if(status)status.textContent=riddleLoading?'Загружаем вопрос с сервера…':'Открываем загадки дня…'"),'the daily-riddle entry button must give immediate feedback');
- assert.ok(ui.includes('if(riddleLoading)return;'),'repeated taps must not start overlapping riddle requests');
- assert.ok(ui.includes("button.textContent='ПОВТОРИТЬ ЗАГРУЗКУ'"),'a failed riddle request must leave a usable retry action');
- assert.ok(ui.includes('ЗАГАДКА 1 ИЗ 10'));
- assert.ok(ui.includes('СЛЕДУЮЩАЯ ЗАГАДКА'));
- assert.ok(ui.includes('Одна попытка на эту загадку'));
- assert.ok(ui.includes('остальные загадки всё ещё доступны'));
- assert.ok(ui.includes('completedCount'));
- assert.ok(ui.includes('bcoinAwarded'));
- assert.ok(css.includes('winter-riddle-progress'));
- assert.ok(css.includes('winter-riddle-title-row'));
- for(const old of ['Одна попытка. Верный ответ принесёт','Сегодня второй попытки не будет','Следующая загадка появится завтра'])assert.ok(!ui.includes(old),old);
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ assert.ok(!ui.includes('winterRiddleCard'));
+ assert.ok(!ui.includes('loadRiddle'));
+ assert.ok(!ui.includes('BloodChaosOpenWinterRiddles'));
+ assert.ok(!html.includes('treeRiddleJump'));
+ assert.ok(!online.includes('BloodChaosWinterRiddleAPI'));
+ assert.ok(!css.includes('.winter-riddle-card'));
+ assert.ok(ui.includes('winterTree3Styles'));
+ assert.ok(ui.includes('winterTree3Gifts'));
+ const migration=read('bloodchaos-ban/supabase/migrations/20261223014740_bc_winter_riddle_round_v2.sql');
+ assert.ok(migration.includes('bc_coin_ledger'),'historical reward ledger and migration are preserved');
 });
 
-test('Daily riddle answers are server-validated, each question is attempted once, and wrong answers do not block later questions',()=>{
- const sql=read('bloodchaos-ban/supabase/migrations/20261223014740_bc_winter_riddle_round_v2.sql');
+test('Daily riddle RPC is no longer exposed through the client API',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
- for(const s of ['primary key (user_id, riddle_day, riddle_number)','check (riddle_number between 1 and 10)','generate_series(1,10)','p_question_number<>v_question_number','on conflict(user_id,riddle_day,riddle_number) do nothing','case when v_correct then 50 else 0 end','lifetime_earned=lifetime_earned+50','bc_coin_ledger','v_completed=10'])assert.ok(sql.includes(s),s);
- assert.ok(online.includes("bc_winter_riddle_round_action"));
- assert.ok(online.includes("window.addEventListener('bc:supabase-ready',onReady)"),'the riddle RPC must wait only for the Supabase client, not the unrelated post-login migration');
- assert.ok(online.includes("const sessionResult=await client.auth.getSession()"),'the riddle RPC must check the actual Supabase session directly');
- assert.ok(online.includes("window.dispatchEvent(new Event('bc:supabase-ready'))"),'the Supabase client must announce readiness immediately after creation');
- assert.ok(online.includes("void bloodAuthChanged();await syncProfile()"),'auth readiness must be announced before profile and background login work');
- assert.ok(online.includes("window.setTimeout(()=>resolve({data:null,error:{message:'PROFILE_LOOKUP_TIMEOUT'}}),4000)"),'profile lookup must not hold login on a slow profile query for eight seconds');
- assert.ok(online.includes('p_question_number:questionNumber'));
- assert.ok(!online.includes("bc_winter_riddle_action',{p_action:action,p_answer:answer}"));
+ assert.ok(!online.includes('bc_winter_riddle_round_action'));
+ assert.ok(!online.includes('BloodChaosWinterRiddleAPI'));
 });
 
 test('Tree keeps five 3D tanks and each lighting scene has a strong distinct colour and glow',()=>{
