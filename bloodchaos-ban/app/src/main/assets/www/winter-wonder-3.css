@@ -58,6 +58,6 @@
 
 .tree-meme-banner b.tree-tip-changing{opacity:.15;transform:translateY(3px)}
 .tree-meme-banner b{transition:opacity .18s ease,transform .18s ease}
-@media(prefers-reduced-motion:reduce){.winter-riddle-progress i,.tree-meme-banner b{transition:none}}
+@media(prefers-reduced-motion:reduce){.tree-meme-banner b{transition:none}}
 
 
