@@ -61,6 +61,7 @@ test('Network recovery does not reset or rewrite account data',()=>{
 });
 
 test('Supabase health probe distinguishes HTTP service errors from connection failures and timeouts',async()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  const source=online.slice(online.indexOf('async function probeSupabaseReachability'),online.indexOf('function scheduleSupabaseProbe'));
  const makeProbe=fetchImpl=>{
   const context={
@@ -95,6 +96,7 @@ test('Supabase health probe distinguishes HTTP service errors from connection fa
  assert.equal(timeout.errorClass,'timeout');
 });
 test('network probe telemetry is allowlisted and contains no endpoint, account, or raw error text',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  const diagnostics=read('bloodchaos-ban/app/src/main/assets/www/bc-diagnostics.js');
  assert.ok(diagnostics.includes("'network.probe':{state:"));
  assert.ok(online.includes("window.BloodChaosDiagnostics?.log('network.probe'"));
