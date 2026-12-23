@@ -12,6 +12,7 @@ const html=read(www+'index.html');
 const online=read(www+'online.js');
 const migration=read('bloodchaos-ban/supabase/migrations/20261223165806_hikari_durak_rules_overhaul.sql');
 const classicMigration=read('bloodchaos-ban/supabase/migrations/20261223174251_hikari_durak_classic_only.sql');
+const recoveryMigration=read('bloodchaos-ban/supabase/migrations/20261223182328_hikari_durak_restart_recovery.sql');
 
 test('Hikari Durak exposes only classic 36-card podkidnoy and the correct turn controls',()=>{
  for(const id of ['hikariDurakLaunch','hikariDurakOverlay','hikariDurakLobby','hikariDurakStart','hikariDurakMatch','hikariDurakHand','hikariDurakTable','hikariDurakPickup','hikariDurakFinishAttack','hikariDurakFinishDefense','hikariDurakResult','hikariDurakRestart'])assert.ok(html.includes('id="'+id+'"'),id);
@@ -77,4 +78,15 @@ test('Durak rewards remain server-authoritative, idempotent and capped at three 
  assert.match(migration,/bc_coin_ledger/);
  assert.match(migration,/grant execute on function public\.bc_hikari_durak_action\(text,jsonb,uuid\) to authenticated/);
  assert.doesNotMatch(migration,/grant execute on function public\.bc_hikari_durak_action\(text,jsonb,uuid\) to public/);
+});
+
+test('Durak exposes a real restart button and safely recovers expired server sessions',()=>{
+ assert.ok(html.includes('id="hikariDurakRestartMatch"'));
+ assert.match(js,/async function restartGame\(/);
+ assert.match(js,/call\('start',\{mode:'podkidnoy',restart:true\}/);
+ assert.match(js,/function showExpired\(/);
+ assert.match(js,/recovered\.status!=='active'/);
+ assert.match(recoveryMigration,/coalesce\(p_payload->>'restart','false'\)='true'/);
+ assert.match(recoveryMigration,/set status='expired',finished_at=clock_timestamp\(\),updated_at=clock_timestamp\(\)/);
+ assert.match(recoveryMigration,/return jsonb_build_object\('session_id',v_session\.id,'status','expired'/);
 });
