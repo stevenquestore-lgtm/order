@@ -926,7 +926,8 @@ public class MainActivity extends Activity {
                 state.put("paused", !musicPackDownloading && partialBytes > 0L);
                 state.put("startedByTikBlood", musicPackStartedByTikBlood);
                 state.put("downloadedBytes", musicPackDownloading ? musicPackDownloadedBytes : partialBytes);
-                state.put("totalBytes", musicPackTotalBytes);
+                long expectedPartialSize = getPreferences(MODE_PRIVATE).getLong("music_pack_partial_size", musicPackTotalBytes);
+                state.put("totalBytes", musicPackDownloading || musicPackTotalBytes > 0L ? musicPackTotalBytes : expectedPartialSize);
                 state.put("error", musicPackError);
             } catch (Exception error) {
                 try { state.put("installed", false); state.put("downloading", musicPackDownloading); state.put("error", error.getMessage()); } catch (Exception ignored) { }
@@ -962,6 +963,7 @@ public class MainActivity extends Activity {
                 String installedHash = prefs.getString("music_pack_sha256", "");
                 if (installedHash.equalsIgnoreCase(safeHash)) {
                     partialArchive.delete();
+                    prefs.edit().remove("music_pack_partial_sha256").remove("music_pack_partial_size").apply();
                     musicPackError = "";
                     return;
                 }
