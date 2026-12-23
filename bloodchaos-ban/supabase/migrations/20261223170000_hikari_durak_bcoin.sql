@@ -47,9 +47,6 @@ as $function$
     'winner',p_state->'winner'
   );
 $function$;
-revoke all on function public.bc_hikari_durak_action(text,jsonb,uuid) from public,anon;
-grant execute on function public.bc_hikari_durak_action(text,jsonb,uuid) to authenticated;
-
 create or replace function public.bc_hikari_durak_action(
   p_action text, p_payload jsonb default '{}'::jsonb, p_request_id uuid default null
 ) returns jsonb
@@ -285,4 +282,6 @@ begin
 end;
 $function$;
 
+revoke all on function public.bc_hikari_durak_action(text,jsonb,uuid) from public,anon;
+grant execute on function public.bc_hikari_durak_action(text,jsonb,uuid) to authenticated;
 revoke all on function public.bc_hikari_durak_action_snapshot(jsonb) from public,anon,authenticated;
