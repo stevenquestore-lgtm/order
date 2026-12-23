@@ -27,7 +27,7 @@ Do not copy the ORDER prototype APK or any debug/validation/candidate artifact i
 
 1. Production publication is manual and belongs to `.github/workflows/bloodchaos-ban.yml`.
 2. `.github/workflows/bloodchaos-validation.yml` runs regression tests and build gates; it does not publish to Releases.
-3. `bloodchaos-ban/.github/workflows/android-apk.yml` creates a debug APK only.
+3. `bloodchaos-ban/.github/workflows/android-apk.yml` is nested below the repository's root `.github/workflows` directory and is **not loaded as an active GitHub Actions workflow**. The validation workflow itself builds the BAN debug APK.
 4. Root `.github/workflows/android-apk.yml` builds the separate ORDER prototype.
 5. The production workflow checks the configured Supabase project ref before building.
 
