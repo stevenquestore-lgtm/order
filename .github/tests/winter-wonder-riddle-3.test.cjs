@@ -19,7 +19,8 @@ test('Winter Wonder exposes ten daily riddles with a visible progress counter an
  assert.ok(!ui.includes("if(!window.BloodChaosAuth?.isAuthenticated){q.textContent='Загадки доступны после входа"),'startup auth races must not silently block the riddle request');
  assert.ok(ui.includes("block:'center'"),'the daily-riddle shortcut must bring the challenge into the center of the viewport');
  assert.ok(ui.includes("riddleLoaded=false;void loadRiddle()"),'the shortcut must explicitly retry the daily round');
- assert.ok(ui.includes("if(riddleLoading){if(status)status.textContent='Загружаем вопрос с сервера…';const trigger=$('treeRiddleJump');if(trigger)trigger.textContent='✦ ЗАГРУЖАЕМ ЗАГАДКИ…';return;}"),'the daily-riddle entry button must give immediate feedback while the first question loads');
+ assert.ok(ui.includes("if(status)status.textContent=riddleLoading?'Загружаем вопрос с сервера…':'Открываем загадки дня…'"),'the daily-riddle entry button must give immediate feedback');
+ assert.ok(ui.includes('if(riddleLoading)return;'),'repeated taps must not start overlapping riddle requests');
  assert.ok(ui.includes("button.textContent='ПОВТОРИТЬ ЗАГРУЗКУ'"),'a failed riddle request must leave a usable retry action');
  assert.ok(ui.includes('ЗАГАДКА 1 ИЗ 10'));
  assert.ok(ui.includes('СЛЕДУЮЩАЯ ЗАГАДКА'));
