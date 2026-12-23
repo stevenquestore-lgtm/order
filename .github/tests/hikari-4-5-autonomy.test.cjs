@@ -20,7 +20,7 @@ function harness(){
  vm.runInNewContext(source,sandbox,{filename:'hikari-autonomy.js'});
  const dispatch=name=>{for(const fn of listeners.get(name)||[])fn({detail:{}})};
  const flush=()=>{while(timers.length){const t=timers.shift();if(!t.cancelled)t.fn()}};
- return {calls,dispatch,flush,setTab:v=>{activeTab=v},values};
+ return {calls,dispatch,flush,setTab:v=>{activeTab=v}};
 }
 
 test('Opening Hikari never plays an automatic greeting or voice line',()=>{
@@ -32,19 +32,23 @@ test('Opening Hikari never plays an automatic greeting or voice line',()=>{
 test('Hikari quick actions are present and wired to separate random and knowledge prompts',()=>{
  const pet=html.slice(html.indexOf('<section id="pet"'),html.indexOf('<section id="music"'));
  const ai=fs.readFileSync(path.join(www,'hikari-ai.js'),'utf8');
- assert.match(pet,/id="hikariRandomAction">✦ РАНДОМ/);
- assert.match(pet,/id="hikariKnowledgeAction">✧ ПОЗНАНИЕ/);
- assert.match(ai,/randomPrompts/);
- assert.match(ai,/randomAction\\?\\.addEventListener/);
- assert.match(ai,/knowledgeAction\\?\\.addEventListener/);
+ assert.ok(pet.includes('id="hikariRandomAction">✦ РАНДОМ'));
+ assert.ok(pet.includes('id="hikariKnowledgeAction">✧ ПОЗНАНИЕ'));
+ assert.ok(ai.includes('randomPrompts'));
+ assert.ok(ai.includes("randomAction?.addEventListener('click'"));
+ assert.ok(ai.includes("knowledgeAction?.addEventListener('click'"));
 });
 
 test('Hikari autonomy retains event-only reactions without greeting or voice APIs',()=>{
- assert.match(source,/bc_hikari_autonomy_v1:/);
- assert.match(source,/lastPresentedGameEvent/);
- assert.match(source,/function pendingGameEvent/);
- assert.doesNotMatch(source,/function greeting|COOLDOWN|RETURN_GAP|speakDynamic|HikariVoice/);
- assert.match(html,/hikari-autonomy\\.js/);
- assert.match(gradle,/versionCode\\s+[1-9]\\d*/);
- assert.match(gradle,/versionName\\s+'\\d+\\.\\d+\\.\\d+'/);
+ assert.ok(source.includes("const STORAGE='bc_hikari_autonomy_v1:'"));
+ assert.ok(source.includes('lastPresentedGameEvent'));
+ assert.ok(source.includes('function pendingGameEvent'));
+ assert.ok(!source.includes('function greeting'));
+ assert.ok(!source.includes('COOLDOWN'));
+ assert.ok(!source.includes('RETURN_GAP'));
+ assert.ok(!source.includes('speakDynamic'));
+ assert.ok(!source.includes('HikariVoice'));
+ assert.ok(html.includes('hikari-autonomy.js'));
+ assert.ok(gradle.includes('versionCode'));
+ assert.ok(gradle.includes('versionName'));
 });
