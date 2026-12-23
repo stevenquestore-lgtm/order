@@ -201,7 +201,7 @@ async function move(action,payload){
  }catch(error){
   message.textContent=error.message||'Связь прервалась. Сверяем ход с сервером…';
   transferSelectMode=false;
-  try{const recovered=await call('load',{session_id:sessionId});if(recovered.game){game=recovered.game;paint();if(recovered.winner)finish(recovered);else setStatus('ПАРТИЯ СИНХРОНИЗИРОВАНА')}}catch(syncError){setStatus('НЕТ СВЯЗИ · ПАРТИЯ СОХРАНЕНА')}
+  try{const recovered=await call('load',{session_id:sessionId,client_version:2});if(recovered.game){game=recovered.game;paint();if(recovered.winner)finish(recovered);else setStatus('ПАРТИЯ СИНХРОНИЗИРОВАНА')}}catch(syncError){setStatus('НЕТ СВЯЗИ · ПАРТИЯ СОХРАНЕНА')}
  }
  finally{setBusy(false);paint()}
 }
@@ -211,7 +211,7 @@ async function start(){
  show();$('hikariDurakLogin').classList.add('hidden');$('hikariDurakResult').classList.add('hidden');showMatch();setBusy(true);setStatus('РАЗДАЁМ КАРТЫ…');
  try{
   let saved='';try{saved=localStorage.getItem(key())||''}catch(e){}
-  let result=saved?await call('load',{session_id:saved}):null;
+  let result=saved?await call('load',{session_id:saved,client_version:2}):null;
   if(result?.status==='completed'&&result.winner){sessionId=saved;finish(result);return}
   if(!result||result.status!=='active'||!result.game){
    let startId='';try{startId=localStorage.getItem(startRequestKey())||''}catch(e){}
