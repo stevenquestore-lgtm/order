@@ -5,6 +5,11 @@ concurrency:
   cancel-in-progress: false
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'bloodchaos-ban/**'
   workflow_dispatch:
 
 permissions:
