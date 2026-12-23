@@ -412,7 +412,7 @@ async function refreshCommanderRating(force=false){
  paintStats();paintProfile();return true;
 }
 
-const challengeDefs=[{id:'games',title:'БОЕВАЯ АКТИВНОСТЬ',desc:'Заверши 3 игровых сессии',goal:3,unit:'сессии'},{id:'quiz',title:'ТАКТИЧЕСКИЙ ЭКЗАМЕН',desc:'Заверши одну викторину',goal:1,unit:'экзамен'},{id:'range',title:'МЕТКИЙ ОГОНЬ',desc:'Набери 100 очков на полигоне за сессию',goal:100,unit:'очков'},{id:'best',title:'РЕКОРД СМЕНЫ',desc:'Установи рекорд от 150 очков',goal:150,unit:'очков'},{id:'duels',title:'ТАНКОВАЯ ДУЭЛЬ',desc:'Одержи победу в дуэли',goal:1,unit:'победа'}];
+const challengeDefs=[{id:'games',title:'БОЕВАЯ АКТИВНОСТЬ',desc:'Заверши 3 игровых сессии',goal:3,unit:'сессии'},{id:'quiz',title:'ТАКТИЧЕСКИЙ ЭКЗАМЕН',desc:'Заверши одну викторину',goal:1,unit:'экзамен'},{id:'range',title:'МЕТКИЙ ОГОНЬ',desc:'Набери 100 очков на полигоне за сессию',goal:100,unit:'очков'},{id:'best',title:'РЕКОРД СМЕНЫ',desc:'Установи рекорд от 150 очков',goal:150,unit:'очков'}];
 let challengeData={date:dayKey,progress:{},claimed:false};try{challengeData=JSON.parse(localStorage.getItem('bc_challenges_v1')||'null')||challengeData}catch(e){}if(challengeData.date!==dayKey)challengeData={date:dayKey,progress:{},claimed:false};
 const todaysChallenges=[...challengeDefs].sort((a,b)=>{const seed=dayKey.replace(/-/g,'');return ((a.id.charCodeAt(0)*Number(seed.slice(-2)))%17)-((b.id.charCodeAt(0)*Number(seed.slice(-2)))%17)}).slice(0,3);
 function saveChallenges(){try{localStorage.setItem('bc_challenges_v1',JSON.stringify(challengeData))}catch(e){}}
@@ -814,7 +814,6 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    ['СЕРИЯ БОЁВ','Заверши 3 мини-игры',Math.min(3,s.played||0),3],
    ['РЕЙТИНГ КОМАНДИРА','Набирай очки за подтверждённые результаты',Math.min(100,commanderRatingState.progress||0),100],
    ['МЕТКИЙ ВЫСТРЕЛ','Установи рекорд 100 очков',Math.min(100,s.best||0),100],
-   ['ТАНКОВАЯ ДУЭЛЬ','Одержи 1 победу над ботом',Math.min(1,s.duelWins||0),1]
   ];
   $('missionList').innerHTML=missions.map(m=>{const done=m[2]>=m[3],pct=Math.min(100,Math.round(m[2]/m[3]*100));return '<article class="mission-row '+(done?'complete':'')+'"><div><b>'+m[0]+'</b><small>'+m[1]+'</small></div><strong>'+(done?'✓ ГОТОВО':m[2]+' / '+m[3])+'</strong><div class="mission-progress"><i style="width:'+pct+'%"></i></div></article>'}).join('');
  }
