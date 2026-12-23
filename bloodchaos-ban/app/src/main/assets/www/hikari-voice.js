@@ -170,7 +170,7 @@
    }
   }
   if(token!==dynamicToken)return false;
-  console.warn('[Hikari] HeyGen TTS unavailable after '+(lastError&&lastError.retryable===false?'a non-retryable response':'3 attempts')+':',lastError);notifyPlaybackState(false);playbackStateCallback=null;if(!settings.keepFeedPaused)resumeTikBloodIfVisible();
+  console.warn('[Hikari] Speechify TTS unavailable after '+(lastError&&lastError.retryable===false?'a non-retryable response':'3 attempts')+':',lastError);notifyPlaybackState(false);playbackStateCallback=null;if(!settings.keepFeedPaused)resumeTikBloodIfVisible();
   return false;
  }
  async function speakSequence(line,element,emotion,onPlaybackState){
@@ -188,9 +188,6 @@
    if(token===sequenceToken){notifyPlaybackState(false);playbackStateCallback=null;try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}resumeTikBloodIfVisible()}
   }
  }
- async function preview(voiceId){const voice=findVoice(voiceId||selectedVoice().id);return speakDynamic('Привет, командир. Я Хикари. Рада тебя слышать.',document.getElementById('petSpeech'),'',null,{voiceId:voice.id,preserveElement:true})}
- function initVoicePicker(){const select=document.getElementById('hikariVoiceSelect'),button=document.getElementById('hikariVoicePreview');if(!select)return;select.value=selectedVoice().id;select.addEventListener('change',()=>setVoice(select.value));if(button)button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;const original=button.textContent;button.textContent='СЛУШАЕМ…';try{const ok=await preview(select.value);button.textContent=ok?'ПОВТОРИТЬ':'ПОПРОБОВАТЬ ЕЩЁ';}finally{button.disabled=false;if(button.textContent==='СЛУШАЕМ…')button.textContent=original}})}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initVoicePicker,{once:true});else initVoicePicker();
  async function preview(voiceId){
   const voice=voiceCatalog.find(item=>item.id===(voiceId||selectedVoiceId));if(!voice||!voiceEnabled())return false;
   if(!voice.preview_audio)return speakDynamic('Привет, командир. Я Хикари. Рада тебя слышать.',document.getElementById('petSpeech'),'',null,{voiceId:voice.id,preserveElement:true});
