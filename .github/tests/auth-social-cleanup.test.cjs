@@ -13,7 +13,7 @@ test('logout always clears the local Supabase session and app identity', () => {
   const handler = online.slice(start, end);
   assert.match(handler, /client\.auth\.signOut\(\{scope:'local'\}\)/);
   assert.match(handler, /user=null;profile=null;adminRole=null/);
-  assert.match(handler, /await bloodAuthChanged\(\);showApp\(\)/);
+  assert.match(handler, /void bloodAuthChanged\(\);showApp\(\)/);
   assert.doesNotMatch(handler, /if\(!saved[^]*?return/);
 });
 
