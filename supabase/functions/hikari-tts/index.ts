@@ -46,7 +46,7 @@ async function getRussianFemaleVoices(speechifyKey: string): Promise<SpeechifyVo
         gender: "female",
         preview_audio: preview,
         staff_pick_rank: Number.isInteger(voice.staff_pick_rank) ? voice.staff_pick_rank : undefined,
-        tags: Array.isArray(voice.tags) ? voice.tags.filter((tag: unknown) => typeof tag === "string").slice(0, 12) : [],
+        tags: Array.isArray(voice.tags) ? voice.tags.filter((tag: unknown): tag is string => typeof tag === "string").slice(0, 12) : [],
       });
     }
     if (payload.has_more !== true || typeof payload.next_cursor !== "string" || !payload.next_cursor) break;
