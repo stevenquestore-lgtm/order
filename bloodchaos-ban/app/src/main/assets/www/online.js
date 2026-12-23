@@ -624,7 +624,7 @@ $('signUp').onclick=async()=>{
  signUpBusy=true;if(button)button.disabled=true;
  say('authStatus','ОТПРАВЛЯЕМ ЗАПРОС РЕГИСТРАЦИИ…');
  try{
-  const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});
+  const {data,error}=await client.auth.signUp({email,password,options:{data:{username},emailRedirectTo:'bloodchaos://auth-callback'}});
   if(error){
    const message=String(error.message||'');
    if(/already registered|user already exists/i.test(message))say('authStatus','Аккаунт с таким email уже существует. Попробуй войти или восстановить пароль.');
@@ -721,7 +721,7 @@ $('forgotPassword').onclick=async()=>{
  if(button)button.disabled=true;
  say('authStatus','ОТПРАВЛЯЕМ ПИСЬМО ДЛЯ ВОССТАНОВЛЕНИЯ…');
  try{
-  const {error}=await client.auth.resetPasswordForEmail(email);
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'bloodchaos://auth-callback'});
   if(error)throw error;
   say('authStatus','Если аккаунт с таким адресом существует, письмо для сброса пароля отправлено. Открой его на этом устройстве и выбери BLOODCHAOS, если Android спросит.');
  }catch(error){
@@ -736,7 +736,7 @@ $('resendConfirmation').onclick=async()=>{
  if(button)button.disabled=true;
  say('authStatus','ЗАПРАШИВАЕМ НОВОЕ ПИСЬМО…');
  try{
-  const {error}=await client.auth.resend({type:'signup',email});
+  const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'bloodchaos://auth-callback'}});
   if(error)throw error;
   say('authStatus','Если аккаунт ожидает подтверждения, новое письмо отправлено. Открой самое последнее письмо; старые ссылки могли истечь или быть использованы.');
  }catch(error){
@@ -762,7 +762,32 @@ $('authSaveNewPassword').onclick=async()=>{
   say('authRecoveryStatus','Не удалось изменить пароль: '+(error?.message||'ошибка сервера')+'. Повтори попытку.');
  }finally{if(button)button.disabled=false}
 };
-$('signOut').onclick=async()=>{if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;window.BloodChaosDiagnostics?.configure(null,null,null);await client.auth.signOut();user=null;profile=null;adminRole=null;profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState();setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
+$('signOut').onclick=async()=>{
+ const button=$('signOut');if(button)button.disabled=true;
+ // Save pending progress when possible, but never let a failed backup trap the user in an authenticated session.
+ try{
+  if(backupBusy)await waitForBackupIdle();
+  if(backupDirty){clearTimeout(backupTimer);await syncLocalBackup()}
+ }catch(error){console.warn('BLOODCHAOS backup before logout did not finish; local data is retained:',error)}
+ try{if(duelRoom)await duelLeave()}catch(error){console.warn('Duel cleanup during logout:',error)}
+ const channels=[globalChannel,presenceChannel,dmChannel,notificationChannel].filter(Boolean);
+ if(client&&channels.length)await Promise.allSettled(channels.map(channel=>client.removeChannel(channel)));
+ globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
+ try{if(client)await client.auth.signOut({scope:'local'})}catch(error){console.warn('Local Supabase sign-out reported an error:',error)}
+ user=null;profile=null;adminRole=null;
+ profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();
+ onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;
+ postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;
+ window.BloodChaosDiagnostics?.configure(null,null,null);
+ resetCloudNotificationState();setChatMuted(false);activeRoom='general';
+ try{sessionStorage.removeItem('bc_private_open')}catch(error){}
+ $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
+ $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+ $('globalMessages').innerHTML='';$('directMessages').innerHTML='';
+ say('onlineCount','—');say('authStatus','ВЫ ВЫШЛИ ИЗ АККАУНТА. Чтобы войти снова, введи email и пароль.');
+ await bloodAuthChanged();showApp();
+ if(button)button.disabled=false;
+};
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
 document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
