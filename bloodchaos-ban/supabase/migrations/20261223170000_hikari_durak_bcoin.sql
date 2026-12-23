@@ -232,11 +232,12 @@ begin
       v_ah:=array_remove(v_ah,v_attack);
       v_table:=jsonb_build_array(jsonb_build_object('attack',v_attack,'defense',null));
       v_phase:='player_defend';
+      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари атакует. Твоя защита!'),true);
     else v_phase:='player_attack'; end if;
   end if;
 
-  if cardinality(v_deck)=0 and cardinality(v_ph)=0 then v_winner:='player';
-  elsif cardinality(v_deck)=0 and cardinality(v_ah)=0 then v_winner:='ai';
+  if cardinality(v_deck)=0 and cardinality(v_ph)=0 and jsonb_array_length(v_table)=0 then v_winner:='player';
+  elsif cardinality(v_deck)=0 and cardinality(v_ah)=0 and jsonb_array_length(v_table)=0 then v_winner:='ai';
   else v_winner:=null; end if;
 
   v_state:=jsonb_set(v_state,'{deck}',to_jsonb(v_deck),true);
