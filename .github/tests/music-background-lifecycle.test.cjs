@@ -26,8 +26,8 @@ test('BLOODCHAOS MUSIC records explicit play intent and automatically advances a
   assert.match(app, /function play\(\)\{\s*musicPlaybackRequested=true/);
   assert.match(app, /musicPlaybackRequested=false,audio\.pause\(\)/);
   assert.match(app, /audio\.addEventListener\('play',\(\)=>\{musicPlaybackRequested=true/);
-  assert.match(app, /audio\.addEventListener\('ended',[\s\S]*?if\(!repeat\)next\(\)/);
-  assert.match(app, /audio\.play\(\)\.catch\(\(\)=>\{musicPlaybackRequested=false/);
+  assert.match(app, /audio\.addEventListener\('ended',[\s\S]*?audio\.ended\)next\(\)/);\n  assert.match(app, /trackLoadGeneration/);\n  assert.match(app, /audio\.addEventListener\('canplay',start,\{once:true\}\)/);
+  assert.match(app, /audio\.play\(\)\.then\(/);
 });
 
 test('Android pauses the WebView only after Tik Blood cleanup and preserves active music playback in background', () => {
