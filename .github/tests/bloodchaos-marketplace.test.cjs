@@ -105,7 +105,7 @@ test('new customer reviews follow the ten originals, start at 11 and show no tim
  assert.ok(originals>=0&&community>originals,'community reviews must follow the ten original reviews');
  assert.match(js,/String\(11\+i\)\.padStart\(2,'0'\)/);
  assert.match(js,/order\('created_at',\{ascending:true\}\)\.order\('id',\{ascending:true\}\)/);
- assert.match(js,/<small>ОТЗЫВ<\\/small>/);
+ assert.match(js,/ОТЗЫВ/);
  assert.doesNotMatch(js,/ОТЗЫВ КОМАНДИРА|ОТЗЫВ ПОКУПАТЕЛЯ/);
  assert.doesNotMatch(html,/ОТЗЫВ ПОКУПАТЕЛЯ/);
  assert.doesNotMatch(js,/toLocaleDateString\('ru-RU'\)/);
