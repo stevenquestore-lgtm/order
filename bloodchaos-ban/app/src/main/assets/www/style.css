@@ -4094,3 +4094,7 @@ html,body{margin:0}
 .hero.tree-scene-aurora .tree-stage-3d{background:radial-gradient(ellipse at 50% 55%,#37f1d52c,transparent 70%)}
 .hero.tree-scene-night .tree-stage-3d{background:radial-gradient(ellipse at 50% 55%,#648cff35,transparent 70%)}
 @media(prefers-reduced-motion:reduce){.hero.tree-scene-warm .tree,.hero.tree-scene-aurora .tree,.hero.tree-scene-night .tree{filter:none}}
+
+.tree-riddle-jump{flex:none;padding:6px 9px;border:1px solid #b98c4f;border-radius:20px;background:linear-gradient(120deg,#4a321d,#211b18);color:#ffe0a0;font:900 8px system-ui;letter-spacing:.7px;box-shadow:0 0 15px #e4a34a44;cursor:pointer}
+.tree-riddle-jump:active{transform:translateY(1px)}
+@media(max-width:390px){.tree-experience-top{flex-wrap:wrap}.tree-riddle-jump{margin-left:auto}}
