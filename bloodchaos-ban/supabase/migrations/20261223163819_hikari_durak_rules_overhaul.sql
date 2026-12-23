@@ -392,12 +392,17 @@ begin
       set status='expired',finished_at=clock_timestamp(),updated_at=clock_timestamp()
       where user_id=v_user and status='active' and state->>'engine_version'='2'
         and started_at<clock_timestamp()-interval '30 minutes';
-    if exists(select 1 from public.bc_hikari_durak_sessions where user_id=v_user and status='active') then
-      raise exception 'У тебя уже есть незавершённая партия. Вернись к ней или закрой её.';
-    end if;
-
     v_mode:=coalesce(p_payload->>'mode','podkidnoy');
     if v_mode not in ('podkidnoy','perevodnoy','potainoy') then raise exception 'Неизвестный режим Дурака.'; end if;
+    -- Recover an active v2 match even if local storage was cleared or the player changed devices.
+    select * into v_session from public.bc_hikari_durak_sessions
+      where user_id=v_user and status='active' and state->>'engine_version'='2'
+      order by started_at desc limit 1 for update;
+    if found then
+      v_response:=jsonb_build_object('session_id',v_session.id,'game',public.bc_hikari_durak_action_snapshot(v_session.state));
+      update public.bc_hikari_durak_requests set response=v_response where user_id=v_user and request_id=p_request_id;
+      return v_response;
+    end if;
     select array_agg(card order by random()) into v_deck from generate_series(0,35) card;
     v_ph:=v_deck[1:6]; v_ah:=v_deck[7:12]; v_deck:=v_deck[13:36];
     v_trump:=v_deck[cardinality(v_deck)]/9;
