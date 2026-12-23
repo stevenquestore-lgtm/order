@@ -560,7 +560,7 @@ test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD 
   assert.match(manifest, /android\.speech\.RecognitionService/);
 });
 
-test('Hikari AI response is spoken with Alisa TTS and remains large beside the character', () => {
+test('Hikari AI response uses the selected Speechify TTS voice and remains large beside the character', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
