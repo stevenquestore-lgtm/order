@@ -786,7 +786,7 @@ public class MainActivity extends Activity {
 
     private org.json.JSONObject currentNetworkStatus() {
         org.json.JSONObject status = new org.json.JSONObject();
-        boolean online = false, internet = false, validated = false, vpn = false, blocked = false;
+        boolean online = false, internet = false, validated = false, vpn = false;
         String transport = "none";
         try {
             ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -810,7 +810,10 @@ public class MainActivity extends Activity {
             status.put("internet", internet);
             status.put("validated", validated);
             status.put("vpn", vpn);
-            status.put("blocked", blocked);
+            // Android cannot determine whether a carrier, VPN provider, or firewall blocks Supabase.
+            // Keep the legacy field explicitly unknown instead of reporting a false negative.
+            status.put("blocked", org.json.JSONObject.NULL);
+            status.put("blockStatus", "not_determined");
             status.put("transport", transport);
             status.put("checkedAt", System.currentTimeMillis());
         } catch (Exception ignored) { }
@@ -1979,6 +1982,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        // Retry registration if Android rejected the monitor during startup; this is idempotent.
+        registerNetworkMonitor();
         if (web != null) {
             web.resumeTimers();
             web.onResume();
