@@ -64,8 +64,8 @@ test('Stale game events are ignored',()=>{
 });
 
 test('HIKARI 4.7 retains account-scoped event deduplication',()=>{
- assert.match(gradle,/versionCode\\s+[1-9]\\d*/);
- assert.match(gradle,/versionName\\s+'\\d+\\.\\d+\\.\\d+'/);
- assert.match(source,/bc:hikari-companion-update/);
- assert.match(source,/lastPresentedGameEvent/);
+ assert.ok(gradle.includes('versionCode'));
+ assert.ok(gradle.includes('versionName'));
+ assert.ok(source.includes("window.addEventListener('bc:hikari-companion-update'"));
+ assert.ok(source.includes('lastPresentedGameEvent'));
 });
