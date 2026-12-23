@@ -6,7 +6,7 @@ const prizes=[['🥇','ПЕРВОЕ МЕСТО','Набор товаров до 
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const api=()=>window.BloodChaosNewYearContestAPI;
 const root=()=>document.getElementById('bcNewYearContestRoot');
-let refreshBusy=false,deadlineTimer=null;
+let refreshBusy=false,deadlineTimer=null,nextFinalizeAttempt=0;
 function countdown(){
  const left=Math.max(0,DEADLINE-Date.now());
  const days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),minutes=Math.floor(left%3600000/60000),seconds=Math.floor(left%60000/1000);
@@ -70,7 +70,7 @@ async function loadContest(action='load'){
  finally{refreshBusy=false}
 }
 function startCountdown(){
- const tick=()=>{const el=document.getElementById('bcNewYearCountdown');if(el)el.textContent=countdown();if(Date.now()>=DEADLINE&&!refreshBusy){loadContest('load');if(deadlineTimer){clearInterval(deadlineTimer);deadlineTimer=null}}};
+ const tick=()=>{const el=document.getElementById('bcNewYearCountdown');if(el)el.textContent=countdown();if(Date.now()>=DEADLINE&&!refreshBusy&&Date.now()>=nextFinalizeAttempt){nextFinalizeAttempt=Date.now()+15000;loadContest('load')}};
  tick();deadlineTimer=setInterval(tick,1000);
 }
 async function openContest(){
