@@ -26,6 +26,7 @@ as $$
     'event',coalesce(p_state->'event','""'::jsonb),
     'winner',p_state->'winner',
     'mode',coalesce(p_state->>'mode','podkidnoy'),
+    'attackLimit',coalesce((p_state->>'defender_limit')::integer,0),
     'modeLabel',case coalesce(p_state->>'mode','podkidnoy')
       when 'perevodnoy' then 'ПЕРЕВОДНОЙ'
       when 'potainoy' then 'ПОТАЙНОЙ'
