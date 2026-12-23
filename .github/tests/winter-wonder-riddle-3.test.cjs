@@ -11,7 +11,9 @@ test('Winter Wonder exposes ten daily riddles with a visible progress counter an
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  assert.ok(ui.includes('ЗАГАДКИ ДНЯ'));
  assert.ok(html.includes('id="treeRiddleJump"'));
- assert.ok(ui.includes("$('treeRiddleJump')?.addEventListener('click'"));
+ assert.ok(ui.includes("jumpButton?.addEventListener('click'"));
+ assert.ok(ui.includes("submit?.dataset.retry==='true'"));
+ assert.ok(ui.includes("button.dataset.retry='true'"));
  assert.ok(ui.includes('ЗАГАДКА 1 ИЗ 10'));
  assert.ok(ui.includes('СЛЕДУЮЩАЯ ЗАГАДКА'));
  assert.ok(ui.includes('Одна попытка на эту загадку'));
