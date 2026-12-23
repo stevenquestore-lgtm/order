@@ -120,7 +120,7 @@ test('Online chat, presence and ranking start only when the Online section is op
   assert.match(online, /function isOnlinePageActive\(\)/);
   assert.match(online, /async function ensureOnlineServices\(\)/);
   assert.match(online, /window\.addEventListener\('bc-view-changed',[\s\S]*ensureOnlineServices\(\)/);
-  assert.match(online, /if\(id==='players'\)loadPlayers\(\);if\(id==='ranking'\)loadRanking\(\)/);
+  assert.doesNotMatch(online.slice(online.indexOf('function switchOnlineTab'), online.indexOf('async function presence')), /loadPlayers\(\)|loadRanking\(\)/);
   assert.match(online, /let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0/);
   assert.match(online, /onlineServicesGeneration\+\+/);
   assert.match(online, /const isCurrent=\(\)=>onlineServicesGeneration===generation&&!!user&&user\.id===uid/);
