@@ -114,19 +114,10 @@ function setBusy(value){busy=!!value;overlay.classList.toggle('is-busy',busy);$(
 function showLobby(){ $('hikariDurakLobby').classList.remove('hidden');$('hikariDurakMatch').classList.add('hidden');$('hikariDurakLogin').classList.add('hidden');$('hikariDurakResult').classList.add('hidden');}
 function showMatch(){ $('hikariDurakLobby').classList.add('hidden');$('hikariDurakMatch').classList.remove('hidden');$('hikariDurakLogin').classList.add('hidden');$('hikariDurakResult').classList.add('hidden');}
 function tableRanks(table){const out=[];(table||[]).forEach(entry=>{out.push(cardInfo(entry.attack).rank);if(entry.defense!==null&&entry.defense!==undefined)out.push(cardInfo(entry.defense).rank)});return out}
-function canAttackCard(id){
- if(!game||game.phase!=='player_attack')return false;
- const table=game.table||[];
- if(!table.length)return true;
- if(!game.canFinish||table.length>=Number(game.attackLimit||0))return false;
- return tableRanks(table).includes(cardInfo(id).rank);
-}
-function firstOpenAttack(){return(game?.table||[]).find(entry=>entry.defense===null||entry.defense===undefined)}
-function canDefendCard(id){const open=firstOpenAttack();return !!open&&canBeat(id,open.attack,game?.trumpSuit)}
-function canTransferCard(id){
- if(!game?.canTransfer||game.mode!=='perevodnoy')return false;
- return(game.table||[]).some(entry=>cardInfo(entry.attack).rank===cardInfo(id).rank);
-}
+function hasCard(list,id){return Array.isArray(list)&&list.some(card=>Number(card)===Number(id))}
+function canAttackCard(id){return hasCard(game?.legalAttackCards,id)}
+function canDefendCard(id){return hasCard(game?.legalDefenseCards,id)}
+function canTransferCard(id){return hasCard(game?.legalTransferCards,id)}
 function paint(){
  if(!game)return;
  $('hikariDurakAiCount').textContent=String(game.aiHandCount??0);
