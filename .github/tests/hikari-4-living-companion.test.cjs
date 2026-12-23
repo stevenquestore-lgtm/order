@@ -10,7 +10,7 @@ const read=file=>fs.readFileSync(path.join(www,file),'utf8');
 test('wardrobe previews keep Hikari voice and account cosmetics intact',()=>{
  const app=read('app.js'),voice=read('hikari-voice.js');
  assert.ok(voice.includes('speakDynamic'));
- assert.ok(voice.includes('HeyGen Alisa TTS only'));
+ assert.ok(voice.includes('HeyGen multi-voice TTS only'));
  assert.ok(app.includes('const speakHikariOwnVoice='));
  assert.ok(app.includes("window.HikariVoice.speakDynamic(line,el,'happy')"));
  assert.ok(app.includes('Я примерила новый образ'));
