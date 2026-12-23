@@ -11,15 +11,17 @@ const css=read(www+'hikari-durak.css');
 const html=read(www+'index.html');
 const online=read(www+'online.js');
 const migration=read('bloodchaos-ban/supabase/migrations/20261223165806_hikari_durak_rules_overhaul.sql');
+const classicMigration=read('bloodchaos-ban/supabase/migrations/20261223204500_hikari_durak_classic_only.sql');
 
-test('Hikari Durak exposes three modes, full table controls and a responsive lobby',()=>{
- for(const id of ['hikariDurakLaunch','hikariDurakOverlay','hikariDurakLobby','hikariDurakModes','hikariDurakStart','hikariDurakMatch','hikariDurakHand','hikariDurakTable','hikariDurakPickup','hikariDurakFinishAttack','hikariDurakFinishDefense','hikariDurakTransfer','hikariDurakResult','hikariDurakRestart'])assert.ok(html.includes('id="'+id+'"'),id);
- for(const mode of ['podkidnoy','perevodnoy','potainoy'])assert.ok(html.includes('data-durak-mode="'+mode+'"'),mode);
+test('Hikari Durak exposes only classic 36-card podkidnoy and the correct turn controls',()=>{
+ for(const id of ['hikariDurakLaunch','hikariDurakOverlay','hikariDurakLobby','hikariDurakStart','hikariDurakMatch','hikariDurakHand','hikariDurakTable','hikariDurakPickup','hikariDurakFinishAttack','hikariDurakFinishDefense','hikariDurakResult','hikariDurakRestart'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(html,/КЛАССИЧЕСКИЙ ПОДКИДНОЙ · 36 КАРТ/);
+ assert.doesNotMatch(html,/ПЕРЕВОДНОЙ|ПОТАЙНОЙ|hikariDurakTransfer|data-durak-mode/);
  assert.match(html,/hikari-durak\.css/);
  assert.ok(html.includes('<script src="online.js"></script><script src="hikari-durak.js">'));
  assert.match(css,/safe-area-inset-top/);
  assert.match(css,/hd-pair/);
- assert.match(css,/hd-modes/);
+ assert.match(css,/hd-classic-rules/);
  assert.match(css,/max-width:370px/);
 });
 
@@ -31,10 +33,8 @@ test('Durak client uses authenticated server state, authoritative legal cards, r
  assert.match(js,/client_version:2/);
  assert.match(js,/legalAttackCards/);
  assert.match(js,/legalDefenseCards/);
- assert.match(js,/legalTransferCards/);
  assert.match(js,/finish_attack/);
  assert.match(js,/finish_defense/);
- assert.match(js,/move\('transfer'/);
  assert.match(js,/lastSpokenLine/);
  assert.match(js,/voiceQueue/);
  assert.match(js,/voiceCurrentLine/);
@@ -48,19 +48,17 @@ test('Durak client uses authenticated server state, authoritative legal cards, r
  assert.doesNotMatch(js,/const lines=\{/);
 });
 
-test('Durak engine enforces real defense, throw-in, transfer, pickup and hidden-trump rules server-side',()=>{
+test('Durak engine enforces classic podkidnoy rules and returns the attack to the player after a successful defense',()=>{
  assert.match(migration,/create or replace function public\.bc_hikari_durak_can_beat/);
  assert.match(migration,/legalAttackCards/);
  assert.match(migration,/legalDefenseCards/);
- assert.match(migration,/legalTransferCards/);
  assert.match(migration,/finish_attack/);
  assert.match(migration,/finish_defense/);
  assert.match(migration,/hikari_throwin/);
- assert.match(migration,/player_transfer/);
- assert.match(migration,/hikari_transfer/);
  assert.match(migration,/v_table:=v_table\|\|jsonb_build_array/);
- assert.match(migration,/trump_hidden/);
  assert.match(migration,/Этой картой нельзя побить выбранную карту/);
+ assert.match(classicMigration,/v_phase:='player_attack';\s*v_defender_limit:=0;\s*v_event:='player_attack';\s*v_message:='Отлично отбился/);
+ assert.match(classicMigration,/v_mode<>'podkidnoy'/);
 });
 
 test('Durak keeps old APK sessions working while the new client upgrades them safely',()=>{
