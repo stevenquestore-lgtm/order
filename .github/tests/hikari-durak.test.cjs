@@ -35,7 +35,7 @@ test('Durak client uses authenticated server state, authoritative legal cards, r
  assert.match(js,/finish_attack/);
  assert.match(js,/finish_defense/);
  assert.match(js,/move\('transfer'/);
- assert.match(js,/lastSpokenLine/);
+ assert.match(js,/lastSpokenLine/);\n assert.match(js,/voiceQueue/);\n assert.match(js,/voiceCurrentLine/);\n assert.match(js,/drainVoiceQueue/);
  assert.match(js,/speakEvent/);
  assert.match(js,/hikari_throwin/);
  assert.match(js,/message\.textContent=line/);
