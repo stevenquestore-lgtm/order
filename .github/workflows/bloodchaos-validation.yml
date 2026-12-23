@@ -181,6 +181,8 @@ jobs:
 
       - name: Test Christmas Sanctuary tank division interactions
         run: node --test .github/tests/christmas-sanctuary-tanks.test.cjs
+      - name: Test Winter Wonder free tree styles, riddles and festive tank display
+        run: node --test .github/tests/winter-wonder-riddle-3.test.cjs
 
       - name: Test isolated Godot Christmas Sanctuary prototype
         run: node --test .github/tests/godot-christmas-sanctuary.test.cjs
