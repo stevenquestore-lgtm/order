@@ -22,10 +22,10 @@ async function load(){const c=client();if(!c){status('Подключаем се�
 function renderReviews(){
  const host=$('bcProductsCommunityReviews');if(!host)return;
  const rows=state.reviews||[];
- host.innerHTML=rows.length?'<div class="bc-products-community-heading">ОТЗЫВЫ КОМАНДИРОВ <span>'+rows.length+'</span></div>'+rows.map((r,i)=>{
+ host.innerHTML=rows.map((r,i)=>{
   const name=String(r.author_name||'Командир'),body=String(r.body||''),initial=Array.from(name.trim())[0]||'К';
-  return '<article class="bc-products-review bc-products-review-community"><span class="bc-review-number">'+String(11+i).padStart(2,'0')+'</span><span class="bc-review-avatar">'+esc(initial.toUpperCase())+'</span><div><b>'+esc(name)+'</b><small>ОТЗЫВ КОМАНДИРА</small><p>«'+esc(body)+'»</p></div>'+(state.myReview?.id===r.id?'<span class="bc-review-mark" title="Твой отзыв">✦</span>':'')+'</article>'
- }).join(''):'';
+  return '<article class="bc-products-review bc-products-review-community"><span class="bc-review-number">'+String(11+i).padStart(2,'0')+'</span><span class="bc-review-avatar">'+esc(initial.toUpperCase())+'</span><div><b>'+esc(name)+'</b><small>ОТЗЫВ</small><p>«'+esc(body)+'»</p></div>'+(state.myReview?.id===r.id?'<span class="bc-review-mark" title="Твой отзыв">✦</span>':'')+'</article>'
+ }).join('');
  const total=10+rows.length;const count=$('bcProductsReviewsCount');if(count)count.textContent=String(total);
  document.querySelectorAll('[data-products-view="reviews"] i').forEach(n=>n.textContent=String(total));
 }
