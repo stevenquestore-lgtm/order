@@ -4106,3 +4106,12 @@ html,body{margin:0}
 .hikari-voice-picker button{min-height:42px;padding:0 12px;border:1px solid #d5b6df;border-radius:9px;background:linear-gradient(135deg,#ead8ef,#b99ac9);color:#281b31;font:800 10px Oswald,Arial,sans-serif;letter-spacing:.5px;cursor:pointer}
 .hikari-voice-picker button:disabled{opacity:.55;cursor:wait}.hikari-voice-picker small{grid-column:1/-1;color:#b5a5bb;font-size:9px;line-height:1.3}
 @media(max-width:390px){.hikari-voice-picker{grid-template-columns:minmax(0,1fr)}.hikari-voice-picker button{width:100%}}
+
+
+/* HIKARI · compact companion actions */
+.hikari-quick-actions{position:relative;z-index:5;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;margin:9px auto 4px;padding:0 6px;max-width:520px}
+.hikari-quick-actions button{min-height:34px;padding:7px 12px;border:1px solid #8b759d;border-radius:999px;background:linear-gradient(135deg,#292139,#121722);color:#f3e7ff;font:900 9px/1 system-ui,sans-serif;letter-spacing:.8px;box-shadow:0 4px 14px #0005;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.hikari-quick-actions button:active{transform:translateY(1px) scale(.98)}
+.hikari-quick-actions button:focus-visible{outline:2px solid #e8c9ef;outline-offset:2px}
+.hikari-quick-actions #hikariMoodAction{border-color:#b69bce;background:linear-gradient(135deg,#47304f,#201b31);color:#f8dfff}
+@media(max-width:390px){.hikari-quick-actions{gap:5px}.hikari-quick-actions button{min-height:32px;padding:7px 9px;font-size:8px}}
