@@ -220,3 +220,40 @@ begin
   end if;
 end
 $durak_v2_reward_test$;
+
+
+do $durak_v2_legacy_compatibility$
+declare
+  v_user uuid:=gen_random_uuid();
+  v_email text:='hikari-durak-legacy-'||gen_random_uuid()::text||'@example.invalid';
+  v_legacy jsonb; v_loaded jsonb; v_new jsonb; v_legacy_id uuid; v_new_id uuid;
+begin
+  insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at,is_sso_user,is_anonymous)
+    values(v_user,'authenticated','authenticated',v_email,'',clock_timestamp(),clock_timestamp(),false,false);
+  insert into public.profiles(id,username) values(v_user,'duraklegacytest')
+    on conflict(id) do update set username=excluded.username;
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+
+  -- Old APK protocol: start has no mode and must continue using the legacy action contract.
+  v_legacy:=public.bc_hikari_durak_action('start','{}'::jsonb,gen_random_uuid());
+  v_legacy_id:=(v_legacy->>'session_id')::uuid;
+  if (select state ? 'engine_version' from public.bc_hikari_durak_sessions where id=v_legacy_id) then
+    raise exception 'Legacy APK start was incorrectly routed to the v2 engine';
+  end if;
+  v_loaded:=public.bc_hikari_durak_action('load',jsonb_build_object('session_id',v_legacy_id),null);
+  if v_loaded->>'status'<>'active' then raise exception 'Legacy APK cannot resume its active game'; end if;
+
+  -- New APK detects the old save, starts a v2 game, and cleanly retires only that old match.
+  v_loaded:=public.bc_hikari_durak_action('load',jsonb_build_object('session_id',v_legacy_id,'client_version',2),null);
+  if v_loaded->>'status'<>'legacy' then raise exception 'New APK did not receive the legacy-save upgrade signal'; end if;
+  v_new:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy'),gen_random_uuid());
+  v_new_id:=(v_new->>'session_id')::uuid;
+  if (select status from public.bc_hikari_durak_sessions where id=v_legacy_id)<>'abandoned' then
+    raise exception 'Legacy session was not cleanly retired when starting the new rules engine';
+  end if;
+  if (select state->>'engine_version' from public.bc_hikari_durak_sessions where id=v_new_id)<>'2' then
+    raise exception 'New APK did not start the v2 rules engine';
+  end if;
+end
+$durak_v2_legacy_compatibility$;
