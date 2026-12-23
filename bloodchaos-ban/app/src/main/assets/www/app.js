@@ -140,6 +140,11 @@ function closeMoreMenu(){moreMenu.classList.add('hidden');moreToggle.setAttribut
 let activeView='home',viewTransitionToken=0;
 function switchView(target,btn){
  if(!target||target==='bcoin-central'||target===activeView)return;
+ // Stop Tik Blood synchronously on the navigation tap, before the screen transition.
+ // This cleanup owns only Tik Blood media; BLOODCHAOS MUSIC remains untouched.
+ if(activeView==='tikblood'&&target!=='tikblood'&&typeof window.BCTikBloodCleanup==='function'){
+  try{window.BCTikBloodCleanup()}catch(error){console.warn('[Tik Blood] Exit cleanup failed',error)}
+ }
  const token=++viewTransitionToken;
  const current=activeView==='home'?homeDashboard:document.getElementById(activeView);
  const next=target==='home'?homeDashboard:document.getElementById(target);

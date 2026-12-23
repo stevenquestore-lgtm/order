@@ -11,13 +11,16 @@ test('Winter Wonder exposes ten daily riddles with a visible progress counter an
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  assert.ok(ui.includes('ЗАГАДКИ ДНЯ'));
  assert.ok(html.includes('id="treeRiddleJump"'));
- assert.ok(ui.includes("document.addEventListener('click',event=>{const trigger=event.target?.closest?.('#treeRiddleJump')"),'the daily-riddle shortcut must be handled at document level even if the tree panel is re-rendered');
+ assert.ok(ui.includes("const riddleJumpButton=$('treeRiddleJump');if(riddleJumpButton)riddleJumpButton.addEventListener('click'"),'the daily-riddle shortcut must have a direct click binding');
  assert.ok(ui.includes('window.BloodChaosOpenWinterRiddles=openDailyRiddles'),'the daily-riddle action must be exposed for a reliable direct button binding');
+ assert.ok(ui.includes("card.style.display='block'"),'opening the challenge must explicitly reveal the riddle card');
+ assert.ok(ui.includes("withRiddleTimeout(window.BloodChaosWinterRiddleAPI.action('load'))"),'a hung initial server request must time out and leave retry available');
  assert.ok(ui.includes('event.preventDefault();event.stopPropagation();openDailyRiddles();'),'the button tap must invoke the daily-riddle action directly');
  assert.ok(!ui.includes("if(!window.BloodChaosAuth?.isAuthenticated){q.textContent='Загадки доступны после входа"),'startup auth races must not silently block the riddle request');
- assert.ok(ui.includes("block:'start'"),'the daily-riddle shortcut must bring the challenge into view');
+ assert.ok(ui.includes("block:'center'"),'the daily-riddle shortcut must bring the challenge into the center of the viewport');
  assert.ok(ui.includes("riddleLoaded=false;void loadRiddle()"),'the shortcut must explicitly retry the daily round');
- assert.ok(ui.includes("if(riddleLoading){if(status)status.textContent='Загружаем вопрос с сервера…';const trigger=$('treeRiddleJump');if(trigger)trigger.textContent='✦ ЗАГРУЖАЕМ ЗАГАДКИ…';return;}"),'the daily-riddle entry button must give immediate feedback while the first question loads');
+ assert.ok(ui.includes("if(status)status.textContent=riddleLoading?'Загружаем вопрос с сервера…':'Открываем загадки дня…'"),'the daily-riddle entry button must give immediate feedback');
+ assert.ok(ui.includes('if(riddleLoading)return;'),'repeated taps must not start overlapping riddle requests');
  assert.ok(ui.includes("button.textContent='ПОВТОРИТЬ ЗАГРУЗКУ'"),'a failed riddle request must leave a usable retry action');
  assert.ok(ui.includes('ЗАГАДКА 1 ИЗ 10'));
  assert.ok(ui.includes('СЛЕДУЮЩАЯ ЗАГАДКА'));
@@ -73,4 +76,20 @@ test('Useful Tanks Blitz tips rotate without claiming unavailable integrations a
  const ui=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');
  for(const phrase of ['ПРОФИЛЬ И СТАТИСТИКА','УМНЫЕ ЦЕЛИ','БРОНЯ И ПРОБИТИЕ','ТАКТИКА','КЛАНОВЫЙ ЦЕНТР','ПОДБОР ТЕХНИКИ','МОДИФИКАЦИИ'])assert.ok(ui.includes(phrase),phrase);
  assert.ok(ui.includes('setInterval'));
+});
+
+
+test('Tik Blood fully stops on navigation and Android background without touching BLOODCHAOS MUSIC',()=>{
+ const tik=read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ const native=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+ assert.ok(tik.includes('window.addEventListener("bc:app-background", deactivateFeed)'),'Tik Blood must stop on native Activity pause');
+ assert.ok(tik.includes('soundtrack.pause()'),'Tik Blood soundtrack must pause on exit');
+ assert.ok(tik.includes('soundtrack.removeAttribute("src")'),'Tik Blood soundtrack source must be released');
+ assert.ok(tik.includes('lifecycleGeneration++'),'leaving the page must invalidate any pending media play promise');
+ assert.ok(tik.includes('generation !== lifecycleGeneration || !isPageActive()'),'late video/audio play promises must not restart playback after exit');
+ assert.ok(tik.includes('videos = [];')&&tik.includes('index = 0;')&&tik.includes('feedStarted = false;')&&tik.includes('lastFeedAt = 0;'),'the next Tik Blood entry must start a fresh feed');
+ assert.ok(app.includes("if(activeView==='tikblood'&&target!=='tikblood'&&typeof window.BCTikBloodCleanup==='function')"),'leaving Tik Blood must synchronously invoke its cleanup');
+ assert.ok(native.includes("window.dispatchEvent(new Event('bc:app-background'));"),'Android onPause must notify the WebView before pausing timers');
+ assert.ok(native.includes('BloodChaosMusicBackgroundActive&&window.BloodChaosMusicBackgroundActive()'),'background BLOODCHAOS MUSIC keep-alive decision must remain intact');
 });

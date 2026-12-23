@@ -9,6 +9,7 @@
  const schemas={
   'network.response':{category:['auth','profile','rest','functions','other'],method:['GET','POST','PUT','PATCH','DELETE'],status:'number',duration_ms:'number'},
   'network.error':{category:['auth','profile','rest','functions','other'],method:['GET','POST','PUT','PATCH','DELETE'],error_name:['AbortError','TimeoutError','TypeError','Error'],timeout:'boolean'},
+  'network.probe':{state:['not_configured','reachable','service_error','timeout','connection_error'],http_status:'number',error_class:['none','timeout','dns_tls_cors_or_connection'],validated:'boolean',vpn:'boolean',transport:['wifi','cellular','vpn','ethernet','none']},
   'hikari.tts.response':{attempt:'number',status:'number',duration_ms:'number',bytes:'number',mime:['audio/mpeg','audio/wav','audio/ogg','audio/webm','other']},
   'hikari.tts.failure':{attempt:'number',status:'number',duration_ms:'number',error_name:['AbortError','TimeoutError','TypeError','Error']},
   'tik.feed.response':{status:'number',duration_ms:'number',count:'number'},

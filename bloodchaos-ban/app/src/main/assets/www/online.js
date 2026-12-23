@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const cfgKey='bc_supabase_config';
 let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
+let initPromise=null,networkProbePromise=null,networkProbeTimer=0;
 let cloudNotificationsUserId=null,cloudNotificationsLoadedUserId=null,cloudNotificationsPromise=null,cloudNotificationsGeneration=0;
 let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -601,24 +602,87 @@ async function ensureSupabaseLibrary(){
  if(window.supabase?.createClient)return window.supabase;
  throw new Error('Встроенная библиотека Supabase не загрузилась из ресурсов приложения. Обнови BLOODCHAOS.');
 }
-async function init(){
- const c=config();if(!c){showSetup();return}
- showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
- try{
-  await ensureSupabaseLibrary();
-  client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
-  window.dispatchEvent(new Event('bc:supabase-ready'));
-  const {data}=await client.auth.getSession();
-  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
-  else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
-  if(pendingAuthCallbackUrl){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
- }catch(e){
-  console.error('BLOODCHAOS Supabase initialization failed:',e);
-  say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
-  say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Сессия и локальные данные не сброшены; после восстановления сети подключение будет повторено.');
-  showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
-  scheduleAuthRecovery(1200,'startup_failure');
+function emitNetworkDiagnostics(){
+ window.dispatchEvent(new CustomEvent('bc:network-diagnostics',{detail:window.BCNetworkDiagnostics}));
+}
+function recordNetworkProbe(result){
+ const android=window.BCNetworkDiagnostics?.android||{};
+ window.BloodChaosDiagnostics?.log('network.probe',{
+  state:result.state,
+  http_status:result.httpStatus,
+  error_class:result.errorClass||'none',
+  validated:typeof android.validated==='boolean'?android.validated:undefined,
+  vpn:typeof android.vpn==='boolean'?android.vpn:undefined,
+  transport:android.transport
+ });
+}
+async function probeSupabaseReachability(reason='startup'){
+ if(networkProbePromise)return networkProbePromise;
+ const c=config();
+ if(!c){
+  const result={state:'not_configured',reachable:null,httpStatus:null,checkedAt:Date.now(),reason,errorClass:null};
+  window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
+  emitNetworkDiagnostics();
+  recordNetworkProbe(result);
+  return result;
  }
+ const controller=new AbortController();
+ let timer=0;
+ networkProbePromise=(async()=>{
+  try{
+   timer=window.setTimeout(()=>controller.abort(),6500);
+   const endpoint=c.url.replace(/\/$/,'')+'/auth/v1/health';
+   const response=await window.fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
+   const result={state:response.status>=500?'service_error':'reachable',reachable:true,httpStatus:response.status,checkedAt:Date.now(),reason,errorClass:null};
+   window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
+   emitNetworkDiagnostics();
+   recordNetworkProbe(result);
+   return result;
+  }catch(error){
+   const timedOut=error?.name==='AbortError';
+   const result={state:timedOut?'timeout':'connection_error',reachable:false,httpStatus:null,checkedAt:Date.now(),reason,errorClass:timedOut?'timeout':'dns_tls_cors_or_connection'};
+   window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
+   emitNetworkDiagnostics();
+   recordNetworkProbe(result);
+   return result;
+  }finally{
+   if(timer)window.clearTimeout(timer);
+   networkProbePromise=null;
+  }
+ })();
+ return networkProbePromise;
+}
+function scheduleSupabaseProbe(reason='network'){
+ if(networkProbeTimer)window.clearTimeout(networkProbeTimer);
+ networkProbeTimer=window.setTimeout(()=>{networkProbeTimer=0;void probeSupabaseReachability(reason)},450);
+}
+function init(){
+ if(initPromise)return initPromise;
+ const c=config();
+ if(!c){showSetup();return Promise.resolve(false)}
+ const run=(async()=>{
+  showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+  try{
+   await ensureSupabaseLibrary();
+   client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
+   window.dispatchEvent(new Event('bc:supabase-ready'));
+   scheduleSupabaseProbe('client_initialized');
+   const {data}=await client.auth.getSession();
+   if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
+   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
+   if(pendingAuthCallbackUrl){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
+   return true;
+  }catch(e){
+   console.error('BLOODCHAOS Supabase initialization failed:',e);
+   say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
+   say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Сессия и локальные данные не сброшены; после восстановления сети подключение будет повторено.');
+   showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+   scheduleAuthRecovery(1200,'startup_failure');
+   return false;
+  }
+ })();
+ initPromise=run.finally(()=>{initPromise=null});
+ return initPromise;
 }
 let authRecoveryInProgress=false,authRecoveryTimer=0,authRecoveryAttempts=0;
 function scheduleAuthRecovery(delay=0,reason='network'){
@@ -629,7 +693,10 @@ async function recoverAuthSession(reason='network'){
  if(authRecoveryInProgress)return;
  if(!client){
   if(window.supabase?.createClient){try{await init()}catch(error){console.warn('BLOODCHAOS delayed startup failed:',error)}}
-  if(!client){authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts,5))),'client_wait');return}
+  if(!client){authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts,5))),'client_wait')}
+  // init() already restored the persisted session and synchronized its profile.
+  // Do not immediately run a second getSession/profile-sync pass in the same recovery.
+  return;
  }
  const activeClient=client;
  authRecoveryInProgress=true;
@@ -662,15 +729,18 @@ async function recoverAuthSession(reason='network'){
 window.addEventListener('bc:native-network',event=>{
  const state=event.detail||{};
  window.BCNetworkState=state;
+ window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),android:{...state,receivedAt:Date.now()}};
+ emitNetworkDiagnostics();
  if(state.online){
   scheduleAuthRecovery(state.validated?250:900,'android_network_'+(state.reason||'available'));
+  scheduleSupabaseProbe('android_network_'+(state.reason||'available'));
  }else if(state.internet===false){
   say('authStatus','СЕТЬ НЕДОСТУПНА. Аккаунт и сохранения не затронуты; BLOODCHAOS повторит подключение автоматически.');
  }
 });
-window.addEventListener('online',()=>scheduleAuthRecovery(350,'browser_online'));
-window.addEventListener('pageshow',()=>{if(!document.hidden)scheduleAuthRecovery(500,'page_show')});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleAuthRecovery(500,'app_foreground')});
+window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');scheduleSupabaseProbe('browser_online')});
+window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');scheduleSupabaseProbe('page_show')}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');scheduleSupabaseProbe('app_foreground')}});
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 let signUpBusy=false;
 $('signUp').onclick=async()=>{
