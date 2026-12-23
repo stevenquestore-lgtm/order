@@ -108,3 +108,21 @@ test('new customer reviews follow the ten originals, start at 11 and show no tim
  assert.match(js,/ОТЗЫВ КОМАНДИРА/);
  assert.doesNotMatch(js,/toLocaleDateString\('ru-RU'\)/);
 });
+
+test('owner can publish customer-facing reviews with a chosen name through a protected server RPC',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ const js=read('app/src/main/assets/www/bloodchaos-market.js');
+ const migration=read('supabase/migrations/20261223004837_bc_market_admin_authored_reviews.sql');
+ assert.match(html,/id="bcProductsAdminReview"[^>]*hidden/);
+ assert.match(html,/id="bcProductsAdminReviewName"/);
+ assert.match(html,/id="bcProductsAdminReviewText"/);
+ assert.match(js,/bc_market_admin_reviews/);
+ assert.match(js,/bc_market_add_admin_review/);
+ assert.match(js,/state\.reviews=\[\.\.\.customerRows,\.\.\.adminRows\]\.sort/);
+ assert.match(js,/adminPanel\.classList\.toggle\('hidden',!isOwner\(\)\)/);
+ assert.match(migration,/enable row level security/i);
+ assert.match(migration,/bc_current_admin_role\(\) is distinct from 'owner'/i);
+ assert.match(migration,/revoke all on function public\.bc_market_add_admin_review/i);
+ assert.match(migration,/grant execute on function public\.bc_market_add_admin_review\(text, text\) to authenticated/i);
+ assert.match(migration,/revoke insert, update, delete on public\.bc_market_admin_reviews from anon, authenticated/i);
+});

@@ -103,3 +103,10 @@
 .bc-products-review-community{border-color:#d7b76c25}
 .bc-products-community-empty{padding:14px;border:1px dashed #ffffff20;border-radius:12px;color:#8f9bad;text-align:center;font-size:11px}
 @media(max-width:420px){.bc-products-review-composer-head{align-items:flex-start;flex-direction:column}.bc-products-review-form-footer{align-items:stretch;flex-direction:column}.bc-products-review-form-footer button{width:100%}}
+
+/* Owner-authored customer reviews */
+.bc-admin-review-label{display:block;margin:10px 0;color:#d9c18c;font-size:9px;font-weight:900;letter-spacing:1px}
+.bc-admin-review-label input,.bc-admin-review-label textarea{display:block;width:100%;margin-top:7px;padding:11px;border:1px solid #ffffff20;border-radius:10px;background:#090d15;color:#fff;font:inherit;font-size:12px;line-height:1.5}
+.bc-admin-review-label input:focus,.bc-admin-review-label textarea:focus{outline:1px solid #d7b76c88;border-color:#d7b76c88}
+.bc-products-admin-review{border-color:#d7b76c88;box-shadow:0 10px 30px #0004, inset 0 0 24px #d7b76c08}
+.bc-products-admin-review .bc-products-review-composer-head b{color:#f3d48b}

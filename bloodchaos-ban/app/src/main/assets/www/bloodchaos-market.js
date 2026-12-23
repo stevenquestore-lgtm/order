@@ -3,7 +3,7 @@ if(window.__BC_PRODUCTS_MARKET__)return;window.__BC_PRODUCTS_MARKET__=true;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BUCKET='bc-market-images',MAX_IMAGES=12,MAX_FILE=8*1024*1024;
-const state={client:null,products:[],reviews:[],myReview:null,role:null,filter:'all',query:'',busy:false,reviewBusy:false,editing:null,gallery:[],persisted:false,detail:null,detailIndex:0};
+const state={client:null,products:[],reviews:[],myReview:null,role:null,adminReviewBusy:false,filter:'all',query:'',busy:false,reviewBusy:false,editing:null,gallery:[],persisted:false,detail:null,detailIndex:0};
 const categoryNames={digital:'ЦИФРОВЫЕ ТОВАРЫ',games:'ИГРЫ И КЛЮЧИ',accounts:'АККАУНТЫ',services:'УСЛУГИ',other:'ДРУГОЕ'};
 const money=(price,currency)=>{try{return new Intl.NumberFormat('ru-RU',{style:'currency',currency:currency||'EUR',maximumFractionDigits:2}).format(Number(price)||0)}catch(e){return (Number(price)||0).toFixed(2)+' '+(currency||'EUR')}};
 function status(message,error=false){const n=$('bcProductsStatus');if(n){n.textContent=message;n.style.color=error?'#ff9da8':'#d7c18d'}}
@@ -35,10 +35,17 @@ async function loadReviews(){
  const login=$('bcProductsReviewLogin'),form=$('bcProductsReviewForm');
  if(login)login.classList.toggle('hidden',!!uid);
  if(form)form.classList.toggle('hidden',!uid);
- const {data,error}=await c.from('bc_market_reviews').select('id,author_id,author_name,body').order('created_at',{ascending:true}).order('id',{ascending:true}).limit(100);
- if(error){const statusNode=$('bcProductsReviewStatus');if(statusNode)statusNode.textContent='Не удалось загрузить отзывы. Проверь подключение и повтори позже.';return}
- state.reviews=Array.isArray(data)?data:[];
- state.myReview=uid?state.reviews.find(r=>r.author_id===uid)||null:null;
+ const [customerResult,adminResult]=await Promise.all([
+  c.from('bc_market_reviews').select('id,author_id,author_name,body,created_at').order('created_at',{ascending:true}).order('id',{ascending:true}).limit(100),
+  c.from('bc_market_admin_reviews').select('id,author_name,body,created_at').order('created_at',{ascending:true}).order('id',{ascending:true}).limit(200)
+ ]);
+ if(customerResult.error){const statusNode=$('bcProductsReviewStatus');if(statusNode)statusNode.textContent='Не удалось загрузить отзывы. Проверь подключение и повтори позже.';return}
+ if(adminResult.error){console.error('BLOODCHAOS admin reviews load failed:',adminResult.error)}
+ const customerRows=Array.isArray(customerResult.data)?customerResult.data:[];
+ const adminRows=Array.isArray(adminResult.data)?adminResult.data:[];
+ state.reviews=[...customerRows,...adminRows].sort((a,b)=>Date.parse(a.created_at||0)-Date.parse(b.created_at||0)||String(a.id).localeCompare(String(b.id)));
+ state.myReview=uid?customerRows.find(r=>r.author_id===uid)||null:null;
+ const adminPanel=$('bcProductsAdminReview');if(adminPanel)adminPanel.classList.toggle('hidden',!isOwner());
  const input=$('bcProductsReviewText');if(input)input.value=state.myReview?.body||'';
  const submit=$('bcProductsReviewSubmit');if(submit)submit.textContent=state.myReview?'ОБНОВИТЬ МОЙ ОТЗЫВ':'ОПУБЛИКОВАТЬ ОТЗЫВ';
  const statusNode=$('bcProductsReviewStatus');if(statusNode)statusNode.textContent=state.myReview?'Ты уже оставил отзыв. Можешь изменить его — останется один отзыв на аккаунт.':'Отзыв будет опубликован под твоим игровым ником.';
@@ -62,6 +69,28 @@ async function saveReview(event){
  finally{state.reviewBusy=false;if(button)button.disabled=false}
 }
 $('bcProductsReviewForm')?.addEventListener('submit',saveReview);
+async function saveAdminReview(event){
+ event.preventDefault();if(!isOwner()||state.adminReviewBusy)return;
+ const c=client(),name=$('bcProductsAdminReviewName')?.value.trim()||'',body=$('bcProductsAdminReviewText')?.value.trim()||'';
+ const statusNode=$('bcProductsAdminReviewStatus'),button=$('bcProductsAdminReviewSubmit');
+ if(!c||!window.BloodChaosAuth?.userId){if(statusNode)statusNode.textContent='Войди в аккаунт владельца и подключись к серверу.';return}
+ if(name.length<1||name.length>60){if(statusNode)statusNode.textContent='Имя должно содержать от 1 до 60 символов.';return}
+ if(body.length<3||body.length>500){if(statusNode)statusNode.textContent='Текст должен содержать от 3 до 500 символов.';return}
+ state.adminReviewBusy=true;if(button){button.disabled=true;button.textContent='ДОБАВЛЯЕМ…'}
+ if(statusNode)statusNode.textContent='Сохраняем отзыв…';
+ try{
+  const {data,error}=await c.rpc('bc_market_add_admin_review',{p_author_name:name,p_body:body});
+  if(error)throw error;
+  if(!data)throw new Error('Сервер не подтвердил добавление отзыва.');
+  $('bcProductsAdminReviewForm')?.reset();
+  await loadReviews();
+  if(statusNode)statusNode.textContent='Отзыв добавлен в конец списка.';
+ }catch(error){
+  console.error('BLOODCHAOS admin review insert failed:',error);
+  if(statusNode)statusNode.textContent='Не удалось добавить отзыв: '+(error.message||'ошибка сервера');
+ }finally{state.adminReviewBusy=false;if(button){button.disabled=false;button.textContent='ДОБАВИТЬ ОТЗЫВ'}}
+}
+$('bcProductsAdminReviewForm')?.addEventListener('submit',saveAdminReview);
 async function uploadImage(file,id){if(!/^image\/(jpeg|png|webp|avif)$/.test(file.type))throw new Error('Поддерживаются JPG, PNG, WEBP и AVIF.');if(file.size>MAX_FILE)throw new Error('Каждое фото должно быть не больше 8 МБ.');const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'})[file.type],uid=String(window.BloodChaosAuth?.userId||'');if(!uid)throw new Error('Войди в аккаунт владельца для загрузки фото.');const path=uid+'/'+id+'/'+(window.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2))+'.'+ext;const {error}=await client().storage.from(BUCKET).upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});if(error)throw error;const {data}=client().storage.from(BUCKET).getPublicUrl(path);return {path,url:data.publicUrl}}
 async function saveProduct(event){event.preventDefault();if(!isOwner()||state.busy)return;const c=client();if(!c)return;const title=$('bcProductTitle').value.trim(),description=$('bcProductDescription').value.trim(),price=Number($('bcProductPrice').value),category=$('bcProductCategory').value,currency=$('bcProductCurrency').value;if(title.length<2||!Number.isFinite(price)||price<0||!description)return status('Заполни название, описание и корректную цену.',true);if(state.gallery.length>MAX_IMAGES)return status('Можно добавить не больше '+MAX_IMAGES+' фото.',true);state.busy=true;state.persisted=false;$('bcProductSave').disabled=true;status('Сохраняем товар и фотографии…');const uploaded=[];let old=null;try{const id=state.editing?.id||(window.crypto?.randomUUID?.()||null);if(!id)throw new Error('Не удалось создать ID товара. Обнови приложение.');old=state.editing;const next=[];for(const item of state.gallery){if(item.file){const up=await uploadImage(item.file,id);uploaded.push(up);next.push(up)}else if(item.url)next.push({url:item.url,path:item.path||null})}const row={title,description,price,currency,category,is_active:$('bcProductActive').checked,is_featured:$('bcProductFeatured').checked,updated_at:new Date().toISOString(),image_urls:next.map(x=>x.url),image_paths:next.map(x=>x.path)};row.image_url=next[0]?.url||null;row.image_path=next[0]?.path||null;if(!old){row.id=id;row.created_by=window.BloodChaosAuth.userId}const result=old?await c.from('bc_market_products').update(row).eq('id',id).select().single():await c.from('bc_market_products').insert(row).select().single();if(result.error)throw result.error;state.persisted=true;const keep=new Set(next.map(x=>x.path).filter(Boolean)),obsolete=normalizeGallery(old||{}).map(x=>x.path).filter(x=>x&&!keep.has(x));if(obsolete.length){const removed=await c.storage.from(BUCKET).remove(obsolete);if(removed.error)console.warn('Old marketplace photos cleanup:',removed.error)}clearForm();const loaded=await load();status((old?'Товар обновлён':'Товар опубликован')+(loaded?' · '+next.length+' фото сохранено.':', но список не удалось обновить. Перезайди в каталог.'),!loaded)}catch(error){if(!state.persisted&&uploaded.length)await c.storage.from(BUCKET).remove(uploaded.map(x=>x.path)).catch(()=>{});status(state.persisted?'Товар сохранён, но обновить каталог не удалось: '+(error.message||'ошибка'):'Не удалось сохранить: '+(error.message||'ошибка сервера'),true)}finally{state.busy=false;$('bcProductSave').disabled=false}}
 function editProduct(id){if(!isOwner())return;const p=state.products.find(x=>x.id===id);if(!p)return;state.editing=p;clearGallery();state.gallery=normalizeGallery(p);$('bcProductTitle').value=p.title;$('bcProductDescription').value=p.description||'';$('bcProductPrice').value=p.price;$('bcProductCategory').value=p.category;$('bcProductCurrency').value=p.currency||'EUR';$('bcProductActive').checked=!!p.is_active;$('bcProductFeatured').checked=!!p.is_featured;$('bcProductFormTitle').textContent='✎ РЕДАКТИРОВАТЬ ТОВАР';$('bcProductSave').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';$('bcProductCancel').classList.remove('hidden');renderGalleryEditor();$('bcProductsAdmin').scrollIntoView({behavior:'smooth',block:'start'});status('Редактирование · добавляй, удаляй фото или назначай обложку.')}
