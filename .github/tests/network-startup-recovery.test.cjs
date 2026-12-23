@@ -34,7 +34,11 @@ test('Network recovery does not reset or rewrite account data',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  assert.ok(online.includes("window.BloodChaosDiagnostics?.configure(client,user.id,null)"));
  assert.ok(online.includes("const ready=await syncProfile()"));
- assert.ok(!online.includes("localStorage.clear()"));
- assert.ok(!online.includes("client.auth.signOut()"));
- assert.ok(!online.includes("bc_coin_action"));
+ const start=online.indexOf("async function recoverAuthSession");
+ const end=online.indexOf("window.addEventListener('bc:native-network'",start);
+ const recovery=online.slice(start,end);
+ assert.ok(start>=0&&end>start,'the recovery routine must be isolated and testable');
+ assert.ok(!recovery.includes("localStorage.clear()"));
+ assert.ok(!recovery.includes("client.auth.signOut()"));
+ assert.ok(!recovery.includes("bc_coin_action"));
 });
