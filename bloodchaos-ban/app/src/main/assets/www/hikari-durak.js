@@ -50,7 +50,7 @@ function canBeat(card,attack,trump){if(attack===undefined||attack===null)return 
 function finish(result){
  const win=result.winner==='player',reward=Number(result.reward_bc)||0;
  $('hikariDurakResultTitle').textContent=win?'ТЫ ПОБЕДИЛ!':'ХИКАРИ ПОБЕДИЛА';
- $('hikariDurakResultText').textContent=win?(reward>0?'Хикари признаёт поражение. Тебе начислено '+reward+' BCoin в общий кошелёк.':'Победа! Дневной лимит наград уже исчерпан — завтра снова можно заработать BCoin.'):'На этот раз Хикари оказалась хитрее. Сыграем ещё?';
+ $('hikariDurakResultText').textContent=win?(reward>0?'Хикари признаёт поражение. Тебе начислено '+reward+' BCoin в общий кошелёк.':result.reward_reason==='daily_cap'?'Победа! Три награды на сегодня уже получены. Завтра Хикари снова приготовит призы.':'Победа! Сервер завершил партию, но она не прошла минимальную проверку длительности. Следующая победа сможет принести BCoin.'):'На этот раз Хикари оказалась хитрее. Сыграем ещё?';
  $('hikariDurakReward').textContent=reward>0?'+'+reward+' BC':'0 BC';
  $('hikariDurakResult').classList.remove('hidden');
  setStatus('ПАРТИЯ ЗАВЕРШЕНА');
@@ -74,7 +74,10 @@ async function move(action,payload){
   if(action==='attack')sayFor('attack');else if(action==='defend')sayFor('defend');else sayFor('pickup');
   if(result.winner){finish(result);return}
   setStatus(game.phase==='player_attack'?'ТВОЙ ХОД':'ЗАЩИТА');
- }catch(error){message.textContent=error.message||'Ход не прошёл. Попробуй ещё раз.';setStatus('ОЖИДАЕМ ХОДА')}
+ }catch(error){
+  message.textContent=error.message||'Связь прервалась. Сверяем ход с сервером…';
+  try{const recovered=await call('load',{session_id:sessionId});if(recovered.game){game=recovered.game;paint();if(recovered.winner)finish(recovered);else setStatus('ПАРТИЯ СИНХРОНИЗИРОВАНА')}}catch(syncError){setStatus('НЕТ СВЯЗИ · ПАРТИЯ СОХРАНЕНА НА СЕРВЕРЕ')}
+ }
  finally{setBusy(false);paint()}
 }
 async function start(){
@@ -88,7 +91,7 @@ async function start(){
   sessionId=result.session_id||saved;
   if(!sessionId)throw new Error('Сервер не создал игровую сессию.');
   game=result.game;
-  localStorage.setItem(key(),sessionId);
+  try{localStorage.setItem(key(),sessionId)}catch(e){}
   paint();setStatus('ПАРТИЯ НАЧАЛАСЬ');sayFor('start');
  }catch(error){message.textContent=error.message||'Не удалось начать партию.';setStatus('ОШИБКА ПОДКЛЮЧЕНИЯ')}
  finally{setBusy(false);paint()}
