@@ -22,11 +22,11 @@ test('Hikari Durak is isolated, reachable from Arcade and has its own responsive
 
 test('Durak client uses authenticated server state, legal defense affordance and recovers after network loss',()=>{
  assert.match(online,/BloodChaosDurakAPI=.*bc_hikari_durak_action/);
- assert.match(js,/action\('start'/);
- assert.match(js,/action\('attack'/);
- assert.match(js,/action\('defend'/);
- assert.match(js,/action\('pickup'/);
- assert.match(js,/action\('load'/);
+ assert.match(js,/call\('start'/);
+ assert.match(js,/canPlay\?'attack':'defend'/);
+ assert.match(js,/move\('pickup'/);
+ assert.match(js,/call\('load'/);
+ assert.match(js,/session_id/);
  assert.match(js,/canBeat\(/);
  assert.match(js,/ПАРТИЯ СИНХРОНИЗИРОВАНА/);
  assert.match(js,/HikariVoice\?\.speakSequence/);
