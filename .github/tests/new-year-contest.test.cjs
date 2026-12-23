@@ -21,6 +21,7 @@ test('Contest has five prizes, Moscow deadline, registration list and join actio
   assert.match(js, /УЧАСТВОВАТЬ/);
   assert.match(js, /bcContestEntries/);
   assert.match(js, /bcContestWinners/);
+  assert.match(js, /nextFinalizeAttempt=Date\.now\(\)\+15000/);
   assert.match(js, /75 стартовых единиц/);
 });
 
