@@ -700,7 +700,13 @@
     try { soundtrack.removeAttribute("src"); soundtrack.load(); } catch (_) {}
     currentSoundtrack = "";
     pointerStart = null;
-    setStatus("ЛЕНТА ОСТАНОВЛЕНА · ЗАГРУЗКИ ЗАКРЫТЫ");
+    // Leaving Tik Blood always starts a fresh feed on the next entry.
+    // Keep the persistent cache for fast first paint, but force a new server fetch.
+    videos = [];
+    index = 0;
+    feedStarted = false;
+    lastFeedAt = 0;
+    setStatus("TIK BLOOD ЗАКРЫТ · ВИДЕО И МУЗЫКА ОСТАНОВЛЕНЫ");
   }
   window.BCTikBloodCleanup = deactivateFeed;
 
@@ -947,6 +953,8 @@
   });
   window.addEventListener("pagehide", deactivateFeed);
   window.addEventListener("beforeunload", deactivateFeed);
+  // Native Android Activity lifecycle is more reliable than visibilitychange in WebView.
+  window.addEventListener("bc:app-background", deactivateFeed);
   syncSoundUI();
   const tikTab = document.querySelector('.tab[data-tab="tikblood"]');
   if (tikTab) tikTab.addEventListener("click", () => window.setTimeout(activateFeed, 420));
