@@ -140,8 +140,8 @@ begin
 
   v_normalized := regexp_replace(lower(trim(p_answer)),'[^[:alnum:]]','','g');
   v_correct := exists(
-    select 1 from unnest(v_answers) answer
-    where regexp_replace(lower(answer),'[^[:alnum:]]','','g')=v_normalized
+    select 1 from unnest(v_answers) as x(answer)
+    where regexp_replace(lower(x.answer),'[^[:alnum:]]','','g')=v_normalized
   );
 
   insert into public.bc_winter_riddle_attempts
