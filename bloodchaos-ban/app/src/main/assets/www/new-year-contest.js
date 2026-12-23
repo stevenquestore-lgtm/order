@@ -70,7 +70,7 @@ async function loadContest(action='load'){
  finally{refreshBusy=false}
 }
 function startCountdown(){
- const tick=()=>{const el=document.getElementById('bcNewYearCountdown');if(el)el.textContent=countdown();if(Date.now()>=DEADLINE){loadContest('load');if(deadlineTimer){clearInterval(deadlineTimer);deadlineTimer=null}}};
+ const tick=()=>{const el=document.getElementById('bcNewYearCountdown');if(el)el.textContent=countdown();if(Date.now()>=DEADLINE&&!refreshBusy){loadContest('load');if(deadlineTimer){clearInterval(deadlineTimer);deadlineTimer=null}}};
  tick();deadlineTimer=setInterval(tick,1000);
 }
 async function openContest(){
