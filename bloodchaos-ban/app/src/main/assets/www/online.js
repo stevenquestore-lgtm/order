@@ -144,11 +144,23 @@ function createBoundedSupabaseFetch(baseUrl){
   },timeoutMs);
   const startedAt=Date.now();
   let requestPath='';try{requestPath=new URL(requestUrl).pathname}catch(e){}
-  const method=String(options.method||(typeof Request!=='undefined'&&input instanceof Request?input.method:'GET')).toUpperCase();
   const category=requestPath.startsWith('/auth/v1/')?'auth':requestPath.startsWith('/rest/v1/profiles')?'profile':requestPath.startsWith('/functions/v1/')?'functions':requestPath.startsWith('/rest/v1/')?'rest':'other';
   const isDiagnosticsRequest=requestPath==='/rest/v1/bc_admin_diagnostics';
   try{
-   const response=await nativeFetch(input,{...options,signal:controller.signal});
+   const method=String(options.method||(typeof Request!=='undefined'&&input instanceof Request?input.method:'GET')).toUpperCase();
+   const retryableMethod=method==='GET'||method==='HEAD';
+   const retryDelays=[250,750];
+   let response;
+   for(let attempt=0;;attempt++){
+    try{
+     response=await nativeFetch(input,{...options,signal:controller.signal});
+     if(!retryableMethod||![408,425,429,500,502,503,504].includes(response.status)||attempt>=retryDelays.length)break;
+     try{await response.body?.cancel()}catch(e){}
+    }catch(error){
+     if(!retryableMethod||attempt>=retryDelays.length||controller.signal.aborted||(externalSignal&&externalSignal.aborted)||!(error instanceof TypeError))throw error;
+    }
+    await new Promise(resolve=>window.setTimeout(resolve,retryDelays[attempt]));
+   }
    const durationMs=Date.now()-startedAt;
    if(!isDiagnosticsRequest&&(response.status>=400||durationMs>=1200||isAuthProfile||isRefreshToken))
     window.BloodChaosDiagnostics?.log('network.response',{category,method,status:response.status,duration_ms:durationMs});
@@ -605,20 +617,60 @@ async function init(){
   say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
   say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Сессия и локальные данные не сброшены; после восстановления сети подключение будет повторено.');
   showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+  scheduleAuthRecovery(1200,'startup_failure');
  }
 }
-let authRecoveryInProgress=false;
-window.addEventListener('online',async()=>{
- if(!client||authRecoveryInProgress)return;
+let authRecoveryInProgress=false,authRecoveryTimer=0,authRecoveryAttempts=0;
+function scheduleAuthRecovery(delay=0,reason='network'){
+ if(authRecoveryTimer)window.clearTimeout(authRecoveryTimer);
+ authRecoveryTimer=window.setTimeout(()=>{authRecoveryTimer=0;void recoverAuthSession(reason)},Math.max(0,delay));
+}
+async function recoverAuthSession(reason='network'){
+ if(authRecoveryInProgress)return;
+ if(!client){
+  if(window.supabase?.createClient){try{await init()}catch(error){console.warn('BLOODCHAOS delayed startup failed:',error)}}
+  if(!client){authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts,5))),'client_wait');return}
+ }
+ const activeClient=client;
  authRecoveryInProgress=true;
  try{
-  const {data,error}=await client.auth.getSession();
+  const {data,error}=await activeClient.auth.getSession();
   if(error)throw error;
-  if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
+  if(client!==activeClient)return;
+  if(data.session?.user){
+   const nextUser=data.session.user;
+   const identityChanged=user?.id!==nextUser.id;
+   user=nextUser;
+   window.BloodChaosDiagnostics?.configure(client,user.id,null);
+   if(identityChanged)void bloodAuthChanged();
+   const ready=await syncProfile();
+   if(ready)authRecoveryAttempts=0;
+   else if(user?.id===nextUser.id){
+    authRecoveryAttempts++;
+    scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts-1,5))),'profile_retry');
+   }
+  }else{
+   authRecoveryAttempts=0;
+   if(!user)say('authStatus','СЕТЬ ВОССТАНОВЛЕНА. Войди в аккаунт — соединение с сервером будет проверено при входе.');
+  }
  }catch(error){
-  console.warn('BLOODCHAOS auth recovery is waiting for network:',error);
+  console.warn('BLOODCHAOS auth/network recovery is waiting for network ('+reason+'):',error);
+  authRecoveryAttempts++;
+  scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts-1,5))),'retry');
  }finally{authRecoveryInProgress=false}
+}
+window.addEventListener('bc:native-network',event=>{
+ const state=event.detail||{};
+ window.BCNetworkState=state;
+ if(state.online){
+  scheduleAuthRecovery(state.validated?250:900,'android_network_'+(state.reason||'available'));
+ }else if(state.internet===false){
+  say('authStatus','СЕТЬ НЕДОСТУПНА. Аккаунт и сохранения не затронуты; BLOODCHAOS повторит подключение автоматически.');
+ }
 });
+window.addEventListener('online',()=>scheduleAuthRecovery(350,'browser_online'));
+window.addEventListener('pageshow',()=>{if(!document.hidden)scheduleAuthRecovery(500,'page_show')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleAuthRecovery(500,'app_foreground')});
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 let signUpBusy=false;
 $('signUp').onclick=async()=>{
