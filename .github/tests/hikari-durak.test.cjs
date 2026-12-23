@@ -14,7 +14,7 @@ const migration=read('bloodchaos-ban/supabase/migrations/20261223163819_hikari_d
 
 test('Hikari Durak exposes three modes, full table controls and a responsive lobby',()=>{
  for(const id of ['hikariDurakLaunch','hikariDurakOverlay','hikariDurakLobby','hikariDurakModes','hikariDurakStart','hikariDurakMatch','hikariDurakHand','hikariDurakTable','hikariDurakPickup','hikariDurakFinishAttack','hikariDurakFinishDefense','hikariDurakTransfer','hikariDurakResult','hikariDurakRestart'])assert.ok(html.includes('id="'+id+'"'),id);
- for(const mode of ['podkidnoy','perevodnoy','potainoy'])assert.ok(html.includes('data-mode="'+mode+'"'),mode);
+ for(const mode of ['podkidnoy','perevodnoy','potainoy'])assert.ok(html.includes('data-durak-mode="'+mode+'"'),mode);
  assert.match(html,/hikari-durak\.css/);
  assert.ok(html.includes('<script src="online.js"></script><script src="hikari-durak.js">'));
  assert.match(css,/safe-area-inset-top/);
