@@ -30,6 +30,8 @@ assert.match(java, /musicPackBackup\.isDirectory\(\)/, "An interrupted atomic sw
 assert.match(manager, /musicPackStatus/, "The manager must read native installation state.");
 assert.match(manager, /downloadMusicPack/, "The manager must expose the native pack downloader.");
 assert.match(tik, /startAutomaticMusicPackDownload\(\)/, "Tik Blood must start the complete soundtrack download automatically on entry.");
+assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload\?\.\("tikblood"\)/, "Leaving Tik Blood must pause its owned archive download.");
+assert.match(tik, /current\.paused/, "Tik Blood must report a paused download and resume it on the next entry.");
 assert.match(tik, /manager\.download\(["']tikblood["']\)/, "Tik Blood must download its owned soundtrack pack without a manual button.");
 assert.doesNotMatch(html, /id="tbDownloadMusicPack"/, "Tik Blood must not show a manual full-library download button.");
 assert.match(tik, /await loadSoundtrackLibrary\(\)/, "Tik Blood must reload the full random track pool after automatic installation.");
@@ -52,13 +54,16 @@ assert.match(validation, /music-pack-runtime\.test\.cjs/, "PR validation must ru
 // Android in-place APK updates preserve app-private files; startup only removes
 // abandoned staging/backup trees and never deletes the installed music-pack directory.
 assert.match(java, /new File\(getFilesDir\(\), "music-pack"\)/);
-assert.match(java, /new File\(getCacheDir\(\), "bloodchaos-music-pack\.zip\.download"\)/);
+assert.match(java, /new File\(getFilesDir\(\), "music-pack\.zip\.download"\)/, "The partial archive must survive cache cleanup and app restarts.");
+assert.match(java, /setRequestProperty\("Range", "bytes=" \+ total \+ "-"\)/, "Resuming a paused download must use HTTP byte ranges.");
+assert.match(java, /Content-Range/, "The resumed byte range must be validated before appending.");
+assert.match(java, /preservePartialArchive/, "A paused or interrupted download must preserve its verified partial archive.");
 assert.match(java, /musicPackDirectory\.isDirectory\(\)/);
 assert.match(java, /putString\("music_pack_sha256", expectedSha256\)/);
 assert.match(java, /deleteMusicPackTree\(musicPackStaging\)/);
 assert.doesNotMatch(java.slice(java.indexOf("File musicPackDirectory = new File(getFilesDir(), \"music-pack\")"), java.indexOf("WebViewAssetLoader assetLoader")), /deleteMusicPackTree\(musicPackDirectory\)/);
-assert.match(tik, /The full music archive is an app-owned offline asset/);
-assert.doesNotMatch(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload/);
+assert.match(tik, /Tik Blood owns its automatic music download/);
+assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload/, "The feed cleanup must pause only the Tik Blood-owned music download.");
 assert.match(tik, /Do not call play\(\) here: Android may reject playback outside a user gesture/);
 console.log("Offline music persistence and non-disruptive soundtrack refresh checks passed.");
 

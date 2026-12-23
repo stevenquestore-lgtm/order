@@ -100,6 +100,7 @@ public class MainActivity extends Activity {
     private volatile String musicPackRequestedSha256 = "";
     private volatile boolean musicPackStartedByTikBlood = false;
     private volatile boolean musicPackCancelRequested = false;
+    private volatile boolean musicPackPauseRequested = false;
     private volatile HttpURLConnection musicPackConnection;
     private final Object musicPackDownloadLock = new Object();
     private boolean gameImmersiveMode = false;
@@ -919,9 +920,14 @@ public class MainActivity extends Activity {
                 File manifest = new File(directory, "manifest.json");
                 state.put("installed", manifest.isFile() && manifest.length() > 2L);
                 state.put("installedSha256", getPreferences(MODE_PRIVATE).getString("music_pack_sha256", ""));
+                File partialArchive = new File(getFilesDir(), "music-pack.zip.download");
+                long partialBytes = partialArchive.isFile() ? partialArchive.length() : 0L;
                 state.put("downloading", musicPackDownloading);
-                state.put("downloadedBytes", musicPackDownloadedBytes);
-                state.put("totalBytes", musicPackTotalBytes);
+                state.put("paused", !musicPackDownloading && partialBytes > 0L);
+                state.put("startedByTikBlood", musicPackStartedByTikBlood);
+                state.put("downloadedBytes", musicPackDownloading ? musicPackDownloadedBytes : partialBytes);
+                long expectedPartialSize = getPreferences(MODE_PRIVATE).getLong("music_pack_partial_size", musicPackTotalBytes);
+                state.put("totalBytes", musicPackDownloading || musicPackTotalBytes > 0L ? musicPackTotalBytes : expectedPartialSize);
                 state.put("error", musicPackError);
             } catch (Exception error) {
                 try { state.put("installed", false); state.put("downloading", musicPackDownloading); state.put("error", error.getMessage()); } catch (Exception ignored) { }
@@ -943,30 +949,46 @@ public class MainActivity extends Activity {
                 musicPackError = "Недостаточно свободного места. Нужно примерно " + (requiredSpace / (1024L * 1024L)) + " МБ.";
                 return;
             }
+            File partialArchive = new File(getFilesDir(), "music-pack.zip.download");
+            android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+            String partialSha = prefs.getString("music_pack_partial_sha256", "");
+            long partialSize = prefs.getLong("music_pack_partial_size", -1L);
+            if (!safeHash.equalsIgnoreCase(partialSha) || partialSize != size || partialArchive.length() > size) {
+                partialArchive.delete();
+            }
+            prefs.edit().putString("music_pack_partial_sha256", safeHash)
+                    .putLong("music_pack_partial_size", size).apply();
             synchronized (musicPackDownloadLock) {
                 if (musicPackDownloading) return;
-                String installedHash = getPreferences(MODE_PRIVATE).getString("music_pack_sha256", "");
+                String installedHash = prefs.getString("music_pack_sha256", "");
                 if (installedHash.equalsIgnoreCase(safeHash)) {
+                    partialArchive.delete();
+                    prefs.edit().remove("music_pack_partial_sha256").remove("music_pack_partial_size").apply();
                     musicPackError = "";
                     return;
                 }
                 musicPackDownloading = true;
                 musicPackCancelRequested = false;
+                musicPackPauseRequested = false;
                 musicPackStartedByTikBlood = startedByTikBlood;
-                musicPackDownloadedBytes = 0L;
+                musicPackDownloadedBytes = partialArchive.isFile() ? partialArchive.length() : 0L;
                 musicPackTotalBytes = size;
                 musicPackError = "";
                 musicPackRequestedSha256 = safeHash;
             }
             new Thread(() -> downloadAndInstallMusicPack(safeUrl, safeHash, size), "BLOODCHAOS-Music-Pack").start();
         }
-        @JavascriptInterface public void cancelTikBloodMusicPackDownload() {
+        private void pauseTikBloodMusicPackDownload() {
             synchronized (musicPackDownloadLock) {
                 if (!musicPackDownloading || !musicPackStartedByTikBlood) return;
+                musicPackPauseRequested = true;
                 musicPackCancelRequested = true;
                 HttpURLConnection connection = musicPackConnection;
                 if (connection != null) connection.disconnect();
             }
+        }
+        @JavascriptInterface public void cancelTikBloodMusicPackDownload() {
+            pauseTikBloodMusicPackDownload();
         }
         @JavascriptInterface public String appName() { return "BLOODCHAOS"; }
         @JavascriptInterface public void setGameFullscreen(boolean enabled) {
@@ -1190,41 +1212,74 @@ public class MainActivity extends Activity {
     }
 
     private void downloadAndInstallMusicPack(String url, String expectedSha256, long expectedSize) {
-        File archive = new File(getCacheDir(), "bloodchaos-music-pack.zip.download");
+        File archive = new File(getFilesDir(), "music-pack.zip.download");
         File staging = new File(getFilesDir(), "music-pack.installing");
         File installed = new File(getFilesDir(), "music-pack");
         File backup = new File(getFilesDir(), "music-pack.previous");
         HttpURLConnection connection = null;
+        boolean preservePartialArchive = false;
         try {
-            archive.delete();
-            URL source = new URL(url);
-            connection = (HttpURLConnection) source.openConnection();
-            musicPackConnection = connection;
-            ensureMusicPackDownloadActive();
-            connection.setInstanceFollowRedirects(true);
-            connection.setConnectTimeout(30000);
-            connection.setReadTimeout(120000);
-            connection.setRequestProperty("User-Agent", "BLOODCHAOS-Offline-Music/1.0");
-            connection.setRequestProperty("Accept", "application/zip, application/octet-stream, */*");
-            ensureMusicPackDownloadActive();
-            int responseCode = connection.getResponseCode();
-            ensureMusicPackDownloadActive();
-            if (responseCode != HttpURLConnection.HTTP_OK) throw new IOException("Сервер музыкальной библиотеки ответил: HTTP " + responseCode);
+            long total = archive.isFile() ? archive.length() : 0L;
+            if (total < 0L || total > expectedSize) {
+                archive.delete();
+                total = 0L;
+            }
             musicPackTotalBytes = expectedSize;
+            musicPackDownloadedBytes = total;
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            long total = 0L;
-            try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(archive)) {
-                byte[] buffer = new byte[65536];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    ensureMusicPackDownloadActive();
-                    total += count;
-                    if (total > expectedSize || total > 900L * 1024L * 1024L) throw new IOException("Размер музыкального архива превышает ожидаемый.");
-                    digest.update(buffer, 0, count);
-                    output.write(buffer, 0, count);
-                    musicPackDownloadedBytes = total;
+            if (total > 0L) {
+                try (InputStream existing = new java.io.FileInputStream(archive)) {
+                    byte[] prefix = new byte[65536];
+                    int count;
+                    long hashed = 0L;
+                    while ((count = existing.read(prefix)) != -1) {
+                        ensureMusicPackDownloadActive();
+                        digest.update(prefix, 0, count);
+                        hashed += count;
+                    }
+                    if (hashed != total) throw new IOException("Не удалось проверить сохранённую часть музыкального архива.");
                 }
-                output.getFD().sync();
+            }
+            if (total < expectedSize) {
+                URL source = new URL(url);
+                connection = (HttpURLConnection) source.openConnection();
+                musicPackConnection = connection;
+                ensureMusicPackDownloadActive();
+                connection.setInstanceFollowRedirects(true);
+                connection.setConnectTimeout(30000);
+                connection.setReadTimeout(120000);
+                connection.setRequestProperty("User-Agent", "BLOODCHAOS-Offline-Music/1.0");
+                connection.setRequestProperty("Accept", "application/zip, application/octet-stream, */*");
+                if (total > 0L) connection.setRequestProperty("Range", "bytes=" + total + "-");
+                ensureMusicPackDownloadActive();
+                int responseCode = connection.getResponseCode();
+                ensureMusicPackDownloadActive();
+                if (responseCode == HttpURLConnection.HTTP_OK && total > 0L) {
+                    // The host ignored Range. Restart cleanly instead of appending a second copy.
+                    total = 0L;
+                    digest.reset();
+                    archive.delete();
+                } else if (responseCode == HttpURLConnection.HTTP_PARTIAL) {
+                    String contentRange = connection.getHeaderField("Content-Range");
+                    if (contentRange == null || !contentRange.startsWith("bytes " + total + "-")) {
+                        throw new IOException("Сервер вернул неверный диапазон музыкального архива.");
+                    }
+                } else if (responseCode != HttpURLConnection.HTTP_OK) {
+                    throw new IOException("Сервер музыкальной библиотеки ответил: HTTP " + responseCode);
+                }
+                try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(archive, total > 0L)) {
+                    byte[] buffer = new byte[65536];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        ensureMusicPackDownloadActive();
+                        total += count;
+                        if (total > expectedSize || total > 900L * 1024L * 1024L) throw new IOException("Размер музыкального архива превышает ожидаемый.");
+                        digest.update(buffer, 0, count);
+                        output.write(buffer, 0, count);
+                        musicPackDownloadedBytes = total;
+                    }
+                    output.getFD().sync();
+                }
             }
             if (total != expectedSize) throw new IOException("Музыкальный архив загружен не полностью: " + total + " из " + expectedSize + " байт.");
             StringBuilder actualHash = new StringBuilder();
@@ -1288,14 +1343,18 @@ public class MainActivity extends Activity {
                 throw new IOException("Не удалось установить новую музыкальную библиотеку.");
             }
             deleteMusicPackTree(backup);
-            getPreferences(MODE_PRIVATE).edit().putString("music_pack_sha256", expectedSha256).apply();
+            getPreferences(MODE_PRIVATE).edit().putString("music_pack_sha256", expectedSha256)
+                    .remove("music_pack_partial_sha256").remove("music_pack_partial_size").apply();
             musicPackError = "";
+            preservePartialArchive = false;
             Log.i("BLOODCHAOS-MUSIC", "Installed verified offline library: " + names.length() + " tracks, " + total + " bytes.");
         } catch (Exception error) {
-            if (musicPackCancelRequested) {
+            if (musicPackPauseRequested) {
+                preservePartialArchive = archive.isFile() && archive.length() > 0L;
                 musicPackError = "";
-                Log.i("BLOODCHAOS-MUSIC", "Tik Blood music-pack download cancelled on exit.");
+                Log.i("BLOODCHAOS-MUSIC", "Tik Blood music-pack download paused; keeping " + (archive.isFile() ? archive.length() : 0L) + " bytes for resume.");
             } else {
+                preservePartialArchive = archive.isFile() && archive.length() > 0L && archive.length() < expectedSize;
                 musicPackError = error.getMessage() == null ? "Не удалось загрузить музыкальную библиотеку." : error.getMessage();
                 Log.e("BLOODCHAOS-MUSIC", "Offline music pack installation failed", error);
             }
@@ -1303,11 +1362,12 @@ public class MainActivity extends Activity {
         } finally {
             if (connection != null) connection.disconnect();
             if (musicPackConnection == connection) musicPackConnection = null;
-            archive.delete();
+            if (!preservePartialArchive) archive.delete();
             synchronized (musicPackDownloadLock) {
                 musicPackDownloading = false;
                 musicPackStartedByTikBlood = false;
                 musicPackCancelRequested = false;
+                musicPackPauseRequested = false;
             }
             runOnUiThread(() -> {
                 if (web != null) web.evaluateJavascript("window.dispatchEvent(new Event('bc:music-pack-updated'))", null);
@@ -1897,6 +1957,7 @@ public class MainActivity extends Activity {
         // timers alive only while the user-started BLOODCHAOS MUSIC playlist is
         // active, so its ended handler can load and play the next offline track.
         // Otherwise pause the WebView after the cleanup script has actually run.
+        if (musicPackStartedByTikBlood) new Bridge().pauseTikBloodMusicPackDownload();
         if (web != null) {
             web.evaluateJavascript(
                     "if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}"

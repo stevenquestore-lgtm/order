@@ -66,6 +66,11 @@
    status.textContent='Установлена предыдущая версия полной библиотеки. Доступно обновление.';
    button.textContent='ОБНОВИТЬ МУЗЫКАЛЬНУЮ БИБЛИОТЕКУ';button.disabled=false;return;
   }
+  if(state.paused){
+   const percent=state.totalBytes>0?Math.min(100,Math.floor(state.downloadedBytes*100/state.totalBytes)):0;
+   status.textContent='ЗАГРУЗКА ПРИОСТАНОВЛЕНА · '+percent+'% СОХРАНЕНО · ПРОДОЛЖИТСЯ ПРИ ВХОДЕ В TIK BLOOD';
+   button.textContent='ПРОДОЛЖИТЬ ЗАГРУЗКУ';button.disabled=false;return;
+  }
   const size=config?formatBytes(config.size):'';
   status.textContent='СЕЙЧАС ДОСТУПНО 7 ОФЛАЙН-ТРЕКОВ · ПОЛНАЯ БИБЛИОТЕКА '+(config?config.trackCount:'171')+' ТРЕКОВ · '+size;
   button.textContent='СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ';button.disabled=false;
