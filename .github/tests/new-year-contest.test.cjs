@@ -31,7 +31,7 @@ test('Contest backend accepts one real entry per authenticated account and draws
   assert.match(sql, /auth\.uid\(\)/);
   assert.match(sql, /clock_timestamp\(\) >= v_meta\.ends_at/);
   assert.match(sql, /row_number\(\) over \(order by random\(\)\)/);
-  assert.match(sql, /unique \(place\)/i);
+  assert.match(sql, /place smallint not null unique/i);
   assert.match(sql, /75 \+ v_registered/);
   assert.match(sql, /revoke all on function public\.bc_new_year_contest_action\(text\) from public, anon/i);
   assert.doesNotMatch(sql, /insert into public\.bc_new_year_contest_entries[\s\S]{0,300}values\s*\(\s*['"](?:fake|bot|demo)/i);
