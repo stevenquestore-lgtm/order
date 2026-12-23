@@ -8,7 +8,10 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('Winter Wonder exposes ten daily riddles with a visible progress counter and next-question action',()=>{
  const ui=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css');
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  assert.ok(ui.includes('ЗАГАДКИ ДНЯ'));
+ assert.ok(html.includes('id="treeRiddleJump"'));
+ assert.ok(ui.includes("$('treeRiddleJump')?.addEventListener('click'"));
  assert.ok(ui.includes('ЗАГАДКА 1 ИЗ 10'));
  assert.ok(ui.includes('СЛЕДУЮЩАЯ ЗАГАДКА'));
  assert.ok(ui.includes('Одна попытка на эту загадку'));
