@@ -183,6 +183,20 @@ function paint(){
  $('hikariDurakMoveLabel').textContent=canAttack?'ВЫБЕРИ КАРТУ ДЛЯ АТАКИ':'ВЫБЕРИ КАРТУ ДЛЯ ОТБОЯ';
  overlay.classList.toggle('is-busy',busy);
 }
+function showExpired(text){
+ game=null;
+ cardHost.replaceChildren();
+ tableHost.replaceChildren();
+ const empty=document.createElement('div');empty.className='hd-table-empty';empty.textContent='ПАРТИЯ ЗАВЕРШЕНА ПО ВРЕМЕНИ';tableHost.appendChild(empty);
+ $('hikariDurakFinishAttack').hidden=true;
+ $('hikariDurakFinishDefense').hidden=true;
+ $('hikariDurakPickup').hidden=true;
+ $('hikariDurakMoveLabel').textContent='СТАРАЯ ПАРТИЯ БОЛЬШЕ НЕАКТИВНА';
+ $('hikariDurakTurn').textContent='ВРЕМЯ ПАРТИИ ИСТЕКЛО';
+ $('hikariDurakHint').textContent='Начни новую раздачу — твой профиль и BCoin останутся без изменений.';
+ message.textContent=text||'Время этой партии истекло. Нажми «НАЧАТЬ ЗАНОВО», чтобы получить новые карты.';
+ setStatus('ПАРТИЯ ИСТЕКЛА · МОЖНО НАЧАТЬ ЗАНОВО');
+}
 function finish(result){
  const win=result.winner==='player',reward=Number(result.reward_bc)||0;
  $('hikariDurakResultTitle').textContent=win?'ТЫ ПОБЕДИЛ!':'ХИКАРИ ПОБЕДИЛА';
@@ -205,16 +219,19 @@ async function move(action,payload){
  setBusy(true);setStatus('ХИКАРИ ОБДУМЫВАЕТ ХОД…');
  try{
   const result=await call(action,payload);
+  if(result.status==='expired'){showExpired(result.message);return}
   if(result.game)game=result.game;
-  
   paint();
   if(result.winner){finish(result);return}
   speakEvent(game.event);
   setStatus(game.phase==='player_attack'?'ТВОЯ АТАКА':'ТВОЯ ЗАЩИТА');
  }catch(error){
   message.textContent=error.message||'Связь прервалась. Сверяем ход с сервером…';
-  
-  try{const recovered=await call('load',{session_id:sessionId,client_version:2});if(recovered.game){game=recovered.game;paint();if(recovered.winner)finish(recovered);else setStatus('ПАРТИЯ СИНХРОНИЗИРОВАНА')}}catch(syncError){setStatus('НЕТ СВЯЗИ · ПАРТИЯ СОХРАНЕНА')}
+  try{
+   const recovered=await call('load',{session_id:sessionId,client_version:2});
+   if(recovered.status!=='active'){showExpired(recovered.message);return}
+   if(recovered.game){game=recovered.game;paint();if(recovered.winner)finish(recovered);else setStatus('ПАРТИЯ СИНХРОНИЗИРОВАНА')}
+  }catch(syncError){setStatus('НЕТ СВЯЗИ · ПАРТИЯ СОХРАНЕНА')}
  }
  finally{setBusy(false);paint()}
 }
@@ -227,8 +244,8 @@ async function start(){
   let result=saved?await call('load',{session_id:saved,client_version:2}):null;
   if(result?.status==='completed'&&result.winner){sessionId=saved;finish(result);return}
   if(!result||result.status!=='active'||!result.game){
-   let startId='';try{startId=localStorage.getItem(startRequestKey())||''}catch(e){}
-   if(!startId){startId=uuid();try{localStorage.setItem(startRequestKey(),startId)}catch(e){}}
+   const startId=uuid();
+   try{localStorage.setItem(startRequestKey(),startId)}catch(e){}
    result=await call('start',{mode:'podkidnoy'},startId);
    try{localStorage.removeItem(startRequestKey())}catch(e){}
   }
@@ -240,6 +257,24 @@ async function start(){
   speakEvent(game.event==='start'?'start':game.event);
  }catch(error){showLobby();message.textContent=error.message||'Не удалось начать партию.';setStatus('ОШИБКА ПОДКЛЮЧЕНИЯ')}
  finally{setBusy(false);paint()}
+}
+async function restartGame(){
+ if(busy)return;
+ if(!window.BloodChaosAuth?.isAuthenticated){show();$('hikariDurakLogin').classList.remove('hidden');setStatus('НУЖЕН АККАУНТ');return}
+ show();$('hikariDurakLogin').classList.add('hidden');$('hikariDurakResult').classList.add('hidden');showMatch();
+ const previousSession=sessionId;sessionId='';setBusy(true);setStatus('ЗАКРЫВАЕМ СТАРУЮ ПАРТИЮ · НОВАЯ РАЗДАЧА…');
+ try{
+  const result=await call('start',{mode:'podkidnoy',restart:true},uuid());
+  if(!result.session_id||!result.game)throw new Error('Сервер не подтвердил новую партию. Попробуй ещё раз.');
+  sessionId=result.session_id;game=result.game;
+  try{localStorage.setItem(key(),sessionId);localStorage.removeItem(startRequestKey())}catch(e){}
+  paint();setStatus(game.phase==='player_attack'?'ТВОЯ АТАКА':'ТВОЯ ЗАЩИТА');
+  speakEvent(game.event==='start'?'start':game.event);
+ }catch(error){
+  sessionId=previousSession;
+  message.textContent=error.message||'Не удалось начать новую партию.';
+  setStatus('НЕ УДАЛОСЬ ПЕРЕЗАПУСТИТЬ');
+ }finally{setBusy(false);paint()}
 }
 function openLobby(){
  show();$('hikariDurakLogin').classList.add('hidden');
@@ -255,7 +290,8 @@ $('hikariDurakStart').addEventListener('click',start);
 $('hikariDurakFinishAttack').addEventListener('click',()=>move('finish_attack'));
 $('hikariDurakFinishDefense').addEventListener('click',()=>move('finish_defense'));
 $('hikariDurakPickup').addEventListener('click',()=>move('pickup'));
-$('hikariDurakRestart').addEventListener('click',()=>{if(busy)return;sessionId='';game=null;try{localStorage.removeItem(key())}catch(e){}$('hikariDurakResult').classList.add('hidden');showLobby();setStatus('РЕВАНШ')});
+$('hikariDurakRestart').addEventListener('click',restartGame);
+$('hikariDurakRestartMatch').addEventListener('click',restartGame);
 $('hikariDurakLoginButton').addEventListener('click',()=>{hide();document.querySelector('[data-tab="profile"]')?.click()});
 window.addEventListener('bc:auth-state',()=>{if(!overlay.classList.contains('hidden')&&!window.BloodChaosAuth?.isAuthenticated){sessionId='';game=null;showLobby();$('hikariDurakLogin').classList.remove('hidden');message.textContent='Сессия аккаунта завершена. Войди снова, чтобы продолжить.';setStatus('НУЖЕН ВХОД')}});
 })();

@@ -33,3 +33,7 @@
 .hd-hikari.is-reacting{border-color:#e5bf70;box-shadow:0 0 24px #d49b4c22}
 @keyframes hd-card-deal{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:520px){.hd-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.hd-stat{padding:8px 4px}.hd-stat small{font-size:7px}.hd-pair{min-width:92px}.hd-table{min-height:145px;max-height:30vh;padding:8px;gap:6px}}
+
+/* HIKARI DURAK · explicit match recovery */
+.hd-controls .hd-restart{flex:1 1 100%;min-height:44px;border:1px solid #d6a45c99;background:linear-gradient(135deg,#3b2b1d,#241c1c);color:#f3d28e;font-weight:900;letter-spacing:.08em}
+.hd-controls .hd-restart:active{transform:translateY(1px);filter:brightness(1.15)}
