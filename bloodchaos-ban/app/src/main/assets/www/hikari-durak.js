@@ -4,10 +4,8 @@ const launch=$('hikariDurakLaunch'),overlay=$('hikariDurakOverlay');
 if(!launch||!overlay)return;
 const cardHost=$('hikariDurakHand'),tableHost=$('hikariDurakTable'),message=$('hikariDurakMessage');
 const suits=['♠','♥','♦','♣'],ranks=['6','7','8','9','10','J','Q','K','A'];
-const modeNames={podkidnoy:'ПОДКИДНОЙ',perevodnoy:'ПЕРЕВОДНОЙ',potainoy:'ПОТАЙНОЙ'};
-let sessionId='',game=null,busy=false,selectedMode='podkidnoy',transferSelectMode=false,lastSpokenLine='',voiceCurrentLine='',voiceQueue=[],voiceBusy=false,closed=true;
+let sessionId='',game=null,busy=false,lastSpokenLine='',voiceCurrentLine='',voiceQueue=[],voiceBusy=false,closed=true;
 const key=()=> 'bc_hikari_durak_session_'+String(window.BloodChaosAuth?.userId||'guest');
-const modeKey=()=>key()+'_mode';
 const startRequestKey=()=>key()+'_start_request';
 const uuid=()=>{try{return crypto.randomUUID()}catch(e){return 'durak-'+Date.now()+'-'+Math.random().toString(16).slice(2)}};
 const cardInfo=id=>({suit:Math.floor(Number(id)/9),rank:Number(id)%9,label:ranks[Number(id)%9],symbol:suits[Math.floor(Number(id)/9)],red:[1,2].includes(Math.floor(Number(id)/9))});
@@ -130,7 +128,7 @@ function speakEvent(event){
 }
 function setStatus(text){const n=$('hikariDurakStatus');if(n)n.textContent=text}
 function show(){overlay.classList.remove('hidden');document.body.classList.add('hikari-durak-open');closed=false}
-function hide(){overlay.classList.add('hidden');document.body.classList.remove('hikari-durak-open');closed=true;transferSelectMode=false;voiceQueue=[];try{window.HikariVoice?.stop?.()}catch(e){}}
+function hide(){overlay.classList.add('hidden');document.body.classList.remove('hikari-durak-open');closed=true;voiceQueue=[];try{window.HikariVoice?.stop?.()}catch(e){}}
 function setBusy(value){busy=!!value;overlay.classList.toggle('is-busy',busy);$('hikariDurakClose').disabled=busy}
 function showLobby(){ $('hikariDurakLobby').classList.remove('hidden');$('hikariDurakMatch').classList.add('hidden');$('hikariDurakLogin').classList.add('hidden');$('hikariDurakResult').classList.add('hidden');}
 function showMatch(){ $('hikariDurakLobby').classList.add('hidden');$('hikariDurakMatch').classList.remove('hidden');$('hikariDurakLogin').classList.add('hidden');$('hikariDurakResult').classList.add('hidden');}
@@ -138,14 +136,13 @@ function tableRanks(table){const out=[];(table||[]).forEach(entry=>{out.push(car
 function hasCard(list,id){return Array.isArray(list)&&list.some(card=>Number(card)===Number(id))}
 function canAttackCard(id){return hasCard(game?.legalAttackCards,id)}
 function canDefendCard(id){return hasCard(game?.legalDefenseCards,id)}
-function canTransferCard(id){return hasCard(game?.legalTransferCards,id)}
 function paint(){
  if(!game)return;
  $('hikariDurakAiCount').textContent=String(game.aiHandCount??0);
  $('hikariDurakDeckCount').textContent=String(game.deckCount??0);
  $('hikariDurakTrump').textContent=game.trumpHidden?'?':suits[Number(game.trumpSuit)||0];
  $('hikariDurakTrumpLabel').textContent=game.trumpHidden?'КОЗЫРЬ СКРЫТ':'КОЗЫРЬ';
- $('hikariDurakMode').textContent=modeNames[game.mode]||'ПОДКИДНОЙ';
+ $('hikariDurakMode').textContent='ПОДКИДНОЙ';
  $('hikariDurakTurn').textContent=game.phase==='player_attack'?'ТВОЯ АТАКА':'ТВОЯ ЗАЩИТА';
  if(game.phase==='player_attack'){
   $('hikariDurakHint').textContent=(game.table||[]).length
@@ -156,15 +153,13 @@ function paint(){
    ?'Все карты побиты. Нажми «Отбился», чтобы завершить защиту.'
    :'Побей первую открытую карту старшей той же масти или козырем. Либо забери весь стол.';
  }
- if(transferSelectMode)$('hikariDurakHint').textContent='Выбери карту того же достоинства, чтобы перевести всю атаку обратно.';
  message.textContent=game.message||'Хикари ждёт твоего хода.';
  cardHost.replaceChildren();
  (game.playerHand||[]).forEach(id=>{
-  const card=cardNode(id),legalAttack=canAttackCard(id),legalDefense=canDefendCard(id),legalTransfer=canTransferCard(id);
-  const playable=transferSelectMode?legalTransfer:(game.phase==='player_attack'?legalAttack:legalDefense);
+  const card=cardNode(id),playable=game.phase==='player_attack'?canAttackCard(id):canDefendCard(id);
   card.disabled=busy||!playable;
-  if(playable)card.classList.add(transferSelectMode?'is-transferable':'is-playable');
-  card.addEventListener('click',()=>{if(transferSelectMode){transferSelectMode=false;move('transfer',{card:id});return}move(game.phase==='player_attack'?'attack':'defend',{card:id})});
+  if(playable)card.classList.add('is-playable');
+  card.addEventListener('click',()=>move(game.phase==='player_attack'?'attack':'defend',{card:id}));
   cardHost.appendChild(card);
  });
  tableHost.replaceChildren();
@@ -182,13 +177,10 @@ function paint(){
  $('hikariDurakFinishAttack').hidden=!(canAttack&&game.canFinish);
  $('hikariDurakFinishDefense').hidden=!game.canFinishDefense;
  $('hikariDurakPickup').hidden=!game.canPickup;
- $('hikariDurakTransfer').hidden=!game.canTransfer;
- $('hikariDurakTransfer').textContent=transferSelectMode?'ОТМЕНА ПЕРЕВОДА':'ПЕРЕВЕСТИ АТАКУ';
- $('hikariDurakTransfer').disabled=busy;
  $('hikariDurakFinishAttack').disabled=busy;
  $('hikariDurakFinishDefense').disabled=busy;
  $('hikariDurakPickup').disabled=busy;
- $('hikariDurakMoveLabel').textContent=transferSelectMode?'ВЫБЕРИ КАРТУ ДЛЯ ПЕРЕВОДА':canAttack?'ВЫБЕРИ КАРТУ ДЛЯ АТАКИ':'ВЫБЕРИ КАРТУ ДЛЯ ОТБОЯ';
+ $('hikariDurakMoveLabel').textContent=canAttack?'ВЫБЕРИ КАРТУ ДЛЯ АТАКИ':'ВЫБЕРИ КАРТУ ДЛЯ ОТБОЯ';
  overlay.classList.toggle('is-busy',busy);
 }
 function finish(result){
@@ -200,7 +192,7 @@ function finish(result){
  setStatus('ПАРТИЯ ЗАВЕРШЕНА');
  try{localStorage.removeItem(key());localStorage.removeItem(startRequestKey())}catch(e){}
  window.dispatchEvent(new Event('bc:coins-updated'));window.dispatchEvent(new Event('bc:commander-rating-updated'));
- speakEvent(win?'player_win':'hikari_win');sessionId='';game=null;transferSelectMode=false;
+ speakEvent(win?'player_win':'hikari_win');sessionId='';game=null;
 }
 async function call(action,payload={},requestId=uuid()){
  const api=window.BloodChaosDurakAPI;if(!api?.action)throw new Error('Сервис игры ещё не подключён.');
@@ -214,14 +206,14 @@ async function move(action,payload){
  try{
   const result=await call(action,payload);
   if(result.game)game=result.game;
-  transferSelectMode=false;
+  
   paint();
   if(result.winner){finish(result);return}
   speakEvent(game.event);
   setStatus(game.phase==='player_attack'?'ТВОЯ АТАКА':'ТВОЯ ЗАЩИТА');
  }catch(error){
   message.textContent=error.message||'Связь прервалась. Сверяем ход с сервером…';
-  transferSelectMode=false;
+  
   try{const recovered=await call('load',{session_id:sessionId,client_version:2});if(recovered.game){game=recovered.game;paint();if(recovered.winner)finish(recovered);else setStatus('ПАРТИЯ СИНХРОНИЗИРОВАНА')}}catch(syncError){setStatus('НЕТ СВЯЗИ · ПАРТИЯ СОХРАНЕНА')}
  }
  finally{setBusy(false);paint()}
@@ -237,16 +229,14 @@ async function start(){
   if(!result||result.status!=='active'||!result.game){
    let startId='';try{startId=localStorage.getItem(startRequestKey())||''}catch(e){}
    if(!startId){startId=uuid();try{localStorage.setItem(startRequestKey(),startId)}catch(e){}}
-   result=await call('start',{mode:selectedMode},startId);
+   result=await call('start',{mode:'podkidnoy'},startId);
    try{localStorage.removeItem(startRequestKey())}catch(e){}
   }
   sessionId=result.session_id||saved;
   if(!sessionId)throw new Error('Сервер не создал игровую сессию.');
   game=result.game;
   try{localStorage.setItem(key(),sessionId)}catch(e){}
-  selectedMode=game.mode||selectedMode;
-  try{localStorage.setItem(modeKey(),selectedMode)}catch(e){}
-  transferSelectMode=false;paint();setStatus(game.phase==='player_attack'?'ТВОЯ АТАКА':'ТВОЯ ЗАЩИТА');
+  paint();setStatus(game.phase==='player_attack'?'ТВОЯ АТАКА':'ТВОЯ ЗАЩИТА');
   speakEvent(game.event==='start'?'start':game.event);
  }catch(error){showLobby();message.textContent=error.message||'Не удалось начать партию.';setStatus('ОШИБКА ПОДКЛЮЧЕНИЯ')}
  finally{setBusy(false);paint()}
@@ -256,25 +246,16 @@ function openLobby(){
  if(!window.BloodChaosAuth?.isAuthenticated){showLobby();$('hikariDurakLogin').classList.remove('hidden');setStatus('НУЖЕН АККАУНТ');return}
  let saved='';try{saved=localStorage.getItem(key())||''}catch(e){}
  if(game||saved){void start();return}
- showLobby();setStatus('ВЫБЕРИ РЕЖИМ');
+ showLobby();setStatus('КЛАССИЧЕСКИЙ ПОДКИДНОЙ');
 }
-function close(){if(busy)return;transferSelectMode=false;hide();if(game)setStatus('ПАРТИЯ СОХРАНЕНА · МОЖНО ВЕРНУТЬСЯ')}
+function close(){if(busy)return;hide();if(game)setStatus('ПАРТИЯ СОХРАНЕНА · МОЖНО ВЕРНУТЬСЯ')}
 launch.addEventListener('click',openLobby);
 $('hikariDurakClose').addEventListener('click',close);
 $('hikariDurakStart').addEventListener('click',start);
 $('hikariDurakFinishAttack').addEventListener('click',()=>move('finish_attack'));
 $('hikariDurakFinishDefense').addEventListener('click',()=>move('finish_defense'));
 $('hikariDurakPickup').addEventListener('click',()=>move('pickup'));
-$('hikariDurakTransfer').addEventListener('click',()=>{if(busy||!game?.canTransfer)return;transferSelectMode=!transferSelectMode;paint()});
-$('hikariDurakRestart').addEventListener('click',()=>{if(busy)return;sessionId='';game=null;transferSelectMode=false;try{localStorage.removeItem(key())}catch(e){}$('hikariDurakResult').classList.add('hidden');showLobby();setStatus('ВЫБЕРИ РЕЖИМ ДЛЯ РЕВАНША')});
-document.querySelectorAll('#hikariDurakModes [data-durak-mode]').forEach(button=>button.addEventListener('click',()=>{
- if(busy||game)return;
- selectedMode=button.dataset.durakMode||'podkidnoy';
- try{localStorage.setItem(modeKey(),selectedMode)}catch(e){}
- document.querySelectorAll('#hikariDurakModes [data-durak-mode]').forEach(item=>{const active=item===button;item.classList.toggle('is-selected',active);item.setAttribute('aria-pressed',String(active))});
-}));
-try{const savedMode=localStorage.getItem(modeKey());if(savedMode&&modeNames[savedMode])selectedMode=savedMode}catch(e){}
-document.querySelectorAll('#hikariDurakModes [data-durak-mode]').forEach(button=>{const active=button.dataset.durakMode===selectedMode;button.classList.toggle('is-selected',active);button.setAttribute('aria-pressed',String(active))});
+$('hikariDurakRestart').addEventListener('click',()=>{if(busy)return;sessionId='';game=null;try{localStorage.removeItem(key())}catch(e){}$('hikariDurakResult').classList.add('hidden');showLobby();setStatus('РЕВАНШ')});
 $('hikariDurakLoginButton').addEventListener('click',()=>{hide();document.querySelector('[data-tab="profile"]')?.click()});
 window.addEventListener('bc:auth-state',()=>{if(!overlay.classList.contains('hidden')&&!window.BloodChaosAuth?.isAuthenticated){sessionId='';game=null;showLobby();$('hikariDurakLogin').classList.remove('hidden');message.textContent='Сессия аккаунта завершена. Войди снова, чтобы продолжить.';setStatus('НУЖЕН ВХОД')}});
 })();
