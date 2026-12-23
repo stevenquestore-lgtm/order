@@ -227,16 +227,6 @@ begin
     else v_phase:='player_attack'; end if;
   end if;
 
-  -- Resolve the AI attack after the player successfully defended or picked up.
-  if v_phase='ai_attack' and v_action in ('defend','pickup') then
-    if cardinality(v_ah)>0 then
-      select x into v_attack from unnest(v_ah) x order by case when x/9=v_trump then 1 else 0 end,x%9 limit 1;
-      v_ah:=array_remove(v_ah,v_attack);
-      v_table:=jsonb_build_array(jsonb_build_object('attack',v_attack,'defense',null));
-      v_phase:='player_defend';
-    else v_phase:='player_attack'; end if;
-  end if;
-
   if cardinality(v_deck)=0 and cardinality(v_ph)=0 then v_winner:='player';
   elsif cardinality(v_deck)=0 and cardinality(v_ah)=0 then v_winner:='ai';
   else v_winner:=null; end if;
