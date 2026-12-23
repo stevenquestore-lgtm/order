@@ -194,8 +194,8 @@ test('signup and password recovery use bounded requests and a secure email verif
   const java = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'), 'utf8');
   const manifest = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/AndroidManifest.xml'), 'utf8');
   assert.match(online, /let signUpBusy=false/);
-  assert.ok(online.includes('client.auth.resetPasswordForEmail(email)'));
-  assert.ok(online.includes("client.auth.resend({type:'signup',email})"));
+  assert.ok(online.includes("client.auth.resetPasswordForEmail(email,{redirectTo:'bloodchaos://auth-callback'})"));
+  assert.ok(online.includes("client.auth.resend({type:'signup',email,options:{emailRedirectTo:'bloodchaos://auth-callback'}})"));
   assert.ok(online.includes('signup|verify|recover|resend|otp|token|user'));
   assert.match(html,/id="resendConfirmation"/);
   assert.ok(online.includes('client.auth.verifyOtp({token_hash:tokenHash,type})'));
