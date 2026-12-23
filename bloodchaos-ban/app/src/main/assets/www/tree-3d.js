@@ -4,13 +4,13 @@
  if(!stage||!tree||!toggle)return;
  const status=document.getElementById('tree3dStatus'),$=id=>document.getElementById(id);
  let THREE=null,renderer=null,scene=null,camera=null,treeGroup=null,ornamentGroup=null,raf=0,active=false,loading=false,failed=false;
- let pitch=0,zoom=8.6,auto=false,drag=null,raycaster=null;
+ let pitch=0,zoom=8.6,auto=false,drag=null,raycaster=null,currentScene='warm';
  const ornamentMeshes=new Map(),materials={},ornamentEffects=new Map();
  let winterSnow=null,winterSnowPositions=null,winterSnowGeometry=null,treeTopper=null,topperGlow=null,lowEndDevice=false;
  const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
  let garlandGroup=null,giftGroup=null,miniGroup=null,garlandBulbs=[];
  let holidayGroup=null,santa=null,maidens=[],heroes=[],foliageMaterials=[],leaderMaterial=null,tankGroup=null,tankModels=[],tankShots=[],tankAudio=null;
- const palette={warm:{bg:0x101b19,fog:0x101b19,key:0xffd69a,fill:0x8bc8ad},aurora:{bg:0x0b2024,fog:0x0b2024,key:0x7dffe0,fill:0x8dcaff},night:{bg:0x0a1020,fog:0x0a1020,key:0x9db7ff,fill:0x7189d8}};
+ const palette={warm:{bg:0x1b1009,fog:0x1b1009,key:0xffc36e,fill:0xff9842,rim:0xffd79a,bulb:0xffc35d,hemi:0xffe6c6,glow:4.7,keyIntensity:4.6,fillIntensity:38,rimIntensity:27},aurora:{bg:0x061b24,fog:0x061b24,key:0x70ffe0,fill:0x21e6c6,rim:0x68baff,bulb:0x74ffe5,hemi:0xb8fff0,glow:5.4,keyIntensity:4.4,fillIntensity:42,rimIntensity:32},night:{bg:0x030916,fog:0x030916,key:0x9bbaff,fill:0x4777ff,rim:0xc2d6ff,bulb:0xd9e8ff,hemi:0xc6d8ff,glow:5.9,keyIntensity:4.8,fillIntensity:45,rimIntensity:36}};
  const saved=()=>{try{return JSON.parse(localStorage.getItem('bc_tree_garage')||'{}')}catch(e){return{}}};
  const equippedIds=()=>{const ids=saved().equipped;return Array.isArray(ids)?ids.filter(id=>['ruby','gold','ice','bell','candy','snow','sapphire','halo','comet','crown','lantern','snowglobe','sapphirestar','moon','rubyheart','icecrown','goldenbell','auroraring','crystalwing','bloodorb','frostfire','royalcrest','polarstar','bloodcrown'].includes(id)).slice(0,12):[]};
  const placement=(id,index)=>{const p=saved().placements?.[id];return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:Math.max(8,Math.min(92,p.x)),y:Math.max(8,Math.min(88,p.y))}:{x:[43,61,31,52,70,23,77,39,63,16,84,50][index]||50,y:[32,47,58,69,73,24,28,58,60,74,76,16][index]||50}};
@@ -420,8 +420,15 @@
   });
  }
  function applyScene(name){
-  const p=palette[name]||palette.warm;scene.background.setHex(p.bg);scene.fog.color.setHex(p.fog);
-  scene.children.forEach(o=>{if(o.isDirectionalLight)o.color.setHex(p.key);if(o.isPointLight&&o.position.x>0)o.color.setHex(p.fill)});
+  currentScene=palette[name]?name:'warm';
+  const p=palette[currentScene];scene.background.setHex(p.bg);scene.fog.color.setHex(p.fog);
+  scene.children.forEach(o=>{
+   if(o.isDirectionalLight){o.color.setHex(p.key);o.intensity=p.keyIntensity}
+   if(o.isHemisphereLight){o.color.setHex(p.hemi);o.groundColor.setHex(p.bg);o.intensity=2.35}
+   if(o.isPointLight){if(o.position.x>0){o.color.setHex(p.fill);o.intensity=p.fillIntensity}else{o.color.setHex(p.rim);o.intensity=p.rimIntensity}}
+  });
+  garlandBulbs.forEach(b=>{b.material.color.setHex(p.bulb);b.material.emissive.setHex(p.bulb);b.material.emissiveIntensity=p.glow});
+  if(topperGlow){topperGlow.color.setHex(p.bulb);topperGlow.intensity=p.glow*1.65}
  }
  function resize(){
   if(!renderer||!camera)return;
@@ -452,8 +459,8 @@
   const time=performance.now()*.001;
   tankShots=tankShots.filter(shot=>{shot.life+=.016;shot.mesh.position.copy(shot.origin).addScaledVector(shot.direction,shot.life*8.5);shot.glow.position.copy(shot.mesh.position);if(shot.life>.16){shot.flash.visible=false;shot.glow.intensity=Math.max(0,5*(1-(shot.life-.16)/.7))}if(shot.life>.86){const boom=new THREE.PointLight(0xff8b42,12,2.6);boom.position.copy(shot.mesh.position);scene.add(boom);setTimeout(()=>scene.remove(boom),180);scene.remove(shot.mesh,shot.flash,shot.glow);shot.mesh.geometry.dispose();shot.mesh.material.dispose();shot.flash.geometry.dispose();shot.flash.material.dispose();return false}return true});
   tankModels.forEach(t=>{if(t.userData.recoil){const r=t.userData.recoil;r.time+=.016;t.position.z=r.base-Math.sin(Math.min(1,r.time/.12)*Math.PI)*.07;if(r.time>.24){t.position.z=r.base;delete t.userData.recoil}}t.children.forEach(child=>{if(child.userData.holidayPhase!==undefined&&child.material?.emissive)child.material.emissiveIntensity=.65+1.9*(.5+.5*Math.sin(time*2.7+child.userData.holidayPhase))});if(t.userData.holidayBeacon)t.userData.holidayBeacon.intensity=1.05+1.15*(.5+.5*Math.sin(time*2.1+t.position.x))});
-  garlandBulbs.forEach(b=>{b.material.emissiveIntensity=.9+2.25*(.5+.5*Math.sin(time*2.1+b.phase))});for(const [id,effect] of ornamentEffects){effect.material.uniforms.uTime.value=time+effect.phase;const pulse=.82+.18*Math.sin(time*3.1+effect.phase);effect.aura.scale.setScalar((effect.tier===3?1.2:effect.tier===2?.92:.62)*pulse);effect.sparks.forEach((spark,i)=>{const a=time*1.25+i*Math.PI*2/effect.sparks.length+effect.phase,r=.22+.025*Math.sin(time*4+i);spark.position.set(Math.cos(a)*r,Math.sin(a*1.4)*.1,Math.sin(a)*r);spark.rotation.set(time*1.7+i,time*2+i,0);spark.scale.setScalar(.72+.38*(.5+.5*Math.sin(time*5+i)))})}
-  if(treeTopper){treeTopper.rotation.y=time*.48;treeTopper.rotation.z=Math.sin(time*.8)*.08;const pulse=.5+.5*Math.sin(time*2.4);treeTopper.scale.setScalar(1+pulse*.075);if(topperGlow)topperGlow.intensity=3.8+pulse*3.2}
+  garlandBulbs.forEach(b=>{const glow=palette[currentScene].glow;b.material.emissiveIntensity=glow*(.48+.52*(.5+.5*Math.sin(time*2.1+b.phase)))});for(const [id,effect] of ornamentEffects){effect.material.uniforms.uTime.value=time+effect.phase;const pulse=.82+.18*Math.sin(time*3.1+effect.phase);effect.aura.scale.setScalar((effect.tier===3?1.2:effect.tier===2?.92:.62)*pulse);effect.sparks.forEach((spark,i)=>{const a=time*1.25+i*Math.PI*2/effect.sparks.length+effect.phase,r=.22+.025*Math.sin(time*4+i);spark.position.set(Math.cos(a)*r,Math.sin(a*1.4)*.1,Math.sin(a)*r);spark.rotation.set(time*1.7+i,time*2+i,0);spark.scale.setScalar(.72+.38*(.5+.5*Math.sin(time*5+i)))})}
+  if(treeTopper){treeTopper.rotation.y=time*.48;treeTopper.rotation.z=Math.sin(time*.8)*.08;const pulse=.5+.5*Math.sin(time*2.4);treeTopper.scale.setScalar(1+pulse*.075);if(topperGlow)topperGlow.intensity=palette[currentScene].glow*(1.15+pulse*.85)}
   if(winterSnow&&winterSnowPositions){for(let i=0;i<winterSnowPositions.length/3;i++){const k=i*3;winterSnowPositions[k+1]-=.006+(i%5)*.0007;winterSnowPositions[k]+=.0012*Math.sin(time+i*.7);if(winterSnowPositions[k+1]<-.2){winterSnowPositions[k+1]=6;winterSnowPositions[k]=(Math.random()-.5)*6.8;winterSnowPositions[k+2]=(Math.random()-.5)*5.2}}winterSnowGeometry.attributes.position.needsUpdate=true}
   if(santa){const a=time*.72,r=2.42;santa.root.position.set(Math.sin(a)*r,.04,Math.cos(a)*r);santa.root.rotation.y=a;santa.body.rotation.z=Math.sin(time*3.2)*.07;santa.arms[0].rotation.z=-.95+Math.sin(time*5.2)*.5;santa.arms[1].rotation.z=.95-Math.sin(time*5.2)*.5}
   maidens.forEach((m,i)=>{const beat=time*4.4+i*1.8;m.root.position.y=m.baseY+Math.sin(time*2.6+i)*.13;m.root.rotation.y=Math.sin(time*1.45+i)*.32;m.body.rotation.z=Math.sin(time*3.1+i)*.09;m.arms[0].rotation.z=-.9+Math.sin(beat)*.42;m.arms[1].rotation.z=.9-Math.sin(beat+1)*.42});
@@ -469,7 +476,7 @@
  function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · РАКУРС СБРОШЕН')}
  async function start(){
   if(failed){setStatus('3D НЕДОСТУПНО · ПРОВЕРЬ ИНТЕРНЕТ');return}
-  if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();applyFoliageLook(saved().treeStyle||(()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})());}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
+  if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();applyFoliageLook(saved().treeStyle||(()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})());const hero=document.querySelector('.hero');const initialScene=hero?.classList.contains('tree-scene-aurora')?'aurora':hero?.classList.contains('tree-scene-night')?'night':'warm';applyScene(initialScene);}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
   if(renderer)show();
  }
  toggle.addEventListener('click',()=>active?resetView():start());
