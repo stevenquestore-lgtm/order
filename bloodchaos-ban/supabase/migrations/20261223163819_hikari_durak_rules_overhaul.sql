@@ -188,8 +188,8 @@ begin
       v_state:=jsonb_set(v_state,'{ai_hand}',to_jsonb(v_ah),true);
       v_state:=jsonb_set(v_state,'{phase}','"player_defend"'::jsonb,true);
       v_state:=jsonb_set(v_state,'{defender_limit}',to_jsonb(v_defender_limit),true);
-    v_state:=jsonb_set(v_state,'{player_limit}',to_jsonb(v_player_limit),true);
-      v_state:=jsonb_set(v_state,'{player_limit}',to_jsonb(least(6,cardinality(v_ph))),true);
+      v_player_limit:=least(6,cardinality(v_ph));
+      v_state:=jsonb_set(v_state,'{player_limit}',to_jsonb(v_player_limit),true);
       v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари открывает атаку. Смотри на каждую карту и выбирай защиту.'::text),true);
       v_state:=jsonb_set(v_state,'{event}','"hikari_attack"'::jsonb,true);
     end if;
