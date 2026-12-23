@@ -12,6 +12,7 @@ const json = (body: unknown, status = 200) =>
   });
 
 const requests = new Map<string, number[]>();
+const voiceListRequests = new Map<string, number[]>();
 type SpeechifyVoice = { id: string; display_name: string; locale?: string; gender?: string; preview_audio?: string; staff_pick_rank?: number; tags?: string[] };
 let voiceCatalogCache: { expiresAt: number; voices: SpeechifyVoice[] } | null = null;
 
@@ -73,14 +74,17 @@ Deno.serve(async (req: Request) => {
     || req.headers.get("x-real-ip")
     || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
     || "unknown-client";
-  const now = Date.now();
-  const recent = (requests.get(clientIp) || []).filter((time) => now - time < 60_000);
-  if (recent.length >= 8) return json({ error: "Лимит озвучивания: подожди минуту." }, 429);
-  recent.push(now);
-  requests.set(clientIp, recent);
-
   let body: { action?: unknown; text?: unknown; mood?: unknown; voiceId?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
+
+  const now = Date.now();
+  const isVoiceListRequest = body.action === "list_voices";
+  const requestBucket = isVoiceListRequest ? voiceListRequests : requests;
+  const requestLimit = isVoiceListRequest ? 4 : 8;
+  const recent = (requestBucket.get(clientIp) || []).filter((time) => now - time < 60_000);
+  if (recent.length >= requestLimit) return json({ error: isVoiceListRequest ? "Слишком частый запрос списка голосов. Подожди минуту." : "Лимит озвучивания: подожди минуту." }, 429);
+  recent.push(now);
+  requestBucket.set(clientIp, recent);
   const speechifyKey = Deno.env.get("SPEECHIFY_API_KEY");
   if (!speechifyKey) return json({ error: "На сервере не настроен SPEECHIFY_API_KEY." }, 503);
   try {
