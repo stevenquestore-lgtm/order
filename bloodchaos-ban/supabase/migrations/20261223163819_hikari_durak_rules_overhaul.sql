@@ -192,6 +192,10 @@ begin
       v_state:=jsonb_set(v_state,'{player_limit}',to_jsonb(v_player_limit),true);
       v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари открывает атаку. Смотри на каждую карту и выбирай защиту.'::text),true);
       v_state:=jsonb_set(v_state,'{event}','"hikari_attack"'::jsonb,true);
+      if v_mode='potainoy' and exists(
+        select 1 from jsonb_array_elements(v_table) e
+        where (e->>'attack')::integer/9=v_trump
+      ) then v_state:=jsonb_set(v_state,'{trump_hidden}','false'::jsonb,true); end if;
     end if;
     insert into public.bc_hikari_durak_sessions(user_id,state) values(v_user,v_state) returning * into v_session;
     v_response:=jsonb_build_object('session_id',v_session.id,'game',public.bc_hikari_durak_action_snapshot(v_state));
