@@ -213,6 +213,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
      <small>VRM до 100 МБ · сохраняется на устройстве</small>
     </div>
     <div class="pet-accessory-overlay" id="petAccessoryOverlay" aria-hidden="true"></div>
+   <div class="hikari-quick-actions" role="group" aria-label="Быстрые действия Хикари"><button type="button" id="hikariRandomAction">✦ РАНДОМ</button><button type="button" id="hikariKnowledgeAction">✧ ПОЗНАНИЕ</button></div>
    </div>
      </div>
   <div class="hikari-reply-shell" id="hikariReplyShell" hidden><div class="pet-speech hikari-ai-reply" id="petSpeech" aria-live="polite"></div><button type="button" class="hikari-stop-speaking" id="hikariStopSpeaking" aria-label="Остановить голос Хикари" title="Остановить озвучку" hidden><span aria-hidden="true">■</span><b>СТОП</b></button></div>
@@ -291,14 +292,6 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
    <button type="button" class="pet-accessory" data-hikari-outfit-preset="random"><b>✦</b><span>СЛУЧАЙНЫЙ ОБРАЗ</span><small>Удиви меня</small></button>
   </div>
  </div>
- <div class="hikari-dance-studio" id="hikariDanceStudio">
-  <div class="hikari-dance-heading"><div><b>АВТОТАНЕЦ ХИКАРИ</b><small>Полная 40-секундная хореография прямо в гардеробе</small></div><span>HIKARI LIVE</span></div>
-  <div class="hikari-dance-grid">
-   <button type="button" data-hikari-dance="auto"><b>✧</b><span>АВТОТАНЕЦ · 40 СЕКУНД</span><small>Six Seven · Shuffle · Wave · Footwork · повороты и финальная связка. Затем Хикари возвращается в обычную позу.</small></button>
-  </div>
-  <button type="button" class="hikari-dance-stop" data-hikari-dance-stop>ОСТАНОВИТЬ ТАНЕЦ</button>
-  <small id="hikariDanceStatus" aria-live="polite">Выбери танец — Хикари выступит прямо на сцене.</small>
- </div>
  <div class="hikari-reaction-studio hidden" id="hikariReactionStudio" aria-hidden="true">
   <div class="hikari-dance-heading"><div><b>ЭМОЦИИ И РЕАКЦИИ ХИКАРИ</b><small>Выбери настроение или попроси её отреагировать</small></div><span>LIVE MOOD</span></div>
   <div class="hikari-reaction-grid">
@@ -359,18 +352,18 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
  <div class="tb-foot"><span id="tbAttribution">ВИДЕО ПРЕДОСТАВЛЕНЫ PIXABAY</span><a href="https://pixabay.com/" target="_blank" rel="noopener">PIXABAY ↗</a></div>
  </section>
 <section id="products" class="store hidden bc-products-page">
- <div class="store-head"><small>BLOODCHAOS · OFFICIAL STORE</small><h2>КАТАЛОГ <em>ТОВАРОВ</em></h2><p>Выбирай товар, смотри фотографии и описание, а заказ оформляй напрямую в Telegram.</p></div>
- <div class="bc-products-hero"><span class="bc-products-mark">✦</span><small>DIRECT DEALS · PERSONAL SUPPORT</small><b>МАГАЗИН BLOODCHAOS</b><p>Реальные предложения с понятной ценой и подробностями. Нажми «Купить в Telegram», чтобы уточнить наличие, получение и оплату у владельца магазина.</p></div>
+ <div class="store-head"><small>BLOODCHAOS · OFFICIAL STORE</small><h2>КАТАЛОГ <em>ТОВАРОВ</em></h2><p>Выбери подходящий товар, изучи состав и цену. Для оформления заказа перейди в Telegram.</p></div>
+ <div class="bc-products-hero"><span class="bc-products-mark">✦</span><small>DIRECT DEALS · PERSONAL SUPPORT</small><b>МАГАЗИН BLOODCHAOS</b><p>Все предложения собраны в одном месте: фотографии, описание и актуальная цена. Нажми «Оформить заказ», чтобы обсудить детали покупки в Telegram.</p></div>
  <div class="bc-products-subnav" role="group" aria-label="Разделы товаров">
   <button type="button" class="active" data-products-view="catalog" aria-pressed="true"><span>▦</span> КАТАЛОГ</button>
   <button type="button" data-products-view="reviews" aria-pressed="false"><span>✧</span> ОТЗЫВЫ <i>10</i></button>
  </div>
  <div id="bcProductsCatalogView">
- <div class="bc-products-toolbar"><label class="bc-products-search"><span>⌕</span><input id="bcProductsSearch" type="search" placeholder="Найти товар…" autocomplete="off"></label>
+ <div class="bc-products-toolbar"><label class="bc-products-search"><span>⌕</span><input id="bcProductsSearch" type="search" placeholder="Поиск по каталогу…" autocomplete="off"></label>
   <div class="bc-products-filters" role="group" aria-label="Категории товаров"><button type="button" class="active" data-product-filter="all" aria-pressed="true">ВСЁ</button><button type="button" data-product-filter="digital" aria-pressed="false">ЦИФРОВОЕ</button><button type="button" data-product-filter="games" aria-pressed="false">ИГРЫ</button><button type="button" data-product-filter="accounts" aria-pressed="false">АККАУНТЫ</button><button type="button" data-product-filter="services" aria-pressed="false">УСЛУГИ</button><button type="button" data-product-filter="other" aria-pressed="false">ДРУГОЕ</button></div>
  </div>
  <div id="bcProductsGrid" class="bc-products-grid"><div class="bc-products-empty">Загружаем каталог…</div></div>
- <div id="bcProductDetail" class="bc-product-detail hidden" aria-hidden="true"><button type="button" id="bcProductDetailBackdrop" class="bc-product-detail-backdrop" aria-label="Закрыть просмотр"></button><section class="bc-product-detail-panel" role="dialog" aria-modal="true" aria-labelledby="bcProductDetailTitle"><button type="button" id="bcProductDetailClose" class="bc-product-detail-close" aria-label="Закрыть">×</button><div class="bc-product-detail-gallery"><button type="button" id="bcProductDetailPrev" class="bc-product-detail-arrow" aria-label="Предыдущее фото">‹</button><img id="bcProductDetailImage" alt=""><button type="button" id="bcProductDetailNext" class="bc-product-detail-arrow" aria-label="Следующее фото">›</button><span id="bcProductDetailCounter" class="bc-product-detail-counter"></span></div><div id="bcProductDetailThumbs" class="bc-product-detail-thumbs"></div><div class="bc-product-detail-copy"><span id="bcProductDetailCategory" class="bc-product-category"></span><h2 id="bcProductDetailTitle"></h2><p id="bcProductDetailDescription"></p><strong id="bcProductDetailPrice" class="bc-product-price"></strong><a id="bcProductDetailBuy" class="bc-product-buy" href="#" target="_blank" rel="noopener">КУПИТЬ В TELEGRAM ↗</a></div></section></div>
+ <div id="bcProductDetail" class="bc-product-detail hidden" aria-hidden="true"><button type="button" id="bcProductDetailBackdrop" class="bc-product-detail-backdrop" aria-label="Закрыть просмотр"></button><section class="bc-product-detail-panel" role="dialog" aria-modal="true" aria-labelledby="bcProductDetailTitle"><button type="button" id="bcProductDetailClose" class="bc-product-detail-close" aria-label="Закрыть">×</button><div class="bc-product-detail-gallery"><button type="button" id="bcProductDetailPrev" class="bc-product-detail-arrow" aria-label="Предыдущее фото">‹</button><img id="bcProductDetailImage" alt=""><button type="button" id="bcProductDetailNext" class="bc-product-detail-arrow" aria-label="Следующее фото">›</button><span id="bcProductDetailCounter" class="bc-product-detail-counter"></span></div><div id="bcProductDetailThumbs" class="bc-product-detail-thumbs"></div><div class="bc-product-detail-copy"><span id="bcProductDetailCategory" class="bc-product-category"></span><h2 id="bcProductDetailTitle"></h2><p id="bcProductDetailDescription"></p><strong id="bcProductDetailPrice" class="bc-product-price"></strong><a id="bcProductDetailBuy" class="bc-product-buy" href="#" target="_blank" rel="noopener">ОФОРМИТЬ ЗАКАЗ В TELEGRAM ↗</a></div></section></div>
  <section id="bcProductsAdmin" class="bc-products-admin hidden" aria-label="Управление товарами">
   <div class="bc-products-admin-head"><b>ПАНЕЛЬ ВЛАДЕЛЬЦА</b><span>OWNER ACCESS</span></div>
   <form id="bcProductForm" class="bc-products-form">
@@ -399,7 +392,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   </section>
   
   <div class="bc-products-review-list">
-   <article class="bc-products-review"><span class="bc-review-number">01</span><span class="bc-review-avatar">A</span><div><b>Andrey</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Спасибо, всё быстро сделали»</p></div><span class="bc-review-mark">✦</span></article>
+   <article class="bc-products-review"><span class="bc-review-number">01</span><span class="bc-review-avatar">A</span><div><b>Andrey</b><small>ОТЗЫВ</small><p>«Спасибо, всё быстро сделали»</p></div><span class="bc-review-mark">✦</span></article>
    <article class="bc-products-review"><span class="bc-review-number">02</span><span class="bc-review-avatar">A</span><div><b>am33r</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Не подвели) сначала очковал, но всё быстро начислили, спасибо»</p></div><span class="bc-review-mark">✦</span></article>
    <article class="bc-products-review"><span class="bc-review-number">03</span><span class="bc-review-avatar">P</span><div><b>Pasha</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Спасибо вам большое»</p></div><span class="bc-review-mark">✦</span></article>
    <article class="bc-products-review"><span class="bc-review-number">04</span><span class="bc-review-avatar">M</span><div><b>milka</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«+реп не кину»</p></div><span class="bc-review-mark">✦</span></article>
@@ -409,6 +402,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
    <article class="bc-products-review"><span class="bc-review-number">08</span><span class="bc-review-avatar">S</span><div><b>Soda</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Думал сначала скам, но рискнул и удивился — всё быстро сделали»</p></div><span class="bc-review-mark">✦</span></article>
    <article class="bc-products-review"><span class="bc-review-number">09</span><span class="bc-review-avatar">V</span><div><b>Vlone</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Респект, всё сделали на высоте, не обманули»</p></div><span class="bc-review-mark">✦</span></article>
    <article class="bc-products-review"><span class="bc-review-number">10</span><span class="bc-review-avatar">g</span><div><b>gustavo</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Буду ещё брать, тут не обманывают»</p></div><span class="bc-review-mark">✦</span></article>
+   <div id="bcProductsCommunityReviews" class="bc-products-community-reviews" aria-live="polite"></div>
   </div>
   <section id="bcProductsAdminReview" class="bc-products-review-composer bc-products-admin-review hidden" aria-label="Добавить отзыв от имени владельца">
    <div class="bc-products-review-composer-head"><b>＋ ДОБАВИТЬ ОТЗЫВ</b><small>ТОЛЬКО ДЛЯ OWNER</small></div>
@@ -418,7 +412,6 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
     <div class="bc-products-review-form-footer"><small id="bcProductsAdminReviewStatus" aria-live="polite">Новый отзыв появится после уже опубликованных.</small><button id="bcProductsAdminReviewSubmit" type="submit">ДОБАВИТЬ ОТЗЫВ</button></div>
    </form>
   </section>
-  <div id="bcProductsCommunityReviews" class="bc-products-community-reviews" aria-live="polite"></div>
    <div class="bc-products-reviews-foot">СПАСИБО ЗА ДОВЕРИЕ · BLOODCHAOS</div>
  
  </section>
