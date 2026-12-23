@@ -15,7 +15,7 @@ This branch is based on the HIKARI 3.0 Ice Goddess candidate. It adds a first, i
 - Existing idle, expression, look-at, greeting and voice mouth-animation hooks remain.
 
 ### Hikari voice during outfit selection
-- Outfit and accessory selection now call the existing `window.HikariVoice.speakDynamic` HeyGen Alisa voice path.
+- Outfit and accessory selection now call the existing `window.HikariVoice.speakDynamic` Speechify voice path.
 - This path is intentionally isolated from `say()`, Android native speech and browser SpeechSynthesis fallbacks.
 - If the voice service is unavailable or offline, the outfit is still applied and the text appears in the Hikari speech area; no robotic Android voice is substituted.
 - Loading a saved look applies both components silently and speaks one combined confirmation to avoid overlapping audio.
@@ -54,7 +54,7 @@ Android candidate build is run by the repository's `bloodchaos-validation.yml` w
 
 1. Install over the prior signed candidate without uninstalling.
 2. Open Hikari and wait for the default 3D VRM model to finish loading.
-3. Open wardrobe and select each of the five outfits; confirm Hikari's HeyGen voice speaks.
+3. Open wardrobe and select each of the five outfits; confirm Hikari's selected Speechify voice speaks.
 4. Select an accessory; confirm Hikari's HeyGen voice speaks.
 5. Turn off network and select an outfit; confirm the outfit still applies and no Android robotic voice starts.
 6. Apply a saved look; confirm one combined voice line rather than two overlapping lines.
@@ -68,6 +68,6 @@ Android candidate build is run by the repository's `bloodchaos-validation.yml` w
 
 - These are procedural VRM bone animations, not motion-capture clips. Their appearance depends on the target model's normalized humanoid rig and requires visual review on a physical Android device.
 - Custom user-imported VRM models may have different proportions and bone behavior; dance quality on every custom model is not guaranteed.
-- Hikari's selectable Speechify voices require the configured Supabase Hikari TTS function and network access. Alisa remains the default. Offline outfit changes are silent by design, with on-screen text retained.
+- Hikari's selectable Speechify voices require the configured Supabase Hikari TTS function and network access. The existing configured Speechify voice remains the default. Offline outfit changes are silent by design, with on-screen text retained.
 - Music-beat synchronization, user-selectable dance tracks, full garment meshes, photo mode, room scene and richer autonomous behavior are later phases.
 - No production release or auto-update manifest change is made by this branch.
