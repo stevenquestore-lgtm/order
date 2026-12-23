@@ -179,7 +179,7 @@ function finish(result){
  setStatus('ПАРТИЯ ЗАВЕРШЕНА');
  try{localStorage.removeItem(key());localStorage.removeItem(startRequestKey())}catch(e){}
  window.dispatchEvent(new Event('bc:coins-updated'));window.dispatchEvent(new Event('bc:commander-rating-updated'));
- speakEvent(win?'player_win':'hikari_win');
+ speakEvent(win?'player_win':'hikari_win');sessionId='';game=null;transferSelectMode=false;
 }
 async function call(action,payload={},requestId=uuid()){
  const api=window.BloodChaosDurakAPI;if(!api?.action)throw new Error('Сервис игры ещё не подключён.');
