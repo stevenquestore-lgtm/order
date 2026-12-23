@@ -49,6 +49,9 @@ jobs:
       - name: Test exact 17-second startup timing
         run: node .github/tests/startup-screen-timing.test.cjs
 
+      - name: Test reliable automatic home update notifications
+        run: node --test .github/tests/auto-update-notification.test.cjs
+
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
       - name: Test HIKARI 4.0 dance studio and voice-only wardrobe previews
