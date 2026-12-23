@@ -1109,7 +1109,8 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
  const status=document.getElementById('updateStatus'),versionLabel=document.getElementById('currentAppVersion');
  const downloadButton=document.getElementById('downloadUpdateButton'),checkButton=document.getElementById('checkUpdatesButton');
  const manualButtons=[...document.querySelectorAll('[data-update-manual]')];
- let updateUrl='',updateMeta=null,alertPlayed=false,checkInFlight=false;
+ let updateUrl='',updateMeta=null,alertPlayed=false,checkInFlight=false,lastAutoCheckAt=0;
+ const AUTO_CHECK_COOLDOWN=15*60*1000;
  const native=!!(window.BloodChaos&&typeof window.BloodChaos.appVersionCode==='function');
  const currentCode=native?Number(window.BloodChaos.appVersionCode())||0:0;
  const currentName=native?String(window.BloodChaos.appVersionName()||''): 'Браузерный режим';
@@ -1232,7 +1233,6 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
    setStatus('Загрузка APK уже выполняется. Дождись завершения или нажми «ОБНОВИТЬ» для перезапуска.');return;
   }
   checkInFlight=true;
-  updateUrl='';
   if(checkButton){checkButton.disabled=true;checkButton.textContent='ПРОВЕРЯЕМ…'}
   setStatus('Проверяем сервер обновлений…');
   try{
@@ -1272,7 +1272,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
    if(native&&latestCode>currentCode){
     if(banner)banner.classList.remove('hidden');
     const text='Установлена версия '+currentName+' (код '+currentCode+'). Доступна последняя версия '+(meta.versionName||'')+' (код '+latestCode+'). Пропущенные версии устанавливать по очереди не нужно — будет загружена сразу последняя.';
-    setStatus(text);if(bannerText)bannerText.textContent='Доступна BLOODCHAOS '+(meta.versionName||'')+'. '+(meta.releaseNotes||'');
+    setStatus(text);if(bannerText)bannerText.textContent='Вышла новая версия BLOODCHAOS '+(meta.versionName||'')+'. Нажмите «Скачать обновление», чтобы установить её. '+(meta.releaseNotes||'');
     if(downloadButton){downloadButton.disabled=false;downloadButton.textContent='СКАЧАТЬ ПОСЛЕДНЮЮ ВЕРСИЮ';}
     if(versionLabel)versionLabel.textContent='УСТАНОВЛЕНА ПРЕДЫДУЩАЯ ВЕРСИЯ: '+currentName+' · КОД '+currentCode+' | ПОСЛЕДНЯЯ: '+(meta.versionName||'')+' · КОД '+latestCode;
     playUpdateAlert();
@@ -1289,7 +1289,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
     if(versionLabel)versionLabel.textContent='УСТАНОВЛЕНА ВЕРСИЯ: '+currentName+(native?' · КОД '+currentCode:'')+' | ПОСЛЕДНЯЯ: '+(meta.versionName||currentName)+' · КОД '+latestCode;
     setStatus(native?'У тебя уже установлена последняя версия BLOODCHAOS ('+(meta.versionName||currentName)+').':'Проверка доступна в Android-приложении.');
    }
-  }catch(error){const message='Не удалось проверить обновления: '+(error&&error.message?error.message:'неизвестная ошибка')+'. Проверь интернет и повтори попытку.';if(banner)banner.classList.add('hidden');setStatus(message);if(downloadButton){downloadButton.disabled=false;downloadButton.textContent='ПОВТОРИТЬ ПРОВЕРКУ'}}
+  }catch(error){const message='Не удалось проверить обновления: '+(error&&error.message?error.message:'неизвестная ошибка')+'. Проверь интернет — приложение повторит проверку автоматически.';if(!updateUrl&&banner)banner.classList.add('hidden');setStatus(message);if(downloadButton){downloadButton.disabled=false;downloadButton.textContent='ПОВТОРИТЬ ПРОВЕРКУ'}}
   finally{checkInFlight=false;if(checkButton){checkButton.disabled=false;checkButton.textContent='ПРОВЕРИТЬ ОБНОВЛЕНИЯ'}}
  }
  async function startDownload(forceRetry=false){
@@ -1329,9 +1329,22 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
    setStatus('Открываем прямую ссылку на APK в браузере. После скачивания открой файл и подтверди установку.');
   }else if(manualUrl){window.open(manualUrl,'_blank','noopener');}
  }));
- // Manifest checks and APK downloads are deliberately user-initiated only.
+ // Check silently on startup and retry after connectivity/app-resume events.
+ // The cooldown prevents repeated network requests; APK downloads remain user-initiated.
+ function scheduleAutomaticUpdateCheck(){
+  if(!native||!window.BloodChaos||typeof window.BloodChaos.checkForUpdates!=='function')return;
+  if(downloadState==='starting'||downloadState==='downloading'||downloadState==='verifying'||downloadState==='downloaded')return;
+  const now=Date.now();
+  if(now-lastAutoCheckAt<AUTO_CHECK_COOLDOWN)return;
+  lastAutoCheckAt=now;
+  setTimeout(()=>{if(!document.hidden)checkUpdates()},1200);
+ }
  beginDownloadPolling();
  window.BloodChaosCheckUpdates=()=>checkUpdates();
+ setTimeout(scheduleAutomaticUpdateCheck,1800);
+ window.addEventListener('online',scheduleAutomaticUpdateCheck);
+ window.addEventListener('focus',scheduleAutomaticUpdateCheck);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleAutomaticUpdateCheck()});
 })();
  
 /* NEXT GENERATION · collapsible upgrade center */
