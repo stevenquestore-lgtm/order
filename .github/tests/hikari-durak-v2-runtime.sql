@@ -175,3 +175,47 @@ begin
   end loop;
 end
 $durak_v2_full_match_test$;
+
+
+do $durak_v2_reward_test$
+declare
+  v_user uuid:='00000000-0000-4000-8000-000000000093';
+  v_email text:='hikari-durak-reward-'||gen_random_uuid()::text||'@example.invalid';
+  v_start jsonb; v_result jsonb; v_state jsonb; v_sid uuid;
+  v_expected integer; v_index integer:=0;
+  v_rewards integer[]:=array[300,350,400,0];
+begin
+  insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at,is_sso_user,is_anonymous)
+    values(v_user,'authenticated','authenticated',v_email,'',clock_timestamp(),clock_timestamp(),false,false);
+  insert into public.profiles(id,username) values(v_user,'durakrewardtest');
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  foreach v_expected in array v_rewards loop
+    v_index:=v_index+1;
+    v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy'),gen_random_uuid());
+    v_sid:=(v_start->>'session_id')::uuid;
+    v_state:=jsonb_build_object('engine_version','2','mode','podkidnoy','deck','[]'::jsonb,
+      'player_hand','[0]'::jsonb,'ai_hand','[1]'::jsonb,'trump_suit',3,'trump_hidden',false,
+      'phase','player_attack','table','[]'::jsonb,'defender_limit',0,'player_limit',0,
+      'winner',null,'event','none','message','');
+    update public.bc_hikari_durak_sessions set state=v_state,turn_count=7,
+      started_at=clock_timestamp()-interval '3 minutes' where id=v_sid;
+    v_result:=public.bc_hikari_durak_action('attack',jsonb_build_object('session_id',v_sid,'card',0),gen_random_uuid());
+    if v_result->'game'->'table'->0->>'defense'<>'1' then raise exception 'Reward fixture attack was not defended'; end if;
+    v_result:=public.bc_hikari_durak_action('finish_attack',jsonb_build_object('session_id',v_sid),gen_random_uuid());
+    if v_result->>'winner'<>'player' then raise exception 'Reward fixture did not finish as a player win'; end if;
+    if (v_result->>'reward_bc')::integer<>v_expected then
+      raise exception 'Daily reward % expected %, received %',v_index,v_expected,v_result->>'reward_bc';
+    end if;
+  end loop;
+  if (select balance from public.bc_coin_accounts where user_id=v_user)<>1050 then
+    raise exception 'Three daily wins must add exactly 1050 BC';
+  end if;
+  if (select count(*) from public.bc_coin_ledger where user_id=v_user and source='hikari_durak')<>3 then
+    raise exception 'Expected exactly three idempotent Hikari Durak ledger entries';
+  end if;
+  if (select wins from public.bc_hikari_durak_daily where user_id=v_user and reward_date=current_date)<>3 then
+    raise exception 'Daily Hikari Durak win cap was not enforced';
+  end if;
+end
+$durak_v2_reward_test$;
