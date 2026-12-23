@@ -195,6 +195,8 @@ test('signup and password recovery use bounded requests and a secure email verif
   const manifest = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/AndroidManifest.xml'), 'utf8');
   assert.match(online, /let signUpBusy=false/);
   assert.ok(online.includes('client.auth.resetPasswordForEmail(email)'));
+  assert.ok(online.includes("client.auth.resend({type:'signup',email})"));
+  assert.match(html,/id="resendConfirmation"/);
   assert.ok(online.includes('client.auth.verifyOtp({token_hash:tokenHash,type})'));
   assert.ok(online.includes('client.auth.updateUser({password})'));
   assert.match(online, /Сервер авторизации не ответил за 12 секунд/);

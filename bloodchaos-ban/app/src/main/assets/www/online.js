@@ -124,7 +124,7 @@ function createBoundedSupabaseFetch(baseUrl){
    else{onExternalAbort=()=>controller.abort();externalSignal.addEventListener('abort',onExternalAbort,{once:true})}
   }
   const isRefreshToken=/\/auth\/v1\/token(?:\?|$)/.test(requestUrl);
-  const isAuthRequest=/\/auth\/v1\/(?:signup|verify|recover|otp|token|user)(?:\?|$)/.test(requestUrl);
+  const isAuthRequest=/\/auth\/v1\/(?:signup|verify|recover|resend|otp|token|user)(?:\?|$)/.test(requestUrl);
   const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
   const timeoutMs=isRefreshToken?12000:(isAuthRequest?12000:(isAuthProfile?8000:25000));
   const makeTimeoutError=()=>{const error=new Error(isRefreshToken
@@ -657,7 +657,7 @@ $('signIn').onclick=async()=>{
    new Promise((_,reject)=>{authTimeout=window.setTimeout(()=>reject(new Error('Сервер авторизации не ответил за 12 секунд. Проверь соединение/VPN и повтори вход.')),12000)})
   ]).finally(()=>window.clearTimeout(authTimeout));
   const {data,error}=authResult;
-  if(error){say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
+  if(error){if(/email not confirmed/i.test(error.message||''))say('authStatus','ПОЧТА ЕЩЁ НЕ ПОДТВЕРЖДЕНА. Нажми «ПЕРЕОТПРАВИТЬ ПИСЬМО» и открой новое письмо.');else say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
   if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
   user=data.user;
   window.BloodChaosDiagnostics?.configure(client,user.id,null);
@@ -725,6 +725,21 @@ $('forgotPassword').onclick=async()=>{
  }catch(error){
   console.error('BLOODCHAOS password recovery request failed:',error);
   say('authStatus','Не удалось отправить письмо: '+(error?.message||'ошибка сети')+'. Проверь соединение и повтори позже.');
+ }finally{if(button)button.disabled=false}
+};
+$('resendConfirmation').onclick=async()=>{
+ const email=$('authEmail').value.trim(),button=$('resendConfirmation');
+ if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН.');return}
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){say('authStatus','Сначала введи email, на который отправлялась регистрация.');return}
+ if(button)button.disabled=true;
+ say('authStatus','ЗАПРАШИВАЕМ НОВОЕ ПИСЬМО…');
+ try{
+  const {error}=await client.auth.resend({type:'signup',email});
+  if(error)throw error;
+  say('authStatus','Если аккаунт ожидает подтверждения, новое письмо отправлено. Открой самое последнее письмо; старые ссылки могли истечь или быть использованы.');
+ }catch(error){
+  console.error('BLOODCHAOS confirmation resend failed:',error);
+  say('authStatus','Не удалось отправить письмо: '+(error?.message||'ошибка сети')+'. Проверь адрес и повтори позже.');
  }finally{if(button)button.disabled=false}
 };
 $('authSaveNewPassword').onclick=async()=>{
