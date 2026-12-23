@@ -17,23 +17,23 @@ test('Hikari voice choice persists locally and every generated reply sends the s
  const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  assert.match(voice,/bc_hikari_voice_v1/);
- assert.match(voice,/localStorage\\.setItem\\(VOICE_STORAGE_KEY,voice\\.id\\)/);
- assert.match(voice,/voiceId:settings\\.voiceId\\|\\|selectedVoice\\(\\)\\.id/);
+ assert.match(voice,/localStorage\.setItem\(VOICE_STORAGE_KEY,voice\.id\)/);
+ assert.match(voice,/voiceId:settings\.voiceId\|\|selectedVoice\(\)\.id/);
  assert.match(html,/id="hikariVoiceSelect"/);
  assert.match(html,/id="hikariVoicePreview"/);
- assert.match(voice,/async function preview\\(voiceId\\)/);
+ assert.match(voice,/async function preview\(voiceId\)/);
 });
 test('Hikari voice endpoint keeps old clients on Alisa and rejects arbitrary voice IDs',()=>{
  const tts=read('supabase/functions/hikari-tts/index.ts');
- assert.match(tts,/body\\.voiceId !== undefined && !ALLOWED_VOICE_IDS\\.has\\(requestedVoiceId\\)/);
- assert.match(tts,/requestedVoiceId \\|\\| DEFAULT_VOICE_ID/);
+ assert.match(tts,/body\.voiceId !== undefined && !ALLOWED_VOICE_IDS\.has\(requestedVoiceId\)/);
+ assert.match(tts,/requestedVoiceId \|\| DEFAULT_VOICE_ID/);
  assert.match(tts,/voice_id: voiceId/);
- assert.match(tts,/const suppliedKey = req\\.headers\\.get\\("apikey"\\)/);
- assert.match(tts,/recent\\.length >= 8/);
+ assert.match(tts,/const suppliedKey = req\.headers\.get\("apikey"\)/);
+ assert.match(tts,/recent\.length >= 8/);
 });
 test('Hikari multi-voice UI does not add browser or Android fallback speech',()=>{
  const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance|BloodChaos\\.speak/);
+ assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance|BloodChaos\.speak/);
  assert.match(html,/ГОЛОС ХИКАРИ/);
 });
