@@ -10,7 +10,7 @@ const js=read(www+'hikari-durak.js');
 const css=read(www+'hikari-durak.css');
 const html=read(www+'index.html');
 const online=read(www+'online.js');
-const migration=read('bloodchaos-ban/supabase/migrations/20261223170000_hikari_durak_bcoin.sql');
+const migration=read('bloodchaos-ban/supabase/migrations/20261223161542_hikari_durak_bcoin.sql');
 
 test('Hikari Durak is isolated, reachable from Arcade and has its own responsive overlay',()=>{
  for(const id of ['hikariDurakLaunch','hikariDurakOverlay','hikariDurakHand','hikariDurakTable','hikariDurakPickup','hikariDurakResult','hikariDurakRestart'])assert.ok(html.includes('id="'+id+'"'),id);
