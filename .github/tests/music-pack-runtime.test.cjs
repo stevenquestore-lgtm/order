@@ -30,7 +30,7 @@ assert.match(java, /musicPackBackup\.isDirectory\(\)/, "An interrupted atomic sw
 assert.match(manager, /musicPackStatus/, "The manager must read native installation state.");
 assert.match(manager, /downloadMusicPack/, "The manager must expose the native pack downloader.");
 assert.match(tik, /startAutomaticMusicPackDownload\(\)/, "Tik Blood must start the complete soundtrack download automatically on entry.");
-assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload\?\.\?\("tikblood"\)/, "Leaving Tik Blood must pause its owned archive download.");
+assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload\?\.\("tikblood"\)/, "Leaving Tik Blood must pause its owned archive download.");
 assert.match(tik, /current\.paused/, "Tik Blood must report a paused download and resume it on the next entry.");
 assert.match(tik, /manager\.download\(["']tikblood["']\)/, "Tik Blood must download its owned soundtrack pack without a manual button.");
 assert.doesNotMatch(html, /id="tbDownloadMusicPack"/, "Tik Blood must not show a manual full-library download button.");
