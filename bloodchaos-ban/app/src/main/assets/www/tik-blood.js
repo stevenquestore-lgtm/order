@@ -216,17 +216,34 @@
       console.warn("[Tik Blood] Full soundtrack library refresh failed", error);
     }
   });
-  // Tik Blood automatically fetches the complete soundtrack pack on first entry.
-  // The bundled starter set keeps audio available while the full library downloads.
+  // Tik Blood owns its automatic music download: leaving the page pauses it,
+  // while the native downloader keeps the verified partial archive for Range resume.
   let automaticPackDownloadStarted = false;
   let automaticPackProgressTimer = 0;
+  let automaticPackResumeTimer = 0;
   function startAutomaticMusicPackDownload() {
     const manager = window.BloodChaosMusicPack;
     if (!manager || typeof manager.download !== "function" || automaticPackDownloadStarted) return;
     const state = manager.status();
-    if (state.installed || state.downloading) return;
+    if (state.installed) return;
+    if (state.downloading) {
+      // A previous page-exit pause may still be unwinding on the native thread.
+      // Wait for that thread to release its connection, then resume the saved range.
+      if (state.startedByTikBlood && !automaticPackResumeTimer) {
+        automaticPackResumeTimer = window.setInterval(() => {
+          const current = manager.status();
+          if (current.downloading) return;
+          window.clearInterval(automaticPackResumeTimer);
+          automaticPackResumeTimer = 0;
+          if (isPageActive()) startAutomaticMusicPackDownload();
+        }, 350);
+      }
+      return;
+    }
     automaticPackDownloadStarted = true;
-    setStatus("ПОДКЛЮЧАЮ ПОЛНУЮ МУЗЫКАЛЬНУЮ БИБЛИОТЕКУ…");
+    setStatus(state.paused
+      ? "ВОЗОБНОВЛЯЮ ЗАГРУЗКУ МУЗЫКИ С СОХРАНЁННОГО МЕСТА…"
+      : "ПОДКЛЮЧАЮ ПОЛНУЮ МУЗЫКАЛЬНУЮ БИБЛИОТЕКУ…");
     Promise.resolve(manager.download("tikblood")).then(() => {
       if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
       automaticPackProgressTimer = window.setInterval(() => {
@@ -243,6 +260,8 @@
         automaticPackDownloadStarted = false;
         if (current.installed) {
           if (isPageActive()) setStatus("ПОЛНАЯ МУЗЫКАЛЬНАЯ БИБЛИОТЕКА ГОТОВА");
+        } else if (current.paused) {
+          if (isPageActive()) setStatus("ЗАГРУЗКА ПРИОСТАНОВЛЕНА · ПРОДОЛЖУ ПРИ ВОЗВРАЩЕНИИ");
         } else {
           if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ ВСЕ ТРЕКИ · ПОВТОРЮ ПРИ СЛЕДУЮЩЕМ ВХОДЕ");
         }
@@ -651,9 +670,15 @@
   function deactivateFeed() {
     active = false;
     hideHolidayGreeting();
-    // The full music archive is an app-owned offline asset, not a feed request.
-    // Let an already-started verified download finish even if the user leaves Tik Blood.
-    // Video/feed requests and playback below are still stopped immediately.
+    // Pause only Tik Blood's automatic archive download. The native layer keeps
+    // the partial ZIP and resumes it with an HTTP Range request on the next entry.
+    if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
+    automaticPackProgressTimer = 0;
+    if (automaticPackResumeTimer) window.clearInterval(automaticPackResumeTimer);
+    automaticPackResumeTimer = 0;
+    automaticPackDownloadStarted = false;
+    window.BloodChaosMusicPack?.cancelDownload?.("tikblood");
+    // Video/feed requests and playback are stopped immediately as before.
     feedGeneration++;
     refreshQueued = false;
     if (feedRetryTimer) window.clearTimeout(feedRetryTimer);
