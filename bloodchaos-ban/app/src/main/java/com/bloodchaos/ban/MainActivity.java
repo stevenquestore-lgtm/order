@@ -1955,7 +1955,7 @@ public class MainActivity extends Activity {
         // timers alive only while the user-started BLOODCHAOS MUSIC playlist is
         // active, so its ended handler can load and play the next offline track.
         // Otherwise pause the WebView after the cleanup script has actually run.
-        if (musicPackStartedByTikBlood) pauseTikBloodMusicPackDownload();
+        if (musicPackStartedByTikBlood) new Bridge().pauseTikBloodMusicPackDownload();
         if (web != null) {
             web.evaluateJavascript(
                     "if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}"
