@@ -51,11 +51,13 @@ test('Godot is not part of the live Android tree bundle', () => {
   assert.equal(fs.existsSync(path.join(root,'bloodchaos-ban/app/src/main/assets/www/godot-sanctuary')), false);
 });
 
-test('Winter Wonder 3.1 makes tree styles free, removes progression missions and adds the one-shot riddle panel', () => {
+test('Winter Wonder makes tree styles free and exposes the ten-question daily riddle round', () => {
   const ui = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');
   const css = read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css');
   assert.match(ui, /ВСЁ БЕСПЛАТНО/);
-  assert.match(ui, /ЗАГАДКА ДНЯ/);
+  assert.match(ui, /ЗАГАДКИ ДНЯ/);
+  assert.match(ui, /СЛЕДУЮЩАЯ ЗАГАДКА/);
+  assert.match(ui, /completedCount/);
   assert.match(ui, /50 BCOIN/);
   assert.match(ui, /bc_tree_garage/);
   assert.match(ui, /BloodChaosTreeSetColor/);
