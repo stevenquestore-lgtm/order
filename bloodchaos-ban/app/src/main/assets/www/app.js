@@ -1382,7 +1382,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
  let state={turn:0,zoom:100,scene:'warm',auto:true,autoPreferenceSet:true};
  try{const stored=JSON.parse(localStorage.getItem(key)||'{}')||{};state={...state,...stored};if(!Object.prototype.hasOwnProperty.call(stored,'autoPreferenceSet')){state.auto=true;state.autoPreferenceSet=true;}}catch(e){state.auto=true;state.autoPreferenceSet=true;}
  let drag=null,autoTimer=null;
- const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
+ const save=()=>{state.autoPreferenceSet=true;try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};save();
  function paint(){
   tree.style.setProperty('--tree-turn',state.turn+'deg');
   tree.style.setProperty('--tree-zoom',state.zoom/100);
