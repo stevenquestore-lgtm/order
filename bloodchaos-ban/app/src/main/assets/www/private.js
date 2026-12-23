@@ -3,6 +3,7 @@
 (()=>{
  'use strict';
  const TEST_CODE='BC2027';
+ window.BloodChaosPrivateIsUnlocked=()=>{try{return sessionStorage.getItem('bc_private_open')==='1'}catch(_){return false}};
  const STORE='bc_private_drive_videos_v1';
  const $=id=>document.getElementById(id);
  const read=()=>{try{const value=JSON.parse(localStorage.getItem(STORE)||'[]');return Array.isArray(value)?value.filter(v=>v&&typeof v.title==='string'&&typeof v.id==='string'):[]}catch(_){return[]}};
@@ -21,7 +22,9 @@
  function open(){const overlay=$('privateOverlay');if(!overlay)return;overlay.classList.remove('hidden');overlay.setAttribute('aria-hidden','false');if(sessionStorage.getItem('bc_private_open')==='1')showLibrary();else showLock()}
  function close(){const overlay=$('privateOverlay');if(!overlay)return;overlay.classList.add('hidden');overlay.setAttribute('aria-hidden','true')}
  function showLock(){$('privatePasswordForm')?.classList.remove('hidden');$('privateLibrary')?.classList.add('hidden');$('privatePassword').value='';$('privateError').textContent='';setTimeout(()=>$('privatePassword')?.focus(),80)}
- function showLibrary(){$('privatePasswordForm')?.classList.add('hidden');$('privateLibrary')?.classList.remove('hidden');render()}
+ function showLibrary(){$('privatePasswordForm')?.classList.add('hidden');$('privateLibrary')?.classList.remove('hidden');$('privateLibraryHome')?.classList.remove('hidden');$('cluster-ban')?.classList.add('hidden');render()}
+ function showCluster(){if(!window.BloodChaosPrivateIsUnlocked())return;$('privateLibraryHome')?.classList.add('hidden');$('cluster-ban')?.classList.remove('hidden')}
+ function showPrivateHome(){$('cluster-ban')?.classList.add('hidden');$('privateLibraryHome')?.classList.remove('hidden')}
  function render(){
   const root=$('privateVideoList');if(!root)return;root.replaceChildren();const items=read();
   if(!items.length){root.append(text('div','private-empty','ПОКА ЗДЕСЬ ТИХО · ДОБАВЬ ПЕРВОЕ ВИДЕО НИЖЕ'));return}
@@ -35,6 +38,8 @@
  function init(){
   addHomeCard();
   $('privateClose')?.addEventListener('click',close);
+  $('privateClusterOpen')?.addEventListener('click',showCluster);
+  $('privateClusterBack')?.addEventListener('click',showPrivateHome);
   $('privateOverlay')?.addEventListener('click',event=>{if(event.target===$('privateOverlay'))close()});
   $('privatePasswordForm')?.addEventListener('submit',event=>{event.preventDefault();if($('privatePassword').value===TEST_CODE){sessionStorage.setItem('bc_private_open','1');showLibrary()}else $('privateError').textContent='НЕВЕРНЫЙ ПАРОЛЬ · ДОСТУП ЗАКРЫТ'});
   $('privateAddForm')?.addEventListener('submit',event=>{
