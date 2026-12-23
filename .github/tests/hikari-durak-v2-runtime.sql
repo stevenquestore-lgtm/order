@@ -1,6 +1,6 @@
 do $durak_v2_test$
 declare
-  v_user uuid:='00000000-0000-4000-8000-000000000092';
+  v_user uuid:=gen_random_uuid();
   v_email text:='hikari-durak-v2-'||gen_random_uuid()::text||'@example.invalid';
   v_start jsonb; v_result jsonb; v_state jsonb; v_sid uuid; v_snapshot jsonb;
 begin
@@ -11,6 +11,7 @@ begin
     on conflict(id) do update set username=excluded.username;
   perform set_config('request.jwt.claim.sub',v_user::text,true);
   perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('bc.test.durak_user',v_user::text,false);
 
   -- Hikari must beat the opening card and then beat a legal throw-in.
   v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy'),gen_random_uuid());
@@ -113,7 +114,7 @@ $durak_v2_test$;
 
 do $durak_v2_full_match_test$
 declare
-  v_user uuid:='00000000-0000-4000-8000-000000000092';
+  v_user uuid:=nullif(current_setting('bc.test.durak_user',true),'')::uuid;
   v_mode text;
   v_start jsonb;
   v_result jsonb;
@@ -179,7 +180,7 @@ $durak_v2_full_match_test$;
 
 do $durak_v2_reward_test$
 declare
-  v_user uuid:='00000000-0000-4000-8000-000000000093';
+  v_user uuid:=gen_random_uuid();
   v_email text:='hikari-durak-reward-'||gen_random_uuid()::text||'@example.invalid';
   v_start jsonb; v_result jsonb; v_state jsonb; v_sid uuid;
   v_expected integer; v_index integer:=0;
