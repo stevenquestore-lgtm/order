@@ -251,7 +251,7 @@ jobs:
           if (!voice.includes('/functions/v1/hikari-tts') || !voice.includes('speakDynamic')) throw new Error('Hikari dynamic TTS endpoint is not wired.');
           if (!voice.includes('for(let attempt=1;attempt<=3;attempt++)') || !voice.includes('playbackTimer=setTimeout')) throw new Error('Hikari TTS retry or playback watchdog is missing.');
           if (/browserFallback|speechSynthesis|SpeechSynthesisUtterance/.test(voice)) throw new Error('A reserve browser/system voice must not be present.');
-          if (!tts.includes('const DEFAULT_VOICE_ID = "cb404f2d35334184839c66cbab7937b2"') || !tts.includes('ALLOWED_VOICE_IDS')) throw new Error('Hikari default HeyGen voice or voice allowlist is missing.');
+          if (!tts.includes('https://api.speechify.ai/v1/audio/speech') || !tts.includes('getRussianFemaleVoices') || !tts.includes('body.action === "list_voices"')) throw new Error('Hikari Speechify multi-voice TTS or voice catalogue is missing.');
           for (const [name, source] of [['app.js', app], ['pet-brain.js', brain]]) {
             if (!source.includes('window.HikariVoice')) throw new Error(name + ' is not connected to Hikari voice.');
           }
