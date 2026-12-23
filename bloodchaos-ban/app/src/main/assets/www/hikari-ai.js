@@ -108,7 +108,7 @@
    try{window.BloodChaos.startVoiceRecognition()}catch(e){setStatus('Не удалось запустить микрофон Android.')}
   }else startBrowserRecognition();
  }
- const randomAction=$('hikariRandomAction'),knowledgeAction=$('hikariKnowledgeAction');
+ const randomAction=$('hikariRandomAction'),knowledgeAction=$('hikariKnowledgeAction'),moodAction=$('hikariMoodAction');
   const randomPrompts=[
    'Хикари, удиви меня чем-нибудь неожиданным и интересным. Выбери сама тему и расскажи коротко.',
    'Хикари, придумай для меня необычный мини-челлендж на сегодня.',
@@ -118,6 +118,9 @@
   ];
   randomAction?.addEventListener('click',()=>{if(busy)return;try{window.HikariVRM?.react?.(['smile','curious','laugh','heart'][Math.floor(Math.random()*4)])}catch(e){}askHikari(randomPrompts[Math.floor(Math.random()*randomPrompts.length)])});
   knowledgeAction?.addEventListener('click',()=>{if(busy)return;try{window.HikariVRM?.react?.('curious')}catch(e){}askHikari('Хикари, давай режим познания: расскажи один действительно интересный и проверяемый факт из науки, истории, технологий или природы. Объясни, почему это важно, простыми словами.')});
+  const hikariMoods=[{name:'РАДОСТЬ',reaction:'smile',prompt:'Покажи своё радостное настроение: улыбнись, поделись хорошей энергией и расскажи, что тебя сегодня радует.'},{name:'ЛЮБОПЫТСТВО',reaction:'curious',prompt:'Включи любопытное настроение: задай мне интересный вопрос и предложи тему, которую можно вместе исследовать.'},{name:'ИГРИВОСТЬ',reaction:'laugh',prompt:'Будь игривой и немного озорной: пошути, поддразни меня по-доброму или придумай короткую весёлую мини-сценку.'},{name:'НЕЖНОСТЬ',reaction:'heart',prompt:'Выбери нежное и заботливое настроение: скажи что-нибудь тёплое и поддерживающее, без чрезмерной слащавости.'},{name:'СПОКОЙСТВИЕ',reaction:'bow',prompt:'Будь спокойной и уверенной: помоги выдохнуть, коротко настрой на дела и предложи один простой следующий шаг.'}];
+  let hikariMoodIndex=-1;
+  moodAction?.addEventListener('click',()=>{if(busy)return;hikariMoodIndex=(hikariMoodIndex+1)%hikariMoods.length;const mood=hikariMoods[hikariMoodIndex];moodAction.title='Настроение Хикари: '+mood.name.toLowerCase();try{window.HikariVRM?.react?.(mood.reaction)}catch(e){}askHikari('Хикари, сейчас твоё настроение — '+mood.name.toLowerCase()+'. '+mood.prompt+' Говори от первого лица естественно, сохрани это настроение в ответе.')});
   button.addEventListener('click',startListening);
  const switchAccount=()=>{const next=accountId();if(next===historyAccount)return;sessionGeneration++;historyAccount=next;history=loadHistory(next);busy=false;voiceStopRequested=true;lastSpokenAnswer='';lastSpokenEmotion='';try{recognition?.abort()}catch(e){}try{window.HikariVoice?.stop()}catch(e){}setListening(false);setBusy(false);setSpeaking(false);setReply('');setStatus(next==='guest'?'Гостевой диалог Хикари':'Диалог загружен для текущего аккаунта');renderChat(history)};
  window.addEventListener('bc:auth-state',switchAccount);
