@@ -5,7 +5,7 @@ if(!launch||!overlay)return;
 const cardHost=$('hikariDurakHand'),tableHost=$('hikariDurakTable'),message=$('hikariDurakMessage');
 const suits=['♠','♥','♦','♣'],ranks=['6','7','8','9','10','J','Q','K','A'];
 const modeNames={podkidnoy:'ПОДКИДНОЙ',perevodnoy:'ПЕРЕВОДНОЙ',potainoy:'ПОТАЙНОЙ'};
-let sessionId='',game=null,busy=false,selectedMode='podkidnoy',transferSelectMode=false,lastSpokenLine='',voiceQueue=[],voiceBusy=false,closed=true;
+let sessionId='',game=null,busy=false,selectedMode='podkidnoy',transferSelectMode=false,lastSpokenLine='',voiceCurrentLine='',voiceQueue=[],voiceBusy=false,closed=true;
 const key=()=> 'bc_hikari_durak_session_'+String(window.BloodChaosAuth?.userId||'guest');
 const modeKey=()=>key()+'_mode';
 const startRequestKey=()=>key()+'_start_request';
@@ -25,14 +25,15 @@ async function drainVoiceQueue(){
  voiceBusy=true;
  try{
   while(voiceQueue.length){
-   const line=voiceQueue.shift();
+   const line=voiceQueue.shift();voiceCurrentLine=line;
    if(message)message.textContent=line;
    const hikari=document.querySelector('.hd-hikari');
    hikari?.classList.add('is-reacting');
    window.setTimeout(()=>hikari?.classList.remove('is-reacting'),1100);
    try{await window.HikariVoice?.speakSequence?.(line,message,'excited')}catch(e){}
+   voiceCurrentLine='';
   }
- }finally{voiceBusy=false;if(voiceQueue.length)void drainVoiceQueue()}
+ }finally{voiceCurrentLine='';voiceBusy=false;if(voiceQueue.length)void drainVoiceQueue()}
 }
 const dialogue={
  start:[
@@ -119,7 +120,7 @@ const dialogue={
 function sayFor(type){
  const list=dialogue[type]||[];
  if(!list.length)return;
- const candidates=list.filter(line=>line!==lastSpokenLine&&!voiceQueue.includes(line));
+ const candidates=list.filter(line=>line!==lastSpokenLine&&line!==voiceCurrentLine&&!voiceQueue.includes(line));
  const pool=candidates.length?candidates:list;
  speak(pool[Math.floor(Math.random()*pool.length)]);
 }
