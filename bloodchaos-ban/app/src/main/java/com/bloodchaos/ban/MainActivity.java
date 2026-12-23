@@ -1963,7 +1963,8 @@ public class MainActivity extends Activity {
         if (musicPackStartedByTikBlood) new Bridge().pauseTikBloodMusicPackDownload();
         if (web != null) {
             web.evaluateJavascript(
-                    "if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}"
+                    "window.dispatchEvent(new Event('bc:app-background'));"
+                    + "if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}"
                     + "!!(window.BloodChaosMusicBackgroundActive&&window.BloodChaosMusicBackgroundActive())",
                     value -> {
                         boolean keepMusicAlive = "true".equals(value);
