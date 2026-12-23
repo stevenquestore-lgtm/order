@@ -519,7 +519,7 @@ async function syncProfileForUser(requestedUserId,epoch){
  // Render the authenticated account immediately. A delayed profile/sanction lookup must
  // never leave the sign-in screen looking frozen; no profile or save row is written here.
  profile={id:requestedUserId,username:fallbackName};
- const profileRequest=client.from('profiles').select('id,username').eq('id',requestedUserId).maybeSingle();
+ const profileRequest=Promise.resolve(client.from('profiles').select('id,username').eq('id',requestedUserId).maybeSingle());
  void profileRequest.then(result=>{
   if(profileSyncEpoch===epoch&&user?.id===requestedUserId&&result?.data?.username){
    profile=result.data;say('myNickname',profile.username);
