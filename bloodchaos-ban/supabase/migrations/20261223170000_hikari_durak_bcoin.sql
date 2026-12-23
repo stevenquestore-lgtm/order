@@ -75,6 +75,7 @@ declare
   v_player_can_cover boolean;
   v_winner text;
   v_reward integer:=0;
+  v_reward_reason text:='not_a_win';
   v_daily_wins integer:=0;
   v_elapsed integer:=0;
   v_hand_count integer;
@@ -253,25 +254,32 @@ begin
     winner=v_winner,finished_at=case when v_winner is not null then clock_timestamp() else null end
     where id=v_session.id returning * into v_session;
 
-  if v_winner='player' and v_elapsed>=60 and v_session.turn_count>=5 then
-    insert into public.bc_hikari_durak_daily(user_id,reward_date) values(v_user,current_date) on conflict do nothing;
-    select wins into v_daily_wins from public.bc_hikari_durak_daily where user_id=v_user and reward_date=current_date for update;
-    if v_daily_wins<3 then
-      v_reward:=case v_daily_wins when 0 then 300 when 1 then 350 else 400 end;
-      update public.bc_hikari_durak_daily set wins=wins+1,rewarded_bc=rewarded_bc+v_reward
-        where user_id=v_user and reward_date=current_date;
-      insert into public.bc_coin_accounts(user_id) values(v_user) on conflict do nothing;
-      update public.bc_coin_accounts set balance=balance+v_reward,lifetime_earned=lifetime_earned+v_reward,updated_at=clock_timestamp()
-        where user_id=v_user returning balance into v_balance;
-      insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
-        values(v_user,v_reward,v_balance,'earn','hikari_durak','hikari-durak:'||v_session.id::text,
-          'Победа над Хикари в Дурак · награда за победу')
-        on conflict(user_id,source_key) do nothing;
+  if v_winner='player' then
+    if v_elapsed<60 or v_session.turn_count<5 then
+      v_reward_reason:='too_fast';
+    else
+      insert into public.bc_hikari_durak_daily(user_id,reward_date) values(v_user,current_date) on conflict do nothing;
+      select wins into v_daily_wins from public.bc_hikari_durak_daily where user_id=v_user and reward_date=current_date for update;
+      if v_daily_wins<3 then
+        v_reward:=case v_daily_wins when 0 then 300 when 1 then 350 else 400 end;
+        v_reward_reason:='awarded';
+        update public.bc_hikari_durak_daily set wins=wins+1,rewarded_bc=rewarded_bc+v_reward
+          where user_id=v_user and reward_date=current_date;
+        insert into public.bc_coin_accounts(user_id) values(v_user) on conflict do nothing;
+        update public.bc_coin_accounts set balance=balance+v_reward,lifetime_earned=lifetime_earned+v_reward,updated_at=clock_timestamp()
+          where user_id=v_user returning balance into v_balance;
+        insert into public.bc_coin_ledger(user_id,amount,balance_after,kind,source,source_key,description)
+          values(v_user,v_reward,v_balance,'earn','hikari_durak','hikari-durak:'||v_session.id::text,
+            'Победа над Хикари в Дурак · награда за победу')
+          on conflict(user_id,source_key) do nothing;
+      else
+        v_reward_reason:='daily_cap';
+      end if;
     end if;
   end if;
   update public.bc_hikari_durak_sessions set reward_bc=v_reward where id=v_session.id;
   v_response:=jsonb_build_object('session_id',v_session.id,'status',v_session.status,
-    'game',public.bc_hikari_durak_action_snapshot(v_state),'winner',v_winner,'reward_bc',v_reward);
+    'game',public.bc_hikari_durak_action_snapshot(v_state),'winner',v_winner,'reward_bc',v_reward,'reward_reason',v_reward_reason);
   update public.bc_hikari_durak_requests set response=v_response where user_id=v_user and request_id=p_request_id;
   return v_response;
 end;
