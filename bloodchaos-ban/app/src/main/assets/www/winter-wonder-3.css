@@ -85,3 +85,13 @@
 .tree-meme-banner b.tree-tip-changing{opacity:.15;transform:translateY(3px)}
 .tree-meme-banner b{transition:opacity .18s ease,transform .18s ease}
 @media(prefers-reduced-motion:reduce){.winter-riddle-progress i,.tree-meme-banner b{transition:none}}
+
+
+/* WINTER WONDER · accessible daily challenge focus */
+#winterTree3Panel{scroll-margin-top:16px;}
+#winterRiddleCard{scroll-margin-top:16px;border-color:#94794c;background:radial-gradient(ellipse at 50% 0%,#4a6d7655,transparent 62%),linear-gradient(145deg,#122432,#111522);}
+#winterRiddleAnswer input{min-height:44px;}
+#winterRiddleSubmit{min-height:44px;}
+#winterRiddleSubmit:focus-visible,#winterRiddleAnswer input:focus-visible{outline:2px solid #e6c77e;outline-offset:2px;}
+#winterRiddleSubmit:not(:disabled){box-shadow:0 0 13px #d4ae5a22;}
+#winterRiddleStatus{min-height:30px;}
