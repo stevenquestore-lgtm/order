@@ -27,6 +27,39 @@ as $$
     'winner',p_state->'winner',
     'mode',coalesce(p_state->>'mode','podkidnoy'),
     'attackLimit',coalesce((p_state->>'defender_limit')::integer,0),
+    'legalAttackCards',coalesce((
+      select jsonb_agg(c::integer order by c::integer)
+      from jsonb_array_elements_text(coalesce(p_state->'player_hand','[]'::jsonb)) c
+      where coalesce(p_state->>'phase','')='player_attack'
+        and (
+          jsonb_array_length(coalesce(p_state->'table','[]'::jsonb))=0
+          or (
+            not exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e where e->'defense'='null'::jsonb)
+            and jsonb_array_length(coalesce(p_state->'table','[]'::jsonb))<coalesce((p_state->>'defender_limit')::integer,0)
+            and exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e
+              where (e->>'attack')::integer%9=c::integer%9
+                or (e->'defense'<>'null'::jsonb and (e->>'defense')::integer%9=c::integer%9))
+          )
+        )
+    ),'[]'::jsonb),
+    'legalDefenseCards',coalesce((
+      select jsonb_agg(c::integer order by c::integer)
+      from jsonb_array_elements_text(coalesce(p_state->'player_hand','[]'::jsonb)) c
+      where coalesce(p_state->>'phase','')='player_defend'
+        and public.bc_hikari_durak_can_beat(c::integer,
+          (select (e->>'attack')::integer from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) with ordinality t(e,n)
+           where e->'defense'='null'::jsonb order by n limit 1),
+          (p_state->>'trump_suit')::integer)
+    ),'[]'::jsonb),
+    'legalTransferCards',coalesce((
+      select jsonb_agg(c::integer order by c::integer)
+      from jsonb_array_elements_text(coalesce(p_state->'player_hand','[]'::jsonb)) c
+      where coalesce(p_state->>'phase','')='player_defend'
+        and coalesce(p_state->>'mode','podkidnoy')='perevodnoy'
+        and not exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e where e->'defense'<>'null'::jsonb)
+        and jsonb_array_length(coalesce(p_state->'player_hand','[]'::jsonb))>jsonb_array_length(coalesce(p_state->'table','[]'::jsonb))+1
+        and exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e where (e->>'attack')::integer%9=c::integer%9)
+    ),'[]'::jsonb),
     'modeLabel',case coalesce(p_state->>'mode','podkidnoy')
       when 'perevodnoy' then 'ПЕРЕВОДНОЙ'
       when 'potainoy' then 'ПОТАЙНОЙ'
