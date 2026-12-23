@@ -188,70 +188,6 @@ def unpackBloodChaosMusic = tasks.register('unpackBloodChaosMusic') {
         println("BLOODCHAOS MUSIC: packaged and indexed ${packaged.size()} offline MP3/M4A tracks.")
     }
 }
-def downloadHikariVoicePack = tasks.register('downloadHikariVoicePack') {
-    def voiceFile = file("$buildDir/generated/hikariVoice/www/hikari/hikari_voice_pack.mp3")
-    outputs.file(voiceFile)
-    doLast {
-        // HeyGen may re-encode a generated asset in place. Validate the MP3
-        // response instead of pinning the build to a stale byte count/hash.
-        if (!voiceFile.exists() || voiceFile.length() < 1000000L) {
-            voiceFile.parentFile.mkdirs()
-            def tempFile = new File(voiceFile.parentFile, voiceFile.name + '.download')
-            tempFile.delete()
-            def source = new URL('https://resource2.heygen.ai/text_to_speech/2ef89077672d419e80494f419646ab25/cb404f2d35334184839c66cbab7937b2/id=de29d548238b40d7a1125ebebefa2c77.mp3')
-            def connection = source.openConnection()
-            connection.connectTimeout = 20000
-            connection.readTimeout = 60000
-            connection.setRequestProperty('Accept', 'audio/mpeg,*/*;q=0.8')
-            def contentType = connection.contentType ?: ''
-            if (!(contentType.toLowerCase(Locale.ROOT).startsWith('audio/') || contentType.toLowerCase(Locale.ROOT).contains('octet-stream'))) {
-                throw new GradleException("Hikari voice pack returned unexpected content type: " + contentType)
-            }
-            connection.inputStream.withCloseable { input ->
-                tempFile.withOutputStream { output -> output << input }
-            }
-            if (!tempFile.isFile() || tempFile.length() < 1000000L) {
-                def actualSize = tempFile.exists() ? tempFile.length() : 0L
-                tempFile.delete()
-                throw new GradleException("Hikari voice pack download is incomplete: " + actualSize + " bytes")
-            }
-            def header = new byte[3]
-            tempFile.withInputStream { input -> input.read(header) }
-            def hasId3 = header[0] == 0x49 && header[1] == 0x44 && header[2] == 0x33
-            def hasMpegSync = (header[0] & 0xff) == 0xff && ((header[1] & 0xe0) == 0xe0)
-            if (!hasId3 && !hasMpegSync) {
-                tempFile.delete()
-                throw new GradleException("Hikari voice pack is not a valid MP3 stream (header check failed).")
-            }
-            if (voiceFile.exists()) voiceFile.delete()
-            if (!tempFile.renameTo(voiceFile)) {
-                tempFile.withInputStream { input -> voiceFile.withOutputStream { output -> output << input } }
-                tempFile.delete()
-            }
-        }
-        if (!voiceFile.isFile() || voiceFile.length() < 1000000L) {
-            def actualSize = voiceFile.exists() ? voiceFile.length() : 0L
-            throw new GradleException("Hikari voice pack is missing or unexpectedly small: " + actualSize + " bytes")
-        }
-        def header = new byte[3]
-        voiceFile.withInputStream { input -> input.read(header) }
-        def hasId3 = header[0] == 0x49 && header[1] == 0x44 && header[2] == 0x33
-        def hasMpegSync = (header[0] & 0xff) == 0xff && ((header[1] & 0xe0) == 0xe0)
-        if (!hasId3 && !hasMpegSync) {
-            throw new GradleException("Hikari voice pack failed MP3 header verification.")
-        }
-        def digest = java.security.MessageDigest.getInstance('SHA-256')
-        voiceFile.withInputStream { input ->
-            byte[] buffer = new byte[8192]
-            int count
-            while ((count = input.read(buffer)) > 0) digest.update(buffer, 0, count)
-        }
-        def hash = digest.digest().collect { String.format('%02x', it & 0xff) }.join()
-        println("HIKARI VOICE: verified MP3 stream (" + voiceFile.length() + " bytes, SHA-256 " + hash + ")")
-    }
-}
-
-
 def downloadHikari3dRuntime = tasks.register('downloadHikari3dRuntime') {
     def runtimeRoot = file("$buildDir/generated/hikari3d/www")
     def loaderFile = new File(runtimeRoot, 'vendor/three-addons/loaders/GLTFLoader.js')
@@ -580,8 +516,7 @@ def createBloodChaosMusicPack = tasks.register('createBloodChaosMusicPack') {
 }
 
 def preparePackagedAssets = tasks.register('preparePackagedAssets', Sync) {
-    dependsOn(unpackBloodChaosMusic, prepareBloodChaosMusicBase, createBloodChaosMusicPack, downloadHikariVoicePack, downloadHikari3dRuntime, downloadHikariDefaultModel, downloadSupabaseBrowserLibrary, downloadBlastarAssets)
-    from(downloadHikariVoicePack) { into 'www/hikari' }
+    dependsOn(unpackBloodChaosMusic, prepareBloodChaosMusicBase, createBloodChaosMusicPack, downloadHikari3dRuntime, downloadHikariDefaultModel, downloadSupabaseBrowserLibrary, downloadBlastarAssets)
     from(downloadHikari3dRuntime) { into 'www' }
     from(downloadHikariDefaultModel) { into 'www/hikari' }
     from(downloadSupabaseBrowserLibrary) { into 'www/vendor' }
