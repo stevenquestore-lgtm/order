@@ -1,0 +1,42 @@
+#bcNewYearContestLaunch{width:100%;display:flex;align-items:center;gap:12px;margin:10px 0;padding:13px 15px;border:1px solid #d5b66e;border-radius:13px;background:radial-gradient(ellipse at 12% 0%,#6b2b35 0%,transparent 48%),linear-gradient(115deg,#251018,#101a2a 72%,#2b2114);color:#fff2cf;text-align:left;box-shadow:0 0 24px #d6ad5b2b,inset 0 1px #fff3;cursor:pointer;animation:bcContestGlow 3s ease-in-out infinite}
+#bcNewYearContestLaunch .bc-ny-contest-launch-gift{font-size:34px;filter:drop-shadow(0 0 12px #f4c66b)}
+#bcNewYearContestLaunch span:nth-child(2){display:grid;gap:3px;flex:1}
+#bcNewYearContestLaunch b{font:900 19px/1 system-ui;letter-spacing:2px;color:#ffe4a0;text-shadow:0 0 15px #e2b55c88}
+#bcNewYearContestLaunch small{font:700 8px system-ui;letter-spacing:1.2px;color:#c9b8a0}
+#bcNewYearContestLaunch i{font:800 9px system-ui;letter-spacing:1px;color:#f8d994;font-style:normal}
+@keyframes bcContestGlow{50%{box-shadow:0 0 32px #d6ad5b55,inset 0 1px #fff5}}
+.bc-ny-contest-overlay{position:fixed;z-index:100050;inset:0;display:grid;place-items:center;padding:12px;background:#03060beF;backdrop-filter:blur(12px);overflow:auto;animation:bcContestFade .28s ease}
+.bc-ny-contest-scene{position:relative;isolation:isolate;width:min(100%,560px);max-height:calc(100dvh - 24px);overflow:auto;padding:26px 18px 20px;border:1px solid #d8b96f;border-radius:20px;background:radial-gradient(ellipse at 50% -10%,#725037 0%,transparent 42%),radial-gradient(ellipse at 0% 40%,#4a1b32 0%,transparent 40%),linear-gradient(155deg,#17263a,#090e19 68%,#211725);box-shadow:0 0 55px #d5ae5c33,0 30px 100px #000; color:#f8edda;animation:bcContestRise .38s cubic-bezier(.2,.8,.2,1)}
+.bc-ny-contest-scene:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#d7b76d 1px,transparent 1.5px);background-size:39px 47px,67px 71px;background-position:0 0,20px 30px;opacity:.22}
+.bc-ny-contest-close{position:absolute;right:11px;top:10px;width:34px;height:34px;border:1px solid #c9ad6b77;border-radius:50%;background:#090f1bcc;color:#f8e6bf;font-size:23px;cursor:pointer}
+.bc-ny-contest-kicker{text-align:center;color:#e4c47d;font:800 9px system-ui;letter-spacing:3px}
+#bcContestTitle{text-align:center;margin:10px 0 5px;font:1000 clamp(34px,9vw,54px)/.92 system-ui;letter-spacing:1px;color:#fff4da;text-shadow:0 4px 20px #000}
+#bcContestTitle em{font-style:normal;color:#e6bd68;text-shadow:0 0 22px #e7b95877}
+.bc-ny-contest-subtitle{text-align:center;color:#c9d3e1;font:700 8px system-ui;letter-spacing:1.4px;margin:10px 0 18px}
+.bc-ny-contest-santa{position:absolute;right:18px;top:68px;display:flex;align-items:center;gap:0;transform:rotate(-8deg);filter:drop-shadow(0 0 12px #e8c87966);animation:bcSantaFly 5s ease-in-out infinite}
+.bc-ny-contest-santa span{font-size:32px}.bc-ny-contest-santa b{font-size:30px;margin-left:-7px}.bc-ny-contest-santa i{color:#ffe8a6;font-size:15px}
+.bc-ny-contest-fireworks{position:absolute;top:45px;left:15px;color:#f2d18a;font-size:23px;letter-spacing:10px;animation:bcFirework 1.8s ease-in-out infinite}
+.bc-ny-contest-prizes{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.bc-ny-contest-prize{display:flex;align-items:center;gap:9px;padding:10px 9px;border:1px solid #b9955555;border-radius:10px;background:linear-gradient(125deg,#ffffff0b,#d9b05d0c)}
+.bc-ny-contest-prize:first-child{grid-column:span 2;background:linear-gradient(100deg,#a87c2c35,#fff0c20c);border-color:#e4c57888}
+.bc-ny-contest-prize>span{font-size:24px}.bc-ny-contest-prize div{display:grid;gap:3px}.bc-ny-contest-prize b{font:900 9px system-ui;letter-spacing:.8px;color:#f6d990}.bc-ny-contest-prize small{font:600 9px system-ui;color:#d4dbea}
+.bc-ny-contest-count{margin:13px 0 10px;padding:11px;text-align:center;border:1px solid #d3b46b55;border-radius:11px;background:#070c16aa}
+.bc-ny-contest-count small,.bc-ny-contest-count span{display:block;color:#b9c6d6;font:700 8px system-ui;letter-spacing:1.2px}
+.bc-ny-contest-count b{display:block;margin:5px 0;color:#ffe2a0;font:900 clamp(20px,5vw,29px)/1.1 ui-monospace,monospace;letter-spacing:1px}
+.bc-ny-contest-participants{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bc-ny-contest-stat{padding:10px 7px;text-align:center;border:1px solid #b8955b55;border-radius:10px;background:#ffffff08}
+.bc-ny-contest-stat small,.bc-ny-contest-stat span{display:block;color:#c0ccda;font:700 8px system-ui;letter-spacing:.6px}
+.bc-ny-contest-stat b{display:block;margin:4px 0;color:#ffe1a0;font:1000 29px system-ui;text-shadow:0 0 15px #e9bd5c66}
+.bc-ny-contest-join{width:100%;margin:12px 0 6px;padding:14px;border:1px solid #ffe1a0;border-radius:10px;background:linear-gradient(100deg,#8c252d,#a97831);color:#fff4d6;font:1000 15px system-ui;letter-spacing:2px;box-shadow:0 0 24px #c88d3d44;cursor:pointer}
+.bc-ny-contest-join:disabled{opacity:.6;cursor:default}
+.bc-ny-contest-joined{text-align:center;min-height:16px;color:#e5cc91;font:700 10px system-ui}
+.bc-ny-contest-list-head{display:flex;justify-content:space-between;margin:15px 0 6px;color:#f2d48e;font:900 10px system-ui;letter-spacing:1.1px}
+.bc-ny-contest-entries{max-height:150px;overflow:auto;margin:0;padding:0;list-style:none;border-top:1px solid #ffffff20}
+.bc-ny-contest-entries li{display:flex;gap:10px;padding:7px 4px;border-bottom:1px solid #ffffff12;color:#e6edf7;font:600 11px system-ui}
+.bc-ny-contest-entries li span{width:34px;color:#d7b66f;font:800 10px ui-monospace}
+.bc-ny-contest-winners{margin-top:12px;padding:12px;border:1px solid #d9b96d;border-radius:10px;background:#d9b96d13}
+.bc-ny-contest-winners h3{margin:0 0 8px;color:#ffe2a0;font:900 14px system-ui}.bc-ny-contest-winners p{margin:6px 0;color:#f7ecd8;font:700 11px system-ui}
+.bc-ny-contest-footnote{display:block;margin-top:12px;color:#91a0b2;font:600 8px/1.5 system-ui;text-align:center}
+.bc-ny-contest-toast{position:fixed;z-index:100060;left:50%;bottom:22px;transform:translateX(-50%);max-width:90vw;padding:12px 16px;border:1px solid #d8b96f;border-radius:10px;background:#141d2b;color:#ffe4a1;font:800 11px system-ui;box-shadow:0 8px 30px #0008}
+@keyframes bcContestFade{from{opacity:0}to{opacity:1}}@keyframes bcContestRise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}@keyframes bcSantaFly{50%{transform:translate(-12px,-7px) rotate(-5deg)}}@keyframes bcFirework{50%{transform:scale(1.25);opacity:.55}}
+@media(max-width:390px){.bc-ny-contest-scene{padding:23px 12px 15px}.bc-ny-contest-prizes{gap:5px}.bc-ny-contest-prize{padding:8px 6px}.bc-ny-contest-santa{right:12px;top:63px}.bc-ny-contest-fireworks{left:10px;font-size:19px}}
