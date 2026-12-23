@@ -121,7 +121,7 @@ begin
       v_state:=jsonb_set(v_state,'{phase}',to_jsonb(v_phase),true);
       v_state:=jsonb_set(v_state,'{table}',v_table,true);
       v_state:=jsonb_set(v_state,'{ai_hand}',to_jsonb(v_ah),true);
-      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари открывает атаку. Твоя защита!'),true);
+      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари открывает атаку. Твоя защита!'::text),true);
     end if;
     insert into public.bc_hikari_durak_sessions(user_id,state) values(v_user,v_state) returning * into v_session;
     v_response:=jsonb_build_object('session_id',v_session.id,'game',public.bc_hikari_durak_action_snapshot(v_state));
@@ -181,7 +181,7 @@ begin
       order by case when x/9=v_trump then 1 else 0 end,x%9 limit 1;
     if v_cover is null then
       v_ah:=array_append(v_ah,v_card);
-      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари не смогла отбиться и забирает карту!'));
+      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари не смогла отбиться и забирает карту!'::text));
       v_phase:='player_attack';
       -- The attacker keeps the initiative when the defender picks up.
       for v_i in 1..2 loop
@@ -193,7 +193,7 @@ begin
       end loop;
     else
       v_ah:=array_remove(v_ah,v_cover);
-      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари отбилась. Теперь её атака!'));
+      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари отбилась. Теперь её атака!'::text));
       v_phase:='ai_attack';
       if cardinality(v_deck)>0 and cardinality(v_ph)<6 then v_ph:=array_append(v_ph,v_deck[1]);v_deck:=case when cardinality(v_deck)>1 then v_deck[2:cardinality(v_deck)] else '{}'::integer[] end; end if;
       if cardinality(v_deck)>0 and cardinality(v_ah)<6 then v_ah:=array_append(v_ah,v_deck[1]);v_deck:=case when cardinality(v_deck)>1 then v_deck[2:cardinality(v_deck)] else '{}'::integer[] end; end if;
@@ -213,7 +213,7 @@ begin
     v_table:='[]'::jsonb;v_phase:='player_attack';
     if cardinality(v_deck)>0 and cardinality(v_ah)<6 then v_ah:=array_append(v_ah,v_deck[1]);v_deck:=case when cardinality(v_deck)>1 then v_deck[2:cardinality(v_deck)] else '{}'::integer[] end; end if;
     if cardinality(v_deck)>0 and cardinality(v_ph)<6 then v_ph:=array_append(v_ph,v_deck[1]);v_deck:=case when cardinality(v_deck)>1 then v_deck[2:cardinality(v_deck)] else '{}'::integer[] end; end if;
-    v_state:=jsonb_set(v_state,'{message}',to_jsonb('Красиво отбился! Твой ход.'));
+    v_state:=jsonb_set(v_state,'{message}',to_jsonb('Красиво отбился! Твой ход.'::text));
   elsif v_action='pickup' then
     if v_phase<>'player_defend' then raise exception 'Сейчас нельзя брать карты.'; end if;
     v_attack:=(v_table->0->>'attack')::integer;
@@ -221,7 +221,7 @@ begin
     v_table:='[]'::jsonb;v_phase:='ai_attack';
     if cardinality(v_deck)>0 and cardinality(v_ah)<6 then v_ah:=array_append(v_ah,v_deck[1]);v_deck:=case when cardinality(v_deck)>1 then v_deck[2:cardinality(v_deck)] else '{}'::integer[] end; end if;
     if cardinality(v_deck)>0 and cardinality(v_ph)<6 then v_ph:=array_append(v_ph,v_deck[1]);v_deck:=case when cardinality(v_deck)>1 then v_deck[2:cardinality(v_deck)] else '{}'::integer[] end; end if;
-    v_state:=jsonb_set(v_state,'{message}',to_jsonb('Ты забрал карту. Хикари продолжает атаку.'));
+    v_state:=jsonb_set(v_state,'{message}',to_jsonb('Ты забрал карту. Хикари продолжает атаку.'::text));
   end if;
 
   -- Hikari takes her turn after the player has completed a defense or pickup,
@@ -233,7 +233,7 @@ begin
       v_ah:=array_remove(v_ah,v_attack);
       v_table:=jsonb_build_array(jsonb_build_object('attack',v_attack,'defense',null));
       v_phase:='player_defend';
-      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари атакует. Твоя защита!'),true);
+      v_state:=jsonb_set(v_state,'{message}',to_jsonb('Хикари атакует. Твоя защита!'::text),true);
     else v_phase:='player_attack'; end if;
   end if;
 
