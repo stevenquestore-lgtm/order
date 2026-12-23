@@ -6,6 +6,7 @@ const cardHost=$('hikariDurakHand'),tableHost=$('hikariDurakTable'),message=$('h
 const suits=['♠','♥','♦','♣'],ranks=['6','7','8','9','10','J','Q','K','A'];
 let sessionId='',game=null,busy=false,closed=false,voiceLastAt=0;
 const key=()=> 'bc_hikari_durak_session_'+String(window.BloodChaosAuth?.userId||'guest');
+const startRequestKey=()=>key()+'_start_request';
 const uuid=()=>{try{return crypto.randomUUID()}catch(e){return 'durak-'+Date.now()+'-'+Math.random().toString(16).slice(2)}};
 const cardInfo=id=>({suit:Math.floor(Number(id)/9),rank:Number(id)%9,label:ranks[Number(id)%9],symbol:suits[Math.floor(Number(id)/9)],red:[1,2].includes(Math.floor(Number(id)/9))});
 const cardNode=(id,small=false)=>{const c=cardInfo(id),b=document.createElement('button');b.type='button';b.className='hd-card'+(c.red?' is-red':'')+(small?' is-small':'');b.dataset.card=id;b.setAttribute('aria-label',c.label+' '+c.symbol);b.innerHTML='<span class="hd-card-corner">'+c.label+'<br>'+c.symbol+'</span><span class="hd-card-center">'+c.symbol+'</span><span class="hd-card-bottom">'+c.label+'</span>';return b};
@@ -88,7 +89,12 @@ async function start(){
   let saved='';try{saved=localStorage.getItem(key())||''}catch(e){}
   let result=saved?await call('load',{session_id:saved}):null;
   if(result?.status==='completed'&&result.winner){sessionId=saved;finish(result);return}
-  if(!result||result.status!=='active'||!result.game){result=await call('start',{},uuid());}
+  if(!result||result.status!=='active'||!result.game){
+   let startId='';try{startId=localStorage.getItem(startRequestKey())||''}catch(e){}
+   if(!startId){startId=uuid();try{localStorage.setItem(startRequestKey(),startId)}catch(e){}}
+   result=await call('start',{},startId);
+   try{localStorage.removeItem(startRequestKey())}catch(e){}
+  }
   sessionId=result.session_id||saved;
   if(!sessionId)throw new Error('Сервер не создал игровую сессию.');
   game=result.game;
@@ -99,8 +105,14 @@ async function start(){
 }
 async function close(){
  if(busy)return;
- if(sessionId&&game?.phase!=='finished'){setBusy(true);try{await call('abandon')}catch(e){}}
- sessionId='';game=null;localStorage.removeItem(key());hide();setBusy(false);
+ if(sessionId&&game?.phase!=='finished'){
+  setBusy(true);
+  try{const result=await call('abandon');if(result?.ok){try{localStorage.removeItem(key());localStorage.removeItem(startRequestKey())}catch(e){}}}
+  catch(e){message.textContent='Связь пропала. Партия сохранена — при следующем входе её можно продолжить.'}
+ }
+ sessionId='';game=null;
+ if(!localStorage.getItem(startRequestKey())&&$('hikariDurakResult').classList.contains('hidden')&& !message.textContent.includes('Партия сохранена')){try{localStorage.removeItem(key())}catch(e){}}
+ hide();setBusy(false);
 }
 launch.addEventListener('click',start);
 $('hikariDurakClose').addEventListener('click',close);
