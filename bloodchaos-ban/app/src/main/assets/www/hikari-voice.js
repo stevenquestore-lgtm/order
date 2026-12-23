@@ -1,4 +1,4 @@
-/* BLOODCHAOS · HIKARI VOICE · HeyGen Alisa TTS only; no reserve voice */
+/* BLOODCHAOS · HIKARI VOICE · HeyGen multi-voice TTS only; Alisa default; no reserve voice */
 (function(){
  'use strict';
  let dynamicAudio=null,dynamicObjectUrl=null,dynamicToken=0,sequenceToken=0,playbackStateCallback=null;
