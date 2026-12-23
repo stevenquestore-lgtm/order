@@ -102,6 +102,7 @@ begin
   if coalesce((v_result->'game'->>'canFinish')::boolean,false) then
     raise exception 'An empty table cannot be finished as an attack';
   end if;
+  update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
 
 end
 $durak_v2_test$;
