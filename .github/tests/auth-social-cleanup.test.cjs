@@ -33,7 +33,7 @@ test('signup, resend and recovery links return to the Android app instead of loc
 test('all chat panels are hidden while the rest of the online account screen remains', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   assert.match(html, /id="bc-social-chat-retirement"/);
-  assert.match(html, /#onlineApp \.online-tabs,#onlineApp #globalChat,#onlineApp #directChat\{display:none!important\}/);
+  assert.match(html, /#onlineApp \.online-tabs,#onlineApp #globalChat,#onlineApp #directChat,#onlineApp \.bc-admin-chat-retired\{display:none!important\}/);
   assert.match(html, /id="signOut"/);
-  assert.match(html, /id="profilePanel"/);
+  assert.match(html, /class="bc-admin-chat-retired"/);\n  assert.match(html, /id="profilePanel"/);
 });
