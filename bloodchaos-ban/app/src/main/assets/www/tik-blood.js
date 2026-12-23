@@ -186,7 +186,21 @@
     try {
       prepareSoundtrack(forceNext);
       // Keep play() in the same user-gesture task when the sound button is pressed.
-      return soundtrack.play();
+      // If navigation/backgrounding happens while play() is pending, never let it
+      // resolve later and resurrect Tik Blood audio behind another screen.
+      const generation = feedGeneration;
+      const playback = soundtrack.play();
+      if (playback && typeof playback.then === "function") {
+        return playback.then(() => {
+          if (generation !== feedGeneration || !isPageActive()) {
+            soundtrack.pause();
+            try { soundtrack.currentTime = 0; } catch (_) {}
+            return false;
+          }
+          return true;
+        });
+      }
+      return playback;
     } catch (error) {
       return Promise.reject(error);
     }
@@ -390,8 +404,13 @@
     video.playbackRate = 1;
     video.defaultPlaybackRate = 1;
     video.muted = true;
+    const generation = feedGeneration;
     const result = video.play();
-    if (result && result.catch) result.catch(error => { if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) { setStatus("НАЖМИ НА ВИДЕО, ЧТОБЫ НАЧАТЬ ВОСПРОИЗВЕДЕНИЕ"); return; } setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ВИДЕО · ПРОВЕРЯЮ ПОТОК…"); });
+    if (result && result.then) result.then(() => {
+      if (generation !== feedGeneration || !isPageActive()) {
+        try { video.pause(); } catch (_) {}
+      }
+    }).catch(error => { if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) { setStatus("НАЖМИ НА ВИДЕО, ЧТОБЫ НАЧАТЬ ВОСПРОИЗВЕДЕНИЕ"); return; } setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ВИДЕО · ПРОВЕРЯЮ ПОТОК…"); });
   }
 
   function updateVideoBackdrop(item) {
