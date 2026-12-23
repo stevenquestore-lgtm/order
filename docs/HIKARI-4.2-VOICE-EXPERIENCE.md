@@ -2,7 +2,7 @@
 
 ## Scope
 
-This isolated slice improves long-form Hikari speech without changing the configured HeyGen Alisa voice or introducing Android/browser TTS fallbacks.
+This isolated slice improves long-form Hikari speech while keeping HeyGen TTS as the only speech provider and introducing no Android/browser TTS fallbacks.
 
 ## Implemented
 
@@ -31,3 +31,11 @@ This isolated slice improves long-form Hikari speech without changing the config
 ## Validation
 
 The CI workflow runs the dedicated voice sequencing tests and the existing Hikari regression suite. Device acceptance remains necessary for long-form speech quality, audio focus, pause/resume behavior, and explicit stop behavior on Android.
+
+
+## HIKARI voice selection (added in BLOODCHAOS update PR #186)
+- The commander can choose among eight verified active female Russian HeyGen voices.
+- The selected voice is stored locally on the device and applies to all generated Hikari replies.
+- Alisa remains the default for older clients and devices without a saved selection.
+- A short preview can be requested from the Hikari panel. Automatic greetings remain disabled.
+- The server accepts only the fixed voice-ID allowlist and retains the existing app-key check and rate limit.
