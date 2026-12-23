@@ -86,7 +86,7 @@
 @media(min-width:650px){.bc-products-review-list{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-products-review{min-height:112px}}
 
 /* Unified reviews */
-.bc-products-community-reviews{display:grid;gap:9px;margin:9px 0}
+.bc-products-community-reviews{display:contents}
 .bc-products-review-community{border-color:#ffffff16}
 @media(max-width:420px){.bc-products-review-composer-head{align-items:flex-start;flex-direction:column}.bc-products-review-form-footer{align-items:stretch;flex-direction:column}.bc-products-review-form-footer button{width:100%}}
 
