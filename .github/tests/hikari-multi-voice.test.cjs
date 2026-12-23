@@ -31,7 +31,7 @@ test('Speechify validates selected voice IDs against its own current Russian fem
  assert.match(tts,/body\.action === "list_voices"/);
  assert.match(tts,/voice_id: voiceId/);
  assert.match(tts,/SPEECHIFY_API_KEY/);
- assert.match(tts,/recent\.length >= 8/);
+ assert.match(tts,/requestLimit = isVoiceListRequest \? 4 : 8/);\n assert.match(tts,/voiceListRequests/);
 });
 test('Hikari multi-voice UI does not add browser or Android fallback speech',()=>{
  const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
