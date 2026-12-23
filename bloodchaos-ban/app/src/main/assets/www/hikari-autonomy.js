@@ -3,8 +3,6 @@
  'use strict';
  if(window.HikariAutonomy)return;
  const STORAGE='bc_hikari_autonomy_v1:';
- const COOLDOWN=30*60*1000;
- const RETURN_GAP=6*60*60*1000;
  const GAME_EVENT_TTL=12*60*60*1000;
  const eventGestures={base_upgrade:'cheer',mission_claimed:'smile',research_started:'curious',research_completed:'heart',department_operation_claimed:'smile',campaign_progress:'curious',secret_room_opened:'curious',underground_operation_claimed:'bow',boss_victory:'laugh',contract_claimed:'smile',training_completed:'cheer',underground_story_choice:'curious',winter_gift_claimed:'heart'};
  let timer=0;
@@ -28,9 +26,6 @@
   const tab=document.querySelector('.tab.active[data-tab]');
   const page=document.getElementById('pet');
   return !document.hidden&&tab?.dataset.tab==='pet'&&!!page&&!page.classList.contains('hidden');
- };
- const voiceEnabled=()=>{
-  try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(error){return true}
  };
  function pendingGameEvent(state,now){
   let event=null;
