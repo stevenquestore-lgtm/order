@@ -141,8 +141,6 @@ jobs:
         run: node --test .github/tests/blood-arcade-games.test.cjs
       - name: Test Hikari Durak gameplay, server rewards and mobile UI
         run: node --test .github/tests/hikari-durak.test.cjs
-      - name: Test Hikari Durak full rules and three variants
-        run: node --test .github/tests/hikari-durak.test.cjs
       - name: Syntax-check Hikari Durak and online RPC bridge
         run: node --check bloodchaos-ban/app/src/main/assets/www/hikari-durak.js && node --check bloodchaos-ban/app/src/main/assets/www/online.js
 
