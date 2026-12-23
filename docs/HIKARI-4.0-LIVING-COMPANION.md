@@ -68,6 +68,6 @@ Android candidate build is run by the repository's `bloodchaos-validation.yml` w
 
 - These are procedural VRM bone animations, not motion-capture clips. Their appearance depends on the target model's normalized humanoid rig and requires visual review on a physical Android device.
 - Custom user-imported VRM models may have different proportions and bone behavior; dance quality on every custom model is not guaranteed.
-- The HeyGen Alisa voice requires the configured Supabase Hikari TTS function and network access. Offline outfit changes are silent by design, with on-screen text retained.
+- Hikari's selectable HeyGen voices require the configured Supabase Hikari TTS function and network access. Alisa remains the default. Offline outfit changes are silent by design, with on-screen text retained. Offline outfit changes are silent by design, with on-screen text retained.
 - Music-beat synchronization, user-selectable dance tracks, full garment meshes, photo mode, room scene and richer autonomous behavior are later phases.
 - No production release or auto-update manifest change is made by this branch.
