@@ -2,7 +2,7 @@ do $durak_v2_test$
 declare
   v_user uuid:=gen_random_uuid();
   v_email text:='hikari-durak-v2-'||gen_random_uuid()::text||'@example.invalid';
-  v_start jsonb; v_result jsonb; v_state jsonb; v_sid uuid; v_snapshot jsonb;
+  v_start jsonb; v_result jsonb; v_state jsonb; v_sid uuid; v_snapshot jsonb; v_failed boolean:=false;
 begin
   insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at,is_sso_user,is_anonymous)
     values(v_user,'authenticated','authenticated',v_email,'',clock_timestamp(),clock_timestamp(),false,false)
@@ -61,11 +61,11 @@ begin
   end if;
   update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
 
-  -- Hikari must not transfer if her remaining hand cannot cover every transferred attack.
+  -- Hikari must not transfer if the player (the next defender) cannot cover every transferred attack.
   v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
   v_sid:=(v_start->>'session_id')::uuid;
   v_state:=jsonb_build_object('engine_version','2','mode','perevodnoy','deck','[]'::jsonb,
-    'player_hand','[0,2,3,4,5,6]'::jsonb,'ai_hand','[9,10]'::jsonb,
+    'player_hand','[0,2]'::jsonb,'ai_hand','[9,10]'::jsonb,
     'trump_suit',3,'trump_hidden',false,'phase','player_attack','table','[]'::jsonb,
     'defender_limit',0,'player_limit',0,'winner',null,'event','none','message','');
   update public.bc_hikari_durak_sessions set state=v_state where id=v_sid;
@@ -74,6 +74,28 @@ begin
      or jsonb_array_length(v_result->'game'->'table')<>0 then
     raise exception 'Hikari transferred an attack without enough cards to defend the new table';
   end if;
+  update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
+
+  -- Player cannot transfer if Hikari (the next defender) has too few cards to cover the new table.
+  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
+  v_sid:=(v_start->>'session_id')::uuid;
+  v_state:=jsonb_build_object('engine_version','2','mode','perevodnoy','deck','[]'::jsonb,
+    'player_hand','[9,2,3,4]'::jsonb,'ai_hand','[1]'::jsonb,
+    'trump_suit',3,'trump_hidden',false,'phase','player_defend',
+    'table',jsonb_build_array(jsonb_build_object('attack',0,'defense',null)),
+    'defender_limit',0,'player_limit',0,'winner',null,'event','none','message','');
+  update public.bc_hikari_durak_sessions set state=v_state where id=v_sid;
+  v_snapshot:=public.bc_hikari_durak_action_snapshot(v_state);
+  if coalesce((v_snapshot->>'canTransfer')::boolean,true)
+     or jsonb_array_length(v_snapshot->'legalTransferCards')<>0 then
+    raise exception 'Client was offered a transfer that the next defender cannot cover';
+  end if;
+  v_failed:=false;
+  begin
+    perform public.bc_hikari_durak_action('transfer',jsonb_build_object('session_id',v_sid,'card',9),gen_random_uuid());
+  exception when others then v_failed:=true;
+  end;
+  if not v_failed then raise exception 'Server accepted an impossible transfer'; end if;
   update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
 
   -- Player transfer: Hikari must beat both cards and return initiative.
