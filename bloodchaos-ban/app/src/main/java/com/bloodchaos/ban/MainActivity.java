@@ -88,6 +88,8 @@ public class MainActivity extends Activity {
     private boolean clusterBanResetDone = false;
     private final Object clusterBanResetLock = new Object();
     private WebView web;
+    private volatile String pendingAuthCallbackUrl;
+    private volatile boolean webPageReady = false;
     private static final int WEB_FILE_CHOOSER_REQUEST = 71;
     private ValueCallback<Uri[]> pendingWebFileChooser;
     private ConnectivityManager.NetworkCallback networkCallback;
@@ -610,6 +612,31 @@ public class MainActivity extends Activity {
         super.onBackPressed();
     }
 
+    private void handleAuthCallbackIntent(Intent intent) {
+        if (intent == null) return;
+        Uri data = intent.getData();
+        if (data == null) return;
+        String host = data.getHost();
+        String path = data.getPath();
+        if (!"https".equalsIgnoreCase(data.getScheme())
+                || host == null || !"xqesmgtcxzafhsclwway.supabase.co".equalsIgnoreCase(host)
+                || path == null || !"/auth/v1/verify".equals(path)) return;
+        pendingAuthCallbackUrl = data.toString();
+        deliverPendingAuthCallback();
+    }
+
+    private void deliverPendingAuthCallback() {
+        if (web == null || !webPageReady || pendingAuthCallbackUrl == null) return;
+        final String callbackUrl = pendingAuthCallbackUrl;
+        pendingAuthCallbackUrl = null;
+        web.post(() -> {
+            if (web == null) return;
+            String script = "window.BloodChaosHandleAuthCallback && window.BloodChaosHandleAuthCallback("
+                    + org.json.JSONObject.quote(callbackUrl) + ");";
+            web.evaluateJavascript(script, null);
+        });
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         // Recover cleanly from a stale cluster-filter service left by an interrupted session.
@@ -688,6 +715,13 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setWebViewClient(new WebViewClientCompat() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (url != null && url.startsWith("https://appassets.androidplatform.net/assets/www/")) {
+                    webPageReady = true;
+                    deliverPendingAuthCallback();
+                }
+            }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 android.webkit.WebResourceResponse response = assetLoader.shouldInterceptRequest(uri);
@@ -726,6 +760,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "BloodChaos");
         setContentView(web);
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
+        handleAuthCallbackIntent(getIntent());
         registerNetworkMonitor();
         IntentFilter statusFilter = new IntentFilter(FilterVpnService.ACTION_STATUS);
         IntentFilter downloadFilter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
@@ -737,6 +772,12 @@ public class MainActivity extends Activity {
             registerReceiver(downloadReceiver, downloadFilter);
         }
         // The WebView updater owns discovery and presentation so errors and available versions are visible on the first screen.
+    }
+
+    @Override public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAuthCallbackIntent(intent);
     }
 
     private org.json.JSONObject currentNetworkStatus() {

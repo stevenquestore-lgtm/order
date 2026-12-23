@@ -24,9 +24,8 @@ function renderReviews(){
  const rows=state.reviews||[];
  host.innerHTML=rows.length?'<div class="bc-products-community-heading">ОТЗЫВЫ КОМАНДИРОВ <span>'+rows.length+'</span></div>'+rows.map((r,i)=>{
   const name=String(r.author_name||'Командир'),body=String(r.body||''),initial=Array.from(name.trim())[0]||'К';
-  let date='';try{date=new Date(r.created_at).toLocaleDateString('ru-RU')}catch(e){}
-  return '<article class="bc-products-review bc-products-review-community"><span class="bc-review-number">'+String(i+1).padStart(2,'0')+'</span><span class="bc-review-avatar">'+esc(initial.toUpperCase())+'</span><div><b>'+esc(name)+'</b><small>ОТЗЫВ КОМАНДИРА'+(date?' · '+esc(date):'')+'</small><p>«'+esc(body)+'»</p></div>'+(state.myReview?.id===r.id?'<span class="bc-review-mark" title="Твой отзыв">✦</span>':'')+'</article>'
- }).join(''):'<div class="bc-products-community-empty">Пока нет отзывов от командиров. Будь первым!</div>';
+  return '<article class="bc-products-review bc-products-review-community"><span class="bc-review-number">'+String(11+i).padStart(2,'0')+'</span><span class="bc-review-avatar">'+esc(initial.toUpperCase())+'</span><div><b>'+esc(name)+'</b><small>ОТЗЫВ КОМАНДИРА</small><p>«'+esc(body)+'»</p></div>'+(state.myReview?.id===r.id?'<span class="bc-review-mark" title="Твой отзыв">✦</span>':'')+'</article>'
+ }).join(''):'';
  const total=10+rows.length;const count=$('bcProductsReviewsCount');if(count)count.textContent=String(total);
  document.querySelectorAll('[data-products-view="reviews"] i').forEach(n=>n.textContent=String(total));
 }
@@ -36,7 +35,7 @@ async function loadReviews(){
  const login=$('bcProductsReviewLogin'),form=$('bcProductsReviewForm');
  if(login)login.classList.toggle('hidden',!!uid);
  if(form)form.classList.toggle('hidden',!uid);
- const {data,error}=await c.from('bc_market_reviews').select('id,author_id,author_name,body,created_at,updated_at').order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await c.from('bc_market_reviews').select('id,author_id,author_name,body').order('created_at',{ascending:true}).order('id',{ascending:true}).limit(100);
  if(error){const statusNode=$('bcProductsReviewStatus');if(statusNode)statusNode.textContent='Не удалось загрузить отзывы. Проверь подключение и повтори позже.';return}
  state.reviews=Array.isArray(data)?data:[];
  state.myReview=uid?state.reviews.find(r=>r.author_id===uid)||null:null;

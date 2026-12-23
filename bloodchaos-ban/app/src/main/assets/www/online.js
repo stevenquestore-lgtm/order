@@ -124,10 +124,12 @@ function createBoundedSupabaseFetch(baseUrl){
    else{onExternalAbort=()=>controller.abort();externalSignal.addEventListener('abort',onExternalAbort,{once:true})}
   }
   const isRefreshToken=/\/auth\/v1\/token(?:\?|$)/.test(requestUrl);
+  const isAuthRequest=/\/auth\/v1\/(?:signup|verify|recover|otp|token|user)(?:\?|$)/.test(requestUrl);
   const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
-  const timeoutMs=isRefreshToken?12000:(isAuthProfile?8000:25000);
+  const timeoutMs=isRefreshToken?12000:(isAuthRequest?12000:(isAuthProfile?8000:25000));
   const makeTimeoutError=()=>{const error=new Error(isRefreshToken
    ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь VPN и подключение.'
+   : isAuthRequest?'Сервер авторизации не ответил за 12 секунд. Проверь интернет/VPN и повтори попытку.'
    : 'Сервер BLOODCHAOS не ответил за '+Math.round(timeoutMs/1000)+' секунд. Сессия не сброшена; проверь соединение и повтори попытку.');error.name='TimeoutError';return error};
   timer=window.setTimeout(()=>{
    if(streamOwnsTimer){
@@ -205,7 +207,7 @@ async function openDm(){const nick=$('dmTarget').value.trim();if(!nick)return sa
 async function sendDm(){if(chatMuted)return say('dmStatus','Отправка сообщений ограничена для этого аккаунта.');const content=$('directInput').value.trim();if(!content||!dmUser)return say('dmStatus','Сначала открой диалог.');const {error}=await client.from('direct_messages').insert({sender_id:user.id,recipient_id:dmUser.id,content});if(error){say('dmStatus','Сообщение не отправлено: '+error.message);return}$('directInput').value='';await loadDm()}
 async function loadPlayers(){const {data,error}=await client.from('profiles').select('id,username,created_at').order('username').limit(100);if(error)return;playersCache=data||[];$('playersList').innerHTML=playersCache.filter(p=>p.id!==user.id).map(p=>'<div class="online-user"><div><b>'+esc(p.username)+'</b></div><button data-dm="'+esc(p.username)+'">НАПИСАТЬ</button></div>').join('')||'<small>Пока нет других командиров.</small>';$('playersList').querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{$('dmTarget').value=b.dataset.dm;switchOnlineTab('directChat');openDm()})}
 async function loadRanking(){const {data,error}=await client.rpc('bc_commander_progress_action',{p_action:'load'});if(error)return;const leaders=Array.isArray(data?.leaderboard)?data.leaderboard:[];$('rankingList').innerHTML=leaders.map((p,i)=>'<div class="online-user"><b>#'+(i+1)+'</b><div><b>'+esc(p.username||'Командир')+'</b><small>'+Number(p.rating||0).toLocaleString('ru-RU')+' очков · ранг '+Number(p.rank||1)+'</small></div></div>').join('')||'<small>Рейтинг пока пуст.</small>';const rank=leaders.findIndex(p=>p.username===profile?.username);say('myRank',rank<0?'—':'#'+(rank+1));say('myOnlineRating',Number(data?.rating||0).toLocaleString('ru-RU'))}
-function switchOnlineTab(id){document.querySelectorAll('.online-tab').forEach(b=>b.classList.toggle('active',b.dataset.onlineTab===id));document.querySelectorAll('.online-pane').forEach(p=>p.classList.toggle('online-hidden',p.id!==id));if(id==='players')loadPlayers();if(id==='ranking')loadRanking()}
+function switchOnlineTab(id){document.querySelectorAll('.online-tab').forEach(b=>b.classList.toggle('active',b.dataset.onlineTab===id));document.querySelectorAll('.online-pane').forEach(p=>p.classList.toggle('online-hidden',p.id!==id))}
 async function presence(){presenceChannel=client.channel('bc-presence',{config:{presence:{key:user.id}}});presenceChannel.on('presence',{event:'sync'},()=>{const state=presenceChannel.presenceState();const ids=new Set(Object.values(state).flat().map(x=>x.user_id));say('onlineCount',ids.size)}).subscribe(async status=>{if(status==='SUBSCRIBED')await presenceChannel.track({user_id:user.id,username:profile.username,online_at:new Date().toISOString()})})}
 function isOnlinePageActive(){const page=$('online');return !!page&&!page.classList.contains('hidden')}
 async function ensureOnlineServices(){
@@ -221,7 +223,6 @@ async function ensureOnlineServices(){
   if(!isCurrent())return false;
   if(presenceChannel)await client.removeChannel(presenceChannel);
   presenceChannel=null;
-  await presence();
   if(!isCurrent())return false;
   if(globalChannel)await client.removeChannel(globalChannel);
   globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{
@@ -591,6 +592,7 @@ async function init(){
   const {data}=await client.auth.getSession();
   if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);await syncProfile()}
   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
+  if(pendingAuthCallbackUrl){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
  }catch(e){
   console.error('BLOODCHAOS Supabase initialization failed:',e);
   say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
@@ -611,7 +613,35 @@ window.addEventListener('online',async()=>{
  }finally{authRecoveryInProgress=false}
 });
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
-$('signUp').onclick=async()=>{if(!client)return;const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();if(!email||password.length<8||username.length<3||username.length>20)return say('authStatus','Нужны email, пароль от 8 символов и ник 3–20 символов.');const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error)return say('authStatus',error.message);if(data.session){user=data.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);try{await syncProfile()}catch(e){say('authStatus','Аккаунт создан. Проверь подтверждение email и SQL-настройку.')}}else say('authStatus','Проверь почту и подтверди регистрацию, затем войди.')};
+let signUpBusy=false;
+$('signUp').onclick=async()=>{
+ if(signUpBusy)return;
+ if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН. Повтори попытку после подключения.');return}
+ const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim(),button=$('signUp');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||username.length<3||username.length>20){say('authStatus','Проверь email, пароль от 8 символов и ник 3–20 символов.');return}
+ signUpBusy=true;if(button)button.disabled=true;
+ say('authStatus','ОТПРАВЛЯЕМ ЗАПРОС РЕГИСТРАЦИИ…');
+ try{
+  const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});
+  if(error){
+   const message=String(error.message||'');
+   if(/already registered|user already exists/i.test(message))say('authStatus','Аккаунт с таким email уже существует. Попробуй войти или восстановить пароль.');
+   else if(/timeout|abort|fetch|network/i.test(message)||error.name==='TimeoutError')say('authStatus','Не удалось быстро связаться с сервером авторизации. Проверь VPN/интернет и почту: запрос мог успеть дойти до сервера. Не создавай аккаунт повторно сразу.');
+   else say('authStatus','Не удалось зарегистрироваться: '+message);
+   return;
+  }
+  if(data.session&&data.user){
+   user=data.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);
+   const ready=await syncProfile();
+   say('authStatus',ready?'АККАУНТ СОЗДАН. ДОБРО ПОЖАЛОВАТЬ!':'Аккаунт создан. Сессия сохранена; профиль синхронизируется при восстановлении связи.');
+  }else{
+   say('authStatus','ЗАПРОС ПРИНЯТ. Проверь почту и открой письмо подтверждения на этом устройстве. Если Android спросит, выбери BLOODCHAOS. После подтверждения можно войти.');
+  }
+ }catch(error){
+  console.error('BLOODCHAOS signup failed:',error);
+  say('authStatus','Не удалось завершить запрос: '+(error?.message||'ошибка сети')+'. Проверь почту перед повторной регистрацией.');
+ }finally{signUpBusy=false;if(button)button.disabled=false}
+};
 let signInBusy=false;
 $('signIn').onclick=async()=>{
  if(signInBusy)return;
@@ -624,7 +654,7 @@ $('signIn').onclick=async()=>{
   let authTimeout=0;
   const authResult=await Promise.race([
    client.auth.signInWithPassword({email,password}),
-   new Promise((_,reject)=>{authTimeout=window.setTimeout(()=>reject(new Error('Сервер авторизации не ответил за 25 секунд. Проверь соединение и повтори вход.')),25000)})
+   new Promise((_,reject)=>{authTimeout=window.setTimeout(()=>reject(new Error('Сервер авторизации не ответил за 12 секунд. Проверь соединение/VPN и повтори вход.')),12000)})
   ]).finally(()=>window.clearTimeout(authTimeout));
   const {data,error}=authResult;
   if(error){say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
@@ -641,11 +671,85 @@ $('signIn').onclick=async()=>{
   signInBusy=false;if(button)button.disabled=false;
  }
 }
+let pendingAuthCallbackUrl=null,authCallbackBusy=false;
+async function handleAuthCallbackUrl(rawUrl){
+ if(!rawUrl)return;
+ if(!client){pendingAuthCallbackUrl=rawUrl;return}
+ if(authCallbackBusy)return;
+ authCallbackBusy=true;
+ try{
+  const url=new URL(String(rawUrl));
+  const query=url.searchParams,hash=new URLSearchParams(url.hash.replace(/^#/,''));
+  const callbackError=query.get('error_description')||hash.get('error_description');
+  if(callbackError){say('authStatus','Ссылка авторизации не сработала: '+callbackError);return}
+  const accessToken=hash.get('access_token'),refreshToken=hash.get('refresh_token');
+  const tokenHash=query.get('token_hash')||query.get('token')||hash.get('token_hash')||hash.get('token');
+  const type=query.get('type')||hash.get('type')||'email';
+  let data=null,error=null;
+  if(accessToken&&refreshToken){
+   const result=await client.auth.setSession({access_token:accessToken,refresh_token:refreshToken});data=result.data;error=result.error;
+  }else if(tokenHash&&['signup','email','recovery','invite','magiclink'].includes(type)){
+   const result=await client.auth.verifyOtp({token_hash:tokenHash,type});data=result.data;error=result.error;
+  }else{
+   say('authStatus','В ссылке нет действительного кода подтверждения. Запроси новое письмо и открой ссылку ещё раз.');return;
+  }
+  if(error)throw error;
+  user=data?.user||data?.session?.user||user;
+  if(user)window.BloodChaosDiagnostics?.configure(client,user.id,null);
+  if(data?.session&&user){
+   try{await syncProfile()}catch(syncError){console.warn('Auth callback profile sync:',syncError)}
+  }
+  if(type==='recovery'){
+   $('authRecoveryPanel')?.classList.remove('online-hidden');
+   $('authRecoveryStatus').textContent='Почта подтверждена. Придумай новый пароль от 8 символов.';
+   say('authStatus','ПОДТВЕРЖДЕНИЕ ПРОЙДЕНО. Укажи новый пароль ниже.');
+  }else{
+   say('authStatus','ПОЧТА ПОДТВЕРЖДЕНА. Аккаунт готов — можешь войти в BLOODCHAOS.');
+  }
+ }catch(error){
+  console.error('BLOODCHAOS email callback failed:',error);
+  say('authStatus','Не удалось подтвердить ссылку: '+(error?.message||'ссылка устарела или уже использована')+'. Запроси новое письмо.');
+ }finally{authCallbackBusy=false}
+}
+window.BloodChaosHandleAuthCallback=rawUrl=>{void handleAuthCallbackUrl(rawUrl)};
+$('forgotPassword').onclick=async()=>{
+ const email=$('authEmail').value.trim(),button=$('forgotPassword');
+ if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН.');return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('authStatus','Сначала введи email, на который зарегистрирован аккаунт.');return}
+ if(button)button.disabled=true;
+ say('authStatus','ОТПРАВЛЯЕМ ПИСЬМО ДЛЯ ВОССТАНОВЛЕНИЯ…');
+ try{
+  const {error}=await client.auth.resetPasswordForEmail(email);
+  if(error)throw error;
+  say('authStatus','Если аккаунт с таким адресом существует, письмо для сброса пароля отправлено. Открой его на этом устройстве и выбери BLOODCHAOS, если Android спросит.');
+ }catch(error){
+  console.error('BLOODCHAOS password recovery request failed:',error);
+  say('authStatus','Не удалось отправить письмо: '+(error?.message||'ошибка сети')+'. Проверь соединение и повтори позже.');
+ }finally{if(button)button.disabled=false}
+};
+$('authSaveNewPassword').onclick=async()=>{
+ const password=$('authNewPassword').value,confirm=$('authNewPasswordConfirm').value,button=$('authSaveNewPassword');
+ if(!client||!user){say('authRecoveryStatus','Сначала подтверди ссылку из письма.');return}
+ if(password.length<8){say('authRecoveryStatus','Новый пароль должен содержать не менее 8 символов.');return}
+ if(password!==confirm){say('authRecoveryStatus','Пароли не совпадают. Проверь оба поля.');return}
+ if(button)button.disabled=true;
+ say('authRecoveryStatus','СОХРАНЯЕМ НОВЫЙ ПАРОЛЬ…');
+ try{
+  const {error}=await client.auth.updateUser({password});
+  if(error)throw error;
+  $('authNewPassword').value='';$('authNewPasswordConfirm').value='';
+  $('authRecoveryPanel').classList.add('online-hidden');
+  say('authStatus','ПАРОЛЬ УСПЕШНО ОБНОВЛЁН. Теперь можно пользоваться аккаунтом.');
+ }catch(error){
+  console.error('BLOODCHAOS password update failed:',error);
+  say('authRecoveryStatus','Не удалось изменить пароль: '+(error?.message||'ошибка сервера')+'. Повтори попытку.');
+ }finally{if(button)button.disabled=false}
+};
 $('signOut').onclick=async()=>{if(backupBusy)await waitForBackupIdle();if(backupDirty){clearTimeout(backupTimer);const saved=await syncLocalBackup();if(!saved||backupBusy||backupDirty){say('authStatus','Выход отменён: облачное сохранение не подтверждено. Проверь интернет и повтори выход.');return}}if(duelRoom)await duelLeave();if(globalChannel)await client.removeChannel(globalChannel);if(presenceChannel)await client.removeChannel(presenceChannel);if(dmChannel)await client.removeChannel(dmChannel);if(notificationChannel)await client.removeChannel(notificationChannel);notificationChannel=null;window.BloodChaosDiagnostics?.configure(null,null,null);await client.auth.signOut();user=null;profile=null;adminRole=null;profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState();setChatMuted(false);bloodAuthChanged();$('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');$('globalMessages').innerHTML='';say('onlineCount','—')};
 $('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
 document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
 document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
-async function moderate(kind){const nick=prompt(kind==='report'?'Ник игрока, на которого жалоба:':'Ник игрока для блокировки:');if(!nick)return;const target=playersCache.find(p=>p.username.toLowerCase()===nick.trim().toLowerCase());if(!target)return alert('Сначала найди игрока во вкладке «Игроки», затем повтори действие.');if(kind==='block'){const {error}=await client.from('user_blocks').insert({blocker_id:user.id,blocked_id:target.id});alert(error?'Не удалось заблокировать: '+error.message:'Игрок заблокирован. Его личные сообщения больше не будут показываться.')}else{const reason=prompt('Причина жалобы:')||'Нарушение правил';const {error}=await client.from('user_reports').insert({reporter_id:user.id,reported_id:target.id,reason:reason.slice(0,500)});alert(error?'Жалоба не отправлена: '+error.message:'Жалоба отправлена модераторам.')}}
+async function moderate(kind){const nick=prompt(kind==='report'?'Ник игрока, на которого жалоба:':'Ник игрока для блокировки:');if(!nick)return;const {data:matches,error:lookupError}=await client.from('profiles').select('id,username').ilike('username',nick.trim()).limit(2);if(lookupError)return alert('Не удалось найти игрока: '+lookupError.message);if(!matches?.length)return alert('Игрок с таким ником не найден.');if(matches.length>1)return alert('Найдено несколько совпадений. Укажи точный ник.');const target=matches[0];if(target.id===user.id)return alert('Нельзя применить действие к самому себе.');if(kind==='block'){const {error}=await client.from('user_blocks').insert({blocker_id:user.id,blocked_id:target.id});alert(error?'Не удалось заблокировать: '+error.message:'Игрок заблокирован. Его личные сообщения больше не будут показываться.')}else{const reason=prompt('Причина жалобы:')||'Нарушение правил';const {error}=await client.from('user_reports').insert({reporter_id:user.id,reported_id:target.id,reason:reason.slice(0,500)});alert(error?'Жалоба не отправлена: '+error.message:'Жалоба отправлена модераторам.')}}
 $('reportUser').onclick=()=>moderate('report');$('blockUser').onclick=()=>moderate('block');
 window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
  const cfg=config();
@@ -821,6 +925,8 @@ async function duelOpenChannel(){
 }
 
 async function duelTryResume(){
+ // Tank Duel is retired from the player-facing app. Keep old room data untouched, but never resume matchmaking.
+ return;
  const roomId=localStorage.getItem('bc_active_duel_room');
  if(!roomId||!client||!user)return;
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roomId)){localStorage.removeItem('bc_active_duel_room');return}

@@ -95,3 +95,16 @@ test('products page removes the legacy Telegram payment disclaimer and retains n
  assert.match(html,/сначала очковал/);
  assert.ok(html.includes('+реп не кину'));
 });
+
+
+test('new customer reviews follow the ten originals, start at 11 and show no timestamps',()=>{
+ const html=read('app/src/main/assets/www/index.html');
+ const js=read('app/src/main/assets/www/bloodchaos-market.js');
+ const originals=html.indexOf('<div class="bc-products-review-list">');
+ const community=html.indexOf('id="bcProductsCommunityReviews"');
+ assert.ok(originals>=0&&community>originals,'community reviews must follow the ten original reviews');
+ assert.match(js,/String\(11\+i\)\.padStart\(2,'0'\)/);
+ assert.match(js,/order\('created_at',\{ascending:true\}\)\.order\('id',\{ascending:true\}\)/);
+ assert.match(js,/ОТЗЫВ КОМАНДИРА/);
+ assert.doesNotMatch(js,/toLocaleDateString\('ru-RU'\)/);
+});

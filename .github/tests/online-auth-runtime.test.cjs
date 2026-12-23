@@ -45,7 +45,7 @@ test('Hikari AI requests use an abortable deadline and bounded retries', () => {
 test('Supabase auth refresh and profile requests have shorter bounded timeouts', () => {
   assert.match(online, /function createBoundedSupabaseFetch/);
   assert.match(online, /isRefreshToken/);
-  assert.ok(online.includes('timeoutMs=isRefreshToken?12000:(isAuthProfile?8000:25000)'));
+  assert.ok(online.includes('timeoutMs=isRefreshToken?12000:(isAuthRequest?12000:(isAuthProfile?8000:25000))'));
   assert.match(online, /Сессия сохранена; проверь VPN и подключение/);
   assert.match(online, /window\.addEventListener\('online'/);
   assert.match(online, /authRecoveryInProgress/);
@@ -186,4 +186,36 @@ test('optional admin role lookup cannot delay save recovery and ignores stale ac
   const admin = online.slice(online.indexOf('async function bcAdminCheck'), online.indexOf('function bcAdminStatus'));
   assert.match(admin, /const uid=user\.id/);
   assert.match(admin, /if\(!user\|\|user\.id!==uid\)return/);
+});
+
+
+test('signup and password recovery use bounded requests and a secure email verification flow', () => {
+  const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
+  const java = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'), 'utf8');
+  const manifest = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/AndroidManifest.xml'), 'utf8');
+  assert.match(online, /let signUpBusy=false/);
+  assert.ok(online.includes('client.auth.resetPasswordForEmail(email)'));
+  assert.ok(online.includes('client.auth.verifyOtp({token_hash:tokenHash,type})'));
+  assert.ok(online.includes('client.auth.updateUser({password})'));
+  assert.match(online, /Сервер авторизации не ответил за 12 секунд/);
+  assert.match(html, /id="forgotPassword"/);
+  assert.match(html, /id="authRecoveryPanel"/);
+  assert.match(java, /handleAuthCallbackIntent\(getIntent\(\)\)/);
+  assert.match(java, /onNewIntent\(Intent intent\)/);
+  assert.match(java, /BloodChaosHandleAuthCallback/);
+  assert.match(manifest, /android:path="\/auth\/v1\/verify"/);
+});
+
+test('Online removes player lists, leaderboard, visitor demo and Tank Duel missions', () => {
+  const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
+  const missions = app.slice(app.indexOf('const challengeDefs='), app.indexOf('function saveChallenges'));
+  const commanderMissions = app.slice(app.indexOf('function paintMissions()'), app.indexOf('const diagRow='));
+  assert.doesNotMatch(html, /ЕДИНАЯ СЕТЬ КОМАНДИРОВ|ТВОЙ ЭКИПАЖ НА СВЯЗИ|АКТИВНОСТЬ ВИТРИНЫ/);
+  assert.doesNotMatch(html, /data-online-tab="players"|data-online-tab="ranking"|id="players"|id="ranking"/);
+  assert.doesNotMatch(html, /class="online-stats/);
+  assert.match(html, /class="duel-hub online-hidden"/);
+  assert.doesNotMatch(missions, /duels|ТАНКОВАЯ ДУЭЛЬ/);
+  assert.doesNotMatch(commanderMissions, /ТАНКОВАЯ ДУЭЛЬ|duelWins/);
+  assert.match(online, /async function duelTryResume\(\)\{[\s\S]*?return;/);
+  assert.doesNotMatch(online.slice(online.indexOf('function switchOnlineTab'), online.indexOf('async function presence')), /loadPlayers\(\)|loadRanking\(\)/);
 });

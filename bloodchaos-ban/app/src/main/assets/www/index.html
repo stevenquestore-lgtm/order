@@ -397,7 +397,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
     <div class="bc-products-review-form-footer"><small id="bcProductsReviewStatus" aria-live="polite">Текст будет опубликован под твоим игровым ником.</small><button id="bcProductsReviewSubmit" type="submit">ОПУБЛИКОВАТЬ ОТЗЫВ</button></div>
    </form>
   </section>
-  <div id="bcProductsCommunityReviews" class="bc-products-community-reviews" aria-live="polite"></div>
+  
   <div class="bc-products-review-list">
    <article class="bc-products-review"><span class="bc-review-number">01</span><span class="bc-review-avatar">A</span><div><b>Andrey</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Спасибо, всё быстро сделали»</p></div><span class="bc-review-mark">✦</span></article>
    <article class="bc-products-review"><span class="bc-review-number">02</span><span class="bc-review-avatar">A</span><div><b>am33r</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Не подвели) сначала очковал, но всё быстро начислили, спасибо»</p></div><span class="bc-review-mark">✦</span></article>
@@ -411,6 +411,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
    <article class="bc-products-review"><span class="bc-review-number">10</span><span class="bc-review-avatar">g</span><div><b>gustavo</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Буду ещё брать, тут не обманывают»</p></div><span class="bc-review-mark">✦</span></article>
   </div>
   <div class="bc-products-reviews-foot">СПАСИБО ЗА ДОВЕРИЕ · BLOODCHAOS</div>
+ <div id="bcProductsCommunityReviews" class="bc-products-community-reviews" aria-live="polite"></div>
  </section>
 </section>
 
@@ -681,24 +682,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
 </div>
 <div class="game-foot"><span>🏅 Очки сохраняются на этом устройстве.</span><button id="shareScore" class="share-score">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ ↗</button></div></section>
 
-<section id="online" class="store hidden"><div class="store-head"><small>BLOOD EMPIRE · COMMANDER NETWORK</small><h2>BLOODCHAOS <em>ONLINE</em></h2><p>Общайся, находи напарников и поднимайся в рейтинге.</p></div>
-<div class="network-intro">
- <div class="network-emblem"><span>BC</span><i></i></div>
- <div class="network-intro-copy"><small>ЕДИНАЯ СЕТЬ КОМАНДИРОВ</small><b>ТВОЙ ЭКИПАЖ НА СВЯЗИ</b><span>Чат · дуэли · личные сообщения · рейтинг</span></div>
- <div class="network-protocol">REALTIME<br>NETWORK</div>
-</div>
-<div class="activity-demo">
- <div class="activity-orb">●</div>
- <div class="activity-copy"><small>АКТИВНОСТЬ ВИТРИНЫ · ДЕМО</small><b><span id="demoOnlineCount">32</span> <i>ПОСЕТИТЕЛЯ</i></b><span id="demoOnlineUpdated">Число меняется для демонстрации интерфейса</span></div>
- <span class="demo-stamp">НЕ LIVE</span>
-</div>
-<div class="activity-explain">Это анимированный демонстрационный счётчик, а не число реальных подключённых игроков. Реальный онлайн после подключения Supabase отображается отдельно ниже.</div>
+<section id="online" class="store hidden"><div class="store-head"><small>BLOOD EMPIRE · COMMANDER NETWORK</small><h2>BLOODCHAOS <em>ONLINE</em></h2><p>Общий чат и личные сообщения командиров.</p></div>
 <div class="online-setup" id="onlineSetup"><b>СВЯЗЬ С ИМПЕРИЕЙ</b><p>Укажи адрес проекта и публичный ключ доступа. Настройки сохраняются только на этом устройстве.</p><label>Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" autocomplete="url"></label><label>Publishable / anon key<input id="sbKey" placeholder="sb_publishable_... или eyJ..." autocomplete="off"></label><button class="game-btn" id="saveSupabase">ПОДКЛЮЧИТЬ BLOODCHAOS</button><small id="setupStatus">Параметры хранятся только на этом устройстве.</small></div>
 <div id="onlineApp" class="online-hidden">
-<div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" placeholder="Email"><input id="authPassword" type="password" placeholder="Пароль (не менее 8 символов)"><input id="authUsername" maxlength="20" placeholder="Игровой ник (при регистрации)"><div class="online-buttons"><button class="game-btn" id="signUp">РЕГИСТРАЦИЯ</button><button class="game-btn" id="signIn">ВОЙТИ</button></div><small id="authStatus">Создай аккаунт или войди в существующий.</small></div>
+<div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" autocomplete="email" placeholder="Email"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Пароль (не менее 8 символов)"><input id="authUsername" maxlength="20" autocomplete="nickname" placeholder="Игровой ник (при регистрации)"><div class="online-buttons"><button class="game-btn" id="signUp">РЕГИСТРАЦИЯ</button><button class="game-btn" id="signIn">ВОЙТИ</button></div><button type="button" class="online-link" id="forgotPassword">ЗАБЫЛИ ПАРОЛЬ?</button><small id="authStatus">Создай аккаунт или войди в существующий.</small></div>
+<div class="online-account online-hidden" id="authRecoveryPanel"><b>ВОССТАНОВЛЕНИЕ ДОСТУПА</b><small id="authRecoveryStatus">Ссылка подтверждена. Введи новый пароль.</small><input id="authNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Новый пароль (от 8 символов)"><input id="authNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Повтори новый пароль"><button type="button" class="game-btn" id="authSaveNewPassword">СОХРАНИТЬ НОВЫЙ ПАРОЛЬ</button></div>
 <div class="online-profile online-hidden" id="profilePanel"><div><small>ТЫ В СЕТИ КАК</small><b id="myNickname">Командир</b></div><button class="online-link" id="signOut">ВЫЙТИ</button></div>
-<div class="online-stats"><div><small>ИГРОКОВ В СЕТИ</small><b id="onlineCount">—</b></div><div><small>МЕСТО В РЕЙТИНГЕ</small><b id="myRank">—</b></div><div><small>РЕЙТИНГ КОМАНДИРА</small><b id="myOnlineRating">0</b></div></div>
-<div class="duel-hub">
+<div class="online-stats online-hidden"><div><small>ИГРОКОВ В СЕТИ</small><b id="onlineCount">—</b></div><div><small>МЕСТО В РЕЙТИНГЕ</small><b id="myRank">—</b></div><div><small>РЕЙТИНГ КОМАНДИРА</small><b id="myOnlineRating">0</b></div></div>
+<div class="duel-hub online-hidden">
  <div class="duel-hub-head"><div><small>REALTIME COMBAT · 1 VS 1</small><b>ТАНКОВАЯ ДУЭЛЬ</b></div><span id="duelNetState">НЕ В БОЮ</span></div>
  <div class="duel-lobby" id="duelLobby">
   <button class="game-btn duel-matchmake" id="duelMatchmake">⚡ НАЙТИ СЛУЧАЙНОГО СОПЕРНИКА</button>
@@ -715,11 +706,9 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <div class="duel-room-actions"><button class="online-link" id="duelReconnect">ПЕРЕПОДКЛЮЧИТЬСЯ</button><button class="online-link" id="duelLeave">ПОКИНУТЬ БОЙ</button></div>
  </div>
 </div>
-<div class="online-tabs"><button class="online-tab active" data-online-tab="globalChat">ОБЩИЙ ЧАТ</button><button class="online-tab" data-online-tab="directChat">ЛИЧКА</button><button class="online-tab" data-online-tab="players">ИГРОКИ</button><button class="online-tab" data-online-tab="ranking">ТОП</button></div>
+<div class="online-tabs"><button class="online-tab active" data-online-tab="globalChat">ОБЩИЙ ЧАТ</button><button class="online-tab" data-online-tab="directChat">ЛИЧКА</button></div>
 <div id="globalChat" class="online-pane"><div class="room-switch"><button class="room-btn active" data-room="general">ОБЩИЙ</button><button class="room-btn" data-room="squad">ВЗВОДЫ</button><button class="room-btn" data-room="trade">ТОРГОВЛЯ</button><button class="room-btn" data-room="recruit">ПОИСК КОМАНДЫ</button></div><div class="chat-head"><b id="roomTitle">💬 ОБЩАЯ КОМНАТА</b><span id="chatConnection">Подключение…</span></div><div class="chat-log" id="globalMessages"></div><div class="chat-compose"><input id="globalInput" maxlength="1000" placeholder="Напиши сообщение…"><button id="sendGlobal">➤</button></div></div>
 <div id="directChat" class="online-pane online-hidden"><b>✉ ЛИЧНЫЕ СООБЩЕНИЯ</b><input id="dmTarget" placeholder="Ник игрока"><button class="game-btn" id="openDm">ОТКРЫТЬ ДИАЛОГ</button><div class="chat-log" id="directMessages"></div><div class="chat-compose"><input id="directInput" maxlength="1000" placeholder="Личное сообщение…"><button id="sendDirect">➤</button></div><small id="dmStatus">Укажи точный ник игрока.</small></div>
-<div id="players" class="online-pane online-hidden"><b>🟢 КОМАНДИРЫ</b><div id="playersList" class="online-list"></div></div>
-<div id="ranking" class="online-pane online-hidden"><b>🏆 ГЛОБАЛЬНЫЙ РЕЙТИНГ</b><div id="rankingList" class="online-list"></div></div>
 <div class="bc-admin-entry online-hidden" id="bcAdminEntry"><button class="game-btn" id="bcAdminOpen">◆ ЦЕНТР АДМИНИСТРАТОРА 2.0</button><small id="bcAdminRoleLabel">ПРОВЕРКА ПРАВ…</small></div>
 <div class="bc-admin-panel online-hidden" id="bcAdminPanel">
  <div class="bc-admin-head"><div><small>OWNER CONTROL · SERVER VERIFIED</small><b>ADMIN CONTROL 2.0</b></div><button class="online-link" id="bcAdminClose">ЗАКРЫТЬ</button></div>
