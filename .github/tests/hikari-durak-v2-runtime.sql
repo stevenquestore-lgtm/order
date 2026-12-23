@@ -254,3 +254,55 @@ begin
   end if;
 end
 $durak_v2_legacy_compatibility$;
+
+do $durak_v2_expiry_recovery$
+declare
+  v_user uuid:=gen_random_uuid();
+  v_email text:='hikari-durak-expiry-'||gen_random_uuid()::text||'@example.invalid';
+  v_start jsonb; v_result jsonb; v_restart jsonb;
+  v_sid uuid; v_new_sid uuid; v_second_sid uuid;
+  v_balance_before bigint;
+begin
+  insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at,is_sso_user,is_anonymous)
+    values(v_user,'authenticated','authenticated',v_email,'',clock_timestamp(),clock_timestamp(),false,false);
+  insert into public.profiles(id,username) values(v_user,'durakexpirytest');
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  insert into public.bc_coin_accounts(user_id,balance,lifetime_earned)
+    values(v_user,777,777) on conflict(user_id) do nothing;
+  select balance into v_balance_before from public.bc_coin_accounts where user_id=v_user;
+
+  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy'),gen_random_uuid());
+  v_sid:=(v_start->>'session_id')::uuid;
+  update public.bc_hikari_durak_sessions
+    set started_at=clock_timestamp()-interval '31 minutes' where id=v_sid;
+
+  -- A move after the timeout returns an expired state (not an exception that rolls back the expiry update).
+  v_result:=public.bc_hikari_durak_action('pickup',jsonb_build_object('session_id',v_sid),gen_random_uuid());
+  if v_result->>'status'<>'expired' then raise exception 'Timed-out pickup did not return an expired session'; end if;
+  if (select status from public.bc_hikari_durak_sessions where id=v_sid)<>'expired' then
+    raise exception 'Timed-out session expiry was not persisted';
+  end if;
+  v_result:=public.bc_hikari_durak_action('load',jsonb_build_object('session_id',v_sid,'client_version',2),null);
+  if v_result->>'status'<>'expired' then raise exception 'Expired session load did not return expired status'; end if;
+
+  -- Restart from an expired session creates a new deal without altering the wallet.
+  v_restart:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy','restart',true),gen_random_uuid());
+  v_new_sid:=(v_restart->>'session_id')::uuid;
+  if v_new_sid=v_sid then raise exception 'Restart reused the expired session'; end if;
+  if (select status from public.bc_hikari_durak_sessions where id=v_new_sid)<>'active' then
+    raise exception 'Restart did not create an active match';
+  end if;
+
+  -- Restart also retires a still-active match rather than silently resuming it.
+  v_restart:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy','restart',true),gen_random_uuid());
+  v_second_sid:=(v_restart->>'session_id')::uuid;
+  if v_second_sid=v_new_sid then raise exception 'Forced restart resumed the old active session'; end if;
+  if (select status from public.bc_hikari_durak_sessions where id=v_new_sid)<>'abandoned' then
+    raise exception 'Previous active match was not retired';
+  end if;
+  if (select balance from public.bc_coin_accounts where user_id=v_user)<>v_balance_before then
+    raise exception 'Durak restart changed the player BCoin balance';
+  end if;
+end
+$durak_v2_expiry_recovery$;
