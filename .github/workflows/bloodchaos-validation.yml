@@ -107,6 +107,8 @@ jobs:
 
       - name: Test online account access verification recovery
         run: node --test .github/tests/online-auth-runtime.test.cjs
+      - name: Test Android network startup and automatic reconnect recovery
+        run: node --test .github/tests/network-startup-recovery.test.cjs
 
       - name: Test owner-only diagnostics privacy and lifecycle
         run: node --test .github/tests/owner-diagnostics-runtime.test.cjs
