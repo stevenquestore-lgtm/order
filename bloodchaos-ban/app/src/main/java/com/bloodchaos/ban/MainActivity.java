@@ -796,9 +796,10 @@ public class MainActivity extends Activity {
                 internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
                 validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
                 vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
-                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transport = "wifi";
+                // The default route is the VPN tunnel when VPN transport is active.
+                if (vpn) transport = "vpn";
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transport = "wifi";
                 else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transport = "cellular";
-                else if (vpn) transport = "vpn";
                 else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transport = "ethernet";
                 online = internet;
             }
