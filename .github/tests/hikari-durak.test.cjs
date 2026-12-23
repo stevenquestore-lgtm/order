@@ -11,7 +11,7 @@ const css=read(www+'hikari-durak.css');
 const html=read(www+'index.html');
 const online=read(www+'online.js');
 const migration=read('bloodchaos-ban/supabase/migrations/20261223165806_hikari_durak_rules_overhaul.sql');
-const classicMigration=read('bloodchaos-ban/supabase/migrations/20261223204500_hikari_durak_classic_only.sql');
+const classicMigration=read('bloodchaos-ban/supabase/migrations/20261223174251_hikari_durak_classic_only.sql');
 
 test('Hikari Durak exposes only classic 36-card podkidnoy and the correct turn controls',()=>{
  for(const id of ['hikariDurakLaunch','hikariDurakOverlay','hikariDurakLobby','hikariDurakStart','hikariDurakMatch','hikariDurakHand','hikariDurakTable','hikariDurakPickup','hikariDurakFinishAttack','hikariDurakFinishDefense','hikariDurakResult','hikariDurakRestart'])assert.ok(html.includes('id="'+id+'"'),id);
