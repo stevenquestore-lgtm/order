@@ -720,7 +720,7 @@ body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{a
 .home-commander:after{content:"";position:absolute;top:-55px;right:-35px;width:150px;height:150px;border:1px solid #9dc5c51a;border-radius:50%;box-shadow:0 0 0 16px #9dc5c508,0 0 0 32px #9dc5c505;pointer-events:none}
 .home-commander-top{position:relative;z-index:1;display:flex;align-items:center;gap:11px}
 .home-commander-avatar{display:grid;place-items:center;flex:0 0 51px;height:51px;border:1px solid #b89a5c;border-radius:14px;background:linear-gradient(145deg,#354a48,#172a2c);color:#f3dba1;font:800 17px Oswald;box-shadow:inset 0 0 18px #f4d18c15,0 5px 16px #0005}
-.home-commander-identity{display:grid;min-width:0;flex:1;gap:3px}
+.home-commander-identity{display:grid;min-width:0;flex:1;gap:3px;padding-left:7px;text-align:center;justify-items:center}
 .home-commander-identity small,.home-commander-level small{color:#92aab5;font:700 8px Oswald;letter-spacing:1.35px}
 .home-commander-identity b{overflow:hidden;color:#f1f5ef;font:700 16px Oswald;letter-spacing:.7px;text-overflow:ellipsis;white-space:nowrap}
 .home-commander-identity span{color:#d5bb7d;font:700 8px Oswald;letter-spacing:1px}
