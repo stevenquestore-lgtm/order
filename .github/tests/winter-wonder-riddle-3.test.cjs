@@ -12,7 +12,9 @@ test('Winter Wonder exposes ten daily riddles with a visible progress counter an
  assert.ok(ui.includes('ЗАГАДКИ ДНЯ'));
  assert.ok(html.includes('id="treeRiddleJump"'));
  assert.ok(ui.includes("$('treeRiddleJump')?.addEventListener('click'"));
- assert.ok(ui.includes('if(!riddleLoaded&&!riddleLoading)void loadRiddle()'),'the daily-riddle entry button must retry loading instead of only scrolling');
+ assert.ok(ui.includes("block:'start'"),'the daily-riddle shortcut must bring the challenge into view');
+ assert.ok(ui.includes("riddleLoaded=false;void loadRiddle()"),'the shortcut must explicitly retry the daily round');
+ assert.ok(ui.includes("if(riddleLoading){if(status)status.textContent='Подключаем ежедневный раунд…';return;}"),'the daily-riddle entry button must give immediate feedback while auth initializes');
  assert.ok(ui.includes("button.textContent='ПОВТОРИТЬ ЗАГРУЗКУ'"),'a failed riddle request must leave a usable retry action');
  assert.ok(ui.includes('ЗАГАДКА 1 ИЗ 10'));
  assert.ok(ui.includes('СЛЕДУЮЩАЯ ЗАГАДКА'));
@@ -30,6 +32,7 @@ test('Daily riddle answers are server-validated, each question is attempted once
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  for(const s of ['primary key (user_id, riddle_day, riddle_number)','check (riddle_number between 1 and 10)','generate_series(1,10)','p_question_number<>v_question_number','on conflict(user_id,riddle_day,riddle_number) do nothing','case when v_correct then 50 else 0 end','lifetime_earned=lifetime_earned+50','bc_coin_ledger','v_completed=10'])assert.ok(sql.includes(s),s);
  assert.ok(online.includes("bc_winter_riddle_round_action"));
+ assert.ok(online.includes("window.addEventListener('bc:auth-state',onAuth)"),'the RPC must wait for the authenticated session to finish initializing');
  assert.ok(online.includes('p_question_number:questionNumber'));
  assert.ok(!online.includes("bc_winter_riddle_action',{p_action:action,p_answer:answer}"));
 });
@@ -38,6 +41,7 @@ test('Tree keeps five 3D tanks and each lighting scene has a strong distinct col
  const bridge=read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  assert.ok(bridge.includes('function decorateTank'));
  assert.ok(bridge.includes('СЕВЕРНЫЙ ПРИЗРАК'));
  assert.ok(bridge.includes('БАГРОВЫЙ СТРАЖ'));
@@ -45,6 +49,13 @@ test('Tree keeps five 3D tanks and each lighting scene has a strong distinct col
  assert.ok(bridge.includes('holidayBeacon.intensity'));
  assert.ok(bridge.includes('THREE.WebGLRenderer'));
  assert.ok(bridge.includes('currentScene'));
+ assert.ok(bridge.includes('giftGroup.visible=true'),'gift boxes must be visible in the showroom');
+ assert.ok(bridge.includes('miniGroup.visible=true'),'default bauble ornaments must be visible in the showroom');
+ assert.ok(bridge.includes('for(let i=0;i<136;i++)'),'the tree must retain its glowing garland bulbs');
+ assert.ok(bridge.includes('for(let i=0;i<44;i++)'),'the tree must render its default baubles');
+ assert.ok(bridge.includes('auto=rotationPreference()'),'3D rotation must follow the saved auto-rotation preference');
+ assert.ok(app.includes("auto:true,autoPreferenceSet:true"),'auto-rotation must be enabled for first-time users');
+ assert.ok(app.includes('window.BloodChaosSetTreeAutoRotate=enabled=>'),'2D and 3D auto-rotation controls must stay synchronized');
  assert.ok(bridge.includes('applyScene(initialScene)'));
  for(const scene of ['warm','aurora','night'])assert.ok(css.includes('.hero.tree-scene-'+scene));
  assert.ok(html.includes('ПОЛЕЗНЫЕ ТЕМЫ ДЛЯ КОМАНДИРА'));

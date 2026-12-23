@@ -9,10 +9,13 @@ on:
       - 'bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js'
       - 'bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css'
       - 'bloodchaos-ban/app/src/main/assets/www/tree-3d.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/app.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/index.html'
       - 'bloodchaos-ban/app/src/main/assets/www/online.js'
       - 'bloodchaos-ban/app/src/main/assets/www/style.css'
       - 'bloodchaos-ban/supabase/migrations/*winter_wonder*'
       - '.github/tests/winter-wonder-runtime.test.cjs'
+      - '.github/tests/winter-wonder-riddle-3.test.cjs'
       - '.github/workflows/winter-wonder-validation.yml'
   workflow_dispatch:
 
@@ -35,6 +38,7 @@ jobs:
           node --check bloodchaos-ban/app/src/main/assets/www/winter-wonder-collection.js
           node --check bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js
           node --check bloodchaos-ban/app/src/main/assets/www/tree-3d.js
+          node --check bloodchaos-ban/app/src/main/assets/www/app.js
           node --check bloodchaos-ban/app/src/main/assets/www/online.js
       - name: Test Winter Wonder server, event and collection contracts
-        run: node --test .github/tests/winter-wonder-runtime.test.cjs .github/tests/christmas-sanctuary.test.cjs
+        run: node --test .github/tests/winter-wonder-runtime.test.cjs .github/tests/winter-wonder-riddle-3.test.cjs .github/tests/christmas-sanctuary.test.cjs

@@ -509,7 +509,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
  if(state.date!==day()){state.date=day();state.balance=0;state.cases=0;state.wheelSpins=0;state.wheelUsed=false;state.earned=0;state.foundToday=0}
  state.balance=0;state.spins=Math.max(0,Number(state.spins)||0);state.totalSpins=Math.max(state.spins,Number(state.totalSpins)||0);state.cases=Math.max(0,Number(state.cases)||0);state.wheelSpins=Math.max(0,Number(state.wheelSpins)||0);if(state.wheelUsed&&state.wheelSpins===0)state.wheelSpins=1;state.wheelUsed=state.wheelSpins>=5;state.earned=Math.max(0,Number(state.earned)||0);state.foundToday=Math.max(0,Number(state.foundToday)||0);state.collection=Array.isArray(state.collection)?state.collection:[];state.history=Array.isArray(state.history)?state.history:[];state.sound=state.sound!==false;state.bestWin=Math.max(0,Number(state.bestWin)||0);state.jackpots=Math.max(0,Number(state.jackpots)||0);state.caseType=['standard','premium','legendary'].includes(state.caseType)?state.caseType:'standard';state.totalCases=Math.max(0,Number(state.totalCases)||0);state.totalWheels=Math.max(0,Number(state.totalWheels)||0);state.totalBlackjack=Math.max(0,Number(state.totalBlackjack)||0);state.blackjackWins=Math.max(0,Number(state.blackjackWins)||0);state.blackjack=state.blackjack&&typeof state.blackjack==='object'?{...blankBJ(),...state.blackjack}:blankBJ();state.achievements=state.achievements&&typeof state.achievements==='object'?state.achievements:{};state.lastAchievement=String(state.lastAchievement||'');state.marketOwned=Array.isArray(state.marketOwned)?state.marketOwned:[];state.marketEquipped=Array.isArray(state.marketEquipped)?state.marketEquipped:[];state.collectionEquipped=Array.isArray(state.collectionEquipped)?state.collectionEquipped:[];
  const symbols=['◆','●','✦','♛','☼'],items=[{id:'carbon',name:'КАРБОН',icon:'⬟',rarity:'ОБЫЧНЫЙ'},{id:'signal',name:'СИГНАЛ',icon:'◈',rarity:'ОБЫЧНЫЙ'},{id:'frost',name:'МОРОЗ',icon:'❄',rarity:'РЕДКИЙ'},{id:'ember',name:'УГОЛЁК',icon:'✦',rarity:'РЕДКИЙ'},{id:'royal',name:'КОРОНА',icon:'♛',rarity:'ЭПИЧЕСКИЙ'},{id:'nova',name:'НОВА',icon:'✺',rarity:'ЭПИЧЕСКИЙ'},{id:'phantom',name:'ФАНТОМ',icon:'◉',rarity:'ЛЕГЕНДАРНЫЙ'},{id:'bloodstar',name:'BLOOD STAR',icon:'✹',rarity:'ЛЕГЕНДАРНЫЙ'}];
- const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
+ const save=()=>{state.autoPreferenceSet=true;try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
  let serverReady=false,serverBusy=false,serverStatus='ВОЙДИ В АККАУНТ ДЛЯ BCoin БАЛАНСА',casinoLoadedUserId=null;
  let casinoLegacyImportSkippedUserId=null;
  function legacyCasinoStateForUser(uid){try{const saved=JSON.parse(localStorage.getItem(legacyCasinoArchiveKey)||'null');if(saved&&saved.state&&typeof saved.state==='object')legacyCasinoArchive=saved;else{const oldState=JSON.parse(localStorage.getItem(key)||'null');if(oldState&&typeof oldState==='object'&&!Array.isArray(oldState))legacyCasinoArchive={state:oldState}}}catch(e){}if(!legacyCasinoArchive||!legacyCasinoArchive.state)return null;if(legacyCasinoArchive.ownerId&&legacyCasinoArchive.ownerId!==uid)return null;const s=legacyCasinoArchive.state;const hasProgress=Number(s.balance??100)!==100||Number(s.totalSpins??s.spins??0)>0||Number(s.totalCases??0)>0||Number(s.totalWheels??0)>0||Number(s.totalBlackjack??0)>0||Number(s.earned??0)>0||Number(s.bestWin??0)>0||(Array.isArray(s.collection)&&s.collection.length>0)||(Array.isArray(s.marketOwned)&&s.marketOwned.length>0)||(s.achievements&&Object.values(s.achievements).some(Boolean));if(!hasProgress)return null;if(!legacyCasinoArchive.ownerId){legacyCasinoArchive.ownerId=uid;try{localStorage.setItem(legacyCasinoArchiveKey,JSON.stringify(legacyCasinoArchive))}catch(e){}}return s}
@@ -1379,10 +1379,10 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
  const $=id=>document.getElementById(id);
  const key='bc_tree_view_v1';
  const scenes={warm:'ТЁПЛЫЙ ВЕЧЕР',aurora:'СЕВЕРНОЕ СИЯНИЕ',night:'ПОЛЯРНАЯ НОЧЬ'};
- let state={turn:0,zoom:100,scene:'warm',auto:false};
- try{state={...state,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){}
+ let state={turn:0,zoom:100,scene:'warm',auto:true,autoPreferenceSet:true};
+ try{const stored=JSON.parse(localStorage.getItem(key)||'{}')||{};state={...state,...stored};if(!Object.prototype.hasOwnProperty.call(stored,'autoPreferenceSet')){state.auto=true;state.autoPreferenceSet=true;}}catch(e){state.auto=true;state.autoPreferenceSet=true;}
  let drag=null,autoTimer=null;
- const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
+ const save=()=>{state.autoPreferenceSet=true;try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};save();
  function paint(){
   tree.style.setProperty('--tree-turn',state.turn+'deg');
   tree.style.setProperty('--tree-zoom',state.zoom/100);
@@ -1398,11 +1398,12 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
  $('treeRotateLeft').addEventListener('click',()=>rotate(-8));
  $('treeRotateRight').addEventListener('click',()=>rotate(8));
  $('treeZoom').addEventListener('input',e=>{state.zoom=Number(e.target.value);paint();save()});
- $('treeResetView').addEventListener('click',()=>{state.turn=0;state.zoom=100;state.scene='warm';state.auto=false;stopAuto();paint();save()});
+ $('treeResetView').addEventListener('click',()=>{state.turn=0;state.zoom=100;state.scene='warm';state.auto=true;stopAuto();startAuto();paint();save()});
  document.querySelectorAll('[data-tree-scene]').forEach(b=>b.addEventListener('click',()=>{state.scene=b.dataset.treeScene;paint();save()}));
  function stopAuto(){if(autoTimer)clearInterval(autoTimer);autoTimer=null}
  function startAuto(){stopAuto();autoTimer=setInterval(()=>{state.turn=state.turn>=24?-24:state.turn+1;tree.style.setProperty('--tree-turn',state.turn+'deg')},90)}
- $('treeAutoRotate').addEventListener('click',()=>{state.auto=!state.auto;if(state.auto)startAuto();else stopAuto();paint();save()});
+ window.BloodChaosSetTreeAutoRotate=enabled=>{state.auto=!!enabled;state.autoPreferenceSet=true;if(state.auto)startAuto();else stopAuto();paint();save()};
+ $('treeAutoRotate').addEventListener('click',()=>window.BloodChaosSetTreeAutoRotate(!state.auto));
  stage.addEventListener('pointerdown',e=>{if(stage.classList.contains('tree-stage-3d'))return;drag={x:e.clientX,turn:state.turn};stage.classList.add('dragging');try{stage.setPointerCapture(e.pointerId)}catch(_){}});
  stage.addEventListener('pointermove',e=>{if(stage.classList.contains('tree-stage-3d')||!drag)return;const delta=(e.clientX-drag.x)*.16;state.turn=Math.max(-28,Math.min(28,drag.turn+delta));tree.style.setProperty('--tree-turn',state.turn+'deg')});
  const finish=()=>{if(!drag)return;drag=null;stage.classList.remove('dragging');save()};
