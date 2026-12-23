@@ -585,13 +585,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f .github/tests/hikari-durak-bootstrap.sql
-      - name: Apply Hikari Durak base and full-rules migrations
+      - name: Apply Hikari Durak base, rules and classic-only migration
         env:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f bloodchaos-ban/supabase/migrations/20261223161542_hikari_durak_bcoin.sql
           psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f bloodchaos-ban/supabase/migrations/20261223165806_hikari_durak_rules_overhaul.sql
-      - name: Simulate full matches and verify attacks, defenses, transfers, pickup and hidden trump
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f bloodchaos-ban/supabase/migrations/20261223174251_hikari_durak_classic_only.sql
+      - name: Simulate classic podkidnoy matches, attack/defense handoff, throw-ins and pickup
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f .github/tests/hikari-durak-v2-runtime.sql

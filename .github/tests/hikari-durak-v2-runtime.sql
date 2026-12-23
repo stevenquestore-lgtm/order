@@ -47,74 +47,19 @@ begin
   end if;
   update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
 
-  -- AI transfer in perevodnoy.
-  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
-  v_sid:=(v_start->>'session_id')::uuid;
-  v_state:=jsonb_build_object('engine_version','2','mode','perevodnoy','deck','[]'::jsonb,
-    'player_hand','[0,2,3,4,5,6]'::jsonb,'ai_hand','[9,10,11,18,19,20]'::jsonb,
-    'trump_suit',3,'trump_hidden',false,'phase','player_attack','table','[]'::jsonb,
-    'defender_limit',0,'player_limit',0,'winner',null,'event','none','message','');
-  update public.bc_hikari_durak_sessions set state=v_state where id=v_sid;
-  v_result:=public.bc_hikari_durak_action('attack',jsonb_build_object('session_id',v_sid,'card',0),gen_random_uuid());
-  if v_result->'game'->>'phase'<>'player_defend' or v_result->'game'->>'event'<>'hikari_transfer' then
-    raise exception 'Hikari did not transfer in perevodnoy mode';
-  end if;
-  update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
-
-  -- Hikari must not transfer if the player (the next defender) cannot cover every transferred attack.
-  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
-  v_sid:=(v_start->>'session_id')::uuid;
-  v_state:=jsonb_build_object('engine_version','2','mode','perevodnoy','deck','[]'::jsonb,
-    'player_hand','[0,2]'::jsonb,'ai_hand','[9,10]'::jsonb,
-    'trump_suit',3,'trump_hidden',false,'phase','player_attack','table','[]'::jsonb,
-    'defender_limit',0,'player_limit',0,'winner',null,'event','none','message','');
-  update public.bc_hikari_durak_sessions set state=v_state where id=v_sid;
-  v_result:=public.bc_hikari_durak_action('attack',jsonb_build_object('session_id',v_sid,'card',0),gen_random_uuid());
-  if v_result->'game'->>'event'<>'hikari_pickup' or v_result->'game'->>'phase'<>'player_attack'
-     or jsonb_array_length(v_result->'game'->'table')<>0 then
-    raise exception 'Hikari transferred an attack without enough cards to defend the new table';
-  end if;
-  update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
-
-  -- Player cannot transfer if Hikari (the next defender) has too few cards to cover the new table.
-  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
-  v_sid:=(v_start->>'session_id')::uuid;
-  v_state:=jsonb_build_object('engine_version','2','mode','perevodnoy','deck','[]'::jsonb,
-    'player_hand','[9,2,3,4]'::jsonb,'ai_hand','[1]'::jsonb,
-    'trump_suit',3,'trump_hidden',false,'phase','player_defend',
-    'table',jsonb_build_array(jsonb_build_object('attack',0,'defense',null)),
-    'defender_limit',0,'player_limit',0,'winner',null,'event','none','message','');
-  update public.bc_hikari_durak_sessions set state=v_state where id=v_sid;
-  v_snapshot:=public.bc_hikari_durak_action_snapshot(v_state);
-  if coalesce((v_snapshot->>'canTransfer')::boolean,true)
-     or jsonb_array_length(v_snapshot->'legalTransferCards')<>0 then
-    raise exception 'Client was offered a transfer that the next defender cannot cover';
-  end if;
+  -- Alternate rulesets are rejected: only classic podkidnoy is available.
   v_failed:=false;
   begin
-    perform public.bc_hikari_durak_action('transfer',jsonb_build_object('session_id',v_sid,'card',9),gen_random_uuid());
+    perform public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
   exception when others then v_failed:=true;
   end;
-  if not v_failed then raise exception 'Server accepted an impossible transfer'; end if;
-  update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
-
-  -- Player transfer: Hikari must beat both cards and return initiative.
-  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
-  v_sid:=(v_start->>'session_id')::uuid;
-  v_state:=jsonb_build_object('engine_version','2','mode','perevodnoy','deck','[]'::jsonb,
-    'player_hand','[9,2,3,4,5]'::jsonb,'ai_hand','[1,10,19,20,21,22]'::jsonb,
-    'trump_suit',3,'trump_hidden',false,'phase','player_defend',
-    'table',jsonb_build_array(jsonb_build_object('attack',0,'defense',null)),
-    'defender_limit',0,'player_limit',0,'winner',null,'event','none','message','');
-  update public.bc_hikari_durak_sessions set state=v_state where id=v_sid;
-  v_result:=public.bc_hikari_durak_action('transfer',jsonb_build_object('session_id',v_sid,'card',9),gen_random_uuid());
-  if v_result->'game'->>'phase'<>'player_attack' or jsonb_array_length(v_result->'game'->'table')<>2 then
-    raise exception 'Player transfer was not resolved as a two-card attack';
-  end if;
-  if v_result->'game'->'table'->0->>'defense'<>'1' or v_result->'game'->'table'->1->>'defense'<>'10' then
-    raise exception 'Hikari did not beat both cards after transfer';
-  end if;
-  update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
+  if not v_failed then raise exception 'Server still accepts perevodnoy mode'; end if;
+  v_failed:=false;
+  begin
+    perform public.bc_hikari_durak_action('start',jsonb_build_object('mode','potainoy'),gen_random_uuid());
+  exception when others then v_failed:=true;
+  end;
+  if not v_failed then raise exception 'Server still accepts potainoy mode'; end if;
 
   -- Hikari throws in a matching rank after the player defends.
   v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy'),gen_random_uuid());
@@ -132,19 +77,33 @@ begin
   end if;
   update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
 
-  -- Hidden trump remains secret while server still returns exact legal cover cards.
-  v_state:=jsonb_build_object('engine_version','2','mode','potainoy','deck','[]'::jsonb,
-    'player_hand','[27,2,3,4,5,6]'::jsonb,'ai_hand','[0,1,2,3,4,5]'::jsonb,
-    'trump_suit',3,'trump_hidden',true,'phase','player_defend',
+  -- After the player beats Hikari's attack and legal throw-in, the player
+  -- becomes the next attacker. Hikari must not immediately attack again.
+  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy'),gen_random_uuid());
+  v_sid:=(v_start->>'session_id')::uuid;
+  v_state:=jsonb_build_object('engine_version','2','mode','podkidnoy','deck','[]'::jsonb,
+    'player_hand','[1,19,2,3,4,5]'::jsonb,'ai_hand','[18,2,3,4,5,6]'::jsonb,
+    'trump_suit',3,'trump_hidden',false,'phase','player_defend',
     'table',jsonb_build_array(jsonb_build_object('attack',0,'defense',null)),
-    'defender_limit',0,'player_limit',6,'winner',null,'event','none','message','');
-  v_snapshot:=public.bc_hikari_durak_action_snapshot(v_state);
-  if v_snapshot->>'trumpSuit' is not null or v_snapshot->>'trumpHidden'<>'true' then
-    raise exception 'Potainoy mode leaked the hidden trump suit';
+    'defender_limit',6,'player_limit',6,'winner',null,'event','none','message','');
+  update public.bc_hikari_durak_sessions set state=v_state where id=v_sid;
+  v_result:=public.bc_hikari_durak_action('defend',jsonb_build_object('session_id',v_sid,'card',1),gen_random_uuid());
+  if v_result->'game'->>'event'<>'hikari_throwin' or jsonb_array_length(v_result->'game'->'table')<>2 then
+    raise exception 'Hikari did not make a legal matching-rank throw-in';
   end if;
-  if not exists(select 1 from jsonb_array_elements_text(v_snapshot->'legalDefenseCards') c where c::integer=27) then
-    raise exception 'Hidden-trump legal card was not available to the player';
+  v_result:=public.bc_hikari_durak_action('defend',jsonb_build_object('session_id',v_sid,'card',19),gen_random_uuid());
+  if v_result->'game'->>'event'<>'player_defended' then
+    raise exception 'Hikari made an illegal extra throw-in after all ranks were covered';
   end if;
+  v_result:=public.bc_hikari_durak_action('finish_defense',jsonb_build_object('session_id',v_sid),gen_random_uuid());
+  if v_result->'game'->>'phase'<>'player_attack' or jsonb_array_length(v_result->'game'->'table')<>0 then
+    raise exception 'After a successful defense the player must be the next attacker';
+  end if;
+  if coalesce((v_result->'game'->>'canFinish')::boolean,false) then
+    raise exception 'An empty table cannot be finished as an attack';
+  end if;
+  update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
+
 end
 $durak_v2_test$;
 
@@ -164,7 +123,7 @@ declare
 begin
   perform set_config('request.jwt.claim.sub',v_user::text,true);
   perform set_config('request.jwt.claim.role','authenticated',true);
-  foreach v_mode in array array['podkidnoy','perevodnoy','potainoy'] loop
+  foreach v_mode in array array['podkidnoy'] loop
     v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode',v_mode),gen_random_uuid());
     v_sid:=(v_start->>'session_id')::uuid;
     update public.bc_hikari_durak_sessions set started_at=clock_timestamp()-interval '3 minutes' where id=v_sid;
@@ -191,9 +150,6 @@ begin
         elsif jsonb_array_length(coalesce(v_game->'legalDefenseCards','[]'::jsonb))>0 then
           select value::integer into v_card from jsonb_array_elements_text(v_game->'legalDefenseCards') limit 1;
           v_result:=public.bc_hikari_durak_action('defend',jsonb_build_object('session_id',v_sid,'card',v_card),gen_random_uuid());
-        elsif coalesce((v_game->>'canTransfer')::boolean,false) then
-          select value::integer into v_card from jsonb_array_elements_text(v_game->'legalTransferCards') limit 1;
-          v_result:=public.bc_hikari_durak_action('transfer',jsonb_build_object('session_id',v_sid,'card',v_card),gen_random_uuid());
         else
           v_result:=public.bc_hikari_durak_action('pickup',jsonb_build_object('session_id',v_sid),gen_random_uuid());
         end if;
@@ -292,7 +248,7 @@ begin
   if (select state->>'engine_version' from public.bc_hikari_durak_sessions where id=v_new_id)<>'2' then
     raise exception 'New APK did not start the v2 rules engine';
   end if;
-  v_loaded:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
+  v_loaded:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy'),gen_random_uuid());
   if (v_loaded->>'session_id')::uuid<>v_new_id then
     raise exception 'Active v2 session was not recovered when a new start request arrived';
   end if;
