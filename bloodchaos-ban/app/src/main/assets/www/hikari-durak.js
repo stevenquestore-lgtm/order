@@ -87,6 +87,7 @@ async function start(){
  try{
   let saved='';try{saved=localStorage.getItem(key())||''}catch(e){}
   let result=saved?await call('load',{session_id:saved}):null;
+  if(result?.status==='completed'&&result.winner){sessionId=saved;finish(result);return}
   if(!result||result.status!=='active'||!result.game){result=await call('start',{},uuid());}
   sessionId=result.session_id||saved;
   if(!sessionId)throw new Error('Сервер не создал игровую сессию.');
