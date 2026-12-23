@@ -730,7 +730,7 @@ $('forgotPassword').onclick=async()=>{
 $('resendConfirmation').onclick=async()=>{
  const email=$('authEmail').value.trim(),button=$('resendConfirmation');
  if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН.');return}
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){say('authStatus','Сначала введи email, на который отправлялась регистрация.');return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('authStatus','Сначала введи email, на который отправлялась регистрация.');return}
  if(button)button.disabled=true;
  say('authStatus','ЗАПРАШИВАЕМ НОВОЕ ПИСЬМО…');
  try{

@@ -196,6 +196,7 @@ test('signup and password recovery use bounded requests and a secure email verif
   assert.match(online, /let signUpBusy=false/);
   assert.ok(online.includes('client.auth.resetPasswordForEmail(email)'));
   assert.ok(online.includes("client.auth.resend({type:'signup',email})"));
+  assert.ok(online.includes('signup|verify|recover|resend|otp|token|user'));
   assert.match(html,/id="resendConfirmation"/);
   assert.ok(online.includes('client.auth.verifyOtp({token_hash:tokenHash,type})'));
   assert.ok(online.includes('client.auth.updateUser({password})'));
