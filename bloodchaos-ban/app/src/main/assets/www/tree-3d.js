@@ -4,7 +4,8 @@
  if(!stage||!tree||!toggle)return;
  const status=document.getElementById('tree3dStatus'),$=id=>document.getElementById(id);
  let THREE=null,renderer=null,scene=null,camera=null,treeGroup=null,ornamentGroup=null,raf=0,active=false,loading=false,failed=false;
- let pitch=0,zoom=8.6,auto=false,drag=null,raycaster=null,currentScene='warm';
+ const rotationPreference=()=>{try{const v=JSON.parse(localStorage.getItem('bc_tree_view_v1')||'{}');return typeof v.auto==='boolean'?v.auto:true}catch(e){return true}};
+ let pitch=0,zoom=8.6,auto=rotationPreference(),drag=null,raycaster=null,currentScene='warm';
  const ornamentMeshes=new Map(),materials={},ornamentEffects=new Map();
  let winterSnow=null,winterSnowPositions=null,winterSnowGeometry=null,treeTopper=null,topperGlow=null,lowEndDevice=false;
  const setPalette={classic:{bauble:0xe9bd58,accent:0xb83b45,wire:0xd9b86f},arctic:{bauble:0x9feaff,accent:0xdff7ff,wire:0x8dd9e8},ruby:{bauble:0xc8324d,accent:0xf0c46b,wire:0xc68a54}};
@@ -149,8 +150,8 @@
  function mapPos(id,index){const p=placement(id,index),angle=(p.x/100-.5)*Math.PI*1.38,y=4.82-(p.y/100)*4.05,rad=Math.max(.16,1.62*(1-y/5.45))+.07;return{x:Math.sin(angle)*rad,y,z:Math.cos(angle)*rad,angle}}
  function buildFestiveDecor(){
   garlandGroup=new THREE.Group();treeGroup.add(garlandGroup);
-  giftGroup=new THREE.Group();treeGroup.add(giftGroup);giftGroup.visible=false;
-  miniGroup=new THREE.Group();treeGroup.add(miniGroup);miniGroup.visible=false;
+  giftGroup=new THREE.Group();treeGroup.add(giftGroup);giftGroup.visible=true;
+  miniGroup=new THREE.Group();treeGroup.add(miniGroup);miniGroup.visible=true;
   const points=[];
   for(let i=0;i<=340;i++){
    const u=i/260,y=4.78-u*3.92,rad=Math.max(.12,1.56*(1-y/5.35))+.055,angle=u*Math.PI*2*5.2;
@@ -473,7 +474,7 @@
   toggle.textContent='СБРОСИТЬ РАКУРС';toggle.setAttribute('aria-pressed','true');setStatus('3D · ПЕРЕТАСКИВАЙ ДЛЯ ОБЗОРА');
   refreshAfterLayout();
  }
- function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · РАКУРС СБРОШЕН')}
+ function resetView(){if(!treeGroup||!camera)return;treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=true;window.BloodChaosSetTreeAutoRotate?.(true);setStatus('3D · РАКУРС СБРОШЕН · АВТОПОВОРОТ ВКЛ')}
  async function start(){
   if(failed){setStatus('3D НЕДОСТУПНО · ПРОВЕРЬ ИНТЕРНЕТ');return}
   if(!renderer&&!loading){loading=true;toggle.disabled=true;setStatus('ЗАГРУЗКА 3D-ДВИЖКА…');try{THREE=await loadThree();buildTree();applyFoliageLook(saved().treeStyle||(()=>{try{return localStorage.getItem('bc_tree_look')||'emerald'}catch(e){return'emerald'}})());const hero=document.querySelector('.hero');const initialScene=hero?.classList.contains('tree-scene-aurora')?'aurora':hero?.classList.contains('tree-scene-night')?'night':'warm';applyScene(initialScene);}catch(e){failed=true;setStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ 3D · ПРОВЕРЬ ИНТЕРНЕТ')}finally{loading=false;toggle.disabled=false}}
@@ -501,8 +502,8 @@
  $('treeRotateLeft')?.addEventListener('click',e=>{if(active&&treeGroup){e.stopImmediatePropagation();treeGroup.rotation.y-=.32}},true);
  $('treeRotateRight')?.addEventListener('click',e=>{if(active&&treeGroup){e.stopImmediatePropagation();treeGroup.rotation.y+=.32}},true);
  $('treeZoom')?.addEventListener('input',e=>{if(active&&camera){e.stopImmediatePropagation();zoom=9.4-(Number(e.target.value)-85)/40*2.7;camera.position.z=zoom;camera.lookAt(0,2.85,0)}},true);
- $('treeAutoRotate')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();auto=!auto;setStatus('3D · АВТОПОВОРОТ '+(auto?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН'))}},true);
- $('treeResetView')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=false;setStatus('3D · ВИД СБРОШЕН')}},true);
+ $('treeAutoRotate')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();auto=!auto;window.BloodChaosSetTreeAutoRotate?.(auto);setStatus('3D · АВТОПОВОРОТ '+(auto?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН'))}},true);
+ $('treeResetView')?.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();treeGroup.rotation.set(0,0,0);pitch=0;zoom=8.6;camera.position.set(0,3.05,zoom);camera.lookAt(0,2.85,0);auto=true;window.BloodChaosSetTreeAutoRotate?.(true);setStatus('3D · ВИД СБРОШЕН · АВТОПОВОРОТ ВКЛ')}},true);
  function pointerDown(e){
   if(!active||!renderer)return;const rect=renderer.domElement.getBoundingClientRect(),ndc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
   raycaster.setFromCamera(ndc,camera);const hits=raycaster.intersectObjects([...tankGroup.children,...ornamentGroup.children].flatMap(o=>o.children),true);
