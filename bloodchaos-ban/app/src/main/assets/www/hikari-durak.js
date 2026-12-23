@@ -5,7 +5,7 @@ if(!launch||!overlay)return;
 const cardHost=$('hikariDurakHand'),tableHost=$('hikariDurakTable'),message=$('hikariDurakMessage');
 const suits=['♠','♥','♦','♣'],ranks=['6','7','8','9','10','J','Q','K','A'];
 const modeNames={podkidnoy:'ПОДКИДНОЙ',perevodnoy:'ПЕРЕВОДНОЙ',potainoy:'ПОТАЙНОЙ'};
-let sessionId='',game=null,busy=false,selectedMode='podkidnoy',transferSelectMode=false,voiceLastAt=0,lastSpokenLine='',closed=true;
+let sessionId='',game=null,busy=false,selectedMode='podkidnoy',transferSelectMode=false,lastSpokenLine='',voiceQueue=[],voiceBusy=false,closed=true;
 const key=()=> 'bc_hikari_durak_session_'+String(window.BloodChaosAuth?.userId||'guest');
 const modeKey=()=>key()+'_mode';
 const startRequestKey=()=>key()+'_start_request';
@@ -13,7 +13,27 @@ const uuid=()=>{try{return crypto.randomUUID()}catch(e){return 'durak-'+Date.now
 const cardInfo=id=>({suit:Math.floor(Number(id)/9),rank:Number(id)%9,label:ranks[Number(id)%9],symbol:suits[Math.floor(Number(id)/9)],red:[1,2].includes(Math.floor(Number(id)/9))});
 const cardNode=(id,small=false)=>{const c=cardInfo(id),b=document.createElement('button');b.type='button';b.className='hd-card'+(c.red?' is-red':'')+(small?' is-small':'');b.dataset.card=id;b.setAttribute('aria-label',c.label+' '+c.symbol);b.innerHTML='<span class="hd-card-corner">'+c.label+'<br>'+c.symbol+'</span><span class="hd-card-center">'+c.symbol+'</span><span class="hd-card-bottom">'+c.label+'</span>';return b};
 function canBeat(card,attack,trump){if(attack===undefined||attack===null||trump===undefined||trump===null)return false;const a=cardInfo(attack),c=cardInfo(card);return(c.suit===a.suit&&c.rank>a.rank)||(c.suit===Number(trump)&&a.suit!==Number(trump))||(c.suit===Number(trump)&&a.suit===Number(trump)&&c.rank>a.rank)}
-function speak(line){const now=Date.now();if(now-voiceLastAt<2100||!line||line===lastSpokenLine)return;voiceLastAt=now;lastSpokenLine=line;if(message)message.textContent=line;const hikari=document.querySelector('.hd-hikari');hikari?.classList.add('is-reacting');window.setTimeout(()=>hikari?.classList.remove('is-reacting'),1100);try{window.HikariVoice?.speakSequence?.(line,message,'excited')}catch(e){}}
+function speak(line){
+ if(!line||line===lastSpokenLine)return;
+ lastSpokenLine=line;voiceQueue.push(line);
+ if(voiceQueue.length>4)voiceQueue.shift();
+ if(message)message.textContent=line;
+ void drainVoiceQueue();
+}
+async function drainVoiceQueue(){
+ if(voiceBusy)return;
+ voiceBusy=true;
+ try{
+  while(voiceQueue.length){
+   const line=voiceQueue.shift();
+   if(message)message.textContent=line;
+   const hikari=document.querySelector('.hd-hikari');
+   hikari?.classList.add('is-reacting');
+   window.setTimeout(()=>hikari?.classList.remove('is-reacting'),1100);
+   try{await window.HikariVoice?.speakSequence?.(line,message,'excited')}catch(e){}
+  }
+ }finally{voiceBusy=false;if(voiceQueue.length)void drainVoiceQueue()}
+}
 const dialogue={
  start:[
   'Ну что, командир, без поддавков. Я уже присмотрела себе место победителя.',
@@ -99,7 +119,7 @@ const dialogue={
 function sayFor(type){
  const list=dialogue[type]||[];
  if(!list.length)return;
- const candidates=list.filter(line=>line!==lastSpokenLine);
+ const candidates=list.filter(line=>line!==lastSpokenLine&&!voiceQueue.includes(line));
  const pool=candidates.length?candidates:list;
  speak(pool[Math.floor(Math.random()*pool.length)]);
 }
@@ -109,7 +129,7 @@ function speakEvent(event){
 }
 function setStatus(text){const n=$('hikariDurakStatus');if(n)n.textContent=text}
 function show(){overlay.classList.remove('hidden');document.body.classList.add('hikari-durak-open');closed=false}
-function hide(){overlay.classList.add('hidden');document.body.classList.remove('hikari-durak-open');closed=true;transferSelectMode=false}
+function hide(){overlay.classList.add('hidden');document.body.classList.remove('hikari-durak-open');closed=true;transferSelectMode=false;voiceQueue=[];try{window.HikariVoice?.stop?.()}catch(e){}}
 function setBusy(value){busy=!!value;overlay.classList.toggle('is-busy',busy);$('hikariDurakClose').disabled=busy}
 function showLobby(){ $('hikariDurakLobby').classList.remove('hidden');$('hikariDurakMatch').classList.add('hidden');$('hikariDurakLogin').classList.add('hidden');$('hikariDurakResult').classList.add('hidden');}
 function showMatch(){ $('hikariDurakLobby').classList.add('hidden');$('hikariDurakMatch').classList.remove('hidden');$('hikariDurakLogin').classList.add('hidden');$('hikariDurakResult').classList.add('hidden');}
