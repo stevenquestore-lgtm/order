@@ -16,7 +16,7 @@ test('New Year contest is wired into the Android app shell', () => {
 
 test('Contest has five prizes, Moscow deadline, registration list and join action', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/new-year-contest.js');
-  assert.equal((js.match(/Набор товаров до 1000 ₽/g) || []).length, 1, 'prize label is shared by the five generated prize cards');
+  assert.equal((js.match(/Набор товаров до 1000 ₽/g) || []).length, 5, 'exactly five prize cards are defined');
   assert.match(js, /2027-01-01T00:00:00\+03:00/);
   assert.match(js, /УЧАСТВОВАТЬ/);
   assert.match(js, /bcContestEntries/);
