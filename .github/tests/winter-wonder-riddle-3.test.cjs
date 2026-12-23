@@ -70,7 +70,9 @@ test('Tik Blood fully stops on navigation and Android background without touchin
  assert.ok(tik.includes('lifecycleGeneration++'),'leaving the page must invalidate any pending media play promise');
  assert.ok(tik.includes('generation !== lifecycleGeneration || !isPageActive()'),'late video/audio play promises must not restart playback after exit');
  assert.ok(tik.includes('videos = [];')&&tik.includes('index = 0;')&&tik.includes('feedStarted = false;')&&tik.includes('lastFeedAt = 0;'),'the next Tik Blood entry must start a fresh feed');
- assert.ok(app.includes("if(activeView==='tikblood'&&target!=='tikblood'&&typeof window.BCTikBloodCleanup==='function')"),'leaving Tik Blood must synchronously invoke its cleanup');
+ assert.ok(app.includes("window.dispatchEvent(new CustomEvent('bc-view-will-change'"),'navigation must emit a pre-transition lifecycle event');
+ assert.ok(app.includes("tikBloodPage&&!tikBloodPage.classList.contains('hidden')&&typeof window.BCTikBloodCleanup==='function'"),'leaving the visible Tik Blood page must synchronously invoke its cleanup');
+ assert.ok(tik.includes('window.addEventListener("bc-view-will-change"'),'Tik Blood must stop before any route transition');
  assert.ok(native.includes("window.dispatchEvent(new Event('bc:app-background'));"),'Android onPause must notify the WebView before pausing timers');
  assert.ok(native.includes('BloodChaosMusicBackgroundActive&&window.BloodChaosMusicBackgroundActive()'),'background BLOODCHAOS MUSIC keep-alive decision must remain intact');
 });

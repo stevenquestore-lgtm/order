@@ -26,8 +26,10 @@ test('BLOODCHAOS MUSIC records explicit play intent and automatically advances a
   assert.match(app, /function play\(\)\{\s*musicPlaybackRequested=true/);
   assert.match(app, /musicPlaybackRequested=false,audio\.pause\(\)/);
   assert.match(app, /audio\.addEventListener\('play',\(\)=>\{musicPlaybackRequested=true/);
-  assert.match(app, /audio\.addEventListener\('ended',[\s\S]*?if\(!repeat\)next\(\)/);
-  assert.match(app, /audio\.play\(\)\.catch\(\(\)=>\{musicPlaybackRequested=false/);
+  assert.match(app, /audio\.addEventListener\('ended',[\s\S]*?audio\.ended\)next\(\)/);
+  assert.match(app, /trackLoadGeneration/);
+  assert.match(app, /audio\.addEventListener\('canplay',start,\{once:true\}\)/);
+  assert.match(app, /audio\.play\(\)\.then\(/);
 });
 
 test('Android pauses the WebView only after Tik Blood cleanup and preserves active music playback in background', () => {
@@ -55,4 +57,13 @@ test('Leaving Tik Blood pauses its automatic music-pack download and keeps the p
   assert.match(java, /music-pack\.zip\.download/);
   const pause = java.slice(java.indexOf('@Override protected void onPause()'), java.indexOf('@Override protected void onResume()'));
   assert.match(pause, /new Bridge\(\)\.pauseTikBloodMusicPackDownload\(\)/);
+});
+
+
+test('Returning to the app advances or resumes a BLOODCHAOS MUSIC track that ended while backgrounded', () => {
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  assert.match(app, /window\.BloodChaosMusicOnForeground=\(\)=>/);
+  assert.match(app, /if\(audio\.ended\)\{trackAdvancePending=false;next\(\)/);
+  assert.match(java, /BloodChaosMusicOnForeground/);
 });

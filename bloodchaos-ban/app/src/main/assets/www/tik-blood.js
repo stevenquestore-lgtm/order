@@ -638,8 +638,11 @@
       loadSoundtrackLibrary().then(() => {
         if (soundEnabled && isPageActive()) {
           try {
-            prepareSoundtrack(false);
-            setStatus("СЛУЧАЙНЫЙ ТРЕК ВЫБРАН · МУЗЫКА ЗАПУСТИТСЯ ПРИ ПЕРВОМ КАСАНИИ");
+            startSoundtrack(true).then(started=>{
+              if(started&&isPageActive())setStatus("♫ МУЗЫКА АВТОМАТИЧЕСКИ ЗАПУЩЕНА");
+            }).catch(error=>{
+              if(isPageActive())setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ МУЗЫКУ · НАЖМИ КНОПКУ ЗВУКА");
+            });
           } catch (error) {
             setStatus("МУЗЫКА НЕ ГОТОВА · " + (error.message || "ПОВТОРИ ПОЗЖЕ"));
           }
@@ -960,6 +963,9 @@
     if (Math.abs(event.deltaY) > 35) next(event.deltaY > 0 ? 1 : -1);
   }, { passive: true });
 
+  window.addEventListener("bc-view-will-change", event => {
+    if(event.detail&&event.detail.to!=="tikblood")deactivateFeed();
+  });
   window.addEventListener("bc-view-changed", () => {
     if (page.classList.contains("hidden")) deactivateFeed();
     else activateFeed();
