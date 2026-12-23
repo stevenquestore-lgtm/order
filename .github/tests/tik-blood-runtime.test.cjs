@@ -412,12 +412,12 @@ test('Tik Blood 2.0 exposes server-filtered categories without a pause overlay',
 });
 
 
-test('Tik Blood lets its offline music archive finish after leaving the feed and does not interrupt the active track on install', () => {
+test('Tik Blood pauses its automatic music archive on feed exit and does not interrupt the active track on install', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const deactivate = js.slice(js.indexOf('function deactivateFeed()'), js.indexOf('window.BCTikBloodCleanup'));
-  const update = js.slice(js.indexOf('bc:music-pack-updated'), js.indexOf('// Tik Blood automatically fetches'));
-  assert.doesNotMatch(deactivate, /cancelDownload/);
-  assert.match(deactivate, /Let an already-started verified download finish/);
+  const update = js.slice(js.indexOf('bc:music-pack-updated'), js.indexOf('// Tik Blood owns its automatic music download'));
+  assert.match(deactivate, /cancelDownload/);
+  assert.match(deactivate, /partial ZIP/);
   assert.match(update, /const wasPlaying = !soundtrack\.paused && !soundtrack\.ended/);
   assert.match(update, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== previousTrack\)\)/);
   assert.doesNotMatch(update, /startSoundtrack\(false\)/);
