@@ -33,7 +33,7 @@ test('Hikari dance UI and playback are fully disabled', () => {
 test('VRM runtime retains safe full-body pose support without an active dance API', () => {
   const vrm = read('hikari-vrm.js');
   for (const bone of ['hips','spine','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg']) {
-    assert.match(vrm, new RegExp("bone\\\\('" + bone + "'\\\\)"));
+    assert.ok(vrm.includes("bone('" + bone + "')"), 'VRM pose support remains for ' + bone);
   }
   assert.match(vrm, /function isStageVisible/);
   assert.match(vrm, /if \\(!renderer \\|\\| !vrm \\|\\| !isStageVisible\\(\\)\\) return/);
