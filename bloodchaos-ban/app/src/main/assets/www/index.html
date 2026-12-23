@@ -410,6 +410,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
    <article class="bc-products-review"><span class="bc-review-number">09</span><span class="bc-review-avatar">V</span><div><b>Vlone</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Респект, всё сделали на высоте, не обманули»</p></div><span class="bc-review-mark">✦</span></article>
    <article class="bc-products-review"><span class="bc-review-number">10</span><span class="bc-review-avatar">g</span><div><b>gustavo</b><small>ОТЗЫВ ПОКУПАТЕЛЯ</small><p>«Буду ещё брать, тут не обманывают»</p></div><span class="bc-review-mark">✦</span></article>
   </div>
+  <section id="bcProductsAdminReview" class="bc-products-review-composer bc-products-admin-review hidden" aria-label="Добавить отзыв от имени владельца">
+   <div class="bc-products-review-composer-head"><b>＋ ДОБАВИТЬ ОТЗЫВ</b><small>ТОЛЬКО ДЛЯ OWNER</small></div>
+   <form id="bcProductsAdminReviewForm" class="bc-products-review-form">
+    <label class="bc-admin-review-label">ИМЯ ПОКУПАТЕЛЯ<input id="bcProductsAdminReviewName" maxlength="60" required placeholder="Например, Alex"></label>
+    <label class="bc-admin-review-label">ТЕКСТ ОТЗЫВА<textarea id="bcProductsAdminReviewText" maxlength="500" minlength="3" rows="3" required placeholder="Напиши текст отзыва…"></textarea></label>
+    <div class="bc-products-review-form-footer"><small id="bcProductsAdminReviewStatus" aria-live="polite">Новый отзыв появится после уже опубликованных.</small><button id="bcProductsAdminReviewSubmit" type="submit">ДОБАВИТЬ ОТЗЫВ</button></div>
+   </form>
+  </section>
   <div id="bcProductsCommunityReviews" class="bc-products-community-reviews" aria-live="polite"></div>
    <div class="bc-products-reviews-foot">СПАСИБО ЗА ДОВЕРИЕ · BLOODCHAOS</div>
  
