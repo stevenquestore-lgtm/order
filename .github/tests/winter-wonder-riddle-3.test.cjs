@@ -11,8 +11,10 @@ test('Winter Wonder exposes ten daily riddles with a visible progress counter an
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  assert.ok(ui.includes('ЗАГАДКИ ДНЯ'));
  assert.ok(html.includes('id="treeRiddleJump"'));
- assert.ok(ui.includes("document.addEventListener('click',event=>{const trigger=event.target?.closest?.('#treeRiddleJump')"),'the daily-riddle shortcut must be handled at document level even if the tree panel is re-rendered');
+ assert.ok(ui.includes("const riddleJumpButton=$('treeRiddleJump');if(riddleJumpButton)riddleJumpButton.addEventListener('click'"),'the daily-riddle shortcut must have a direct click binding');
  assert.ok(ui.includes('window.BloodChaosOpenWinterRiddles=openDailyRiddles'),'the daily-riddle action must be exposed for a reliable direct button binding');
+ assert.ok(ui.includes("card.style.display='block'"),'opening the challenge must explicitly reveal the riddle card');
+ assert.ok(ui.includes("withRiddleTimeout(window.BloodChaosWinterRiddleAPI.action('load'))"),'a hung initial server request must time out and leave retry available');
  assert.ok(ui.includes('event.preventDefault();event.stopPropagation();openDailyRiddles();'),'the button tap must invoke the daily-riddle action directly');
  assert.ok(!ui.includes("if(!window.BloodChaosAuth?.isAuthenticated){q.textContent='Загадки доступны после входа"),'startup auth races must not silently block the riddle request');
  assert.ok(ui.includes("block:'start'"),'the daily-riddle shortcut must bring the challenge into view');
