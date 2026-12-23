@@ -592,6 +592,7 @@ jobs:
           psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f bloodchaos-ban/supabase/migrations/20261223161542_hikari_durak_bcoin.sql
           psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f bloodchaos-ban/supabase/migrations/20261223165806_hikari_durak_rules_overhaul.sql
           psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f bloodchaos-ban/supabase/migrations/20261223174251_hikari_durak_classic_only.sql
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f bloodchaos-ban/supabase/migrations/20261223182328_hikari_durak_restart_recovery.sql
       - name: Simulate classic podkidnoy matches, attack/defense handoff, throw-ins and pickup
         env:
           PGPASSWORD: postgres
