@@ -55,7 +55,7 @@ function finish(result){
  $('hikariDurakReward').textContent=reward>0?'+'+reward+' BC':'0 BC';
  $('hikariDurakResult').classList.remove('hidden');
  setStatus('ПАРТИЯ ЗАВЕРШЕНА');
- localStorage.removeItem(key());
+ try{localStorage.removeItem(key())}catch(e){}
  window.dispatchEvent(new Event('bc:coins-updated'));window.dispatchEvent(new Event('bc:commander-rating-updated'));
  sayFor(win?'win':'lose');
 }
@@ -105,13 +105,14 @@ async function start(){
 }
 async function close(){
  if(busy)return;
+ let preserveSession=false;
  if(sessionId&&game?.phase!=='finished'){
   setBusy(true);
-  try{const result=await call('abandon');if(result?.ok){try{localStorage.removeItem(key());localStorage.removeItem(startRequestKey())}catch(e){}}}
-  catch(e){message.textContent='Связь пропала. Партия сохранена — при следующем входе её можно продолжить.'}
+  try{const result=await call('abandon');preserveSession=!result?.ok}
+  catch(e){preserveSession=true;message.textContent='Связь пропала. Партия сохранена — при следующем входе её можно продолжить.'}
  }
  sessionId='';game=null;
- if(!localStorage.getItem(startRequestKey())&&$('hikariDurakResult').classList.contains('hidden')&& !message.textContent.includes('Партия сохранена')){try{localStorage.removeItem(key())}catch(e){}}
+ if(!preserveSession){try{localStorage.removeItem(key());localStorage.removeItem(startRequestKey())}catch(e){}}
  hide();setBusy(false);
 }
 launch.addEventListener('click',start);
