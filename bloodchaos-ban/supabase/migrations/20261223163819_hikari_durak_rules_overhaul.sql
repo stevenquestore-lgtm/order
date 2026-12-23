@@ -75,7 +75,7 @@ as $$
     'canTransfer',coalesce(p_state->>'phase','')='player_defend'
       and coalesce(p_state->>'mode','podkidnoy')='perevodnoy'
       and not exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e where e->'defense'<>'null'::jsonb)
-      and jsonb_array_length(coalesce(p_state->'player_hand','[]'::jsonb))>jsonb_array_length(coalesce(p_state->'table','[]'::jsonb))+1
+      and jsonb_array_length(coalesce(p_state->'ai_hand','[]'::jsonb))>=jsonb_array_length(coalesce(p_state->'table','[]'::jsonb))+1
       and exists(select 1 from jsonb_array_elements_text(coalesce(p_state->'player_hand','[]'::jsonb)) c
         where exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e where (e->>'attack')::integer%9=c::integer%9))
   );
@@ -774,7 +774,7 @@ begin
     if not exists(select 1 from jsonb_array_elements(v_table) e where (e->>'attack')::integer%9=v_card%9) then
       raise exception 'Для перевода нужна карта того же достоинства.';
     end if;
-    if cardinality(v_ph)-1<jsonb_array_length(v_table)+1 then raise exception 'Не хватает карт на руке, чтобы перевести всю атаку.'; end if;
+    if cardinality(v_ah)<jsonb_array_length(v_table)+1 then raise exception 'У Хикари недостаточно карт на руке, чтобы принять перевод.'; end if;
     v_ph:=array_remove(v_ph,v_card);
     v_table:=v_table||jsonb_build_array(jsonb_build_object('attack',v_card,'defense',null));
     v_defender_limit:=least(6,cardinality(v_ah));
