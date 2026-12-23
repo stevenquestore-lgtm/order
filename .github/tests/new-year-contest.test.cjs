@@ -1,0 +1,37 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('New Year contest is wired into the Android app shell', () => {
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  assert.match(html, /new-year-contest\.css/);
+  assert.match(html, /new-year-contest\.js/);
+  const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
+  assert.match(online, /BloodChaosNewYearContestAPI/);
+  assert.match(online, /bc_new_year_contest_action/);
+});
+
+test('Contest has five prizes, Moscow deadline, registration list and join action', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/new-year-contest.js');
+  assert.equal((js.match(/Набор товаров до 1000 ₽/g) || []).length, 1, 'prize label is shared by the five generated prize cards');
+  assert.match(js, /2027-01-01T00:00:00\+03:00/);
+  assert.match(js, /УЧАСТВОВАТЬ/);
+  assert.match(js, /bcContestEntries/);
+  assert.match(js, /bcContestWinners/);
+  assert.match(js, /75 стартовых единиц/);
+});
+
+test('Contest backend accepts one real entry per authenticated account and draws once after deadline', () => {
+  const sql = read('bloodchaos-ban/supabase/migrations/20261224140000_bc_new_year_contest_2027.sql');
+  assert.match(sql, /unique \(user_id\)/i);
+  assert.match(sql, /auth\.uid\(\)/);
+  assert.match(sql, /clock_timestamp\(\) >= v_meta\.ends_at/);
+  assert.match(sql, /row_number\(\) over \(order by random\(\)\)/);
+  assert.match(sql, /unique \(place\)/i);
+  assert.match(sql, /75 \+ v_registered/);
+  assert.match(sql, /revoke all on function public\.bc_new_year_contest_action\(text\) from public, anon/i);
+  assert.doesNotMatch(sql, /insert into public\.bc_new_year_contest_entries[\s\S]{0,300}values\s*\(\s*['"](?:fake|bot|demo)/i);
+});
