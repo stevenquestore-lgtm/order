@@ -61,6 +61,21 @@ begin
   end if;
   update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
 
+  -- Hikari must not transfer if her remaining hand cannot cover every transferred attack.
+  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
+  v_sid:=(v_start->>'session_id')::uuid;
+  v_state:=jsonb_build_object('engine_version','2','mode','perevodnoy','deck','[]'::jsonb,
+    'player_hand','[0,2,3,4,5,6]'::jsonb,'ai_hand','[9,10]'::jsonb,
+    'trump_suit',3,'trump_hidden',false,'phase','player_attack','table','[]'::jsonb,
+    'defender_limit',0,'player_limit',0,'winner',null,'event','none','message','');
+  update public.bc_hikari_durak_sessions set state=v_state where id=v_sid;
+  v_result:=public.bc_hikari_durak_action('attack',jsonb_build_object('session_id',v_sid,'card',0),gen_random_uuid());
+  if v_result->'game'->>'event'<>'hikari_pickup' or v_result->'game'->>'phase'<>'player_attack'
+     or jsonb_array_length(v_result->'game'->'table')<>0 then
+    raise exception 'Hikari transferred an attack without enough cards to defend the new table';
+  end if;
+  update public.bc_hikari_durak_sessions set status='abandoned' where id=v_sid;
+
   -- Player transfer: Hikari must beat both cards and return initiative.
   v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
   v_sid:=(v_start->>'session_id')::uuid;
