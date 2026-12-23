@@ -2,6 +2,13 @@
 (function(){
  'use strict';
  let dynamicAudio=null,dynamicObjectUrl=null,dynamicToken=0,sequenceToken=0,playbackStateCallback=null;
+ const VOICES=[{"id":"cb404f2d35334184839c66cbab7937b2","name":"Алиса · яркая","full":"Alisa - Vibrant & Punchy"},{"id":"86c8273fd10b407092f725aa3d9ebb4a","name":"Галина · тёплая","full":"Galina - Warm & Expressive"},{"id":"e73c775c2e6f4400a125dd6ee2f07e2e","name":"Светлана · спокойная","full":"Svetlana - Clear & Composed"},{"id":"655364e79506483a8f768ba50199cbb4","name":"Полина · звонкая","full":"Polina - Bright & Articulate"},{"id":"cc484a0bd95445c589a86316513cc64c","name":"Евгения · уверенная","full":"Evgeniya - Confident & Persuasive"},{"id":"1az9h58igeqXtVLsW4FP","name":"Анна · вариант 1","full":"Анна - Voice 1"},{"id":"PRIrTq8BsZXJnFV4mUD2","name":"Анна · вариант 3","full":"Анна - Voice 3"},{"id":"U9FnQtfVsN1sKGhJSIm6","name":"Матрёшка · вариант 1","full":"Матрёшка - Voice 1"}];
+ const DEFAULT_VOICE_ID='cb404f2d35334184839c66cbab7937b2';
+ const VOICE_STORAGE_KEY='bc_hikari_voice_v1';
+ const findVoice=id=>VOICES.find(voice=>voice.id===id)||VOICES[0];
+ const selectedVoice=()=>{try{return findVoice(localStorage.getItem(VOICE_STORAGE_KEY)||DEFAULT_VOICE_ID)}catch(e){return VOICES[0]}};
+ function setVoice(id){const voice=VOICES.find(item=>item.id===id);if(!voice)return false;try{localStorage.setItem(VOICE_STORAGE_KEY,voice.id)}catch(e){}const select=document.getElementById('hikariVoiceSelect');if(select&&select.value!==voice.id)select.value=voice.id;return true}
+
  let dynamicRequestController=null,dynamicPlaybackCancel=null,dynamicWaitCancel=null;
  function notifyPlaybackState(value){try{if(typeof playbackStateCallback==='function')playbackStateCallback(!!value)}catch(e){}}
  const voiceEnabled=()=>{try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}};
@@ -82,7 +89,7 @@
     try{
      response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{
       method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},
-      body:JSON.stringify({text,mood:emotion||''}),cache:'no-store',signal:requestController.signal
+      body:JSON.stringify({text,mood:emotion||'',voiceId:settings.voiceId||selectedVoice().id}),cache:'no-store',signal:requestController.signal
      });
      responseStatus=response.status;
      if(!response.ok){let detail='';try{const payload=await response.json();detail=payload.error||''}catch(e){}const error=new Error(detail||('TTS HTTP '+response.status));error.retryable=response.status>=500||response.status===408;throw error}
@@ -148,7 +155,9 @@
    if(token===sequenceToken){notifyPlaybackState(false);playbackStateCallback=null;try{window.HikariVRM&&window.HikariVRM.stopSpeaking()}catch(e){}resumeTikBloodIfVisible()}
   }
  }
+ async function preview(voiceId){const voice=findVoice(voiceId||selectedVoice().id);return speakDynamic('Привет, командир. Я Хикари. Рада тебя слышать.',document.getElementById('petSpeech'),'',null,{voiceId:voice.id,preserveElement:true})}
+ function initVoicePicker(){const select=document.getElementById('hikariVoiceSelect'),button=document.getElementById('hikariVoicePreview');if(!select)return;select.value=selectedVoice().id;select.addEventListener('change',()=>setVoice(select.value));if(button)button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;const original=button.textContent;button.textContent='СЛУШАЕМ…';try{const ok=await preview(select.value);button.textContent=ok?'ПОВТОРИТЬ':'ПОПРОБОВАТЬ ЕЩЁ';}finally{button.disabled=false;if(button.textContent==='СЛУШАЕМ…')button.textContent=original}})}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initVoicePicker,{once:true});else initVoicePicker();
  function speak(){return false}
- function preview(){return false}
- window.HikariVoice={speak,speakDynamic,speakSequence,splitSpeech,preview,stop,get count(){return 0},get voice(){return 'Хикари · HeyGen Alisa'},get cues(){return []}};
+ window.HikariVoice={speak,speakDynamic,speakSequence,splitSpeech,preview,setVoice,stop,get count(){return 0},get voice(){return 'Хикари · '+selectedVoice().full},get voiceId(){return selectedVoice().id},get voices(){return VOICES.map(voice=>({...voice}))},get cues(){return []}};
 })();
