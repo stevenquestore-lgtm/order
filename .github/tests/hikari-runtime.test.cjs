@@ -307,7 +307,9 @@ test('Hikari remains a full-body heroine while removed daily actions stay out of
     assert.doesNotMatch(pet, new RegExp('id="' + id + '"'));
   }
   assert.doesNotMatch(pet, /id="petFly"|id="petTrick"/, 'flight and trick controls were intentionally retired');
-  assert.doesNotMatch(pet, /hikari-dialogue-actions|hikari-guide-actions|hikariRandom|hikariKnowledge|hikariFun/, 'Hikari must stay a compact guide, not a deck of mini-app buttons');
+  assert.doesNotMatch(pet, /hikari-dialogue-actions|hikari-guide-actions|hikariFun/, 'Hikari must stay a compact guide; only the two requested quick actions are allowed');
+  assert.match(pet, /id="hikariRandomAction"/);
+  assert.match(pet, /id="hikariKnowledgeAction"/);
   assert.doesNotMatch(app, /bindPetAction\('petFly',fly\)|bindPetAction\('petTrick',trick\)/, 'retired controls must not be rebound');
   assert.match(css, /\.pet-showcase\{height:clamp\(490px,132vw,610px\)/);
 });

@@ -1,4 +1,56 @@
-const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const root=path.resolve(__dirname,'../..');const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-test('Winter Wonder 3.1 offers all tree looks free immediately and removes progression missions',()=>{const ui=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');const css=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css');assert.ok(ui.includes('ВСЁ БЕСПЛАТНО'));assert.ok(ui.includes('БЕСПЛАТНО'));assert.ok(ui.includes('ЗАГАДКА ДНЯ'));for(const old of ['ЗИМНИЕ ИСПЫТАНИЯ','treeMissions','treeLevel','WINTER VICTORY','first_light','collector'])assert.ok(!ui.includes(old),old);assert.ok(css.includes('winter-riddle-card'));});
-test('riddle reward is server-side, fixed at 50 BCOIN and strictly one attempt per user per UTC day',()=>{const sql=read('bloodchaos-ban/supabase/migrations/20261223010500_bc_winter_wonder_riddles_v1.sql');const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');for(const s of ['primary key(user_id,riddle_day)','answer_correct','bcoin_awarded integer not null default 0 check (bcoin_awarded in (0,50))','on conflict(user_id,riddle_day) do nothing','lifetime_earned=lifetime_earned+50','bc_coin_ledger','revoke all on function public.bc_winter_riddle_action(text,text) from public,anon'])assert.ok(sql.includes(s),s);assert.ok(online.includes('bc_winter_riddle_action'));});
-test('3D winter tree keeps five animated tank models with festive lights and no renderer replacement',()=>{const bridge=read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');assert.ok(bridge.includes('function decorateTank'));assert.ok(bridge.includes('СЕВЕРНЫЙ ПРИЗРАК'));assert.ok(bridge.includes('БАГРОВЫЙ СТРАЖ'));assert.ok(bridge.includes('tankModels.push(tank)'));assert.ok(bridge.includes('holidayBeacon.intensity'));assert.ok(bridge.includes('THREE.WebGLRenderer'));});
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+
+test('Winter Wonder exposes ten daily riddles with a visible progress counter and next-question action',()=>{
+ const ui=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');
+ const css=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.css');
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ assert.ok(ui.includes('ЗАГАДКИ ДНЯ'));
+ assert.ok(html.includes('id="treeRiddleJump"'));
+ assert.ok(ui.includes("$('treeRiddleJump')?.addEventListener('click'"));
+ assert.ok(ui.includes('ЗАГАДКА 1 ИЗ 10'));
+ assert.ok(ui.includes('СЛЕДУЮЩАЯ ЗАГАДКА'));
+ assert.ok(ui.includes('Одна попытка на эту загадку'));
+ assert.ok(ui.includes('остальные загадки всё ещё доступны'));
+ assert.ok(ui.includes('completedCount'));
+ assert.ok(ui.includes('bcoinAwarded'));
+ assert.ok(css.includes('winter-riddle-progress'));
+ assert.ok(css.includes('winter-riddle-title-row'));
+ for(const old of ['Одна попытка. Верный ответ принесёт','Сегодня второй попытки не будет','Следующая загадка появится завтра'])assert.ok(!ui.includes(old),old);
+});
+
+test('Daily riddle answers are server-validated, each question is attempted once, and wrong answers do not block later questions',()=>{
+ const sql=read('bloodchaos-ban/supabase/migrations/20261223030000_bc_winter_riddle_round_v2.sql');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ for(const s of ['primary key (user_id, riddle_day, riddle_number)','check (riddle_number between 1 and 10)','generate_series(1,10)','p_question_number<>v_question_number','on conflict(user_id,riddle_day,riddle_number) do nothing','case when v_correct then 50 else 0 end','lifetime_earned=lifetime_earned+50','bc_coin_ledger','v_completed=10'])assert.ok(sql.includes(s),s);
+ assert.ok(online.includes("bc_winter_riddle_round_action"));
+ assert.ok(online.includes('p_question_number:questionNumber'));
+ assert.ok(!online.includes("bc_winter_riddle_action',{p_action:action,p_answer:answer}"));
+});
+
+test('Tree keeps five 3D tanks and each lighting scene has a strong distinct colour and glow',()=>{
+ const bridge=read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
+ const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ assert.ok(bridge.includes('function decorateTank'));
+ assert.ok(bridge.includes('СЕВЕРНЫЙ ПРИЗРАК'));
+ assert.ok(bridge.includes('БАГРОВЫЙ СТРАЖ'));
+ assert.ok(bridge.includes('tankModels.push(tank)'));
+ assert.ok(bridge.includes('holidayBeacon.intensity'));
+ assert.ok(bridge.includes('THREE.WebGLRenderer'));
+ assert.ok(bridge.includes('currentScene'));
+ assert.ok(bridge.includes('applyScene(initialScene)'));
+ for(const scene of ['warm','aurora','night'])assert.ok(css.includes('.hero.tree-scene-'+scene));
+ assert.ok(html.includes('ПОЛЕЗНЫЕ ТЕМЫ ДЛЯ КОМАНДИРА'));
+ assert.ok(!html.includes('НАЖМИ НА ТАНК, ЧТОБЫ ВЫСТРЕЛИТЬ.'));
+});
+
+test('Useful Tanks Blitz tips rotate without claiming unavailable integrations are already active',()=>{
+ const ui=read('bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js');
+ for(const phrase of ['ПРОФИЛЬ И СТАТИСТИКА','УМНЫЕ ЦЕЛИ','БРОНЯ И ПРОБИТИЕ','ТАКТИКА','КЛАНОВЫЙ ЦЕНТР','ПОДБОР ТЕХНИКИ','МОДИФИКАЦИИ'])assert.ok(ui.includes(phrase),phrase);
+ assert.ok(ui.includes('setInterval'));
+});

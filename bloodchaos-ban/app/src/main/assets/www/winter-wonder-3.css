@@ -69,3 +69,19 @@
 .winter-riddle-card.riddle-won{border-color:#6fbc8a;box-shadow:0 0 22px #54bd7a22}
 .winter-riddle-card.riddle-lost{border-color:#8d5360}
 @media(max-width:390px){.winter-tree3-styles{grid-template-columns:repeat(3,minmax(0,1fr))}.winter-tree3-style{min-height:82px}.winter-riddle-answer{flex-direction:column}.winter-riddle-answer button{min-height:40px}}
+
+/* WINTER WONDER · ten-question daily riddle round */
+.winter-riddle-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.winter-riddle-title-row h3{margin:7px 0;color:#f5e8c9;font:900 18px system-ui;letter-spacing:1px}
+.winter-riddle-title-row>b{padding:6px 8px;border:1px solid #9c794d;border-radius:20px;background:#302518;color:#f5d894;font:900 8px system-ui;letter-spacing:.7px;white-space:nowrap}
+.winter-riddle-progress{height:8px;margin:9px 0 5px;border-radius:20px;background:#27313a;overflow:hidden}
+.winter-riddle-progress i{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#9c293d,#e6bd69,#a8efc2);box-shadow:0 0 13px #e6bd6966;transition:width .25s ease}
+.winter-riddle-progress-copy{display:flex;justify-content:space-between;gap:8px;color:#9eacb4;font:800 8px system-ui;letter-spacing:.6px;font-variant-numeric:tabular-nums}
+.winter-riddle-number{margin-top:14px;color:#d9bd7d;font:900 9px system-ui;letter-spacing:1.2px}
+.winter-riddle-copy{min-height:56px}
+.winter-riddle-card.riddle-won{border-color:#6fbc8a;box-shadow:0 0 25px #54bd7a35}
+.winter-riddle-card.riddle-lost{border-color:#b16b78;box-shadow:0 0 20px #c34a5b24}
+.winter-riddle-answer button{min-width:118px}
+.tree-meme-banner b.tree-tip-changing{opacity:.15;transform:translateY(3px)}
+.tree-meme-banner b{transition:opacity .18s ease,transform .18s ease}
+@media(prefers-reduced-motion:reduce){.winter-riddle-progress i,.tree-meme-banner b{transition:none}}
