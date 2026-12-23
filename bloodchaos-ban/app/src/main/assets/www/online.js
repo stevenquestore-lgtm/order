@@ -605,13 +605,26 @@ async function ensureSupabaseLibrary(){
 function emitNetworkDiagnostics(){
  window.dispatchEvent(new CustomEvent('bc:network-diagnostics',{detail:window.BCNetworkDiagnostics}));
 }
+function recordNetworkProbe(result){
+ const android=window.BCNetworkDiagnostics?.android||{};
+ window.BloodChaosDiagnostics?.log('network.probe',{
+  state:result.state,
+  http_status:result.httpStatus,
+  error_class:result.errorClass||'none',
+  validated:typeof android.validated==='boolean'?android.validated:undefined,
+  vpn:typeof android.vpn==='boolean'?android.vpn:undefined,
+  transport:android.transport
+ });
+}
 async function probeSupabaseReachability(reason='startup'){
  if(networkProbePromise)return networkProbePromise;
  const c=config();
  if(!c){
-  window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:{state:'not_configured',reachable:null,httpStatus:null,checkedAt:Date.now(),reason}};
+  const result={state:'not_configured',reachable:null,httpStatus:null,checkedAt:Date.now(),reason,errorClass:null};
+  window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
   emitNetworkDiagnostics();
-  return window.BCNetworkDiagnostics.supabase;
+  recordNetworkProbe(result);
+  return result;
  }
  const controller=new AbortController();
  let timer=0;
@@ -623,12 +636,14 @@ async function probeSupabaseReachability(reason='startup'){
    const result={state:response.status>=500?'service_error':'reachable',reachable:true,httpStatus:response.status,checkedAt:Date.now(),reason,errorClass:null};
    window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
    emitNetworkDiagnostics();
+   recordNetworkProbe(result);
    return result;
   }catch(error){
    const timedOut=error?.name==='AbortError';
    const result={state:timedOut?'timeout':'connection_error',reachable:false,httpStatus:null,checkedAt:Date.now(),reason,errorClass:timedOut?'timeout':'dns_tls_cors_or_connection'};
    window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
    emitNetworkDiagnostics();
+   recordNetworkProbe(result);
    return result;
   }finally{
    if(timer)window.clearTimeout(timer);
