@@ -57,7 +57,7 @@ as $$
       where coalesce(p_state->>'phase','')='player_defend'
         and coalesce(p_state->>'mode','podkidnoy')='perevodnoy'
         and not exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e where e->'defense'<>'null'::jsonb)
-        and jsonb_array_length(coalesce(p_state->'player_hand','[]'::jsonb))>jsonb_array_length(coalesce(p_state->'table','[]'::jsonb))+1
+        and jsonb_array_length(coalesce(p_state->'ai_hand','[]'::jsonb))>=jsonb_array_length(coalesce(p_state->'table','[]'::jsonb))+1
         and exists(select 1 from jsonb_array_elements(coalesce(p_state->'table','[]'::jsonb)) e where (e->>'attack')::integer%9=c::integer%9)
     ),'[]'::jsonb),
     'modeLabel',case coalesce(p_state->>'mode','podkidnoy')
