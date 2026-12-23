@@ -255,5 +255,9 @@ begin
   if (select state->>'engine_version' from public.bc_hikari_durak_sessions where id=v_new_id)<>'2' then
     raise exception 'New APK did not start the v2 rules engine';
   end if;
+  v_loaded:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','perevodnoy'),gen_random_uuid());
+  if (v_loaded->>'session_id')::uuid<>v_new_id then
+    raise exception 'Active v2 session was not recovered when a new start request arrived';
+  end if;
 end
 $durak_v2_legacy_compatibility$;
