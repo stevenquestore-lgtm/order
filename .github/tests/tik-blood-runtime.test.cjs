@@ -460,3 +460,14 @@ test('Tik Blood retries transient network failures and refreshes immediately aft
  assert.match(js,/window\.addEventListener\("offline"/);
  assert.match(js,/fetchFeed\(true\)/);
 });
+
+
+test('Tik Blood stops before route changes and starts its soundtrack automatically on re-entry', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  assert.match(js, /bc-view-will-change/);
+  assert.match(js, /if\(event\.detail&&event\.detail\.to!=="tikblood"\)deactivateFeed\(\)/);
+  assert.match(js, /startSoundtrack\(true\)\.then\(started/);
+  assert.match(app, /new CustomEvent\('bc-view-will-change'/);
+  assert.match(app, /tikBloodPage&&!tikBloodPage\.classList\.contains\('hidden'\)/);
+});
