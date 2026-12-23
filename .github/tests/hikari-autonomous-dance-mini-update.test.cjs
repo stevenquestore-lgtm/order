@@ -12,30 +12,25 @@ const audio=fs.readFileSync(path.join(www,'boot-audio.js'),'utf8');
 
 test('startup screen and intro soundtrack both use a 17-second cutoff',()=>{
  assert.ok(html.includes('},17000)})();'));
- assert.match(html,/stopTimer=setTimeout\(\(\)=>\{stopped=true;window\.BC_BOOT_MEME_ACTIVE=false\},17000\)/);
- assert.match(audio,/setTimeout\(stop,17000\)/);
- assert.match(audio,/},17000\)/);
+ assert.match(html,/stopTimer=setTimeout\\(\\(\\)=>\\{stopped=true;window\\.BC_BOOT_MEME_ACTIVE=false\\},17000\\)/);
+ assert.match(audio,/setTimeout\\(stop,17000\\)/);
+ assert.match(audio,/},17000\\)/);
  assert.ok(!html.includes('},20000)})();'));
 });
 
-test('manual emotion picker is hidden and autonomous reactions wait for the VRM model',()=>{
+test('Hikari has no unsolicited greeting and only reacts to queued game events',()=>{
  assert.match(html,/hikari-reaction-studio hidden/);
- assert.match(autonomy,/lastVisualAt/);
- assert.match(autonomy,/\['greet','smile','curious','shy','heart','cheer'\]/);
- assert.match(autonomy,/window\.HikariVRM\?\.react\?\.\(action\)/);
+ assert.match(autonomy,/lastPresentedGameEvent/);
+ assert.match(autonomy,/function pendingGameEvent/);
+ assert.match(autonomy,/window\\.HikariVRM\\?\\.react\\?\\.\\(/);
+ assert.doesNotMatch(autonomy,/function greeting|speakDynamic|HikariVoice|Доброе утро|С возвращением/);
  assert.match(autonomy,/hikari-vrm-ready/);
- assert.match(vrm,/dispatchEvent\(new CustomEvent\('hikari-vrm-ready'\)\)/);
- assert.match(autonomy,/!window\.HikariVRM/);
+ assert.match(vrm,/dispatchEvent\\(new CustomEvent\\('hikari-vrm-ready'\\)\\)/);
 });
 
-test('Hikari dance studio exposes one automatic choreography with eight changing styles',()=>{
- const start=html.indexOf('<div class="hikari-dance-studio"');
- const end=html.indexOf('<div class="hikari-reaction-studio',start);
- const studio=html.slice(start,end);
- assert.match(studio,/data-hikari-dance="auto"/);
- assert.doesNotMatch(studio,/data-hikari-dance="(?:aurora|ballet|pop|victory)"/);
- assert.ok(vrm.includes("['sixseven','shuffle','wave','step','twirl','pop','ballet','victory']"));
- assert.ok(vrm.includes("Math.floor(elapsed / 5) % 8"));
- assert.match(vrm,/playDance\('auto', 40000\)/);
- assert.match(studio,/data-hikari-dance-stop/);
+test('Hikari dance studio and dance playback are removed',()=>{
+ const pet=html.slice(html.indexOf('<section id="pet"'),html.indexOf('<section id="music"'));
+ assert.doesNotMatch(pet,/hikari-dance-studio|data-hikari-dance=|data-hikari-dance-stop/);
+ assert.match(vrm,/playDance\\(\\) \\{ return false; \\}/);
+ assert.doesNotMatch(vrm,/data-hikari-dance="auto"/);
 });
