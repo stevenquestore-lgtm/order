@@ -226,7 +226,7 @@ async function start(){
   selectedMode=game.mode||selectedMode;
   try{localStorage.setItem(modeKey(),selectedMode)}catch(e){}
   transferSelectMode=false;paint();setStatus(game.phase==='player_attack'?'ТВОЯ АТАКА':'ТВОЯ ЗАЩИТА');
-  if(!saved)speakEvent('start');else speakEvent(game.event);
+  speakEvent(game.event==='start'?'start':game.event);
  }catch(error){showLobby();message.textContent=error.message||'Не удалось начать партию.';setStatus('ОШИБКА ПОДКЛЮЧЕНИЯ')}
  finally{setBusy(false);paint()}
 }
