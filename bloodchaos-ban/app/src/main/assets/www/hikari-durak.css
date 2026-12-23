@@ -7,12 +7,9 @@
 .hd-lobby-title small{display:block;color:#e5c27b;font-size:9px;font-weight:900;letter-spacing:.2em}
 .hd-lobby-title b{display:block;margin:7px 0;color:#f5d28a;font-size:clamp(23px,6vw,32px);letter-spacing:.06em}
 .hd-lobby-title p{margin:0;color:#c9bdc2;font-size:12px}
-.hd-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.hd-mode{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:145px;padding:12px 10px;border:1px solid #ffffff24;border-radius:14px;background:linear-gradient(145deg,#211b25,#10151e);color:#e9e1d8;text-align:left}
-.hd-mode b{color:#f3d28e;font-size:clamp(10px,2.7vw,13px);letter-spacing:.05em}
-.hd-mode span{font-size:10px;line-height:1.45;color:#c9bdc2}
-.hd-mode small{margin-top:auto;color:#d4a75d;font-size:8px;font-weight:900;letter-spacing:.12em}
-.hd-mode.is-selected{border-color:#e4bd70;box-shadow:0 0 0 1px #e4bd7044,inset 0 0 22px #bd8a3820;background:linear-gradient(145deg,#39232c,#151923)}
+.hd-classic-rules{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #e4bd7055;border-radius:14px;background:linear-gradient(145deg,#39232c,#151923)}
+.hd-classic-rules b{color:#f3d28e;font-size:12px;letter-spacing:.06em}
+.hd-classic-rules span{font-size:11px;line-height:1.55;color:#d4c7cc}
 .hd-start{width:100%;min-height:50px}
 .hd-match{display:flex;flex-direction:column;gap:12px}
 .hd-match.hidden{display:none!important}
@@ -35,4 +32,4 @@
 .hd-hikari{transition:border-color .2s,box-shadow .2s}
 .hd-hikari.is-reacting{border-color:#e5bf70;box-shadow:0 0 24px #d49b4c22}
 @keyframes hd-card-deal{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:520px){.hd-modes{grid-template-columns:1fr}.hd-mode{min-height:0;display:grid;grid-template-columns:1fr auto;align-items:center}.hd-mode span{grid-column:1/-1}.hd-mode small{grid-column:2;grid-row:1}.hd-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.hd-stat{padding:8px 4px}.hd-stat small{font-size:7px}.hd-pair{min-width:92px}.hd-table{min-height:145px;max-height:30vh;padding:8px;gap:6px}}
+@media(max-width:520px){.hd-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.hd-stat{padding:8px 4px}.hd-stat small{font-size:7px}.hd-pair{min-width:92px}.hd-table{min-height:145px;max-height:30vh;padding:8px;gap:6px}}
