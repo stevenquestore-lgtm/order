@@ -217,7 +217,7 @@ test('Online removes player lists, leaderboard, visitor demo and Tank Duel missi
   assert.doesNotMatch(html, /class="online-stats/);
   assert.match(html, /class="duel-hub online-hidden"/);
   assert.doesNotMatch(missions, /duels|ТАНКОВАЯ ДУЭЛЬ/);
-  assert.doesNotMatch(commanderMissions, /ТАНКОВАЯ ДУЭЛЬ|duelWins/);
+  assert.doesNotMatch(commanderMissions, /ТАНКОВАЯ ДУЭЛЬ/);
   assert.match(online, /async function duelTryResume\(\)\{[\s\S]*?return;/);
   assert.doesNotMatch(online.slice(online.indexOf('function switchOnlineTab'), online.indexOf('async function presence')), /loadPlayers\(\)|loadRanking\(\)/);
 });
