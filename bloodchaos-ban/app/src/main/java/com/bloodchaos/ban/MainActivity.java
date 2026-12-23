@@ -1988,7 +1988,7 @@ public class MainActivity extends Activity {
         if (web != null) {
             web.resumeTimers();
             web.onResume();
-            web.evaluateJavascript("if(window.BCTikBloodResume){window.BCTikBloodResume();}", null);
+            web.evaluateJavascript("if(window.BCTikBloodResume){window.BCTikBloodResume();}if(window.BloodChaosMusicOnForeground){window.BloodChaosMusicOnForeground();}", null);
         }
         dispatchNativeNetworkStatus("activity_resume");
         // Recreate the Android speech service after returning from a network outage
