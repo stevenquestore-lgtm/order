@@ -10,7 +10,7 @@
   const select=document.getElementById('hikariVoiceSelect'),button=document.getElementById('hikariVoicePreview'),status=document.getElementById('hikariVoicePickerStatus');
   if(!select)return;
   select.replaceChildren();
-  for(const voice of voiceCatalog){const option=document.createElement('option');option.value=voice.id;option.textContent=voice.display_name||'Голос Хикари';select.appendChild(option)}
+  for(const voice of voiceCatalog){const option=document.createElement('option');option.value=voice.id;option.textContent=(voice.display_name||'Голос Хикари')+(Array.isArray(voice.tags)&&voice.tags.length?' · '+voice.tags.slice(0,2).join(', '):'');select.appendChild(option)}
   select.disabled=!voiceCatalog.length;
   if(selectedVoiceId)select.value=selectedVoiceId;
   if(button)button.disabled=!voiceCatalog.length;
