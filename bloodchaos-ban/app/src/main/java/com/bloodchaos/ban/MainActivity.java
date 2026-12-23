@@ -619,9 +619,12 @@ public class MainActivity extends Activity {
         if (data == null) return;
         String host = data.getHost();
         String path = data.getPath();
-        if (!"https".equalsIgnoreCase(data.getScheme())
-                || host == null || !"xqesmgtcxzafhsclwway.supabase.co".equalsIgnoreCase(host)
-                || path == null || !"/auth/v1/verify".equals(path)) return;
+        boolean supabaseVerify = "https".equalsIgnoreCase(data.getScheme())
+                && host != null && "xqesmgtcxzafhsclwway.supabase.co".equalsIgnoreCase(host)
+                && path != null && "/auth/v1/verify".equals(path);
+        boolean appCallback = "bloodchaos".equalsIgnoreCase(data.getScheme())
+                && host != null && "auth-callback".equalsIgnoreCase(host);
+        if (!supabaseVerify && !appCallback) return;
         pendingAuthCallbackUrl = data.toString();
         deliverPendingAuthCallback();
     }

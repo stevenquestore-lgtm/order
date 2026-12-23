@@ -10,7 +10,9 @@ function saveBlockedClusters(){
  // Keep the current selection only in memory. A fresh app launch starts with all clusters open.
  try{localStorage.removeItem('bc_cluster_blocked_v1')}catch(e){}
 }
+function hasPrivateClusterAccess(){try{return typeof window.BloodChaosPrivateIsUnlocked==='function'&&window.BloodChaosPrivateIsUnlocked()}catch(e){return false}}
 function applyCurrentFilter(){
+ if(!hasPrivateClusterAccess()){setFilterStatus('denied','Открой Приват, чтобы управлять Cluster Ban.');return}
  if(!window.BloodChaos||typeof BloodChaos.start!=='function'){
   setFilterStatus('denied','Android-мост не готов. Перезапусти приложение и повтори попытку.');
   return;
@@ -47,6 +49,7 @@ function render(){
  if(summary)summary.textContent=blocked.size===0?'Все 6 кластеров доступны · фильтр выключен'+bestText:blocked.size+' из 6 кластеров заблокировано'+bestText;
 }
 function requestClusterPings(){
+ if(!hasPrivateClusterAccess()){setFilterStatus('denied','Проверка кластеров доступна только в Привате.');return}
  if(pingBusy)return;
  if(!window.BloodChaos||typeof BloodChaos.checkClusterPings!=='function'){
   setFilterStatus('denied','Проверка пинга недоступна: обнови приложение.');
