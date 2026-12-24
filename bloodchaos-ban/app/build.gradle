@@ -14,8 +14,7 @@ android {
         versionName '1.7.402'
     }
 
-    // Package only the generated asset tree. Music archives and source MP3s
-    // remain in the repository as build inputs, not inside the installed APK.
+    // Package the generated asset tree, including the complete offline music library.
     sourceSets {
         main {
             assets.srcDirs = ["$buildDir/generated/packagedAssets"]
@@ -444,16 +443,26 @@ def prepareBloodChaosMusicBase = tasks.register('prepareBloodChaosMusicBase') {
         if (!fullManifestFile.isFile()) throw new GradleException('Full BLOODCHAOS music manifest is missing.')
         def fullNames = new groovy.json.JsonSlurper().parse(fullManifestFile)
         if (!(fullNames instanceof List) || fullNames.size() < 100) throw new GradleException('Full BLOODCHAOS music manifest is incomplete.')
-        if (!musicBaseTrackNames.every { fullNames.contains(it) && new File(fullDir, it).isFile() }) {
-            throw new GradleException('One or more offline starter tracks are missing.')
+        def missingTracks = fullNames.findAll { !(it instanceof String) || !new File(fullDir, it).isFile() || new File(fullDir, it).length() < 1024L }
+        if (!missingTracks.isEmpty()) {
+            throw new GradleException('Full offline music library is incomplete; missing/invalid tracks: ' + missingTracks.join(', '))
+        }
+        if (!musicBaseTrackNames.every { fullNames.contains(it) }) {
+            throw new GradleException('One or more required offline starter tracks are missing from the full library.')
         }
         delete(musicBaseDir)
         musicBaseDir.mkdirs()
-        musicBaseTrackNames.each { name ->
+        fullNames.each { name ->
             copy { from(new File(fullDir, name)); into(musicBaseDir) }
         }
-        new File(musicBaseDir, 'manifest.json').setText(groovy.json.JsonOutput.toJson(musicBaseTrackNames), 'UTF-8')
-        println("BLOODCHAOS MUSIC: ${musicBaseTrackNames.size()} starter tracks stay available offline in the APK.")
+        new File(musicBaseDir, 'manifest.json').setText(groovy.json.JsonOutput.toJson(fullNames), 'UTF-8')
+        def copiedNames = new groovy.json.JsonSlurper().parse(new File(musicBaseDir, 'manifest.json'))
+        if (copiedNames.size() != fullNames.size() || copiedNames.toSet() != fullNames.toSet() ||
+            copiedNames.any { !new File(musicBaseDir, it).isFile() }) {
+            throw new GradleException('Full offline APK music library verification failed.')
+        }
+        def totalBytes = copiedNames.sum { new File(musicBaseDir, it).length() } as long
+        println("BLOODCHAOS MUSIC: embedded all ${copiedNames.size()} tracks (${totalBytes} bytes) directly in the APK; no first-run archive download required.")
     }
 }
 
