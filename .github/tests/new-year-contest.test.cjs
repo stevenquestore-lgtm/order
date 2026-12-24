@@ -9,6 +9,13 @@ test('New Year contest is wired into the Android app shell', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   assert.match(html, /new-year-contest\.css/);
   assert.match(html, /new-year-contest\.js/);
+  assert.match(html, /id="bcHomeContestShortcut"/, 'standalone contest shortcut is present in the home dashboard');
+  const contestJs = read('bloodchaos-ban/app/src/main/assets/www/new-year-contest.js');
+  assert.match(contestJs, /function ensureHomeContestShortcut\(\)/);
+  assert.match(contestJs, /button\.addEventListener\('click',openContest\)/, 'home shortcut opens the existing contest flow');
+  assert.match(contestJs, /ensureHomeContestShortcut\(\)/);
+  const contestCss = read('bloodchaos-ban/app/src/main/assets/www/new-year-contest.css');
+  assert.match(contestCss, /#bcHomeContestShortcut\{[\s\S]*?display:flex!important[\s\S]*?visibility:visible!important/);
   const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
   assert.match(online, /BloodChaosNewYearContestAPI/);
   assert.match(online, /bc_new_year_contest_action/);

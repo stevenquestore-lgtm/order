@@ -621,11 +621,13 @@ insert into auth.users(id,email,raw_user_meta_data)
 values('00000000-0000-0000-0000-000000000006','steelprogression@example.test','{"username":"SteelProgressionTest"}'::jsonb);
 insert into public.bc_coin_accounts(user_id,balance,lifetime_earned,lifetime_spent)
 values('00000000-0000-0000-0000-000000000006',1000,1000,0);
+-- Anchor the fixture inside the current database day. Using now()-N minutes
+-- made the first rows fall on yesterday when CI ran shortly after midnight UTC.
 insert into public.bc_steel_runs(id,user_id,mode,map,tank_class,started_at,status,finished_at,elapsed_seconds)
 values
- ('60000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '10 minutes','finished',now()-interval '8 minutes',120),
- ('60000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '9 minutes','finished',now()-interval '7 minutes',120),
- ('60000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000006','survival','depot','medium',now()-interval '8 minutes','finished',now()-interval '6 minutes',120);
+ ('60000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000006','survival','depot','medium',current_date::timestamptz+interval '11 hours 50 minutes','finished',current_date::timestamptz+interval '11 hours 52 minutes',120),
+ ('60000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000006','survival','depot','medium',current_date::timestamptz+interval '11 hours 51 minutes','finished',current_date::timestamptz+interval '11 hours 53 minutes',120),
+ ('60000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000006','survival','depot','medium',current_date::timestamptz+interval '11 hours 52 minutes','finished',current_date::timestamptz+interval '11 hours 54 minutes',120);
 insert into public.bc_steel_rewards(run_id,user_id,credits,xp,kills,wave,bosses,won)
 values
  ('60000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000006',0,0,2,5,1,false),
