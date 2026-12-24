@@ -154,7 +154,6 @@ test('Tik Blood rotates unique background tracks from the complete MP3/M4A libra
   assert.match(js, /music\/tracks\/manifest\.json/);
   assert.ok(js.includes('/\\.(mp3|m4a)$/i'));
   assert.match(js, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== currentSoundtrack\)\)/);
-  assert.match(js, /startSoundtrack\(true\)/, 'Each video transition must select a fresh shuffled track');
   const showCurrent = js.slice(js.indexOf('function showCurrent()'), js.indexOf('function swapToStandby'));
   assert.match(showCurrent, /selectedVideoKey !== soundtrackVideoKey/);
   assert.match(showCurrent, /startSoundtrack\(true\)/, 'Each newly displayed clip must select a fresh shuffled track.');
@@ -486,7 +485,7 @@ test('Tik Blood stops before route changes and starts its soundtrack automatical
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
   assert.match(js, /bc-view-will-change/);
   assert.match(js, /if\(event\.detail&&event\.detail\.to!=="tikblood"\)deactivateFeed\(\)/);
-  assert.match(js, /startSoundtrack\(true\)\.then\(started/);
+  assert.match(js, /startSoundtrack\(!currentSoundtrack\)\.then\(started/);
   assert.match(app, /new CustomEvent\('bc-view-will-change'/);
   assert.match(app, /tikBloodPage&&!tikBloodPage\.classList\.contains\('hidden'\)/);
 });
