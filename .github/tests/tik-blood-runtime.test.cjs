@@ -91,11 +91,15 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
 });
 
 
-test('Tik Blood routes Pixabay video through the Supabase Range proxy and keeps autoplay denial recoverable', () => {
+test('Tik Blood uses the Pixabay CDN directly and keeps the Range proxy as a one-time fallback', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts');
   assert.match(js, /function playbackUrl\(/);
-  assert.match(js, /FEED_URL\.replace\("\/tik-blood-feed", "\/tik-blood-video"\)/);
+  assert.match(js, /return parsed\.href/);
+  assert.match(js, /function proxyPlaybackUrl\(/);
+  assert.match(js, /function tryProxyFallback\(/);
+  assert.match(js, /element\.dataset\.tbProxyTried = "1"/);
+  assert.match(js, /tryProxyFallback\(element, "media_error"\)/);
   assert.match(js, /video\.src = playbackUrl\(item\.url\)/);
   assert.match(js, /standby\.src = playbackUrl\(nextItem\.url\)/);
   assert.match(js, /НАЖМИ НА ВИДЕО/);
@@ -255,9 +259,12 @@ test('Tik Blood controls use the refreshed responsive visual treatment', () => {
   assert.match(css, /@media\(max-width:520px\)/);
 });
 
-test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After backoff', () => {
+test('Tik Blood protects the active stream before warming one upcoming clip', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.match(js, /standby\.preload = "auto"/);
+  assert.match(js, /bufferedAheadSeconds\(video\) >= 12/);
+  assert.match(js, /standby\.preload = desiredPreload/);
+  assert.match(js, /desiredPreload === "auto"/);
+  assert.match(js, /timeupdate/);
   assert.match(js, /feedRetryDelay = Math\.max\(8000, Math\.min\(60000, retryAfter \* 1000\)\)/);
   assert.match(js, /\}, feedRetryDelay\)/);
 });
