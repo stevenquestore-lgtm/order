@@ -241,9 +241,11 @@ async function openGift(ctx,eventId=null){
 }
 window.BCOpenWinterGift=(ctx,eventId)=>openGift(ctx,eventId);
 window.BCPrepareWinterEventSound=prepareOpenSound;
-let winterGiftMusicTimer=null,winterGiftMusicTrack='Zvenit_yanvarskaya_vyuga_remix.mp3';
+let winterGiftMusicStartTimer=null,winterGiftMusicStopTimer=null,winterGiftMusicResolve=null,winterGiftMusicTrack='Zvenit_yanvarskaya_vyuga_remix.mp3';
 window.BCStopWinterEventMusic=()=>{
- if(winterGiftMusicTimer){clearTimeout(winterGiftMusicTimer);winterGiftMusicTimer=null}
+ if(winterGiftMusicStartTimer){clearTimeout(winterGiftMusicStartTimer);winterGiftMusicStartTimer=null}
+ if(winterGiftMusicStopTimer){clearTimeout(winterGiftMusicStopTimer);winterGiftMusicStopTimer=null}
+ if(winterGiftMusicResolve){winterGiftMusicResolve(false);winterGiftMusicResolve=null}
  try{
   if(typeof window.BloodChaosStopGiftTrack==='function')window.BloodChaosStopGiftTrack(winterGiftMusicTrack);
   document.querySelectorAll('audio').forEach(audio=>{
@@ -252,15 +254,21 @@ window.BCStopWinterEventMusic=()=>{
   });
  }catch(error){console.warn('[WINTER WONDER] Could not stop wagon music',error)}
 };
-window.BCPlayWinterEventMusic=async()=>{
+window.BCPlayWinterEventMusic=()=>{
  window.BCStopWinterEventMusic();
- try{
-  prepareOpenSound();
-  if(typeof window.BloodChaosPlayGiftTrack!=='function')return false;
-  const started=await window.BloodChaosPlayGiftTrack(winterGiftMusicTrack);
-  if(started)winterGiftMusicTimer=setTimeout(()=>window.BCStopWinterEventMusic(),20_000);
-  return started;
- }catch(error){console.warn('[WINTER WONDER] Wagon music unavailable',error);return false}
+ prepareOpenSound();
+ if(typeof window.BloodChaosPlayGiftTrack!=='function')return Promise.resolve(false);
+ return new Promise(resolve=>{
+  winterGiftMusicResolve=resolve;
+  winterGiftMusicStartTimer=setTimeout(async()=>{
+   winterGiftMusicStartTimer=null;winterGiftMusicResolve=null;
+   try{
+    const started=await window.BloodChaosPlayGiftTrack(winterGiftMusicTrack);
+    if(started)winterGiftMusicStopTimer=setTimeout(()=>window.BCStopWinterEventMusic(),30_000);
+    resolve(started);
+   }catch(error){console.warn('[WINTER WONDER] Wagon music unavailable',error);resolve(false)}
+  },10_000);
+ });
 };
 let visitorActive=false;
 const DROP_MIN_MS=60_000;
