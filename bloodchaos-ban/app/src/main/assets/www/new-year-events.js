@@ -54,7 +54,11 @@ function openGiftAuthGate(context='gift'){
  const modal=document.createElement('div');modal.className='bc-ny-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Вход для получения подарка');
  modal.innerHTML='<div class="bc-ny-card bc-ny-auth-card"><div class="bc-ny-globe-wrap"><img class="bc-ny-snow-globe" src="assets/bcoin/snow-globe.svg" alt="Новогодний подарок"></div><small>НОВОГОДНЕЕ ЧУДО · BLOODCHAOS</small><b class="bc-ny-result">ПОДАРОК ЖДЁТ СВОЕГО КОМАНДИРА</b><span class="bc-ny-weight">Чтобы получить и сохранить награду, сначала войди в аккаунт или зарегистрируйся. Подарки привязываются к аккаунту командира.</span><button type="button" class="bc-ny-auth-register">ЗАРЕГИСТРИРОВАТЬСЯ</button><button type="button" class="bc-ny-auth-login">УЖЕ ЕСТЬ АККАУНТ · ВОЙТИ</button><button type="button" class="bc-ny-auth-close">ПОЗЖЕ</button></div>';
  const resultTitle=modal.querySelector('.bc-ny-result'),resultText=modal.querySelector('.bc-ny-weight');
- if(context==='album'||context==='collection'){
+ if(context==='contest'){
+  modal.setAttribute('aria-label','Регистрация для участия в новогоднем конкурсе');
+  resultTitle.textContent='УЧАСТИЕ ТОЛЬКО ДЛЯ ЗАРЕГИСТРИРОВАННЫХ';
+  resultText.textContent='Чтобы участвовать в новогоднем конкурсе и претендовать на один из пяти подарков, сначала зарегистрируй аккаунт. Уже есть аккаунт? Просто войди. После входа вернись к конкурсу — он будет доступен.';
+ }else if(context==='album'||context==='collection'){
   modal.setAttribute('aria-label','Вход для сохранения зимней коллекции');
   resultTitle.textContent='ЗИМНЯЯ КОЛЛЕКЦИЯ ЖДЁТ ТЕБЯ';
   resultText.textContent='Гостям доступны все праздничные активности и просмотр коллекции. Войди или зарегистрируйся, чтобы сохранять личные находки, прогресс и награды.';
