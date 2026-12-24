@@ -106,7 +106,7 @@ function startCountdown(){
  tick();deadlineTimer=setInterval(tick,1000);
 }
 async function openContest(){
- if(!window.BloodChaosAuth?.isAuthenticated||!window.BloodChaosAuth?.userId){if(typeof window.BCOpenWinterAuthGate==='function')window.BCOpenWinterAuthGate('gift');return}
+ if(!window.BloodChaosAuth?.isAuthenticated||!window.BloodChaosAuth?.userId){if(typeof window.BCOpenWinterAuthGate==='function')window.BCOpenWinterAuthGate('contest');return}
  createPanel();
  const join=document.getElementById('bcNewYearJoin');
  join.addEventListener('click',()=>loadContest('join'));
