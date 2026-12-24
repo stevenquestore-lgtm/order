@@ -489,3 +489,22 @@ test('Tik Blood stops before route changes and starts its soundtrack automatical
   assert.match(app, /new CustomEvent\('bc-view-will-change'/);
   assert.match(app, /tikBloodPage&&!tikBloodPage\.classList\.contains\('hidden'\)/);
 });
+
+
+test('Tik Blood can lock one soundtrack across clips and resume shuffled tracks on demand', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const showCurrent = js.slice(js.indexOf('function showCurrent()'), js.indexOf('function swapToStandby'));
+  assert.match(js, /const KEEP_SOUNDTRACK_KEY = "bc_tikblood_keep_track_v1"/);
+  assert.match(js, /keepTrackButton\?\.addEventListener\("click"/);
+  assert.match(js, /continueTrackButton\?\.addEventListener\("click"/);
+  assert.match(showCurrent, /!keepSoundtrack && soundEnabled && soundtrackFiles\.length/);
+  assert.match(js, /startSoundtrack\(true\)/);
+  assert.match(js, /localStorage\.setItem\(KEEP_SOUNDTRACK_KEY, "1"\)/);
+  assert.match(js, /localStorage\.setItem\(KEEP_SOUNDTRACK_KEY, "0"\)/);
+  assert.match(html, /id="tbKeepTrack"/);
+  assert.match(html, /id="tbContinueTrack"/);
+  assert.match(html, /ОСТАВИТЬ/);
+  assert.match(html, /ПРОДОЛЖИТЬ/);
+  assert.match(js, /aria-pressed/);
+});
