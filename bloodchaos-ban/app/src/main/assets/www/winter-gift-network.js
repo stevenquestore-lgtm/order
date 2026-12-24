@@ -23,6 +23,13 @@ function showNetworkDrop(event){
   if(!scene.isConnected)return;
   const gift=node('button','bc-winter-falling-gift','🎁');gift.type='button';gift.setAttribute('aria-label','Поймать общий новогодний подарок');
   scene.append(gift);
+  const decline=node('button','bc-winter-decline','ОТКАЗАТЬСЯ ОТ ПОДАРКА');
+  decline.type='button';decline.addEventListener('click',()=>{
+   window.BCStopWinterEventMusic?.();
+   scene.classList.add('is-leaving');
+   setTimeout(()=>{scene.remove();active=false},450);
+  });
+  scene.append(decline);
   gift.addEventListener('animationend',()=>{
    if(!gift.isConnected)return;
    gift.classList.remove('is-falling');gift.classList.add('is-landed');gift.innerHTML='<span>🎁</span><small>ПОЙМАТЬ ПОДАРОК</small>';
