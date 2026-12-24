@@ -135,11 +135,11 @@ test('guest storefront loads public products and every public review as soon as 
  const products=fs.readFileSync(path.join(root,'supabase/migrations/20261223010000_bc_marketplace_catalog_owner_admin.sql'),'utf8');
  const reviews=fs.readFileSync(path.join(root,'supabase/migrations/20261223020000_bc_marketplace_customer_reviews.sql'),'utf8');
  assert.match(js,/bc:supabase-ready/);
- assert.match(js,/from\\('bc_market_products'\\)\\.select/);
- assert.match(js,/from\\('bc_market_reviews'\\)\\.select/);
- assert.match(js,/from\\('bc_market_admin_reviews'\\)\\.select/);
- assert.match(js,/if\\(!isOwner\\(\\)\\)query=query\\.eq\\('is_active',true\\)/);
- assert.match(products,/for select to anon\\s+using \\(is_active\\)/i);
- assert.match(reviews,/grant select on public\\.bc_market_reviews to anon, authenticated/i);
- assert.match(reviews,/for select to anon, authenticated\\s+using \\(true\\)/i);
+ assert.match(js,/from\('bc_market_products'\)\.select/);
+ assert.match(js,/from\('bc_market_reviews'\)\.select/);
+ assert.match(js,/from\('bc_market_admin_reviews'\)\.select/);
+ assert.match(js,/if\(!isOwner\(\)\)query=query\.eq\('is_active',true\)/);
+ assert.match(products,/for select to anon\s+using \(is_active\)/i);
+ assert.match(reviews,/grant select on public\.bc_market_reviews to anon, authenticated/i);
+ assert.match(reviews,/for select to anon, authenticated\s+using \(true\)/i);
 });
