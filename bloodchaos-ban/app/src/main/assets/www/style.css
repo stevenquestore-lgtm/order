@@ -4149,6 +4149,8 @@ button:disabled{cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
 
 /* TIK BLOOD · cinematic glass controls */
+.tb-viewer{position:relative}
+.tb-controls button:focus-visible{outline:2px solid #9deaff;outline-offset:3px}
 .bc-tikblood-page .tb-viewer{position:relative;overflow:hidden;border:1px solid #72d9ff55;border-radius:22px;background:radial-gradient(ellipse at 50% -10%,#32cfff22,transparent 52%),linear-gradient(155deg,#111e31f5,#080d19f8 70%);box-shadow:0 22px 65px #000b,inset 0 1px #ffffff18,0 0 34px #39cfff12}
 .bc-tikblood-page .tb-player-wrap{border:1px solid #8ce7ff24;border-radius:15px;box-shadow:0 12px 36px #0009,0 0 25px #3ecbff13}
 .bc-tikblood-page .tb-controls{gap:9px;padding-top:12px}
