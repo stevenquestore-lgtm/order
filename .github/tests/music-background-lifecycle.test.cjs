@@ -45,24 +45,15 @@ test('Android pauses the WebView only after Tik Blood cleanup and preserves acti
 });
 
 
-test('Tik Blood downloads the full soundtrack when playing, pauses on buffering, and stops on exit', () => {
+test('Tik Blood uses bundled audio and never competes with video streaming for an archive download', () => {
   const tik = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const cleanup = tik.slice(tik.indexOf('function deactivateFeed()'), tik.indexOf('window.BCTikBloodCleanup'));
   const playerEvents = tik.slice(tik.indexOf('function attachMediaEvents'), tik.indexOf('const categoryButtons'));
-  assert.match(tik, /function startAutomaticMusicPackDownload\(\)/);
-  assert.match(tik, /pack\.download\(["']tikblood["']\)/);
-  assert.match(playerEvents, /pauseAutomaticMusicPackDownload\(["']waiting["']\)/);
-  assert.match(playerEvents, /pauseAutomaticMusicPackDownload\(["']stalled["']\)/);
-  assert.match(playerEvents, /startAutomaticMusicPackDownload\(\)/);
-  assert.match(cleanup, /BloodChaosMusicPack\?\.cancelDownload\?\.\(["']tikblood["']\)/);
-  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
-  assert.match(java, /musicPackPauseRequested\s*=\s*true/);
-  assert.match(java, /setRequestProperty\("Range",\s*"bytes="\s*\+\s*total\s*\+\s*"-"\)/);
-  assert.match(java, /music-pack\.zip\.download/);
-  const pause = java.slice(java.indexOf('@Override protected void onPause()'), java.indexOf('@Override protected void onResume()'));
-  assert.match(pause, /new Bridge\(\)\.pauseTikBloodMusicPackDownload\(\)/);
+  assert.doesNotMatch(tik, /startAutomaticMusicPackDownload|pauseAutomaticMusicPackDownload|pack\.download\(/);
+  assert.doesNotMatch(playerEvents, /downloadMusicPack|cancelDownload/);
+  assert.doesNotMatch(cleanup, /cancelDownload/);
+  assert.match(tik, /soundtrack\.loop = true/);
 });
-
 
 test('Returning to the app advances or resumes a BLOODCHAOS MUSIC track that ended while backgrounded', () => {
   const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
