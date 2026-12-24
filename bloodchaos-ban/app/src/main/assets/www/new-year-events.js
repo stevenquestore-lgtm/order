@@ -350,3 +350,4 @@ const winterTools=(()=>{
 winterTools.appendChild(albumButton);
 // Gift appearances are driven by the shared server event, never by per-device random timers.
 })();
+// Retry recovery resumes the same server-side winter casino round after a confirmed claim.
