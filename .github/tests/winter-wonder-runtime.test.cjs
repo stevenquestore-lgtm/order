@@ -131,3 +131,35 @@ test('guest winter album and collection stay playable and never call authenticat
   assert.match(collection, /ЗАРЕГИСТРИРОВАТЬСЯ/);
   assert.match(collection, /УЖЕ ЕСТЬ АККАУНТ · ВОЙТИ/);
 });
+
+test('shared gift drop uses the agreed exclusive BCoin odds and the exact 30-second plus 60-second cycle', () => {
+  const rewardMigration = read('bloodchaos-ban/supabase/migrations/20261224220000_bc_winter_gift_rewards_and_cycle_v2.sql');
+  const network = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js');
+  const networkCss = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.css');
+  for (const tier of [
+    "v_roll<1000", "v_roll<1500", "v_roll<2500", "v_roll<5000", "v_roll<7000",
+    "v_base_coins:=777", "v_base_coins:=300", "v_base_coins:=200", "v_base_coins:=100", "v_base_coins:=50", "v_base_coins:=0"
+  ]) assert.ok(rewardMigration.includes(tier), 'missing reward tier: ' + tier);
+  assert.match(rewardMigration, /interval '90 seconds'/);
+  assert.match(rewardMigration, /if v_coins>0 then/);
+  assert.match(network, /casino_start/);
+  assert.match(network, /casino_roll/);
+  assert.match(network, /casino_cashout/);
+  assert.match(network, /50% — пройти дальше · 30% — сжечь банк · 20% — умножить банк на ×5/);
+  assert.match(networkCss, /bc-winter-aurora/);
+  assert.match(networkCss, /bc-winter-globe-train/);
+  assert.match(networkCss, /bcWinterGlobeTrain/);
+});
+
+test('gift reward reveal uses server BCoin values and never opens casino for a zero-BCoin result', () => {
+  const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
+  assert.match(open, /const amount=Math\.max\(0,Number\(serverReward\.bcoin\)\|\|0\)/);
+  assert.match(open, /if\(eventId&&reward\.bcoin>0\)/);
+  assert.match(open, /БЕЗ BCOIN · 30%/);
+  assert.match(open, /50 BCOIN · 20%/);
+  assert.match(open, /100 BCOIN · 25%/);
+  assert.match(open, /200 BCOIN · 10%/);
+  assert.match(open, /300 BCOIN · 5%/);
+  assert.match(open, /777 BCOIN · 10%/);
+  assert.match(app, /Zvenit_yanvarskaya_vyuga_remix\.mp3/);
+});
