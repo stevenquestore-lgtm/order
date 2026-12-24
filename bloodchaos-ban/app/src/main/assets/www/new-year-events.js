@@ -179,9 +179,10 @@ async function openGift(ctx,eventId=null){
  }
  boxCode=serverReward.boxId||null;
  const rarity=serverReward.rarity;
- const reward={rarity,type:rarity==='rare'?'track':'coins',
-  icon:({common:'🎁',rare:'🎵',epic:'💠',legendary:'👑🎵',mythic:'🌌'}[rarity]||'🎁'),
-  text:serverReward.title+' · +'+serverReward.bcoin+' BCOIN',bcoin:serverReward.bcoin};
+ const amount=Math.max(0,Number(serverReward.bcoin)||0);
+ const reward={rarity,type:'coins',
+  icon:({common:'🎁',rare:'❄️',epic:'💎',legendary:'👑',mythic:'🌌',none:'🧊'}[rarity]||'🎁'),
+  text:(serverReward.title||'Зимний подарок')+(amount>0?' · +'+amount+' BCOIN':' · БЕЗ BCOIN'),bcoin:amount};
  if(boxCode)reward.boxCode=boxCode;
  playOpenSound(ctx,reward.rarity);
  card.classList.remove('bc-ny-card-opening','bc-ny-card-shaking');card.classList.add('bc-ny-card-reveal');
@@ -191,20 +192,22 @@ async function openGift(ctx,eventId=null){
  card.classList.toggle('bc-ny-card-rare',reward.rarity==='rare');
  card.classList.toggle('bc-ny-card-legendary',reward.rarity==='legendary'||reward.rarity==='mythic');
  card.classList.toggle('bc-ny-card-epic',reward.rarity==='epic');
- timer.textContent=({common:'🎁 ОБЫЧНЫЙ · 70%',rare:'❄️ РЕДКИЙ · 20%',epic:'💠 ЭПИЧЕСКИЙ · 7%',legendary:'👑 ЛЕГЕНДАРНЫЙ · 2,5%',mythic:'🌌 МИФИЧЕСКИЙ · 0,5%'}[reward.rarity]||'НОВОГОДНИЙ ПОДАРОК');
- button.disabled=false;button.textContent=reward.type==='track'?'ЗАБРАТЬ МУЗЫКАЛЬНЫЙ ПОДАРОК':'ЗАБРАТЬ '+reward.bcoin+' BCOIN';
- button.addEventListener('click',async()=>{if(reward.type==='track'){button.disabled=true;button.textContent='ЗАГРУЖАЮ…';try{const track=await randomTrack();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');modal.remove();toast((reward.rarity==='legendary'?'👑 ЛЕГЕНДАРНЫЙ ДРОП: ':'🎵 РЕДКИЙ ПОДАРОК: ')+track.replace(/\.(mp3|m4a)$/i,'')+(serverReward.boxTitle?' · 📦 '+serverReward.boxTitle:''));if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();return}catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';toast('Не удалось запустить трек. Проверь BLOOD MUSIC.');return}}modal.remove();toast('❄️ Получено '+reward.bcoin+' BCoin! Награда сохранена в альбоме командира.');if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();});
+ timer.textContent=({common:'🎁 50 BCOIN · 20%',rare:'❄️ 100 BCOIN · 25%',epic:'💎 200 BCOIN · 10%',legendary:'👑 300 BCOIN · 5%',mythic:'🌌 777 BCOIN · 10%',none:'🧊 БЕЗ BCOIN · 30%'}[reward.rarity]||'НОВОГОДНИЙ ПОДАРОК');
+ button.disabled=false;button.textContent=reward.bcoin>0?'ПОЛУЧИТЬ '+reward.bcoin+' BCOIN':'ЗАКРЫТЬ ПОДАРОК';
+ button.addEventListener('click',()=>{modal.remove();toast(reward.bcoin>0?'❄️ Получено '+reward.bcoin+' BCoin! Награда сохранена в аккаунте.':'🧊 В этот раз подарок без BCoin. Следующий дроп уже скоро!');if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();});
 
- if(eventId){
-  const casino=document.createElement('button');casino.type='button';casino.className='bc-ny-casino-launch';casino.textContent='🎰 РИСКНУТЬ НАГРАДОЙ · ДО ×5';
-  casino.addEventListener('click',async()=>{casino.disabled=true;casino.textContent='ОТКРЫВАЕМ КАЗИНО…';try{if(typeof window.BCOpenWinterGiftCasino!=='function')throw new Error('Казино ещё загружается.');await window.BCOpenWinterGiftCasino(eventId);modal.remove();}catch(err){toast(err?.message||'Казино временно недоступно.');}finally{casino.disabled=false;casino.textContent='🎰 ПОПРОБОВАТЬ УМНОЖИТЬ ×5';}});
+ if(eventId&&reward.bcoin>0){
+  const casino=document.createElement('button');casino.type='button';casino.className='bc-ny-casino-launch';casino.textContent='🎰 ИГРАТЬ С '+reward.bcoin+' BCOIN · ДО ×5';
+  casino.addEventListener('click',async()=>{casino.disabled=true;casino.textContent='ОТКРЫВАЕМ КАЗИНО…';try{if(typeof window.BCOpenWinterGiftCasino!=='function')throw new Error('Казино ещё загружается.');await window.BCOpenWinterGiftCasino(eventId);modal.remove();}catch(err){toast(err?.message||'Казино временно недоступно.');}finally{casino.disabled=false;casino.textContent='🎰 ИГРАТЬ С '+reward.bcoin+' BCOIN · ДО ×5';}});
   card.append(casino);
+ }else if(eventId){
+  const note=document.createElement('p');note.className='bc-ny-weight';note.textContent='В этом дропе BCoin не выпал. Следующий общий подарок появится после паузы.';card.append(note);
  }
  modal.addEventListener('click',e=>{if(e.target===modal&&!button.disabled)modal.remove()});
 }
 window.BCOpenWinterGift=(ctx,eventId)=>openGift(ctx,eventId);
 window.BCPrepareWinterEventSound=prepareOpenSound;
-window.BCPlayWinterEventMusic=async()=>{try{prepareOpenSound();const track=await randomTrack();return typeof window.BloodChaosPlayGiftTrack==='function'?await window.BloodChaosPlayGiftTrack(track):false}catch(error){console.warn('[WINTER WONDER] Wagon music unavailable',error);return false}};
+window.BCPlayWinterEventMusic=async()=>{try{prepareOpenSound();const track='Zvenit_yanvarskaya_vyuga_remix.mp3';return typeof window.BloodChaosPlayGiftTrack==='function'?await window.BloodChaosPlayGiftTrack(track):false}catch(error){console.warn('[WINTER WONDER] Wagon music unavailable',error);return false}};
 let visitorActive=false;
 const DROP_MIN_MS=60_000;
 const DROP_MAX_MS=180_000;
