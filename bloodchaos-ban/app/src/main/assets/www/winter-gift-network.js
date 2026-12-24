@@ -30,7 +30,7 @@ function showNetworkDrop(event){
   },{once:true});
   gift.classList.add('is-falling');
   let caught=false;
-  const catchGift=()=>{
+  const catchGift=()=>{window.BCStopWinterEventMusic?.();
    if(caught||!gift.isConnected)return;caught=true;gift.disabled=true;gift.classList.add('is-caught');
    hint.textContent='ПОДАРОК ЗАКРЕПЛЯЕТСЯ ЗА ТВОИМ АККАУНТОМ…';
    const ctx=window.BCPrepareWinterEventSound?.()||null;
@@ -40,7 +40,7 @@ function showNetworkDrop(event){
   gift.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();catchGift()}});
  },giftDelay);
  const lifetime=Math.max(1000,ends-Date.now());
- setTimeout(()=>{if(scene.isConnected){clearTimeout(dropTimer);scene.classList.add('is-leaving');setTimeout(()=>scene.remove(),500)}active=false},lifetime);
+ setTimeout(()=>{if(scene.isConnected){clearTimeout(dropTimer);window.BCStopWinterEventMusic?.();scene.classList.add('is-leaving');setTimeout(()=>scene.remove(),500)}active=false},lifetime);
 }
 async function poll(){
  if(polling||document.hidden||!api()?.action)return;polling=true;
