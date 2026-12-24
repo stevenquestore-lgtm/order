@@ -324,7 +324,7 @@ test('Tik Blood rotates the next soundtrack on each next clip and on manual refr
   assert.match(next, /if (soundEnabled) startSoundtrack(true)\.catch/);
   assert.match(next, /if \(soundEnabled && soundtrackFiles\.length\) startSoundtrack\(true\)/);
   const category = js.slice(js.indexOf('function setFeedCategory'), js.indexOf('window.BCTikBloodSetCategory'));
-  assert.match(category, /startSoundtrack\\(true\\)/, 'Changing categories must choose a new soundtrack.');
+  assert.match(category, /startSoundtrack\(true\)/, 'Changing categories must choose a new soundtrack.');
   const refresh = js.slice(js.indexOf('tbRefresh'), js.indexOf('soundButton\?\.addEventListener'));
   assert.match(refresh, /startSoundtrack\(true\)/);
 });
