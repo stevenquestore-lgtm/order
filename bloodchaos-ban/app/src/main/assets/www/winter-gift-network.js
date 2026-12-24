@@ -49,13 +49,24 @@ function showNetworkDrop(event){
  const lifetime=Math.max(1000,ends-Date.now());
  setTimeout(()=>{if(scene.isConnected){clearTimeout(dropTimer);window.BCStopWinterEventMusic?.();scene.classList.add('is-leaving');setTimeout(()=>scene.remove(),500)}active=false},lifetime);
 }
+function appReadyForWinter(){
+ return !document.hidden&&!!document.body&&!document.body.classList.contains('app-booting')&&!document.getElementById('bootScreen')&&!!window.BloodChaosAuth?.isAuthenticated;
+}
 async function poll(){
- if(polling||document.hidden||!api()?.action)return;polling=true;
- try{const r=await api().action('sync');if(r?.error)throw r.error;const event=r?.data?.event;if(event?.id)showNetworkDrop(event)}
+ if(polling||!appReadyForWinter()||!api()?.action)return;polling=true;
+ try{const r=await api().action('sync');if(r?.error)throw r.error;const event=r?.data?.event;if(event?.id&&appReadyForWinter())showNetworkDrop(event)}
  catch(e){console.warn('[WINTER NETWORK] Sync failed:',e)}
  finally{polling=false}
 }
-const pollTimer=setInterval(poll,3500);window.addEventListener('focus',poll);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});poll();
+function closeWinterScene(){
+ window.BCStopWinterEventMusic?.();
+ layer.replaceChildren();active=false;
+}
+const pollTimer=setInterval(poll,3500);
+window.addEventListener('focus',poll);
+window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)poll();else closeWinterScene()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();else window.BCStopWinterEventMusic?.()});
+poll();
 
 function casinoPanel(){let panel=document.getElementById('bcWinterCasino');if(panel)panel.remove();panel=node('div','bc-winter-casino');panel.id='bcWinterCasino';document.body.append(panel);return panel}
 window.BCOpenWinterGiftCasino=async eventId=>{
