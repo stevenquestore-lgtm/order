@@ -18,7 +18,7 @@ assert.match(gradle, /prepareBloodChaosMusicBase/);
 assert.match(gradle, /fullNames\.each \{ name ->/);
 assert.match(gradle, /copiedNames\.size\(\) != fullNames\.size\(\)/);
 assert.match(gradle, /copiedNames\.toSet\(\) != fullNames\.toSet\(\)/);
-assert.match(gradle, /Full offline music library verification failed/);
+assert.match(gradle, /Full offline APK music library verification failed/);
 assert.match(gradle, /embedded all \${copiedNames\.size\(\)} tracks/);
 assert.match(gradle, /exclude 'www\/music\/tracks\/\*\*'/,
   "Raw source assets stay excluded because the generated complete library is copied into the APK.");
