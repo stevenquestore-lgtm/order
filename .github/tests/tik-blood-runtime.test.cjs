@@ -91,11 +91,15 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
 });
 
 
-test('Tik Blood routes Pixabay video through the Supabase Range proxy and keeps autoplay denial recoverable', () => {
+test('Tik Blood uses the Pixabay CDN directly and keeps the Range proxy as a one-time fallback', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts');
   assert.match(js, /function playbackUrl\(/);
-  assert.match(js, /FEED_URL\.replace\("\/tik-blood-feed", "\/tik-blood-video"\)/);
+  assert.match(js, /return parsed\.href/);
+  assert.match(js, /function proxyPlaybackUrl\(/);
+  assert.match(js, /function tryProxyFallback\(/);
+  assert.match(js, /element\.dataset\.tbProxyTried = "1"/);
+  assert.match(js, /tryProxyFallback\(element, "media_error"\)/);
   assert.match(js, /video\.src = playbackUrl\(item\.url\)/);
   assert.match(js, /standby\.src = playbackUrl\(nextItem\.url\)/);
   assert.match(js, /НАЖМИ НА ВИДЕО/);
@@ -235,7 +239,7 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v7-hd720-genre3|" + group.id + "|" + term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "curated-v8-hd1080-genre3|" + group.id + "|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
@@ -255,9 +259,12 @@ test('Tik Blood controls use the refreshed responsive visual treatment', () => {
   assert.match(css, /@media\(max-width:520px\)/);
 });
 
-test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After backoff', () => {
+test('Tik Blood protects the active stream before warming one upcoming clip', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.match(js, /standby\.preload = "auto"/);
+  assert.match(js, /bufferedAheadSeconds\(video\) >= 12/);
+  assert.match(js, /standby\.preload = desiredPreload/);
+  assert.match(js, /desiredPreload === "auto"/);
+  assert.match(js, /timeupdate/);
   assert.match(js, /feedRetryDelay = Math\.max\(8000, Math\.min\(60000, retryAfter \* 1000\)\)/);
   assert.match(js, /\}, feedRetryDelay\)/);
 });
@@ -265,7 +272,7 @@ test('Tik Blood preloads exactly one upcoming clip and respects API Retry-After 
 test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous page-one catalog', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v7-hd720-genre3|" + group.id + "|" + term + "|" + page + "|" + order;'));
+  assert.ok(edge.includes('const key = "curated-v8-hd1080-genre3|" + group.id + "|" + term + "|" + page + "|" + order;'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
 });
 
@@ -274,7 +281,7 @@ test('Tik Blood feed excludes clips shorter than 30 seconds and uses a curated c
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 30'));
   assert.ok(edge.includes('video.duration >= MIN_VIDEO_DURATION_SECONDS'));
-  assert.ok(edge.includes('curated-v7-hd720-genre3|'));
+  assert.ok(edge.includes('curated-v8-hd1080-genre3|'));
 });
 
 test('Tik Blood keeps all separately uploaded music filenames in the shuffled library', () => {
@@ -369,17 +376,17 @@ test('Tik Blood removes seasonal greeting overlays and uses a blurred thumbnail 
   assert.ok(css.includes("object-fit:contain!important"));
 });
 
-test('Tik Blood automatically downloads the full music pack and refreshes its no-repeat random catalog', () => {
+test('Tik Blood never downloads the full music archive during video playback and keeps random tracks', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const pack = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  assert.ok(!html.includes('id="tbDownloadMusicPack"'), 'Tik Blood must not require a manual music download button');
-  assert.ok(js.includes('function startAutomaticMusicPackDownload()'));
-  assert.ok(js.includes('manager.download("tikblood")'));
-  assert.ok(js.includes('startAutomaticMusicPackDownload();'));
-  assert.ok(js.includes('await loadSoundtrackLibrary()'), 'The full catalog must be loaded after installation');
+  assert.ok(!html.includes('id="tbDownloadMusicPack"'), 'Tik Blood must stay free of a large archive download control');
+  assert.doesNotMatch(js, /startAutomaticMusicPackDownload|manager\.download\(["']tikblood["']\)/,
+    'Opening Tik Blood must not start a competing full-library download');
+  assert.ok(js.includes('await loadSoundtrackLibrary()'), 'The player must load the currently installed soundtrack catalog');
   assert.ok(js.includes("bc:music-pack-updated"));
-  assert.ok(pack.includes("download:(owner)=>startDownload(owner||'manual')"));
+  assert.ok(pack.includes("download:(owner)=>startDownload(owner||'manual')"),
+    'The archive remains available as a manual download in the Music section');
   assert.ok(js.includes("soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack))"));
   assert.ok(js.includes("if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))"));
 });
@@ -412,12 +419,11 @@ test('Tik Blood 2.0 exposes server-filtered categories without a pause overlay',
 });
 
 
-test('Tik Blood pauses its automatic music archive on feed exit and does not interrupt the active track on install', () => {
+test('Tik Blood pauses any legacy owned archive on exit and refreshes its catalog without restarting audio', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const deactivate = js.slice(js.indexOf('function deactivateFeed()'), js.indexOf('window.BCTikBloodCleanup'));
-  const update = js.slice(js.indexOf('bc:music-pack-updated'), js.indexOf('// Tik Blood owns its automatic music download'));
+  const update = js.slice(js.indexOf('bc:music-pack-updated'), js.indexOf('const soundButton'));
   assert.match(deactivate, /cancelDownload/);
-  assert.match(deactivate, /partial ZIP/);
   assert.match(update, /const wasPlaying = !soundtrack\.paused && !soundtrack\.ended/);
   assert.match(update, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== previousTrack\)\)/);
   assert.doesNotMatch(update, /startSoundtrack\(false\)/);
@@ -444,10 +450,10 @@ test('Tik Blood tap on a paused player resumes the video instead of leaving the 
 test('Tik Blood selects HD renditions and invalidates the previous low-resolution feed cache',()=>{
  const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
  assert.ok(edge.includes('const hdCandidates = variants.filter(v =>'));
- assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 2560'));
+ assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 1920'));
  assert.ok(edge.includes('MIN_VIDEO_SHORT_SIDE = 720'));
  assert.ok(edge.includes('candidates[candidates.length - 1]'));
- assert.ok(edge.includes('curated-v7-hd720-genre3|'));
+ assert.ok(edge.includes('curated-v8-hd1080-genre3|'));
  assert.ok(!edge.includes('curated-v5-mobile-lite-min30|'));
 });
 

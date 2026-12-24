@@ -18,7 +18,7 @@ const CONTENT_GROUPS = [
 const MIN_VIDEO_DURATION_SECONDS = 30;
 const MAX_VIDEOS_PER_GROUP = 24;
 const MIN_VIDEO_SHORT_SIDE = 720;
-const MAX_VIDEO_LONG_SIDE = 2560;
+const MAX_VIDEO_LONG_SIDE = 1920;
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 const QUERY_TIMEOUT = 9000;
 const cache = new Map<string, { until: number; videos: any[] }>();
@@ -44,9 +44,9 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
     Number(v.width) > 0 && Number(v.height) > 0
   ) as any[];
   if (!variants.length) return null;
-  // Never send a low-resolution rendition to the player. A clip without at
-  // least 720 pixels on its short side is excluded instead of silently falling
-  // back to a blurry 360p/480p stream.
+  // Keep the feed HD without sending oversized 2K+ files to mobile devices.
+  // Choose the highest available rendition up to Full HD; reject anything
+  // below 720 pixels on its short side rather than falling back to blurry SD.
   const hdCandidates = variants.filter(v =>
     Math.min(Number(v.width), Number(v.height)) >= MIN_VIDEO_SHORT_SIDE &&
     Math.max(Number(v.width), Number(v.height)) <= MAX_VIDEO_LONG_SIDE
@@ -66,7 +66,7 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
 async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
   const page = 1 + Math.floor(Math.random() * 3);
-  const key = "curated-v7-hd720-genre3|" + group.id + "|" + term + "|" + page + "|" + order;
+  const key = "curated-v8-hd1080-genre3|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;
