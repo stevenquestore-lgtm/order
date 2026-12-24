@@ -2,7 +2,7 @@
  const $=id=>document.getElementById(id);
  const bridge=()=>window.BloodChaos&&typeof window.BloodChaos.musicPackStatus==='function'?window.BloodChaos:null;
  let state={installed:false,installedSha256:'',downloading:false,downloadedBytes:0,totalBytes:0,error:''};
- let config=null,poll=null,tikBloodDownloadGeneration=0;
+ let config=null,poll=null,tikBloodDownloadGeneration=0,bundledTrackCount=0;
  const formatBytes=value=>{const n=Math.max(0,Number(value)||0);if(n<1024*1024)return Math.round(n/1024)+' KB';return (n/(1024*1024)).toFixed(1)+' MB'};
  function readNativeStatus(){
   const native=bridge();if(!native)return state;
@@ -45,6 +45,10 @@
    button.classList.add('hidden');if(progress)progress.classList.add('hidden');return;
   }
   button.classList.remove('hidden');
+  if(bundledTrackCount>=100){
+   status.textContent='ПОЛНАЯ БИБЛИОТЕКА ВСТРОЕНА В APK · '+bundledTrackCount+' ТРЕКОВ · РАБОТАЕТ БЕЗ ЗАГРУЗКИ';
+   button.classList.add('hidden');if(progress)progress.classList.add('hidden');return;
+  }
   if(state.downloading){
    const percent=state.totalBytes>0?Math.min(100,Math.floor(state.downloadedBytes*100/state.totalBytes)):0;
    status.textContent='ЗАГРУЗКА ПОЛНОЙ БИБЛИОТЕКИ · '+percent+'% · '+formatBytes(state.downloadedBytes)+' / '+formatBytes(state.totalBytes);
@@ -115,5 +119,5 @@
   try{await loadConfig()}catch(_){}
   paint();
  });
- (async()=>{try{await loadConfig()}catch(error){state.error=error.message}readNativeStatus();paint();if(state.downloading){if(poll)clearInterval(poll);poll=setInterval(()=>{readNativeStatus();paint();if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'))}},900)}})();
+ (async()=>{try{await loadConfig()}catch(error){state.error=error.message}try{const bundled=await fetch(new URL('music/tracks/manifest.json',document.baseURI).href,{cache:'no-store'});if(bundled.ok){const names=await bundled.json();if(Array.isArray(names))bundledTrackCount=names.filter(name=>typeof name==='string'&&/\\.(mp3|m4a)$/i.test(name)).length}}catch(_){}readNativeStatus();paint();if(state.downloading){if(poll)clearInterval(poll);poll=setInterval(()=>{readNativeStatus();paint();if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'))}},900)}})();
 })();
