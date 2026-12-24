@@ -206,3 +206,16 @@ test('winter casino 50% success doubles the current bank while 30% burns and 20%
   assert.match(migration, /v_result:='x5'; v_new_bank:=v_run\.bank\*5/);
   assert.match(network, /data\.result==='x2'\?'❄️ УСПЕХ · БАНК УДВОЕН ×2'/);
 });
+
+
+test('shared winter gifts recur every two minutes and their track starts after ten seconds for thirty seconds', () => {
+  const migration = read('bloodchaos-ban/supabase/migrations/20261225002000_bc_winter_gift_two_minute_cycle_v1.sql');
+  const music = app.slice(app.indexOf('let winterGiftMusicStartTimer'), app.indexOf('let visitorActive'));
+  assert.match(migration, /next_drop_at=clock_timestamp\(\)\+interval '2 minutes'/);
+  assert.match(migration, /interval '90 seconds'/);
+  assert.match(music, /},\s*10_000\)/);
+  assert.match(music, /},\s*30_000\)/);
+  assert.match(music, /winterGiftMusicStartTimer/);
+  assert.match(music, /winterGiftMusicStopTimer/);
+  assert.match(music, /winterGiftMusicResolve\(false\)/);
+});
