@@ -55,3 +55,5 @@
 @media(max-height:700px){.bc-winter-scene-caption{top:17%}.bc-winter-globe-shell{width:min(65vw,310px);height:min(75vw,350px);max-height:52vh}.bc-winter-network-top{top:5px}.bc-winter-drop-hint{bottom:1.5%}}
 @media(max-width:390px){.bc-winter-globe-shell{width:min(84vw,340px);height:min(95vw,390px)}.bc-winter-scene-caption{top:20%}.bc-winter-network-top b{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.bc-winter-globe-shell,.bc-winter-aurora i,.bc-winter-stars,.bc-winter-globe-snow,.bc-winter-wagon,.bc-winter-falling-gift{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* Keep casino controls above the gift scene and responsive to touch input. */
