@@ -161,13 +161,30 @@ async function openGift(ctx,eventId=null){
     if(String(window.BloodChaosAuth?.userId||'')!==claimUserId)throw new Error('Аккаунт изменился во время проверки подарка.');
     clearPendingGiftRequestId(claimUserId,requestId);
     window.dispatchEvent(new CustomEvent('bc:game-event',{detail:{type:'winter_gift_claimed',label:String(confirmed.title||'Новогодний подарок')}}));window.dispatchEvent(new Event('bc:coins-updated'));
-    const amount=Number(confirmed.bcoin||0);
-    timer.textContent='ПОДАРОК ПОДТВЕРЖДЁН СЕРВЕРОМ';
+    const amount=Math.max(0,Number(confirmed.bcoin)||0);
     modal.querySelector('.bc-ny-result').textContent=(confirmed.title||'Новогодний подарок')+' · +'+amount+' BCOIN'+(confirmed.boxId?' · 📦 '+(confirmed.boxTitle||confirmed.boxId):'');
-    button.disabled=false;button.textContent='ЗАКРЫТЬ';
-    button.onclick=()=>modal.remove();
     toast('❄️ Подарок подтверждён. Награда сохранена в аккаунте.');
     if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();
+    const openConfirmedCasino=async()=>{
+     button.disabled=true;button.textContent='ОТКРЫВАЕМ КАЗИНО…';
+     timer.textContent='ПОДАРОК ПОДТВЕРЖДЁН · ВОССТАНАВЛИВАЕМ ИГРОВОЙ РАУНД…';
+     try{
+      if(typeof window.BCOpenWinterGiftCasino!=='function')throw new Error('Казино ещё загружается. Нажми повторить.');
+      await window.BCOpenWinterGiftCasino(eventId);
+      modal.remove();
+     }catch(casinoError){
+      timer.textContent=casinoError?.message||'ПОДАРОК СОХРАНЁН · НЕ УДАЛОСЬ ОТКРЫТЬ КАЗИНО';
+      button.disabled=false;button.textContent='ПОВТОРИТЬ ОТКРЫТИЕ КАЗИНО';
+      button.onclick=openConfirmedCasino;
+      console.warn('[WINTER WONDER] Casino recovery failed:',casinoError);
+     }
+    };
+    if(eventId&&amount>0)await openConfirmedCasino();
+    else{
+     timer.textContent='ПОДАРОК ПОДТВЕРЖДЁН СЕРВЕРОМ';
+     button.disabled=false;button.textContent='ЗАКРЫТЬ';
+     button.onclick=()=>modal.remove();
+    }
    }catch(retryError){
     const retryAuth=window.BloodChaosAuth;
     const retryText=String(retryError?.message||retryError||'').toLowerCase();
