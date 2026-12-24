@@ -94,10 +94,10 @@ test('Durak exposes a real restart button and safely recovers expired server ses
 
 test('Durak awards the win to the player who empties their hand, not the opponent, after successful defense',()=>{
  const fix=read('bloodchaos-ban/supabase/migrations/20261224190000_hikari_durak_winner_resolution.sql');
- assert.match(fix,/if cardinality\(v_deck\)=0 and cardinality\(v_ah\)=0 then\\s+v_winner:='ai'/);
- assert.match(fix,/elsif cardinality\(v_deck\)=0 and cardinality\(v_ph\)=0 then\\s+v_winner:='player'/);
+ assert.match(fix,/if cardinality\(v_deck\)=0 and cardinality\(v_ah\)=0 then\s+v_winner:='ai'/);
+ assert.match(fix,/elsif cardinality\(v_deck\)=0 and cardinality\(v_ph\)=0 then\s+v_winner:='player'/);
  assert.match(fix,/Persist the final hands, deck and table even when this action ends the match/);
- assert.match(fix,/v_state:=jsonb_set\(v_state,'\\{player_hand\\}',to_jsonb\(v_ph\),true\)/);
- assert.match(fix,/v_state:=jsonb_set\(v_state,'\\{ai_hand\\}',to_jsonb\(v_ah\),true\)/);
- assert.match(fix,/if v_winner='player' then[\\s\\S]*?bc_coin_ledger/);
+ assert.match(fix,/v_state:=jsonb_set\(v_state,'\{player_hand\}',to_jsonb\(v_ph\),true\)/);
+ assert.match(fix,/v_state:=jsonb_set\(v_state,'\{ai_hand\}',to_jsonb\(v_ah\),true\)/);
+ assert.match(fix,/if v_winner='player' then[\s\S]*?bc_coin_ledger/);
 });
