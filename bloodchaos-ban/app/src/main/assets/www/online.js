@@ -341,6 +341,21 @@ async function syncLocalBackup(){
    if(pendingDelta.changes&&typeof pendingDelta.changes==='object')for(const [key,value] of Object.entries(pendingDelta.changes))if(!Object.prototype.hasOwnProperty.call(changes,key)&&!deleted.includes(key))changes[key]=value;
    if(Array.isArray(pendingDelta.deleted))for(const key of pendingDelta.deleted)if(!Object.prototype.hasOwnProperty.call(changes,key)&&!deleted.includes(key))deleted.push(key);
   }
+  const hasPendingDelta=!!(pendingDelta&&(
+   (pendingDelta.changes&&typeof pendingDelta.changes==='object'&&Object.keys(pendingDelta.changes).length)||
+   (Array.isArray(pendingDelta.deleted)&&pendingDelta.deleted.length)
+  ));
+  const remoteMatchesLocal=Object.keys(remote).length===Object.keys(current).length&&
+   Object.entries(remote).every(([key,value])=>Object.prototype.hasOwnProperty.call(current,key)&&current[key]===value);
+  if(!hasPendingDelta&&!Object.keys(changes).length&&!deleted.length&&remoteMatchesLocal){
+   backupApplying=true;
+   try{
+    localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:remote}));
+    localStorage.removeItem(pendingKey);
+   }finally{backupApplying=false}
+   backupInitialSnapshot=remote;backupDirty=false;
+   return true;
+  }
   const merged=await client.rpc('bc_merge_user_backup',{p_changes:changes,p_deleted_keys:deleted});
   if(merged.error)throw merged.error;
   const serverPayload=merged.data?.payload;
@@ -377,7 +392,7 @@ async function syncLocalBackup(){
   return false;
  }finally{
   backupBusy=false;
-  if(backupRefreshQueued){backupRefreshQueued=false;syncLocalBackup();return}
+  if(backupRefreshQueued){backupRefreshQueued=false;if(backupDirty)scheduleLocalBackup();return}
   if(retryForChanges&&!failed)scheduleLocalBackup();
  }
 }
@@ -405,8 +420,8 @@ function installBackupHooks(){
   return result;
  };
  window.addEventListener('pagehide',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
- window.addEventListener('online',()=>{if(user&&client)syncLocalBackup()});
- window.addEventListener('focus',()=>{if(user&&client)syncLocalBackup()});
+ window.addEventListener('online',()=>{if(backupDirty&&user&&client)scheduleLocalBackup()});
+ window.addEventListener('focus',()=>{if(backupDirty&&user&&client)scheduleLocalBackup()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&client)syncLocalBackup()});
 }
 installBackupHooks();
@@ -932,9 +947,9 @@ window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
  }catch(_){}
  const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
  let lastError=null;
- for(let attempt=1;attempt<=3;attempt++){
+ for(let attempt=1;attempt<=2;attempt++){
   const startedAt=Date.now(),controller=new AbortController();
-  const timer=window.setTimeout(()=>controller.abort(),22000);
+  const timer=window.setTimeout(()=>controller.abort(),14000);
   try{
    const response=await window.fetch(endpoint,{
     method:'POST',
@@ -951,7 +966,7 @@ window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
     error.status=response.status;
     error.retryable=response.status===408||response.status===429||response.status>=500;
     const retryAfter=Number(response.headers.get('Retry-After')||0);
-    if(error.retryable&&attempt<3)await wait(retryAfter>0?Math.min(4000,retryAfter*1000):attempt*650);
+    if(error.retryable&&attempt<2)await wait(retryAfter>0?Math.min(2500,retryAfter*1000):450);
     throw error;
    }
    if(typeof payload?.reply!=='string'||!payload.reply.trim()){
@@ -967,8 +982,8 @@ window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
     attempt,status:Number(error?.status)||0,duration_ms:Date.now()-startedAt,
     error_name:['AbortError','TimeoutError','TypeError'].includes(error?.name)?error.name:'Error'
    });
-   if(attempt>=3||error?.retryable===false)break;
-   if(error?.status!==429)await wait(attempt*650);
+   if(attempt>=2||error?.retryable===false)break;
+   if(error?.status!==429)await wait(450);
   }finally{window.clearTimeout(timer)}
  }
  throw lastError||new Error('Не удалось связаться с сервером BLOOD AI. Проверь интернет и повтори запрос.');

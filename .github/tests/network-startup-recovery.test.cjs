@@ -10,6 +10,9 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  const native=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
  assert.ok(native.includes("window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"));
+ assert.ok(native.includes('lastDispatchedInternetAvailable'));
+ assert.ok(native.includes('final boolean connectivityChanged = lastDispatchedInternetAvailable == null'));
+ assert.ok(native.includes("(connectivityChanged"));
  assert.ok(native.includes("window.dispatchEvent(new Event(s.online?'online':'offline'));"));
  assert.ok(native.includes('status.put("blocked", org.json.JSONObject.NULL)'),'Android must not claim a provider/VPN block is false when it has not tested Supabase reachability');
  assert.ok(native.includes('status.put("blockStatus", "not_determined")'));
@@ -20,6 +23,11 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  const resume=native.slice(native.indexOf('protected void onResume()'),native.indexOf('protected void onDestroy()'));
  assert.ok(resume.includes('registerNetworkMonitor();'),'Android must retry monitor registration when the Activity resumes');
  assert.ok(online.includes("window.addEventListener('bc:native-network'"));
+ const backupHooks=online.slice(online.indexOf('function installBackupHooks()'),online.indexOf('installBackupHooks();'));
+ assert.match(backupHooks,/online',\(\)=>\{if\(backupDirty&&user&&client\)scheduleLocalBackup\(\)\}/);
+ assert.match(backupHooks,/focus',\(\)=>\{if\(backupDirty&&user&&client\)scheduleLocalBackup\(\)\}/);
+ assert.match(online,/if\(!hasPendingDelta&&!Object\.keys\(changes\)\.length&&!deleted\.length&&remoteMatchesLocal\)/);
+ assert.match(online,/if\(backupRefreshQueued\)\{backupRefreshQueued=false;if\(backupDirty\)scheduleLocalBackup\(\);return\}/);
  assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');scheduleSupabaseProbe('browser_online')})"));
  assert.ok(online.includes("async function recoverAuthSession(reason='network')"));
  assert.ok(online.includes('let initPromise=null,networkProbePromise=null,networkProbeTimer=0;'),'startup and endpoint probes need single-flight guards');

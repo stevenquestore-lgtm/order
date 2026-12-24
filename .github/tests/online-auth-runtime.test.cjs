@@ -34,8 +34,8 @@ test('password sign-in is single-flight and reports profile sync failures withou
 });
 
 test('Hikari AI requests use an abortable deadline and bounded retries', () => {
-  assert.ok(online.includes('const timer=window.setTimeout(()=>controller.abort(),22000)'));
-  assert.ok(online.includes('for(let attempt=1;attempt<=3;attempt++)'));
+  assert.ok(online.includes('const timer=window.setTimeout(()=>controller.abort(),14000)'));
+  assert.ok(online.includes('for(let attempt=1;attempt<=2;attempt++)'));
   assert.ok(online.includes('signal:controller.signal'));
   assert.ok(online.includes('window.clearTimeout(timer)'));
   assert.ok(online.includes("headers.Authorization='Bearer '+accessToken"));

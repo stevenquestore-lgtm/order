@@ -454,7 +454,7 @@ test('Tik Blood selects HD renditions and invalidates the previous low-resolutio
 
 test('Tik Blood retries transient network failures and refreshes immediately after connectivity returns',()=>{
  const js=read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
- assert.match(js,/for \(let attempt = 1; attempt <= 3; attempt\+\+\)/);
+ assert.match(js,/for \(let attempt = 1; attempt <= 2; attempt\+\+\)/);
  assert.match(js,/response\.status === 408 \|\| response\.status === 429 \|\| response\.status >= 500/);
  assert.match(js,/window\.addEventListener\("online"/);
  assert.match(js,/window\.addEventListener\("offline"/);

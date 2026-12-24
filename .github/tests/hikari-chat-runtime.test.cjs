@@ -50,7 +50,7 @@ test('HIKARI sends Edge Function requests through the native fetch path with a r
  assert.ok(online.includes('headers,'));
  assert.ok(online.includes('signal:controller.signal'));
  assert.ok(online.includes('controller.abort()'));
- assert.ok(online.includes('for(let attempt=1;attempt<=3;attempt++)'));
+ assert.ok(online.includes('for(let attempt=1;attempt<=2;attempt++)'));
  assert.ok(!online.includes("client.functions.invoke('blood-ai'"));
  assert.ok(!online.includes('Promise.race([request,timeout])'));
 });

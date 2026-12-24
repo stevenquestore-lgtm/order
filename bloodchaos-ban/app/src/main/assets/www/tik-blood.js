@@ -526,7 +526,7 @@
         // The public Edge Function keeps Pixabay credentials server-side.
         let response = null, data = {};
         let lastNetworkError = null;
-        for (let attempt = 1; attempt <= 3; attempt++) {
+        for (let attempt = 1; attempt <= 2; attempt++) {
           try {
             response = await fetch(feedRequestUrl.href, {
               method: "GET",
@@ -536,7 +536,7 @@
             });
             data = await response.json().catch(() => ({}));
             const retryableStatus = response.status === 408 || response.status === 429 || response.status >= 500;
-            if (retryableStatus && attempt < 3) {
+            if (retryableStatus && attempt < 2) {
               const retryAfter = Number(response.headers.get("Retry-After") || 0);
               const delay = retryAfter > 0 ? Math.min(5000, retryAfter * 1000) : attempt * 900;
               diag("tik.feed.retry", { attempt, status: response.status, delay_ms: delay });
@@ -546,8 +546,8 @@
             break;
           } catch (networkError) {
             lastNetworkError = networkError;
-            if (controller.signal.aborted || attempt >= 3) throw networkError;
-            const delay = attempt * 900;
+            if (controller.signal.aborted || attempt >= 2) throw networkError;
+            const delay = 650;
             diag("tik.feed.retry", {
               attempt,
               error_name: ["AbortError", "TimeoutError", "TypeError"].includes(networkError?.name) ? networkError.name : "Error",
