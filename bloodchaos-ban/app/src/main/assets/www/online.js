@@ -7,8 +7,23 @@ let cloudNotificationsUserId=null,cloudNotificationsLoadedUserId=null,cloudNotif
 let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
+const authRegistrationGuideText='Командир, сейчас помогу тебе зарегистрироваться в BLOODCHAOS. Сначала введи действующую почту, придумай пароль не короче восьми символов и укажи игровой ник от трёх до двадцати символов. Проверь, чтобы в почте не было ошибок, затем нажми «РЕГИСТРАЦИЯ». После отправки заявки обязательно открой эту почту, найди письмо подтверждения от BLOODCHAOS и нажми ссылку подтверждения. Если письма нет, проверь папку «Спам» или нажми «ПЕРЕОТПРАВИТЬ ПИСЬМО». Когда подтвердил почту, вернись сюда, введи тот же email и пароль и только после этого нажми «ВОЙТИ».';
+const authConfirmationGuideText='Командир, заявка на регистрацию отправлена. Теперь открой почту, которую ты указал, и найди письмо подтверждения BLOODCHAOS. Нажми ссылку в письме, чтобы подтвердить адрес. Если письма нет, проверь папку «Спам» или нажми «ПЕРЕОТПРАВИТЬ ПИСЬМО». После подтверждения вернись в приложение, введи тот же email и пароль и нажми «ВОЙТИ». Повторно регистрироваться не нужно.';
+let authGuideLastAt=0;
+function showAuthRegistrationGuide(stage='start',force=false){
+ const now=Date.now();if(!force&&now-authGuideLastAt<12000)return false;authGuideLastAt=now;
+ const message=stage==='confirmation'?authConfirmationGuideText:authRegistrationGuideText;
+ try{window.HikariReplyUI?.show?.(message)}catch(error){console.warn('[BLOODCHAOS] Hikari auth guide text failed:',error)}
+ try{const voice=window.HikariVoice;if(voice&&typeof voice.speakDynamic==='function')void voice.speakDynamic(message,null,'',null,{keepFeedPaused:true}).catch(error=>console.warn('[BLOODCHAOS] Hikari auth guide voice failed:',error))}catch(error){console.warn('[BLOODCHAOS] Hikari auth guide voice failed:',error)}
+ return true;
+}
+window.BloodChaosAuthGuide=stage=>showAuthRegistrationGuide(stage||'start',true);
+
 window.BloodChaosAuth={get isAuthenticated(){return !!user},get username(){return profile?.username||'КОМАНДИР'},get userId(){return user?.id||null}};
 window.BloodChaosStoreContext={get client(){return client},get adminRole(){return adminRole}};
+$('authUsername')?.addEventListener('focus',()=>showAuthRegistrationGuide('start'));
+$('signUp')?.addEventListener('click',()=>showAuthRegistrationGuide('start'));
+
 const withAbortSignal=(query,options)=>options?.signal&&query?.abortSignal?query.abortSignal(options.signal):query;
 window.BloodChaosCasinoAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного казино.'}});return client.rpc('bc_casino_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса казино.'}});return client.rpc('bc_casino_import_legacy',{p_state:state})}};
 window.BloodChaosPetAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять внешний вид Хикари.'}});return client.rpc('bc_pet_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса внешнего вида Хикари.'}});return client.rpc('bc_pet_import_legacy',{p_state:state})}};
@@ -779,6 +794,7 @@ $('signUp').onclick=async()=>{
    say('authStatus',ready?'АККАУНТ СОЗДАН. ДОБРО ПОЖАЛОВАТЬ!':'Аккаунт создан. Сессия сохранена; профиль синхронизируется при восстановлении связи.');
   }else{
    say('authStatus','ЗАПРОС ПРИНЯТ. Проверь почту и открой письмо подтверждения на этом устройстве. Если Android спросит, выбери BLOODCHAOS. После подтверждения можно войти.');
+   showAuthRegistrationGuide('confirmation',true);
   }
  }catch(error){
   console.error('BLOODCHAOS signup failed:',error);
