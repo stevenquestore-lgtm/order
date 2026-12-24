@@ -27,3 +27,9 @@ The manifest is a complete list of managed overrides, not a list of changes from
 - Every file is checked against SHA-256 and exact size before activation.
 - No APK, Java, native library, signing, or permission update is performed by the delta updater.
 - The offline music library and music-pack directory are not modified by delta updates.
+
+## Automated publishing on main
+
+Web-only commits under `app/src/main/assets/www` are published by `.github/workflows/delta-assets.yml`. The workflow automatically updates the complete managed-file list, SHA-256 hashes, exact byte sizes, and `assetVersion`, then commits the manifest. The offline music directory is excluded. It enforces the updater's 20 MiB per-file, 60 MiB total, and 200-file limits; if a change exceeds those limits, the workflow fails rather than publishing an unsafe delta.
+
+The full Android APK workflow is now manual-only. Run it for native Android changes or when intentionally publishing a new full baseline APK. Ordinary web-resource changes no longer trigger a 447+ MiB APK build.
