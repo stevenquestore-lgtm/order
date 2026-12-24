@@ -35,6 +35,20 @@ function getMount(){
  else if(!host.isConnected) document.body.append(host);
  return host;
 }
+function ensureHomeContestShortcut(){
+ const dashboard=document.getElementById('homeDashboard');
+ if(!dashboard)return;
+ let button=document.getElementById('bcHomeContestShortcut');
+ if(!button){
+  button=document.createElement('button');button.type='button';button.id='bcHomeContestShortcut';button.className='bc-home-contest-shortcut';
+  button.setAttribute('aria-label','Открыть новогодний конкурс');
+  button.innerHTML='<span class="bc-home-contest-icon" aria-hidden="true">🎁</span><span class="bc-home-contest-copy"><b>НОВОГОДНИЙ КОНКУРС</b><small>5 ПОДАРКОВ · УЧАСТВУЙ</small></span><span class="bc-home-contest-arrow" aria-hidden="true">↗</span>';
+ }
+ const commander=dashboard.querySelector('.home-commander');
+ if(commander?.parentNode&&commander.nextElementSibling!==button)commander.insertAdjacentElement('afterend',button);
+ else if(!button.isConnected)dashboard.prepend(button);
+ if(button.dataset.contestHandler!=='1'){button.addEventListener('click',openContest);button.dataset.contestHandler='1'}
+}
 function ensureLaunchButton(){
  const host=getMount();
  let button=host.querySelector('#bcNewYearContestLaunch');
@@ -99,5 +113,6 @@ async function openContest(){
  startCountdown();await loadContest('load');
 }
 ensureLaunchButton();
-window.addEventListener('bc:auth-state-changed',ensureLaunchButton);
+ensureHomeContestShortcut();
+window.addEventListener('bc:auth-state-changed',()=>{ensureLaunchButton();ensureHomeContestShortcut()});
 })();
