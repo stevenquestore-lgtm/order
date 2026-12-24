@@ -216,7 +216,7 @@ test('shared winter gifts recur every two minutes and their track starts after t
   assert.match(migration, /interval '90 seconds'/);
   assert.match(alignment, /next_drop_at=greatest\(next_drop_at,clock_timestamp\(\)\+interval '2 minutes'\)/);
   assert.match(music, /},\s*10_000\)/);
-  assert.match(music, /},\s*30_000\)/);
+  assert.match(music, /BCStopWinterEventMusic\(\),30_000\)/);
   assert.match(music, /winterGiftMusicStartTimer/);
   assert.match(music, /winterGiftMusicStopTimer/);
   assert.match(music, /winterGiftMusicResolve\(false\)/);
