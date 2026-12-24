@@ -1,9 +1,8 @@
 name: Build BLOODCHAOS ORDER Android APK
 
+# Prototype debug APK is opt-in only; this is not the production BLOODCHAOS app.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
