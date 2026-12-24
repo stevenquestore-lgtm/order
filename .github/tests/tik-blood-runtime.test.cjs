@@ -382,7 +382,7 @@ test('Tik Blood restores all 171 random soundtracks and downloads the full pack 
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   assert.ok(!html.includes('id="tbDownloadMusicPack"'), 'Tik Blood must stay free of a manual archive download control');
   assert.match(js, /function startAutomaticMusicPackDownload\(\)/);
-  assert.match(js, /pack\\.download\\(["']tikblood["']\\)/, 'The full soundtrack pack must resume automatically during video playback');
+  assert.match(js, /pack\.download\(["']tikblood["']\)/, 'The full soundtrack pack must resume automatically during video playback');
   assert.match(js, /pauseAutomaticMusicPackDownload\(["']waiting["']\)/, 'The full-pack transfer must pause when the active video buffers');
   assert.match(js, /pauseAutomaticMusicPackDownload\(["']stalled["']\)/, 'The full-pack transfer must pause on stalled video streams');
   assert.match(js, /soundtrack\.loop = true/, 'One shuffled soundtrack must remain assigned to each video');
