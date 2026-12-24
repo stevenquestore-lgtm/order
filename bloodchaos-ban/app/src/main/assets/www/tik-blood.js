@@ -23,6 +23,8 @@
   let feedGeneration = 0, lifecycleGeneration = 0;
   let standby = document.createElement("video");
   let currentSoundtrack = "", soundtrackVideoKey = "", soundtrackFiles = [], soundtrackBag = [], soundtrackLoadPromise = null;
+  const KEEP_SOUNDTRACK_KEY = "bc_tikblood_keep_track_v1";
+  let keepSoundtrack = (() => { try { return localStorage.getItem(KEEP_SOUNDTRACK_KEY) === "1"; } catch (_) { return false; } })();
   const SOUND_VOLUME_KEY = "bc_tikblood_music_volume_v1";
   const SOUNDTRACK_LAST_KEY = "bc_tikblood_last_track_v1";
   const soundtrack = new Audio();
@@ -227,6 +229,8 @@
     }
   });
   const soundButton = $("tbSound");
+  const keepTrackButton = $("tbKeepTrack");
+  const continueTrackButton = $("tbContinueTrack");
   const volumeControl = $("tbMusicVolume");
   const volumeValue = $("tbMusicVolumeValue");
   if (volumeControl) volumeControl.value = String(Math.round(soundtrackVolume * 100));
@@ -239,7 +243,9 @@
   });
   function syncSoundUI() {
     const soundtrackPlaying = soundEnabled && !soundtrack.paused;
-    if (soundButton) { soundButton.textContent = soundtrackPlaying ? "ВЫКЛЮЧИТЬ ЗВУК" : "ВКЛЮЧИТЬ ЗВУК"; soundButton.setAttribute("aria-pressed", soundtrackPlaying ? "true" : "false"); }
+    if (soundButton) { soundButton.innerHTML = soundtrackPlaying ? '<span aria-hidden="true">♫</span> ВЫКЛЮЧИТЬ ЗВУК' : '<span aria-hidden="true">♫</span> ВКЛЮЧИТЬ ЗВУК'; soundButton.setAttribute("aria-pressed", soundtrackPlaying ? "true" : "false"); }
+    if (keepTrackButton) { keepTrackButton.setAttribute("aria-pressed", keepSoundtrack ? "true" : "false"); keepTrackButton.classList.toggle("is-selected", keepSoundtrack); keepTrackButton.disabled = keepSoundtrack; }
+    if (continueTrackButton) { continueTrackButton.setAttribute("aria-pressed", keepSoundtrack ? "false" : "true"); continueTrackButton.classList.toggle("is-selected", !keepSoundtrack); continueTrackButton.disabled = !keepSoundtrack; }
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
@@ -427,7 +433,7 @@
     const selectedVideoKey = videoKey(item);
     if (selectedVideoKey && selectedVideoKey !== soundtrackVideoKey) {
       soundtrackVideoKey = selectedVideoKey;
-      if (soundEnabled && soundtrackFiles.length) {
+      if (!keepSoundtrack && soundEnabled && soundtrackFiles.length) {
         startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
       }
     }
@@ -885,6 +891,39 @@
   categoryButtons.forEach(button => button.addEventListener("click", () => setFeedCategory(button.dataset.tbCategory)));
   window.BCTikBloodSetCategory = setFeedCategory;
 
+  keepTrackButton?.addEventListener("click", () => {
+    keepSoundtrack = true;
+    try { localStorage.setItem(KEEP_SOUNDTRACK_KEY, "1"); } catch (_) {}
+    syncSoundUI();
+    setStatus(currentSoundtrack
+      ? "♫ ТРЕК ЗАКРЕПЛЁН · ЛИСТАЙ ВИДЕО, МУЗЫКА НЕ ИЗМЕНИТСЯ"
+      : "ТРЕК БУДЕТ ЗАКРЕПЛЁН ПОСЛЕ ЗАПУСКА МУЗЫКИ");
+    diag("tik.soundtrack.lock", { locked: true, track: currentSoundtrack || null });
+  });
+  continueTrackButton?.addEventListener("click", () => {
+    keepSoundtrack = false;
+    try { localStorage.setItem(KEEP_SOUNDTRACK_KEY, "0"); } catch (_) {}
+    const currentItem = videos[index];
+    soundtrackVideoKey = currentItem ? videoKey(currentItem) : "";
+    syncSoundUI();
+    if (soundEnabled && soundtrackFiles.length) {
+      startSoundtrack(true).then(started => {
+        if (started && isPageActive()) setStatus("♫ НОВЫЙ СЛУЧАЙНЫЙ ТРЕК · ДАЛЬШЕ БУДЕТ НОВАЯ ПЕРЕМЕШКА");
+      }).catch(error => {
+        if (isPageActive()) setStatus("НЕ УДАЛОСЬ СМЕНИТЬ ТРЕК · " + (error.message || "ПОВТОРИ НАЖАТИЕ"));
+      });
+    } else if (soundtrackFiles.length) {
+      try { prepareSoundtrack(true); setStatus("НОВЫЙ ТРЕК ВЫБРАН · ВКЛЮЧИ ЗВУК ДЛЯ ПРОСЛУШИВАНИЯ"); }
+      catch (error) { setStatus("МУЗЫКА НЕ ГОТОВА · " + (error.message || "ПОВТОРИ ПОЗЖЕ")); }
+    } else {
+      loadSoundtrackLibrary().then(() => {
+        if (!isPageActive()) return;
+        try { prepareSoundtrack(true); setStatus("НОВЫЙ ТРЕК ВЫБРАН · ВКЛЮЧИ ЗВУК ДЛЯ ПРОСЛУШИВАНИЯ"); }
+        catch (error) { setStatus("МУЗЫКА НЕ ГОТОВА · " + (error.message || "ПОВТОРИ ПОЗЖЕ")); }
+      }).catch(error => setStatus("ОШИБКА БИБЛИОТЕКИ · " + (error.message || "ПОВТОРИ ПОЗЖЕ")));
+    }
+    diag("tik.soundtrack.unlock", { locked: false });
+  });
   soundButton?.addEventListener("click", () => {
     if (soundEnabled && !soundtrack.paused) {
       soundEnabled = false;
