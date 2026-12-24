@@ -13,6 +13,10 @@ test('New Year contest is wired into the Android app shell', () => {
   const contestJs = read('bloodchaos-ban/app/src/main/assets/www/new-year-contest.js');
   assert.match(contestJs, /function ensureHomeContestShortcut\(\)/);
   assert.match(contestJs, /button\.addEventListener\('click',openContest\)/, 'home shortcut opens the existing contest flow');
+  assert.match(contestJs, /window\.BCOpenWinterAuthGate\('contest'\)/, 'guests are routed to the contest-specific registration prompt');
+  const authGate = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
+  assert.match(authGate, /УЧАСТИЕ ТОЛЬКО ДЛЯ ЗАРЕГИСТРИРОВАННЫХ/);
+  assert.match(authGate, /сначала зарегистрируй аккаунт\. Уже есть аккаунт\? Просто войди/);
   assert.match(contestJs, /ensureHomeContestShortcut\(\)/);
   const contestCss = read('bloodchaos-ban/app/src/main/assets/www/new-year-contest.css');
   assert.match(contestCss, /#bcHomeContestShortcut\{[\s\S]*?display:flex!important[\s\S]*?visibility:visible!important/);
