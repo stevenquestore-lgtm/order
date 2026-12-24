@@ -211,8 +211,10 @@ test('winter casino 50% success doubles the current bank while 30% burns and 20%
 test('shared winter gifts recur every two minutes and their track starts after ten seconds for thirty seconds', () => {
   const migration = read('bloodchaos-ban/supabase/migrations/20261225002000_bc_winter_gift_two_minute_cycle_v1.sql');
   const music = app.slice(app.indexOf('let winterGiftMusicStartTimer'), app.indexOf('let visitorActive'));
+  const alignment = read('bloodchaos-ban/supabase/migrations/20261225002100_bc_winter_gift_cycle_initial_alignment_v1.sql');
   assert.match(migration, /next_drop_at=clock_timestamp\(\)\+interval '2 minutes'/);
   assert.match(migration, /interval '90 seconds'/);
+  assert.match(alignment, /next_drop_at=greatest\(next_drop_at,clock_timestamp\(\)\+interval '2 minutes'\)/);
   assert.match(music, /},\s*10_000\)/);
   assert.match(music, /},\s*30_000\)/);
   assert.match(music, /winterGiftMusicStartTimer/);
