@@ -83,6 +83,9 @@
    const meta=await loadConfig();
    if(owner==='tikblood'&&requestGeneration!==tikBloodDownloadGeneration){buttonBusy(false);return}
    readNativeStatus();
+   if(state.installed&&state.installedSha256&&state.installedSha256.toLowerCase()===meta.sha256.toLowerCase()){
+    buttonBusy(false);paint();return;
+   }
    if(state.downloading){paint();return}
    native.downloadMusicPack(meta.url,meta.sha256,Number(meta.size),owner==='tikblood');
    state.error='';state.downloading=true;state.downloadedBytes=0;state.totalBytes=Number(meta.size);
