@@ -145,7 +145,7 @@ test('shared gift drop uses the agreed exclusive BCoin odds and the exact 30-sec
   assert.match(network, /casino_start/);
   assert.match(network, /casino_roll/);
   assert.match(network, /casino_cashout/);
-  assert.match(network, /50% — пройти дальше · 30% — сжечь банк · 20% — умножить банк на ×5/);
+  assert.match(network, /50% — пройти дальше и ×2 · 30% — сжечь банк · 20% — умножить банк на ×5/);
   assert.match(networkCss, /bc-winter-aurora/);
   assert.match(networkCss, /\.bc-winter-wagon/);
   assert.match(networkCss, /bcWinterGlobeTrain/);
@@ -195,4 +195,14 @@ test('unplayed shared gift claims are recovered into the casino after app relaun
   assert.match(recovery, /join public\.bc_winter_gift_network_events e on e\.event_id=c\.request_id/);
   assert.match(recovery, /not exists\([\s\S]*?bc_winter_gift_casino_runs/);
   assert.match(recovery, /'pendingCasino'/);
+});
+
+
+test('winter casino 50% success doubles the current bank while 30% burns and 20% multiplies by five', () => {
+  const migration = read('bloodchaos-ban/supabase/migrations/20261225000600_bc_winter_gift_casino_x2_success_v1.sql');
+  const network = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js');
+  assert.match(migration, /v_roll<50 then[\\s\\S]*?v_result:='x2'; v_new_bank:=v_run\.bank\*2/);
+  assert.match(migration, /v_roll<80 then[\\s\\S]*?v_result:='burn'; v_new_bank:=0/);
+  assert.match(migration, /v_result:='x5'; v_new_bank:=v_run\.bank\*5/);
+  assert.match(network, /data\.result==='x2'\?'❄️ УСПЕХ · БАНК УДВОЕН ×2'/);
 });
