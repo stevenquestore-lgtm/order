@@ -1355,7 +1355,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
  if(error){console.warn('[BLOODCHAOS-DELTA] Resource update check failed:',error);return}
  try{
   const result=JSON.parse(raw||'{}');
-  if(result.changed)console.info('[BLOODCHAOS-DELTA] Applied asset version',result.assetVersion,'files:',result.updatedFiles,'bytes:',result.downloadedBytes);
+  if(result.changed){console.info('[BLOODCHAOS-DELTA] Applied asset version',result.assetVersion,'files:',result.updatedFiles,'bytes:',result.downloadedBytes);setStatus('Ресурсное обновление загружено. Новые файлы вступят в силу при следующем запуске приложения.');}
  }catch(parseError){console.warn('[BLOODCHAOS-DELTA] Invalid update result:',parseError)}
 };
 function scheduleDeltaAssetCheck(){
