@@ -1,10 +1,6 @@
 name: Build BLOODCHAOS BAN Android APK
+# Debug APK is opt-in only; production releases use the signed release workflow.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'bloodchaos-ban/**'
-      - '.github/workflows/bloodchaos-ban.yml'
   workflow_dispatch:
 permissions:
   contents: read
