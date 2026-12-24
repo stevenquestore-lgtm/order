@@ -180,8 +180,9 @@ test('Both music players use the complete manifest and advance without immediate
   assert.match(gradle, /sourceTrackNames\.collect/);
   assert.match(gradle, /sourceTrackNames = \(sourceTrackNames \+ requiredNewTracks \+ requiredTikBloodTracks\)\.unique\(\)/);
   assert.match(gradle, /sourceTrackNames\.toSet\(\)\.size\(\)/);
-  assert.match(tik, /soundtrack\.loop = false/);
-  assert.match(tik, /soundtrack\.addEventListener\("ended"/);
+  assert.match(tik, /soundtrack\.loop = true/);
+  assert.doesNotMatch(tik, /soundtrack\.addEventListener\("ended"/,
+    'A soundtrack must stay paired with its current video instead of rotating mid-clip.');
   assert.match(tik, /startSoundtrack\(true\)/);
   assert.match(tik, /SOUNDTRACK_LAST_KEY/);
   assert.match(app, /function randomInitialIndex\(\)/);
