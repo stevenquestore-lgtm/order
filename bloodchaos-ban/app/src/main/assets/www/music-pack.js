@@ -19,7 +19,7 @@
  }
  async function loadManifest(){
   readNativeStatus();
-  const candidates=state.installed?['/music-pack/manifest.json','music/tracks/manifest.json']:['music/tracks/manifest.json'];
+  const candidates=['music/tracks/manifest.json','/music-pack/manifest.json'];
   let lastError=null;
   for(const path of candidates){
    try{
@@ -33,7 +33,7 @@
   throw lastError||new Error('Музыкальная библиотека недоступна.');
  }
  function trackUrl(name){
-  const prefix=state.installed?'/music-pack/':'music/tracks/';
+  const prefix='music/tracks/';
   return new URL(prefix+encodeURIComponent(name),document.baseURI).href;
  }
  function paint(){
@@ -41,7 +41,7 @@
   if(!status||!button)return;
   readNativeStatus();
   if(!bridge()){
-   status.textContent='В браузере доступны только встроенные офлайн-треки. Полный архив устанавливается в Android-приложении.';
+   status.textContent='Полная музыкальная библиотека встроена в Android APK.';
    button.classList.add('hidden');if(progress)progress.classList.add('hidden');return;
   }
   button.classList.remove('hidden');
