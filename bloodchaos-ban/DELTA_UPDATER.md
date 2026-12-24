@@ -15,7 +15,7 @@ After that APK is installed, web resources under app/src/main/assets/www can be 
    - for each file, use a path relative to assets/www, the exact byte size, and a SHA-256 hash of the UTF-8 file bytes.
 3. Commit the manifest and assets together. The Android app downloads only resources whose packaged/installed SHA-256 differs from the manifest.
 4. The updater verifies size and SHA-256, stages all files, then swaps the resource directory. A failed download leaves the previous resources active.
-5. The app reloads the WebView after a successful change.
+5. The update is staged and activated on disk immediately, but the running WebView is not forcibly reloaded. New resources are used on the next app launch so an update cannot interrupt a game or the startup sequence.
 
 The manifest is a complete list of managed overrides, not a list of changes from only the immediately previous commit. Include every file that must remain overridden. If a resource returns to the APK's packaged version, include its path and the packaged file hash; the updater then removes its old override.
 
