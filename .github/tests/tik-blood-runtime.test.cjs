@@ -156,7 +156,7 @@ test('Tik Blood rotates unique background tracks from the complete MP3/M4A libra
   assert.match(js, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== currentSoundtrack\)\)/);
   assert.match(js, /startSoundtrack\(true\)/, 'Each video transition must select a fresh shuffled track');
   const next = js.slice(js.indexOf('function next(direction'), js.indexOf('async function fetchFeed'));
-  assert.match(next, /if \\(soundEnabled\\) startSoundtrack\\(true\\)/,
+  assert.match(next, /if \\(soundEnabled\\) startSoundtrack\\(true\\)\\.catch/,
     'Both forward and backward clip changes must receive a new song.');
   const category = js.slice(js.indexOf('function setFeedCategory'), js.indexOf('window.BCTikBloodSetCategory'));
   assert.match(category, /startSoundtrack\\(true\\)/,
