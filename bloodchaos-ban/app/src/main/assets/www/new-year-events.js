@@ -361,3 +361,5 @@ winterTools.appendChild(albumButton);
 // Retry recovery resumes the same server-side winter casino round after a confirmed claim.
 
 // Shared winter gift music: 10-second intro delay, 30 seconds of playback.
+
+// Publish marker: shared gift interval is two minutes; delayed music is 10s + 30s.
