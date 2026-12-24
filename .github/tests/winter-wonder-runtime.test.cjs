@@ -155,10 +155,11 @@ test('gift reward reveal uses server BCoin values and never opens casino for a z
   const open = app.slice(app.indexOf('async function openGift'), app.indexOf('let visitorActive'));
   assert.match(open, /const amount=Math\.max\(0,Number\(serverReward\.bcoin\)\|\|0\)/);
   assert.match(open, /if\(eventId&&reward\.bcoin>0\)/);
-  assert.match(open, /casinoTimer=setTimeout\(\(\)=>launchCasino\(\),1800\)/);
-  assert.match(open, /ЗАПУСТИТЬ КАЗИНО С '\+reward\.bcoin\+' BCOIN/);
-  assert.match(open, /eventId\?'ЗАПУСТИТЬ КАЗИНО С '\+reward\.bcoin\+' BCOIN':'ПОЛУЧИТЬ '\+reward\.bcoin\+' BCOIN/);
-  assert.match(open, /reward\.bcoin>0\?'❄️ Получено '\+reward\.bcoin\+' BCoin!/);
+  assert.match(open, /if\(eventId&&reward\.bcoin>0\)[\s\S]*?await window\.BCOpenWinterGiftCasino\(eventId\)/);
+  assert.match(open, /ПЕРЕХОДИМ В КАЗИНО/);
+  assert.match(open, /ПОВТОРИТЬ ОТКРЫТИЕ КАЗИНО/);
+  assert.doesNotMatch(open, /casinoTimer|bc-ny-casino-launch|ЗАПУСТИТЬ КАЗИНО С/);
+  assert.match(open, /button\.onclick=\(\)=>\{modal\.remove\(\)/);
   assert.match(open, /БЕЗ BCOIN · 30%/);
   assert.match(open, /50 BCOIN · 20%/);
   assert.match(open, /100 BCOIN · 25%/);
