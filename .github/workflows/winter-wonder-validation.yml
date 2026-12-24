@@ -14,6 +14,7 @@ on:
       - 'bloodchaos-ban/app/src/main/assets/www/online.js'
       - 'bloodchaos-ban/app/src/main/assets/www/style.css'
       - 'bloodchaos-ban/supabase/migrations/*winter_wonder*'
+      - 'bloodchaos-ban/supabase/migrations/*winter_gift*'
       - '.github/tests/winter-wonder-runtime.test.cjs'
       - '.github/tests/winter-wonder-riddle-3.test.cjs'
       - '.github/workflows/winter-wonder-validation.yml'
@@ -35,6 +36,7 @@ jobs:
       - name: Check Winter Wonder JavaScript syntax
         run: |
           node --check bloodchaos-ban/app/src/main/assets/www/new-year-events.js
+          node --check bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js
           node --check bloodchaos-ban/app/src/main/assets/www/winter-wonder-collection.js
           node --check bloodchaos-ban/app/src/main/assets/www/winter-wonder-3.js
           node --check bloodchaos-ban/app/src/main/assets/www/tree-3d.js
