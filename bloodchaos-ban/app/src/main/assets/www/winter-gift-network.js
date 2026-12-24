@@ -107,3 +107,4 @@ window.BCOpenWinterGiftCasino=async eventId=>{
 };
 window.addEventListener('pagehide',()=>clearInterval(pollTimer));
 })();
+// Recover a previously confirmed gift before presenting another shared drop.
