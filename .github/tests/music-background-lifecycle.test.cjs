@@ -51,7 +51,9 @@ test('Tik Blood uses bundled audio and never competes with video streaming for a
   const playerEvents = tik.slice(tik.indexOf('function attachMediaEvents'), tik.indexOf('const categoryButtons'));
   assert.doesNotMatch(tik, /startAutomaticMusicPackDownload|pauseAutomaticMusicPackDownload|pack\.download\(/);
   assert.doesNotMatch(playerEvents, /downloadMusicPack|cancelDownload/);
-  assert.doesNotMatch(cleanup, /cancelDownload/);
+  // Cleanup may cancel a leftover archive transfer created by an older app build.
+  // It must not start or pause a new full-library download from the Tik Blood feed.
+  assert.match(cleanup, /BloodChaosMusicPack\?\.cancelDownload\?\.\("tikblood"\)/);
   assert.match(tik, /soundtrack\.loop = true/);
 });
 
