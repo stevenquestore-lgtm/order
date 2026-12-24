@@ -197,13 +197,14 @@ async function openGift(ctx,eventId=null){
 
  if(eventId){
   const casino=document.createElement('button');casino.type='button';casino.className='bc-ny-casino-launch';casino.textContent='🎰 РИСКНУТЬ НАГРАДОЙ · ДО ×5';
-  casino.addEventListener('click',async()=>{casino.disabled=true;casino.textContent='ОТКРЫВАЕМ КАЗИНО…';try{await window.BCOpenWinterGiftCasino?.(eventId); }catch(err){toast(err?.message||'Казино временно недоступно.');}finally{casino.disabled=false;casino.textContent='🎰 ПОПРОБОВАТЬ УМНОЖИТЬ ×5';}});
+  casino.addEventListener('click',async()=>{casino.disabled=true;casino.textContent='ОТКРЫВАЕМ КАЗИНО…';try{if(typeof window.BCOpenWinterGiftCasino!=='function')throw new Error('Казино ещё загружается.');await window.BCOpenWinterGiftCasino(eventId);modal.remove();}catch(err){toast(err?.message||'Казино временно недоступно.');}finally{casino.disabled=false;casino.textContent='🎰 ПОПРОБОВАТЬ УМНОЖИТЬ ×5';}});
   card.append(casino);
  }
  modal.addEventListener('click',e=>{if(e.target===modal&&!button.disabled)modal.remove()});
 }
 window.BCOpenWinterGift=(ctx,eventId)=>openGift(ctx,eventId);
-window.BCPlayWinterEventMusic=async()=>{try{const track=await randomTrack();return typeof window.BloodChaosPlayGiftTrack==='function'?await window.BloodChaosPlayGiftTrack(track):false}catch(error){console.warn('[WINTER WONDER] Wagon music unavailable',error);return false}};
+window.BCPrepareWinterEventSound=prepareOpenSound;
+window.BCPlayWinterEventMusic=async()=>{try{prepareOpenSound();const track=await randomTrack();return typeof window.BloodChaosPlayGiftTrack==='function'?await window.BloodChaosPlayGiftTrack(track):false}catch(error){console.warn('[WINTER WONDER] Wagon music unavailable',error);return false}};
 let visitorActive=false;
 const DROP_MIN_MS=60_000;
 const DROP_MAX_MS=180_000;
