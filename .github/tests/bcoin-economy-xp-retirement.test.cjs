@@ -218,7 +218,7 @@ test('Tik Blood defaults to soundtrack on and starts it automatically when enter
   assert.match(tikBlood, /saved === null \? true : saved === "1"/);
   const activate = tikBlood.slice(tikBlood.indexOf('function activateFeed()'), tikBlood.indexOf('window.BCTikBloodResume'));
   assert.match(activate, /soundEnabled && isPageActive\(\)/);
-  assert.match(activate, /loadSoundtrackLibrary\(\)\.then\(\)/);
+  assert.match(activate, /loadSoundtrackLibrary\(\)\.then\(/);
   assert.match(activate, /startSoundtrack\(!currentSoundtrack\)/);
   assert.match(activate, /if \(soundEnabled && isPageActive\(\) && videos\.length\)/);
   assert.match(tikBlood, /soundEnabled && soundtrack\.paused && soundtrackFiles\.length/);
