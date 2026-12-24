@@ -156,13 +156,15 @@ test('Tik Blood rotates unique background tracks from the complete MP3/M4A libra
   assert.match(js, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== currentSoundtrack\)\)/);
   assert.match(js, /startSoundtrack\(true\)/, 'Each video transition must select a fresh shuffled track');
   const next = js.slice(js.indexOf('function next(direction'), js.indexOf('async function fetchFeed'));
-  assert.match(next, /if \\(soundEnabled\\) startSoundtrack\\(true\\)\\.catch/,
-  assert.match(next, /if \(soundEnabled\) startSoundtrack\(true\)\.catch/,
+  assert.match(next, /if \(soundEnabled\) startSoundtrack\(true\)\.catch/);
   const category = js.slice(js.indexOf('function setFeedCategory'), js.indexOf('window.BCTikBloodSetCategory'));
-  assert.match(category, /startSoundtrack\\(true\\)/,
-    'Switching to a new feed category must also start a fresh song.');
+  assert.match(category, /startSoundtrack\(true\)/, 'Switching categories must select a fresh track.');
+  assert.match(js, /soundtrack\.loop = true/);
+  assert.match(js, /SOUNDTRACK_LAST_KEY/);
+  assert.match(app, /BloodChaosMusicPack\.loadManifest\(\)/);
+  assert.match(html, /tbMusicVolume/);
+  assert.match(gradle, /requiredTikBloodTracks/);
 });
-
 
 
 test('Both music players use the complete manifest and advance without immediate repeats', () => {
