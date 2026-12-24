@@ -141,6 +141,8 @@
     } catch (_) {}
     return null;
   }
+  // Loading the manifest is lightweight; the full offline ZIP is intentionally
+  // not started here, keeping TikBlood's network budget available for video streams.
   async function loadSoundtrackLibrary() {
     if (soundtrackFiles.length) return soundtrackFiles;
     if (!soundtrackLoadPromise) {
