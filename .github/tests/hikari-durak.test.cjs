@@ -109,3 +109,9 @@ test('completed Durak result offers both rematch and a real exit back to the app
  assert.match(js,/\$\('hikariDurakExit'\)\.addEventListener\('click',close\)/);
  assert.match(js,/function close\(\)\{if\(busy\)return;hide\(\);if\(game\)setStatus\('ПАРТИЯ СОХРАНЕНА · МОЖНО ВЕРНУТЬСЯ'\)\}/);
 });
+
+
+test('post-match exit action has distinct mobile-friendly styling',()=>{
+ assert.match(css,/hd-result-actions/);
+ assert.match(css,/hd-result-actions \.hd-exit/);
+});
