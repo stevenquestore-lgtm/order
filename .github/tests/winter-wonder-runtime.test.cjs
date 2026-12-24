@@ -178,7 +178,7 @@ test('retrying a confirmed shared gift resumes its casino and expired events rep
   assert.match(retry, /await window\.BCOpenWinterGiftCasino\(eventId\)/);
   assert.match(retry, /ПОВТОРИТЬ ОТКРЫТИЕ КАЗИНО/);
   assert.match(retry, /if\(eventId&&amount>0\)await openConfirmedCasino\(\)/);
-  const recovery = read('bloodchaos-ban/supabase/migrations/20261224230000_bc_winter_gift_casino_recovery_v2.sql');
+  const recovery = read('bloodchaos-ban/supabase/migrations/20261224200848_bc_winter_gift_casino_recovery_v2.sql');
   assert.match(recovery, /select \* into v_claim_row from public\.bc_winter_wonder_claims[\s\S]*?if found then[\s\S]*?bc_winter_wonder_action\('claim',p_event_id\)/);
   assert.match(recovery, /ends_at=clock_timestamp\(\)\+interval '60 seconds'/);
 });
