@@ -101,3 +101,11 @@ test('Durak awards the win to the player who empties their hand, not the opponen
  assert.match(fix,/v_state:=jsonb_set\(v_state,'\{ai_hand\}',to_jsonb\(v_ah\),true\)/);
  assert.match(fix,/if v_winner='player' then[\s\S]*?bc_coin_ledger/);
 });
+
+
+test('completed Durak result offers both rematch and a real exit back to the app',()=>{
+ assert.match(html,/id="hikariDurakRestart">РЕВАНШ/);
+ assert.match(html,/id="hikariDurakExit">ВЫЙТИ ИЗ ИГРЫ/);
+ assert.match(js,/\$\('hikariDurakExit'\)\.addEventListener\('click',close\)/);
+ assert.match(js,/function close\(\)\{if\(busy\)return;hide\(\);if\(game\)setStatus\('ПАРТИЯ СОХРАНЕНА · МОЖНО ВЕРНУТЬСЯ'\)\}/);
+});
