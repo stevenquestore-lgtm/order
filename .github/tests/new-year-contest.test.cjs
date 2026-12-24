@@ -25,16 +25,17 @@ test('New Year contest is wired into the Android app shell', () => {
   assert.match(online, /bc_new_year_contest_action/);
 });
 
-test('Contest keeps the compact counter and joined state without participant or registration details', () => {
+test('Contest shows five equal prizes, countdown, joined CTA and festive join sound without participant counter or list', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/new-year-contest.js');
-  assert.equal((js.match(/Набор товаров до 1000 ₽/g) || []).length, 5, 'exactly five prize cards are defined');
+  assert.equal((js.match(/1 000 ₽ \+ 7 777 BSCoin/g) || []).length, 5, 'all five places receive 1,000 rubles plus 7,777 BSCoin');
   assert.match(js, /2027-01-01T00:00:00\+03:00/);
   assert.match(js, /УЧАСТВОВАТЬ/);
-  assert.match(js, /СЧЁТЧИК КОНКУРСА/);
-  assert.match(js, /bcContestDisplayCount/);
+  assert.doesNotMatch(js, /СЧЁТЧИК КОНКУРСА|bcContestDisplayCount/);
+  assert.match(js, /playJoinJingle\(\)/);
   assert.match(js, /ТЫ УЖЕ УЧАСТВУЕШЬ/);
   assert.doesNotMatch(js, /bcContestEntries|bcContestRealCount|bcContestListCount|75 стартовых единиц/);
   assert.match(js, /bcContestWinners/);
+  assert.match(js, /1 000 ₽ \+ 7 777 BSCoin/);
   assert.match(js, /nextFinalizeAttempt=Date\.now\(\)\+15000/);
 });
 
