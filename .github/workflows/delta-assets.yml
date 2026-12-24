@@ -73,6 +73,22 @@ jobs:
               size: bytes.length
             });
           }
+          // Re-hash every managed override, not only paths changed in this push.
+          // This repairs stale sizes/hashes left by older manifest generations.
+          for (const [relative] of [...entries]) {
+            const file = root + relative;
+            if (!relative || relative.startsWith('music/') || relative.includes('..') || !allowed.test(relative) || !fs.existsSync(file)) {
+              entries.delete(relative);
+              continue;
+            }
+            const bytes = fs.readFileSync(file);
+            if (!bytes.length || bytes.length > 20 * 1024 * 1024) throw new Error('Delta resource exceeds allowed per-file size: '+relative);
+            entries.set(relative, {
+              path: relative,
+              sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+              size: bytes.length
+            });
+          }
           const files = [...entries.values()].sort((a,b)=>a.path.localeCompare(b.path));
           if (files.length > 200) throw new Error('Delta manifest exceeds 200 managed files; full APK release required.');
           const total = files.reduce((sum,item)=>sum+item.size,0);
