@@ -689,8 +689,8 @@
     lifecycleGeneration++;
     active = false;
     hideHolidayGreeting();
-    // Pause only Tik Blood's automatic archive download. The native layer keeps
-    // the partial ZIP and resumes it with an HTTP Range request on the next entry.
+    // Stop any leftover Tik Blood-owned archive transfer from older builds.
+    // New builds never start the full offline archive download from this feed.
     window.BloodChaosMusicPack?.cancelDownload?.("tikblood");
     // Video/feed requests and playback are stopped immediately as before.
     feedGeneration++;
