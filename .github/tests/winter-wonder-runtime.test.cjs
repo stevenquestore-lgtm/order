@@ -133,7 +133,7 @@ test('guest winter album and collection stay playable and never call authenticat
 });
 
 test('shared gift drop uses the agreed exclusive BCoin odds and the exact 30-second plus 60-second cycle', () => {
-  const rewardMigration = read('bloodchaos-ban/supabase/migrations/20261224220000_bc_winter_gift_rewards_and_cycle_v2.sql');
+  const rewardMigration = read('bloodchaos-ban/supabase/migrations/20261224183916_bc_winter_gift_rewards_and_cycle_v2.sql');
   const network = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js');
   const networkCss = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.css');
   for (const tier of [
