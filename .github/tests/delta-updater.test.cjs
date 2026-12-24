@@ -13,7 +13,7 @@ const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
 
 test('delta manifest hashes and byte sizes exactly match the packaged web resources', () => {
   assert.equal(manifest.schemaVersion, 1);
-  assert.equal(manifest.minAppVersionCode, 525);
+  assert.equal(manifest.minAppVersionCode, 526);
   assert.ok(manifest.assetVersion >= 1);
   assert.ok(Array.isArray(manifest.files) && manifest.files.length > 0);
   const seen = new Set();
@@ -44,6 +44,8 @@ test('WebView serves verified private overrides before packaged assets and check
   assert.match(activity, /DeltaAssetUpdater\.prepare\(this\)/);
   assert.match(activity, /DeltaAssetUpdater\.intercept\(MainActivity\.this, uri\)/);
   assert.match(activity, /@JavascriptInterface public void checkForDeltaUpdates\(\)/);
+  const deltaBridge = activity.slice(activity.indexOf('@JavascriptInterface public void checkForDeltaUpdates()'), activity.indexOf('@JavascriptInterface public void downloadUpdate(String url)'));
+  assert.doesNotMatch(deltaBridge, /web\.reload\(\)/);
   assert.match(app, /BloodChaosReceiveDeltaUpdate/);
   assert.match(app, /checkForDeltaUpdates/);
   assert.match(app, /scheduleDeltaAssetCheck\(\)/);
