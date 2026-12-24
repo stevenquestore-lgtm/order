@@ -194,8 +194,8 @@ async function openGift(ctx,eventId=null){
  card.classList.toggle('bc-ny-card-epic',reward.rarity==='epic');
  timer.textContent=({common:'🎁 50 BCOIN · 20%',rare:'❄️ 100 BCOIN · 25%',epic:'💎 200 BCOIN · 10%',legendary:'👑 300 BCOIN · 5%',mythic:'🌌 777 BCOIN · 10%',none:'🧊 БЕЗ BCOIN · 30%'}[reward.rarity]||'НОВОГОДНИЙ ПОДАРОК');
  let launchCasino=null,casinoTimer=null;
- button.disabled=false;button.textContent=reward.bcoin>0?'ЗАПУСТИТЬ КАЗИНО С '+reward.bcoin+' BCOIN':'ЗАКРЫТЬ ПОДАРОК';
- button.addEventListener('click',()=>{if(reward.bcoin>0&&launchCasino){launchCasino();return}modal.remove();toast('🧊 В этот раз подарок без BCoin. Следующий дроп уже скоро!');if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();});
+ button.disabled=false;button.textContent=reward.bcoin>0?(eventId?'ЗАПУСТИТЬ КАЗИНО С '+reward.bcoin+' BCOIN':'ПОЛУЧИТЬ '+reward.bcoin+' BCOIN'):'ЗАКРЫТЬ ПОДАРОК';
+ button.addEventListener('click',()=>{if(reward.bcoin>0&&eventId&&launchCasino){launchCasino();return}modal.remove();toast(reward.bcoin>0?'❄️ Получено '+reward.bcoin+' BCoin! Награда сохранена в аккаунте.':'🧊 В этот раз подарок без BCoin. Следующий дроп уже скоро!');if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();});
 
  if(eventId&&reward.bcoin>0){
   const casino=document.createElement('button');casino.type='button';casino.className='bc-ny-casino-launch';casino.textContent='🎰 ИГРАТЬ С '+reward.bcoin+' BCOIN · ДО ×5';
