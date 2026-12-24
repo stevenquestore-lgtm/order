@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 518
-        versionName '1.7.402'
+        versionCode 519
+        versionName '1.7.403'
     }
 
     // Package the generated asset tree, including the complete offline music library.
