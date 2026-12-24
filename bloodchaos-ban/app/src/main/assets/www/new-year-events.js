@@ -124,9 +124,13 @@ async function openGift(ctx,eventId=null){
  modal.innerHTML='<div class="bc-ny-card bc-ny-card-opening"><div class="bc-ny-globe-wrap"><div class="bc-ny-globe-aura"></div><img class="bc-ny-snow-globe" src="assets/bcoin/snow-globe.svg" alt="Снежный шар BLOODCHAOS"><div class="bc-ny-globe-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><small>НОВОГОДНЕЕ ЧУДО · BLOODCHAOS</small><b class="bc-ny-result">ВНУТРИ ШАРА ЧТО-ТО ПРОСЫПАЕТСЯ…</b><span class="bc-ny-weight">СНЕГ ЗАКРУЖИЛСЯ · ГОТОВИМ ПОДАРОК</span><button type="button" disabled>ОТКРЫВАЕМ…</button></div>';
  root.appendChild(modal);
  const card=modal.querySelector('.bc-ny-card'),globe=modal.querySelector('.bc-ny-snow-globe'),timer=modal.querySelector('.bc-ny-weight'),button=modal.querySelector('button');
- await wait(650);card.classList.add('bc-ny-card-shaking');timer.textContent='МАГИЯ НАБИРАЕТ СИЛУ…';
- await wait(850);globe.classList.add('bc-ny-globe-bright');timer.textContent='ЕЩЁ ОДНО МГНОВЕНИЕ…';
- await wait(700);
+ if(!eventId){
+  await wait(650);card.classList.add('bc-ny-card-shaking');timer.textContent='МАГИЯ НАБИРАЕТ СИЛУ…';
+  await wait(850);globe.classList.add('bc-ny-globe-bright');timer.textContent='ЕЩЁ ОДНО МГНОВЕНИЕ…';
+  await wait(700);
+ }else{
+  timer.textContent='ПОДАРОК ПОДТВЕРЖДАЕТСЯ · ГОТОВИМ КАЗИНО…';
+ }
  let serverReward=null,requestId=null,boxCode=null;
  try{
   if(String(window.BloodChaosAuth?.userId||'')!==claimUserId){modal.remove();openGiftAuthGate();return}
@@ -193,21 +197,30 @@ async function openGift(ctx,eventId=null){
  card.classList.toggle('bc-ny-card-legendary',reward.rarity==='legendary'||reward.rarity==='mythic');
  card.classList.toggle('bc-ny-card-epic',reward.rarity==='epic');
  timer.textContent=({common:'🎁 50 BCOIN · 20%',rare:'❄️ 100 BCOIN · 25%',epic:'💎 200 BCOIN · 10%',legendary:'👑 300 BCOIN · 5%',mythic:'🌌 777 BCOIN · 10%',none:'🧊 БЕЗ BCOIN · 30%'}[reward.rarity]||'НОВОГОДНИЙ ПОДАРОК');
- let launchCasino=null,casinoTimer=null;
- button.disabled=false;button.textContent=reward.bcoin>0?(eventId?'ЗАПУСТИТЬ КАЗИНО С '+reward.bcoin+' BCOIN':'ПОЛУЧИТЬ '+reward.bcoin+' BCOIN'):'ЗАКРЫТЬ ПОДАРОК';
- button.addEventListener('click',()=>{if(reward.bcoin>0&&eventId&&launchCasino){launchCasino();return}modal.remove();toast(reward.bcoin>0?'❄️ Получено '+reward.bcoin+' BCoin! Награда сохранена в аккаунте.':'🧊 В этот раз подарок без BCoin. Следующий дроп уже скоро!');if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();});
-
  if(eventId&&reward.bcoin>0){
-  const casino=document.createElement('button');casino.type='button';casino.className='bc-ny-casino-launch';casino.textContent='🎰 ИГРАТЬ С '+reward.bcoin+' BCOIN · ДО ×5';
-  let casinoStarted=false;
-  launchCasino=async()=>{if(casinoStarted)return;casinoStarted=true;if(casinoTimer)clearTimeout(casinoTimer);casino.disabled=true;button.disabled=true;casino.textContent='ОТКРЫВАЕМ КАЗИНО…';button.textContent='ЗАПУСКАЕМ КАЗИНО…';try{if(typeof window.BCOpenWinterGiftCasino!=='function')throw new Error('Казино ещё загружается.');await window.BCOpenWinterGiftCasino(eventId);modal.remove();}catch(err){casinoStarted=false;casino.disabled=false;button.disabled=false;casino.textContent='🎰 ПОВТОРИТЬ · '+reward.bcoin+' BCOIN';button.textContent='ПОВТОРИТЬ ЗАПУСК КАЗИНО';toast(err?.message||'Казино временно недоступно.');}};
-  casino.addEventListener('click',()=>launchCasino());
-  card.append(casino);
-  casinoTimer=setTimeout(()=>launchCasino(),1800);
- }else if(eventId){
-  const note=document.createElement('p');note.className='bc-ny-weight';note.textContent='В этом дропе BCoin не выпал. Следующий общий подарок появится после паузы.';card.append(note);
+  button.disabled=true;button.textContent='ПЕРЕХОДИМ В КАЗИНО…';
+  timer.textContent='НАГРАДА ПОДТВЕРЖДЕНА · ОТКРЫВАЕМ КАЗИНО';
+  const launchCasino=async()=>{
+   button.disabled=true;button.textContent='ОТКРЫВАЕМ КАЗИНО…';
+   try{
+    if(typeof window.BCOpenWinterGiftCasino!=='function')throw new Error('Казино ещё загружается.');
+    await window.BCOpenWinterGiftCasino(eventId);
+    modal.remove();
+   }catch(err){
+    timer.textContent=err?.message||'НЕ УДАЛОСЬ ОТКРЫТЬ КАЗИНО';
+    button.disabled=false;button.textContent='ПОВТОРИТЬ ОТКРЫТИЕ КАЗИНО';
+    button.onclick=launchCasino;
+   }
+  };
+  await launchCasino();
+  return;
  }
- modal.addEventListener('click',e=>{if(e.target===modal&&!button.disabled){if(reward.bcoin>0&&launchCasino)launchCasino();else modal.remove()}});
+ button.disabled=false;button.textContent='ЗАКРЫТЬ ПОДАРОК';
+ button.onclick=()=>{modal.remove();toast(reward.bcoin>0?'❄️ Получено '+reward.bcoin+' BCoin! Награда сохранена в аккаунте.':'🧊 В этот раз подарок без BCoin. Следующий дроп уже скоро!');if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();};
+ if(eventId&&reward.bcoin<=0){
+  const note=document.createElement('p');note.className='bc-ny-weight';note.textContent='В этом подарке не выпал BCoin, поэтому ставка для казино отсутствует. Лови следующий общий подарок.';card.append(note);
+ }
+ modal.addEventListener('click',e=>{if(e.target===modal&&!button.disabled)modal.remove()});
 }
 window.BCOpenWinterGift=(ctx,eventId)=>openGift(ctx,eventId);
 window.BCPrepareWinterEventSound=prepareOpenSound;
