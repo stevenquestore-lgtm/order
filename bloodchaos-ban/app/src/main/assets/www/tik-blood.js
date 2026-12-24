@@ -236,9 +236,16 @@
         ? "ПОЛНАЯ БИБЛИОТЕКА ГОТОВА · ТЕКУЩИЙ ТРЕК ИГРАЕТ"
         : "ПОЛНАЯ БИБЛИОТЕКА ГОТОВА · СЛУЧАЙНЫЙ ТРЕК ВЫБРАН");
       // Do not call play() here: Android may reject playback outside a user gesture.
-      // The next track starts normally when the current one ends or the user taps sound.
+      // A fresh shuffled track starts at the next video transition.
     } catch (error) {
       console.warn("[Tik Blood] Full soundtrack library refresh failed", error);
+    }
+    // A buffering pause may finish after the video has already resumed. The
+    // native downloader emits this event when its worker exits; restart the
+    // Range-resumable archive only if the active clip is playing again.
+    const packState = window.BloodChaosMusicPack?.status?.();
+    if (isPageActive() && !video.paused && packState && packState.paused && !packState.installed) {
+      startAutomaticMusicPackDownload();
     }
   });
   const soundButton = $("tbSound");
