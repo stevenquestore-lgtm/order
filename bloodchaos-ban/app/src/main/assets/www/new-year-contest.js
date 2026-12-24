@@ -91,7 +91,7 @@ async function loadContest(action='load'){
   render(result.data);
   if(action==='join'&&result.data.newlyJoined)showToast('🎁 Ты зарегистрирован в новогоднем конкурсе!');
   if(result.data.finalized&&deadlineTimer){clearInterval(deadlineTimer);deadlineTimer=null}
- }catch(error){const note=document.getElementById('bcContestJoined');if(note)note.textContent=String(error?.message||'Не удалось загрузить конкурс. Попробуй ещё раз.');console.warn('[New Year Contest]',error)}
+ }catch(error){const note=document.getElementById('bcContestJoined');if(note){note.hidden=false;note.textContent=String(error?.message||'Не удалось загрузить конкурс. Попробуй ещё раз.')}console.warn('[New Year Contest]',error)}
  finally{refreshBusy=false}
 }
 function startCountdown(){
