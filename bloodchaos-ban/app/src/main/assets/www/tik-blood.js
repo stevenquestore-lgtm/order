@@ -22,7 +22,7 @@
   let bufferRecoveryTimer = 0, standbyRecoveryTimer = 0, bufferRecoveryAttempts = 0, feedRetryTimer = 0, refreshQueued = false;
   let feedGeneration = 0, lifecycleGeneration = 0;
   let standby = document.createElement("video");
-  let currentSoundtrack = "", soundtrackFiles = [], soundtrackBag = [], soundtrackLoadPromise = null;
+  let currentSoundtrack = "", soundtrackVideoKey = "", soundtrackFiles = [], soundtrackBag = [], soundtrackLoadPromise = null;
   const SOUND_VOLUME_KEY = "bc_tikblood_music_volume_v1";
   const SOUNDTRACK_LAST_KEY = "bc_tikblood_last_track_v1";
   const soundtrack = new Audio();
@@ -424,6 +424,13 @@
     const item = videos[index];
     if (!item || !item.url) return;
     markVideoSeen(item);
+    const selectedVideoKey = videoKey(item);
+    if (selectedVideoKey && selectedVideoKey !== soundtrackVideoKey) {
+      soundtrackVideoKey = selectedVideoKey;
+      if (soundEnabled && soundtrackFiles.length) {
+        startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
+      }
+    }
     updateVideoBackdrop(item);
     if (mediaUrl(video) !== item.url) {
       clearMedia(video);
@@ -462,20 +469,13 @@
     if (!videos.length) { fetchFeed(false); return; }
     if (direction > 0 && index >= videos.length - 1) {
       setStatus("ПОДБОРКА ЗАКОНЧИЛАСЬ · ИЩУ СВЕЖИЕ ВИДЕО…");
-      if (soundEnabled && soundtrackFiles.length) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
       fetchFeed(true);
       return;
     }
     const target = direction < 0 ? Math.max(0, index - 1) : Math.min(videos.length - 1, index + 1);
-    if (direction === 1 && swapToStandby(target)) {
-      if (soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
-      return;
-    }
+    if (direction === 1 && swapToStandby(target)) return;
     index = target;
     showCurrent();
-    // Every newly selected clip gets its own fresh shuffled song, including
-    // returning to a previous clip with an upward swipe.
-    if (soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
     if (direction > 0 && index >= Math.max(0, videos.length - 8) && (!lastFeedAt || Date.now() - lastFeedAt >= REFRESH_GAP)) fetchFeed(false);
   }
 
@@ -631,9 +631,11 @@
       // Sound is enabled by default. Mobile browsers start playback on the first user gesture.
       syncSoundUI();
       loadSoundtrackLibrary().then(() => {
-        if (soundEnabled && isPageActive()) {
+        if (soundEnabled && isPageActive() && videos.length) {
           try {
-            startSoundtrack(true).then(started=>{
+            const key = videoKey(videos[index]);
+            if (key && key !== soundtrackVideoKey) soundtrackVideoKey = key;
+            startSoundtrack(!currentSoundtrack).then(started=>{
               if(started&&isPageActive())setStatus("♫ МУЗЫКА АВТОМАТИЧЕСКИ ЗАПУЩЕНА");
             }).catch(error=>{
               if(isPageActive())setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ МУЗЫКУ · НАЖМИ КНОПКУ ЗВУКА");
@@ -855,7 +857,6 @@
     clearMedia(standby);
     counter.textContent = "ПОЛУЧАЮ НОВЫЕ РОЛИКИ…";
     setStatus("СОБИРАЮ НОВУЮ ПОДБОРКУ…");
-    if (soundEnabled && soundtrackFiles.length) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
     fetchFeed(true);
   });
   const categoryButtons = Array.from(page.querySelectorAll("[data-tb-category]"));
@@ -878,9 +879,6 @@
     clearMedia(standby);
     counter.textContent = "ЗАГРУЖАЮ ПОДБОРКУ…";
     setStatus("СОБИРАЮ ЛЕНТУ: " + (categoryButtons.find(button => button.dataset.tbCategory === activeCategory)?.textContent || "ВСЁ") + "…");
-    if (soundEnabled && soundtrackFiles.length) {
-      startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
-    }
     fetchFeed(true);
     diag("tik.feed.category", { category: activeCategory });
   }
