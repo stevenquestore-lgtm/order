@@ -376,21 +376,24 @@ test('Tik Blood removes seasonal greeting overlays and uses a blurred thumbnail 
   assert.ok(css.includes("object-fit:contain!important"));
 });
 
-test('Tik Blood never downloads the full music archive during video playback and keeps random tracks', () => {
+test('Tik Blood restores all 171 random soundtracks and downloads the full pack without starving video', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const pack = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  assert.ok(!html.includes('id="tbDownloadMusicPack"'), 'Tik Blood must stay free of a large archive download control');
-  assert.doesNotMatch(js, /startAutomaticMusicPackDownload|manager\.download\(["']tikblood["']\)/,
-    'Opening Tik Blood must not start a competing full-library download');
-  assert.ok(js.includes('await loadSoundtrackLibrary()'), 'The player must load the currently installed soundtrack catalog');
+  assert.ok(!html.includes('id="tbDownloadMusicPack"'), 'Tik Blood must stay free of a manual archive download control');
+  assert.match(js, /function startAutomaticMusicPackDownload\(\)/);
+  assert.match(js, /pack\.download\(["']tikblood["']\)/, 'The full soundtrack pack must resume automatically during video playback');
+  assert.match(js, /pauseAutomaticMusicPackDownload\(["']waiting["']\)/, 'The full-pack transfer must pause when the active video buffers');
+  assert.match(js, /pauseAutomaticMusicPackDownload\(["']stalled["']\)/, 'The full-pack transfer must pause on stalled video streams');
+  assert.match(js, /soundtrack\.loop = true/, 'One shuffled soundtrack must remain assigned to each video');
+  assert.ok(js.includes('await loadSoundtrackLibrary()'), 'The player must load the installed full soundtrack catalog');
   assert.ok(js.includes("bc:music-pack-updated"));
   assert.ok(pack.includes("download:(owner)=>startDownload(owner||'manual')"),
-    'The archive remains available as a manual download in the Music section');
+    'The same verified archive downloader must serve Tik Blood and the Music section');
   assert.ok(js.includes("soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack))"));
   assert.ok(js.includes("if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))"));
+  assert.match(js, /startSoundtrack\(true\)/, 'Each forward video transition must select a fresh shuffled track');
 });
-
 test('Boot soundtrack is included in the offline APK starter set', () => {
   const gradle = read('bloodchaos-ban/app/build.gradle');
   const audio = read('bloodchaos-ban/app/src/main/assets/www/boot-audio.js');
