@@ -323,7 +323,7 @@ test('Tik Blood discovery rotates balanced interest groups and rejects short cli
 test('Tik Blood rotates the next soundtrack on each next clip and on manual refresh', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const next = js.slice(js.indexOf('function next('), js.indexOf('async function fetchFeed'));
-  assert.match(next, /if (soundEnabled) startSoundtrack(true)\.catch/);
+  assert.match(next, /if \(soundEnabled\) startSoundtrack\(true\)\.catch/);
   assert.match(next, /if \(soundEnabled && soundtrackFiles\.length\) startSoundtrack\(true\)/);
   const category = js.slice(js.indexOf('function setFeedCategory'), js.indexOf('window.BCTikBloodSetCategory'));
   assert.match(category, /startSoundtrack\(true\)/, 'Changing categories must choose a new soundtrack.');
