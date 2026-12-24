@@ -57,6 +57,7 @@ window.BCOpenWinterGiftCasino=async eventId=>{
  try{
   const result=await network.action('casino_start',eventId);if(result?.error)throw result.error;const run=result?.data;if(!run?.runId)throw new Error('Сервер не открыл раунд.');
   const panel=casinoPanel();
+  let pendingRollRequestId=null;
   const render=()=>{
    panel.replaceChildren();const card=node('section','bc-winter-casino-card');
    card.append(node('small','bc-winter-casino-kicker','WINTER EXPRESS · RISK TABLE'));
@@ -67,7 +68,7 @@ window.BCOpenWinterGiftCasino=async eventId=>{
    const status=node('p','bc-winter-casino-status',run.status==='lost'?'БАНК СГОРЕЛ':run.status==='cashed_out'?'ВЫИГРЫШ УЖЕ ЗАБРАН':'МОЖНО ИДТИ ДАЛЬШЕ ИЛИ ЗАБРАТЬ БАНК');
    card.append(status);
    if(run.status==='open'){
-    const roll=node('button','bc-winter-casino-roll','🎲 ИСПЫТАТЬ УДАЧУ');roll.disabled=casinoBusy;roll.addEventListener('click',async()=>{roll.disabled=true;roll.textContent='КУБИКИ БРОШЕНЫ…';casinoBusy=true;try{const r=await network.action('casino_roll',null,uuid(),run.runId);if(r?.error)throw r.error;const data=r.data||{};run.bank=Number(data.bank)||0;run.rounds=Number(data.rounds)||run.rounds+1;run.status=data.status||'open';status.textContent=data.result==='burn'?'💥 НЕУДАЧА · ВЕСЬ БАНК СГОРЕЛ':data.result==='x5'?'👑 ДЖЕКПОТ · БАНК УМНОЖЕН НА ×5':'❄️ ПРОХОД УСПЕШЕН · МОЖНО ИДТИ ДАЛЬШЕ';setTimeout(render,650)}catch(e){status.textContent=e?.message||'Ошибка раунда';roll.disabled=false;roll.textContent='ПОВТОРИТЬ БРОСОК'}finally{casinoBusy=false}});
+    const roll=node('button','bc-winter-casino-roll','🎲 ИСПЫТАТЬ УДАЧУ');roll.disabled=casinoBusy;roll.addEventListener('click',async()=>{roll.disabled=true;roll.textContent='КУБИКИ БРОШЕНЫ…';casinoBusy=true;try{const requestId=pendingRollRequestId||(pendingRollRequestId=uuid());const r=await network.action('casino_roll',null,requestId,run.runId);if(r?.error)throw r.error;pendingRollRequestId=null;const data=r.data||{};run.bank=Number(data.bank)||0;run.rounds=Number(data.rounds)||run.rounds+1;run.status=data.status||'open';status.textContent=data.result==='burn'?'💥 НЕУДАЧА · ВЕСЬ БАНК СГОРЕЛ':data.result==='x5'?'👑 ДЖЕКПОТ · БАНК УМНОЖЕН НА ×5':'❄️ ПРОХОД УСПЕШЕН · МОЖНО ИДТИ ДАЛЬШЕ';setTimeout(render,650)}catch(e){status.textContent=e?.message||'Ошибка раунда';roll.disabled=false;roll.textContent='ПОВТОРИТЬ БРОСОК'}finally{casinoBusy=false}});
     card.append(roll);
     if(Number(run.bank)>0){const cash=node('button','bc-winter-casino-cash','ЗАБРАТЬ '+money(run.bank)+' BC');cash.addEventListener('click',async()=>{cash.disabled=true;cash.textContent='ЗАЧИСЛЯЕМ…';casinoBusy=true;try{const r=await network.action('casino_cashout',null,null,run.runId);if(r?.error)throw r.error;run.status='cashed_out';run.bank=Number(r.data?.paid)||run.bank;status.textContent='ВЫИГРЫШ ЗАЧИСЛЕН НА БАЛАНС';cash.textContent='ГОТОВО';setTimeout(()=>panel.remove(),1600)}catch(e){status.textContent=e?.message||'Не удалось забрать банк';cash.disabled=false;cash.textContent='ПОВТОРИТЬ ВЫВОД'}finally{casinoBusy=false}});card.append(cash)}
    }else{card.append(node('b','bc-winter-casino-ended',run.status==='lost'?'30% · БАНК СГОРЕЛ':'ВЫИГРЫШ УЖЕ ЗАБРАН'))}
