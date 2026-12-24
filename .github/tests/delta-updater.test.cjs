@@ -14,7 +14,7 @@ const app = read('bloodchaos-ban/app/src/main/assets/www/app.js');
 test('delta manifest hashes and byte sizes exactly match the packaged web resources', () => {
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.minAppVersionCode, 526);
-  assert.ok(manifest.assetVersion >= 1);
+  assert.ok(manifest.assetVersion >= 3);
   assert.ok(Array.isArray(manifest.files) && manifest.files.length > 0);
   const seen = new Set();
   for (const item of manifest.files) {
