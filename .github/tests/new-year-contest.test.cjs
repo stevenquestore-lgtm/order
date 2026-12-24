@@ -25,15 +25,17 @@ test('New Year contest is wired into the Android app shell', () => {
   assert.match(online, /bc_new_year_contest_action/);
 });
 
-test('Contest has five prizes, Moscow deadline, registration list and join action', () => {
+test('Contest keeps the compact counter and joined state without participant or registration details', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/new-year-contest.js');
   assert.equal((js.match(/Набор товаров до 1000 ₽/g) || []).length, 5, 'exactly five prize cards are defined');
   assert.match(js, /2027-01-01T00:00:00\+03:00/);
   assert.match(js, /УЧАСТВОВАТЬ/);
-  assert.match(js, /bcContestEntries/);
+  assert.match(js, /СЧЁТЧИК КОНКУРСА/);
+  assert.match(js, /bcContestDisplayCount/);
+  assert.match(js, /ТЫ УЖЕ УЧАСТВУЕШЬ/);
+  assert.doesNotMatch(js, /bcContestEntries|bcContestRealCount|bcContestListCount|75 стартовых единиц/);
   assert.match(js, /bcContestWinners/);
   assert.match(js, /nextFinalizeAttempt=Date\.now\(\)\+15000/);
-  assert.match(js, /75 стартовых единиц/);
 });
 
 test('Contest backend accepts one real entry per authenticated account and draws once after deadline', () => {
