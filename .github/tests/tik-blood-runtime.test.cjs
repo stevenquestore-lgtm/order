@@ -376,17 +376,17 @@ test('Tik Blood removes seasonal greeting overlays and uses a blurred thumbnail 
   assert.ok(css.includes("object-fit:contain!important"));
 });
 
-test('Tik Blood automatically downloads the full music pack and refreshes its no-repeat random catalog', () => {
+test('Tik Blood never downloads the full music archive during video playback and keeps random tracks', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const pack = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  assert.ok(!html.includes('id="tbDownloadMusicPack"'), 'Tik Blood must not require a manual music download button');
-  assert.ok(js.includes('function startAutomaticMusicPackDownload()'));
-  assert.ok(js.includes('manager.download("tikblood")'));
-  assert.ok(js.includes('startAutomaticMusicPackDownload();'));
-  assert.ok(js.includes('await loadSoundtrackLibrary()'), 'The full catalog must be loaded after installation');
+  assert.ok(!html.includes('id="tbDownloadMusicPack"'), 'Tik Blood must stay free of a large archive download control');
+  assert.doesNotMatch(js, /startAutomaticMusicPackDownload|manager\.download\(["']tikblood["']\)/,
+    'Opening Tik Blood must not start a competing full-library download');
+  assert.ok(js.includes('await loadSoundtrackLibrary()'), 'The player must load the currently installed soundtrack catalog');
   assert.ok(js.includes("bc:music-pack-updated"));
-  assert.ok(pack.includes("download:(owner)=>startDownload(owner||'manual')"));
+  assert.ok(pack.includes("download:(owner)=>startDownload(owner||'manual')"),
+    'The archive remains available as a manual download in the Music section');
   assert.ok(js.includes("soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack))"));
   assert.ok(js.includes("if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))"));
 });
@@ -419,12 +419,11 @@ test('Tik Blood 2.0 exposes server-filtered categories without a pause overlay',
 });
 
 
-test('Tik Blood pauses its automatic music archive on feed exit and does not interrupt the active track on install', () => {
+test('Tik Blood pauses any legacy owned archive on exit and refreshes its catalog without restarting audio', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const deactivate = js.slice(js.indexOf('function deactivateFeed()'), js.indexOf('window.BCTikBloodCleanup'));
-  const update = js.slice(js.indexOf('bc:music-pack-updated'), js.indexOf('// Tik Blood owns its automatic music download'));
+  const update = js.slice(js.indexOf('bc:music-pack-updated'), js.indexOf('const soundButton'));
   assert.match(deactivate, /cancelDownload/);
-  assert.match(deactivate, /partial ZIP/);
   assert.match(update, /const wasPlaying = !soundtrack\.paused && !soundtrack\.ended/);
   assert.match(update, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== previousTrack\)\)/);
   assert.doesNotMatch(update, /startSoundtrack\(false\)/);
