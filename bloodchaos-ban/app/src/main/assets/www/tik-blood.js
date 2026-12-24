@@ -495,7 +495,9 @@
     }
     index = target;
     showCurrent();
-    if (direction > 0 && soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
+    // Every newly selected clip gets its own fresh shuffled song, including
+    // returning to a previous clip with an upward swipe.
+    if (soundEnabled) startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
     if (direction > 0 && index >= Math.max(0, videos.length - 8) && (!lastFeedAt || Date.now() - lastFeedAt >= REFRESH_GAP)) fetchFeed(false);
   }
 
@@ -901,6 +903,9 @@
     clearMedia(standby);
     counter.textContent = "ЗАГРУЖАЮ ПОДБОРКУ…";
     setStatus("СОБИРАЮ ЛЕНТУ: " + (categoryButtons.find(button => button.dataset.tbCategory === activeCategory)?.textContent || "ВСЁ") + "…");
+    if (soundEnabled && soundtrackFiles.length) {
+      startSoundtrack(true).catch(error => setStatus("МУЗЫКА НЕ ЗАГРУЗИЛАСЬ · " + (error.message || "ПОВТОРИ НАЖАТИЕ ЗВУКА")));
+    }
     fetchFeed(true);
     diag("tik.feed.category", { category: activeCategory });
   }
