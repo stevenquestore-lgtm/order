@@ -239,7 +239,7 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v7-hd720-genre3|" + group.id + "|" + term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "curated-v8-hd1080-genre3|" + group.id + "|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
