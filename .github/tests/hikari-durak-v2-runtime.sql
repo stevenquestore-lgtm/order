@@ -329,7 +329,7 @@ begin
     raise exception 'When Hikari empties her hand first, the server must declare Hikari the winner';
   end if;
   if jsonb_array_length(v_result->'game'->'table')<>0
-     or jsonb_array_length(v_result->'game'->'aiHand')<>0
+     or coalesce((v_result->'game'->>'aiHandCount')::integer,-1)<>0
      or jsonb_array_length(v_result->'game'->'playerHand')<>2 then
     raise exception 'Hikari win response contains a stale terminal card snapshot';
   end if;
@@ -352,7 +352,7 @@ begin
   end if;
   if jsonb_array_length(v_result->'game'->'table')<>0
      or jsonb_array_length(v_result->'game'->'playerHand')<>0
-     or jsonb_array_length(v_result->'game'->'aiHand')<>2 then
+     or coalesce((v_result->'game'->>'aiHandCount')::integer,-1)<>2 then
     raise exception 'Player win response contains a stale terminal card snapshot';
   end if;
   if (select winner from public.bc_hikari_durak_sessions where id=v_sid)<>'player' then
