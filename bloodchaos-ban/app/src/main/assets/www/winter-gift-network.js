@@ -49,6 +49,7 @@ function showNetworkDrop(event){
  const lifetime=Math.max(1000,ends-Date.now());
  setTimeout(()=>{if(scene.isConnected){clearTimeout(dropTimer);window.BCStopWinterEventMusic?.();scene.classList.add('is-leaving');setTimeout(()=>scene.remove(),500)}active=false},lifetime);
 }
+// Do not poll or start the shared gift scene until the boot screen is gone and the commander is authenticated.
 function appReadyForWinter(){
  return !document.hidden&&!!document.body&&!document.body.classList.contains('app-booting')&&!document.getElementById('bootScreen')&&!!window.BloodChaosAuth?.isAuthenticated;
 }
