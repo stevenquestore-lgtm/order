@@ -201,8 +201,8 @@ test('unplayed shared gift claims are recovered into the casino after app relaun
 test('winter casino 50% success doubles the current bank while 30% burns and 20% multiplies by five', () => {
   const migration = read('bloodchaos-ban/supabase/migrations/20261225000600_bc_winter_gift_casino_x2_success_v1.sql');
   const network = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js');
-  assert.match(migration, /v_roll<50 then[\\s\\S]*?v_result:='x2'; v_new_bank:=v_run\.bank\*2/);
-  assert.match(migration, /v_roll<80 then[\\s\\S]*?v_result:='burn'; v_new_bank:=0/);
+  assert.match(migration, /v_roll<50 then[\s\S]*?v_result:='x2'; v_new_bank:=v_run\.bank\*2/);
+  assert.match(migration, /v_roll<80 then[\s\S]*?v_result:='burn'; v_new_bank:=0/);
   assert.match(migration, /v_result:='x5'; v_new_bank:=v_run\.bank\*5/);
   assert.match(network, /data\.result==='x2'\?'❄️ УСПЕХ · БАНК УДВОЕН ×2'/);
 });
