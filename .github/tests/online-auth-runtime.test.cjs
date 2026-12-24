@@ -222,3 +222,14 @@ test('Online removes player lists, leaderboard, visitor demo and Tank Duel missi
   assert.match(online, /async function duelTryResume\(\)\{[\s\S]*?return;/);
   assert.doesNotMatch(online.slice(online.indexOf('function switchOnlineTab'), online.indexOf('async function presence')), /loadPlayers\(\)|loadRanking\(\)/);
 });
+
+
+test('registration guidance explains all required fields and the email-confirm-then-login sequence through Hikari text and voice', () => {
+  assert.match(online, /authRegistrationGuideText='Командир,[\s\S]*?почту[\s\S]*?пароль[\s\S]*?игровой ник[\s\S]*?РЕГИСТРАЦИЯ[\s\S]*?подтвердить[\s\S]*?ВОЙТИ/);
+  assert.match(online, /authConfirmationGuideText='Командир,[\s\S]*?открой почту[\s\S]*?подтверждения[\s\S]*?Спам[\s\S]*?ВОЙТИ/);
+  assert.match(online, /window\.HikariReplyUI\?\.show\?\.\(message\)/);
+  assert.match(online, /window\.HikariVoice[\s\S]*?speakDynamic\(message,null,'',null/);
+  assert.match(online, /\$\('authUsername'\)\?\.addEventListener\('focus'/);
+  assert.match(online, /\$\('signUp'\)\?\.addEventListener\('click'/);
+  assert.match(online, /showAuthRegistrationGuide\('confirmation',true\)/);
+});

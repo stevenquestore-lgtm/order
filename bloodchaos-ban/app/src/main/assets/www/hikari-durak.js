@@ -291,6 +291,7 @@ $('hikariDurakFinishAttack').addEventListener('click',()=>move('finish_attack'))
 $('hikariDurakFinishDefense').addEventListener('click',()=>move('finish_defense'));
 $('hikariDurakPickup').addEventListener('click',()=>move('pickup'));
 $('hikariDurakRestart').addEventListener('click',restartGame);
+$('hikariDurakExit').addEventListener('click',close);
 $('hikariDurakRestartMatch').addEventListener('click',restartGame);
 $('hikariDurakLoginButton').addEventListener('click',()=>{hide();document.querySelector('[data-tab="profile"]')?.click()});
 window.addEventListener('bc:auth-state',()=>{if(!overlay.classList.contains('hidden')&&!window.BloodChaosAuth?.isAuthenticated){sessionId='';game=null;showLobby();$('hikariDurakLogin').classList.remove('hidden');message.textContent='Сессия аккаунта завершена. Войди снова, чтобы продолжить.';setStatus('НУЖЕН ВХОД')}});

@@ -37,3 +37,8 @@
 /* HIKARI DURAK · explicit match recovery */
 .hd-controls .hd-restart{flex:1 1 100%;min-height:44px;border:1px solid #d6a45c99;background:linear-gradient(135deg,#3b2b1d,#241c1c);color:#f3d28e;font-weight:900;letter-spacing:.08em}
 .hd-controls .hd-restart:active{transform:translateY(1px);filter:brightness(1.15)}
+
+/* HIKARI DURAK · post-match actions */
+.hd-result-actions{display:flex;flex-direction:column;gap:9px;width:100%;margin-top:14px}
+.hd-result-actions .hd-action{width:100%;min-height:48px}
+.hd-result-actions .hd-exit{border:1px solid #ffffff35;background:linear-gradient(135deg,#252b35,#171b23);color:#e8eaf0}
