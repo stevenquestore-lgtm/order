@@ -158,21 +158,6 @@
     }
     return soundtrackLoadPromise;
   }
-  function startAutomaticMusicPackDownload() {
-    const pack = window.BloodChaosMusicPack;
-    if (!isPageActive() || !pack || typeof pack.download !== "function") return;
-    Promise.resolve(pack.download("tikblood")).then(() => {
-      diag("tik.musicpack.auto_resume", { owner: "tikblood" });
-    }).catch(error => {
-      diag("tik.musicpack.auto_download_error", { message: String(error && error.message || error) });
-    });
-  }
-  function pauseAutomaticMusicPackDownload(reason) {
-    const pack = window.BloodChaosMusicPack;
-    if (!pack || typeof pack.cancelDownload !== "function") return;
-    pack.cancelDownload("tikblood");
-    diag("tik.musicpack.auto_pause", { reason: String(reason || "video_buffering") });
-  }
   function chooseSoundtrack() {
     if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack));
     const picked = soundtrackBag.pop() || soundtrackFiles.find(name => name !== currentSoundtrack) || soundtrackFiles[0] || "";
@@ -239,13 +224,6 @@
       // A fresh shuffled track starts at the next video transition.
     } catch (error) {
       console.warn("[Tik Blood] Full soundtrack library refresh failed", error);
-    }
-    // A buffering pause may finish after the video has already resumed. The
-    // native downloader emits this event when its worker exits; restart the
-    // Range-resumable archive only if the active clip is playing again.
-    const packState = window.BloodChaosMusicPack?.status?.();
-    if (isPageActive() && !video.paused && packState && packState.paused && !packState.installed) {
-      startAutomaticMusicPackDownload();
     }
   });
   const soundButton = $("tbSound");
@@ -824,7 +802,6 @@
       diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'waiting', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, buffered_ahead_s: Math.round(bufferedAheadSeconds(element) * 10) / 10, error_code: Number(element.error && element.error.code) || 0 });
       if (!isPageActive()) return;
       if (element === video) {
-        pauseAutomaticMusicPackDownload("waiting");
         setStatus("БУФЕРИЗАЦИЯ · ПОДТЯГИВАЮ ДАННЫЕ…");
       }
       armRecovery();
@@ -833,7 +810,6 @@
       diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'stalled', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, buffered_ahead_s: Math.round(bufferedAheadSeconds(element) * 10) / 10, error_code: Number(element.error && element.error.code) || 0 });
       if (!isPageActive()) return;
       if (element === video) {
-        pauseAutomaticMusicPackDownload("stalled");
         setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · ПРОВЕРЯЮ РЕЗЕРВНЫЙ РОЛИК…");
       }
       armRecovery();
@@ -844,7 +820,6 @@
       if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
       bufferRecoveryTimer = 0;
       bufferRecoveryAttempts = 0;
-      startAutomaticMusicPackDownload();
       setStatus("ВОСПРОИЗВЕДЕНИЕ · 1× · СЛЕДУЮЩИЙ РОЛИК ГОТОВИТСЯ");
     });
     element.addEventListener("ended", () => {
