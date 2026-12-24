@@ -168,3 +168,5 @@ test('gift reward reveal uses server BCoin values and never opens casino for a z
   assert.match(open, /777 BCOIN · 10%/);
   assert.match(app, /Zvenit_yanvarskaya_vyuga_remix\.mp3/);
 });
+
+// Direct gift-to-casino handoff is covered by the winter reward runtime assertions above.
