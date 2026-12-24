@@ -147,7 +147,7 @@ test('shared gift drop uses the agreed exclusive BCoin odds and the exact 30-sec
   assert.match(network, /casino_cashout/);
   assert.match(network, /50% — пройти дальше · 30% — сжечь банк · 20% — умножить банк на ×5/);
   assert.match(networkCss, /bc-winter-aurora/);
-  assert.match(networkCss, /bc-winter-globe-train/);
+  assert.match(networkCss, /\.bc-winter-wagon/);
   assert.match(networkCss, /bcWinterGlobeTrain/);
 });
 
