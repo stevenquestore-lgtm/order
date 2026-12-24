@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
     private static final int WEB_FILE_CHOOSER_REQUEST = 71;
     private ValueCallback<Uri[]> pendingWebFileChooser;
     private ConnectivityManager.NetworkCallback networkCallback;
+    private volatile Boolean lastDispatchedInternetAvailable = null;
     private volatile boolean musicPackDownloading = false;
     private volatile long musicPackDownloadedBytes = 0L;
     private volatile long musicPackTotalBytes = 0L;
@@ -825,12 +826,18 @@ public class MainActivity extends Activity {
         if (web == null) return;
         org.json.JSONObject status = currentNetworkStatus();
         try { status.put("reason", reason == null ? "unknown" : reason); } catch (Exception ignored) { }
+        final boolean internetAvailable = status.optBoolean("internet", false);
+        final boolean connectivityChanged = lastDispatchedInternetAvailable == null
+                || lastDispatchedInternetAvailable.booleanValue() != internetAvailable;
+        lastDispatchedInternetAvailable = internetAvailable;
         String payload = status.toString();
         web.post(() -> {
             if (web == null) return;
             String script = "(function(){var s=" + payload + ";"
                     + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
-                    + "window.dispatchEvent(new Event(s.online?'online':'offline'));"
+                    + (connectivityChanged
+                        ? "window.dispatchEvent(new Event(s.online?'online':'offline'));"
+                        : "")
                     + "})();";
             web.evaluateJavascript(script, null);
         });
