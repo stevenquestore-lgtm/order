@@ -104,18 +104,19 @@ function clearPendingGiftRequestId(userId,id){
 }
 function requestGiftClaim(requestId){
  const api=window.BloodChaosWinterWonderAPI;
- if(!api?.action)return Promise.reject(new Error('Праздничный сервер ещё не подключён.'));
+ const network=window.BloodChaosWinterGiftNetworkAPI;
+ if(!network?.action&&!api?.action)return Promise.reject(new Error('Праздничный сервер ещё не подключён.'));
  return new Promise((resolve,reject)=>{
   let settled=false;
   const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('Сервер долго не отвечает. Запрос сохранён — нажми «Повторить проверку».'))}},15000);
-  Promise.resolve().then(()=>api.action('claim',requestId)).then(result=>{
+  Promise.resolve().then(()=>network?.action?network.action('claim',requestId):api.action('claim',requestId)).then(result=>{
    if(settled)return;settled=true;clearTimeout(timer);resolve(result);
   },error=>{
    if(settled)return;settled=true;clearTimeout(timer);reject(error);
   });
  });
 }
-async function openGift(ctx){
+async function openGift(ctx,eventId=null){
  const auth=window.BloodChaosAuth;
  if(!auth?.isAuthenticated||!auth?.userId){openGiftAuthGate();return}
  const claimUserId=String(auth.userId);
@@ -129,7 +130,7 @@ async function openGift(ctx){
  let serverReward=null,requestId=null,boxCode=null;
  try{
   if(String(window.BloodChaosAuth?.userId||'')!==claimUserId){modal.remove();openGiftAuthGate();return}
-  requestId=getPendingGiftRequestId(claimUserId);
+  requestId=eventId||getPendingGiftRequestId(claimUserId);
   const response=await requestGiftClaim(requestId);
   if(response?.error)throw response.error;
   serverReward=response?.data;
@@ -193,8 +194,16 @@ async function openGift(ctx){
  timer.textContent=({common:'🎁 ОБЫЧНЫЙ · 70%',rare:'❄️ РЕДКИЙ · 20%',epic:'💠 ЭПИЧЕСКИЙ · 7%',legendary:'👑 ЛЕГЕНДАРНЫЙ · 2,5%',mythic:'🌌 МИФИЧЕСКИЙ · 0,5%'}[reward.rarity]||'НОВОГОДНИЙ ПОДАРОК');
  button.disabled=false;button.textContent=reward.type==='track'?'ЗАБРАТЬ МУЗЫКАЛЬНЫЙ ПОДАРОК':'ЗАБРАТЬ '+reward.bcoin+' BCOIN';
  button.addEventListener('click',async()=>{if(reward.type==='track'){button.disabled=true;button.textContent='ЗАГРУЖАЮ…';try{const track=await randomTrack();if(typeof window.BloodChaosPlayGiftTrack!=='function'||!await window.BloodChaosPlayGiftTrack(track))throw new Error('Плеер не готов');modal.remove();toast((reward.rarity==='legendary'?'👑 ЛЕГЕНДАРНЫЙ ДРОП: ':'🎵 РЕДКИЙ ПОДАРОК: ')+track.replace(/\.(mp3|m4a)$/i,'')+(serverReward.boxTitle?' · 📦 '+serverReward.boxTitle:''));if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();return}catch(e){button.disabled=false;button.textContent='ПОВТОРИТЬ';toast('Не удалось запустить трек. Проверь BLOOD MUSIC.');return}}modal.remove();toast('❄️ Получено '+reward.bcoin+' BCoin! Награда сохранена в альбоме командира.');if(window.BloodChaosWinterCompletionRefresh)window.BloodChaosWinterCompletionRefresh();});
+
+ if(eventId){
+  const casino=document.createElement('button');casino.type='button';casino.className='bc-ny-casino-launch';casino.textContent='🎰 РИСКНУТЬ НАГРАДОЙ · ДО ×5';
+  casino.addEventListener('click',async()=>{casino.disabled=true;casino.textContent='ОТКРЫВАЕМ КАЗИНО…';try{await window.BCOpenWinterGiftCasino?.(eventId); }catch(err){toast(err?.message||'Казино временно недоступно.');}finally{casino.disabled=false;casino.textContent='🎰 ПОПРОБОВАТЬ УМНОЖИТЬ ×5';}});
+  card.append(casino);
+ }
  modal.addEventListener('click',e=>{if(e.target===modal&&!button.disabled)modal.remove()});
 }
+window.BCOpenWinterGift=(ctx,eventId)=>openGift(ctx,eventId);
+window.BCPlayWinterEventMusic=async()=>{try{const track=await randomTrack();return typeof window.BloodChaosPlayGiftTrack==='function'?await window.BloodChaosPlayGiftTrack(track):false}catch(error){console.warn('[WINTER WONDER] Wagon music unavailable',error);return false}};
 let visitorActive=false;
 const DROP_MIN_MS=60_000;
 const DROP_MAX_MS=180_000;
@@ -281,5 +290,5 @@ const winterTools=(()=>{
  return node;
 })();
 winterTools.appendChild(albumButton);
-scheduleNextDrop(30_000+Math.random()*30_000);
+// Gift appearances are driven by the shared server event, never by per-device random timers.
 })();
