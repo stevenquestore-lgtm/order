@@ -28,8 +28,8 @@ jobs:
         id: manifest
         shell: bash
         env:
-          BEFORE: ${{ github.event.before }}
-          HEAD_SHA: ${{ github.sha }}
+          BEFORE: \${{ github.event.before }}
+          HEAD_SHA: \${{ github.sha }}
         run: |
           node <<'NODE'
           const fs = require('node:fs');
@@ -37,13 +37,13 @@ jobs:
           const cp = require('node:child_process');
           const root = 'bloodchaos-ban/app/src/main/assets/www/';
           const manifestPath = 'bloodchaos-ban/delta-manifest.json';
-          const allowed = /\\.(js|css|json|svg|html|png|jpe?g|webp|woff2|ttf)$/i;
+          const allowed = /\.(js|css|json|svg|html|png|jpe?g|webp|woff2|ttf)$/i;
           let base = process.env.BEFORE;
           if (!base || /^0+$/.test(base)) {
             base = cp.execFileSync('git', ['rev-parse', process.env.HEAD_SHA + '^'], {encoding:'utf8'}).trim();
           }
           const raw = cp.execFileSync('git', ['diff','--name-status','-z','--no-renames',base,process.env.HEAD_SHA,'--',root], {encoding:'utf8'});
-          const tokens = raw.split('\\0').filter(Boolean);
+          const tokens = raw.split('\0').filter(Boolean);
           const changed = [];
           for (let i=0; i<tokens.length;) {
             const status = tokens[i++];
@@ -55,7 +55,7 @@ jobs:
           }
           if (!changed.length) {
             console.log('No supported web resources changed; nothing to publish.');
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'changed=false\\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'changed=false\n');
             process.exit(0);
           }
           const manifest = JSON.parse(fs.readFileSync(manifestPath,'utf8'));
@@ -79,9 +79,9 @@ jobs:
           if (total > 60 * 1024 * 1024) throw new Error('Managed delta resources exceed 60 MiB; review the manifest before publishing.');
           manifest.assetVersion = Number(manifest.assetVersion || 0) + 1;
           manifest.files = files;
-          fs.writeFileSync(manifestPath, JSON.stringify(manifest,null,2)+'\\n');
+          fs.writeFileSync(manifestPath, JSON.stringify(manifest,null,2)+'\n');
           console.log('Prepared resource delta v'+manifest.assetVersion+': '+changed.length+' changed paths, '+files.length+' managed files, '+total+' bytes maximum manifest payload.');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'changed=true\\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'changed=true\n');
           NODE
 
       - name: Commit and publish resource manifest
