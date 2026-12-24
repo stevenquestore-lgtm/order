@@ -157,6 +157,8 @@ test('gift reward reveal uses server BCoin values and never opens casino for a z
   assert.match(open, /if\(eventId&&reward\.bcoin>0\)/);
   assert.match(open, /casinoTimer=setTimeout\(\(\)=>launchCasino\(\),1800\)/);
   assert.match(open, /ЗАПУСТИТЬ КАЗИНО С '\+reward\.bcoin\+' BCOIN/);
+  assert.match(open, /eventId\?'ЗАПУСТИТЬ КАЗИНО С '\+reward\.bcoin\+' BCOIN':'ПОЛУЧИТЬ '\+reward\.bcoin\+' BCOIN/);
+  assert.match(open, /reward\.bcoin>0\?'❄️ Получено '\+reward\.bcoin\+' BCoin!/);
   assert.match(open, /БЕЗ BCOIN · 30%/);
   assert.match(open, /50 BCOIN · 20%/);
   assert.match(open, /100 BCOIN · 25%/);
