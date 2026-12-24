@@ -27,7 +27,9 @@ test('New Year contest is wired into the Android app shell', () => {
 
 test('Contest shows five equal prizes, countdown, joined CTA and festive join sound without participant counter or list', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/new-year-contest.js');
-  assert.equal((js.match(/1 000 ₽ \+ 7 777 BSCoin/g) || []).length, 5, 'all five places receive 1,000 rubles plus 7,777 BSCoin');
+  const prizeDefinitions = js.match(/const prizes=\[([\s\S]*?)\];/);
+  assert.ok(prizeDefinitions, 'five contest prize definitions are present');
+  assert.equal((prizeDefinitions[1].match(/1 000 ₽ \\+ 7 777 BSCoin/g) || []).length, 5, 'all five places receive 1,000 rubles plus 7,777 BSCoin');
   assert.match(js, /2027-01-01T00:00:00\+03:00/);
   assert.match(js, /УЧАСТВОВАТЬ/);
   assert.doesNotMatch(js, /СЧЁТЧИК КОНКУРСА|bcContestDisplayCount/);
