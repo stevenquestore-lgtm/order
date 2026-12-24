@@ -306,3 +306,57 @@ begin
   end if;
 end
 $durak_v2_expiry_recovery$;
+
+
+do $durak_v2_terminal_winner_test$
+declare
+  v_user uuid:=nullif(current_setting('bc.test.durak_user',true),'')::uuid;
+  v_start jsonb; v_result jsonb; v_state jsonb; v_sid uuid;
+begin
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+
+  -- Hikari empties her hand after the player successfully defends: Hikari wins.
+  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy'),gen_random_uuid());
+  v_sid:=(v_start->>'session_id')::uuid;
+  v_state:=jsonb_build_object('engine_version','2','mode','podkidnoy','deck','[]'::jsonb,
+    'player_hand','[2,3]'::jsonb,'ai_hand','[]'::jsonb,'trump_suit',3,'trump_hidden',false,
+    'phase','player_defend','table',jsonb_build_array(jsonb_build_object('attack',0,'defense',1)),
+    'defender_limit',6,'player_limit',6,'winner',null,'event','none','message','');
+  update public.bc_hikari_durak_sessions set state=v_state where id=v_sid;
+  v_result:=public.bc_hikari_durak_action('finish_defense',jsonb_build_object('session_id',v_sid),gen_random_uuid());
+  if v_result->>'winner'<>'ai' or v_result->'game'->>'winner'<>'ai' then
+    raise exception 'When Hikari empties her hand first, the server must declare Hikari the winner';
+  end if;
+  if jsonb_array_length(v_result->'game'->'table')<>0
+     or jsonb_array_length(v_result->'game'->'aiHand')<>0
+     or jsonb_array_length(v_result->'game'->'playerHand')<>2 then
+    raise exception 'Hikari win response contains a stale terminal card snapshot';
+  end if;
+  if (select winner from public.bc_hikari_durak_sessions where id=v_sid)<>'ai' then
+    raise exception 'Hikari win was not persisted to the session';
+  end if;
+
+  -- The player empties their hand after a successful defense: the player wins.
+  v_start:=public.bc_hikari_durak_action('start',jsonb_build_object('mode','podkidnoy'),gen_random_uuid());
+  v_sid:=(v_start->>'session_id')::uuid;
+  v_state:=jsonb_build_object('engine_version','2','mode','podkidnoy','deck','[]'::jsonb,
+    'player_hand','[]'::jsonb,'ai_hand','[4,5]'::jsonb,'trump_suit',3,'trump_hidden',false,
+    'phase','player_defend','table',jsonb_build_array(jsonb_build_object('attack',6,'defense',7)),
+    'defender_limit',6,'player_limit',6,'winner',null,'event','none','message','');
+  update public.bc_hikari_durak_sessions set state=v_state,turn_count=7,
+    started_at=clock_timestamp()-interval '3 minutes' where id=v_sid;
+  v_result:=public.bc_hikari_durak_action('finish_defense',jsonb_build_object('session_id',v_sid),gen_random_uuid());
+  if v_result->>'winner'<>'player' or v_result->'game'->>'winner'<>'player' then
+    raise exception 'When the player empties their hand first, the server must declare the player the winner';
+  end if;
+  if jsonb_array_length(v_result->'game'->'table')<>0
+     or jsonb_array_length(v_result->'game'->'playerHand')<>0
+     or jsonb_array_length(v_result->'game'->'aiHand')<>2 then
+    raise exception 'Player win response contains a stale terminal card snapshot';
+  end if;
+  if (select winner from public.bc_hikari_durak_sessions where id=v_sid)<>'player' then
+    raise exception 'Player win was not persisted to the session';
+  end if;
+end
+$durak_v2_terminal_winner_test$;
