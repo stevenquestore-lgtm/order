@@ -14,7 +14,7 @@ android {
         versionName '1.7.403'
     }
 
-    // Package the generated asset tree, including the complete offline music library.
+    // Package the generated asset tree with the complete offline music library embedded; Tik Blood never needs a first-run download.
     sourceSets {
         main {
             assets.srcDirs = ["$buildDir/generated/packagedAssets"]
