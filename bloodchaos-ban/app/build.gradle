@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 525
-        versionName '1.7.409'
+        versionCode 526
+        versionName '1.7.410'
     }
 
     // Package the generated asset tree with the complete offline music library embedded; Tik Blood never needs a first-run download.
