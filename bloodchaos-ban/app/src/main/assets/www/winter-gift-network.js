@@ -108,3 +108,5 @@ window.BCOpenWinterGiftCasino=async eventId=>{
 window.addEventListener('pagehide',()=>clearInterval(pollTimer));
 })();
 // Recover a previously confirmed gift before presenting another shared drop.
+
+// Winter casino: a 50% pass now doubles the current bank.
