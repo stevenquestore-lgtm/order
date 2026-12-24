@@ -4,12 +4,9 @@ concurrency:
   group: bloodchaos-android-release
   cancel-in-progress: false
 
+# Full APK builds are manual: web-only changes are published by delta-assets.yml.
+# Run this workflow only for native Android changes or an intentional full release.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'bloodchaos-ban/**'
   workflow_dispatch:
 
 permissions:
