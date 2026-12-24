@@ -31,7 +31,7 @@ assert.match(manager, /musicPackStatus/, "The manager must read native installat
 assert.match(manager, /downloadMusicPack/, "The manager must expose the native pack downloader.");
 assert.match(tik, /function startAutomaticMusicPackDownload\(\)/,
   "Tik Blood must restore automatic installation of the complete soundtrack catalog.");
-assert.match(tik, /pack\\.download\\(["']tikblood["']\\)/,
+assert.match(tik, /pack\.download\(["']tikblood["']\)/,
   "Tik Blood must resume the complete soundtrack archive after video playback starts.");
 assert.match(tik, /pauseAutomaticMusicPackDownload\(["']waiting["']\)/,
   "Tik Blood must pause the archive transfer when the active clip buffers.");assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload\?\.\("tikblood"\)/,
