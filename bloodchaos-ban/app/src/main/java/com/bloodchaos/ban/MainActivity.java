@@ -1098,9 +1098,8 @@ public class MainActivity extends Activity {
                                 "window.BloodChaosReceiveDeltaUpdate && window.BloodChaosReceiveDeltaUpdate("
                                         + org.json.JSONObject.quote(payload) + ",null)",
                                 null);
-                        if (result.optBoolean("changed", false)) {
-                            web.postDelayed(() -> { if (web != null) web.reload(); }, 1200);
-                        }
+                        // Keep the active session and the 17-second startup sequence uninterrupted.
+                        // The verified overlay is served on the next WebView/app launch.
                     });
                 } catch (Exception error) {
                     Log.w("BLOODCHAOS-DELTA", "Delta resource update was not applied", error);
