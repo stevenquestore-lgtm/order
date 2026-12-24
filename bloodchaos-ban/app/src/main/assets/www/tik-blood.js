@@ -230,64 +230,6 @@
       console.warn("[Tik Blood] Full soundtrack library refresh failed", error);
     }
   });
-  // Tik Blood owns its automatic music download: leaving the page pauses it,
-  // while the native downloader keeps the verified partial archive for Range resume.
-  let automaticPackDownloadStarted = false;
-  let automaticPackProgressTimer = 0;
-  let automaticPackResumeTimer = 0;
-  function startAutomaticMusicPackDownload() {
-    const manager = window.BloodChaosMusicPack;
-    if (!manager || typeof manager.download !== "function" || automaticPackDownloadStarted) return;
-    const state = manager.status();
-    if (state.installed) return;
-    if (state.downloading) {
-      // A previous page-exit pause may still be unwinding on the native thread.
-      // Wait for that thread to release its connection, then resume the saved range.
-      if (state.startedByTikBlood && !automaticPackResumeTimer) {
-        automaticPackResumeTimer = window.setInterval(() => {
-          const current = manager.status();
-          if (current.downloading) return;
-          window.clearInterval(automaticPackResumeTimer);
-          automaticPackResumeTimer = 0;
-          if (isPageActive()) startAutomaticMusicPackDownload();
-        }, 350);
-      }
-      return;
-    }
-    automaticPackDownloadStarted = true;
-    setStatus(state.paused
-      ? "ВОЗОБНОВЛЯЮ ЗАГРУЗКУ МУЗЫКИ С СОХРАНЁННОГО МЕСТА…"
-      : "ПОДКЛЮЧАЮ ПОЛНУЮ МУЗЫКАЛЬНУЮ БИБЛИОТЕКУ…");
-    Promise.resolve(manager.download("tikblood")).then(() => {
-      if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
-      automaticPackProgressTimer = window.setInterval(() => {
-        const current = manager.status();
-        if (current.downloading) {
-          const percent = current.totalBytes > 0
-            ? Math.min(100, Math.floor(current.downloadedBytes * 100 / current.totalBytes))
-            : 0;
-          if (isPageActive()) setStatus("ЗАГРУЖАЮ ТРЕКИ · " + percent + "%");
-          return;
-        }
-        window.clearInterval(automaticPackProgressTimer);
-        automaticPackProgressTimer = 0;
-        automaticPackDownloadStarted = false;
-        if (current.installed) {
-          if (isPageActive()) setStatus("ПОЛНАЯ МУЗЫКАЛЬНАЯ БИБЛИОТЕКА ГОТОВА");
-        } else if (current.paused) {
-          if (isPageActive()) setStatus("ЗАГРУЗКА ПРИОСТАНОВЛЕНА · ПРОДОЛЖУ ПРИ ВОЗВРАЩЕНИИ");
-        } else {
-          if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ ВСЕ ТРЕКИ · ПОВТОРЮ ПРИ СЛЕДУЮЩЕМ ВХОДЕ");
-        }
-      }, 900);
-    }).catch(error => {
-      automaticPackDownloadStarted = false;
-      if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
-      automaticPackProgressTimer = 0;
-      if (isPageActive()) setStatus("ЗАГРУЗКА МУЗЫКИ НЕ УДАЛАСЬ · " + (error.message || "ПОВТОРЮ ПОЗЖЕ"));
-    });
-  }
-
   const soundButton = $("tbSound");
   const volumeControl = $("tbMusicVolume");
   const volumeValue = $("tbMusicVolumeValue");
@@ -336,13 +278,46 @@
 
   function mediaUrl(element) { return element.dataset.tbUrl || ""; }
   function playbackUrl(source) {
+    // A media element can play a cross-origin MP4 without CORS. Prefer Pixabay's
+    // CDN directly to avoid adding a Supabase Edge hop to every byte of every clip.
     try {
       const parsed = new URL(source);
-      if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.pixabay.com") return source;
+      if (parsed.protocol === "https:" && parsed.hostname === "cdn.pixabay.com") return parsed.href;
+    } catch (_) {}
+    return source;
+  }
+  function proxyPlaybackUrl(source) {
+    try {
+      const parsed = new URL(source);
+      if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.pixabay.com") return "";
       const proxy = new URL(FEED_URL.replace("/tik-blood-feed", "/tik-blood-video"));
       proxy.searchParams.set("src", parsed.href);
       return proxy.href;
-    } catch (_) { return source; }
+    } catch (_) { return ""; }
+  }
+  function tryProxyFallback(element, reason) {
+    if (!element || element.dataset.tbProxyTried === "1") return false;
+    const fallback = proxyPlaybackUrl(mediaUrl(element));
+    if (!fallback) return false;
+    element.dataset.tbProxyTried = "1";
+    if (element === video && bufferRecoveryTimer) {
+      window.clearTimeout(bufferRecoveryTimer);
+      bufferRecoveryTimer = 0;
+    }
+    if (element === standby && standbyRecoveryTimer) {
+      window.clearTimeout(standbyRecoveryTimer);
+      standbyRecoveryTimer = 0;
+    }
+    diag("tik.media.proxy_fallback", {
+      slot: element === video ? "active" : "standby",
+      reason: String(reason || "network"),
+      fallback: "supabase-edge"
+    });
+    try { element.pause(); } catch (_) {}
+    element.src = fallback;
+    element.load();
+    if (element === video) playActive();
+    return true;
   }
   function clearMedia(element) {
     if (element === video && bufferRecoveryTimer) { window.clearTimeout(bufferRecoveryTimer); bufferRecoveryTimer = 0; }
@@ -351,6 +326,7 @@
     element.removeAttribute("src");
     element.removeAttribute("poster");
     element.dataset.tbUrl = "";
+    element.dataset.tbProxyTried = "";
     if (element === standby) element.preload = "metadata";
     try { element.load(); } catch (_) {}
   }
@@ -360,14 +336,34 @@
     prepareVideoElement(standby, true);
     syncSoundUI();
   }
+  function bufferedAheadSeconds(element) {
+    try {
+      const ranges = element.buffered;
+      const current = Number(element.currentTime) || 0;
+      for (let i = 0; i < ranges.length; i++) {
+        const start = ranges.start(i), end = ranges.end(i);
+        if (current >= start - 0.25 && current <= end) return Math.max(0, end - current);
+      }
+    } catch (_) {}
+    return 0;
+  }
   function preloadNext() {
     if (!isPageActive() || videos.length < 2) return;
     const nextItem = videos[(index + 1) % videos.length];
     if (!nextItem || !nextItem.url) return;
-    if (mediaUrl(standby) === nextItem.url && !standby.error) return;
     if (mediaUrl(video) === nextItem.url) return;
+    // Protect the active clip first. Only start downloading the next full video
+    // after the current clip already has at least 12 seconds safely buffered.
+    const desiredPreload = bufferedAheadSeconds(video) >= 12 ? "auto" : "metadata";
+    if (mediaUrl(standby) === nextItem.url && !standby.error) {
+      if (desiredPreload === "auto" && standby.preload !== "auto") {
+        standby.preload = "auto";
+        standby.load();
+      }
+      return;
+    }
     clearMedia(standby);
-    standby.preload = "auto";
+    standby.preload = desiredPreload;
     standby.dataset.tbUrl = nextItem.url;
     standby.poster = nextItem.thumbnail || "";
     standby.src = playbackUrl(nextItem.url);
@@ -375,6 +371,7 @@
   }
   function skipStalledVideo(element, reason) {
     if (element !== video || !isPageActive()) return;
+    if (tryProxyFallback(element, "buffer_timeout")) return;
     if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
     bufferRecoveryTimer = 0;
     const failed = videos[index];
@@ -650,7 +647,6 @@
       }).catch(() => {
         if (isPageActive()) setStatus("НЕ УДАЛОСЬ ЗАГРУЗИТЬ МУЗЫКУ · ПРОВЕРЯЮ БИБЛИОТЕКУ");
       });
-      startAutomaticMusicPackDownload();
     }
     if (!feedStarted) {
       feedStarted = true;
@@ -695,11 +691,6 @@
     hideHolidayGreeting();
     // Pause only Tik Blood's automatic archive download. The native layer keeps
     // the partial ZIP and resumes it with an HTTP Range request on the next entry.
-    if (automaticPackProgressTimer) window.clearInterval(automaticPackProgressTimer);
-    automaticPackProgressTimer = 0;
-    if (automaticPackResumeTimer) window.clearInterval(automaticPackResumeTimer);
-    automaticPackResumeTimer = 0;
-    automaticPackDownloadStarted = false;
     window.BloodChaosMusicPack?.cancelDownload?.("tikblood");
     // Video/feed requests and playback are stopped immediately as before.
     feedGeneration++;
@@ -735,6 +726,7 @@
 
   function retireStandby(element) {
     if (element !== standby) return;
+    if (tryProxyFallback(element, "standby_buffer_timeout")) return;
     if (standbyRecoveryTimer) window.clearTimeout(standbyRecoveryTimer);
     standbyRecoveryTimer = 0;
     const failedUrl = mediaUrl(element);
@@ -764,6 +756,9 @@
       if (element !== video) return;
       element.playbackRate = 1;
       element.defaultPlaybackRate = 1;
+    });
+    element.addEventListener("timeupdate", () => {
+      if (element === video && isPageActive()) preloadNext();
     });
     const armRecovery = (delay = 9500) => {
       if (element === video) {
@@ -806,13 +801,13 @@
       }
     });
     element.addEventListener("waiting", () => {
-      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'waiting', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, error_code: Number(element.error && element.error.code) || 0 });
+      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'waiting', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, buffered_ahead_s: Math.round(bufferedAheadSeconds(element) * 10) / 10, error_code: Number(element.error && element.error.code) || 0 });
       if (!isPageActive()) return;
       if (element === video) setStatus("БУФЕРИЗАЦИЯ · ПОДТЯГИВАЮ ДАННЫЕ…");
       armRecovery();
     });
     element.addEventListener("stalled", () => {
-      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'stalled', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, error_code: Number(element.error && element.error.code) || 0 });
+      diag('tik.media.state', { slot: element === video ? 'active' : 'standby', state: 'stalled', ready_state: Number(element.readyState) || 0, network_state: Number(element.networkState) || 0, buffered_ahead_s: Math.round(bufferedAheadSeconds(element) * 10) / 10, error_code: Number(element.error && element.error.code) || 0 });
       if (!isPageActive()) return;
       if (element === video) setStatus("СЕТЬ ЗАДЕРЖАЛА ПОТОК · ПРОВЕРЯЮ РЕЗЕРВНЫЙ РОЛИК…");
       armRecovery();
@@ -836,6 +831,7 @@
         if (element === standby) retireStandby(element);
         return;
       }
+      if (tryProxyFallback(element, "media_error")) return;
       if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
       bufferRecoveryTimer = 0;
       lastErrorUrl = mediaUrl(element);

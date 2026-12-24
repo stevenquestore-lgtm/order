@@ -44,9 +44,9 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
 {
  const edge=read("bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts");
  if(!edge.includes("const hdCandidates = variants.filter(v =>"))throw new Error("Tik Blood must select HD variants first");
- if(!edge.includes("MAX_VIDEO_LONG_SIDE = 2560"))throw new Error("Tik Blood HD selection must cap at Full HD");
- if(!edge.includes("candidates[candidates.length - 1]"))throw new Error("Tik Blood must choose the highest available HD rendition");
- if(!edge.includes("curated-v7-hd720-genre3|"))throw new Error("Tik Blood HD feed cache namespace must be refreshed");
+ if(!edge.includes("MAX_VIDEO_LONG_SIDE = 1920"))throw new Error("Tik Blood HD selection must cap streams at Full HD");
+ if(!edge.includes("candidates[candidates.length - 1]"))throw new Error("Tik Blood must choose the highest available HD rendition within the Full HD cap");
+ if(!edge.includes("curated-v8-hd1080-genre3|"))throw new Error("Tik Blood HD feed cache namespace must be refreshed after the Full HD cap change");
 }
 
 {
@@ -54,7 +54,7 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  const js=read("bloodchaos-ban/app/src/main/assets/www/tik-blood.js");
  if(!edge.includes("MIN_VIDEO_SHORT_SIDE = 720"))throw new Error("Tik Blood must require at least 720p short-side resolution");
  if(!edge.includes("if (!hdCandidates.length) return null"))throw new Error("Low-resolution videos must be rejected, never used as fallback");
- if(!edge.includes("curated-v7-hd720-genre3|"))throw new Error("HD-only cache namespace must invalidate old low-resolution cache");
+ if(!edge.includes("curated-v8-hd1080-genre3|"))throw new Error("HD-only cache namespace must invalidate old low-resolution cache");
  if(!edge.includes("shuffle(group.terms).slice(0, 3)"))throw new Error("Selected genres must search three curated terms");
  if(!js.includes('data.category === activeCategory'))throw new Error("Client cache must be scoped to the selected genre");
  if(!js.includes('String(item.category || "") === activeCategory'))throw new Error("Client must reject cross-genre feed items");

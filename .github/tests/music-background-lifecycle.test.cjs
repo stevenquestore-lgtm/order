@@ -45,12 +45,12 @@ test('Android pauses the WebView only after Tik Blood cleanup and preserves acti
 });
 
 
-test('Leaving Tik Blood pauses its automatic music-pack download and keeps the partial archive resumable', () => {
+test('Tik Blood does not run a competing music-pack transfer and still stops legacy transfers on exit', () => {
   const tik = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const cleanup = tik.slice(tik.indexOf('function deactivateFeed()'), tik.indexOf('window.BCTikBloodCleanup'));
   assert.match(cleanup, /BloodChaosMusicPack\?\.cancelDownload\?\.\("tikblood"\)/);
-  assert.match(cleanup, /automaticPackDownloadStarted\s*=\s*false/);
-  assert.match(cleanup, /automaticPackProgressTimer/);
+  assert.doesNotMatch(tik, /automaticPackDownloadStarted|automaticPackProgressTimer|startAutomaticMusicPackDownload/);
+  assert.doesNotMatch(tik, /manager\.download\(["']tikblood["']\)/);
   const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   assert.match(java, /musicPackPauseRequested\s*=\s*true/);
   assert.match(java, /setRequestProperty\("Range",\s*"bytes="\s*\+\s*total\s*\+\s*"-"\)/);

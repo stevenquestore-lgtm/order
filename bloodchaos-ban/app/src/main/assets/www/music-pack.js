@@ -68,7 +68,7 @@
   }
   if(state.paused){
    const percent=state.totalBytes>0?Math.min(100,Math.floor(state.downloadedBytes*100/state.totalBytes)):0;
-   status.textContent='ЗАГРУЗКА ПРИОСТАНОВЛЕНА · '+percent+'% СОХРАНЕНО · ПРОДОЛЖИТСЯ ПРИ ВХОДЕ В TIK BLOOD';
+   status.textContent='ЗАГРУЗКА ПРИОСТАНОВЛЕНА · '+percent+'% СОХРАНЕНО · ПРОДОЛЖИТЕ В РАЗДЕЛЕ МУЗЫКА';
    button.textContent='ПРОДОЛЖИТЬ ЗАГРУЗКУ';button.disabled=false;return;
   }
   const size=config?formatBytes(config.size):'';

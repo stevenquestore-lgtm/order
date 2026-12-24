@@ -29,10 +29,12 @@ assert.match(java, /name\.contains\("\.\."\)/, "Archive path traversal must be r
 assert.match(java, /musicPackBackup\.isDirectory\(\)/, "An interrupted atomic swap must restore the previous music pack.");
 assert.match(manager, /musicPackStatus/, "The manager must read native installation state.");
 assert.match(manager, /downloadMusicPack/, "The manager must expose the native pack downloader.");
-assert.match(tik, /startAutomaticMusicPackDownload\(\)/, "Tik Blood must start the complete soundtrack download automatically on entry.");
-assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload\?\.\("tikblood"\)/, "Leaving Tik Blood must pause its owned archive download.");
-assert.match(tik, /current\.paused/, "Tik Blood must report a paused download and resume it on the next entry.");
-assert.match(tik, /manager\.download\(["']tikblood["']\)/, "Tik Blood must download its owned soundtrack pack without a manual button.");
+assert.doesNotMatch(tik, /startAutomaticMusicPackDownload|manager\.download\(["']tikblood["']\)/,
+  "Tik Blood must never download the large offline archive while video playback is active.");
+assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload\?\.\("tikblood"\)/,
+  "Leaving Tik Blood must still pause any legacy Tik Blood-owned archive download.");
+assert.match(manager, /native\.downloadMusicPack\(meta\.url,meta\.sha256,Number\(meta\.size\),owner==='tikblood'\)/,
+  "The full music archive must remain manually downloadable from the Music section.");
 assert.doesNotMatch(html, /id="tbDownloadMusicPack"/, "Tik Blood must not show a manual full-library download button.");
 assert.match(tik, /await loadSoundtrackLibrary\(\)/, "Tik Blood must reload the full random track pool after automatic installation.");
 assert.match(tik, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== previousTrack\)\)/, "The random soundtrack bag must exclude the last played track.");
@@ -62,8 +64,10 @@ assert.match(java, /musicPackDirectory\.isDirectory\(\)/);
 assert.match(java, /putString\("music_pack_sha256", expectedSha256\)/);
 assert.match(java, /deleteMusicPackTree\(musicPackStaging\)/);
 assert.doesNotMatch(java.slice(java.indexOf("File musicPackDirectory = new File(getFilesDir(), \"music-pack\")"), java.indexOf("WebViewAssetLoader assetLoader")), /deleteMusicPackTree\(musicPackDirectory\)/);
-assert.match(tik, /Tik Blood owns its automatic music download/);
-assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload/, "The feed cleanup must pause only the Tik Blood-owned music download.");
+assert.doesNotMatch(tik, /automatic music download|startAutomaticMusicPackDownload/,
+  "Tik Blood must not start a competing full-library download.");
+assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload/,
+  "The feed cleanup must stop any legacy Tik Blood-owned music download.");
 assert.match(tik, /Do not call play\(\) here: Android may reject playback outside a user gesture/);
 console.log("Offline music persistence and non-disruptive soundtrack refresh checks passed.");
 
