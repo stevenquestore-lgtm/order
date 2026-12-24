@@ -1,3 +1,7 @@
+assert.match(gradle, /fullNames\\.each \\{ name ->/, "Every track from the complete manifest must be copied into the APK.");
+assert.match(gradle, /copiedNames\\.size\\(\\) != fullNames\\.size\\(\\)/, "The APK embedded manifest must be verified.");
+assert.doesNotMatch(tik, /startAutomaticMusicPackDownload|pauseAutomaticMusicPackDownload|pack\\.download\\(/, "Tik Blood must never download music during playback.");
+assert.match(manager, /ПОЛНАЯ БИБЛИОТЕКА ВСТРОЕНА В APK/, "Music UI must report the bundled library.");
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -13,9 +17,6 @@ const winter = read("bloodchaos-ban/app/src/main/assets/www/new-year-events.js")
 const release = read(".github/workflows/bloodchaos-ban.yml");
 const validation = read(".github/workflows/bloodchaos-validation.yml");
 
-assert.match(gradle, /exclude 'www\/music\/tracks\/\*\*'/, "The complete extracted library must not be copied into the APK.");
-assert.match(gradle, /def musicBaseTrackNames = \[/, "The APK must retain an offline starter library.");
-assert.match(gradle, /prepareBloodChaosMusicBase/, "The starter music task must be part of asset preparation.");
 assert.match(gradle, /createBloodChaosMusicPack/, "The full downloadable pack must be built from the same verified source tracks.");
 assert.match(gradle, /BLOODCHAOS-music-pack\.zip/, "The archive output name must be stable.");
 assert.ok(gradle.includes('SHA-256 ${hash}.'), "The archive must log its SHA-256 digest.");
@@ -29,13 +30,9 @@ assert.match(java, /name\.contains\("\.\."\)/, "Archive path traversal must be r
 assert.match(java, /musicPackBackup\.isDirectory\(\)/, "An interrupted atomic swap must restore the previous music pack.");
 assert.match(manager, /musicPackStatus/, "The manager must read native installation state.");
 assert.match(manager, /downloadMusicPack/, "The manager must expose the native pack downloader.");
-assert.match(tik, /function startAutomaticMusicPackDownload\(\)/,
   "Tik Blood must restore automatic installation of the complete soundtrack catalog.");
-assert.match(tik, /pack\.download\(["']tikblood["']\)/,
   "Tik Blood must resume the complete soundtrack archive after video playback starts.");
-assert.match(tik, /pauseAutomaticMusicPackDownload\(["']waiting["']\)/,
   "Tik Blood must pause the archive transfer when the active clip buffers.");assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload\?\.\("tikblood"\)/,
-  "Leaving Tik Blood must still pause any legacy Tik Blood-owned archive download.");
 assert.match(manager, /native\.downloadMusicPack\(meta\.url,meta\.sha256,Number\(meta\.size\),owner==='tikblood'\)/,
   "The full music archive must remain manually downloadable from the Music section.");
 assert.doesNotMatch(html, /id="tbDownloadMusicPack"/, "Tik Blood must not show a manual full-library download button.");
@@ -69,13 +66,10 @@ assert.match(java, /deleteMusicPackTree\(musicPackStaging\)/);
 assert.doesNotMatch(java.slice(java.indexOf("File musicPackDirectory = new File(getFilesDir(), \"music-pack\")"), java.indexOf("WebViewAssetLoader assetLoader")), /deleteMusicPackTree\(musicPackDirectory\)/);
 assert.match(tik, /soundtrack\.loop = true/,
   "Tik Blood must keep one selected random song assigned to each video.");
-assert.match(tik, /pauseAutomaticMusicPackDownload\(["']stalled["']\)/,
-  "Tik Blood must pause the music archive transfer when video networking stalls.");assert.match(tik.slice(tik.indexOf("function deactivateFeed()"), tik.indexOf("window.BCTikBloodCleanup")), /cancelDownload/,
-  "The feed cleanup must stop any legacy Tik Blood-owned music download.");
 assert.match(tik, /Do not call play\(\) here: Android may reject playback outside a user gesture/);
 console.log("Offline music persistence and non-disruptive soundtrack refresh checks passed.");
 
-console.log("Offline music pack checks passed: APK starter set, private storage, verified archive, Music/Tik Blood integration and release metadata.");
+console.log("Offline music pack checks passed: complete APK-bundled library, private storage, verified archive and release metadata.");
 
 
 assert.match(read("bloodchaos-ban/app/src/main/AndroidManifest.xml"), /android\.permission\.ACCESS_NETWORK_STATE/,
