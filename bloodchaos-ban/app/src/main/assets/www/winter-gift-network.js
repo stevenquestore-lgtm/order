@@ -4,7 +4,7 @@ const api=()=>window.BloodChaosWinterGiftNetworkAPI;
 const layer=document.createElement('div');layer.id='bcWinterGiftNetworkLayer';layer.setAttribute('aria-live','polite');document.body.appendChild(layer);
 const money=n=>new Intl.NumberFormat('ru-RU').format(Math.max(0,Number(n)||0));
 const uuid=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
-const seen=new Set();let active=false,polling=false,lastEvent=null,casinoBusy=false;
+const seen=new Set(),pendingCasinoSeen=new Set();let active=false,polling=false,lastEvent=null,casinoBusy=false;
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function showNetworkDrop(event){
  if(active||!event?.id||seen.has(event.id))return;
@@ -55,7 +55,17 @@ function appReadyForWinter(){
 }
 async function poll(){
  if(polling||!appReadyForWinter()||!api()?.action)return;polling=true;
- try{const r=await api().action('sync');if(r?.error)throw r.error;const event=r?.data?.event;if(event?.id&&appReadyForWinter())showNetworkDrop(event)}
+ try{
+  const r=await api().action('sync');if(r?.error)throw r.error;
+  const pending=r?.data?.pendingCasino;
+  if(pending?.id&&!pendingCasinoSeen.has(pending.id)&&typeof window.BCOpenWinterGiftCasino==='function'){
+   pendingCasinoSeen.add(pending.id);
+   try{await window.BCOpenWinterGiftCasino(pending.id)}
+   catch(error){pendingCasinoSeen.delete(pending.id);console.warn('[WINTER NETWORK] Pending casino recovery failed:',error)}
+  }
+  const event=r?.data?.event;
+  if(event?.id&&appReadyForWinter()&&!document.getElementById('bcWinterCasino'))showNetworkDrop(event)
+ }
  catch(e){console.warn('[WINTER NETWORK] Sync failed:',e)}
  finally{polling=false}
 }
