@@ -155,10 +155,13 @@ test('Tik Blood rotates unique background tracks from the complete MP3/M4A libra
   assert.ok(js.includes('/\\.(mp3|m4a)$/i'));
   assert.match(js, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== currentSoundtrack\)\)/);
   assert.match(js, /startSoundtrack\(true\)/, 'Each video transition must select a fresh shuffled track');
+  const showCurrent = js.slice(js.indexOf('function showCurrent()'), js.indexOf('function swapToStandby'));
+  assert.match(showCurrent, /selectedVideoKey !== soundtrackVideoKey/);
+  assert.match(showCurrent, /startSoundtrack\(true\)/, 'Each newly displayed clip must select a fresh shuffled track.');
   const next = js.slice(js.indexOf('function next(direction'), js.indexOf('async function fetchFeed'));
-  assert.match(next, /if \(soundEnabled\) startSoundtrack\(true\)\.catch/);
+  assert.doesNotMatch(next, /startSoundtrack\(true\)/, 'Track assignment belongs to the actual clip transition, not swipe intent.');
   const category = js.slice(js.indexOf('function setFeedCategory'), js.indexOf('window.BCTikBloodSetCategory'));
-  assert.match(category, /startSoundtrack\(true\)/, 'Switching categories must select a fresh track.');
+  assert.doesNotMatch(category, /startSoundtrack\(true\)/, 'Changing categories waits for the next clip before changing music.');
   assert.match(js, /soundtrack\.loop = true/);
   assert.match(js, /SOUNDTRACK_LAST_KEY/);
   assert.match(app, /BloodChaosMusicPack\.loadManifest\(\)/);
@@ -320,15 +323,16 @@ test('Tik Blood discovery rotates balanced interest groups and rejects short cli
   assert.doesNotMatch(edge, /const TERMS = \[/);
 });
 
-test('Tik Blood rotates the next soundtrack on each next clip and on manual refresh', () => {
+test('Tik Blood assigns a new shuffled soundtrack only when a different clip is actually displayed', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const showCurrent = js.slice(js.indexOf('function showCurrent()'), js.indexOf('function swapToStandby'));
+  assert.match(showCurrent, /selectedVideoKey !== soundtrackVideoKey/);
+  assert.match(showCurrent, /startSoundtrack\(true\)/);
+  assert.match(js, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== currentSoundtrack\)\)/);
   const next = js.slice(js.indexOf('function next('), js.indexOf('async function fetchFeed'));
-  assert.match(next, /if \(soundEnabled\) startSoundtrack\(true\)\.catch/);
-  assert.match(next, /if \(soundEnabled && soundtrackFiles\.length\) startSoundtrack\(true\)/);
+  assert.doesNotMatch(next, /startSoundtrack\(true\)/);
   const category = js.slice(js.indexOf('function setFeedCategory'), js.indexOf('window.BCTikBloodSetCategory'));
-  assert.match(category, /startSoundtrack\(true\)/, 'Changing categories must choose a new soundtrack.');
-  const refresh = js.slice(js.indexOf('tbRefresh'), js.indexOf('soundButton\?\.addEventListener'));
-  assert.match(refresh, /startSoundtrack\(true\)/);
+  assert.doesNotMatch(category, /startSoundtrack\(true\)/);
 });
 
 test('Tik Blood shows curated category and clip duration instead of generic Pixabay tags', () => {
@@ -431,7 +435,7 @@ test('Tik Blood never owns or cancels an archive download and keeps soundtrack r
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const deactivate = js.slice(js.indexOf('function deactivateFeed()'), js.indexOf('window.BCTikBloodCleanup'));
   const update = js.slice(js.indexOf('bc:music-pack-updated'), js.indexOf('const soundButton'));
-  assert.doesNotMatch(deactivate, /cancelDownload/);
+  assert.match(deactivate, /cancelDownload\?\.\("tikblood"\)/, "Exit may stop a legacy download started by an older installed build.");
   assert.doesNotMatch(update, /download\(|cancelDownload/);
   assert.match(update, /const wasPlaying = !soundtrack\.paused && !soundtrack\.ended/);
   assert.match(update, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== previousTrack\)\)/);
