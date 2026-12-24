@@ -49,18 +49,18 @@ test('Tik Blood downloads the full soundtrack when playing, pauses on buffering,
   const tik = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const cleanup = tik.slice(tik.indexOf('function deactivateFeed()'), tik.indexOf('window.BCTikBloodCleanup'));
   const playerEvents = tik.slice(tik.indexOf('function attachMediaEvents'), tik.indexOf('const categoryButtons'));
-  assert.match(tik, /function startAutomaticMusicPackDownload\\(\\)/);
-  assert.match(tik, /pack\\.download\\(["']tikblood["']\\)/);
-  assert.match(playerEvents, /pauseAutomaticMusicPackDownload\\(["']waiting["']\\)/);
-  assert.match(playerEvents, /pauseAutomaticMusicPackDownload\\(["']stalled["']\\)/);
-  assert.match(playerEvents, /startAutomaticMusicPackDownload\\(\\)/);
-  assert.match(cleanup, /BloodChaosMusicPack\\?\\.cancelDownload\\?\\.\\(["']tikblood["']\\)/);
+  assert.match(tik, /function startAutomaticMusicPackDownload\(\)/);
+  assert.match(tik, /pack\.download\(["']tikblood["']\)/);
+  assert.match(playerEvents, /pauseAutomaticMusicPackDownload\(["']waiting["']\)/);
+  assert.match(playerEvents, /pauseAutomaticMusicPackDownload\(["']stalled["']\)/);
+  assert.match(playerEvents, /startAutomaticMusicPackDownload\(\)/);
+  assert.match(cleanup, /BloodChaosMusicPack\?\.cancelDownload\?\.\(["']tikblood["']\)/);
   const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
-  assert.match(java, /musicPackPauseRequested\\s*=\\s*true/);
-  assert.match(java, /setRequestProperty\\("Range",\\s*"bytes="\\s*\\+\\s*total\\s*\\+\\s*"-"\\)/);
-  assert.match(java, /music-pack\\.zip\\.download/);
+  assert.match(java, /musicPackPauseRequested\s*=\s*true/);
+  assert.match(java, /setRequestProperty\("Range",\s*"bytes="\s*\+\s*total\s*\+\s*"-"\)/);
+  assert.match(java, /music-pack\.zip\.download/);
   const pause = java.slice(java.indexOf('@Override protected void onPause()'), java.indexOf('@Override protected void onResume()'));
-  assert.match(pause, /new Bridge\\(\\)\\.pauseTikBloodMusicPackDownload\\(\\)/);
+  assert.match(pause, /new Bridge\(\)\.pauseTikBloodMusicPackDownload\(\)/);
 });
 
 
