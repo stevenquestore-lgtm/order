@@ -182,3 +182,17 @@ test('retrying a confirmed shared gift resumes its casino and expired events rep
   assert.match(recovery, /select \* into v_claim_row from public\.bc_winter_wonder_claims[\s\S]*?if found then[\s\S]*?bc_winter_wonder_action\('claim',p_event_id\)/);
   assert.match(recovery, /ends_at=clock_timestamp\(\)\+interval '60 seconds'/);
 });
+
+test('unplayed shared gift claims are recovered into the casino after app relaunch', () => {
+  const network = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js');
+  const recovery = read('bloodchaos-ban/supabase/migrations/20261224201123_bc_winter_gift_pending_casino_recovery_v1.sql');
+  assert.match(network, /pendingCasinoSeen/);
+  assert.match(network, /r\?\.data\?\.pendingCasino/);
+  assert.match(network, /window\.BCOpenWinterGiftCasino\(pending\.id\)/);
+  assert.match(network, /!document\.getElementById\('bcWinterCasino'\)/);
+  assert.match(recovery, /create table if not exists public\.bc_winter_gift_network_events/);
+  assert.match(recovery, /insert into public\.bc_winter_gift_network_events/);
+  assert.match(recovery, /join public\.bc_winter_gift_network_events e on e\.event_id=c\.request_id/);
+  assert.match(recovery, /not exists\([\s\S]*?bc_winter_gift_casino_runs/);
+  assert.match(recovery, /'pendingCasino'/);
+});
