@@ -208,12 +208,18 @@ test('winter casino 50% success doubles the current bank while 30% burns and 20%
 });
 
 
-test('shared gift soundtrack countdown begins only after the gift appears', () => {
+test('shared gift soundtrack starts immediately at track second ten and lasts until the gift is closed or claimed', () => {
   const network = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js');
+  const appMusic = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const events = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
   const scene = network.slice(network.indexOf('function showNetworkDrop'), network.indexOf('function appReadyForWinter'));
-  assert.match(scene, /let giftVisible=false/);
-  assert.match(scene, /if\(!giftVisible\)return/);
   assert.match(scene, /scene\.append\(gift\);\s*giftVisible=true;\s*playMusic\(\)/);
+  assert.match(appMusic, /audio\.currentTime=10;[\s\S]*?await audio\.play\(\)/);
+  assert.match(appMusic, /audio\.loop=true/);
+  assert.match(appMusic, /window\.BloodChaosStopGiftTrack=\(\)=>/);
+  assert.match(events, /window\.BloodChaosPlayGiftTrack\(winterGiftMusicTrack\)/);
+  assert.doesNotMatch(events, /winterGiftMusicStartTimer|winterGiftMusicStopTimer|30_000|10_000/);
+  assert.match(scene, /BCStopWinterEventMusic/);
 });
 
 test('shared gifts use weighted no-drop / 1 / 2 / 3 minute cadence and delayed soundtrack', () => {
