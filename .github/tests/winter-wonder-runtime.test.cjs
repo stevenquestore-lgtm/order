@@ -225,7 +225,7 @@ test('shared gift soundtrack starts immediately at track second ten and lasts un
 test('shared gifts use weighted no-drop / 1 / 2 / 3 minute cadence and delayed soundtrack', () => {
   const migration = read('bloodchaos-ban/supabase/migrations/20261225002000_bc_winter_gift_two_minute_cycle_v1.sql');
   const weighted = read('bloodchaos-ban/supabase/migrations/20261225003000_bc_winter_gift_weighted_cadence_v1.sql');
-  const music = app.slice(app.indexOf('let winterGiftMusicStartTimer'), app.indexOf('let visitorActive'));
+  const music = app.slice(app.indexOf("let winterGiftMusicTrack='Zvenit_yanvarskaya_vyuga_remix.mp3'"), app.indexOf('let visitorActive'));
   assert.match(migration, /next_drop_at=clock_timestamp\(\)\+interval '2 minutes'/);
   assert.match(weighted, /v_schedule<10/);
   assert.match(weighted, /next_drop_at=clock_timestamp\(\)\+interval '1 minute'/);
@@ -233,9 +233,6 @@ test('shared gifts use weighted no-drop / 1 / 2 / 3 minute cadence and delayed s
   assert.match(weighted, /when v_schedule<50 then interval '2 minutes'/);
   assert.match(weighted, /else interval '3 minutes'/);
   assert.match(weighted, /greatest\(next_drop_at,clock_timestamp\(\)\+interval '1 minute'\)/);
-  assert.match(music, /},\s*10_000\)/);
-  assert.match(music, /BCStopWinterEventMusic\(\),30_000\)/);
-  assert.match(music, /winterGiftMusicStartTimer/);
-  assert.match(music, /winterGiftMusicStopTimer/);
-  assert.match(music, /winterGiftMusicResolve\(false\)/);
+  assert.match(music, /BloodChaosPlayGiftTrack\(winterGiftMusicTrack\)/);
+  assert.doesNotMatch(music, /setTimeout|10_000|30_000/);
 });
