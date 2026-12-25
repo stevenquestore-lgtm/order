@@ -9,7 +9,7 @@ const html=read('index.html');
 const coins=read('bloodchaos-coins.js');
 const css=read('bloodchaos-coins.css');
 const app=read('app.js');
-const migration=fs.readFileSync(path.resolve(__dirname,'../../bloodchaos-ban/supabase/migrations/20261226190000_bc_coin_storefront_exchange_refresh.sql'),'utf8');
+const migration=fs.readFileSync(path.resolve(__dirname,'../../bloodchaos-ban/supabase/migrations/20261225230412_bc_coin_storefront_exchange_refresh.sql'),'utf8');
 
 test('BCoin storefront exposes searchable, category and ownership filters plus sorting',()=>{
  for(const id of ['bcCoinSearch','bcCoinFilters','bcCoinSort'])assert.ok(html.includes('id="'+id+'"'),id);
