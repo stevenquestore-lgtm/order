@@ -9,6 +9,7 @@ assert.equal(questions.length,228,'exactly 228 questions must exist');
 assert.equal(new Set(questions.map(q=>q.text)).size,228,'all question texts must be unique');
 assert.ok(questions.every(q=>q.text.length>70&&q.correct&&q.wrong.length===3),'every question has a full scenario and four choices');
 assert.match(js,/const roasts=\[[\s\S]*?\];\s*const policeLines=\[/);
+assert.match(js,/ремонт»\.\s*"\];\s*const policeLines=/);
 assert.match(js,/function showQuestion\(\)/);
 assert.match(js,/questionTimer=setInterval\([\s\S]*?5000\)/);
 assert.match(js,/function stopQuestionTimer\(\)/);
