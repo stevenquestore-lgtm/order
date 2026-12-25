@@ -13,7 +13,7 @@ assert.match(js,/function choose\(correct,button\)/);
 assert.match(js,/unlocked=Math\.max\(unlocked,Math\.min\(TOTAL,level\+1\)\)/);
 assert.match(js,/localStorage\.setItem\(STORE/);
 assert.match(js,/function playAudio\(/);
-assert.match(js,/audio\.src='burp-sounds\/'+burpSounds\[pick\]/);
+assert.match(js,/audio\.src='burp-sounds\/'\+burpSounds\[pick\]/);
 assert.match(js,/lastSoundIndex/);
 const soundNames=[...js.matchAll(/"([^"]+\.mp3)"/g)].map(m=>m[1]);
 assert.equal(soundNames.length,22,'all 22 unique uploaded burp sounds must be listed');
