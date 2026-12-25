@@ -34,6 +34,9 @@ assert.match(tik, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => nam
 assert.match(tik, /startSoundtrack\(true\)/);
 assert.match(manager, /ПОЛНАЯ БИБЛИОТЕКА ВСТРОЕНА В APK/);
 assert.match(manager, /function scheduleAutoDownload\(/);
+assert.match(manager, /currentPack&&bundledTrackCount<100/);
+assert.match(manager, /'\/music-pack\/manifest\.json'/);
+assert.match(manager, /'\/music-pack\/'/);
 assert.match(manager, /startDownload\('auto'\)/);
 assert.match(manager, /addEventListener\('online'/);
 assert.match(manager, /Автоматическая загрузка/);
