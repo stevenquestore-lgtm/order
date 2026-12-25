@@ -78,7 +78,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <div><small>РЕКОРД</small><b id="homeCommanderBest">0</b></div>
  </div>
  <div class="home-commander-actions">
-  <button type="button" class="home-deploy burp-home-deploy" id="homeDeploy"><span aria-hidden="true">🫧</span><b>ОТРЫЖКА 228</b><small>ИГРАТЬ · ПРИЗ 30 000 BCOIN</small></button>
+  <button type="button" class="home-deploy" id="homeDeploy"><span>▶</span><b>В БОЙ</b><small>СТАЛЬНАЯ АРЕНА</small></button>
   <button type="button" class="home-all-games" id="homeAllGames"><span>▣</span><b>ВСЕ ИГРЫ</b></button>
  </div>
 </div>
@@ -93,7 +93,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
  </button>
 </div>
 <button type="button" class="pet-home-card" id="petHomeOpen">
- <span class="pet-home-portrait" aria-label="Хикари — портрет напарницы"><img class="hikari-home-portrait-image" src="./hikari-snow-goddess.webp" alt="Хикари — снежная богиня" loading="lazy"></span>
+ <span class="pet-home-portrait" aria-label="Хикари — портрет напарницы"><img class="hikari-home-portrait-image" src="./hikari-burp-deluxe.svg" alt="Хикари — новый парадный образ" loading="lazy"></span>
  <span class="pet-home-copy"><small>ТВОЯ AI-НАПАРНИЦА</small><b>ХИКАРИ · BLOODCHAOS</b><span id="petHomeStatus">Она ждёт тебя в своей комнате</span></span>
  <span class="pet-home-open-mark" aria-hidden="true">↗</span>
 </button>
@@ -626,7 +626,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
 <div class="game-card burp-game-card" id="burpGame">
  <div class="game-top"><span>01 / ГЛАВНАЯ ИГРА · 228 УРОВНЕЙ</span><span class="game-tag">ПРИЗОВОЙ ЗАБЕГ</span></div>
  <h3>ОТРЫЖКА 228 · МЕМ-ПАТРУЛЬ</h3>
- <p>228 уровней без пауз между вопросами. Сержант говорит, Хикари вступает в перепалку, а мем-персонажи выходят на сцену. Некоторые звуковые серии идут по два или три раза.</p>
+ <p>228 уровней с сержантом Громовым и Хикари. Каждую секунду — новая случайная отрыжка, пока выбираешь ответ. Ошибка отправляет на уровень ниже и запускает отдельную пересдачу без повторения вопросов.</p>
  <div class="burp-game-stage">
   <div class="burp-game-topline"><b id="burpLevelLabel">УРОВЕНЬ 1 / 228</b><span id="burpSoundLevel">СЕРЖАНТ ГОВОРИТ · МЕМ-СЕРИИ</span></div>
   <div class="burp-game-volume"><i id="burpVolumeFill"></i></div>
@@ -635,6 +635,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <div class="burp-prize-banner"><span class="burp-prize-icon" aria-hidden="true">🏆</span><span><b>ПРОЙДИ ВСЕ 228 УРОВНЕЙ — ПРИЗ 30 000 BCOIN</b><small>Полное прохождение проверяется перед выдачей награды.</small></span></div>
   <div id="burpFeedback" class="burp-game-feedback" role="status" aria-live="polite">Пройди задание, чтобы открыть следующий уровень.</div>
   <div class="burp-game-actions">
+   <button type="button" class="game-btn burp-stop-button" id="burpStop" aria-pressed="false">ЗАПУСТИТЬ ИГРУ</button>
    <button type="button" class="game-btn hidden" id="burpStart" aria-hidden="true" tabindex="-1">ВОПРОС ОТКРЫВАЕТСЯ АВТОМАТИЧЕСКИ</button>
    <button type="button" class="game-btn burp-action-button hidden" id="burpAction" disabled>СЛУЧАЙНЫЙ ЗВУК</button>
    <button type="button" class="game-btn burp-next-button hidden" id="burpNext">СЛЕДУЮЩИЙ УРОВЕНЬ</button>
