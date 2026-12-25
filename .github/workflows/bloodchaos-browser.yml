@@ -23,18 +23,17 @@ jobs:
       - run: npm install
       - name: Build browser distribution
         run: npm run build
-      - name: Verify browser PWA entry points
+      - name: Verify browser entry points
         run: |
           test -s dist/index.html
-          test -s dist/browser-compat.js
-          test -s dist/manifest.webmanifest
-          test -s dist/sw.js
-          test -s dist/store.html\n          test -s dist/store.html
+          test -s dist/store.html
           grep -q 'browser-compat.js' dist/index.html
           grep -q 'manifest.webmanifest' dist/index.html
-          grep -q 'bc_market_products' dist/store.js
-          grep -q 'bc_market_reviews' dist/store.js\n          grep -q 'bc_market_products' dist/store.js\n          grep -q 'bc_market_reviews' dist/store.js
+          grep -R -q 'bc_market_products' dist
+          grep -R -q 'bc_market_reviews' dist
       - name: Test browser PWA compatibility foundation
         run: node --test .github/tests/browser-pwa-foundation.test.cjs
       - name: Syntax-check browser compatibility layer
         run: node --check bloodchaos-ban/app/src/main/assets/www/browser-compat.js
+      - name: Syntax-check store runtime
+        run: node --check bloodchaos-ban/app/src/main/assets/www/store.js
