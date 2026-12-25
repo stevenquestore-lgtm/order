@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1500">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#160d3b"/><stop offset=".48" stop-color="#c62b86"/><stop offset=".72" stop-color="#ff885d"/><stop offset="1" stop-color="#17122d"/></linearGradient>
+ <linearGradient id="road" x2="0" y2="1"><stop stop-color="#3d244e"/><stop offset="1" stop-color="#050812"/></linearGradient>
+ <linearGradient id="car" x2="0" y2="1"><stop stop-color="#ff7bd2"/><stop offset=".45" stop-color="#742a9a"/><stop offset="1" stop-color="#100e25"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#ffe7a4"/><stop offset="1" stop-color="#ff785f"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="900" height="1500" fill="url(#sky)"/>
+<circle cx="650" cy="610" r="155" fill="url(#sun)" filter="url(#glow)"/>
+<path d="M0 700L90 620 155 680 220 540 290 690 350 580 420 710 500 555 570 700 650 620 720 700 810 590 900 700V950H0Z" fill="#22143f" opacity=".8"/>
+<g fill="#0b1022">
+<path d="M0 700h100v230H0zm115-95h75v325h-75zm90 70h85v255h-85zm100-125h90v380h-90zm105 80h70v300h-70zm85-150h100v450H495zm115 95h95v355h-95zm115-45h75v400h-75zm90 100h100v300H815z"/>
+</g>
+<g stroke="#ff5ab5" stroke-width="8" opacity=".8" filter="url(#glow)"><path d="M128 630v270M318 580v320M530 495v405M735 650v250"/></g>
+<g stroke="#62eaff" stroke-width="5" opacity=".8"><path d="M0 820h900M0 850h900M0 880h900"/></g>
+<path d="M0 930L900 930 900 1500H0Z" fill="url(#road)"/>
+<path d="M410 930L490 930 660 1500H240Z" fill="#f35aa9" opacity=".12"/>
+<path d="M440 1000h20l-5 90h-10zm-18 170h56l-12 140h-32zm-35 250h126l-20 80H407z" fill="#ffd7a1" opacity=".8" filter="url(#glow)"/>
+<g opacity=".8" fill="none" stroke="#ff48a8" stroke-width="8" filter="url(#glow)"><path d="M0 1050h210M690 1050h210M0 1080h260M640 1080h260"/></g>
+<!-- palms -->
+<g fill="none" stroke="#080b1c" stroke-width="19" stroke-linecap="round">
+<path d="M100 900Q90 600 165 320"/><path d="M165 320Q20 190 5 270M165 320Q20 290 10 390M165 320Q85 140 110 110M165 320Q230 120 330 130M165 320Q310 240 350 290M165 320Q280 340 350 430"/>
+<path d="M790 950Q750 640 810 390"/><path d="M810 390Q650 250 610 300M810 390Q670 360 640 460M810 390Q730 210 760 170M810 390Q880 210 900 250M810 390Q900 390 900 470"/>
+</g>
+<!-- passing sports car -->
+<g>
+<animateTransform attributeName="transform" type="translate" values="-620 0;980 0;-620 0" dur="14s" repeatCount="indefinite"/>
+<g transform="translate(0 0)">
+<ellipse cx="450" cy="1190" rx="330" ry="55" fill="#ff2e9b" opacity=".3" filter="url(#glow)"/>
+<path d="M115 1190L165 1120Q210 1085 300 1080L365 1000Q400 970 510 980L625 1080Q720 1090 765 1140L790 1200Q785 1245 720 1250H180Q120 1240 115 1190Z" fill="url(#car)" stroke="#ff72d0" stroke-width="8"/>
+<path d="M380 1010Q420 990 500 1000L600 1080H305Z" fill="#111b39" stroke="#7cf2ff" stroke-width="7"/>
+<path d="M130 1170h145M645 1160h120" stroke="#ff3d8e" stroke-width="22" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M180 1240h100m350 0h100" stroke="#080912" stroke-width="35"/>
+<circle cx="270" cy="1240" r="48" fill="#080912" stroke="#aab4cf" stroke-width="8"/><circle cx="660" cy="1240" r="48" fill="#080912" stroke="#aab4cf" stroke-width="8"/>
+</g></g>
+<g fill="#fff" opacity=".5"><circle cx="110" cy="160" r="3"/><circle cx="420" cy="110" r="3"/><circle cx="790" cy="210" r="4"/><circle cx="520" cy="270" r="2"/><circle cx="300" cy="400" r="3"/></g>
+<rect width="900" height="1500" fill="none" stroke="#ff77c8" stroke-opacity=".15" stroke-width="10"/>
+</svg>
