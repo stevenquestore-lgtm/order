@@ -208,6 +208,14 @@ test('winter casino 50% success doubles the current bank while 30% burns and 20%
 });
 
 
+test('shared gift soundtrack countdown begins only after the gift appears', () => {
+  const network = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js');
+  const scene = network.slice(network.indexOf('function showNetworkDrop'), network.indexOf('function appReadyForWinter'));
+  assert.match(scene, /let giftVisible=false/);
+  assert.match(scene, /if\(!giftVisible\)return/);
+  assert.match(scene, /scene\.append\(gift\);\s*giftVisible=true;\s*playMusic\(\)/);
+});
+
 test('shared winter gifts recur every two minutes and their track starts after ten seconds for thirty seconds', () => {
   const migration = read('bloodchaos-ban/supabase/migrations/20261225002000_bc_winter_gift_two_minute_cycle_v1.sql');
   const music = app.slice(app.indexOf('let winterGiftMusicStartTimer'), app.indexOf('let visitorActive'));
