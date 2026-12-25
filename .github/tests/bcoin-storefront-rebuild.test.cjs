@@ -69,7 +69,7 @@ test('mobile storefront and case animations respect compact layouts and reduced 
 
 test('BCoin exchange has a compact collection-first storefront with real category filters',()=>{
  for(const filter of ['all','profile','characters','holiday','collectible','owned','available'])assert.ok(html.includes('data-coin-filter="'+filter+'"'),filter);
- assert.match(html,/class="bc-market-head"/);
+ assert.match(html,/class="store-head bc-market-head"/);
  assert.match(html,/class="bc-market-feature"/);
  assert.match(html,/class="bc-market-extra"/);
  assert.match(css,/\.bc-coin-catalog\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
