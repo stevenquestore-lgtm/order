@@ -10,6 +10,7 @@ assert.equal(questions.length,228,'exactly 228 questions must exist');
 assert.equal(new Set(questions.map(q=>q.text)).size,228,'all question texts must be unique');
 const topics=questions.map(q=>q.text.split('. ')[0]);
 assert.equal(new Set(topics).size,12,'questions must cover 12 different themes');
+assert.equal(new Set(questions.map(q=>q.correct)).size,12,'each theme must teach a different core safety response');
 for(const topic of new Set(topics))assert.equal(topics.filter(t=>t===topic).length,19,'each theme must have 19 distinct situations');
 assert.ok(questions.every(q=>q.text.length>65&&q.correct&&q.wrong.length===3),'every question has a full situation and four choices');
 assert.match(js,/const roasts=\[[\s\S]*?\];\s*const policeLines=\[/);
