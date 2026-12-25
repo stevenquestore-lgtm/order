@@ -89,3 +89,167 @@
  .sa-minimize{right:126px;width:29px;height:29px;font-size:20px}
  #saHangarRestore{top:calc(8px + env(safe-area-inset-top));left:8px;padding:8px 10px}
 }
+
+
+/* STEEL ARENA — full-screen command deck, no picture-in-picture hangar */
+#gameRoot.sa-hangar-open #gameViewport{
+ inset:0!important;width:100%!important;height:100%!important;opacity:1!important;z-index:0!important;
+}
+#gameRoot.sa-hangar-open #gameViewport canvas{cursor:grab}
+#gameRoot.sa-hangar-open #gameViewport canvas:active{cursor:grabbing}
+.sa-hangar{
+ position:absolute!important;inset:0!important;z-index:6!important;display:grid!important;
+ grid-template-rows:auto minmax(0,1fr) auto!important;overflow:hidden!important;
+ padding:0!important;background:linear-gradient(90deg,rgba(5,9,13,.96) 0%,rgba(5,10,13,.88) 34%,rgba(5,10,13,.38) 58%,rgba(5,10,13,.04) 100%)!important;
+ pointer-events:none;
+}
+.sa-hangar>*{pointer-events:auto}
+.sa-topbar{
+ position:relative!important;left:auto!important;right:auto!important;top:auto!important;
+ display:grid!important;grid-template-columns:minmax(190px,1fr) auto auto!important;align-items:center!important;
+ gap:22px!important;min-height:72px!important;padding:12px clamp(16px,3vw,42px)!important;
+ border-bottom:1px solid #d5e5e522!important;background:linear-gradient(180deg,#071018ed,#071018a8)!important;
+ backdrop-filter:blur(16px);
+}
+.sa-brand{gap:12px!important}.sa-emblem{width:42px!important;height:42px!important;border-radius:10px!important}
+.sa-brand small{font-size:8px!important;letter-spacing:1.7px!important;color:#9eb0bd!important}
+.sa-brand b{font-size:17px!important;letter-spacing:2.8px!important}
+.sa-top-meta{display:flex!important;align-items:center!important;gap:10px!important;font-size:9px!important;letter-spacing:1.5px!important;color:#c3d0d8!important}
+.sa-online-dot{width:7px!important;height:7px!important;border-radius:50%!important;background:#75d6a1!important;box-shadow:0 0 12px #75d6a1!important}
+.sa-build{padding:6px 9px!important;border:1px solid #a9bdc42b!important;color:#aabcc4!important}
+.sa-wallet{min-width:132px!important;padding:9px 13px!important;border:1px solid #d7b56b55!important;border-radius:10px!important;background:#121b22c9!important}
+.sa-wallet small{font-size:7px!important;letter-spacing:1.2px!important;color:#9babb4!important}
+.sa-wallet b{font-size:16px!important;color:#f0d18b!important}
+.sa-main{
+ display:grid!important;grid-template-columns:minmax(285px,350px) minmax(340px,540px)!important;
+ justify-content:start!important;align-items:stretch!important;gap:clamp(14px,2vw,28px)!important;
+ min-height:0!important;height:100%!important;overflow:hidden!important;
+ padding:18px clamp(14px,3vw,42px) 16px!important;
+}
+.sa-left-rail,.sa-content{
+ position:relative!important;z-index:2!important;min-width:0!important;min-height:0!important;
+ border:1px solid #c5d7df24!important;border-radius:16px!important;
+ background:linear-gradient(155deg,rgba(12,22,30,.94),rgba(7,14,20,.86))!important;
+ box-shadow:0 18px 55px #0007,inset 0 1px #ffffff0b!important;
+ backdrop-filter:blur(15px)!important;
+}
+.sa-left-rail{display:flex!important;flex-direction:column!important;gap:14px!important;padding:18px!important;overflow-y:auto!important}
+.sa-section-label{font-size:8px!important;letter-spacing:1.5px!important;color:#9eb3bd!important;padding-bottom:10px!important;border-bottom:1px solid #d9e7ed1a!important}
+.sa-section-label span{color:#d7b56b!important}
+.sa-heading{padding:0!important}
+.sa-heading h1{font-size:clamp(34px,4vw,48px)!important;line-height:.95!important;margin:10px 0!important;letter-spacing:-1.5px!important}
+.sa-heading h1 em{color:#e0bd72!important}
+.sa-heading p{font-size:12px!important;line-height:1.55!important;color:#aabac2!important}
+.sa-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin:0!important}
+.sa-tabs button{
+ min-height:40px!important;padding:8px 9px!important;border:1px solid #c4d6df24!important;border-radius:8px!important;
+ background:#14212bc9!important;color:#aebdc5!important;font-size:8px!important;letter-spacing:.65px!important;
+ justify-content:flex-start!important;white-space:normal!important;line-height:1.25!important;
+}
+.sa-tabs button span{font-size:8px!important;color:#d4b56f!important}
+.sa-tabs button.active{border-color:#d8b66d99!important;background:linear-gradient(110deg,#5b4b2b99,#17252b)!important;color:#fff0c8!important;box-shadow:inset 3px 0 #e0bd72!important}
+.sa-vehicle-detail{display:block!important;margin-top:auto!important;padding:14px!important;border:1px solid #d8b66d40!important;border-radius:11px!important;background:linear-gradient(145deg,#192832,#101a21)!important}
+.sa-detail-top{font-size:8px!important;color:#d9b970!important;letter-spacing:1px!important}
+.sa-vehicle-detail h2{font-size:17px!important;letter-spacing:1px!important;margin:8px 0 4px!important}
+.sa-vehicle-detail p{font-size:8px!important;color:#9fb0b8!important;letter-spacing:.7px!important}
+.sa-stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;margin-top:12px!important}
+.sa-stats>div{min-width:0!important;padding:8px 5px!important;border-radius:7px!important;background:#ffffff08!important}
+.sa-stats small{font-size:6px!important;letter-spacing:.4px!important;color:#8fa4af!important}
+.sa-stats b{font-size:16px!important;color:#f0d48f!important}
+.sa-stats i{font-size:6px!important;color:#8fa4af!important}
+.sa-content{display:flex!important;flex-direction:column!important;padding:16px!important;overflow-y:auto!important}
+.sa-content-head{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:10px!important;margin-bottom:12px!important}
+.sa-content-head small{font-size:7px!important;letter-spacing:1.5px!important;color:#91a7b3!important}
+.sa-content-head b{font-size:16px!important;letter-spacing:2px!important}
+.sa-content-head b i{font-style:normal!important;color:#d8b66d!important}
+.sa-content-mark{font-size:7px!important;letter-spacing:1px!important;color:#718894!important}
+.sa-panel{
+ width:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;
+ padding:15px!important;border:1px solid #c4d6df20!important;border-radius:12px!important;
+ background:linear-gradient(145deg,#13212bc9,#0c171ecf)!important;overflow:visible!important;
+}
+.sa-panel[hidden]{display:none!important}
+.sa-panel-title{display:flex!important;flex-direction:column!important;gap:5px!important;margin-bottom:14px!important;padding-bottom:10px!important;border-bottom:1px solid #d8e6ed1b!important}
+.sa-panel-title span{font-size:10px!important;letter-spacing:1.2px!important;color:#f0d9a5!important}
+.sa-panel-title small{font-size:7px!important;letter-spacing:.8px!important;color:#8da2ad!important}
+.sa-panel[data-sa-panel="garage"] .tank-choice{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important}
+.sa-panel[data-sa-panel="garage"] .tank-choice button{
+ min-height:76px!important;padding:11px!important;border:1px solid #b8cbd32b!important;border-radius:9px!important;
+ background:linear-gradient(145deg,#1b2b35,#101b23)!important;
+}
+.sa-panel[data-sa-panel="garage"] .tank-choice button.selected,.sa-panel[data-sa-panel="garage"] .tank-choice button.sa-current{
+ border-color:#e1bd70!important;background:linear-gradient(145deg,#51452c,#1b2a31)!important;
+ box-shadow:0 0 0 1px #e1bd7033,0 8px 22px #0005!important;
+}
+.sa-panel[data-sa-panel="garage"] .tank-choice button b{font-size:10px!important;letter-spacing:.7px!important}
+.sa-panel[data-sa-panel="garage"] .tank-choice button>small{font-size:7px!important;color:#9fb0b8!important}
+.sa-panel[data-sa-panel="garage"] .tank-choice button .class-index{font-size:7px!important;color:#e3c27b!important}
+.sa-panel[data-sa-panel="garage"] .tank-choice button>i{font-size:12px!important}
+.sa-panel[data-sa-panel="garage"] .garage-balance{padding:11px!important;border-radius:9px!important;background:#d8b66d12!important}
+.sa-hint,.sa-garage-footer,.sa-mission-note{font-size:9px!important;line-height:1.5!important;color:#a7b7bf!important}
+.sa-footer{
+ position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;z-index:3!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+ min-height:66px!important;padding:10px clamp(14px,3vw,42px) calc(10px + env(safe-area-inset-bottom))!important;
+ border-top:1px solid #d5e5e522!important;background:#071018df!important;backdrop-filter:blur(14px)!important;
+}
+.sa-footer-note{font-size:8px!important;letter-spacing:1px!important;color:#9db0b9!important}
+.sa-footer .primary-button{width:min(280px,44vw)!important;min-height:44px!important;padding:12px 16px!important;border-radius:8px!important;font-size:9px!important}
+.sa-model-caption{position:absolute!important;right:clamp(18px,4vw,64px)!important;bottom:90px!important;z-index:1!important;display:grid!important;gap:5px!important;text-align:right!important;pointer-events:none!important;text-shadow:0 2px 10px #000!important}
+.sa-model-caption small{font-size:7px!important;letter-spacing:1.5px!important;color:#d2dfe2!important}
+.sa-model-caption b{font-size:10px!important;letter-spacing:2px!important;color:#f1d38f!important}
+.sa-minimize,#saHangarRestore{display:none!important}
+@media(max-width:900px) and (min-width:681px){
+ .sa-main{grid-template-columns:minmax(245px,310px) minmax(300px,1fr)!important;gap:12px!important;padding:12px!important}
+ .sa-left-rail,.sa-content{padding:12px!important}
+ .sa-tabs button{min-height:36px!important;font-size:7px!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:680px){
+ #gameRoot.sa-hangar-open #gameViewport{inset:0!important;width:100%!important;height:100%!important}
+ .sa-hangar{grid-template-rows:auto minmax(0,1fr) auto!important;background:linear-gradient(180deg,#071018e8 0%,#07101866 24%,#071018d9 48%,#071018f2 100%)!important}
+ .sa-topbar{grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;min-height:58px!important;padding:calc(7px + env(safe-area-inset-top)) 12px 7px!important}
+ .sa-top-meta{display:none!important}
+ .sa-wallet{min-width:96px!important;padding:6px 8px!important}
+ .sa-wallet b{font-size:13px!important}
+ .sa-main{display:flex!important;flex-direction:column!important;gap:8px!important;min-height:0!important;height:100%!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:10px 10px 12px!important}
+ .sa-left-rail{display:flex!important;gap:8px!important;padding:10px!important;overflow:visible!important;border-radius:12px!important;background:#0b1720df!important}
+ .sa-section-label,.sa-heading,.sa-vehicle-detail{display:none!important}
+ .sa-tabs{display:flex!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;padding:1px 1px 4px!important}
+ .sa-tabs::-webkit-scrollbar{display:none!important}
+ .sa-tabs button{flex:0 0 auto!important;min-width:100px!important;min-height:38px!important;padding:7px 9px!important;white-space:nowrap!important;font-size:7px!important}
+ .sa-content{flex:1 0 auto!important;width:100%!important;max-width:none!important;min-height:0!important;padding:10px!important;border-radius:12px!important;background:#09151de8!important}
+ .sa-content-head{margin-bottom:8px!important}
+ .sa-content-head b{font-size:13px!important}
+ .sa-panel{padding:10px!important}
+ .sa-panel-title{margin-bottom:9px!important;padding-bottom:8px!important}
+ .sa-panel-title span{font-size:8px!important}
+ .sa-panel-title small{font-size:6px!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button{min-height:68px!important;padding:7px 5px!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button b{font-size:7px!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button .class-index{font-size:5px!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button>small{font-size:5px!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button>i{font-size:9px!important;right:5px!important;top:7px!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button>i small{font-size:5px!important}
+ .sa-footer{min-height:64px!important;padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important}
+ .sa-footer-note{display:none!important}
+ .sa-footer .primary-button{width:100%!important;min-height:46px!important;font-size:9px!important}
+ .sa-model-caption{right:12px!important;bottom:74px!important}
+}
+@media(max-width:380px){
+ .sa-tabs button{min-width:90px!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .sa-panel[data-sa-panel="garage"] .tank-choice button{min-height:64px!important}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .sa-topbar{min-height:48px!important;padding:5px 12px!important}
+ .sa-main{grid-template-columns:minmax(210px,250px) minmax(0,1fr)!important;padding:6px 10px!important}
+ .sa-left-rail{padding:8px!important;gap:6px!important}
+ .sa-heading h1{font-size:26px!important;margin:4px 0!important}
+ .sa-heading p{font-size:8px!important}
+ .sa-tabs button{min-height:30px!important;padding:5px!important}
+ .sa-content{padding:8px!important}
+ .sa-footer{min-height:48px!important;padding:5px 10px!important}
+ .sa-footer .primary-button{min-height:36px!important;padding:8px!important}
+}
