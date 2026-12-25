@@ -171,8 +171,8 @@
     } catch (_) {}
     return null;
   }
-  // Loading the manifest is lightweight; the full offline ZIP is intentionally
-  // not started here, keeping TikBlood's network budget available for video streams.
+  // The full offline ZIP starts when Tik Blood is opened; the native downloader
+  // keeps a resumable partial file and reports progress without blocking video playback.
   async function loadSoundtrackLibrary() {
     if (soundtrackFiles.length) return soundtrackFiles;
     if (!soundtrackLoadPromise) {
@@ -668,8 +668,10 @@
     const entering = !active;
     active = true;
     if (entering) {
-      // Sound is enabled by default. Mobile browsers start playback on the first user gesture.
+      // Start/resume the complete offline library on entry. Video feed and playback
+      // continue independently while the native downloader works in the background.
       syncSoundUI();
+      window.BloodChaosMusicPack?.download?.('tikblood');
       loadSoundtrackLibrary().then(() => {
         if (soundEnabled && isPageActive() && videos.length) {
           try {
@@ -706,7 +708,10 @@
     if (!videos.length || Date.now() - lastFeedAt > REFRESH_GAP) fetchFeed(false);
   }
   window.BCTikBloodResume = () => {
-    if (!document.hidden && !page.classList.contains("hidden")) activateFeed();
+    if (!document.hidden && !page.classList.contains("hidden")) {
+      window.BloodChaosMusicPack?.download?.("tikblood");
+      activateFeed();
+    }
   };
   window.addEventListener("online", () => {
     if (!isPageActive()) return;
@@ -729,8 +734,8 @@
     lifecycleGeneration++;
     active = false;
     hideHolidayGreeting();
-    // Stop any leftover Tik Blood-owned archive transfer from older builds.
-    // New builds never start the full offline archive download from this feed.
+    // Pause the Tik Blood-owned archive transfer on exit; the native layer keeps
+    // the partial ZIP and resumes it automatically on the next entry.
     window.BloodChaosMusicPack?.cancelDownload?.("tikblood");
     // Video/feed requests and playback are stopped immediately as before.
     feedGeneration++;
