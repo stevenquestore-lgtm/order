@@ -216,13 +216,17 @@ test('shared gift soundtrack countdown begins only after the gift appears', () =
   assert.match(scene, /scene\.append\(gift\);\s*giftVisible=true;\s*playMusic\(\)/);
 });
 
-test('shared winter gifts recur every two minutes and their track starts after ten seconds for thirty seconds', () => {
+test('shared gifts use weighted no-drop / 1 / 2 / 3 minute cadence and delayed soundtrack', () => {
   const migration = read('bloodchaos-ban/supabase/migrations/20261225002000_bc_winter_gift_two_minute_cycle_v1.sql');
+  const weighted = read('bloodchaos-ban/supabase/migrations/20261225003000_bc_winter_gift_weighted_cadence_v1.sql');
   const music = app.slice(app.indexOf('let winterGiftMusicStartTimer'), app.indexOf('let visitorActive'));
-  const alignment = read('bloodchaos-ban/supabase/migrations/20261225002100_bc_winter_gift_cycle_initial_alignment_v1.sql');
   assert.match(migration, /next_drop_at=clock_timestamp\(\)\+interval '2 minutes'/);
-  assert.match(migration, /interval '90 seconds'/);
-  assert.match(alignment, /next_drop_at=greatest\(next_drop_at,clock_timestamp\(\)\+interval '2 minutes'\)/);
+  assert.match(weighted, /v_schedule<10/);
+  assert.match(weighted, /next_drop_at=clock_timestamp\(\)\+interval '1 minute'/);
+  assert.match(weighted, /when v_schedule<20 then interval '1 minute'/);
+  assert.match(weighted, /when v_schedule<50 then interval '2 minutes'/);
+  assert.match(weighted, /else interval '3 minutes'/);
+  assert.match(weighted, /greatest\(next_drop_at,clock_timestamp\(\)\+interval '1 minute'\)/);
   assert.match(music, /},\s*10_000\)/);
   assert.match(music, /BCStopWinterEventMusic\(\),30_000\)/);
   assert.match(music, /winterGiftMusicStartTimer/);
