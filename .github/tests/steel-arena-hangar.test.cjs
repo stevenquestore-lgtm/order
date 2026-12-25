@@ -53,13 +53,15 @@ test('Steel Arena uses the packaged Three.js module and does not depend on a CDN
   assert.ok(!html.includes('cdn.jsdelivr.net/npm/three'));
 });
 
-test('Hangar exposes the live tank preview and minimize/restore control', () => {
+test('Hangar uses the full-screen 3D stage without a minimize/restore picture-in-picture control', () => {
   assert.ok(hangar.includes('sa-hangar-open'));
-  assert.ok(hangar.includes('saHangarRestore'));
-  assert.ok(hangar.includes('data-sa-minimize'));
+  assert.ok(!hangar.includes('saHangarRestore'));
+  assert.ok(!hangar.includes('data-sa-minimize'));
   assert.ok(css.includes('#gameRoot.sa-hangar-open #gameViewport'));
+  assert.ok(css.includes('inset:0!important;width:100%!important;height:100%!important'));
+  assert.ok(css.includes('.sa-hangar[hidden]{display:none!important}'));
   assert.ok(css.includes('sa-panel[data-sa-panel="garage"]'));
   assert.ok(hangar.includes('showHangar'));
   assert.ok(hangar.includes('сервер ангара не ответил'));
-  assert.ok(hangar.includes('hideHangar(false)'));
+  assert.ok(hangar.includes('hideHangar()'));
 });
