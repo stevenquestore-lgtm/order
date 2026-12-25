@@ -37,6 +37,8 @@ function tone(freq,start,dur,type='triangle',gain=.035){const o=ctx.createOscill
 function chord(){if(!ctx||ctx.state!=='running'||muted)return;const t=ctx.currentTime;const chords=[[110,164.81,220,261.63],[87.31,130.81,174.61,220],[98,146.83,196,246.94],[73.42,110,146.83,185]];const c=chords[Math.floor((Date.now()/8000)%4)];c.forEach((f,i)=>tone(f,t,2.1,'sine',i===0?.025:.012));for(let i=0;i<8;i++){const notes=[440,523.25,659.25,783.99,659.25,523.25,493.88,392];tone(notes[i],t+i*.24,.19,'triangle',.014)}tone(55,t,1.8,'sawtooth',.012)}
 function start(){try{if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.62;master.connect(ctx.destination)}if(ctx.state==='suspended')ctx.resume();if(!timer){chord();timer=setInterval(chord,8000)}muted=false;btn.textContent='♫ ЗВУК: ВКЛ'}catch(e){btn.textContent='♫ НАЖМИ ДЛЯ ЗВУКА'}}
 function stop(){muted=true;if(master)master.gain.setTargetAtTime(.0001,ctx.currentTime,.04);btn.textContent='♫ ЗВУК: ВЫКЛ'}
+window.__pauseIntroAudio=()=>{if(ctx&&ctx.state==='running')ctx.suspend()};
+window.__resumeIntroAudio=()=>{if(ctx&&ctx.state==='suspended'&&!muted)ctx.resume()};
 btn.addEventListener('click',()=>{if(muted){if(master)master.gain.setTargetAtTime(.62,ctx.currentTime,.08);start()}else stop()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ctx&&ctx.state==='running')ctx.suspend();else if(!document.hidden&&ctx&&ctx.state==='suspended'&&!muted)ctx.resume()});
 window.addEventListener('pointerdown',()=>{if(!ctx||ctx.state!=='running')start()},{once:true});
