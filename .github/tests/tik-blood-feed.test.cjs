@@ -56,7 +56,7 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  if(!edge.includes("if (!hdCandidates.length) return null"))throw new Error("Low-resolution videos must be rejected, never used as fallback");
  if(!edge.includes("curated-v8-hd1080-genre3|"))throw new Error("HD-only cache namespace must invalidate old low-resolution cache");
  if(!edge.includes("shuffle(group.terms).slice(0, 3)"))throw new Error("Selected genres must search three curated terms");
- if(!js.includes('data.category === activeCategory'))throw new Error("Client cache must be scoped to the selected genre");
+ if(!js.includes('data.category === category'))throw new Error("Client cache must be scoped to the selected genre");
  if(!js.includes('String(item.category || "") === activeCategory'))throw new Error("Client must reject cross-genre feed items");
  if(!js.includes('responseCategory !== activeCategory'))throw new Error("Client must validate the server's selected genre");
  if(!js.includes('bc_tikblood_pixabay_cache_v9:'))throw new Error("Category-aware cache version missing");
