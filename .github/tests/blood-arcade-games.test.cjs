@@ -43,3 +43,22 @@ test('Brick Blast and Snappy Frog use distinct server game IDs in the one BCoin 
  assert.match(migration,/mission:three-games:/);
  assert.match(migration,/bc_coin_award_verified_game/);
 });
+
+test('Burp Seven has seven progressive tasks, synthesized level-scaled sounds and an isolated arcade session',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const js=read('bloodchaos-ban/app/src/main/assets/www/arcade-games.js');
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ const migration=read('bloodchaos-ban/supabase/migrations/20261225170000_burp_seven_arcade.sql');
+ assert.match(html,/id="launchBurpSeven"/);
+ assert.match(html,/ОТРЫЖКА: СЕМЬ УРОВНЕЙ/);
+ assert.match(js,/class BurpSeven/);
+ assert.match(js,/this\.level>=7/);
+ assert.match(js,/this\.burp\(this\.level\)/);
+ assert.match(js,/\.12\+level\*\.045/);
+ assert.match(js,/ЗАРЯДИ ФИНАЛЬНЫЙ ЗВУК/);
+ assert.match(js,/canvas\.addEventListener\('pointerdown',this\.down\)/);
+ assert.match(app,/burp:'burp_seven'/);
+ assert.match(migration,/'burp_seven'/);
+ assert.match(migration,/when 'burp_seven' then 5/);
+ assert.match(migration,/when 'burp_seven' then 30/);
+});
