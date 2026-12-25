@@ -403,7 +403,7 @@ test('Tik Blood removes seasonal greeting overlays and uses a blurred thumbnail 
   assert.ok(css.includes("object-fit:contain!important"));
 });
 
-test('Tik Blood uses the full APK-bundled soundtrack pool and never downloads an archive during playback', () => {
+test('Tik Blood uses the installed local soundtrack pool and never downloads an archive during playback', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const pack = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
@@ -415,9 +415,12 @@ test('Tik Blood uses the full APK-bundled soundtrack pool and never downloads an
   assert.ok(js.includes("soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack))"));
   assert.ok(js.includes("if (!soundtrackBag.length) soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== currentSoundtrack))"));
   assert.match(js, /startSoundtrack\(true\)/);
-  assert.match(gradle, /fullNames\.each \{ name ->/);
-  assert.match(gradle, /copiedNames\.size\(\) != fullNames\.size\(\)/);
-  assert.match(pack, /ПОЛНАЯ БИБЛИОТЕКА ВСТРОЕНА В APK/);
+  assert.match(gradle, /musicBaseTrackNames\.each \{ name ->/);
+  assert.doesNotMatch(gradle, /fullNames\.each \{ name ->/);
+  assert.match(gradle, /createBloodChaosMusicPack/);
+  assert.match(gradle, /BLOODCHAOS-music-pack\.zip/);
+  assert.match(pack, /СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ/);
+  assert.doesNotMatch(pack, /scheduleAutoDownload\(/);
 });
 test('Boot soundtrack is included in the offline APK starter set', () => {
   const gradle = read('bloodchaos-ban/app/build.gradle');
