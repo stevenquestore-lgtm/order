@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 20,
+  "assetVersion": 21,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -11,18 +11,18 @@
     },
     {
       "path": "burp-game.js",
-      "sha256": "bce150b7d3ba9abaf884d60f3ed0cc0e122e617d6a602e0c70d3fabadb8c6120",
-      "size": 107408
+      "sha256": "3e15827492865341b1750354e7640ea2c36a146b026ef976d973507729a47a5e",
+      "size": 165889
     },
     {
       "path": "index.html",
-      "sha256": "4526ec509e553273296bdbbda1b11e45436781ef84bb22e41536969b0fd61a95",
-      "size": 152881
+      "sha256": "55ab9f27cd30f68f9d85435b6d95120dca386f508a706e8acd2c870409ce80ea",
+      "size": 153460
     },
     {
       "path": "music-pack.js",
-      "sha256": "12239a79fd5c78fe92b76b086b81ff6b26ddf8ae652390169db6c331adde5869",
-      "size": 9958
+      "sha256": "76367319f2da718672ac9b6b628d61dd87211bbd8d8af1b8814da7434f926be8",
+      "size": 9116
     },
     {
       "path": "new-year-events.js",
@@ -61,8 +61,8 @@
     },
     {
       "path": "style.css",
-      "sha256": "77016e6df4c11d49944ce850d689e6be3ceccf3bf7cdde2744eb460b08b27e29",
-      "size": 507997
+      "sha256": "13cdede38574bfd59ea3863b6429a44b332a43a1d2c456d8e1400e210998bf19",
+      "size": 509498
     },
     {
       "path": "tik-blood.js",
@@ -76,8 +76,8 @@
     },
     {
       "path": "winter-gift-network.js",
-      "sha256": "5409878901d209cc054813c96f0cbcb827f7631591fa2d19d1390e733996c31d",
-      "size": 10706
+      "sha256": "0d261b084a58e50640e8665a5018667addecfbab77c2f159232cf4a8d99c13a4",
+      "size": 10707
     }
   ]
 }
