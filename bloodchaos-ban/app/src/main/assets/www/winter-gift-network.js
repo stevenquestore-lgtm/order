@@ -15,14 +15,16 @@ function showNetworkDrop(event){
  layer.replaceChildren(scene);
  const hint=scene.querySelector('.bc-winter-drop-hint');
  const wagon=scene.querySelector('.bc-winter-wagon');
- const playMusic=()=>window.BCPlayWinterEventMusic?.().then(ok=>{if(!ok)hint.textContent='НАЖМИ НА ВАГОН, ЧТОБЫ ВКЛЮЧИТЬ МУЗЫКУ'});
+ let giftVisible=false;
+ const playMusic=()=>{if(!giftVisible)return;return window.BCPlayWinterEventMusic?.().then(ok=>{if(!ok)hint.textContent='НАЖМИ НА ВАГОН, ЧТОБЫ ВКЛЮЧИТЬ МУЗЫКУ'})};
  wagon.addEventListener('click',playMusic,{once:true});
- playMusic();
  const giftDelay=3400;
  const dropTimer=setTimeout(()=>{
   if(!scene.isConnected)return;
   const gift=node('button','bc-winter-falling-gift','🎁');gift.type='button';gift.setAttribute('aria-label','Поймать общий новогодний подарок');
   scene.append(gift);
+  giftVisible=true;
+  playMusic();
   const decline=node('button','bc-winter-decline','ОТКАЗАТЬСЯ ОТ ПОДАРКА');
   decline.type='button';decline.addEventListener('click',()=>{
    window.BCStopWinterEventMusic?.();
