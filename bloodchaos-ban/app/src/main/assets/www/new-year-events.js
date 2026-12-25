@@ -241,11 +241,8 @@ async function openGift(ctx,eventId=null){
 }
 window.BCOpenWinterGift=(ctx,eventId)=>openGift(ctx,eventId);
 window.BCPrepareWinterEventSound=prepareOpenSound;
-let winterGiftMusicStartTimer=null,winterGiftMusicStopTimer=null,winterGiftMusicResolve=null,winterGiftMusicTrack='Zvenit_yanvarskaya_vyuga_remix.mp3';
+let winterGiftMusicTrack='Zvenit_yanvarskaya_vyuga_remix.mp3';
 window.BCStopWinterEventMusic=()=>{
- if(winterGiftMusicStartTimer){clearTimeout(winterGiftMusicStartTimer);winterGiftMusicStartTimer=null}
- if(winterGiftMusicStopTimer){clearTimeout(winterGiftMusicStopTimer);winterGiftMusicStopTimer=null}
- if(winterGiftMusicResolve){winterGiftMusicResolve(false);winterGiftMusicResolve=null}
  try{
   if(typeof window.BloodChaosStopGiftTrack==='function')window.BloodChaosStopGiftTrack(winterGiftMusicTrack);
   document.querySelectorAll('audio').forEach(audio=>{
@@ -258,17 +255,7 @@ window.BCPlayWinterEventMusic=()=>{
  window.BCStopWinterEventMusic();
  prepareOpenSound();
  if(typeof window.BloodChaosPlayGiftTrack!=='function')return Promise.resolve(false);
- return new Promise(resolve=>{
-  winterGiftMusicResolve=resolve;
-  winterGiftMusicStartTimer=setTimeout(async()=>{
-   winterGiftMusicStartTimer=null;winterGiftMusicResolve=null;
-   try{
-    const started=await window.BloodChaosPlayGiftTrack(winterGiftMusicTrack);
-    if(started)winterGiftMusicStopTimer=setTimeout(()=>window.BCStopWinterEventMusic(),30_000);
-    resolve(started);
-   }catch(error){console.warn('[WINTER WONDER] Wagon music unavailable',error);resolve(false)}
-  },10_000);
- });
+ return window.BloodChaosPlayGiftTrack(winterGiftMusicTrack);
 };
 let visitorActive=false;
 const DROP_MIN_MS=60_000;

@@ -208,16 +208,34 @@ test('winter casino 50% success doubles the current bank while 30% burns and 20%
 });
 
 
-test('shared winter gifts recur every two minutes and their track starts after ten seconds for thirty seconds', () => {
+test('shared gift soundtrack starts immediately at track second ten and lasts until the gift is closed or claimed', () => {
+  const network = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js');
+  const appMusic = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const events = read('bloodchaos-ban/app/src/main/assets/www/new-year-events.js');
+  const scene = network.slice(network.indexOf('function showNetworkDrop'), network.indexOf('function appReadyForWinter'));
+  assert.match(scene, /scene\.append\(gift\);\s*giftVisible=true;\s*playMusic\(\)/);
+  assert.match(appMusic, /audio\.currentTime=10;[\s\S]*?await audio\.play\(\)/);
+  assert.match(appMusic, /audio\.loop=true/);
+  assert.match(appMusic, /window\.BloodChaosStopGiftTrack=\(\)=>/);
+  assert.match(events, /window\.BloodChaosPlayGiftTrack\(winterGiftMusicTrack\)/);
+  assert.doesNotMatch(events, /winterGiftMusicStartTimer|winterGiftMusicStopTimer|30_000|10_000/);
+  assert.match(scene, /BCStopWinterEventMusic/);
+});
+
+test('shared gifts use weighted no-drop / 1 / 2 / 3 minute cadence and immediate offset soundtrack', () => {
   const migration = read('bloodchaos-ban/supabase/migrations/20261225002000_bc_winter_gift_two_minute_cycle_v1.sql');
-  const music = app.slice(app.indexOf('let winterGiftMusicStartTimer'), app.indexOf('let visitorActive'));
-  const alignment = read('bloodchaos-ban/supabase/migrations/20261225002100_bc_winter_gift_cycle_initial_alignment_v1.sql');
+  const weighted = read('bloodchaos-ban/supabase/migrations/20261225003000_bc_winter_gift_weighted_cadence_v1.sql');
+  const musicPlayer = read('bloodchaos-ban/app/src/main/assets/www/app.js');
+  const music = musicPlayer.slice(musicPlayer.indexOf('window.BloodChaosPlayGiftTrack='), musicPlayer.indexOf('const loadMusicTracks='));
   assert.match(migration, /next_drop_at=clock_timestamp\(\)\+interval '2 minutes'/);
-  assert.match(migration, /interval '90 seconds'/);
-  assert.match(alignment, /next_drop_at=greatest\(next_drop_at,clock_timestamp\(\)\+interval '2 minutes'\)/);
-  assert.match(music, /},\s*10_000\)/);
-  assert.match(music, /BCStopWinterEventMusic\(\),30_000\)/);
-  assert.match(music, /winterGiftMusicStartTimer/);
-  assert.match(music, /winterGiftMusicStopTimer/);
-  assert.match(music, /winterGiftMusicResolve\(false\)/);
+  assert.match(weighted, /v_schedule<10/);
+  assert.match(weighted, /next_drop_at=clock_timestamp\(\)\+interval '1 minute'/);
+  assert.match(weighted, /when v_schedule<20 then interval '1 minute'/);
+  assert.match(weighted, /when v_schedule<50 then interval '2 minutes'/);
+  assert.match(weighted, /else interval '3 minutes'/);
+  assert.match(weighted, /greatest\(next_drop_at,clock_timestamp\(\)\+interval '1 minute'\)/);
+  assert.match(music, /audio\.currentTime=10/);
+  assert.match(music, /audio\.loop=true/);
+  assert.match(music, /window\.BloodChaosStopGiftTrack=/);
+  assert.doesNotMatch(music, /setTimeout|10_000|30_000/);
 });

@@ -314,13 +314,11 @@
 
   function mediaUrl(element) { return element.dataset.tbUrl || ""; }
   function playbackUrl(source) {
-    // A media element can play a cross-origin MP4 without CORS. Prefer Pixabay's
-    // CDN directly to avoid adding a Supabase Edge hop to every byte of every clip.
-    try {
-      const parsed = new URL(source);
-      if (parsed.protocol === "https:" && parsed.hostname === "cdn.pixabay.com") return parsed.href;
-    } catch (_) {}
-    return source;
+    // Prefer the same-origin-style Supabase Edge stream first. Some Wi-Fi DNS,
+    // filtering and IPv6 routes can reach the feed API but stall on Pixabay CDN.
+    // The Edge proxy preserves byte ranges; direct CDN remains the recovery path.
+    const proxy = proxyPlaybackUrl(source);
+    return proxy || source;
   }
   function proxyPlaybackUrl(source) {
     try {
@@ -331,11 +329,12 @@
       return proxy.href;
     } catch (_) { return ""; }
   }
-  function tryProxyFallback(element, reason) {
-    if (!element || element.dataset.tbProxyTried === "1") return false;
-    const fallback = proxyPlaybackUrl(mediaUrl(element));
-    if (!fallback) return false;
-    element.dataset.tbProxyTried = "1";
+  function tryDirectFallback(element, reason) {
+    if (!element || element.dataset.tbDirectTried === "1") return false;
+    const source = mediaUrl(element);
+    const currentSource = String(element.currentSrc || element.src || "");
+    if (!source || !currentSource.includes("/tik-blood-video")) return false;
+    element.dataset.tbDirectTried = "1";
     if (element === video && bufferRecoveryTimer) {
       window.clearTimeout(bufferRecoveryTimer);
       bufferRecoveryTimer = 0;
@@ -344,13 +343,13 @@
       window.clearTimeout(standbyRecoveryTimer);
       standbyRecoveryTimer = 0;
     }
-    diag("tik.media.proxy_fallback", {
+    diag("tik.media.direct_fallback", {
       slot: element === video ? "active" : "standby",
       reason: String(reason || "network"),
-      fallback: "supabase-edge"
+      fallback: "pixabay-cdn"
     });
     try { element.pause(); } catch (_) {}
-    element.src = fallback;
+    element.src = source;
     element.load();
     if (element === video) playActive();
     return true;
@@ -363,6 +362,7 @@
     element.removeAttribute("poster");
     element.dataset.tbUrl = "";
     element.dataset.tbProxyTried = "";
+    element.dataset.tbDirectTried = "";
     if (element === standby) element.preload = "metadata";
     try { element.load(); } catch (_) {}
   }
@@ -407,7 +407,7 @@
   }
   function skipStalledVideo(element, reason) {
     if (element !== video || !isPageActive()) return;
-    if (tryProxyFallback(element, "buffer_timeout")) return;
+    if (tryDirectFallback(element, "buffer_timeout")) return;
     if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
     bufferRecoveryTimer = 0;
     const failed = videos[index];
@@ -766,7 +766,7 @@
 
   function retireStandby(element) {
     if (element !== standby) return;
-    if (tryProxyFallback(element, "standby_buffer_timeout")) return;
+    if (tryDirectFallback(element, "standby_buffer_timeout")) return;
     if (standbyRecoveryTimer) window.clearTimeout(standbyRecoveryTimer);
     standbyRecoveryTimer = 0;
     const failedUrl = mediaUrl(element);
@@ -875,7 +875,7 @@
         if (element === standby) retireStandby(element);
         return;
       }
-      if (tryProxyFallback(element, "media_error")) return;
+      if (tryDirectFallback(element, "media_error")) return;
       if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
       bufferRecoveryTimer = 0;
       lastErrorUrl = mediaUrl(element);
