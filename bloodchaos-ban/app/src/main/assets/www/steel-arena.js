@@ -718,17 +718,18 @@ function update(dt){
 }
 function render(){if(renderer)renderer.render(scene,camera)}
 function animate(){raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(state==='playing')update(dt);else if(state==='menu'&&garagePreview&&player&&!garageDragging){player.rotation.y+=dt*.16;player.userData.turret.rotation.y=0;}render()}
+function showClassAbilityNotice(message){const notice=$('waveNotice');if(!notice)return;notice.textContent=message;notice.classList.add('show');window.setTimeout(()=>notice.classList.remove('show'),1700)}
 function useClassAbility(){
  if(state!=='playing'||!player)return false;
  const u=player.userData,ability=classAbilities[selectedClass]||classAbilities.medium;
  if((u.abilityCooldown||0)>0)return false;
  if(selectedClass==='medium'){
   const restored=Math.min(u.maxHp-u.hp,Math.round(u.maxHp*.28));u.hp+=restored;
-  showWaveNotice('ПОЛЕВОЙ РЕМОНТ · +'+restored+' HP');
+  showClassAbilityNotice('ПОЛЕВОЙ РЕМОНТ · +'+restored+' HP');
  }else{
   u.abilitySpeedBonus=ability.speed||0;u.abilityDamageBonus=ability.damage||0;u.abilityReloadBonus=ability.reload||0;u.abilityDamageReduction=ability.reduction||0;
   u.speedBonus=(u.speedBonus||0)+u.abilitySpeedBonus;u.damageBonus=(u.damageBonus||0)+u.abilityDamageBonus;u.reloadBonus=(u.reloadBonus||0)+u.abilityReloadBonus;u.damageReduction=(u.damageReduction||0)+u.abilityDamageReduction;
-  u.abilityTime=ability.duration||4;showWaveNotice(ability.name+' АКТИВИРОВАНА');
+  u.abilityTime=ability.duration||4;showClassAbilityNotice(ability.name+' АКТИВИРОВАНА');
  }
  u.abilityCooldown=24;
  const button=$('classAbilityButton');if(button){button.classList.add('ability-active');button.querySelector('span').textContent=ability.name;button.querySelector('small').textContent='ПЕРЕЗАРЯДКА · 24 СЕК'}
