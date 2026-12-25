@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090c"><title>BLOODCHAOS — Товары и отзывы</title>
+<link rel="stylesheet" href="./store.css">
+</head>
+<body>
+<header class="top"><div class="brand">BLOOD<span>CHAOS</span></div><div class="topright"><span id="sessionLabel">ГОСТЬ</span><button id="authToggle" class="ghost">ВОЙТИ</button></div></header>
+<main>
+<section class="hero"><small>OFFICIAL STORE</small><h1>ТОВАРЫ <em>& ОТЗЫВЫ</em></h1><p>Каталог BLOODCHAOS · покупки через Telegram · отзывы покупателей</p></section>
+<nav class="switch"><button class="active" data-view="products">ТОВАРЫ <i id="productCount">—</i></button><button data-view="reviews">ОТЗЫВЫ <i id="reviewCount">—</i></button></nav>
+<section id="productsView"><div id="catalogStatus" class="status">Подключаем каталог…</div><div id="productGrid" class="grid"></div>
+<section id="ownerPanel" class="panel hidden"><div class="panelhead"><div><small>OWNER CONTROL</small><h2 id="formHeading">ДОБАВИТЬ ТОВАР</h2></div><span class="ownerTag">ВЛАДЕЛЕЦ</span></div>
+<form id="productForm"><input type="hidden" id="editId"><label>Название<input id="pTitle" maxlength="100" required></label><div class="two"><label>Цена<input id="pPrice" type="number" min="0" step=".01" required></label><label>Валюта<select id="pCurrency"><option>EUR</option><option>RUB</option><option>USD</option></select></label></div><label>Категория<select id="pCategory"><option value="digital">Цифровые товары</option><option value="games">Игры и ключи</option><option value="accounts">Аккаунты</option><option value="services">Услуги</option><option value="other">Другое</option></select></label><label>Описание<textarea id="pDescription" rows="4" maxlength="3000" required></textarea></label><label>Фотографии (до 12)<input id="pImages" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple></label><div id="imagePreview" class="preview"></div><div class="checks"><label><input id="pActive" type="checkbox" checked> Опубликован</label><label><input id="pFeatured" type="checkbox"> Хит</label></div><div class="actions"><button id="saveProduct" class="primary">СОХРАНИТЬ ТОВАР</button><button id="cancelEdit" type="button" class="ghost hidden">ОТМЕНА</button></div><p id="ownerStatus" class="status"></p></form></section>
+</section>
+<section id="reviewsView" class="hidden"><div class="reviewHead"><div><small>REAL CUSTOMER EXPERIENCE</small><h2>ОТЗЫВЫ <em>ПОКУПАТЕЛЕЙ</em></h2><p>Сначала опубликованные отзывы, затем новые записи из общей базы.</p></div><strong id="reviewTotal">—</strong></div>
+<section class="panel"><div class="panelhead"><div><small>COMMUNITY</small><h3>ТВОЙ ОТЗЫВ</h3></div></div><div id="reviewLoginHint" class="hint">Войди или зарегистрируйся, чтобы оставить отзыв.</div><form id="reviewForm" class="hidden"><textarea id="reviewBody" rows="3" maxlength="500" minlength="3" placeholder="Расскажи, как прошла покупка…" required></textarea><div class="actions"><span id="reviewStatus" class="status">Один отзыв на аккаунт. Его можно обновить.</span><button id="sendReview" class="primary">ОПУБЛИКОВАТЬ</button></div></form></section>
+<div id="reviewList" class="reviewList"></div>
+<section id="ownerReviewPanel" class="panel hidden"><div class="panelhead"><div><small>OWNER CONTROL</small><h3>ДОБАВИТЬ ОТЗЫВ</h3></div><span class="ownerTag">ВЛАДЕЛЕЦ</span></div><form id="ownerReviewForm"><label>Имя покупателя<input id="reviewName" maxlength="60" required></label><label>Текст отзыва<textarea id="ownerReviewBody" rows="3" maxlength="500" minlength="3" required></textarea></label><button class="primary">ДОБАВИТЬ В СПИСОК</button><p id="ownerReviewStatus" class="status"></p></form></section></section>
+</main>
+<footer>BLOODCHAOS · ОБЩАЯ БАЗА ТОВАРОВ И ОТЗЫВОВ</footer>
+<div id="authModal" class="modal hidden"><div class="modalbox"><button id="closeAuth" class="close">×</button><small>ACCOUNT ACCESS</small><h2>АККАУНТ BLOODCHAOS</h2><div class="authTabs"><button class="active" data-auth="login">ВХОД</button><button data-auth="signup">РЕГИСТРАЦИЯ</button></div><form id="authForm"><label id="usernameWrap" class="hidden">Игровой ник<input id="authUsername" minlength="3" maxlength="20"></label><label>Email<input id="authEmail" type="email" autocomplete="email" required></label><label>Пароль<input id="authPassword" type="password" minlength="8" autocomplete="current-password" required></label><button id="authSubmit" class="primary">ВОЙТИ</button><p id="authStatus" class="status"></p></form><button id="logout" class="ghost hidden">ВЫЙТИ ИЗ АККАУНТА</button></div></div>
+<script type="module" src="./store.js"></script>
+</body></html>
