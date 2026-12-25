@@ -766,6 +766,7 @@ async function refreshWholeNetwork(){
   if(client?.realtime){try{client.realtime.disconnect();await new Promise(resolve=>window.setTimeout(resolve,180));client.realtime.connect()}catch(error){console.warn('BLOODCHAOS realtime reconnect:',error)}}
   if(!client)await init();else await recoverAuthSession('manual_refresh');
   const probe=await probeSupabaseReachability('manual_refresh');
+  if(probe.reachable)window.dispatchEvent(new Event('online'));
   window.dispatchEvent(new CustomEvent('bc:network-refresh',{detail:{reachable:probe.reachable,state:probe.state}}));
   if(status)status.textContent=probe.reachable?'СЕТЬ ОБНОВЛЕНА · СЕРВЕР ДОСТУПЕН · ДАННЫЕ АККАУНТА СОХРАНЕНЫ':'СЕРВЕР ПОКА НЕ ОТВЕЧАЕТ · '+(probe.state==='timeout'?'ПРЕВЫШЕНО ВРЕМЯ ОЖИДАНИЯ':'ПРОВЕРЬ WI-FI, МОБИЛЬНУЮ СЕТЬ И VPN');
   return !!probe.reachable;
