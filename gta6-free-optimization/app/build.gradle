@@ -5,7 +5,7 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.vodkalauncher.gta6free'
+        applicationId 'com.spsno.gta6free'
         minSdk 23
         targetSdk 35
         versionCode 2
