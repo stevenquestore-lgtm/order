@@ -1,6 +1,11 @@
 name: Publish BLOODCHAOS Storefront to GitHub Pages
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publish-bloodchaos-storefront.yml
 permissions:
   contents: read
   pages: write
