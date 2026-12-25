@@ -39,6 +39,8 @@ assert.ok(manager.includes("/\\.(mp3|m4a)$/i"));
 assert.match(manager, /localPack=!!\(state\.installed&&bundledTrackCount<100\)/);
 assert.match(manager, /'\/music-pack\/manifest\.json'/);
 assert.match(manager, /'\/music-pack\/'/);
+// Prefer the app-private archive even offline, so APK updates do not force a full re-download.
+assert.match(manager, /localPack=!!\(state\.installed&&bundledTrackCount<100\)/);
 assert.match(manager, /startDownload\('manual'\)/);
 assert.doesNotMatch(manager, /scheduleAutoDownload\(/);
 assert.match(manager, /addEventListener\('online'/);
