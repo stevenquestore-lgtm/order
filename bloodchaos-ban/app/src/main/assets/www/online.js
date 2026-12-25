@@ -756,6 +756,24 @@ async function recoverAuthSession(reason='network'){
   scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts-1,5))),'retry');
  }finally{authRecoveryInProgress=false}
 }
+async function refreshWholeNetwork(){
+ const button=$('refreshNetworkButton'),status=$('networkRefreshStatus');
+ if(button?.disabled)return false;if(button)button.disabled=true;
+ if(status)status.textContent='ПЕРЕЗАПУСК СВЯЗИ И ПРОВЕРКА СЕРВЕРА…';
+ try{
+  if(!navigator.onLine){if(status)status.textContent='ИНТЕРНЕТ НЕ ОБНАРУЖЕН · ВКЛЮЧИ WI-FI ИЛИ МОБИЛЬНЫЕ ДАННЫЕ И ПОВТОРИ';return false}
+  if(networkProbeTimer){window.clearTimeout(networkProbeTimer);networkProbeTimer=0}
+  if(client?.realtime){try{client.realtime.disconnect();await new Promise(resolve=>window.setTimeout(resolve,180));client.realtime.connect()}catch(error){console.warn('BLOODCHAOS realtime reconnect:',error)}}
+  if(!client)await init();else await recoverAuthSession('manual_refresh');
+  const probe=await probeSupabaseReachability('manual_refresh');
+  window.dispatchEvent(new CustomEvent('bc:network-refresh',{detail:{reachable:probe.reachable,state:probe.state}}));
+  if(status)status.textContent=probe.reachable?'СЕТЬ ОБНОВЛЕНА · СЕРВЕР ДОСТУПЕН · ДАННЫЕ АККАУНТА СОХРАНЕНЫ':'СЕРВЕР ПОКА НЕ ОТВЕЧАЕТ · '+(probe.state==='timeout'?'ПРЕВЫШЕНО ВРЕМЯ ОЖИДАНИЯ':'ПРОВЕРЬ WI-FI, МОБИЛЬНУЮ СЕТЬ И VPN');
+  return !!probe.reachable;
+ }catch(error){console.warn('BLOODCHAOS manual network refresh failed:',error);if(status)status.textContent='НЕ УДАЛОСЬ ОБНОВИТЬ СВЯЗЬ · ПОВТОРИ ПОЗЖЕ';return false}
+ finally{if(button)button.disabled=false}
+}
+window.BloodChaosRefreshNetwork=refreshWholeNetwork;
+document.getElementById('refreshNetworkButton')?.addEventListener('click',()=>void refreshWholeNetwork());
 window.addEventListener('bc:native-network',event=>{
  const state=event.detail||{};
  window.BCNetworkState=state;
