@@ -31,3 +31,8 @@ test('renderer lowers mobile pixel ratio, caps menu rendering, and pauses while 
  assert.ok(game.includes('if(document.hidden){raf=0;return}'));
  assert.ok(game.includes('if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;fireHeld=false;keys={}}'));
 });
+
+test('combat HUD keeps the radar visible and separates fire, dodge, movement and class ability controls on touch screens',()=>{
+ for(const token of ['.radar-panel{display:block!important','.class-ability-button{position:absolute!important;right:94px!important','.fire-button{position:absolute!important;right:12px!important','.dodge-button{position:absolute!important;right:17px!important','.mobile-controls{left:10px!important'])assert.ok(css.includes(token));
+ assert.ok(css.includes('.hud-stat:not(.objective-stat):not(.armor-stat):not(.wave-progress-stat)'));
+});
