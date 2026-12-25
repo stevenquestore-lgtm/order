@@ -8,7 +8,9 @@
 
   const CONFIG = window.BC_SUPABASE_CONFIG || {};
   const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v8";
+  // Keep a small independent feed cache for every genre so switching tabs is instant.
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v9:";
+  const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v8";
   const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"];
   const SEEN_KEY = "bc_tikblood_seen_v1";
   const SEEN_LIMIT = 10000;
@@ -124,15 +126,47 @@
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(history.slice(-SEEN_LIMIT))); } catch (_) {}
   }
   function saveCache() {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), category: activeCategory, videos })); } catch (_) {}
-  }
-  function readCache() {
     try {
-      const data = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-      if (data && data.savedAt && Date.now() - data.savedAt < CACHE_TTL &&
-          data.category === activeCategory && Array.isArray(data.videos) && data.videos.length) {
+      localStorage.setItem(CACHE_KEY + activeCategory,
+        JSON.stringify({ savedAt: Date.now(), category: activeCategory, videos }));
+    } catch (_) {}
+  }
+  function readCache(category = activeCategory) {
+    try {
+      const now = Date.now();
+      const valid = data => data && data.savedAt && now - data.savedAt < CACHE_TTL &&
+        Array.isArray(data.videos) && data.videos.length;
+      let data = JSON.parse(localStorage.getItem(CACHE_KEY + category) || "null");
+      if (!valid(data)) data = null;
+
+      // Migrate the previous single-category cache without discarding it.
+      if (!data) {
+        const legacy = JSON.parse(localStorage.getItem(LEGACY_CACHE_KEY) || "null");
+        if (valid(legacy) && legacy.category === category) {
+          data = legacy;
+          try { localStorage.setItem(CACHE_KEY + category, JSON.stringify(data)); } catch (_) {}
+        }
+      }
+
+      // The mixed "all" feed can provide an instant first view for genres
+      // already represented there; the dedicated genre cache is saved for later.
+      if (!data && category !== "all") {
+        const allFeed = JSON.parse(localStorage.getItem(CACHE_KEY + "all") || "null");
+        if (valid(allFeed) && allFeed.category === "all") {
+          const matching = allFeed.videos.filter(item => item && String(item.category || "") === category);
+          if (matching.length) {
+            data = { savedAt: allFeed.savedAt, category, videos: matching };
+            try { localStorage.setItem(CACHE_KEY + category, JSON.stringify(data)); } catch (_) {}
+          }
+        }
+      }
+
+      if (valid(data) && data.category === category) {
         const seen = new Set(readSeenHistory());
-        return data.videos.filter(item => item && (activeCategory === "all" || item.category === activeCategory) && !seen.has(videoKey(item)));
+        return data.videos.filter(item =>
+          item && (category === "all" || String(item.category || "") === category) &&
+          !seen.has(videoKey(item))
+        );
       }
     } catch (_) {}
     return null;
@@ -354,9 +388,9 @@
     const nextItem = videos[(index + 1) % videos.length];
     if (!nextItem || !nextItem.url) return;
     if (mediaUrl(video) === nextItem.url) return;
-    // Protect the active clip first. Only start downloading the next full video
-    // after the current clip already has at least 12 seconds safely buffered.
-    const desiredPreload = bufferedAheadSeconds(video) >= 12 ? "auto" : "metadata";
+    // Start warming the next clip as soon as the active stream has a short
+    // safety buffer. Waiting for 12 seconds made ordinary swipes miss the preload.
+    const desiredPreload = bufferedAheadSeconds(video) >= 4 ? "auto" : "metadata";
     if (mediaUrl(standby) === nextItem.url && !standby.error) {
       if (desiredPreload === "auto" && standby.preload !== "auto") {
         standby.preload = "auto";
@@ -870,6 +904,8 @@
     const allowed = new Set(["all", "automotive", "nature", "sport", "travel", "learning", "engineering", "craft", "design"]);
     const nextCategory = allowed.has(String(category)) ? String(category) : "all";
     if (nextCategory === activeCategory) return;
+    // Preserve the genre we are leaving before changing the active cache namespace.
+    saveCache();
     activeCategory = nextCategory;
     categoryButtons.forEach(button => {
       const selected = button.dataset.tbCategory === activeCategory;
@@ -879,14 +915,28 @@
     feedGeneration++;
     refreshQueued = false;
     if (feedController) { try { feedController.abort(); } catch (_) {} }
-    videos = [];
+    // Detach the aborted request immediately so it cannot block this genre's
+    // fresh request while its finally-handler is still unwinding.
+    feedController = null;
+    feedPromise = null;
+
+    const cached = readCache(activeCategory);
+    videos = cached && cached.length ? shuffle(cached) : [];
     index = 0;
     clearMedia(video);
     clearMedia(standby);
-    counter.textContent = "ЗАГРУЖАЮ ПОДБОРКУ…";
-    setStatus("СОБИРАЮ ЛЕНТУ: " + (categoryButtons.find(button => button.dataset.tbCategory === activeCategory)?.textContent || "ВСЁ") + "…");
-    fetchFeed(true);
-    diag("tik.feed.category", { category: activeCategory });
+    if (videos.length) {
+      counter.textContent = "РОЛИК 1 / " + videos.length;
+      showCurrent();
+      setStatus("ЖАНР ОТКРЫТ ИЗ КЭША · ОБНОВЛЯЮ В ФОНЕ…");
+    } else {
+      counter.textContent = "ЗАГРУЖАЮ ПОДБОРКУ…";
+      setStatus("СОБИРАЮ ЛЕНТУ: " + (categoryButtons.find(button => button.dataset.tbCategory === activeCategory)?.textContent || "ВСЁ") + "…");
+    }
+    // Do not force a cold Pixabay refresh on every category tap. The Edge cache
+    // can answer immediately, and fresh results are merged in the background.
+    fetchFeed(false);
+    diag("tik.feed.category", { category: activeCategory, cache_hit: !!(cached && cached.length) });
   }
   categoryButtons.forEach(button => button.addEventListener("click", () => setFeedCategory(button.dataset.tbCategory)));
   window.BCTikBloodSetCategory = setFeedCategory;
