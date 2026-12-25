@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 33,
+  "assetVersion": 34,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -63,6 +63,11 @@
       "path": "burp-game.js",
       "sha256": "52e1141dbcfe6009f27c6b86b2a055c1a433a45058a4b396b3c6035727d29a97",
       "size": 315163
+    },
+    {
+      "path": "hikari-burp-deluxe.svg",
+      "sha256": "8eba36a40362bb3435c38619ebfc7747b96f364494d06420cbc4e406e23a7abb",
+      "size": 4822
     },
     {
       "path": "hikari-burp-ice.svg",
@@ -143,11 +148,6 @@
       "path": "winter-gift-network.js",
       "sha256": "0d261b084a58e50640e8665a5018667addecfbab77c2f159232cf4a8d99c13a4",
       "size": 10707
-    },
-    {
-      "path": "hikari-burp-deluxe.svg",
-      "sha256": "8eba36a40362bb3435c38619ebfc7747b96f364494d06420cbc4e406e23a7abb",
-      "size": 4822
     }
   ]
 }
