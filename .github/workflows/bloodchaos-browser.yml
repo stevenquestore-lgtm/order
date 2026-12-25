@@ -27,12 +27,12 @@ jobs:
         run: npm run build
       - name: Verify the shipped app contains only the store entry
         run: |
-          test -s dist/index.html
-          grep -q 'BLOODCHAOS' dist/index.html
+          test -s dist/store.html
+          grep -q 'BLOODCHAOS' dist/store.html
           grep -R -q 'bc_market_products' dist
           grep -R -q 'bc_market_reviews' dist
-          ! grep -q 'hikari-vrm.js' dist/index.html
-          ! grep -q 'tik-blood.js' dist/index.html
+          ! grep -q 'hikari-vrm.js' dist/store.html
+          ! grep -q 'tik-blood.js' dist/store.html
       - name: Upload storefront build artifact
         uses: actions/upload-artifact@v4
         with:
