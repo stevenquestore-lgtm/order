@@ -1649,10 +1649,20 @@ setTimeout(scheduleAutomaticUpdateCheck,1800);
   if(!name||typeof name!=='string')return false;
   for(let attempt=0;attempt<40&&!tracks.length;attempt++)await new Promise(resolve=>setTimeout(resolve,250));
   if(!tracks.length)return false;
-  const prev={src:audio.src,time:audio.currentTime||0};window.__bcGiftPrevious=prev;giftPlayback=true;audio.pause();audio.loop=false;
+  const prev={src:audio.src,time:audio.currentTime||0,wasPlaying:!audio.paused};window.__bcGiftPrevious=prev;giftPlayback=true;audio.pause();audio.loop=true;
   audio.src=window.BloodChaosMusicPack?window.BloodChaosMusicPack.trackUrl(name):new URL('music/tracks/'+encodeURIComponent(name),document.baseURI).href;audio.load();
-  try{await audio.play();$('bcTrackTitle').textContent='ПОДАРОК СНЕГУРОЧКИ';$('bcTrackArtist').textContent='НОВОГОДНИЙ СЛУЧАЙНЫЙ ТРЕК';$('bcPlayTrack').textContent='Ⅱ';return true}
-  catch(error){giftPlayback=false;window.__bcGiftPrevious=null;audio.src=prev.src;audio.load();return false}
+  try{
+   await new Promise((resolve,reject)=>{if(audio.readyState>=1){resolve();return}const done=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error('Gift track metadata unavailable'))},cleanup=()=>{audio.removeEventListener('loadedmetadata',done);audio.removeEventListener('error',fail)};audio.addEventListener('loadedmetadata',done,{once:true});audio.addEventListener('error',fail,{once:true})});
+   audio.currentTime=10;
+   await audio.play();$('bcTrackTitle').textContent='ПОДАРОК СНЕГУРОЧКИ';$('bcTrackArtist').textContent='НОВОГОДНИЙ СЛУЧАЙНЫЙ ТРЕК';$('bcPlayTrack').textContent='Ⅱ';return true
+  }catch(error){giftPlayback=false;window.__bcGiftPrevious=null;audio.loop=repeat;audio.src=prev.src;audio.load();return false}
+ };
+ window.BloodChaosStopGiftTrack=()=>{
+  if(!giftPlayback)return false;
+  giftPlayback=false;const prev=window.__bcGiftPrevious;window.__bcGiftPrevious=null;
+  audio.pause();audio.loop=repeat;
+  if(prev?.src){audio.src=prev.src;audio.load();audio.addEventListener('loadedmetadata',()=>{try{audio.currentTime=prev.time||0}catch(e){}if(prev.wasPlaying)audio.play().catch(error=>console.warn('[Music] Background resume failed',error));$('bcTrackTitle').textContent='СЛУЧАЙНЫЙ МИКС';$('bcTrackArtist').textContent='BLOODCHAOS · OFFLINE MIX';$('bcPlayTrack').textContent=prev.wasPlaying?'Ⅱ':'▶'},{once:true})}
+  return true
  };
  const loadMusicTracks=async()=>{
   let files=null;
