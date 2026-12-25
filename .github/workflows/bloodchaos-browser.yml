@@ -7,6 +7,7 @@ on:
       - 'bloodchaos-ban/app/src/main/assets/www/**'
       - 'vite.config.js'
       - 'package.json'
+      - '.github/tests/browser-pwa-foundation.test.cjs'
       - '.github/workflows/bloodchaos-browser.yml'
   workflow_dispatch:
 permissions:
@@ -31,5 +32,7 @@ jobs:
           test -s dist/sw.js
           grep -q 'browser-compat.js' dist/index.html
           grep -q 'manifest.webmanifest' dist/index.html
+      - name: Test browser PWA compatibility foundation
+        run: node --test .github/tests/browser-pwa-foundation.test.cjs
       - name: Syntax-check browser compatibility layer
         run: node --check bloodchaos-ban/app/src/main/assets/www/browser-compat.js
