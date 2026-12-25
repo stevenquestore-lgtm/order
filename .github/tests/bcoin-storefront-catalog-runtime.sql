@@ -22,7 +22,7 @@ VALUES
   ('commander_gold_frame','GOLD FRAME','existing',220,'profile','epic','collectible',true,1,30),
   ('winter_snow_globe','SNOW GLOBE','existing',160,'holiday','rare','collectible',true,1,40);
 
-\i bloodchaos-ban/supabase/migrations/20261226190000_bc_coin_storefront_exchange_refresh.sql
+\i bloodchaos-ban/supabase/migrations/20261225230412_bc_coin_storefront_exchange_refresh.sql
 
 DO $$
 DECLARE
@@ -52,7 +52,7 @@ BEGIN
 END $$;
 
 -- Replaying the migration must update the same eight IDs, not duplicate rows.
-\i bloodchaos-ban/supabase/migrations/20261226190000_bc_coin_storefront_exchange_refresh.sql
+\i bloodchaos-ban/supabase/migrations/20261225230412_bc_coin_storefront_exchange_refresh.sql
 DO $$
 BEGIN
   IF (SELECT count(*) FROM public.bc_coin_catalog) <> 15 THEN
