@@ -5,6 +5,14 @@
  let config=null,poll=null,tikBloodDownloadGeneration=0,bundledTrackCount=0;
  const formatBytes=value=>{const n=Math.max(0,Number(value)||0);if(n<1024*1024)return Math.round(n/1024)+' KB';return (n/(1024*1024)).toFixed(1)+' MB'};
  const isTikBloodVisible=()=>{const page=$('tikblood');return !!(page&&!page.classList.contains('hidden')&&!document.hidden)};
+ function canAttemptNetwork(){
+  if(navigator.onLine!==false)return true;
+  const native=bridge();
+  if(native&&typeof native.networkStatus==='function'){
+   try{const status=JSON.parse(native.networkStatus()||'{}');return status.internet===true||status.online===true}catch(_){}
+  }
+  return false;
+ }
  function paintTikBlood(){
   const hint=$('tbLibraryHint'),progress=$('tbMusicPackProgress'),status=$('tbMusicPackStatus'),percentNode=$('tbMusicPackPercent'),fill=$('tbMusicPackProgressFill'),bytes=$('tbMusicPackBytes'),retry=$('tbMusicPackRetry');
   if(!hint||!progress||!status)return;
@@ -120,7 +128,7 @@
  }
  async function startDownload(owner='manual'){
   const native=bridge();if(!native)return;
-  if(!navigator.onLine){state.error='Нет подключения к интернету. Проверь сеть и нажми повторить.';paint();return;}
+  if(!canAttemptNetwork()){state.error='Android и WebView не видят доступную сеть. Проверь Wi-Fi или мобильный интернет и нажми повторить.';paint();return;}
   const requestGeneration=owner==='tikblood'?++tikBloodDownloadGeneration:0;
   buttonBusy(true);
   try{

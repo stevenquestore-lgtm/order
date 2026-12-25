@@ -37,6 +37,11 @@ assert.match(manager, /СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ/);
 assert.match(manager, /function paintTikBlood\(\)/);
 assert.match(manager, /tbMusicPackProgress/);
 assert.match(manager, /native\.downloadMusicPack\(meta\.url,meta\.sha256,Number\(meta\.size\),owner==='tikblood'\)/);
+// WebView navigator.onLine can be stale during Android Wi-Fi/VPN route changes; trust native INTERNET capability before refusing a transfer.
+assert.match(manager, /function canAttemptNetwork\(\)/);
+assert.match(manager, /status\.internet===true\|\|status\.online===true/);
+assert.match(manager, /if\(!canAttemptNetwork\(\)\)/);
+assert.doesNotMatch(manager, /if\(!navigator\.onLine\)/);
 assert.match(manager, /startDownload\('tikblood'\)/);
 assert.match(manager, /localPack=!!\(state\.installed&&bundledTrackCount<100\)/);
 assert.match(manager, /'\/music-pack\/manifest\.json'/);
