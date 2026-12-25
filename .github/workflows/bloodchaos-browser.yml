@@ -33,5 +33,11 @@ jobs:
           grep -R -q 'bc_market_reviews' dist
           ! grep -q 'hikari-vrm.js' dist/index.html
           ! grep -q 'tik-blood.js' dist/index.html
+      - name: Upload storefront build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLOODCHAOS-Storefront
+          path: dist/
+          if-no-files-found: error
       - name: Syntax-check storefront runtime
         run: node --check bloodchaos-ban/app/src/main/assets/www/store.js
