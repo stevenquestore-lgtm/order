@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 16,
+  "assetVersion": 17,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -11,13 +11,13 @@
     },
     {
       "path": "burp-game.js",
-      "sha256": "c0bb9f5e25da9ab1c14e0f8c72b29f1d04bc11f6fa34ad807f370d8fa1d2a72b",
-      "size": 7582
+      "sha256": "97d8661bad06eaa342889f4e376d35319f8553241dbf28dac5998f752b480ab7",
+      "size": 106679
     },
     {
       "path": "index.html",
-      "sha256": "6c2861cff691ebd378a443b7d6129ca92db05b128b67679211f2de3138650906",
-      "size": 151398
+      "sha256": "cc46161fc1d66a3f081f0e3d2155ceca902c016b04d51ff98e303d04915f6e34",
+      "size": 152589
     },
     {
       "path": "music-pack.js",
@@ -61,8 +61,8 @@
     },
     {
       "path": "style.css",
-      "sha256": "dcd6a922be3ab048ca67247f657ac805e5c792da999806672ef500450f42c4b1",
-      "size": 505653
+      "sha256": "77016e6df4c11d49944ce850d689e6be3ceccf3bf7cdde2744eb460b08b27e29",
+      "size": 507997
     },
     {
       "path": "tik-blood.js",
