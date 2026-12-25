@@ -10,7 +10,7 @@ const game=fs.readFileSync(path.join(root,'steel-arena.js'),'utf8');
 
 test('Steel Arena hangar uses the full-screen 3D stage instead of a minimized picture-in-picture window',()=>{
  assert.match(css,/#gameRoot\\.sa-hangar-open #gameViewport\\{[\\s\\S]{0,180}inset:0!important/);
- assert.match(css,/grid-template-rows:auto minmax\\(0,1fr\\) auto/);
+ assert.match(css,/grid-template-rows:auto minmax\\(0,1fr\\) auto/);\n assert.match(css,/\\.sa-hangar\\[hidden\\]\\{display:none!important\\}/);
  assert.doesNotMatch(hangar,/saHangarRestore|data-sa-minimize|sa-minimize/);
  assert.doesNotMatch(hangar,/restore\\.addEventListener/);
 });
