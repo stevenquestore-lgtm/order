@@ -1,0 +1,19 @@
+{
+  "name": "BLOODCHAOS",
+  "short_name": "BLOODCHAOS",
+  "description": "BLOODCHAOS — игровая платформа",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090c",
+  "theme_color": "#09090c",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "bloodchaos-mask.webp",
+      "sizes": "any",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}
