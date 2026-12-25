@@ -19,7 +19,7 @@ assert.match(gradle, /musicBaseTrackNames\.each \{ name ->/);
 assert.match(gradle, /copiedNames\.size\(\) != musicBaseTrackNames\.size\(\)/);
 assert.match(gradle, /copiedNames\.toSet\(\) != musicBaseTrackNames\.toSet\(\)/);
 assert.match(gradle, /BLOODCHAOS starter music verification failed/);
-assert.match(gradle, /embedded \\$\{copiedNames\.size\(\)\} starter tracks/);
+assert.match(gradle, /embedded \$\{copiedNames\.size\(\)\} starter tracks/);
 assert.match(gradle, /exclude 'www\/music\/tracks\/\*\*'/,
   "Raw source assets stay excluded because only the starter subset is copied into the APK.");
 assert.match(gradle, /createBloodChaosMusicPack/);
