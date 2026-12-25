@@ -209,9 +209,9 @@ jobs:
           node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
           node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-hangar.js
       - name: Test Steel Arena Reforged hangar
+        run: node --test .github/tests/steel-arena-hangar.test.cjs
       - name: Test Steel Arena full-screen redesign and render lifecycle
         run: node --test .github/tests/steel-arena-full-redesign.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-hangar.js && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
-        run: node --test .github/tests/steel-arena-hangar.test.cjs
       - name: Test Steel Arena six-class vehicle progression and BCoin migration
         run: node --test .github/tests/steel-arena-vehicle-roster.test.cjs
       - name: Test Steel Arena modular loadouts and BCoin purchases
