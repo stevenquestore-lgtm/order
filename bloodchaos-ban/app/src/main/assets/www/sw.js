@@ -1,0 +1,5 @@
+/* BLOODCHAOS PWA cache: cache only same-origin static GET requests; never cache auth/API mutations. */
+const CACHE='bloodchaos-shell-v1';
+self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(['./','./index.html','./style.css','./app.js','./supabase-config.js','./manifest.webmanifest']);await self.skipWaiting()})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin)return;const u=new URL(r.url);if(/supabase\.co|\/auth\/|\/rest\/|\/functions\/|\/storage\/|\.mp3$|\.m4a$|\.zip$/i.test(u.href))return;event.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(r);try{const fresh=await fetch(r);if(fresh.ok)c.put(r,fresh.clone());return fresh}catch(e){return cached||Response.error()}})())});
