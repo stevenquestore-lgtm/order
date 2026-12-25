@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 28,
+  "assetVersion": 29,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -11,13 +11,28 @@
     },
     {
       "path": "burp-game.js",
-      "sha256": "faa21f272525e9c819452141e5be1dab392dc6d9ab77a03ecc76b4ed6f901bd7",
-      "size": 299917
+      "sha256": "96a81678c78c89d57b9aabfd9340df7f87481304de3edebd668d31483e0a0351",
+      "size": 303365
+    },
+    {
+      "path": "hikari-burp-ice.svg",
+      "sha256": "031a2ee545e3ec068ed7545814240aa0b29b2bb9699b79b29b768bbe8be3fab2",
+      "size": 3460
+    },
+    {
+      "path": "hikari-burp-night.svg",
+      "sha256": "1c8b34f4ba4faa228f523abd04ff96dda70b129f38875f4b465e777d9e2a0f1f",
+      "size": 3456
+    },
+    {
+      "path": "hikari-burp-rose.svg",
+      "sha256": "9af12cd68f02027e49631c43d05d1ea26a6afe606c14b71c593a20e5db82856f",
+      "size": 3460
     },
     {
       "path": "index.html",
-      "sha256": "ed9f0a2ba71d492426a1dd2531839b1b25248e5435309617e8a625dc3351878f",
-      "size": 154110
+      "sha256": "5c1bb6844eac65dca10625588210425589af7c95bdb59603de65a05590ff1cde",
+      "size": 154721
     },
     {
       "path": "music-pack.js",
@@ -61,8 +76,8 @@
     },
     {
       "path": "style.css",
-      "sha256": "8ca2d03718c6da516d8b0e66638e5842846369cd7f74f3154ad55956225881f1",
-      "size": 510899
+      "sha256": "14089a9a45ba210fe589b1650889fa43098081b046292d6d8d1bd35dc065f3bc",
+      "size": 513147
     },
     {
       "path": "tik-blood.js",
