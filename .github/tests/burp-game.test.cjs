@@ -22,6 +22,8 @@ assert.match(js,/IntersectionObserver/);
 assert.match(html,/id="burpHikari"/);
 assert.match(html,/id="burpPolice" class="burp-police"/);
 assert.match(html,/228 разных ситуаций/);
+assert.match(html,/ПОКАЗАТЬ ВОПРОС/);
+assert.match(html,/228 разных вопросов\. Одна случайная отрыжка раз в 5 секунд/);
 assert.match(css,/\.burp-hikari/);
 assert.match(css,/\.burp-police\.hidden\{display:flex!important\}/);
 assert.match(css,/\.burp-hikari\.hidden\{display:none!important\}/);
