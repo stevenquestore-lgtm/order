@@ -294,7 +294,7 @@ async function finishArcadeServerSession(game){
  }catch(e){paintArcadeServer();return null}
 }
 
-const arcadeGameIdForKey=key=>({brick:'brick_blast',frog:'snappy_frog'})[key]||null;
+const arcadeGameIdForKey=key=>({brick:'brick_blast',frog:'snappy_frog',burp:'burp_seven'})[key]||null;
 window.BloodChaosArcadeBridge={
  async start(key){
   if(!window.BloodChaosAuth?.isAuthenticated)return {sessionId:null,guest:true};

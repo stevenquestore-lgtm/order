@@ -144,7 +144,7 @@ jobs:
         run: node --test .github/tests/blastar-bcoin-integration.test.cjs
 
       - name: Test Brick Blast and Snappy Frog BCoin Arcade integration
-        run: node --test .github/tests/blood-arcade-games.test.cjs
+        run: node --test .github/tests/blood-arcade-games.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/arcade-games.js
       - name: Test Hikari Durak gameplay, server rewards and mobile UI
         run: node --test .github/tests/hikari-durak.test.cjs
       - name: Syntax-check Hikari Durak and online RPC bridge
