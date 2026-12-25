@@ -1,4 +1,3 @@
-import './supabase-config.js';\nimport './vendor/supabase.js';
 import './supabase-config.js';
 const $=id=>document.getElementById(id);
 const cfg=window.BC_SUPABASE_CONFIG;
