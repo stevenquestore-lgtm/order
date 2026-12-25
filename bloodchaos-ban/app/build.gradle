@@ -10,11 +10,11 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 528
-        versionName '1.7.412'
+        versionCode 529
+        versionName '1.7.413'
     }
 
-    // Package the generated asset tree with the complete offline music library embedded; Tik Blood never needs a first-run download.
+    // Package a small starter set; the complete offline music library is downloaded separately and retained in app-private storage.
     sourceSets {
         main {
             assets.srcDirs = ["$buildDir/generated/packagedAssets"]
@@ -420,7 +420,7 @@ def downloadBlastarAssets = tasks.register('downloadBlastarAssets') {
     }
 }
 
-// Keep a small offline starter set in the APK. The complete
+// Keep only a small offline starter set in the APK. The complete
 // library remains available as a separately downloadable, verified offline pack.
 def musicBaseTrackNames = [
     '00a37339e6-21100.mp3',
@@ -452,17 +452,17 @@ def prepareBloodChaosMusicBase = tasks.register('prepareBloodChaosMusicBase') {
         }
         delete(musicBaseDir)
         musicBaseDir.mkdirs()
-        fullNames.each { name ->
+        musicBaseTrackNames.each { name ->
             copy { from(new File(fullDir, name)); into(musicBaseDir) }
         }
-        new File(musicBaseDir, 'manifest.json').setText(groovy.json.JsonOutput.toJson(fullNames), 'UTF-8')
+        new File(musicBaseDir, 'manifest.json').setText(groovy.json.JsonOutput.toJson(musicBaseTrackNames), 'UTF-8')
         def copiedNames = new groovy.json.JsonSlurper().parse(new File(musicBaseDir, 'manifest.json'))
-        if (copiedNames.size() != fullNames.size() || copiedNames.toSet() != fullNames.toSet() ||
+        if (copiedNames.size() != musicBaseTrackNames.size() || copiedNames.toSet() != musicBaseTrackNames.toSet() ||
             copiedNames.any { !new File(musicBaseDir, it).isFile() }) {
-            throw new GradleException('Full offline APK music library verification failed.')
+            throw new GradleException('BLOODCHAOS starter music verification failed.')
         }
         def totalBytes = copiedNames.sum { new File(musicBaseDir, it).length() } as long
-        println("BLOODCHAOS MUSIC: embedded all ${copiedNames.size()} tracks (${totalBytes} bytes) directly in the APK; no first-run archive download required.")
+        println("BLOODCHAOS MUSIC: embedded ${copiedNames.size()} starter tracks (${totalBytes} bytes); full library is a separate verified download.")
     }
 }
 
