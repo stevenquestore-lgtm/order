@@ -708,7 +708,10 @@
     if (!videos.length || Date.now() - lastFeedAt > REFRESH_GAP) fetchFeed(false);
   }
   window.BCTikBloodResume = () => {
-    if (!document.hidden && !page.classList.contains("hidden")) activateFeed();
+    if (!document.hidden && !page.classList.contains("hidden")) {
+      window.BloodChaosMusicPack?.download?.("tikblood");
+      activateFeed();
+    }
   };
   window.addEventListener("online", () => {
     if (!isPageActive()) return;
