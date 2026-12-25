@@ -11,7 +11,7 @@ export default defineConfig({
     outDir: resolve(process.cwd(), 'dist'),
     emptyOutDir: true,
     rollupOptions: {
-      input: { app: resolve(webRoot, 'index.html'), store: resolve(webRoot, 'store.html') },
+      input: { index: resolve(webRoot, 'store.html') },
       // HIKARI's VRM loader resolves these through the existing import map and
       // bundled vendor files. Keep the specifiers intact in the browser build.
       external: ['@pixiv/three-vrm', 'three', /^three\//]
