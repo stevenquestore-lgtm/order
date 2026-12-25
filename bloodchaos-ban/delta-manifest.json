@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 19,
+  "assetVersion": 20,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -11,8 +11,8 @@
     },
     {
       "path": "burp-game.js",
-      "sha256": "97d8661bad06eaa342889f4e376d35319f8553241dbf28dac5998f752b480ab7",
-      "size": 106679
+      "sha256": "bce150b7d3ba9abaf884d60f3ed0cc0e122e617d6a602e0c70d3fabadb8c6120",
+      "size": 107408
     },
     {
       "path": "index.html",
