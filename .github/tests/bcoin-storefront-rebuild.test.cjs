@@ -83,3 +83,11 @@ test('new BCoin collectibles are server catalog items and profile frames remain 
  assert.match(coins,/commander_royal_frame':'bc-frame-royal'/);
  assert.match(coins,/window\.BloodChaosEquipmentAPI\.action\(action/);
 });
+
+
+test('BCoin Exchange catalog seed migration adds eight new server-owned collectibles',()=>{
+ const migration=fs.readFileSync(path.resolve(__dirname,'../../bloodchaos-ban/supabase/migrations/20261226190000_bc_coin_storefront_exchange_refresh.sql'),'utf8');
+ for(const id of ['commander_crimson_frame','commander_aurora_frame','commander_royal_frame','hikari_rose_portrait','hikari_night_portrait','emblem_dragon','emblem_phoenix','emblem_raven'])assert.ok(migration.includes("'"+id+"'"),id);
+ assert.match(migration,/on conflict \(id\) do update/i);
+ assert.match(migration,/max_per_user,sort_order/i);
+});
