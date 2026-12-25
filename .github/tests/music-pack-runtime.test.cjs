@@ -34,12 +34,13 @@ assert.match(tik, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => nam
 assert.match(tik, /startSoundtrack\(true\)/);
 assert.match(manager, /ПОЛНАЯ БИБЛИОТЕКА ВСТРОЕНА В APK/);
 assert.match(manager, /function scheduleAutoDownload\(/);
+assert.match(manager, /АВТОМАТИЧЕСКАЯ ЗАГРУЗКА/i);
+assert.ok(manager.includes("/\\.(mp3|m4a)$/i"));
 assert.match(manager, /currentPack&&bundledTrackCount<100/);
 assert.match(manager, /'\/music-pack\/manifest\.json'/);
 assert.match(manager, /'\/music-pack\/'/);
 assert.match(manager, /startDownload\('auto'\)/);
 assert.match(manager, /addEventListener\('online'/);
-assert.match(manager, /Автоматическая загрузка/);
 assert.match(manager, /\\\.(mp3\|m4a)/);
 assert.match(manager, /music\/tracks\/manifest\.json/);
 assert.match(app, /BloodChaosMusicPack\.loadManifest\(\)/);
@@ -70,3 +71,4 @@ assert.match(java, /NET_CAPABILITY_INTERNET/);
 assert.match(java, /@JavascriptInterface public String networkStatus\(\)/);
 
 console.log("Music checks passed: full soundtrack embedded in APK, Tik Blood download-free, optional archive installer retained.");
+
