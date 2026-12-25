@@ -25,3 +25,10 @@
 .bc-arcade-end p{max-width:330px;color:#d4cbd0;font-size:13px;line-height:1.5}
 .bc-arcade-end-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
 @media(min-width:700px){.bc-arcade-overlay{padding:20px 24px}.bc-arcade-stage{max-height:calc(100vh - 140px)}}
+
+/* Seven-stage Burp mini-game card */
+.burp-seven-card{border-color:#8b6340;background:radial-gradient(ellipse at 85% 0%,#8c5a2a55,transparent 58%),linear-gradient(145deg,#211911,#0c0d12 76%)}
+.burp-seven-card h3{color:#f3d39b}
+.burp-seven-preview{display:flex;align-items:center;justify-content:space-between;gap:3px;margin:14px 0 16px}
+.burp-seven-preview span{display:grid;place-items:center;width:25px;height:25px;border:1px solid #c69b5a;border-radius:50%;background:#3a2819;color:#f5d49a;font-weight:900;font-size:11px}
+.burp-seven-preview i{font-style:normal;color:#c69b5a;font-size:10px}
