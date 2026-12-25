@@ -25,26 +25,29 @@ assert.match(gradle, /exclude 'www\/music\/tracks\/\*\*'/,
 assert.match(gradle, /createBloodChaosMusicPack/);
 assert.match(gradle, /BLOODCHAOS-music-pack\.zip/);
 
-// Tik Blood reads the APK-bundled manifest and never launches a background archive download.
-assert.doesNotMatch(tik, /startAutomaticMusicPackDownload|pauseAutomaticMusicPackDownload|pack\.download\(/);
+// Tik Blood automatically starts the verified full archive on entry and pauses it on exit.
+assert.match(tik, /BloodChaosMusicPack\?\.download\?\.\('tikblood'\)/);
+assert.match(tik, /BloodChaosMusicPack\?\.cancelDownload\?\.\("tikblood"\)/);
 assert.match(tik, /BloodChaosMusicPack\.loadManifest\(\)/);
 assert.match(tik, /BloodChaosMusicPack\.trackUrl\(currentSoundtrack\)/);
 assert.match(tik, /soundtrack\.loop = true/);
 assert.match(tik, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== currentSoundtrack\)\)/);
 assert.match(tik, /startSoundtrack\(true\)/);
 assert.match(manager, /СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ/);
-assert.doesNotMatch(manager, /function scheduleAutoDownload\(/);
-assert.doesNotMatch(manager, /АВТОМАТИЧЕСКАЯ ЗАГРУЗКА/i);
-assert.ok(manager.includes("/\\.(mp3|m4a)$/i"));
+assert.match(manager, /function paintTikBlood\(\)/);
+assert.match(manager, /tbMusicPackProgress/);
+assert.match(manager, /native\.downloadMusicPack\(meta\.url,meta\.sha256,Number\(meta\.size\),owner==='tikblood'\)/);
+assert.match(manager, /startDownload\('tikblood'\)/);
 assert.match(manager, /localPack=!!\(state\.installed&&bundledTrackCount<100\)/);
 assert.match(manager, /'\/music-pack\/manifest\.json'/);
 assert.match(manager, /'\/music-pack\/'/);
-// Prefer the app-private archive even offline, so APK updates do not force a full re-download.
+// Prefer the app-private archive even offline, and resume the saved partial archive on re-entry.
 assert.match(manager, /localPack=!!\(state\.installed&&bundledTrackCount<100\)/);
 assert.match(manager, /startDownload\('manual'\)/);
-assert.doesNotMatch(manager, /scheduleAutoDownload\(/);
 assert.match(manager, /addEventListener\('online'/);
 assert.match(manager, /music\/tracks\/manifest\.json/);
+assert.match(html, /id="tbMusicPackProgress"/);
+assert.match(html, /id="tbMusicPackRetry"/);
 assert.match(app, /BloodChaosMusicPack\.loadManifest\(\)/);
 assert.match(app, /BloodChaosMusicPack\.trackUrl\(name\)/);
 assert.match(winter, /BloodChaosMusicPack\.loadManifest\(\)/);
@@ -72,5 +75,5 @@ assert.match(java, /registerDefaultNetworkCallback\(networkCallback\)/);
 assert.match(java, /NET_CAPABILITY_INTERNET/);
 assert.match(java, /@JavascriptInterface public String networkStatus\(\)/);
 
-console.log("Music checks passed: starter tracks embedded, full soundtrack downloaded on demand and retained, Tik Blood download-free.");
+console.log("Music checks passed: Tik Blood auto-downloads the full library, shows progress, resumes partial downloads, and switches to all tracks after verification.");
 
