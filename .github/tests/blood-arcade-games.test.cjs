@@ -55,7 +55,7 @@ test('Burp Seven has seven progressive tasks, synthesized level-scaled sounds an
  assert.match(js,/this\.level>=7/);
  assert.match(js,/this\.burp\(this\.level\)/);
  assert.match(js,/\.12\+level\*\.045/);
- assert.match(js,/ЗАРЯДИ ФИНАЛЬНЫЙ ЗВУК/);
+ assert.match(js,/Заряди финальный звук/);
  assert.match(js,/canvas\.addEventListener\('pointerdown',this\.down\)/);
  assert.match(app,/burp:'burp_seven'/);
  assert.match(migration,/'burp_seven'/);
