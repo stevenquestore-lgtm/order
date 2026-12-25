@@ -34,7 +34,9 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  if(!cleanup.includes("feedController.abort()"))throw new Error("Tik Blood exit must abort feed requests");
  if(!cleanup.includes("clearMedia(video)")||!cleanup.includes("clearMedia(standby)"))throw new Error("Tik Blood exit must release both video elements");
  if(!cleanup.includes("soundtrack.pause()")||!cleanup.includes('soundtrack.removeAttribute("src")'))throw new Error("Tik Blood exit must stop and release soundtrack audio");
- if(!cleanup.includes('cancelDownload?.("tikblood")')||!cleanup.includes("leftover Tik Blood-owned archive transfer"))throw new Error("Tik Blood exit must stop legacy archive transfers without starting new ones");
+ if(!cleanup.includes('cancelDownload?.("tikblood")')||!cleanup.includes("Pause the Tik Blood-owned archive transfer on exit"))throw new Error("Tik Blood exit must pause its own archive transfer and preserve the partial download");
+ if(!js.includes("download?.('tikblood')")||!js.includes('download?.("tikblood")'))throw new Error("Tik Blood entry and foreground resume must start or resume the full music pack");
+ if(!pack.includes("function paintTikBlood()")||!pack.includes("tbMusicPackProgress"))throw new Error("Tik Blood must show live full-library download progress");
  if(!pack.includes("native.cancelTikBloodMusicPackDownload()")||!pack.includes("owner==='tikblood'")||!pack.includes("tikBloodDownloadGeneration++")||!pack.includes("requestGeneration!==tikBloodDownloadGeneration"))throw new Error("Music pack cancellation must be owner-scoped and invalidate pending setup");
  if(!native.includes("musicPackStartedByTikBlood")||!native.includes("cancelTikBloodMusicPackDownload()")||!native.includes("ensureMusicPackDownloadActive()"))throw new Error("Native music pack transfer must support cooperative cancellation");
  if(!css.includes("object-fit:cover!important"))throw new Error("Tik Blood video must fill the player without letterbox bars");
