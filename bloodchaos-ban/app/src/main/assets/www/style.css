@@ -4229,3 +4229,27 @@ button:disabled{cursor:not-allowed}
 .bc-hang-recovery span{white-space:normal;text-align:left}
 @keyframes bcRecoveryGiftGlow{0%,100%{box-shadow:0 7px 25px #000b,0 0 12px #e6bd6c44}50%{box-shadow:0 7px 28px #000b,0 0 24px #e6bd6c99}}
 @media(max-width:380px){.bc-hang-recovery{right:9px;bottom:max(12px,env(safe-area-inset-bottom));padding:10px 12px;font-size:9px}}
+
+/* Burp 228 quiz + animated meme patrol */
+.burp-question-panel{display:grid;gap:10px;padding:13px;border:1px solid #72517f;border-radius:13px;background:linear-gradient(145deg,#21172c,#111b27)}
+.burp-question{color:#fff1ff;font-size:14px;font-weight:850;line-height:1.45}
+.burp-answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.burp-answer{min-height:48px;padding:10px;border:1px solid #655075;border-radius:10px;background:#282036;color:#f5eafa;text-align:left;font-size:11px;font-weight:750;line-height:1.4}
+.burp-answer:disabled{opacity:.72}
+.burp-answer.wrong{border-color:#d65b72;background:#4b202e;color:#ffd9df}
+.burp-answer.right{border-color:#64c99a;background:#173c31;color:#d9ffea}
+.burp-character-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:radial-gradient(ellipse at 18% 50%,#8c4c6a55,transparent 55%),#111824}
+.burp-actor{font-size:52px;filter:drop-shadow(0 5px 8px #0009);transform-origin:center bottom}
+.burp-actor.burp-pop{animation:burpActorPop .55s ease}
+.burp-character-caption{color:#d7b8ed;font-size:10px;font-weight:900;letter-spacing:1px}
+.burp-police{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #e3c16e;border-radius:13px;background:linear-gradient(135deg,#253b4d,#172434);box-shadow:0 8px 26px #0009}
+.burp-police.police-enter{animation:burpPoliceEnter .32s cubic-bezier(.2,.8,.2,1)}
+.burp-police-avatar{font-size:43px;line-height:1.2}
+.burp-police-copy{display:grid;gap:7px;min-width:0;color:#fff4d9;font-size:12px;line-height:1.4}
+.burp-police-copy>small{color:#d7c58d;font-size:9px;font-weight:850;letter-spacing:.7px}
+.burp-police-id{display:grid;gap:2px;max-width:210px;padding:7px 9px;border:1px solid #d5bd79;border-radius:7px;background:linear-gradient(120deg,#eee0b7,#b9c9c8);color:#24313a}
+.burp-police-id span,.burp-police-id small{font-size:7px;font-weight:900;letter-spacing:1px}
+.burp-police-id strong{font-size:11px}
+@keyframes burpActorPop{0%{transform:scale(1) rotate(0)}30%{transform:scale(1.25) rotate(-8deg)}60%{transform:scale(.88) rotate(7deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes burpPoliceEnter{from{opacity:0;transform:translateX(40px) scale(.9)}to{opacity:1;transform:translateX(0) scale(1)}}
+@media(max-width:420px){.burp-answers{grid-template-columns:1fr}.burp-question{font-size:13px}}
