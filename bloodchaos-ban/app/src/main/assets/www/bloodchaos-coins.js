@@ -132,6 +132,7 @@ function render(){
   if(catalogFilter==='available'&&ownedItem)return false;
   return !query||(String(item.title||'')+' '+String(item.description||'')).toLocaleLowerCase('ru-RU').includes(query);
  });
+ if(catalogSort==='featured'){const rarity={legendary:3,epic:2,rare:1};visibleCatalog.sort((a,b)=>(rarity[b.rarity]||0)-(rarity[a.rarity]||0)||(Number(a.price)||0)-(Number(b.price)||0));}
  if(catalogSort==='price-low')visibleCatalog.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
  if(catalogSort==='price-high')visibleCatalog.sort((a,b)=>(Number(b.price)||0)-(Number(a.price)||0));
  document.querySelectorAll('[data-coin-filter]').forEach(button=>{const active=button.dataset.coinFilter===catalogFilter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
@@ -141,7 +142,7 @@ function render(){
   const progress=Math.min(100,Math.round(balance/Math.max(1,price)*100)),missing=Math.max(0,price-balance);
   return '<article class="bc-coin-item '+(isGold?'is-gold':'')+'">'+
    '<div class="bc-coin-item-art '+art.style+'"><span class="bc-coin-art-spark">✦</span>'+(art.image?'<img class="bc-coin-art-image" src="'+art.image+'" alt="'+esc(item.title)+'">':'<span class="bc-coin-art-main">'+art.emoji+'</span>')+'<span class="bc-coin-art-ribbon">'+art.ribbon+'</span></div>'+
-   '<div class="bc-coin-item-copy"><div class="bc-coin-item-meta"><span>'+art.rarity+'</span><b>'+art.number+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="bc-coin-progress"><i style="width:'+progress+'%"></i></div><small class="bc-coin-progress-label">'+(has?'НАГРАДА УЖЕ ТВОЯ':missing?'ЕЩЁ '+money(missing)+' BC ДО НАГРАДЫ':'БАЛАНС ДОСТАТОЧЕН')+'</small><div class="bc-coin-item-buy"><strong>◈ '+money(price)+' BC</strong><button type="button" data-buy="'+esc(item.id)+'" '+(has||busy||missing>0?'disabled':'')+'>'+(has?'✓ В КОЛЛЕКЦИИ':missing?'НЕ ХВАТАЕТ BC':'ПОЛУЧИТЬ')+'</button></div></div></article>';
+   '<div class="bc-coin-item-copy"><div class="bc-coin-item-meta"><span>'+coinCategoryLabel(item.category)+' · '+art.rarity+'</span><b>'+art.number+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="bc-coin-progress"><i style="width:'+progress+'%"></i></div><small class="bc-coin-progress-label">'+(has?'НАГРАДА УЖЕ ТВОЯ':missing?'ЕЩЁ '+money(missing)+' BC ДО НАГРАДЫ':'БАЛАНС ДОСТАТОЧЕН')+'</small><div class="bc-coin-item-buy"><strong>◈ '+money(price)+' BC</strong><button type="button" data-buy="'+esc(item.id)+'" '+(has||busy||missing>0?'disabled':'')+'>'+(has?'✓ В КОЛЛЕКЦИИ':missing?'НЕ ХВАТАЕТ BC':'ПОЛУЧИТЬ')+'</button></div></div></article>';
  }).join(''):'<div class="bc-coin-empty">'+(query?'По запросу ничего не найдено. Измени поиск или фильтр.':'В этой категории пока нет наград.')+'</div>';
  document.querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>{const item=catalog.find(x=>x.id===button.dataset.buy);if(item&&!item.owned&&!owned.has(item.id))confirmPurchase(item)}));
  const collection=$('bcCoinCollection');
