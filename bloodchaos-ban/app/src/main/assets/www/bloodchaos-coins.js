@@ -35,6 +35,24 @@ function setHeaderBalance(value){
 window.BloodChaosCoinSnapshot=()=>state?{balance:Number(state.balance)||0,earned:Number(state.earned)||0,spent:Number(state.spent)||0,dailyEarned:Number(state.dailyEarned)||0,dailySessions:Number(state.dailySessions)||0,dailyMissionClaimed:!!state.dailyMissionClaimed,equippedFrame:state.equippedFrame||null}:null;
 function publishCoinSnapshot(){window.dispatchEvent(new Event('bc:coin-snapshot-updated'))}
 
+function coinArt(item){return ({
+ anime_gold:{emoji:'👸🏻',image:'assets/bcoin/anime-gold.svg',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ',number:'01',style:'gold-art'},
+ winter_frost_emblem:{emoji:'❄️',image:'assets/bcoin/frost-emblem.svg',ribbon:'FROST SERIES',rarity:'РЕДКАЯ',number:'02',style:'frost-art'},
+ commander_gold_frame:{emoji:'🏅',image:'assets/bcoin/commander-frame.svg',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ',number:'03',style:'frame-art'},
+ commander_frost_frame:{emoji:'❄️',image:'',ribbon:'FROST FRAME',rarity:'ЭПИЧЕСКАЯ',number:'05',style:'frost-frame-art'},
+ commander_ember_frame:{emoji:'🔥',image:'',ribbon:'EMBER FRAME',rarity:'ЛЕГЕНДАРНАЯ',number:'06',style:'ember-frame-art'},
+ commander_void_frame:{emoji:'🌌',image:'',ribbon:'VOID FRAME',rarity:'ЛЕГЕНДАРНАЯ',number:'07',style:'void-frame-art'},
+ winter_snow_globe:{emoji:'🎄',image:'assets/bcoin/snow-globe.svg',ribbon:'WINTER 2027',rarity:'РЕДКАЯ',number:'04',style:'winter-art'},
+ commander_crimson_frame:{emoji:'♜',image:'assets/bcoin/crimson-frame.svg',ribbon:'CRIMSON ORDER',rarity:'ЭПИЧЕСКАЯ',number:'08',style:'crimson-frame-art'},
+ commander_aurora_frame:{emoji:'✧',image:'assets/bcoin/aurora-frame.svg',ribbon:'AURORA SERIES',rarity:'ЛЕГЕНДАРНАЯ',number:'09',style:'aurora-frame-art'},
+ commander_royal_frame:{emoji:'♛',image:'assets/bcoin/royal-frame.svg',ribbon:'ROYAL COMMAND',rarity:'ЛЕГЕНДАРНАЯ',number:'10',style:'royal-frame-art'},
+ hikari_rose_portrait:{emoji:'🌹',image:'assets/bcoin/hikari-rose.svg',ribbon:'HIKARI · ROSE',rarity:'ЛЕГЕНДАРНАЯ',number:'11',style:'rose-art'},
+ hikari_night_portrait:{emoji:'🌙',image:'assets/bcoin/hikari-night.svg',ribbon:'HIKARI · NIGHT',rarity:'ЭПИЧЕСКАЯ',number:'12',style:'night-art'},
+ emblem_dragon:{emoji:'🐉',image:'assets/bcoin/emblem-dragon.svg',ribbon:'DRAGON CREST',rarity:'ЭПИЧЕСКАЯ',number:'13',style:'dragon-art'},
+ emblem_phoenix:{emoji:'🔥',image:'assets/bcoin/emblem-phoenix.svg',ribbon:'PHOENIX ORDER',rarity:'ЛЕГЕНДАРНАЯ',number:'14',style:'phoenix-art'},
+ emblem_raven:{emoji:'🐦‍⬛',image:'assets/bcoin/emblem-raven.svg',ribbon:'RAVEN WATCH',rarity:'РЕДКАЯ',number:'15',style:'raven-art'}
+})[item.id]||{emoji:'✦',image:'',ribbon:'COLLECTIBLE',rarity:'КОЛЛЕКЦИОННАЯ',number:'—',style:'default-art'}}
+function coinCategoryLabel(category){return ({profile:'РАМКИ ПРОФИЛЯ',characters:'ОБРАЗЫ HIKARI',holiday:'ЗИМНЯЯ СЕРИЯ',collectible:'ЭМБЛЕМЫ'})[category]||'КОЛЛЕКЦИЯ'}
 function rarityLabel(r){return r==='legendary'?'ЛЕГЕНДАРНАЯ':r==='epic'?'ЭПИЧЕСКАЯ':'РЕДКАЯ'}
 function caseEmoji(id){return id==='mythic'?'💠':id==='elite'?'🧊':'🎁'}
 function paintCases(data){
@@ -92,8 +110,8 @@ function render(){
  $('bcCoinLogin')?.classList.add('hidden');$('bcCoinError')?.classList.add('hidden');$('bcCoinDashboard')?.classList.remove('hidden');
  const balance=Number(state.balance)||0;
  $('bcCoinBalance').textContent=money(balance);setHeaderBalance(balance);
- const commanderAvatar=$('commanderAvatar');if(commanderAvatar){['bc-frame-gold','bc-frame-frost','bc-frame-ember','bc-frame-void'].forEach(name=>commanderAvatar.classList.remove(name));const frameClass=({'commander_gold_frame':'bc-frame-gold','commander_frost_frame':'bc-frame-frost','commander_ember_frame':'bc-frame-ember','commander_void_frame':'bc-frame-void'})[state.equippedFrame];if(frameClass)commanderAvatar.classList.add(frameClass)}
- const frameStatus=$('commanderFrameStatus');if(frameStatus){const labels=({'commander_gold_frame':'GOLD FRAME','commander_frost_frame':'FROST FRAME','commander_ember_frame':'EMBER FRAME','commander_void_frame':'VOID FRAME'});frameStatus.textContent=labels[state.equippedFrame]?labels[state.equippedFrame]+' · НАДЕТА':'РАМКА НЕ УСТАНОВЛЕНА'}
+ const commanderAvatar=$('commanderAvatar');if(commanderAvatar){['bc-frame-gold','bc-frame-frost','bc-frame-ember','bc-frame-void','bc-frame-crimson','bc-frame-aurora','bc-frame-royal'].forEach(name=>commanderAvatar.classList.remove(name));const frameClass=({'commander_gold_frame':'bc-frame-gold','commander_frost_frame':'bc-frame-frost','commander_ember_frame':'bc-frame-ember','commander_void_frame':'bc-frame-void','commander_crimson_frame':'bc-frame-crimson','commander_aurora_frame':'bc-frame-aurora','commander_royal_frame':'bc-frame-royal'})[state.equippedFrame];if(frameClass)commanderAvatar.classList.add(frameClass)}
+ const frameStatus=$('commanderFrameStatus');if(frameStatus){const labels=({'commander_gold_frame':'GOLD FRAME','commander_frost_frame':'FROST FRAME','commander_ember_frame':'EMBER FRAME','commander_void_frame':'VOID FRAME','commander_crimson_frame':'CRIMSON ORDER','commander_aurora_frame':'AURORA SERIES','commander_royal_frame':'ROYAL COMMAND'});frameStatus.textContent=labels[state.equippedFrame]?labels[state.equippedFrame]+' · НАДЕТА':'РАМКА НЕ УСТАНОВЛЕНА'}
  const daily=$('bcCoinDaily');if(daily){daily.disabled=!!state.dailyClaimed||busy;daily.textContent=state.dailyClaimed?'✓ СЕГОДНЯ УЖЕ ПОЛУЧЕНО':'+5 BC · ЗАБРАТЬ';}
  $('bcCoinDailyStatus').textContent=state.dailyClaimed?'Ежедневный бонус уже забран. Возвращайся завтра.':'Забери ежедневные +5 BCoin. Бонус доступен один раз в день.';
  const sessions=Math.min(3,Number(state.dailySessions)||0),missionDone=!!state.dailyMissionClaimed;
@@ -109,7 +127,7 @@ function render(){
  const query=String($('bcCoinSearch')?.value??catalogQuery).trim().toLocaleLowerCase('ru-RU');catalogQuery=query;
  let visibleCatalog=catalog.filter(item=>{
   const ownedItem=owned.has(item.id)||!!item.owned;
-  if(catalogFilter==='profile'&&item.category!=='profile')return false;
+  if(['profile','characters','holiday','collectible'].includes(catalogFilter)&&item.category!==catalogFilter)return false;
   if(catalogFilter==='owned'&&!ownedItem)return false;
   if(catalogFilter==='available'&&ownedItem)return false;
   return !query||(String(item.title||'')+' '+String(item.description||'')).toLocaleLowerCase('ru-RU').includes(query);
@@ -119,15 +137,7 @@ function render(){
  document.querySelectorAll('[data-coin-filter]').forEach(button=>{const active=button.dataset.coinFilter===catalogFilter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
  $('bcCoinCatalog').innerHTML=visibleCatalog.length?visibleCatalog.map(item=>{
   const has=owned.has(item.id)||item.owned,price=Number(item.price)||0;
-  const isGold=item.id==='anime_gold',art=({
-   anime_gold:{emoji:'👸🏻',image:'assets/bcoin/anime-gold.svg',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ НАГРАДА',number:'01',style:'gold-art'},
-   winter_frost_emblem:{emoji:'❄️',image:'assets/bcoin/frost-emblem.svg',ribbon:'FROST SERIES',rarity:'РЕДКАЯ НАГРАДА',number:'02',style:'frost-art'},
-   commander_gold_frame:{emoji:'🏅',image:'assets/bcoin/commander-frame.svg',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ НАГРАДА',number:'03',style:'frame-art'},
-   commander_frost_frame:{emoji:'❄️',image:'',ribbon:'FROST FRAME',rarity:'ЭПИЧЕСКАЯ НАГРАДА',number:'05',style:'frost-frame-art'},
-   commander_ember_frame:{emoji:'🔥',image:'',ribbon:'EMBER FRAME',rarity:'ЛЕГЕНДАРНАЯ НАГРАДА',number:'06',style:'ember-frame-art'},
-   commander_void_frame:{emoji:'🌌',image:'',ribbon:'VOID FRAME',rarity:'ЛЕГЕНДАРНАЯ НАГРАДА',number:'07',style:'void-frame-art'},
-   winter_snow_globe:{emoji:'🎄',image:'assets/bcoin/snow-globe.svg',ribbon:'WINTER 2027',rarity:'РЕДКАЯ НАГРАДА',number:'04',style:'winter-art'}
-  })[item.id]||{emoji:'🎁',image:'',ribbon:'LIMITED DROP',rarity:'КОЛЛЕКЦИЯ',number:'—',style:''};
+  const art=coinArt(item),isGold=item.rarity==='legendary';
   const progress=Math.min(100,Math.round(balance/Math.max(1,price)*100)),missing=Math.max(0,price-balance);
   return '<article class="bc-coin-item '+(isGold?'is-gold':'')+'">'+
    '<div class="bc-coin-item-art '+art.style+'"><span class="bc-coin-art-spark">✦</span>'+(art.image?'<img class="bc-coin-art-image" src="'+art.image+'" alt="'+esc(item.title)+'">':'<span class="bc-coin-art-main">'+art.emoji+'</span>')+'<span class="bc-coin-art-ribbon">'+art.ribbon+'</span></div>'+
@@ -137,15 +147,7 @@ function render(){
  const collection=$('bcCoinCollection');
  const ownedItems=catalog.filter(item=>owned.has(item.id)||item.owned);
  if(collection)collection.innerHTML=ownedItems.length?ownedItems.map(item=>{
-  const art=({
-   anime_gold:{emoji:'👸🏻',image:'assets/bcoin/anime-gold.svg',ribbon:'GOLD EDITION',rarity:'ЛЕГЕНДАРНАЯ',style:'gold-art'},
-   winter_frost_emblem:{emoji:'❄️',image:'assets/bcoin/frost-emblem.svg',ribbon:'FROST SERIES',rarity:'РЕДКАЯ',style:'frost-art'},
-   commander_gold_frame:{emoji:'🏅',image:'assets/bcoin/commander-frame.svg',ribbon:'COMMANDER EDITION',rarity:'ЭПИЧЕСКАЯ',style:'frame-art'},
-   commander_frost_frame:{emoji:'❄️',image:'',ribbon:'FROST FRAME',rarity:'ЭПИЧЕСКАЯ',style:'frost-frame-art'},
-   commander_ember_frame:{emoji:'🔥',image:'',ribbon:'EMBER FRAME',rarity:'ЛЕГЕНДАРНАЯ',style:'ember-frame-art'},
-   commander_void_frame:{emoji:'🌌',image:'',ribbon:'VOID FRAME',rarity:'ЛЕГЕНДАРНАЯ',style:'void-frame-art'},
-   winter_snow_globe:{emoji:'🎄',image:'assets/bcoin/snow-globe.svg',ribbon:'WINTER 2027',rarity:'РЕДКАЯ',style:'winter-art'}
-  })[item.id]||{emoji:'🎁',image:'',ribbon:'COLLECTIBLE',rarity:'КОЛЛЕКЦИОННАЯ',style:''};
+  const art=coinArt(item);
   const isFrame=item.category==='profile';const isEquipped=state.equippedFrame===item.id;const frameAction=isFrame?'<button type="button" class="bc-coin-equip-button" '+(isEquipped?'data-unequip-frame':'data-equip-frame="'+esc(item.id)+'"')+' '+(busy?'disabled':'')+'>'+(isEquipped?'СНЯТЬ РАМКУ':'НАДЕТЬ РАМКУ')+'</button>':'';
   return '<article class="bc-coin-owned"><div class="bc-coin-owned-art '+art.style+'">'+(art.image?'<img src="'+art.image+'" alt="'+esc(item.title)+'">':'<span>'+art.emoji+'</span>')+'<small>'+art.ribbon+'</small></div><div class="bc-coin-owned-copy"><small>'+art.rarity+' · ПОЛУЧЕНО</small><b>'+esc(item.title)+'</b><p>'+esc(item.description)+'</p><span>✓ ЕСТЬ В ТВОЕЙ КОЛЛЕКЦИИ</span>'+frameAction+'</div></article>';
  }).join(''):'<div class="bc-coin-empty">Пока пусто. Купи первую награду на витрине — она появится здесь автоматически.</div>';
@@ -166,7 +168,7 @@ async function setEquipment(action,itemId=null){
   const result=await window.BloodChaosEquipmentAPI.action(action,action==='equip'?itemId:null);
   if(result?.error)throw result.error;
   state.equippedFrame=result?.data?.equipped_frame||null;
-  toast(action==='equip'?'Рамка GOLD надета на профиль!':'Рамка снята с профиля.');
+  toast(action==='equip'?'Новая рамка установлена на профиль!':'Рамка снята с профиля.');
   render();
   window.dispatchEvent(new CustomEvent('bc:profile-equipment-updated',{detail:{frame:state.equippedFrame}}));
  }catch(error){toast(error?.message||'Не удалось изменить экипировку.',true)}
