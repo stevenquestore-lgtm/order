@@ -18,7 +18,7 @@ assert.match(js,/lastSoundIndex/);
 const soundNames=[...js.matchAll(/"([^"]+\.mp3)"/g)].map(m=>m[1]);
 assert.equal(soundNames.length,22,'all 22 unique uploaded burp sounds must be listed');
 assert.equal(new Set(soundNames).size,22,'sound list must not contain duplicate filenames');
-assert.match(js,/function render\(/);
+assert.match(js,/function paint\(/);
 assert.match(js,/УРОВЕНЬ '\+level\+' \/ '\+TOTAL/);
 assert.match(js,/ИГРА ПРОЙДЕНА · 228\/228/);
 assert.match(html,/id="burpGame"/);
