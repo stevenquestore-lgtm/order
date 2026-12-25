@@ -73,7 +73,7 @@ function closeWinterScene(){
  window.BCStopWinterEventMusic?.();
  layer.replaceChildren();active=false;
 }
-const pollTimer=setInterval(poll,3500);
+const pollTimer=setInterval(poll,10000);
 window.addEventListener('focus',poll);
 window.addEventListener('bc:auth-state',e=>{if(e.detail?.authenticated)poll();else closeWinterScene()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();else window.BCStopWinterEventMusic?.()});
