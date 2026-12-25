@@ -11,13 +11,13 @@
     },
     {
       "path": "burp-game.js",
-      "sha256": "cb008bf174cb650c52a1a5b3f5d7d52aea7c103da1b5cd9fd681c97f870bc037",
-      "size": 163735
+      "sha256": "faa21f272525e9c819452141e5be1dab392dc6d9ab77a03ecc76b4ed6f901bd7",
+      "size": 299917
     },
     {
       "path": "index.html",
-      "sha256": "09c357de7f7fffc92df7f064b431bf87a4f31398432327f5e24a0704822ec876",
-      "size": 154034
+      "sha256": "ed9f0a2ba71d492426a1dd2531839b1b25248e5435309617e8a625dc3351878f",
+      "size": 154110
     },
     {
       "path": "music-pack.js",
