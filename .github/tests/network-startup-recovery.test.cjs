@@ -44,6 +44,20 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  assert.ok(online.includes("scheduleSupabaseProbe('app_foreground')"));
 });
 
+test('manual network refresh reconnects realtime and probes server without clearing or signing out account data',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ assert.match(online,/async function refreshWholeNetwork\(\)/);
+ assert.match(online,/client\.realtime\.disconnect\(\)/);
+ assert.match(online,/client\.realtime\.connect\(\)/);
+ assert.match(online,/probeSupabaseReachability\('manual_refresh'\)/);
+ assert.match(online,/recoverAuthSession\('manual_refresh'\)/);
+ assert.match(online,/window\.BloodChaosRefreshNetwork=refreshWholeNetwork/);
+ assert.match(online,/refreshNetworkButton/);
+ const refresh=online.slice(online.indexOf('async function refreshWholeNetwork'),online.indexOf("window.addEventListener('bc:native-network'"));
+ assert.ok(!refresh.includes('localStorage.clear()'));
+ assert.ok(!refresh.includes('signOut()'));
+});
+
 test('Transient network failures retry only safe read requests and never replay mutations',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  assert.ok(online.includes("const retryableMethod=method==='GET'||method==='HEAD'"));
