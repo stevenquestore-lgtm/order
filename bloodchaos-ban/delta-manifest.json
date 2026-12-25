@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 11,
+  "assetVersion": 12,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -8,6 +8,11 @@
       "path": "new-year-events.js",
       "sha256": "1cf9326180fddf481fdc89c98f4294e4f6c32905cc1d5223d01a52af3efd2e90",
       "size": 33512
+    },
+    {
+      "path": "tik-blood.js",
+      "sha256": "ffe220bda52be555654ccb44f41cf05c41aa0a23ab4a08763331dcb9bfd67f12",
+      "size": 51813
     },
     {
       "path": "winter-gift-network.css",
