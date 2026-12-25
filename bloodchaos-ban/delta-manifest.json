@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 22,
+  "assetVersion": 23,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -16,8 +16,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "55ab9f27cd30f68f9d85435b6d95120dca386f508a706e8acd2c870409ce80ea",
-      "size": 153460
+      "sha256": "fd7b6b9061f67c5249b6a972d5a0a564a4ba051449665d6d26274c7c29465fd2",
+      "size": 153484
     },
     {
       "path": "music-pack.js",
