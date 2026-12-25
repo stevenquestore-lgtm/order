@@ -89,7 +89,7 @@ begin
         'dailySessions',v_account.daily_sessions));
     else
       v_elapsed:=greatest(0,floor(extract(epoch from (clock_timestamp()-v_session.started_at)))::integer);
-      v_min_elapsed:=case v_session.game when 'blastar' then 30 when 'brick_blast' then 30 when 'snappy_frog' then 30 when 'range' then 10 else 8 end;
+      v_min_elapsed:=case v_session.game when 'blastar' then 30 when 'brick_blast' then 30 when 'snappy_frog' then 30 when 'burp_seven' then 30 when 'range' then 10 else 8 end;
       if v_elapsed<v_min_elapsed then
         update public.bc_arcade_sessions set status='rejected',finished_at=clock_timestamp(),elapsed_seconds=v_elapsed where id=v_session.id;
         v_response:=jsonb_build_object('confirmed',false,'reason','too_short','elapsed_seconds',v_elapsed,'reward_bc',0);
