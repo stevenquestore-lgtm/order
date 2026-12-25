@@ -4253,3 +4253,18 @@ button:disabled{cursor:not-allowed}
 @keyframes burpActorPop{0%{transform:scale(1) rotate(0)}30%{transform:scale(1.25) rotate(-8deg)}60%{transform:scale(.88) rotate(7deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes burpPoliceEnter{from{opacity:0;transform:translateX(40px) scale(.9)}to{opacity:1;transform:translateX(0) scale(1)}}
 @media(max-width:420px){.burp-answers{grid-template-columns:1fr}.burp-question{font-size:13px}}
+
+/* BURP GAME · persistent patrol and Hikari roast card */
+.burp-police{display:flex!important;opacity:1!important;visibility:visible!important}
+.burp-police.hidden{display:flex!important}
+.burp-hikari{display:grid;grid-template-columns:74px minmax(0,1fr);gap:11px;align-items:center;padding:11px;border:1px solid #d86b86;border-radius:13px;background:linear-gradient(130deg,#351923,#1d1725 70%,#291a2b);box-shadow:0 8px 22px #0008,0 0 18px #e65d8b22;animation:burpHikariIn .24s ease-out}
+.burp-hikari.hidden{display:none}
+.burp-hikari-sticker{position:relative;display:grid;place-items:center;min-height:70px;border:1px solid #ff9aab;border-radius:12px;background:radial-gradient(circle at 50% 35%,#f4a2a2,#8b405e 70%,#331a2b);overflow:hidden}
+.burp-hikari-sticker span{font-size:37px;filter:drop-shadow(0 3px 4px #0008)}
+.burp-hikari-sticker i{position:absolute;right:3px;top:2px;font-style:normal;font-size:19px}
+.burp-hikari-sticker small{position:absolute;bottom:4px;padding:2px 4px;border-radius:4px;background:#260e1b;color:#ffdce6;font-size:7px;font-weight:1000;letter-spacing:.7px}
+.burp-hikari-copy{display:grid;gap:5px;min-width:0}
+.burp-hikari-copy b{color:#ffb5c7;font-size:9px;letter-spacing:1px}
+.burp-hikari-copy span{color:#fff0f4;font-size:12px;font-weight:800;line-height:1.4}
+.burp-hikari-copy small{color:#c99eac;font-size:8px;line-height:1.35}
+@keyframes burpHikariIn{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
