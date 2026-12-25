@@ -403,13 +403,15 @@ test('Tik Blood removes seasonal greeting overlays and uses a blurred thumbnail 
   assert.ok(css.includes("object-fit:contain!important"));
 });
 
-test('Tik Blood uses the installed local soundtrack pool and never downloads an archive during playback', () => {
+test('Tik Blood starts the full archive on entry and keeps local starter tracks playing until installation', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const pack = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const gradle = read('bloodchaos-ban/app/build.gradle');
   assert.ok(!html.includes('id="tbDownloadMusicPack"'));
-  assert.doesNotMatch(js, /startAutomaticMusicPackDownload|pauseAutomaticMusicPackDownload|pack\.download\(/);
+  assert.match(js, /BloodChaosMusicPack\?\.download\?\.\('tikblood'\)/);
+  assert.match(pack, /function paintTikBlood\(\)/);
+  assert.match(pack, /owner==='tikblood'/);
   assert.match(js, /soundtrack\.loop = true/);
   assert.ok(js.includes('await loadSoundtrackLibrary()'));
   assert.ok(js.includes("soundtrackBag = shuffle(soundtrackFiles.filter(name => name !== previousTrack))"));
@@ -450,11 +452,11 @@ test('Tik Blood 2.0 exposes server-filtered categories without a pause overlay',
 });
 
 
-test('Tik Blood never owns or cancels an archive download and keeps soundtrack refresh safe', () => {
+test('Tik Blood pauses its own archive on exit and keeps soundtrack refresh safe', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const deactivate = js.slice(js.indexOf('function deactivateFeed()'), js.indexOf('window.BCTikBloodCleanup'));
   const update = js.slice(js.indexOf('bc:music-pack-updated'), js.indexOf('const soundButton'));
-  assert.match(deactivate, /cancelDownload\?\.\("tikblood"\)/, "Exit may stop a legacy download started by an older installed build.");
+  assert.match(deactivate, /cancelDownload\?\.\("tikblood"\)/, "Exit pauses the Tik Blood-owned download and keeps the partial archive for resume.");
   assert.doesNotMatch(update, /download\(|cancelDownload/);
   assert.match(update, /const wasPlaying = !soundtrack\.paused && !soundtrack\.ended/);
   assert.match(update, /soundtrackBag = shuffle\(soundtrackFiles\.filter\(name => name !== previousTrack\)\)/);

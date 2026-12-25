@@ -352,7 +352,15 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <div class="tb-controls"><button type="button" id="tbPrev" class="tb-nav-button tb-back-button" aria-label="Предыдущее видео"><span aria-hidden="true">‹</span><b>НАЗАД</b></button><span id="tbCounter">ЗАГРУЗКА…</span><button type="button" id="tbNext" class="tb-nav-button tb-next-button" aria-label="Следующее видео"><b>СЛЕДУЮЩЕЕ</b><span aria-hidden="true">›</span></button></div>
   <div class="tb-action-row"><button type="button" id="tbSound" class="tb-sound-button" aria-pressed="false"><span aria-hidden="true">♫</span> ВКЛЮЧИТЬ ЗВУК</button><button type="button" id="tbRefresh" class="tb-refresh-button"><span aria-hidden="true">✧</span> НОВАЯ ПОДБОРКА</button></div>
   <div class="tb-track-actions" role="group" aria-label="Управление случайной музыкой"><button type="button" id="tbKeepTrack" class="tb-track-button tb-keep-button" aria-pressed="false"><span aria-hidden="true">◆</span><b>ОСТАВИТЬ</b><small>Этот трек на все видео</small></button><button type="button" id="tbContinueTrack" class="tb-track-button tb-continue-button" aria-pressed="true"><span aria-hidden="true">⟳</span><b>ПРОДОЛЖИТЬ</b><small>Новая перемешка треков</small></button></div>
-  <div class="tb-library-callout" id="tbLibraryCallout" aria-live="polite"><span id="tbLibraryHint">ПОЛНАЯ МУЗЫКАЛЬНАЯ БИБЛИОТЕКА ПОДКЛЮЧАЕТСЯ АВТОМАТИЧЕСКИ</span></div>
+  <div class="tb-library-callout" id="tbLibraryCallout" aria-live="polite">
+    <span id="tbLibraryHint">ПОЛНАЯ МУЗЫКАЛЬНАЯ БИБЛИОТЕКА ПОДКЛЮЧАЕТСЯ АВТОМАТИЧЕСКИ</span>
+    <div class="tb-pack-progress hidden" id="tbMusicPackProgress" role="status" aria-live="polite">
+     <div class="tb-pack-progress-head"><b id="tbMusicPackStatus">ПОДГОТОВКА БИБЛИОТЕКИ</b><strong id="tbMusicPackPercent">0%</strong></div>
+     <div class="tb-pack-progress-track"><i id="tbMusicPackProgressFill"></i></div>
+     <small id="tbMusicPackBytes">ОЖИДАНИЕ ЗАГРУЗКИ</small>
+     <button type="button" id="tbMusicPackRetry" class="hidden">ПОВТОРИТЬ ЗАГРУЗКУ</button>
+    </div>
+   </div>
   <div class="tb-music-volume"><label for="tbMusicVolume">♫ ГРОМКОСТЬ ЗВУКА <b id="tbMusicVolumeValue">68%</b></label><input id="tbMusicVolume" type="range" min="0" max="100" step="1" value="68" aria-label="Громкость фоновой музыки"></div>
  </div>
  <div class="tb-foot"><span id="tbAttribution">ВИДЕО ПРЕДОСТАВЛЕНЫ PIXABAY</span><a href="https://pixabay.com/" target="_blank" rel="noopener">PIXABAY ↗</a></div>
