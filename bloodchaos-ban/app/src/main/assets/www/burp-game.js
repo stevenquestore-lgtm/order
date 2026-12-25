@@ -10,13 +10,13 @@ if(!start||!action||!next||!feedback)return;
 const stage=$('burpQuestion'),answers=$('burpAnswers'),police=$('burpPolice'),policeLine=$('burpPoliceLine'),policeMeme=$('burpPoliceMeme'),burpActor=$('burpActor');
 if(!stage||!answers||!police||!policeLine||!policeMeme||!burpActor)return;
 let audio=null;
-function save(){try{localStorage.setItem(STORE,JSON.stringify({unlocked,level:Math.min(level,unlocked)}))}catch(_){}}
+function save(){try{localStorage.setItem(STORE,JSON.stringify({unlocked,level:Math.min(unlocked,answered?level+1:level)}))}catch(_){}}
 function setFeedback(t,type=''){feedback.textContent=t;feedback.className='burp-game-feedback'+(type?' '+type:'')}
 function current(){return questions[level-1]}
 function shuffleChoices(q){return [q.correct,...q.wrong].sort((a,b)=>((a.length*7+level*13)%17)-((b.length*7+level*13)%17))}
 function paint(){
  const pct=Math.round(10+level/ TOTAL*90);
- $('burpLevelLabel').textContent='УРОВЕНЬ '+level+' / '+TOTAL;
+ $('burpLevelLabel').textContent='УРОВЕНЬ '+level+' / '+TOTAL;$('burpActorLevel').textContent=level;
  $('burpSoundLevel').textContent='ОТРЫЖЕК: '+level;
  $('burpVolumeFill').style.width=pct+'%';
  $('burpTaskTitle').textContent='ВОПРОС '+level+' · СТАТЬЯ 228';
