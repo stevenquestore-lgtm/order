@@ -4,6 +4,42 @@
  let state={installed:false,installedSha256:'',downloading:false,downloadedBytes:0,totalBytes:0,error:''};
  let config=null,poll=null,tikBloodDownloadGeneration=0,bundledTrackCount=0;
  const formatBytes=value=>{const n=Math.max(0,Number(value)||0);if(n<1024*1024)return Math.round(n/1024)+' KB';return (n/(1024*1024)).toFixed(1)+' MB'};
+ const isTikBloodVisible=()=>{const page=$('tikblood');return !!(page&&!page.classList.contains('hidden')&&!document.hidden)};
+ function paintTikBlood(){
+  const hint=$('tbLibraryHint'),progress=$('tbMusicPackProgress'),status=$('tbMusicPackStatus'),percentNode=$('tbMusicPackPercent'),fill=$('tbMusicPackProgressFill'),bytes=$('tbMusicPackBytes'),retry=$('tbMusicPackRetry');
+  if(!hint||!progress||!status)return;
+  const total=Math.max(0,Number(state.totalBytes)||Number(config&&config.size)||0);
+  const done=Math.max(0,Number(state.downloadedBytes)||0);
+  const percent=total>0?Math.min(100,Math.floor(done*100/total)):0;
+  const current=!!(config&&state.installed&&state.installedSha256&&state.installedSha256.toLowerCase()===config.sha256.toLowerCase());
+  if(!bridge()){hint.textContent='ПОЛНАЯ ОФЛАЙН-БИБЛИОТЕКА ДОСТУПНА В ANDROID-ПРИЛОЖЕНИИ';progress.classList.add('hidden');retry?.classList.add('hidden');return;}
+  if(state.downloading){
+   hint.textContent='ДОКАЧИВАЮ ПОЛНУЮ БИБЛИОТЕКУ · ЗАГРУЗКА НЕ МЕШАЕТ ПРОСМОТРУ';
+   status.textContent='ЗАГРУЗКА '+(config&&config.trackCount||176)+' ТРЕКОВ';
+   if(percentNode)percentNode.textContent=percent+'%';if(fill)fill.style.width=percent+'%';
+   if(bytes)bytes.textContent=formatBytes(done)+' ИЗ '+formatBytes(total)+' · ОСТАВАЙСЯ В TIK BLOOD ДЛЯ ЗАГРУЗКИ';
+   progress.classList.remove('hidden');retry?.classList.add('hidden');return;
+  }
+  if(current){
+   hint.textContent='ПОЛНАЯ БИБЛИОТЕКА ГОТОВА · '+config.trackCount+' ТРЕКОВ В СЛУЧАЙНОЙ РОТАЦИИ';
+   status.textContent='ЗАГРУЗКА ЗАВЕРШЕНА';if(percentNode)percentNode.textContent='100%';if(fill)fill.style.width='100%';
+   if(bytes)bytes.textContent=formatBytes(total)+' СОХРАНЕНО НА УСТРОЙСТВЕ · РАБОТАЕТ ОФЛАЙН';
+   progress.classList.remove('hidden');retry?.classList.add('hidden');return;
+  }
+  if(state.error){
+   hint.textContent='ЗАГРУЗКА БИБЛИОТЕКИ ПРЕРВАНА · МОЖНО ПРОДОЛЖИТЬ';
+   status.textContent='НЕ УДАЛОСЬ ЗАГРУЗИТЬ';if(percentNode)percentNode.textContent=percent+'%';if(fill)fill.style.width=percent+'%';
+   if(bytes)bytes.textContent=state.error;progress.classList.remove('hidden');retry?.classList.remove('hidden');return;
+  }
+  if(state.paused){
+   hint.textContent='ЧАСТЬ АРХИВА УЖЕ СОХРАНЕНА · ДОКАЧАЮ ПРИ ВХОДЕ';
+   status.textContent='ЗАГРУЗКА ПРИОСТАНОВЛЕНА';if(percentNode)percentNode.textContent=percent+'%';if(fill)fill.style.width=percent+'%';
+   if(bytes)bytes.textContent=formatBytes(done)+' ИЗ '+formatBytes(total)+' · ПРОГРЕСС СОХРАНЁН';progress.classList.remove('hidden');retry?.classList.remove('hidden');return;
+  }
+  hint.textContent='ПОЛНАЯ БИБЛИОТЕКА · '+(config&&config.trackCount||176)+' ТРЕКОВ · ЗАГРУЗКА СТАРТУЕТ ПРИ ВХОДЕ';
+  status.textContent='ОЖИДАЮ ЗАПУСКА';if(percentNode)percentNode.textContent='0%';if(fill)fill.style.width='0%';
+  if(bytes)bytes.textContent=formatBytes(total)+' · ПЕРВАЯ ЗАГРУЗКА';progress.classList.add('hidden');retry?.classList.add('hidden');
+ }
  function readNativeStatus(){
   const native=bridge();if(!native)return state;
   try{const parsed=JSON.parse(native.musicPackStatus()||'{}');state={...state,...parsed}}catch(error){console.warn('[BLOODCHAOS MUSIC] Native status unavailable',error)}
@@ -42,7 +78,7 @@
  function paint(){
   const status=$('bcMusicPackStatus'),button=$('bcMusicPackDownload'),fill=$('bcMusicPackProgressFill'),progress=$('bcMusicPackProgress');
   if(!status||!button)return;
-  readNativeStatus();
+  readNativeStatus();paintTikBlood();
   if(!bridge()){
    status.textContent='Полный архив загружается отдельно в разделе музыки и сохраняется на устройстве между обновлениями.';
    button.classList.add('hidden');if(progress)progress.classList.add('hidden');return;
@@ -94,8 +130,8 @@
    if(state.installed&&state.installedSha256&&state.installedSha256.toLowerCase()===meta.sha256.toLowerCase()){
     buttonBusy(false);paint();return;
    }
-   if(state.downloading){paint();return}
-   native.downloadMusicPack(meta.url,meta.sha256,Number(meta.size),false);
+   if(state.downloading){buttonBusy(false);paint();return}
+   native.downloadMusicPack(meta.url,meta.sha256,Number(meta.size),owner==='tikblood');
    state.error='';state.downloading=true;state.downloadedBytes=0;state.totalBytes=Number(meta.size);
    if(poll)clearInterval(poll);
    poll=setInterval(()=>{
@@ -119,11 +155,13 @@
 
  window.BloodChaosMusicPack={loadManifest,trackUrl,download:(owner)=>startDownload(owner||'manual'),cancelDownload,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
  const button=$('bcMusicPackDownload');if(button)button.addEventListener('click',()=>startDownload('manual'));
- window.addEventListener('online',async()=>{try{await loadConfig();state.error=''}catch(error){state.error=error.message}readNativeStatus();paint()});
+ const tikRetry=$('tbMusicPackRetry');if(tikRetry)tikRetry.addEventListener('click',()=>startDownload('tikblood'));
+ window.addEventListener('online',async()=>{try{await loadConfig();state.error=''}catch(error){state.error=error.message}readNativeStatus();paint();if(isTikBloodVisible()&&!state.installed&&!state.downloading)startDownload('tikblood')});
  window.addEventListener('bc:music-pack-updated',async()=>{
   readNativeStatus();paint();
   try{await loadConfig()}catch(_){}
   paint();
+  if(isTikBloodVisible()&&!state.installed&&!state.downloading&&!state.error)startDownload('tikblood');
  });
  (async()=>{try{await loadConfig()}catch(error){state.error=error.message}try{const bundled=await fetch(new URL('music/tracks/manifest.json',document.baseURI).href,{cache:'no-store'});if(bundled.ok){const names=await bundled.json();if(Array.isArray(names))bundledTrackCount=names.filter(name=>typeof name==='string'&&/\.(mp3|m4a)$/i.test(name)).length}}catch(_){}readNativeStatus();paint();if(state.downloading){if(poll)clearInterval(poll);poll=setInterval(()=>{readNativeStatus();paint();if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'))}},900)}})();
 })();
