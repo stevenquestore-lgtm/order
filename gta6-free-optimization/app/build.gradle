@@ -1,11 +1,11 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'com.spsno.gta6free'
+    namespace 'com.vodkalauncher.gta6free'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.spsno.gta6free'
+        applicationId 'com.vodkalauncher.gta6free'
         minSdk 23
         targetSdk 35
         versionCode 2
