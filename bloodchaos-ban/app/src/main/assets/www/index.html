@@ -78,7 +78,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <div><small>РЕКОРД</small><b id="homeCommanderBest">0</b></div>
  </div>
  <div class="home-commander-actions">
-  <button type="button" class="home-deploy" id="homeDeploy"><span>▶</span><b>В БОЙ</b><small>СТАЛЬНАЯ АРЕНА</small></button>
+  <button type="button" class="home-deploy burp-home-deploy" id="homeDeploy"><span aria-hidden="true">🤢</span><b>ОТРЫЖКА 228</b><small>ИГРАТЬ · ПРИЗ 30 000 BCOIN</small></button>
   <button type="button" class="home-all-games" id="homeAllGames"><span>▣</span><b>ВСЕ ИГРЫ</b></button>
  </div>
 </div>
@@ -604,14 +604,15 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
 <div class="game-card"><div class="game-top"><span>02 / ТЕХНИЧЕСКИЙ ОТДЕЛ</span><span class="game-tag">ЗНАНИЯ</span></div><h3>КЛАССЫ И ТАКТИКА</h3><p id="quizQuestion">Семь сложных боевых сценариев. Анализируй карту, состав техники и направление угрозы.</p><div id="quizVisual" class="quiz-visual" aria-label="Тактическая схема вопроса"><div class="quiz-visual-placeholder">TACTICAL BRIEFING<br><small>СХЕМА ПОЯВИТСЯ ПЕРЕД ВОПРОСОМ</small></div></div><div id="quizAnswers" class="quiz-answers"><button class="game-btn" id="quizStart">НАЧАТЬ ВИКТОРИНУ</button></div><div id="quizFeedback" class="quiz-feedback"></div></div>
 
 <div class="game-card burp-game-card" id="burpGame">
- <div class="game-top"><span>03 / MEME PATROL · 228 УРОВНЕЙ</span><span class="game-tag">АРКАДА</span></div>
- <h3>ОТРЫЖКА 228: МЕМ-ПАТРУЛЬ</h3>
- <p>228 уровней хулиганских историй: улица, стадион, отделение, суд, камера и мем-патруль. Новый вопрос появляется автоматически, а Хикари вступает в перепалку с офицером.</p>
+ <div class="game-top"><span>01 / ГЛАВНАЯ ИГРА · 228 УРОВНЕЙ</span><span class="game-tag">ПРИЗОВОЙ ЗАБЕГ</span></div>
+ <h3>ОТРЫЖКА 228 · МЕМ-ПАТРУЛЬ</h3>
+ <p>228 уровней без пауз между вопросами. Сержант говорит, Хикари вступает в перепалку, а мем-персонажи выходят на сцену. Некоторые звуковые серии идут по два или три раза.</p>
  <div class="burp-game-stage">
-  <div class="burp-game-topline"><b id="burpLevelLabel">УРОВЕНЬ 1 / 228</b><span id="burpSoundLevel">СЛУЧАЙНЫЙ ЗВУК · 5 СЕК</span></div>
+  <div class="burp-game-topline"><b id="burpLevelLabel">УРОВЕНЬ 1 / 228</b><span id="burpSoundLevel">СЕРЖАНТ ГОВОРИТ · МЕМ-СЕРИИ</span></div>
   <div class="burp-game-volume"><i id="burpVolumeFill"></i></div>
-  <div class="burp-game-brief"><small>ТЕКУЩАЯ СИТУАЦИЯ</small><b id="burpTaskTitle">СИТУАЦИЯ 1 · ЗАКОН И БЕЗОПАСНОСТЬ</b><p id="burpTaskText">Один случайный звук каждые 5 секунд, пока не ответишь правильно.</p></div>
+  <div class="burp-game-brief"><small>ТЕКУЩАЯ СИТУАЦИЯ</small><b id="burpTaskTitle">СИТУАЦИЯ 1 · ЗАКОН И БЕЗОПАСНОСТЬ</b><p id="burpTaskText">Каждые 5 секунд — новый персонаж и мем-серия. Иногда отрыжка звучит дважды или трижды.</p></div>
   <div class="burp-game-progress"><span id="burpProgressText">0 / 228</span><i><em id="burpProgressFill"></em></i></div>
+  <div class="burp-prize-banner"><span class="burp-prize-icon" aria-hidden="true">🏆</span><span><b>ПРОЙДИ ВСЕ 228 УРОВНЕЙ — ПРИЗ 30 000 BCOIN</b><small>Полное прохождение проверяется перед выдачей награды.</small></span></div>
   <div id="burpFeedback" class="burp-game-feedback" role="status" aria-live="polite">Пройди задание, чтобы открыть следующий уровень.</div>
   <div class="burp-game-actions">
    <button type="button" class="game-btn hidden" id="burpStart" aria-hidden="true" tabindex="-1">ВОПРОС ОТКРЫВАЕТСЯ АВТОМАТИЧЕСКИ</button>
@@ -619,10 +620,10 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
    <button type="button" class="game-btn burp-next-button hidden" id="burpNext">СЛЕДУЮЩИЙ УРОВЕНЬ</button>
   </div>
   <div class="burp-question-panel"><div id="burpQuestion" class="burp-question">Загрузка первого дела мем-патруля…</div><div id="burpAnswers" class="burp-answers hidden"></div></div>
-  <div class="burp-character-row"><div id="burpActor" class="burp-actor" aria-label="Случайный мем-персонаж рыгает">🤢</div><div class="burp-character-caption"><span id="burpActorMeme">РЫГАТОР ПЕРВОГО ВЗВОДА</span> · УРОВЕНЬ <span id="burpActorLevel">1</span></div></div>
-  <div id="burpPolice" class="burp-police"><div class="burp-police-avatar">👮</div><div class="burp-police-copy"><b id="burpPoliceLine">Слышь, командир, документы на отрыжку предъяви!</b><small id="burpPoliceMeme">TANKS BLITZ · МЕМ-ПАТРУЛЬ</small><div class="burp-police-id"><span>УДОСТОВЕРЕНИЕ</span><strong>МЕМ-ПАТРУЛЬ 228</strong><small>СЛУЖБА КОНТРОЛЯ ЭКИПАЖА</small></div></div></div>
-  <div id="burpHikari" class="burp-hikari hidden"><div class="burp-hikari-sticker" aria-hidden="true"><span>💩</span><i>🤢</i><small>ОЙ, ПОЗОР!</small></div><div class="burp-hikari-copy"><b id="burpHikariTitle">ХИКАРИ · ОТВЕТ ПАТРУЛЮ</b><span id="burpHikariLine">Офицер, это мой друг. Не пугайте его, он выбирает ответ.</span><small>Голосовая подколка включается только внутри этой игры.</small></div></div>
-  <small class="burp-game-footnote">228 уровней · случайные мем-персонажи и звуки только внутри игры · юмористическая викторина, не юридическая консультация.</small>
+  <div class="burp-character-row"><div id="burpActor" class="burp-actor" aria-label="Случайный мем-персонаж рыгает">🦝</div><div class="burp-character-caption"><span id="burpActorMeme">РЫГАТОР ПЕРВОГО ВЗВОДА</span> · УРОВЕНЬ <span id="burpActorLevel">1</span></div></div>
+  <div id="burpPolice" class="burp-police"><div class="burp-police-avatar" id="burpPoliceAvatar" aria-hidden="true">👮‍♂️</div><div class="burp-police-copy"><b id="burpPoliceLine">Сержант Громов: гражданин, предъявите документы!</b><small id="burpPoliceMeme">СЕРЖАНТ ГРОМОВ · МЕМ-ПАТРУЛЬ</small><div class="burp-police-id"><span>УДОСТОВЕРЕНИЕ</span><strong>СЕРЖАНТ ГРОМОВ · № 228</strong><small>СЛУЖБА КОНТРОЛЯ ЭКИПАЖА</small></div></div></div>
+  <div id="burpHikari" class="burp-hikari hidden"><div class="burp-hikari-sticker"><img id="burpHikariPortrait" src="./hikari-snow-goddess.webp" alt="Хикари — снежная богиня" loading="lazy"><i aria-hidden="true">✦</i><small>ХИКАРИ</small></div><div class="burp-hikari-copy"><b id="burpHikariTitle">ХИКАРИ · ОТВЕТ ПАТРУЛЮ</b><span id="burpHikariLine">Офицер, это мой друг. Не пугайте его, он выбирает ответ.</span><small>Хикари отвечает голосом и меняет образ прямо во время игры.</small></div></div>
+  <small class="burp-game-footnote">228 уровней · 30 000 BCOIN за подтверждённое полное прохождение · случайные мем-персонажи и звуки только внутри игры.</small>
  </div>
 </div>
 
