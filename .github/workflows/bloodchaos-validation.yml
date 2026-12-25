@@ -111,6 +111,10 @@ jobs:
         run: node --test .github/tests/online-auth-runtime.test.cjs
       - name: Test Android network startup and automatic reconnect recovery
         run: node --test .github/tests/network-startup-recovery.test.cjs
+      - name: Test BLOODCHAOS priority range targets, seven tactical scenarios and casino contracts
+        run: node --test .github/tests/arcade-priority-objectives.test.cjs .github/tests/casino-daily-contracts.test.cjs
+      - name: Test Steel Arena class signature abilities
+        run: node --test .github/tests/steel-arena-class-abilities.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
 
       - name: Test owner-only diagnostics privacy and lifecycle
         run: node --test .github/tests/owner-diagnostics-runtime.test.cjs

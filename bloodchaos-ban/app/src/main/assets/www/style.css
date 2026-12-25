@@ -4176,3 +4176,20 @@ button:disabled{cursor:not-allowed}
 .tb-category-strip button{border-radius:999px;transition:all .2s ease}
 .tb-category-strip button.is-active{border-color:#73e5ff!important;box-shadow:0 0 0 1px #73e5ff35,0 0 18px #42caff28}
 @media(max-width:370px){.tb-track-button{grid-template-columns:23px 1fr;gap:2px 6px;padding:8px 7px}.tb-track-button>span{width:23px;height:23px}.tb-track-button>b{font-size:9px}.tb-track-button>small{font-size:7px}}
+
+
+/* BLOODCHAOS · manual network recovery */
+.system-network-refresh{display:grid;grid-template-columns:1fr minmax(190px,260px);gap:10px;align-items:center;margin:12px 0;padding:13px;border:1px solid #426176;border-radius:11px;background:linear-gradient(120deg,#102331,#111923)}
+.system-network-refresh>div{display:grid;gap:5px}.system-network-refresh b{font:700 11px Oswald;letter-spacing:1px;color:#d9eef6}.system-network-refresh small{font-size:9px;line-height:1.5;color:#9eb4c2}.system-network-refresh button{width:100%;margin:0}.system-network-refresh>#networkRefreshStatus{grid-column:1/-1;color:#c5d6df}
+@media(max-width:520px){.system-network-refresh{grid-template-columns:1fr}.system-network-refresh button{width:100%}}
+/* Priority command target */
+.range-target.range-priority{border:2px solid #f0c66f;background:linear-gradient(145deg,#8b552d,#39231c);box-shadow:0 0 0 2px #f0c66f33,0 0 22px #f0a83b88,0 4px 14px #000b}
+.range-priority .range-hull{background:linear-gradient(#e2bd73,#7a492a);border-color:#ffe3a2}
+.range-priority .range-turret{background:#e6bf78;border-color:#fff0bf}
+.range-priority .range-label{color:#ffe09a;text-shadow:0 0 8px #f6a947}
+.range-priority .range-armor{position:absolute;right:-7px;top:-8px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:#f3cb78;color:#342313;font-size:10px;font-weight:900}
+.range-objective{position:absolute;z-index:3;top:7px;left:8px;right:8px;padding:6px 8px;border:1px solid #d5ad5c66;border-radius:6px;background:#0a131bdc;color:#f0d18a;text-align:center;font:700 8px Oswald;letter-spacing:.8px;pointer-events:none}
+.casino-daily-contracts{margin-top:12px;padding:12px;border:1px solid #455968;border-radius:12px;background:linear-gradient(130deg,#172633,#101923)}
+.casino-daily-contracts-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}.casino-daily-contracts-head>div{display:grid;gap:3px}.casino-daily-contracts-head small{font-size:8px;letter-spacing:1.4px;color:#91a9b9}.casino-daily-contracts-head b{font:700 14px Rajdhani;letter-spacing:1px;color:#f0d48a}.casino-daily-contracts-head>span{font-size:7px;color:#8298a7;text-align:right}
+.casino-daily-contract-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.casino-daily-contract{display:grid;grid-template-columns:26px 1fr;gap:7px;align-items:start;padding:9px;border:1px solid #354c5b;border-radius:9px;background:#0d1822}.casino-daily-contract>i{font-style:normal;font-size:20px;color:#e4c57f}.casino-daily-contract>div{min-width:0;display:grid;gap:4px}.casino-daily-contract b{font-size:8px;letter-spacing:.5px;color:#e7edf0}.casino-daily-contract small{font-size:8px;line-height:1.35;color:#9caebb}.casino-daily-contract-bar{height:4px;overflow:hidden;border-radius:5px;background:#263743}.casino-daily-contract-bar em{display:block;height:100%;background:linear-gradient(90deg,#6e9a9a,#e2bf72)}.casino-daily-contract.complete{border-color:#9f8957;background:#1b241f}.casino-daily-contract.complete>i{color:#a9d2a9}.casino-daily-contract-note{display:block;margin-top:8px;font-size:8px;line-height:1.45;color:#8298a7}
+@media(max-width:520px){.casino-daily-contract-grid{grid-template-columns:1fr}.casino-daily-contract{grid-template-columns:30px 1fr}}

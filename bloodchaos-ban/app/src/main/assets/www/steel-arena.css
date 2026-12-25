@@ -571,3 +571,24 @@ html,body,#gameRoot{min-height:0}
  .fire-button{right:10px;bottom:calc(8px + env(safe-area-inset-bottom));width:64px;height:64px}
  .dodge-button{right:16px;bottom:calc(80px + env(safe-area-inset-bottom));min-height:42px}
 }
+
+
+/* STEEL ARENA · class signature ability */
+.class-ability-button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-width:92px;padding:8px 10px;border:1px solid #8e9f74;background:linear-gradient(145deg,#263a2b,#101b15);color:#e2d49c;box-shadow:0 0 16px #a8c77a22}
+.class-ability-button b{font-size:17px}.class-ability-button span{font-size:8px;font-weight:900;letter-spacing:.7px}.class-ability-button small{font-size:7px;color:#a8c59a}.class-ability-button.ability-active{border-color:#e4c36f;box-shadow:0 0 18px #e4c36f55}.class-ability-button:disabled{opacity:.52;filter:saturate(.55)}
+@media(max-width:760px){.class-ability-button{min-width:72px;padding:7px 5px}.class-ability-button span{font-size:7px}}
+
+
+.tank-choice button>small.tank-ability{margin-top:5px;color:#d4bd7c;font-size:6px;line-height:1.25;letter-spacing:.35px;white-space:normal;max-width:100%}
+@media(max-width:760px){.tank-choice button>small.tank-ability{font-size:5.5px;letter-spacing:0}}
+
+
+@media (pointer:coarse), (max-width:760px){
+ .hud-bottom{grid-template-columns:minmax(0,1fr) auto auto auto auto}
+ .class-ability-button{width:clamp(50px,8vw,62px);min-width:50px;min-height:52px;height:52px;padding:4px 2px;border-radius:12px}
+ .class-ability-button b{font-size:17px}.class-ability-button span{font-size:7px}.class-ability-button small{font-size:5px;line-height:1.1}
+}
+@media (orientation:landscape) and (max-height:520px){
+ .class-ability-button{position:absolute;right:21px;bottom:calc(164px + env(safe-area-inset-bottom));width:62px;height:48px;min-width:62px;min-height:48px;padding:4px}
+}
+@media(max-width:600px){.tank-choice button{min-height:94px}.tank-choice button>small.tank-ability{font-size:5.2px;line-height:1.2}}
