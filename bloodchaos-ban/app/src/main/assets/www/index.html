@@ -598,22 +598,23 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
 <div class="game-card burp-game-card" id="burpGame">
  <div class="game-top"><span>03 / MEME PATROL · 228 УРОВНЕЙ</span><span class="game-tag">АРКАДА</span></div>
  <h3>ОТРЫЖКА 228: МЕМ-ПАТРУЛЬ</h3>
- <p>228 вопросов по статье 228 УК РФ. За каждый правильный ответ персонаж делает столько отрыжек, каков номер уровня. После каждой — выходит мем-патруль с документами и танковыми приколами.</p>
+ <p>228 разных ситуаций о травке, хранении, ответственности, встрече с полицией и безопасности. Один случайный звук раз в 5 секунд, пока не ответишь правильно.</p>
  <div class="burp-game-stage">
-  <div class="burp-game-topline"><b id="burpLevelLabel">УРОВЕНЬ 1 / 7</b><span id="burpSoundLevel">ГРОМКОСТЬ 10%</span></div>
+  <div class="burp-game-topline"><b id="burpLevelLabel">УРОВЕНЬ 1 / 228</b><span id="burpSoundLevel">СЛУЧАЙНЫЙ ЗВУК · 5 СЕК</span></div>
   <div class="burp-game-volume"><i id="burpVolumeFill"></i></div>
-  <div class="burp-game-brief"><small>ТЕКУЩЕЕ ИСПЫТАНИЕ</small><b id="burpTaskTitle">ТИХИЙ ЗАПУСК</b><p id="burpTaskText">Одно точное нажатие. Начни с тихого звука.</p></div>
-  <div class="burp-game-progress"><span id="burpProgressText">0 / 1</span><i><em id="burpProgressFill"></em></i></div>
+  <div class="burp-game-brief"><small>ТЕКУЩАЯ СИТУАЦИЯ</small><b id="burpTaskTitle">СИТУАЦИЯ 1 · ЗАКОН И БЕЗОПАСНОСТЬ</b><p id="burpTaskText">Один случайный звук каждые 5 секунд, пока не ответишь правильно.</p></div>
+  <div class="burp-game-progress"><span id="burpProgressText">0 / 228</span><i><em id="burpProgressFill"></em></i></div>
   <div id="burpFeedback" class="burp-game-feedback" role="status" aria-live="polite">Пройди задание, чтобы открыть следующий уровень.</div>
   <div class="burp-game-actions">
    <button type="button" class="game-btn" id="burpStart">НАЧАТЬ ЗАДАНИЕ</button>
-   <button type="button" class="game-btn burp-action-button" id="burpAction" disabled>РЫГНУТЬ</button>
+   <button type="button" class="game-btn burp-action-button hidden" id="burpAction" disabled>СЛУЧАЙНЫЙ ЗВУК</button>
    <button type="button" class="game-btn burp-next-button hidden" id="burpNext">СЛЕДУЮЩИЙ УРОВЕНЬ</button>
   </div>
   <div class="burp-question-panel"><div id="burpQuestion" class="burp-question">228 уровней. 228 вопросов. Каждый следующий уровень добавляет одну отрыжку.</div><div id="burpAnswers" class="burp-answers hidden"></div></div>
-  <div class="burp-character-row"><div id="burpActor" class="burp-actor" aria-label="Персонаж готовится рыгнуть">🤢</div><div class="burp-character-caption">ЭКИПАЖНЫЙ РЫГАТОР · УРОВЕНЬ <span id="burpActorLevel">228</span></div></div>
-  <div id="burpPolice" class="burp-police hidden"><div class="burp-police-avatar">👮</div><div class="burp-police-copy"><b id="burpPoliceLine">Слышь, командир, документы на отрыжку предъяви!</b><small id="burpPoliceMeme">TANKS BLITZ · МЕМ-ПАТРУЛЬ</small><div class="burp-police-id"><span>УДОСТОВЕРЕНИЕ</span><strong>МЕМ-ПАТРУЛЬ 228</strong><small>СЛУЖБА КОНТРОЛЯ ЭКИПАЖА</small></div></div></div>
-  <small class="burp-game-footnote">228 уровней · 228 вопросов · звуки подключаются из папки burp-sounds. Игровая викторина, не юридическая консультация.</small>
+  <div class="burp-character-row"><div id="burpActor" class="burp-actor" aria-label="Персонаж готовится рыгнуть">🤢</div><div class="burp-character-caption">ЭКИПАЖНЫЙ РЫГАТОР · УРОВЕНЬ <span id="burpActorLevel">1</span></div></div>
+  <div id="burpPolice" class="burp-police"><div class="burp-police-avatar">👮</div><div class="burp-police-copy"><b id="burpPoliceLine">Слышь, командир, документы на отрыжку предъяви!</b><small id="burpPoliceMeme">TANKS BLITZ · МЕМ-ПАТРУЛЬ</small><div class="burp-police-id"><span>УДОСТОВЕРЕНИЕ</span><strong>МЕМ-ПАТРУЛЬ 228</strong><small>СЛУЖБА КОНТРОЛЯ ЭКИПАЖА</small></div></div></div>
+  <div id="burpHikari" class="burp-hikari hidden"><div class="burp-hikari-sticker" aria-hidden="true"><span>💩</span><i>🤢</i><small>ОЙ, ПОЗОР!</small></div><div class="burp-hikari-copy"><b>ХИКАРИ · РАЗБОР ОШИБКИ</b><span id="burpHikariLine">Ну и ответ, командир. Даже мем-патруль завис.</span><small>Голосовая подколка включается только внутри этой игры.</small></div></div>
+  <small class="burp-game-footnote">228 уровней · 228 уникальных вопросов · звуки burp-sounds используются только в этой игре. Игровая викторина, не юридическая консультация.</small>
  </div>
 </div>
 
