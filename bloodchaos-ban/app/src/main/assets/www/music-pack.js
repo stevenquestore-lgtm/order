@@ -2,7 +2,7 @@
  const $=id=>document.getElementById(id);
  const bridge=()=>window.BloodChaos&&typeof window.BloodChaos.musicPackStatus==='function'?window.BloodChaos:null;
  let state={installed:false,installedSha256:'',downloading:false,downloadedBytes:0,totalBytes:0,error:''};
- let config=null,poll=null,tikBloodDownloadGeneration=0,bundledTrackCount=0;
+ let config=null,poll=null,tikBloodDownloadGeneration=0,bundledTrackCount=0,autoRetryTimer=0,autoRetryCount=0;
  const formatBytes=value=>{const n=Math.max(0,Number(value)||0);if(n<1024*1024)return Math.round(n/1024)+' KB';return (n/(1024*1024)).toFixed(1)+' MB'};
  function readNativeStatus(){
   const native=bridge();if(!native)return state;
@@ -76,11 +76,12 @@
    button.textContent='ПРОДОЛЖИТЬ ЗАГРУЗКУ';button.disabled=false;return;
   }
   const size=config?formatBytes(config.size):'';
-  status.textContent='СЕЙЧАС ДОСТУПНО 7 ОФЛАЙН-ТРЕКОВ · ПОЛНАЯ БИБЛИОТЕКА '+(config?config.trackCount:'171')+' ТРЕКОВ · '+size;
-  button.textContent='СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ';button.disabled=false;
+  status.textContent=navigator.onLine?'ПОЛНАЯ БИБЛИОТЕКА · '+(config?config.trackCount:'176')+' ТРЕКОВ · АВТОМАТИЧЕСКАЯ ЗАГРУЗКА':'ПОЛНАЯ БИБЛИОТЕКА · '+(config?config.trackCount:'176')+' ТРЕКОВ · ДОКАЧАЕМ АВТОМАТИЧЕСКИ ПРИ ПОЯВЛЕНИИ ИНТЕРНЕТА';
+  button.textContent='ЗАГРУЗКА БИБЛИОТЕКИ';button.disabled=true;
  }
- async function startDownload(owner='manual'){
+ async function startDownload(owner='auto'){
   const native=bridge();if(!native)return;
+  if(owner==='auto'&&!navigator.onLine){paint();return;}
   const requestGeneration=owner==='tikblood'?++tikBloodDownloadGeneration:0;
   buttonBusy(true);
   try{
@@ -96,7 +97,7 @@
    if(poll)clearInterval(poll);
    poll=setInterval(()=>{
     readNativeStatus();paint();
-    if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'))}
+    if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'));if(!state.installed&&state.error&&!/недостаточно свободного места/i.test(state.error))scheduleAutoDownload(30000)}
    },900);
    paint();
   }catch(error){state.error=error&&error.message?error.message:'Ошибка запуска загрузки';paint()}
@@ -112,12 +113,23 @@
   native.cancelTikBloodMusicPackDownload();
   readNativeStatus();paint();return true;
  }
- window.BloodChaosMusicPack={loadManifest,trackUrl,download:(owner)=>startDownload(owner||'manual'),cancelDownload,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
- const button=$('bcMusicPackDownload');if(button)button.addEventListener('click',()=>startDownload('manual'));
+ function scheduleAutoDownload(delay=1800){
+  if(!bridge()||bundledTrackCount>=100||!config)return;
+  readNativeStatus();
+  if(state.downloading||state.installed&&state.installedSha256&&state.installedSha256.toLowerCase()===config.sha256.toLowerCase())return;
+  if(state.error&&/недостаточно свободного места/i.test(state.error))return;
+  if(!navigator.onLine){paint();return;}
+  if(autoRetryCount>=6)return;
+  if(autoRetryTimer)clearTimeout(autoRetryTimer);
+  autoRetryTimer=setTimeout(()=>{autoRetryTimer=0;autoRetryCount++;startDownload('auto')},delay);
+ }
+ window.BloodChaosMusicPack={loadManifest,trackUrl,download:(owner)=>startDownload(owner||'auto'),cancelDownload,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
+ const button=$('bcMusicPackDownload');if(button)button.addEventListener('click',()=>startDownload('auto'));
+ window.addEventListener('online',()=>{autoRetryCount=0;scheduleAutoDownload(1200)});
  window.addEventListener('bc:music-pack-updated',async()=>{
   readNativeStatus();paint();
   try{await loadConfig()}catch(_){}
   paint();
  });
- (async()=>{try{await loadConfig()}catch(error){state.error=error.message}try{const bundled=await fetch(new URL('music/tracks/manifest.json',document.baseURI).href,{cache:'no-store'});if(bundled.ok){const names=await bundled.json();if(Array.isArray(names))bundledTrackCount=names.filter(name=>typeof name==='string'&&/\\.(mp3|m4a)$/i.test(name)).length}}catch(_){}readNativeStatus();paint();if(state.downloading){if(poll)clearInterval(poll);poll=setInterval(()=>{readNativeStatus();paint();if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'))}},900)}})();
+ (async()=>{try{await loadConfig()}catch(error){state.error=error.message}try{const bundled=await fetch(new URL('music/tracks/manifest.json',document.baseURI).href,{cache:'no-store'});if(bundled.ok){const names=await bundled.json();if(Array.isArray(names))bundledTrackCount=names.filter(name=>typeof name==='string'&&/\\.(mp3|m4a)$/i.test(name)).length}}catch(_){}readNativeStatus();paint();if(state.downloading){if(poll)clearInterval(poll);poll=setInterval(()=>{readNativeStatus();paint();if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'));if(!state.installed&&state.error&&!/недостаточно свободного места/i.test(state.error))scheduleAutoDownload(30000)}},900)}else scheduleAutoDownload(2200)})();
 })();
