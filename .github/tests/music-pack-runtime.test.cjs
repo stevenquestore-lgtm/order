@@ -19,9 +19,9 @@ assert.match(gradle, /musicBaseTrackNames\.each \{ name ->/);
 assert.match(gradle, /copiedNames\.size\(\) != musicBaseTrackNames\.size\(\)/);
 assert.match(gradle, /copiedNames\.toSet\(\) != musicBaseTrackNames\.toSet\(\)/);
 assert.match(gradle, /BLOODCHAOS starter music verification failed/);
-assert.match(gradle, /embedded all \${copiedNames\.size\(\)} tracks/);
+assert.match(gradle, /embedded \\$\{copiedNames\.size\(\)\} starter tracks/);
 assert.match(gradle, /exclude 'www\/music\/tracks\/\*\*'/,
-  "Raw source assets stay excluded because the generated complete library is copied into the APK.");
+  "Raw source assets stay excluded because only the starter subset is copied into the APK.");
 assert.match(gradle, /createBloodChaosMusicPack/);
 assert.match(gradle, /BLOODCHAOS-music-pack\.zip/);
 
@@ -47,7 +47,7 @@ assert.match(app, /BloodChaosMusicPack\.loadManifest\(\)/);
 assert.match(app, /BloodChaosMusicPack\.trackUrl\(name\)/);
 assert.match(winter, /BloodChaosMusicPack\.loadManifest\(\)/);
 
-// Keep the optional, checksum-verified legacy archive installer safe for older installations.
+// Keep the separate checksum-verified archive installer and app-private persistence safe across app updates.
 assert.match(java, /addPathHandler\(\"\/music-pack\/\", new WebViewAssetLoader\.InternalStoragePathHandler/);
 assert.match(java, /@JavascriptInterface public String musicPackStatus\(\)/);
 assert.match(java, /@JavascriptInterface public void downloadMusicPack\(/);
