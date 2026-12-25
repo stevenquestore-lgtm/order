@@ -36,7 +36,7 @@ assert.match(manager, /СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ/);
 assert.doesNotMatch(manager, /function scheduleAutoDownload\(/);
 assert.doesNotMatch(manager, /АВТОМАТИЧЕСКАЯ ЗАГРУЗКА/i);
 assert.ok(manager.includes("/\\.(mp3|m4a)$/i"));
-assert.match(manager, /currentPack&&bundledTrackCount<100/);
+assert.match(manager, /localPack=!!\(state\.installed&&bundledTrackCount<100\)/);
 assert.match(manager, /'\/music-pack\/manifest\.json'/);
 assert.match(manager, /'\/music-pack\/'/);
 assert.match(manager, /startDownload\('manual'\)/);
