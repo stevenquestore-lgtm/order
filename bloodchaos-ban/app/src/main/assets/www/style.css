@@ -4258,7 +4258,7 @@ button:disabled{cursor:not-allowed}
 .burp-police{display:flex!important;opacity:1!important;visibility:visible!important}
 .burp-police.hidden{display:flex!important}
 .burp-hikari{display:grid;grid-template-columns:74px minmax(0,1fr);gap:11px;align-items:center;padding:11px;border:1px solid #d86b86;border-radius:13px;background:linear-gradient(130deg,#351923,#1d1725 70%,#291a2b);box-shadow:0 8px 22px #0008,0 0 18px #e65d8b22;animation:burpHikariIn .24s ease-out}
-.burp-hikari.hidden{display:none}
+.burp-hikari.hidden{display:none!important}
 .burp-hikari-sticker{position:relative;display:grid;place-items:center;min-height:70px;border:1px solid #ff9aab;border-radius:12px;background:radial-gradient(circle at 50% 35%,#f4a2a2,#8b405e 70%,#331a2b);overflow:hidden}
 .burp-hikari-sticker span{font-size:37px;filter:drop-shadow(0 3px 4px #0008)}
 .burp-hikari-sticker i{position:absolute;right:3px;top:2px;font-style:normal;font-size:19px}
