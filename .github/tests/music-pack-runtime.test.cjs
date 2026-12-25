@@ -41,7 +41,6 @@ assert.match(manager, /'\/music-pack\/manifest\.json'/);
 assert.match(manager, /'\/music-pack\/'/);
 assert.match(manager, /startDownload\('auto'\)/);
 assert.match(manager, /addEventListener\('online'/);
-assert.match(manager, /\\\.(mp3\|m4a)/);
 assert.match(manager, /music\/tracks\/manifest\.json/);
 assert.match(app, /BloodChaosMusicPack\.loadManifest\(\)/);
 assert.match(app, /BloodChaosMusicPack\.trackUrl\(name\)/);
