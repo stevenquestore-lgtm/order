@@ -18,8 +18,10 @@
   config=value;return config;
  }
  async function loadManifest(){
+  try{await loadConfig()}catch(_){}
   readNativeStatus();
-  const candidates=['music/tracks/manifest.json','/music-pack/manifest.json'];
+  const currentPack=!!(config&&state.installed&&state.installedSha256&&state.installedSha256.toLowerCase()===config.sha256.toLowerCase());
+  const candidates=currentPack&&bundledTrackCount<100?['/music-pack/manifest.json','music/tracks/manifest.json']:['music/tracks/manifest.json','/music-pack/manifest.json'];
   let lastError=null;
   for(const path of candidates){
    try{
@@ -33,7 +35,8 @@
   throw lastError||new Error('Музыкальная библиотека недоступна.');
  }
  function trackUrl(name){
-  const prefix='music/tracks/';
+  const currentPack=!!(config&&state.installed&&state.installedSha256&&state.installedSha256.toLowerCase()===config.sha256.toLowerCase());
+  const prefix=currentPack&&bundledTrackCount<100?'/music-pack/':'music/tracks/';
   return new URL(prefix+encodeURIComponent(name),document.baseURI).href;
  }
  function paint(){
