@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Хикари, взрослая аниме-героиня в парадной ледяной форме">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#081a32"/><stop offset=".52" stop-color="#241b45"/><stop offset="1" stop-color="#080f24"/></linearGradient>
+<radialGradient id="aura"><stop stop-color="#9deaff" stop-opacity=".75"/><stop offset="1" stop-color="#9deaff" stop-opacity="0"/></radialGradient>
+<linearGradient id="hair" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="#fff5ff"/><stop offset=".22" stop-color="#c5dfff"/><stop offset=".58" stop-color="#788fca"/><stop offset="1" stop-color="#28345f"/></linearGradient>
+<linearGradient id="skin" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#fff0e9"/><stop offset="1" stop-color="#d89eaa"/></linearGradient>
+<linearGradient id="coat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9f6ff"/><stop offset=".42" stop-color="#526d9c"/><stop offset="1" stop-color="#1b2549"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1b8"/><stop offset=".5" stop-color="#d7ad68"/><stop offset="1" stop-color="#805a42"/></linearGradient>
+<linearGradient id="eye" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9ef8ff"/><stop offset=".5" stop-color="#45a9df"/><stop offset="1" stop-color="#253c78"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="38" fill="url(#bg)"/><circle cx="256" cy="210" r="220" fill="url(#aura)"/>
+<circle cx="256" cy="220" r="180" fill="none" stroke="#9deaff" stroke-opacity=".25" stroke-width="2"/><circle cx="256" cy="220" r="164" fill="none" stroke="url(#gold)" stroke-opacity=".65" stroke-width="2" stroke-dasharray="3 10"/>
+<g fill="none" stroke="#a9edff" stroke-opacity=".55" stroke-width="2"><path d="M58 120l20-34 20 34-20 34zM420 92l16-27 16 27-16 27zM421 354l18-30 18 30-18 30zM53 360l16-27 16 27-16 27z"/><path d="M34 238h74m296 0h74M256 25v54m0 356v52"/></g>
+<path d="M78 512q18-105 91-143 43-23 87-25 46 2 88 25 72 38 90 143z" fill="url(#coat)" stroke="#bceeff" stroke-width="4"/>
+<path d="M163 383l-42 94 87-31 48 52 50-52 86 31-42-94q-42-35-94-35-52 0-93 35z" fill="#192849" stroke="#8cdcf4" stroke-width="3"/>
+<path d="M202 356l54 87 54-87-54-29z" fill="#eafaff" opacity=".92"/><path d="M238 390l18 42 18-42-18-29z" fill="url(#gold)"/>
+<path d="M226 304h60v70q-30 27-60 0z" fill="url(#skin)"/>
+<path d="M132 190q-3-122 118-147 111-22 150 82 24 63 1 173-15 119-86 174l-32-82-52 7-44 76q-79-61-80-179z" fill="url(#hair)" stroke="#c7edff" stroke-width="5"/>
+<path d="M169 174q14-91 89-99 83-7 112 74 13 40-2 117-16 76-61 99-47 25-92-4-46-31-54-100-8-50 8-87z" fill="url(#skin)" stroke="#f6d5e0" stroke-width="2"/>
+<path d="M144 192q-6-100 91-139 90-36 159 37 22 24 28 62-37-35-73-34-47 2-82 48-31-41-74-22-23 10-49 48z" fill="url(#hair)"/>
+<path d="M157 175q-37 47-24 137l-30-35q-7-94 40-148zM359 145q58 37 47 133l34-40q4-87-53-129z" fill="url(#hair)"/>
+<path d="M174 230q24-23 51-4m62 0q28-20 54 4" fill="none" stroke="#4a456f" stroke-width="8" stroke-linecap="round"/>
+<path d="M180 248q24-21 49 0-5 30-25 30-18 0-24-30zM291 248q24-21 49 0-5 30-25 30-18 0-24-30z" fill="url(#eye)" stroke="#31446f" stroke-width="2"/>
+<ellipse cx="204" cy="257" rx="6" ry="13" fill="#17264b"/><ellipse cx="315" cy="257" rx="6" ry="13" fill="#17264b"/><circle cx="199" cy="250" r="5" fill="#fff"/><circle cx="310" cy="250" r="5" fill="#fff"/>
+<path d="M256 263q-8 22 3 26" fill="none" stroke="#bf7e8d" stroke-width="4" stroke-linecap="round"/><path d="M233 311q23 17 47 0" fill="none" stroke="#a64d70" stroke-width="5" stroke-linecap="round"/>
+<ellipse cx="177" cy="294" rx="18" ry="8" fill="#e98da5" opacity=".34"/><ellipse cx="337" cy="294" rx="18" ry="8" fill="#e98da5" opacity=".34"/>
+<path d="M167 362q-24 5-49 46l76-4 40 38 22-48 24 48 40-38 76 4q-24-41-49-46l-76 25z" fill="url(#coat)" stroke="#b8eaff" stroke-width="4"/>
+<path d="M256 387l20 32-20 43-20-43z" fill="#78e6ff" stroke="#fff" stroke-width="2"/>
+<path d="M256 48l10 23 25 3-19 17 5 25-21-13-22 13 5-25-19-17 25-3z" fill="url(#gold)" stroke="#fff0c1" stroke-width="2"/>
+<path d="M183 115q-31-21-19-54 21 29 47 25m119 3q42-12 48-48 25 39-2 72" fill="none" stroke="#effaff" stroke-width="9" stroke-linecap="round"/>
+<g fill="#e8fbff"><circle cx="102" cy="187" r="4"/><circle cx="407" cy="205" r="5"/><circle cx="105" cy="417" r="4"/><circle cx="409" cy="405" r="4"/><circle cx="352" cy="87" r="3"/><circle cx="144" cy="75" r="3"/></g>
+<rect x="128" y="464" width="256" height="31" rx="15" fill="#101a35" stroke="url(#gold)" stroke-width="1.5"/><text x="256" y="485" text-anchor="middle" fill="#f3e8c8" font-family="system-ui,sans-serif" font-size="15" font-weight="900" letter-spacing="3">HIKARI · 228</text>
+</svg>
