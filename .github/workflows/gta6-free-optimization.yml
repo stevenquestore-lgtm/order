@@ -1,0 +1,41 @@
+name: Build GTA 6 FREE APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - gta6-free-optimization
+    paths:
+      - 'gta6-free-optimization/**'
+      - '.github/workflows/gta6-free-optimization.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          accept-android-sdk-licenses: true
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build standalone APK
+        run: gradle -p gta6-free-optimization :app:assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTA-6-FREE-Optimization-APK
+          path: gta6-free-optimization/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
