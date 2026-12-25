@@ -221,3 +221,13 @@ test('shared winter gifts recur every two minutes and their track starts after t
   assert.match(music, /winterGiftMusicStopTimer/);
   assert.match(music, /winterGiftMusicResolve\(false\)/);
 });
+
+
+test('shared winter gifts now use a five-minute server drop cycle and reduced polling', () => {
+  const cadence = read('bloodchaos-ban/supabase/migrations/20261225190225_bc_winter_gift_five_minute_cycle_v1.sql');
+  const network = read('bloodchaos-ban/app/src/main/assets/www/winter-gift-network.js');
+  assert.match(cadence, /next_drop_at=clock_timestamp\(\)\+interval '2 minutes'/);
+  assert.match(cadence, /next_drop_at=clock_timestamp\(\)\+interval '5 minutes'/);
+  assert.match(cadence, /next_drop_at=greatest\(next_drop_at,clock_timestamp\(\)\+interval '5 minutes'\)/);
+  assert.match(network, /setInterval\(poll,10000\)/);
+});
