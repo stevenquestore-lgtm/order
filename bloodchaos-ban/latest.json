@@ -1,16 +1,16 @@
 {
-  "versionName": "1.7.410",
-  "versionCode": 526,
-  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.410/BLOODCHAOS-1.7.410.apk",
+  "versionName": "1.7.411",
+  "versionCode": 527,
+  "apkUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.411/BLOODCHAOS-1.7.411.apk",
   "urls": [
-    "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.410/BLOODCHAOS-1.7.410.apk",
+    "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.411/BLOODCHAOS-1.7.411.apk",
     "https://github.com/stevenquestore-lgtm/order/releases/latest/download/BLOODCHAOS-latest.apk"
   ],
-  "sha256": "b9bb769262871566ee0b83a9da86989066e458658840156c22b9e30048a2a9e7",
-  "size": 468742328,
-  "musicPackUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.410/BLOODCHAOS-music-pack.zip",
+  "sha256": "033fa16d981d4ca7da1c055e6b181818caa9c8923983dca1e24550dde65067ea",
+  "size": 468756733,
+  "musicPackUrl": "https://github.com/stevenquestore-lgtm/order/releases/download/v1.7.411/BLOODCHAOS-music-pack.zip",
   "musicPackSha256": "88254338b289d1c43010382def2062aadfde6c324370a7df000ee598536417cf",
   "musicPackSize": 431836341,
   "musicTrackCount": 176,
-  "releaseNotes": "Обновление BLOODCHAOS 1.7.410 · зимние подарки, казино BCoin и Delta Updater; полная офлайн-библиотека из 176 треков встроена в APK"
+  "releaseNotes": "Обновление BLOODCHAOS 1.7.411 · полная офлайн-библиотека из 176 треков уже встроена в APK"
 }
