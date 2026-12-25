@@ -28,9 +28,12 @@ jobs:
           test -s dist/index.html
           test -s dist/browser-compat.js
           test -s dist/manifest.webmanifest
-          test -s dist/sw.js\n          test -s dist/store.html
+          test -s dist/sw.js
+          test -s dist/store.html\n          test -s dist/store.html
           grep -q 'browser-compat.js' dist/index.html
-          grep -q 'manifest.webmanifest' dist/index.html\n          grep -q 'bc_market_products' dist/store.js\n          grep -q 'bc_market_reviews' dist/store.js
+          grep -q 'manifest.webmanifest' dist/index.html
+          grep -q 'bc_market_products' dist/store.js
+          grep -q 'bc_market_reviews' dist/store.js\n          grep -q 'bc_market_products' dist/store.js\n          grep -q 'bc_market_reviews' dist/store.js
       - name: Test browser PWA compatibility foundation
         run: node --test .github/tests/browser-pwa-foundation.test.cjs
       - name: Syntax-check browser compatibility layer
