@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 
 const webRoot = resolve(process.cwd(), 'bloodchaos-ban/app/src/main/assets/www');
-export default defineConfig({
+export default defineConfig({\n  plugins: [{\n    name: 'storefront-root-entry',\n    generateBundle(_options, bundle) {\n      const page = bundle['store.html'];\n      if (page) { page.fileName = 'index.html'; bundle['index.html'] = page; delete bundle['store.html']; }\n    }\n  }],
   root: webRoot,
   publicDir: false,
   base: './',
