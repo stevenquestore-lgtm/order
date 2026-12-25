@@ -251,11 +251,28 @@ test('Tik Blood samples fresh rotating Pixabay pages', () => {
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v8"'));
+  assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v9:"'));
+  assert.ok(js.includes('const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v8"'));
+  assert.ok(js.includes('localStorage.setItem(CACHE_KEY + activeCategory'));
   assert.ok(js.includes('const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"]'));
   assert.ok(js.includes('localStorage.getItem(legacyKey)'));
   assert.ok(js.includes('localStorage.removeItem(legacyKey)'));
   assert.ok(js.includes('const SEEN_LIMIT = 10000'));
+});
+
+test('Tik Blood switches genres from a per-category cache and refreshes without blocking the player', () => {
+  const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const cache = js.slice(js.indexOf('function saveCache()'), js.indexOf('// Loading the manifest'));
+  assert.match(cache, /CACHE_KEY \+ activeCategory/);
+  assert.match(cache, /function readCache\(category = activeCategory\)/);
+  assert.match(cache, /CACHE_KEY \+ "all"/);
+  assert.match(cache, /String\(item\.category \|\| ""\) === category/);
+  const category = js.slice(js.indexOf('function setFeedCategory'), js.indexOf('window.BCTikBloodSetCategory'));
+  assert.match(category, /const cached = readCache\(activeCategory\)/);
+  assert.match(category, /videos = cached && cached\.length \? shuffle\(cached\) : \[\]/);
+  assert.match(category, /feedPromise = null/);
+  assert.match(category, /fetchFeed\(false\)/);
+  assert.doesNotMatch(category, /fetchFeed\(true\)/);
 });
 
 test('Tik Blood controls use the refreshed responsive visual treatment', () => {
@@ -268,7 +285,7 @@ test('Tik Blood controls use the refreshed responsive visual treatment', () => {
 
 test('Tik Blood protects the active stream before warming one upcoming clip', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.match(js, /bufferedAheadSeconds\(video\) >= 12/);
+  assert.match(js, /bufferedAheadSeconds\(video\) >= 4/);
   assert.match(js, /standby\.preload = desiredPreload/);
   assert.match(js, /desiredPreload === "auto"/);
   assert.match(js, /timeupdate/);
