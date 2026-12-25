@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 30,
+  "assetVersion": 31,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -8,6 +8,56 @@
       "path": "app.js",
       "sha256": "ae205c35dc7b19c58a6467571b1dfd0f18e4a84291472d2da6af05acd30c5afb",
       "size": 240477
+    },
+    {
+      "path": "assets/bcoin/aurora-frame.svg",
+      "sha256": "2c7a33b20828bd6ada250dfd4130d509d341e632663b166e845c65f8c517e684",
+      "size": 1112
+    },
+    {
+      "path": "assets/bcoin/crimson-frame.svg",
+      "sha256": "1859ce38b2b685730fdedd3c6c936ff0c16c5a7103d04c67e3146a662b85a1d7",
+      "size": 1047
+    },
+    {
+      "path": "assets/bcoin/emblem-dragon.svg",
+      "sha256": "e2808ddc043d329136d28cc5ef72f30922153a55c8140203b75a1af91def6945",
+      "size": 1119
+    },
+    {
+      "path": "assets/bcoin/emblem-phoenix.svg",
+      "sha256": "bbc7162bab3020dce29c31a2e642bee0cc5cc339c42d385baf38ed1cce12c5dc",
+      "size": 1073
+    },
+    {
+      "path": "assets/bcoin/emblem-raven.svg",
+      "sha256": "7d4ddd6386926cce27d96d05172bca3aad7de692de79e6e7e2692e95125cdc05",
+      "size": 1116
+    },
+    {
+      "path": "assets/bcoin/hikari-night.svg",
+      "sha256": "9e95793532e1a6486b40905686590359ce790af9620bba6bbd20a85f44798184",
+      "size": 1818
+    },
+    {
+      "path": "assets/bcoin/hikari-rose.svg",
+      "sha256": "9c1068d1d362c9a3a9b0190f37200df62eb1a081b4c9d75229e3f938c91b66ad",
+      "size": 1840
+    },
+    {
+      "path": "assets/bcoin/royal-frame.svg",
+      "sha256": "0c5192eecfc7e12653c4bd50acadd713bff7fc5cf8b62b36918c4b8f6ea837ea",
+      "size": 1113
+    },
+    {
+      "path": "bloodchaos-coins.css",
+      "sha256": "5d2d174ec0efeb63efc935116a63a4042cb0e8ee54ac4f565b94d1a4baa857de",
+      "size": 38896
+    },
+    {
+      "path": "bloodchaos-coins.js",
+      "sha256": "d0096eb90e1a6b9b3e7cd8848492f22defd8703d0d3556f520da644103a6f301",
+      "size": 25531
     },
     {
       "path": "burp-game.js",
@@ -31,8 +81,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "5c1bb6844eac65dca10625588210425589af7c95bdb59603de65a05590ff1cde",
-      "size": 154721
+      "sha256": "b4557c066a7dddf0a756707de156f46bbad9c2d616b5b23f776e2bdd80bfdfff",
+      "size": 155636
     },
     {
       "path": "music-pack.js",

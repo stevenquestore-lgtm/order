@@ -571,25 +571,45 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
    <div id="bcCentralError" class="bc-central-error hidden">Не удалось загрузить данные BCOIN CENTRAL. Проверь интернет и повтори попытку.</div>
 </section>
 <section id="bcoins" class="store hidden bc-coin-store">
- <div class="store-head"><small>BLOODCHAOS REWARDS · PLAY & EARN</small><h2>BCOIN <em>ВИТРИНА</em></h2><p>Играй, выполняй задания, собирай BCoin и забирай эксклюзивные награды.</p></div>
+ <div class="store-head bc-market-head"><small>THE COMMANDER COLLECTION · PLAY TO EARN</small><h2>BCOIN <em>EXCHANGE</em></h2><p>Забирай награды за игру. Собирай редкие серии. Создавай свой профиль.</p><div class="bc-market-head-tags"><span>✦ РЕДКИЕ КОЛЛЕКЦИИ</span><span>◈ ЕДИНАЯ ВАЛЮТА BC</span></div></div>
  <div id="bcCoinLogin" class="bc-coin-login hidden"><span>♙</span><b>ВОЙДИ В АККАУНТ КОМАНДИРА</b><p>Баланс BCoin и все покупки привязываются к аккаунту. После входа они будут доступны на любом устройстве.</p><button type="button" class="bc-coin-action" id="bcCoinGoOnline">ОТКРЫТЬ ONLINE ↗</button></div>
  <div id="bcCoinError" class="bc-coin-login hidden"><span>⚠</span><b>НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ BCOIN</b><p id="bcCoinErrorText">Проверь интернет и повтори попытку.</p><button type="button" class="bc-coin-action" id="bcCoinRetry">ПОВТОРИТЬ ↻</button></div>
  <div id="bcCoinDashboard">
-  <div class="bc-coin-hero"><div class="bc-coin-hero-top"><span>ЛИЧНЫЙ БАЛАНС КОМАНДИРА</span><span>● BC ECONOMY</span></div><div class="bc-coin-balance-row"><div class="bc-coin-emblem">BC</div><div class="bc-coin-balance-copy"><small>ТВОИ BCoin</small><strong id="bcCoinBalance">0</strong><span>Копи валюту и открывай награды BLOODCHAOS</span></div></div></div>
+  <div class="bc-coin-hero bc-market-wallet"><div class="bc-coin-hero-top"><span>ЛИЧНЫЙ КОШЕЛЁК КОМАНДИРА</span><span>● SERVER VERIFIED</span></div><div class="bc-coin-balance-row"><div class="bc-coin-emblem">BC</div><div class="bc-coin-balance-copy"><small>ДОСТУПНО ДЛЯ ПОКУПОК</small><strong id="bcCoinBalance">0</strong><span>BCoin · твоя единая игровая валюта</span></div></div><div class="bc-market-wallet-foot"><span>Баланс обновляется после подтверждения сервером</span><span>✦ BLOODCHAOS</span></div></div>
   <div class="bc-coin-daily"><div class="bc-coin-daily-copy"><b>ЕЖЕДНЕВНЫЙ БОНУС · +5 BC</b><small id="bcCoinDailyStatus">Загружаем состояние бонуса…</small></div><button type="button" class="bc-coin-action" id="bcCoinDaily">ЗАБРАТЬ +5</button></div>
   <div class="bc-coin-mission"><div class="bc-coin-mission-top"><div><b>ОПЕРАЦИЯ ДНЯ</b><small id="bcCoinMissionStatus">Заверши 3 подтверждённые мини-игры и получи +15 BC.</small></div><strong id="bcCoinMissionCount">0 / 3</strong></div><div class="bc-coin-progress"><i id="bcCoinMissionBar" style="width:0%"></i></div></div>
-  <div class="bc-coin-metrics"><div class="bc-coin-metric"><small>ЗАРАБОТАНО</small><b id="bcCoinLifetimeEarned">0</b></div><div class="bc-coin-metric"><small>ПОТРАЧЕНО</small><b id="bcCoinLifetimeSpent">0</b></div><div class="bc-coin-metric"><small>ЗА ИГРЫ</small><b id="bcCoinDailyEarned">0</b></div></div>
-  <div class="bc-coin-earn"><div class="bc-coin-section-title"><b>КАК ЗАРАБОТАТЬ BCOIN</b><small>PLAY · COMPLETE · EARN</small></div><div class="bc-coin-earn-grid"><article><span>🎯</span><div><b>БОЕВОЙ ТИР</b><small>За завершённую сессию</small></div><strong>+5 BC</strong></article><article><span>🧠</span><div><b>ТАКТИЧЕСКАЯ ВИКТОРИНА</b><small>За завершённую операцию</small></div><strong>+7 BC</strong></article><article><span>☀️</span><div><b>БОНУС ДНЯ</b><small>Забирай один раз в день</small></div><strong>+5 BC</strong></article><article><span>🏅</span><div><b>ОПЕРАЦИЯ ДНЯ</b><small>3 мини-игры за день</small></div><strong>+15 BC</strong></article><article><span>⚔️</span><div><b>СТАЛЬНАЯ АРЕНА</b><small>За подтверждённую сервером операцию</small></div><strong>+5 BC</strong></article><article><span>🏆</span><div><b>ТАНКОВАЯ ДУЭЛЬ</b><small>За завершённый серверный бой</small></div><strong>+5 BC</strong></article></div><p class="bc-coin-earn-note">Тир, викторина, Стальная арена и танковые дуэли: до 25 BC за игры в день. Ежедневный бонус и награда за операцию начисляются отдельно.</p></div>
-  <section class="bc-case-section" aria-label="Коллекционные кейсы">
-   <div class="bc-coin-section-title"><b>BCOIN DROP · КЕЙСЫ</b><small>СЕРВЕРНЫЕ ШАНСЫ · ДО 3 ОТКРЫТИЙ В ДЕНЬ</small></div>
-   <div class="bc-case-disclosure"><span>⚖</span><div><b>ЧЕСТНЫЕ ШАНСЫ</b><small>Вероятности указаны до открытия. Результат выбирает сервер случайным криптографическим броском. Повтор уже имеющегося предмета автоматически превращается в BCoin.</small></div></div>
-   <div id="bcCoinCases" class="bc-case-grid"><div class="bc-coin-empty">ЗАГРУЖАЕМ КЕЙСЫ…</div></div>
-   <div class="bc-case-history-wrap"><div class="bc-coin-section-title"><b>ПОСЛЕДНИЕ ОТКРЫТИЯ</b><small>ТВОИ НАХОДКИ</small></div><div id="bcCoinCaseHistory" class="bc-case-history"><div class="bc-coin-empty">История открытий появится здесь.</div></div></div>
-  </section>
-  <div class="bc-coin-section-title"><b>НАГРАДЫ ВИТРИНЫ</b><small>ПОИСК · ФИЛЬТР · СОРТИРОВКА</small></div><div class="bc-store-toolbar" id="bcCoinFilters"><label class="bc-store-search"><span>⌕</span><input id="bcCoinSearch" type="search" placeholder="Найти предмет или награду…" autocomplete="off"></label><div class="bc-store-filter-row"><button type="button" class="active" data-coin-filter="all" aria-pressed="true">ВСЁ</button><button type="button" data-coin-filter="profile" aria-pressed="false">РАМКИ</button><button type="button" data-coin-filter="owned" aria-pressed="false">МОЁ</button><button type="button" data-coin-filter="available" aria-pressed="false">ДОСТУПНО</button><select id="bcCoinSort" aria-label="Сортировка предметов"><option value="featured">ПО ПОРЯДКУ</option><option value="price-low">СНАЧАЛА ДЕШЕВЛЕ</option><option value="price-high">СНАЧАЛА ДОРОЖЕ</option></select></div></div><div id="bcCoinCatalog" class="bc-coin-catalog"><div class="bc-coin-empty">Загружаем награды…</div></div>
-  <div class="bc-coin-section-title bc-coin-collection-heading"><b>МОЯ КОЛЛЕКЦИЯ</b><small>ТВОИ ПОЛУЧЕННЫЕ НАГРАДЫ</small></div><div id="bcCoinCollection" class="bc-coin-collection"><div class="bc-coin-empty">Загружаем коллекцию…</div></div>
-  <div class="bc-coin-coming"><span>🎁</span><div><b>ПОДАРКИ ПОД ЁЛКОЙ</b><small>Праздничные награды и новые коллекции появятся здесь.</small></div><i>SOON</i></div>
-  <div class="bc-coin-section-title"><b>ИСТОРИЯ BCoin</b><small>ПОСЛЕДНИЕ ОПЕРАЦИИ</small></div><div id="bcCoinLedger" class="bc-coin-ledger"><div class="bc-coin-empty">История загружается…</div></div>
+  <div class="bc-market-feature"><div><small>ВЫБИРАЙ · СОБИРАЙ · ВЫДЕЛЯЙСЯ</small><b>ТВОЯ СЛЕДУЮЩАЯ НАГРАДА</b><span>Рамки профиля, образы Хикари и коллекционные эмблемы — всё за BCoin.</span></div><span class="bc-market-feature-mark">✦</span></div>
+  <div class="bc-coin-section-title bc-market-catalog-title"><b>КАТАЛОГ НАГРАД</b><small>КОЛЛЕКЦИЯ BLOODCHAOS</small></div>
+  <div class="bc-store-toolbar bc-market-toolbar" id="bcCoinFilters">
+   <label class="bc-store-search"><span>⌕</span><input id="bcCoinSearch" type="search" placeholder="Поиск по коллекции…" autocomplete="off"></label>
+   <div class="bc-store-filter-row bc-market-filter-row">
+    <button type="button" class="active" data-coin-filter="all" aria-pressed="true">ВСЁ</button>
+    <button type="button" data-coin-filter="profile" aria-pressed="false">РАМКИ</button>
+    <button type="button" data-coin-filter="characters" aria-pressed="false">ОБРАЗЫ</button>
+    <button type="button" data-coin-filter="holiday" aria-pressed="false">ЗИМА</button>
+    <button type="button" data-coin-filter="collectible" aria-pressed="false">ЭМБЛЕМЫ</button>
+    <button type="button" data-coin-filter="owned" aria-pressed="false">МОЁ</button>
+    <button type="button" data-coin-filter="available" aria-pressed="false">ДОСТУПНО</button>
+    <select id="bcCoinSort" aria-label="Сортировка предметов"><option value="featured">ПО РЕДКОСТИ</option><option value="price-low">СНАЧАЛА ДЕШЕВЛЕ</option><option value="price-high">СНАЧАЛА ДОРОЖЕ</option></select>
+   </div>
+  </div>
+  <div id="bcCoinCatalog" class="bc-coin-catalog"><div class="bc-coin-empty">Загружаем коллекцию…</div></div>
+  <div class="bc-coin-section-title bc-coin-collection-heading"><b>МОЯ КОЛЛЕКЦИЯ</b><small>ТВОИ ПОЛУЧЕННЫЕ ПРЕДМЕТЫ</small></div>
+  <div id="bcCoinCollection" class="bc-coin-collection"><div class="bc-coin-empty">Загружаем коллекцию…</div></div>
+  <details class="bc-market-extra"><summary><span>BCOIN DROP · КЕЙСЫ</span><small>Шансы и последние открытия</small><b>＋</b></summary>
+   <section class="bc-case-section" aria-label="Коллекционные кейсы">
+    <div class="bc-case-disclosure"><span>⚖</span><div><b>ЧЕСТНЫЕ ШАНСЫ</b><small>Вероятности указаны до открытия. Результат выбирает сервер случайным криптографическим броском. Повтор уже имеющегося предмета автоматически превращается в BCoin.</small></div></div>
+    <div id="bcCoinCases" class="bc-case-grid"><div class="bc-coin-empty">ЗАГРУЖАЕМ КЕЙСЫ…</div></div>
+    <div class="bc-case-history-wrap"><div class="bc-coin-section-title"><b>ПОСЛЕДНИЕ ОТКРЫТИЯ</b><small>ТВОИ НАХОДКИ</small></div><div id="bcCoinCaseHistory" class="bc-case-history"><div class="bc-coin-empty">История открытий появится здесь.</div></div></div>
+   </section>
+  </details>
+  <details class="bc-market-extra"><summary><span>КАК ЗАРАБОТАТЬ BCoin</span><small>Игры, задания и бонусы</small><b>＋</b></summary>
+   <div class="bc-coin-earn"><div class="bc-coin-earn-grid"><article><span>🎯</span><div><b>БОЕВОЙ ТИР</b><small>За завершённую сессию</small></div><strong>+5 BC</strong></article><article><span>🧠</span><div><b>ТАКТИЧЕСКАЯ ВИКТОРИНА</b><small>За завершённую операцию</small></div><strong>+7 BC</strong></article><article><span>☀️</span><div><b>БОНУС ДНЯ</b><small>Один раз в день</small></div><strong>+5 BC</strong></article><article><span>🏅</span><div><b>ОПЕРАЦИЯ ДНЯ</b><small>3 мини-игры за день</small></div><strong>+15 BC</strong></article><article><span>⚔️</span><div><b>СТАЛЬНАЯ АРЕНА</b><small>За подтверждённую операцию</small></div><strong>+5 BC</strong></article><article><span>🏆</span><div><b>ТАНКОВАЯ ДУЭЛЬ</b><small>За завершённый серверный бой</small></div><strong>+5 BC</strong></article></div><p class="bc-coin-earn-note">Награды за игры начисляются после серверной проверки. Локальные результаты не создают BCoin.</p></div>
+  </details>
+  <details class="bc-market-extra"><summary><span>СТАТИСТИКА И ИСТОРИЯ</span><small>Начисления и траты</small><b>＋</b></summary>
+   <div class="bc-coin-metrics"><div class="bc-coin-metric"><small>ЗАРАБОТАНО</small><b id="bcCoinLifetimeEarned">0</b></div><div class="bc-coin-metric"><small>ПОТРАЧЕНО</small><b id="bcCoinLifetimeSpent">0</b></div><div class="bc-coin-metric"><small>ЗА ИГРЫ СЕГОДНЯ</small><b id="bcCoinDailyEarned">0</b></div></div>
+   <div id="bcCoinLedger" class="bc-coin-ledger"><div class="bc-coin-empty">История загружается…</div></div>
+  </details>
  </div>
  <div id="bcCoinToast" class="bc-coin-toast" aria-live="polite"></div>
 </section>

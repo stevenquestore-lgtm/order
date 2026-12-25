@@ -312,6 +312,7 @@ jobs:
               Path("bloodchaos-ban/supabase/migrations/20261220142000_bc_retire_pet_progression_keep_hikari_appearance.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261223165806_hikari_durak_rules_overhaul.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261224190000_hikari_durak_winner_resolution.sql"),
+              Path("bloodchaos-ban/supabase/migrations/20261226190000_bc_coin_storefront_exchange_refresh.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261221041406_20261221100000_bc_steel_arena_permanent_upgrades_v1.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261221042824_fix_steel_arena_undefined_request_id_v1.sql"),
               Path("bloodchaos-ban/supabase/migrations/20261220130000_bc_steel_arena_bcoin_only.sql"),
@@ -546,6 +547,32 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f .github/tests/bcoin-season-2-runtime.sql
+
+  bcoin-storefront-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Replay BCoin Exchange catalog seed and verify idempotency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f .github/tests/bcoin-storefront-catalog-runtime.sql
 
   full-economy-runtime:
     runs-on: ubuntu-latest

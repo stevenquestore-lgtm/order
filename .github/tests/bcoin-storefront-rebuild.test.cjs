@@ -9,6 +9,7 @@ const html=read('index.html');
 const coins=read('bloodchaos-coins.js');
 const css=read('bloodchaos-coins.css');
 const app=read('app.js');
+const migration=fs.readFileSync(path.resolve(__dirname,'../../bloodchaos-ban/supabase/migrations/20261226190000_bc_coin_storefront_exchange_refresh.sql'),'utf8');
 
 test('BCoin storefront exposes searchable, category and ownership filters plus sorting',()=>{
  for(const id of ['bcCoinSearch','bcCoinFilters','bcCoinSort'])assert.ok(html.includes('id="'+id+'"'),id);
@@ -63,4 +64,30 @@ test('mobile storefront and case animations respect compact layouts and reduced 
  assert.match(css,/@media\(max-width:420px\)/);
  assert.match(css,/\.bc-case-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
+});
+
+
+test('BCoin exchange has a compact collection-first storefront with real category filters',()=>{
+ for(const filter of ['all','profile','characters','holiday','collectible','owned','available'])assert.ok(html.includes('data-coin-filter="'+filter+'"'),filter);
+ assert.match(html,/class="store-head bc-market-head"/);
+ assert.match(html,/class="bc-market-feature"/);
+ assert.match(html,/class="bc-market-extra"/);
+ assert.match(css,/\.bc-coin-catalog\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(coins,/\['profile','characters','holiday','collectible'\]\.includes\(catalogFilter\)/);
+});
+
+test('new BCoin collectibles are server catalog items and profile frames remain equippable',()=>{
+ for(const id of ['commander_crimson_frame','commander_aurora_frame','commander_royal_frame','hikari_rose_portrait','hikari_night_portrait','emblem_dragon','emblem_phoenix','emblem_raven'])assert.ok(coins.includes(id),id);
+ assert.match(coins,/commander_crimson_frame':'bc-frame-crimson'/);
+ assert.match(coins,/commander_aurora_frame':'bc-frame-aurora'/);
+ assert.match(coins,/commander_royal_frame':'bc-frame-royal'/);
+ assert.match(coins,/window\.BloodChaosEquipmentAPI\.action\(action/);
+});
+
+
+test('BCoin Exchange catalog seed migration adds eight new server-owned collectibles',()=>{
+ const migration=fs.readFileSync(path.resolve(__dirname,'../../bloodchaos-ban/supabase/migrations/20261226190000_bc_coin_storefront_exchange_refresh.sql'),'utf8');
+ for(const id of ['commander_crimson_frame','commander_aurora_frame','commander_royal_frame','hikari_rose_portrait','hikari_night_portrait','emblem_dragon','emblem_phoenix','emblem_raven'])assert.ok(migration.includes("'"+id+"'"),id);
+ assert.match(migration,/on conflict \(id\) do update/i);
+ assert.match(migration,/max_per_user,sort_order/i);
 });
