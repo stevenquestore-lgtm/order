@@ -596,9 +596,9 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
 <div class="game-card"><div class="game-top"><span>02 / ТЕХНИЧЕСКИЙ ОТДЕЛ</span><span class="game-tag">ЗНАНИЯ</span></div><h3>КЛАССЫ И ТАКТИКА</h3><p id="quizQuestion">Семь сложных боевых сценариев. Анализируй карту, состав техники и направление угрозы.</p><div id="quizVisual" class="quiz-visual" aria-label="Тактическая схема вопроса"><div class="quiz-visual-placeholder">TACTICAL BRIEFING<br><small>СХЕМА ПОЯВИТСЯ ПЕРЕД ВОПРОСОМ</small></div></div><div id="quizAnswers" class="quiz-answers"><button class="game-btn" id="quizStart">НАЧАТЬ ВИКТОРИНУ</button></div><div id="quizFeedback" class="quiz-feedback"></div></div>
 
 <div class="game-card burp-game-card" id="burpGame">
- <div class="game-top"><span>03 / SOUND LAB · 7 УРОВНЕЙ</span><span class="game-tag">АРКАДА</span></div>
- <h3>ОТРЫЖКА: ПРОКАЧАЙ ЗВУК</h3>
- <p>Семь коротких испытаний: набирай ритм, удерживай давление и открывай всё более мощный звук. Каждый пройденный уровень делает отрыжку громче.</p>
+ <div class="game-top"><span>03 / MEME PATROL · 228 УРОВНЕЙ</span><span class="game-tag">АРКАДА</span></div>
+ <h3>ОТРЫЖКА 228: МЕМ-ПАТРУЛЬ</h3>
+ <p>228 вопросов по статье 228 УК РФ. За каждый правильный ответ персонаж делает столько отрыжек, каков номер уровня. После каждой — выходит мем-патруль с документами и танковыми приколами.</p>
  <div class="burp-game-stage">
   <div class="burp-game-topline"><b id="burpLevelLabel">УРОВЕНЬ 1 / 7</b><span id="burpSoundLevel">ГРОМКОСТЬ 10%</span></div>
   <div class="burp-game-volume"><i id="burpVolumeFill"></i></div>
@@ -610,7 +610,10 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
    <button type="button" class="game-btn burp-action-button" id="burpAction" disabled>РЫГНУТЬ</button>
    <button type="button" class="game-btn burp-next-button hidden" id="burpNext">СЛЕДУЮЩИЙ УРОВЕНЬ</button>
   </div>
-  <small class="burp-game-footnote">Звук создаётся прямо в приложении. Прогресс уровней сохраняется на устройстве.</small>
+  <div class="burp-question-panel"><div id="burpQuestion" class="burp-question">228 уровней. 228 вопросов. Каждый следующий уровень добавляет одну отрыжку.</div><div id="burpAnswers" class="burp-answers hidden"></div></div>
+  <div class="burp-character-row"><div id="burpActor" class="burp-actor" aria-label="Персонаж готовится рыгнуть">🤢</div><div class="burp-character-caption">ЭКИПАЖНЫЙ РЫГАТОР · УРОВЕНЬ <span id="burpActorLevel">228</span></div></div>
+  <div id="burpPolice" class="burp-police hidden"><div class="burp-police-avatar">👮</div><div class="burp-police-copy"><b id="burpPoliceLine">Слышь, командир, документы на отрыжку предъяви!</b><small id="burpPoliceMeme">TANKS BLITZ · МЕМ-ПАТРУЛЬ</small><div class="burp-police-id"><span>УДОСТОВЕРЕНИЕ</span><strong>МЕМ-ПАТРУЛЬ 228</strong><small>СЛУЖБА КОНТРОЛЯ ЭКИПАЖА</small></div></div></div>
+  <small class="burp-game-footnote">228 уровней · 228 вопросов · звуки подключаются из папки burp-sounds. Игровая викторина, не юридическая консультация.</small>
  </div>
 </div>
 
