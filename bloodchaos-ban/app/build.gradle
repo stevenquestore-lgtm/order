@@ -381,17 +381,62 @@ def downloadBlastarAssets = tasks.register('downloadBlastarAssets') {
             def temp = new File(target.parentFile, target.name + '.download')
             temp.delete()
             def sourceUrl = "https://raw.githubusercontent.com/" + manifest.repository + "/" + manifest.commit + "/" + item.source
-            def connection = new URL(sourceUrl).openConnection()
-            connection.connectTimeout = 20000
-            connection.readTimeout = 60000
-            connection.setRequestProperty('User-Agent', 'BLOODCHAOS-Android-Build/1.0')
-            if (connection instanceof java.net.HttpURLConnection) {
-                connection.instanceFollowRedirects = true
-                def code = connection.responseCode
-                if (code != 200) throw new GradleException("BLOOD SPACE asset download failed (" + code + "): " + item.source)
+            // Retry transient CDN/network failures; never accept an unverified partial download.
+            final int maxAttempts = 5
+            boolean downloaded = false
+            String lastFailure = null
+            for (int attempt = 1; attempt <= maxAttempts && !downloaded; attempt++) {
+                java.net.HttpURLConnection http = null
+                try {
+                    def connection = new URL(sourceUrl).openConnection()
+                    connection.connectTimeout = 20000
+                    connection.readTimeout = 60000
+                    connection.setRequestProperty('User-Agent', 'BLOODCHAOS-Android-Build/1.1')
+                    connection.setRequestProperty('Accept', 'application/octet-stream')
+                    if (connection instanceof java.net.HttpURLConnection) {
+                        http = connection
+                        http.instanceFollowRedirects = true
+                        def code = http.responseCode
+                        if (code != 200) {
+                            try {
+                                def errorStream = http.errorStream
+                                if (errorStream != null) errorStream.close()
+                            } catch (Exception ignored) { }
+                            boolean retryable = code == 408 || code == 429 || (code >= 500 && code <= 599)
+                            lastFailure = "HTTP " + code
+                            if (!retryable) {
+                                throw new GradleException("BLOOD SPACE asset download failed (" + code + "): " + item.source)
+                            }
+                            if (attempt == maxAttempts) break
+                        } else {
+                            http.inputStream.withCloseable { input ->
+                                temp.withOutputStream { output -> output << input }
+                            }
+                            downloaded = true
+                        }
+                    } else {
+                        connection.inputStream.withCloseable { input ->
+                            temp.withOutputStream { output -> output << input }
+                        }
+                        downloaded = true
+                    }
+                } catch (GradleException permanentFailure) {
+                    throw permanentFailure
+                } catch (Exception networkFailure) {
+                    lastFailure = networkFailure.class.simpleName + ": " + String.valueOf(networkFailure.message)
+                    if (attempt == maxAttempts) break
+                } finally {
+                    if (http != null) http.disconnect()
+                }
+                if (!downloaded && attempt < maxAttempts) {
+                    long delayMs = Math.min(16000L, 1000L * (1L << (attempt - 1)))
+                    println("BLOOD SPACE: attempt " + attempt + "/" + maxAttempts + " failed for " + item.source + " (" + lastFailure + "); retrying in " + delayMs + " ms.")
+                    Thread.sleep(delayMs)
+                }
             }
-            connection.inputStream.withCloseable { input ->
-                temp.withOutputStream { output -> output << input }
+            if (!downloaded) {
+                temp.delete()
+                throw new GradleException("BLOOD SPACE asset download failed after " + maxAttempts + " attempts: " + item.source + " (" + lastFailure + ").")
             }
             if (!temp.isFile() || temp.length() != (item.size as long)) {
                 def actual = temp.exists() ? temp.length() : 0L
