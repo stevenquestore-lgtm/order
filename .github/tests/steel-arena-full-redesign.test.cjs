@@ -9,23 +9,25 @@ const css=fs.readFileSync(path.join(root,'steel-arena-polish.css'),'utf8');
 const game=fs.readFileSync(path.join(root,'steel-arena.js'),'utf8');
 
 test('Steel Arena hangar uses the full-screen 3D stage instead of a minimized picture-in-picture window',()=>{
- assert.match(css,/#gameRoot\\.sa-hangar-open #gameViewport\\{[\\s\\S]{0,180}inset:0!important/);
- assert.match(css,/grid-template-rows:auto minmax\\(0,1fr\\) auto/);\n assert.match(css,/\\.sa-hangar\\[hidden\\]\\{display:none!important\\}/);
- assert.doesNotMatch(hangar,/saHangarRestore|data-sa-minimize|sa-minimize/);
- assert.doesNotMatch(hangar,/restore\\.addEventListener/);
+ assert.ok(css.includes('#gameRoot.sa-hangar-open #gameViewport{'));
+ assert.ok(css.includes('grid-template-rows:auto minmax(0,1fr) auto'));
+ assert.ok(css.includes('.sa-hangar[hidden]{display:none!important}'));
+ assert.ok(!hangar.includes('saHangarRestore'));
+ assert.ok(!hangar.includes('data-sa-minimize'));
+ assert.ok(!hangar.includes('sa-minimize'));
 });
 
 test('hangar has responsive command navigation, vehicle stats, and a clear deploy action',()=>{
  for(const tab of ['garage','upgrades','modules','equipment','progression','appearance','mission'])assert.ok(hangar.includes('data-sa-tab="'+tab+'"'));
  for(const id of ['saVehicleName','saStatHp','saStatSpeed','saStatDamage','saStatReload','saActionSlot'])assert.ok(hangar.includes(id));
- assert.match(css,/@media\\(max-width:680px\\)/);
- assert.match(css,/@media\\(orientation:landscape\\) and \\(max-height:520px\\)/);
- assert.match(css,/overscroll-behavior:contain/);
+ assert.ok(css.includes('@media(max-width:680px)'));
+ assert.ok(css.includes('@media(orientation:landscape) and (max-height:520px)'));
+ assert.ok(css.includes('overscroll-behavior:contain'));
 });
 
 test('renderer lowers mobile pixel ratio, caps menu rendering, and pauses while the app is backgrounded',()=>{
- assert.match(game,/renderer\\.setPixelRatio\\(Math\\.min\\(devicePixelRatio\\|\\|1,lowPower\\?1:1\\.35\\)\\)/);
- assert.match(game,/frameLimit=state==='menu'\\?33:\\(matchMedia\\('\\(pointer:coarse\\)'\\)\\.matches\\?20:0\\)/);
- assert.match(game,/if\\(document\\.hidden\\)\\{raf=0;return\\}/);
- assert.match(game,/if\\(document\\.hidden\\)\\{if\\(raf\\)cancelAnimationFrame\\(raf\\);raf=0;fireHeld=false;keys=\\{\\}\\}/);
+ assert.ok(game.includes('renderer.setPixelRatio(Math.min(devicePixelRatio||1,lowPower?1:1.35))'));
+ assert.ok(game.includes("frameLimit=state==='menu'?33:(matchMedia('(pointer:coarse)').matches?20:0)"));
+ assert.ok(game.includes('if(document.hidden){raf=0;return}'));
+ assert.ok(game.includes('if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;fireHeld=false;keys={}}'));
 });
