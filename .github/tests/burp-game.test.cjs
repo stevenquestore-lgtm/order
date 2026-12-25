@@ -24,4 +24,5 @@ assert.match(html,/id="burpPolice" class="burp-police"/);
 assert.match(html,/228 разных ситуаций/);
 assert.match(css,/\.burp-hikari/);
 assert.match(css,/\.burp-police\.hidden\{display:flex!important\}/);
+assert.match(css,/\.burp-hikari\.hidden\{display:none!important\}/);
 console.log('Burp game checks passed: 228 unique scenario questions, one shuffled burp every five seconds until correct answer, persistent patrol, Hikari voice roast.');
