@@ -42,7 +42,7 @@ assert.match(html,/id="burpHikari"/);
 assert.match(html,/id="burpHikariPortrait"/);
 assert.doesNotMatch(html,/💩|🤢/);
 assert.match(html,/30 000 BCOIN/);
-assert.match(html,/id="homeDeploy"[^>]*burp-home-deploy/);
+assert.match(html,/class="home-deploy burp-home-deploy" id="homeDeploy"/);
 assert.match(html,/id="burpPolice" class="burp-police"/);
 assert.match(html,/ВОПРОС ОТКРЫВАЕТСЯ АВТОМАТИЧЕСКИ/);
 assert.match(html,/id="burpActorMeme"/);
