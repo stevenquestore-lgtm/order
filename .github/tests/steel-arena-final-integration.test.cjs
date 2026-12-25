@@ -104,7 +104,9 @@ test('Stage 8 collection schema remains isolated, authenticated and BCoin-only',
 
 test('responsive mobile controls and reduced-cost graphics remain enabled',()=>{
  assert.match(arena,/const lowPower=matchMedia\('\(max-width: 760px\)'\)/);
- assert.match(arena,/renderer\.setPixelRatio\(Math\.min\(devicePixelRatio\|\|1,lowPower\?1\.1:1\.5\)\)/);
+ assert.match(arena,/renderer\.setPixelRatio\(Math\.min\(devicePixelRatio\|\|1,lowPower\?1:1\.35\)\)/);
+ assert.match(arena,/frameLimit=state==='menu'\?33/);
+ assert.match(arena,/cancelAnimationFrame\(raf\)/);
  assert.match(arena,/renderer\.shadowMap\.enabled=!lowPower/);
  assert.match(arena,/function bindStick/);
  assert.match(arena,/pointercancel/);

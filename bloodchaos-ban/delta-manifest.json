@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 13,
+  "assetVersion": 14,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -10,9 +10,19 @@
       "size": 240477
     },
     {
+      "path": "burp-game.js",
+      "sha256": "c0bb9f5e25da9ab1c14e0f8c72b29f1d04bc11f6fa34ad807f370d8fa1d2a72b",
+      "size": 7582
+    },
+    {
       "path": "index.html",
-      "sha256": "16e041836ac155417524a494c71892514f2a7b319866db39f537ff47b15abc57",
-      "size": 148392
+      "sha256": "ffc0f8d0956045553265971a56554455160d00dbcf9df8fe0e4d559ff4d043ad",
+      "size": 150270
+    },
+    {
+      "path": "music-pack.js",
+      "sha256": "12239a79fd5c78fe92b76b086b81ff6b26ddf8ae652390169db6c331adde5869",
+      "size": 9958
     },
     {
       "path": "new-year-events.js",
@@ -23,6 +33,16 @@
       "path": "online.js",
       "sha256": "3fddd843ec03c67a9b4f4b7f4e25f26a2012167c0c25ac4244ef7a78fa19c0a2",
       "size": 119144
+    },
+    {
+      "path": "steel-arena-hangar.js",
+      "sha256": "d484b776ec93c084bfedf0af8238254a6abbbc7872a2fef86968d88fd717943d",
+      "size": 14389
+    },
+    {
+      "path": "steel-arena-polish.css",
+      "sha256": "ceedc9e3b6bacdf99de709c2bd5043997ef4f3a409f4a86dae9213fd1baede06",
+      "size": 27669
     },
     {
       "path": "steel-arena.css",
@@ -36,13 +56,13 @@
     },
     {
       "path": "steel-arena.js",
-      "sha256": "b3afed87136c697abe1b7055eef39b1d6cf78d1bf8d18d88c2be32202522e4bf",
-      "size": 103175
+      "sha256": "1c0902bc7accc11b490bd5f56acbfd9dd89b4e78959640f6bfc5bde38473a8c5",
+      "size": 103522
     },
     {
       "path": "style.css",
-      "sha256": "53a3ce9b98c27e673dbe156197b619190f64caf22b3f187547e6fd1e6efe9974",
-      "size": 500996
+      "sha256": "371f8c65b47ed2d84725a79429d2b10751685c9bb437305b5a978be8880e084e",
+      "size": 504305
     },
     {
       "path": "tik-blood.js",

@@ -113,6 +113,8 @@ jobs:
         run: node --test .github/tests/network-startup-recovery.test.cjs
       - name: Test BLOODCHAOS priority range targets, seven tactical scenarios and casino contracts
         run: node --test .github/tests/arcade-priority-objectives.test.cjs .github/tests/casino-daily-contracts.test.cjs
+      - name: Test seven-level Burp mini-game
+        run: node --check bloodchaos-ban/app/src/main/assets/www/burp-game.js && node .github/tests/burp-game.test.cjs
       - name: Test Steel Arena class signature abilities
         run: node --test .github/tests/steel-arena-class-abilities.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
 
@@ -214,6 +216,8 @@ jobs:
           node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-hangar.js
       - name: Test Steel Arena Reforged hangar
         run: node --test .github/tests/steel-arena-hangar.test.cjs
+      - name: Test Steel Arena full-screen redesign and render lifecycle
+        run: node --test .github/tests/steel-arena-full-redesign.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena-hangar.js && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
       - name: Test Steel Arena six-class vehicle progression and BCoin migration
         run: node --test .github/tests/steel-arena-vehicle-roster.test.cjs
       - name: Test Steel Arena modular loadouts and BCoin purchases
