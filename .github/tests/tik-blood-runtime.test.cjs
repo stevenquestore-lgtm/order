@@ -91,15 +91,15 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
 });
 
 
-test('Tik Blood uses the Pixabay CDN directly and keeps the Range proxy as a one-time fallback', () => {
+test('Tik Blood prefers the Range-enabled Edge stream and falls back to Pixabay CDN once', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts');
   assert.match(js, /function playbackUrl\(/);
-  assert.match(js, /return parsed\.href/);
+  assert.match(js, /const proxy = proxyPlaybackUrl\(source\)/);
   assert.match(js, /function proxyPlaybackUrl\(/);
-  assert.match(js, /function tryProxyFallback\(/);
-  assert.match(js, /element\.dataset\.tbProxyTried = "1"/);
-  assert.match(js, /tryProxyFallback\(element, "media_error"\)/);
+  assert.match(js, /function tryDirectFallback\(/);
+  assert.match(js, /element\.dataset\.tbDirectTried = "1"/);
+  assert.match(js, /tryDirectFallback\(element, "media_error"\)/);
   assert.match(js, /video\.src = playbackUrl\(item\.url\)/);
   assert.match(js, /standby\.src = playbackUrl\(nextItem\.url\)/);
   assert.match(js, /НАЖМИ НА ВИДЕО/);
