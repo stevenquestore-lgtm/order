@@ -103,6 +103,7 @@
  padding:0!important;background:linear-gradient(90deg,rgba(5,9,13,.96) 0%,rgba(5,10,13,.88) 34%,rgba(5,10,13,.38) 58%,rgba(5,10,13,.04) 100%)!important;
  pointer-events:none;
 }
+.sa-hangar[hidden]{display:none!important}
 .sa-hangar>*{pointer-events:auto}
 .sa-topbar{
  position:relative!important;left:auto!important;right:auto!important;top:auto!important;
