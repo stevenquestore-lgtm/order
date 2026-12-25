@@ -16,13 +16,13 @@
     },
     {
       "path": "index.html",
-      "sha256": "fd7b6b9061f67c5249b6a972d5a0a564a4ba051449665d6d26274c7c29465fd2",
-      "size": 153484
+      "sha256": "eda2dcf84b5e488411571b86dca7699824035942972b2137deb78b4511eae2c1",
+      "size": 154126
     },
     {
       "path": "music-pack.js",
-      "sha256": "981ba8d610b3c8f61402b3e8ea3de0448a8628a0963e642f1ecfc08dbc058ed7",
-      "size": 8912
+      "sha256": "8ea3f5c95a9781b9630ea2be448736b19f208217a35526a3cf84955b1da92a25",
+      "size": 12643
     },
     {
       "path": "new-year-events.js",
@@ -61,13 +61,13 @@
     },
     {
       "path": "style.css",
-      "sha256": "13cdede38574bfd59ea3863b6429a44b332a43a1d2c456d8e1400e210998bf19",
-      "size": 509498
+      "sha256": "8ca2d03718c6da516d8b0e66638e5842846369cd7f74f3154ad55956225881f1",
+      "size": 510899
     },
     {
       "path": "tik-blood.js",
-      "sha256": "ffe220bda52be555654ccb44f41cf05c41aa0a23ab4a08763331dcb9bfd67f12",
-      "size": 51813
+      "sha256": "873c1641c001a7f26ae9874c48c16b61442bfaf8c642a0c32eb1e731605ae92f",
+      "size": 52018
     },
     {
       "path": "winter-gift-network.css",
