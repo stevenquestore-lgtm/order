@@ -722,7 +722,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setWebViewClient(new WebViewClientCompat() {
-            @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest request, android.webkit.WebResourceError error) {
+            @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest request, androidx.webkit.WebResourceErrorCompat error) {
                 super.onReceivedError(view, request, error);
                 if (request == null || request.getUrl() == null || error == null) return;
                 Uri failedUri = request.getUrl();
