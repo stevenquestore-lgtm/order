@@ -11,6 +11,10 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  const native=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
  assert.ok(native.includes("window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"));
  assert.ok(native.includes('lastDispatchedInternetAvailable'));
+ assert.ok(native.includes('web.setNetworkAvailable(internetAvailable)'),'WebView online state must be synchronized from Android default-network capabilities');
+ assert.ok(native.includes('onLinkPropertiesChanged'),'DNS and route property changes must trigger a fresh native network status');
+ assert.ok(native.includes('onBlockedStatusChanged'),'Android system-level blocked-network state must be observable');
+ assert.ok(native.includes('reportWebViewNetworkFailure(error.getErrorCode(), 0, request.isForMainFrame())'),'WebView DNS/TLS/connection errors must be surfaced without bypassing TLS');
  assert.ok(native.includes('final boolean connectivityChanged = lastDispatchedInternetAvailable == null'));
  assert.ok(native.includes("(connectivityChanged"));
  assert.ok(native.includes("window.dispatchEvent(new Event(s.online?'online':'offline'));"));
@@ -42,6 +46,17 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  assert.ok(online.includes("document.addEventListener('visibilitychange'"),'returning to the foreground must retry a pending connection');
  assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');scheduleSupabaseProbe('browser_online')})"));
  assert.ok(online.includes("scheduleSupabaseProbe('app_foreground')"));
+});
+
+test('native Android network status overrides stale Chromium online flags in both directions',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const start=online.indexOf('function getNativeNetworkStatus()');
+ const end=online.indexOf('function emitNetworkDiagnostics()',start);
+ assert.ok(start>=0&&end>start,'native network authority helpers must be isolated');
+ const source=online.slice(start,end)+'\nnativeNetworkAvailable()';
+ const run=(browserOnline,nativeStatus)=>vm.runInNewContext(source,{navigator:{onLine:browserOnline},window:{BloodChaos:{networkStatus:()=>JSON.stringify(nativeStatus)}}});
+ assert.equal(run(false,{internet:true,online:true}),true,'working native Wi-Fi/VPN must remain usable when WebView says offline');
+ assert.equal(run(true,{internet:false,online:false}),false,'stale browser online state must not override Android loss of the default route');
 });
 
 test('manual network refresh reconnects realtime and probes server without clearing or signing out account data',()=>{
