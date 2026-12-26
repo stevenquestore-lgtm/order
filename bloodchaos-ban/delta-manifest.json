@@ -91,8 +91,8 @@
     },
     {
       "path": "hikari-voice.js",
-      "sha256": "b90bddcf1db5cc1dec668a7f88d6533a60acb9dc4815dc5e704326515d5a0fea",
-      "size": 16601
+      "sha256": "ed400299b0b849dd8fcb99a174fb40bb68dbe19d3a7ec7bf7e4a80593216b5fb",
+      "size": 16380
     },
     {
       "path": "index.html",
