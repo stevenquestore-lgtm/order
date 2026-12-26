@@ -52,8 +52,8 @@ let cloudNotificationsUserId=null,cloudNotificationsLoadedUserId=null,cloudNotif
 let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
-const authRegistrationGuideText='Командир, сейчас помогу тебе зарегистрироваться в BLOODCHAOS. Сначала введи действующую почту, придумай пароль не короче восьми символов и укажи игровой ник от трёх до двадцати символов. Проверь, чтобы в почте не было ошибок, затем нажми «РЕГИСТРАЦИЯ». После отправки заявки обязательно открой эту почту, найди письмо подтверждения от BLOODCHAOS и нажми ссылку подтверждения. Если письма нет, проверь папку «Спам» или нажми «ПЕРЕОТПРАВИТЬ ПИСЬМО». Когда подтвердил почту, вернись сюда, введи тот же email и пароль и только после этого нажми «ВОЙТИ».';
-const authConfirmationGuideText='Командир, заявка на регистрацию отправлена. Теперь открой почту, которую ты указал, и найди письмо подтверждения BLOODCHAOS. Нажми ссылку в письме, чтобы подтвердить адрес. Если письма нет, проверь папку «Спам» или нажми «ПЕРЕОТПРАВИТЬ ПИСЬМО». После подтверждения вернись в приложение, введи тот же email и пароль и нажми «ВОЙТИ». Повторно регистрироваться не нужно.';
+const authRegistrationGuideText='Командир, укажи действующую почту, придумай игровой ник и пароль не короче восьми символов. Повтори пароль во втором поле, поставь галочку, что сохранил его, и нажми «ЗАРЕГИСТРИРОВАТЬСЯ». Аккаунт BLOODCHAOS создаётся сразу — ждать письма и подтверждать почту не нужно.';
+const authConfirmationGuideText='Аккаунт BLOODCHAOS уже создан. Сохрани пароль в надёжном месте: он понадобится для входа после переустановки приложения.';
 let authGuideLastAt=0;
 function showAuthRegistrationGuide(stage='start',force=false){
  const now=Date.now();if(!force&&now-authGuideLastAt<12000)return false;authGuideLastAt=now;
