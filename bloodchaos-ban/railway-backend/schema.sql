@@ -1062,3 +1062,64 @@ create table if not exists bc_market_admin_reviews (
   created_at timestamptz not null default now()
 );
 create index if not exists bc_market_admin_reviews_created_idx on bc_market_admin_reviews(created_at asc,id asc);
+
+
+-- Railway moderation, admin audit, notifications and one-time owner bootstrap.
+create table if not exists bc_user_reports (
+  id bigint generated always as identity primary key,
+  reporter_id uuid not null references bc_users(id) on delete cascade,
+  reported_id uuid not null references bc_users(id) on delete cascade,
+  reason text not null check (char_length(reason) between 1 and 500),
+  created_at timestamptz not null default now(),
+  status text not null default 'new' check(status in ('new','reviewed','closed')),
+  check (reporter_id<>reported_id)
+);
+create index if not exists bc_user_reports_created_idx on bc_user_reports(created_at desc);
+create table if not exists bc_user_sanctions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references bc_users(id) on delete cascade,
+  kind text not null check(kind in ('chat_mute','account_lock')),
+  reason text not null check(char_length(reason) between 1 and 300),
+  expires_at timestamptz,
+  revoked_at timestamptz,
+  created_at timestamptz not null default now(),
+  created_by uuid references bc_users(id) on delete set null
+);
+create index if not exists bc_user_sanctions_active_idx on bc_user_sanctions(user_id,kind,expires_at) where revoked_at is null;
+create table if not exists bc_admin_audit (
+  id bigint generated always as identity primary key,
+  actor_id uuid references bc_users(id) on delete set null,
+  action text not null,
+  target_id uuid,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create table if not exists bc_notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references bc_users(id) on delete cascade,
+  title text not null check(char_length(title) between 1 and 90),
+  body text not null default '' check(char_length(body)<=700),
+  kind text not null default 'admin' check(kind in ('info','update','reward','admin','warning')),
+  read_at timestamptz,
+  created_at timestamptz not null default now(),
+  created_by uuid references bc_users(id) on delete set null
+);
+create index if not exists bc_notifications_user_created_idx on bc_notifications(user_id,created_at desc);
+create table if not exists bc_admin_bootstrap (
+  id boolean primary key default true check(id=true),
+  claimed_by uuid not null references bc_users(id) on delete restrict,
+  claimed_at timestamptz not null default now()
+);
+create or replace function public.bc_user_is_restricted(p_user_id uuid,p_restriction text)
+returns boolean language sql stable security definer set search_path=''
+as $$
+  select exists(
+    select 1 from public.bc_user_restrictions r
+    where r.user_id=p_user_id and r.restriction=p_restriction and r.active
+  ) or exists(
+    select 1 from public.bc_user_sanctions s
+    where s.user_id=p_user_id and s.kind=p_restriction and s.revoked_at is null
+      and (s.expires_at is null or s.expires_at>now())
+  );
+$$;
+
