@@ -47,7 +47,7 @@ test('Supabase browser SDK and network download are absent from the Android pack
   const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
   const gradle = read('bloodchaos-ban/app/build.gradle');
   assert.doesNotMatch(html, /vendor\/supabase\.js|supabase-config\.js/);
-  assert.match(online, /const config=\(\)=>null/);
+  assert.doesNotMatch(online, /function config\(|const config=/);
   assert.doesNotMatch(gradle, /downloadSupabaseBrowserLibrary|supabase-js|SUPABASE/);
 });
 
