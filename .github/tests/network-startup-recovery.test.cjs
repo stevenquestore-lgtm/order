@@ -286,3 +286,48 @@ test('BCoin case opening is balance-checked, duplicate-safe and request-idempote
  assert.match(route,/begin/);
  assert.match(route,/commit/);
 });
+
+test('All active Steel Arena garage extensions use the Railway API for Railway accounts',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ for(const [name,next] of [
+  ['window.BloodChaosSteelUpgradeAPI=','window.BloodChaosSteelModuleAPI='],
+  ['window.BloodChaosSteelModuleAPI=','window.BloodChaosSteelEquipmentAPI='],
+  ['window.BloodChaosSteelEquipmentAPI=','window.BloodChaosSteelWaveAPI='],
+  ['window.BloodChaosSteelProgressionAPI=','window.BloodChaosSteelCosmeticAPI='],
+  ['window.BloodChaosSteelCosmeticAPI=','window.BloodChaosSeasonAPI=']
+ ]){
+  const adapter=online.slice(online.indexOf(name),online.indexOf(next));
+  assert.match(adapter,/railwayRequest\('\/api\/steel\/extra'/,name+' must use Railway');
+ }
+ assert.match(server,/u\.pathname==="\/api\/steel\/extra"/);
+ assert.match(server,/service==="upgrades"/);
+ assert.match(server,/service==="modules"/);
+ assert.match(server,/service==="equipment"/);
+ assert.match(server,/service==="cosmetics"/);
+ assert.match(server,/service==="progression"/);
+ assert.match(server,/steel-upgrade/);
+ assert.match(server,/steel-module/);
+ assert.match(server,/steel-equipment/);
+ assert.match(server,/steel-cosmetic/);
+ assert.match(schema,/create table if not exists bc_steel_upgrades/);
+ assert.match(schema,/create table if not exists bc_steel_module_inventory/);
+ assert.match(schema,/create table if not exists bc_steel_equipment_inventory/);
+ assert.match(schema,/create table if not exists bc_steel_cosmetic_inventory/);
+ assert.match(schema,/create table if not exists bc_steel_contract_claims/);
+});
+test('Steel Arena extension purchases and claims are authenticated, priced and idempotent',()=>{
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const start=server.indexOf('u.pathname==="\/api\/steel\/extra"');
+ const end=server.indexOf('u.pathname==="\/api\/coin\/cases"',start);
+ const route=server.slice(start,end);
+ assert.match(route,/on conflict\(user_id,request_id\) do nothing/);
+ assert.match(route,/for update/);
+ assert.match(route,/Number\(wallet\.balance\)<cost/);
+ assert.match(route,/level>=10/);
+ assert.match(route,/targeting_optics:650/);
+ assert.match(route,/emblem_wolf:450/);
+ assert.match(route,/steel-contract/);
+ assert.match(route,/contract_date=current_date/);
+});
