@@ -712,6 +712,7 @@ public class MainActivity extends Activity {
         s.setBlockNetworkLoads(false);
         // Do not override WebView's online state from ConnectivityManager snapshots.
         // Network availability is determined by the ordinary WebView request path.
+        // No system-wide DNS, proxy, or VPN settings are modified by BLOODCHAOS.
         s.setLoadsImagesAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
