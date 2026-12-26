@@ -66,7 +66,7 @@ async function authUser(req){
   const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!token)throw Object.assign(new Error("Unauthorized"),{status:401});
   const claims=verifyAccessToken(token);
-  const result=await pool.query("select id,email from bc_users where id=$1 and email_verified_at is not null",[claims.sub]);
+  const result=await pool.query("select id,email from bc_users where id=$1",[claims.sub]);
   if(!result.rowCount)throw Object.assign(new Error("Account unavailable"),{status:401});
   return result.rows[0];
 }
@@ -151,22 +151,22 @@ const server=http.createServer(async(req,res)=>{
     try{
       if(!pool)return send(res,503,{error:"Database unavailable"});
       if(AUTH_JWT_SECRET.length<32)return send(res,503,{error:"Authentication is not configured"});
-      const b=await readJson(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||""),username=String(b.username||"").trim();
+      const b=await readJson(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||""),passwordConfirm=String(b.passwordConfirm||b.password_confirmation||""),username=String(b.username||"").trim();
       if(!allowAttempt("signup:"+email,5,60*60*1000))return send(res,429,{error:"Слишком много попыток регистрации. Повтори позже."});
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20)return send(res,400,{error:"Проверь email, пароль от 8 символов и ник 3–20 символов."});
-      if(!RESEND_API_KEY||!EMAIL_FROM)return send(res,503,{error:"Сервис отправки писем ещё не подключён. Аккаунт не создан."});
+      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20)return send(res,400,{error:"Проверь email, пароль от 8 символов и ник 3–20 символов."});
+      if(passwordConfirm&&password!==passwordConfirm)return send(res,400,{error:"Пароли не совпадают."});
       const id=randomUUID(),passwordHash=await hashPassword(password);
       const db=await pool.connect();
       try{
         await db.query("begin");
-        await db.query("insert into bc_users(id,email,password_hash) values($1,$2,$3)",[id,email,passwordHash]);
+        await db.query("insert into bc_users(id,email,password_hash,email_verified_at) values($1,$2,$3,now())",[id,email,passwordHash]);
         await db.query("insert into bc_profiles(user_id,username) values($1,$2)",[id,username]);
         await db.query("insert into bc_wallets(user_id,balance) values($1,0)",[id]);
         await db.query("commit");
       }catch(e){await db.query("rollback");if(e.code==="23505")return send(res,409,{error:"Email или ник уже используется"});throw e;}
       finally{db.release();}
-      try{await issueVerification({id,email});}catch(e){return send(res,502,{error:"Аккаунт создан, но письмо подтверждения не отправлено. Повтори отправку позже.",pendingVerification:true});}
-      return send(res,201,{ok:true,pendingVerification:true,message:"Проверь почту и подтверди адрес."});
+      const session=await createSession({id,email});
+      return send(res,201,{ok:true,session,message:"Аккаунт создан. Сохрани пароль в надёжном месте."});
     }catch(e){return send(res,e.status||500,{error:e.message||"Registration failed"});}
   }
   if(req.method==="POST"&&u.pathname==="/api/auth/resend-verification"){
@@ -192,9 +192,9 @@ const server=http.createServer(async(req,res)=>{
     try{
       const b=await readJson(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
       if(!allowAttempt("login:"+email,10,10*60*1000))return send(res,429,{error:"Слишком много попыток входа. Повтори через несколько минут."});
-      const r=await pool.query("select id,email,password_hash,email_verified_at from bc_users where email=$1",[email]);
+      const r=await pool.query("select id,email,password_hash from bc_users where email=$1",[email]);
       if(!r.rowCount||!(await checkPassword(password,r.rows[0].password_hash)))return send(res,401,{error:"Неверный email или пароль"});
-      const user=r.rows[0];if(!user.email_verified_at)return send(res,403,{error:"Подтверди email перед входом",emailNotConfirmed:true});
+      const user=r.rows[0];
       const session=await createSession(user);return send(res,200,{session});
     }catch(e){return send(res,e.status||500,{error:e.message||"Login failed"});}
   }
@@ -202,7 +202,7 @@ const server=http.createServer(async(req,res)=>{
     try{
       const b=await readJson(req),refresh=String(b.refresh_token||"");
       if(refresh.length<32)return send(res,401,{error:"Invalid refresh token"});
-      const r=await pool.query("select s.id,s.user_id,u.email from bc_sessions s join bc_users u on u.id=s.user_id where s.refresh_token_hash=$1 and s.revoked_at is null and s.expires_at>now() and u.email_verified_at is not null",[sha(refresh)]);
+      const r=await pool.query("select s.id,s.user_id,u.email from bc_sessions s join bc_users u on u.id=s.user_id where s.refresh_token_hash=$1 and s.revoked_at is null and s.expires_at>now() ",[sha(refresh)]);
       if(!r.rowCount)return send(res,401,{error:"Session expired"});
       const row=r.rows[0],next=randomBytes(48).toString("base64url");
       await pool.query("update bc_sessions set refresh_token_hash=$1,expires_at=now()+interval '30 days' where id=$2",[sha(next),row.id]);
@@ -216,6 +216,23 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==="GET"&&u.pathname==="/api/auth/me"){
     try{const user=await authUser(req);const r=await pool.query("select p.username,w.balance from bc_profiles p join bc_wallets w on w.user_id=p.user_id where p.user_id=$1",[user.id]);return send(res,200,{user:{id:user.id,email:user.email},profile:r.rows[0]||null});}
     catch(e){return send(res,e.status||500,{error:e.message||"Session check failed"});}
+  }
+  if((req.method==="GET"||req.method==="PUT")&&u.pathname==="/api/state"){
+    try{
+      if(!pool)return send(res,503,{error:"Database unavailable"});
+      const user=await authUser(req),namespace=String(u.searchParams.get("namespace")||"app").trim();
+      if(!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(namespace))return send(res,400,{error:"Invalid namespace"});
+      if(req.method==="GET"){
+        const r=await pool.query("select payload,updated_at from bc_user_state where user_id=$1 and namespace=$2",[user.id,namespace]);
+        return send(res,200,{namespace,data:r.rows[0]?.payload??null,updatedAt:r.rows[0]?.updated_at??null});
+      }
+      const b=await readJson(req);
+      if(!Object.prototype.hasOwnProperty.call(b,"data"))return send(res,400,{error:"Missing data"});
+      const encoded=JSON.stringify(b.data);
+      if(encoded.length>1500000)return send(res,413,{error:"State payload too large"});
+      const r=await pool.query("insert into bc_user_state(user_id,namespace,payload) values($1,$2,$3::jsonb) on conflict(user_id,namespace) do update set payload=excluded.payload,updated_at=now() returning updated_at",[user.id,namespace,encoded]);
+      return send(res,200,{ok:true,namespace,updatedAt:r.rows[0].updated_at});
+    }catch(e){return send(res,e.status||500,{error:e.message||"State sync failed"});}
   }
   if(req.method==="GET"&&u.pathname==="/api/tik-blood/feed"){
     try{const category=u.searchParams.get("category")||"all",exclude=new Set((u.searchParams.get("exclude")||"").split(",").filter(Boolean).slice(0,100));return send(res,200,await feed(category,exclude),{"Cache-Control":"public, max-age=120, stale-while-revalidate=300"});}
