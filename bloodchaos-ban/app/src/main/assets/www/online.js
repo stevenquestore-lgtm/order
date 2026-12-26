@@ -543,6 +543,7 @@ async function closeOnlineSession(message){
  showApp();
 }
 async function checkAccountAccess(){
+ if(railwaySession&&user)return true;
  if(accountAccessCheckPromise)return accountAccessCheckPromise;
  accountAccessCheckPromise=(async()=>{
   let response;
@@ -1397,8 +1398,15 @@ $('bcAdminCreateSanction')?.addEventListener('click',async()=>{
  else{const found=await client.from('profiles').select('id,username').eq('username',target).limit(2);if(found.error||!found.data?.length){b.disabled=false;return bcAdminStatus('Игрок не найден. Проверь точный ник.')}if(found.data.length>1){b.disabled=false;return bcAdminStatus('Найдено несколько игроков — уточни ник.')}const old=await client.rpc('bc_admin_set_sanction',{p_user_id:found.data[0].id,p_kind:kind,p_reason:reason,p_hours:hours});result={data:old.data,error:old.error}}
  b.disabled=false;if(result.error){bcAdminStatus('Не удалось применить ограничение: '+result.error.message);return}$('bcAdminSanctionReason').value='';bcAdminStatus('Ограничение применено к '+target+'.');await bcAdminLoad();
 });
-$('bcAdminClearChat').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ сообщения общего чата во всех комнатах? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_chat');if(error){bcAdminStatus('Ошибка очистки чата: '+error.message);return}bcAdminStatus('Удалено сообщений: '+data);await bcAdminLoad()};
-$('bcAdminClearDM').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ личные сообщения всех игроков? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_direct_messages');if(error){bcAdminStatus('Ошибка очистки личных сообщений: '+error.message);return}bcAdminStatus('Удалено личных сообщений: '+data);await bcAdminLoad()};
+
+$('bcAdminBootstrap')?.addEventListener('click',async()=>{
+ const token=prompt('Код первичной настройки владельца:');if(!token)return;
+ const button=$('bcAdminBootstrap');if(button)button.disabled=true;
+ const result=await window.BloodChaosAdminAPI.bootstrap(token);
+ if(button)button.disabled=false;
+ if(result.error){bcAdminStatus(result.error.message);return}
+ await bcAdminCheck();if(adminRole)await bcAdminLoad();
+});
 $('bcAdminOpen').onclick=async()=>{$('bcAdminPanel').classList.remove('online-hidden');await bcAdminLoad()};
 $('bcAdminClose').onclick=()=>$('bcAdminPanel').classList.add('online-hidden');
 $('bcAdminRefresh').onclick=bcAdminLoad;
