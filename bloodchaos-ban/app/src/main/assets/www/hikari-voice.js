@@ -149,8 +149,8 @@
     const requestTimer=setTimeout(()=>requestController.abort(),25000);
     let response,blob;
     try{
-     response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{
-      method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},
+     response=await fetch(ttsEndpoint,{
+      method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({text,mood:emotion||'',voiceId:settings.voiceId||selectedVoiceId||undefined}),cache:'no-store',signal:requestController.signal
      });
      responseStatus=response.status;
