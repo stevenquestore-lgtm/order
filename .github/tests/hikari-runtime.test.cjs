@@ -145,19 +145,12 @@ test('Hikari UI is a compact voiced guide without learning and memory panels', (
   assert.ok(html.includes('<script src="hikari-guide.js"></script>'), 'contextual guide engine remains available to voice/chat');
 });
 
-test('Hikari answers requested from BCOIN CENTRAL appear beside her portrait and stay voice-compatible',()=>{
+test('Hikari assistant stays independent of the retired BCOIN CENTRAL screen and keeps voice replies',()=>{
  const ai=read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
- const nav=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central-navigation.js');
- const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
- assert.match(ai,/renderCentralGuide=text=>/);
- assert.match(ai,/central\.appendChild\(card\)/);
- assert.match(ai,/centralGuideCard\?\.remove\(\);centralGuideCard=null/,'switching away or changing account must clear stale central replies');
- assert.match(ai,/hikari-snow-goddess\.webp/);
- assert.match(ai,/aria-live','polite'/);
+ assert.doesNotMatch(ai,/renderCentralGuide|centralGuideCard|bcoin-central|BCOIN CENTRAL/);
+ assert.match(ai,/const setReply=text=>/);
  assert.match(ai,/speakHikariAnswer\(answer,bubble/);
- assert.match(nav,/Хикари, что мне делать дальше в BCOIN CENTRAL/);
- assert.match(css,/\.hikari-central-guide-card/);
- assert.match(css,/\.hikari-central-guide-portrait/);
+ assert.match(ai,/speakSequence\|\|api\?\.speakDynamic/);
 });
 
 test('Hikari voice retries Speechify and has a playback progress watchdog without a reserve voice', () => {
