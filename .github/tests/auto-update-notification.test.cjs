@@ -34,5 +34,6 @@ test('production updates are always complete APK releases, never delta asset pat
   assert.doesNotMatch(native, /DeltaAssetUpdater|checkForDeltaUpdates/);
   assert.doesNotMatch(app, /scheduleDeltaAssetCheck|checkForDeltaUpdates|BloodChaosReceiveDeltaUpdate/);
   assert.ok(workflow.includes('branches: [main]'));
-  assert.ok(!workflow.includes('paths:'));
+  assert.match(workflow, /paths:\s*- 'bloodchaos-ban\\/app\\/\\*\\*'/);
+  assert.ok(workflow.includes('workflow_dispatch'));
 });
