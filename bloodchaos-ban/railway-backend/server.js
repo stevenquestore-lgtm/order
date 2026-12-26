@@ -295,6 +295,151 @@ const server=http.createServer(async(req,res)=>{
   }
 
 
+
+  if(req.method==="POST"&&u.pathname==="/api/steel/extra"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req),service=String(body.service||""),action=String(body.action||"load").toLowerCase(),requestId=String(body.requestId||"");
+      const tankClass=String(body.tankClass||"medium"),slot=String(body.slot||""),item=String(body.item||""),upgrade=String(body.upgrade||""),contractId=String(body.contractId||"");
+      if(!["upgrades","modules","equipment","cosmetics","progression"].includes(service)){return send(res,400,{error:"Unknown Steel Arena service"});}
+      if(!["load","purchase","equip","claim"].includes(action)){return send(res,400,{error:"Unknown Steel Arena action"});}
+      if(service==="progression"&&!["load","claim"].includes(action)){return send(res,400,{error:"Unknown progression action"});}
+      if(service!=="progression"&&!["load","purchase","equip"].includes(action)){return send(res,400,{error:"Unknown collection action"});}
+      await db.query("begin");
+      await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      let wallet=(await db.query("select * from bc_wallets where user_id=$1 for update",[user.id])).rows[0];
+      await db.query("insert into bc_steel_accounts(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      const account=(await db.query("select * from bc_steel_accounts where user_id=$1 for update",[user.id])).rows[0];
+      const classes=["medium","scout","heavy","assault","destroyer","artillery"];
+      if(service!=="upgrades"&&service!=="cosmetics"&&service!=="progression"&&(!classes.includes(tankClass)||account.unlocked_classes?.[tankClass]!==true)){await db.query("rollback");return send(res,403,{error:"Сначала открой эту боевую машину в ангаре."});}
+      const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if(action!=="load"){
+        if(!uuid.test(requestId)){await db.query("rollback");return send(res,400,{error:"Invalid Steel Arena request ID"});}
+        const op=service+":"+action;
+        await db.query("insert into bc_steel_extra_requests(user_id,request_id,service,action) values($1,$2,$3,$4) on conflict(user_id,request_id) do nothing",[user.id,requestId,service,op]);
+        const cached=await db.query("select service,action,response from bc_steel_extra_requests where user_id=$1 and request_id=$2 for update",[user.id,requestId]);
+        if(!cached.rowCount||cached.rows[0].service!==service||cached.rows[0].action!==op){await db.query("rollback");return send(res,409,{error:"Steel Arena request ID was already used"});}
+        if(cached.rows[0].response){await db.query("commit");return send(res,200,cached.rows[0].response);}
+      }
+      const spend=async(cost,source,description)=>{
+        if(Number(wallet.balance)<cost)throw Object.assign(new Error("Недостаточно BCoin."),{status:409});
+        wallet=(await db.query("update bc_wallets set balance=balance-$2,lifetime_spent=lifetime_spent+$2,updated_at=now() where user_id=$1 returning *",[user.id,cost])).rows[0];
+        await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'steel_purchase',$3,$4,$5,'spend',$6,$3,$7) on conflict do nothing",[user.id,-cost,source+":"+requestId,source+":"+requestId,wallet.balance,source,description]);
+      };
+      const earn=async(reward,source,description)=>{
+        wallet=(await db.query("update bc_wallets set balance=balance+$2,lifetime_earned=lifetime_earned+$2,daily_earned=daily_earned+$2,updated_at=now() where user_id=$1 returning *",[user.id,reward])).rows[0];
+        await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'steel_contract',$3,$4,$5,'earn',$6,$3,$7) on conflict do nothing",[user.id,reward,source+":"+requestId,source+":"+requestId,wallet.balance,source,description]);
+      };
+      let response={};
+      if(service==="upgrades"){
+        await db.query("insert into bc_steel_upgrades(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+        let levels=(await db.query("select levels from bc_steel_upgrades where user_id=$1 for update",[user.id])).rows[0].levels;
+        if(action==="load")response={state:{balance:Number(wallet.balance),levels}};
+        else{
+          const base={armor:140,engine:140,cannon:180,reload:180,special:220}[upgrade];
+          if(!base){await db.query("rollback");return send(res,400,{error:"Неизвестная ветка улучшения."});}
+          const level=Math.max(0,Number(levels[upgrade])||0);if(level>=10){await db.query("rollback");return send(res,409,{error:"Эта ветка уже улучшена до максимального уровня."});}
+          const cost=base*(level+1);await spend(cost,"steel-upgrade","Постоянное улучшение Steel Arena: "+upgrade+" · уровень "+(level+1));
+          levels={...levels,[upgrade]:level+1};
+          await db.query("update bc_steel_upgrades set levels=$2::jsonb,updated_at=now() where user_id=$1",[user.id,JSON.stringify(levels)]);
+          response={purchased:true,upgrade,level:level+1,cost,state:{balance:Number(wallet.balance),levels}};
+        }
+      }else if(service==="modules"){
+        const slots=["weapon","turret","engine","armor","tracks"];
+        const slotByItem={weapon_mk2:"weapon",weapon_mk3:"weapon",weapon_mk4:"weapon",turret_mk2:"turret",turret_mk3:"turret",turret_mk4:"turret",engine_mk2:"engine",engine_mk3:"engine",engine_mk4:"engine",armor_mk2:"armor",armor_mk3:"armor",armor_mk4:"armor",tracks_mk2:"tracks",tracks_mk3:"tracks",tracks_mk4:"tracks"};
+        const costs={weapon_mk2:450,weapon_mk3:1200,weapon_mk4:2600,turret_mk2:400,turret_mk3:1000,turret_mk4:2200,engine_mk2:450,engine_mk3:1200,engine_mk4:2600,armor_mk2:400,armor_mk3:1000,armor_mk4:2200,tracks_mk2:350,tracks_mk3:900,tracks_mk4:1900};
+        const ownedRows=await db.query("select module_id from bc_steel_module_inventory where user_id=$1 and tank_class=$2 order by module_id",[user.id,tankClass]);
+        const loadRows=await db.query("select slot,module_id from bc_steel_module_loadouts where user_id=$1 and tank_class=$2",[user.id,tankClass]);
+        const owned=ownedRows.rows.map(x=>x.module_id),loadout=Object.fromEntries(loadRows.rows.map(x=>[x.slot,x.module_id]));
+        if(action==="load")response={state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout}};
+        else{
+          const moduleSlot=slotByItem[item],baseLevel=/_mk1$/.test(item);
+          if(!moduleSlot||!slots.includes(slot)||moduleSlot!==slot){await db.query("rollback");return send(res,400,{error:"Модуль не подходит к выбранному слоту."});}
+          if(action==="purchase"){
+            if(baseLevel){await db.query("rollback");return send(res,400,{error:"Базовый модуль уже доступен бесплатно."});}
+            if(!owned.includes(item)){
+              const cost=costs[item];await spend(cost,"steel-module","Покупка модуля Steel Arena: "+tankClass+" · "+item);
+              await db.query("insert into bc_steel_module_inventory(user_id,tank_class,module_id) values($1,$2,$3) on conflict do nothing",[user.id,tankClass,item]);
+              owned.push(item);
+            }
+            response={purchased:true,already_owned:owned.includes(item)&&!costs[item],cost:costs[item]||0,state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout}};
+          }else{
+            if(!baseLevel&&!owned.includes(item)){await db.query("rollback");return send(res,403,{error:"Сначала приобрети этот модуль для выбранного танка."});}
+            await db.query("insert into bc_steel_module_loadouts(user_id,tank_class,slot,module_id) values($1,$2,$3,$4) on conflict(user_id,tank_class,slot) do update set module_id=excluded.module_id,updated_at=now()",[user.id,tankClass,slot,item]);
+            response={equipped:true,tank_class:tankClass,slot,module:item,state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout:{...loadout,[slot]:item}}};
+          }
+        }
+      }else if(service==="equipment"){
+        const slotByItem={targeting_optics:"targeting",rangefinder:"targeting",fire_control:"targeting",turbocharger:"mobility",adaptive_suspension:"mobility",steering_gyro:"mobility",composite_screen:"survival",field_repair:"survival",fire_suppression:"survival"};
+        const costs={targeting_optics:650,rangefinder:900,fire_control:1200,turbocharger:700,adaptive_suspension:950,steering_gyro:1100,composite_screen:750,field_repair:1000,fire_suppression:850};
+        const ownedRows=await db.query("select equipment_id from bc_steel_equipment_inventory where user_id=$1 and tank_class=$2 order by equipment_id",[user.id,tankClass]);
+        const loadRows=await db.query("select slot,equipment_id from bc_steel_equipment_loadouts where user_id=$1 and tank_class=$2",[user.id,tankClass]);
+        const owned=ownedRows.rows.map(x=>x.equipment_id),loadout=Object.fromEntries(loadRows.rows.map(x=>[x.slot,x.equipment_id]));
+        if(action==="load")response={state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout}};
+        else{
+          const equipmentSlot=slotByItem[item];
+          if(!equipmentSlot||equipmentSlot!==slot){await db.query("rollback");return send(res,400,{error:"Неизвестный слот или оборудование."});}
+          if(action==="purchase"){
+            if(!owned.includes(item)){
+              await spend(costs[item],"steel-equipment","Покупка оборудования Steel Arena: "+tankClass+" · "+item);
+              await db.query("insert into bc_steel_equipment_inventory(user_id,tank_class,equipment_id) values($1,$2,$3) on conflict do nothing",[user.id,tankClass,item]);
+              owned.push(item);
+            }
+            response={purchased:true,already_owned:owned.includes(item)&&!costs[item],cost:costs[item],state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout}};
+          }else{
+            if(!owned.includes(item)){await db.query("rollback");return send(res,403,{error:"Сначала приобрети это оборудование для выбранного танка."});}
+            await db.query("insert into bc_steel_equipment_loadouts(user_id,tank_class,slot,equipment_id) values($1,$2,$3,$4) on conflict(user_id,tank_class,slot) do update set equipment_id=excluded.equipment_id,updated_at=now()",[user.id,tankClass,slot,item]);
+            response={equipped:true,tank_class:tankClass,slot,equipment:item,state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout:{...loadout,[slot]:item}}};
+          }
+        }
+      }else if(service==="cosmetics"){
+        const slots={emblem:["emblem_wolf","emblem_skull","emblem_frost"],trophy:["trophy_pennant","trophy_snowglobe","trophy_crystal"],trim:["trim_gold","trim_winter_lights","trim_crimson"]};
+        const costs={emblem_wolf:450,emblem_skull:550,emblem_frost:600,trophy_pennant:700,trophy_snowglobe:800,trophy_crystal:900,trim_gold:650,trim_winter_lights:850,trim_crimson:600};
+        const ownedRows=await db.query("select item_id from bc_steel_cosmetic_inventory where user_id=$1 order by item_id",[user.id]);
+        const loadRows=await db.query("select slot,item_id from bc_steel_cosmetic_loadouts where user_id=$1",[user.id]);
+        const owned=ownedRows.rows.map(x=>x.item_id),equipped=Object.fromEntries(loadRows.rows.map(x=>[x.slot,x.item_id]));
+        if(action==="load")response={state:{balance:Number(wallet.balance),owned,equipped}};
+        else{
+          if(!slots[slot]?.includes(item)){await db.query("rollback");return send(res,400,{error:"Предмет не подходит к выбранному слоту."});}
+          if(action==="purchase"){
+            if(!owned.includes(item)){
+              await spend(costs[item],"steel-cosmetic","Покупка предмета коллекции Steel Arena: "+item);
+              await db.query("insert into bc_steel_cosmetic_inventory(user_id,item_id) values($1,$2) on conflict do nothing",[user.id,item]);
+              owned.push(item);
+            }
+            response={purchased:true,already_owned:owned.includes(item)&&!costs[item],cost:costs[item],state:{balance:Number(wallet.balance),owned,equipped}};
+          }else{
+            if(!owned.includes(item)){await db.query("rollback");return send(res,403,{error:"Сначала приобрети предмет коллекции."});}
+            await db.query("insert into bc_steel_cosmetic_loadouts(user_id,slot,item_id) values($1,$2,$3) on conflict(user_id,slot) do update set item_id=excluded.item_id,updated_at=now()",[user.id,slot,item]);
+            response={equipped:true,slot,item,state:{balance:Number(wallet.balance),owned,equipped:{...equipped,[slot]:item}}};
+          }
+        }
+      }else{
+        const stats=await db.query("select count(*) filter(where r.created_at>=current_date::timestamptz)::int as today_runs,coalesce(sum(r.kills) filter(where r.created_at>=current_date::timestamptz),0)::int as today_kills,coalesce(max(r.wave) filter(where r.created_at>=current_date::timestamptz),0)::int as today_wave,coalesce(sum(r.bosses) filter(where r.created_at>=current_date::timestamptz),0)::int as today_bosses,count(*)::int as total_runs from bc_steel_rewards r join bc_steel_runs s on s.id=r.run_id and s.user_id=r.user_id where r.user_id=$1 and s.status='finished' and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end",[user.id]);
+        const st=stats.rows[0],runs=Number(st.today_runs||0),kills=Number(st.today_kills||0),bestWave=Number(st.today_wave||0),bosses=Number(st.today_bosses||0),totalRuns=Number(st.total_runs||0);
+        const rank=totalRuns>=100?"ЛЕГЕНДА":totalRuns>=50?"ЭЛИТА":totalRuns>=20?"ВЕТЕРАН":totalRuns>=5?"ОПЫТНЫЙ":"НОВИЧОК";
+        const defs=[["first_deployment","ПЕРВОЕ РАЗВЁРТЫВАНИЕ","Заверши одну подтверждённую операцию сегодня.",1,runs,25],["steel_hunter","СТАЛЬНОЙ ОХОТНИК","Набери 10 подтверждённых уничтожений за день.",10,kills,40],["wavebreaker","ПРОРЫВ ВОЛН","Достигни 5-й подтверждённой волны.",5,bestWave,50],["boss_breaker","ОХОТА НА БОССА","Победи одного подтверждённого босса.",1,bosses,60],["veteran","ТРИ ВЫЛЕТА","Заверши три подтверждённые операции сегодня.",3,runs,75]];
+        if(action==="load"){
+          const claims=await db.query("select contract_id from bc_steel_contract_claims where user_id=$1 and contract_date=current_date",[user.id]);
+          const claimed=new Set(claims.rows.map(x=>x.contract_id));
+          response={state:{balance:Number(wallet.balance),rank,verified_runs:totalRuns,today:{runs,kills,best_wave:bestWave,bosses},contracts:defs.map(([id,title,description,target,progress,reward])=>({id,title,description,target,progress:Math.min(target,progress),reward,claimed:claimed.has(id)}))}};
+        }else{
+          const def=defs.find(x=>x[0]===contractId);if(!def){await db.query("rollback");return send(res,400,{error:"Неизвестный контракт Steel Arena."});}
+          const [id,title,description,target,progress,reward]=def;
+          if(progress<target){await db.query("rollback");return send(res,409,{error:"Условия контракта ещё не выполнены."});}
+          const already=await db.query("select 1 from bc_steel_contract_claims where user_id=$1 and contract_date=current_date and contract_id=$2 for update",[user.id,id]);
+          if(already.rowCount){await db.query("rollback");return send(res,409,{error:"Этот контракт уже получен сегодня."});}
+          wallet=await earn(reward,"steel-contract","Контракт Steel Arena: "+id);
+          await db.query("insert into bc_steel_contract_claims(user_id,contract_date,contract_id,reward) values($1,current_date,$2,$3)",[user.id,id,reward]);
+          response={claimed:true,contract_id:id,reward_bc:reward,state:{balance:Number(wallet.balance),rank,verified_runs:totalRuns,today:{runs,kills,best_wave:bestWave,bosses},contracts:defs.map(([cid,ctitle,cdesc,ctarget,cprogress,creward])=>({id:cid,title:ctitle,description:cdesc,target:ctarget,progress:Math.min(ctarget,cprogress),reward:creward,claimed:cid===id}))}};
+        }
+      }
+      if(action!=="load")await db.query("update bc_steel_extra_requests set response=$3::jsonb where user_id=$1 and request_id=$2",[user.id,requestId,JSON.stringify(response)]);
+      await db.query("commit");return send(res,200,response);
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Steel Arena extra action failed"});}
+    finally{db.release();}
+  }
+
   if(req.method==="POST"&&u.pathname==="/api/coin/cases"){
     const db=await pool.connect();
     try{
