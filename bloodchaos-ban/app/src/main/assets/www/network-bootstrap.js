@@ -50,6 +50,14 @@
     if (button) { button.disabled = false; button.textContent = 'ПОВТОРИТЬ ДИАГНОСТИКУ'; }
   });
   document.addEventListener('DOMContentLoaded', function () {
+    // Capture a baseline native DNS/TLS/HTTPS result automatically on launch.
+    window.setTimeout(function () {
+      try {
+        if (window.BloodChaos && typeof window.BloodChaos.runNetworkProbe === 'function') {
+          window.BloodChaos.runNetworkProbe();
+        }
+      } catch (_) {}
+    }, 1200);
     var button = document.getElementById('runDiagnostics');
     if (!button || button.dataset.bcNativeProbeBound === '1') return;
     button.dataset.bcNativeProbeBound = '1';
