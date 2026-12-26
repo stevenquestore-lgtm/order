@@ -8,7 +8,7 @@
  function canAttemptNetwork(){
   const native=bridge();
   if(native&&typeof native.networkStatus==='function'){
-   try{const status=JSON.parse(native.networkStatus()||'{}');if(typeof status.internet==='boolean')return status.internet;if(typeof status.online==='boolean')return status.online}catch(_){}
+   try{const status=JSON.parse(native.networkStatus()||'{}');if(status.internet===true||status.online===true)return true}catch(_){}
   }
   return typeof navigator==='undefined'||navigator.onLine!==false;
  }
