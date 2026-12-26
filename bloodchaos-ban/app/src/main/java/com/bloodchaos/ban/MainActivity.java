@@ -708,7 +708,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        // Keep HTTPS video streams and the Supabase feed network-enabled in the WebView.
+        // Let WebView use Android's ordinary default HTTPS network for remote content and Supabase.
         s.setBlockNetworkLoads(false);
         s.setLoadsImagesAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
