@@ -225,7 +225,7 @@ async function loadCoinState(db,userId){
 const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,"http://localhost");
   if(req.method==="OPTIONS"){res.writeHead(204,headers);return res.end();}
-  if(req.method==="GET"&&u.pathname==="/health")return send(res,200,{ok:true,service:"bloodchaos-api",databaseConfigured:!!pool,pixabayConfigured:!!PIXABAY_API_KEY,authConfigured:AUTH_JWT_SECRET.length>=32,emailConfigured:!!(RESEND_API_KEY&&EMAIL_FROM)});
+  if(req.method==="GET"&&u.pathname==="/health")return send(res,200,{ok:true,service:"bloodchaos-api",databaseConfigured:!!pool,pixabayConfigured:!!PIXABAY_API_KEY,authConfigured:AUTH_JWT_SECRET.length>=32,speechifyConfigured:!!SPEECHIFY_API_KEY,emailConfigured:!!(RESEND_API_KEY&&EMAIL_FROM)});
   if(req.method==="GET"&&u.pathname==="/health/db"){
     if(!pool)return send(res,503,{ok:false,error:"DATABASE_URL is not configured"});
     try{const r=await pool.query("select to_regclass('public.bc_users') is not null as auth_schema");return send(res,200,{ok:true,authSchemaReady:r.rows[0]?.auth_schema===true});}
