@@ -496,6 +496,17 @@ const server=http.createServer(async(req,res)=>{
     }catch(error){return send(res,error.status||502,{error:error.message||"Не удалось загрузить фотографию."});}
   }
 
+  if(req.method==="POST"&&u.pathname==="/api/report"){
+    try{
+      const user=await authUser(req),body=await readJson(req,4000),username=String(body.username||"").trim(),reason=String(body.reason||"Нарушение правил").trim().slice(0,500);
+      if(username.length<3||username.length>20||!reason)return send(res,400,{error:"Проверь ник игрока и причину жалобы."});
+      const target=await pool.query("select user_id from bc_profiles where lower(username)=lower($1)",[username]);
+      if(!target.rowCount)return send(res,404,{error:"Игрок не найден."});
+      if(target.rows[0].user_id===user.id)return send(res,400,{error:"Нельзя пожаловаться на самого себя."});
+      const result=await pool.query("insert into bc_user_reports(reporter_id,reported_id,reason) values($1,$2,$3) returning id",[user.id,target.rows[0].user_id,reason]);
+      return send(res,200,{ok:true,id:result.rows[0].id});
+    }catch(error){return send(res,error.status||500,{error:error.message||"Не удалось отправить жалобу."});}
+  }
   if(req.method==="POST"&&u.pathname==="/api/admin/bootstrap"){
     const body=await readJson(req,4000),user=await authUser(req),provided=String(body.token||""),expected=String(process.env.ADMIN_BOOTSTRAP_TOKEN||"");
     if(!expected||!provided||Buffer.byteLength(provided)!==Buffer.byteLength(expected)||!timingSafeEqual(Buffer.from(provided),Buffer.from(expected)))return send(res,403,{error:"Неверный код первичной настройки."});
