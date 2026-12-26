@@ -4,17 +4,11 @@ concurrency:
   group: bloodchaos-android-release
   cancel-in-progress: false
 
-# Full APK builds are manual: web-only changes are published by delta-assets.yml.
-# Run this workflow only for native Android changes or an intentional full release.
+# Every change merged into main produces a complete signed APK release.
+# Incremental/delta asset publication is no longer part of the production update path.
 on:
   push:
     branches: [main]
-    paths:
-      - 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'
-      - 'bloodchaos-ban/app/src/main/assets/www/online.js'
-      - 'bloodchaos-ban/app/src/main/assets/www/music-pack.js'
-      - 'bloodchaos-ban/app/src/main/assets/www/hikari-voice.js'
-      - '.github/workflows/bloodchaos-ban.yml'
   workflow_dispatch:
 
 permissions:
