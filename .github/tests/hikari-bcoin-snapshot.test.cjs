@@ -22,7 +22,7 @@ test('HIKARI reads only visible wallet totals and inventory from the active scre
  const ai=read('hikari-ai.js');
  assert.match(guide,/bcCentralWalletStatus','bcCentralBalance','bcCentralEarned','bcCentralSpent','bcCentralDaily','bcCentralInventoryCount/);
  assert.doesNotMatch(guide,/bcCentralLedger|recentLedger|историю операций|операции bcoin/);
- assert.match(ai,/показанные баланс, суммарные начисления, расходы и количество предметов/);
+ assert.match(ai,/подтверждённые данные кошелька BCoin, используй только показанные значения/);
  assert.doesNotMatch(ai,/recentLedger|снимок BCOIN CENTRAL/);
 });
 
@@ -33,5 +33,5 @@ test('HIKARI wallet guidance stays read-only and never invents missing account v
  assert.match(guide,/Кошелёк BCoin/);
  assert.match(ai,/Не придумывай функции, элементы интерфейса, состояние аккаунта или результаты операций/);
  assert.match(ai,/Не выполняй и не обещай покупки, траты BCoin/);
- assert.match(ai,/Не придумывай отсутствующие значения/);
+ assert.match(ai,/Не придумывай отсутствующие данные/);
 });
