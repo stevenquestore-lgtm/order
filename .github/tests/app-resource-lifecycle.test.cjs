@@ -47,7 +47,8 @@ test('Railway notification count loads without Supabase Realtime for authenticat
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  const count=online.slice(online.indexOf('async function loadCloudNotificationCount'),online.indexOf('async function loadCloudNotifications'));
  const start=online.indexOf('async function syncProfileForUser');
- const branchEnd=online.indexOf(' const fallbackName=',start+100);
+ const firstFallback=online.indexOf(' const fallbackName=',start+100);
+ const branchEnd=online.indexOf(' const fallbackName=',firstFallback+1);
  const railwayBranch=online.slice(start,branchEnd);
  assert.match(count,/if\(railwaySession\)\{const result=await window\.BloodChaosNotificationAPI\.action\('count'\)/);
  assert.match(railwayBranch,/if\(railwaySession\)/);
