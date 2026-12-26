@@ -75,6 +75,7 @@ jobs:
           node .github/tests/startup-screen-timing.test.cjs
           node .github/tests/music-pack-runtime.test.cjs
           node .github/tests/network-startup-recovery.test.cjs
+          node .github/tests/android-native-network-probe.test.cjs
           node .github/tests/hikari-4-2-voice.test.cjs
 
       - name: Set up Java
