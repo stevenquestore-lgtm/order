@@ -71,3 +71,12 @@ Updated: 2026-12-27
 - Do not reset or replace the Railway PostgreSQL database.
 - Do not run destructive Supabase migration/reset commands.
 - Do not break the existing Railway Tik Blood feed.
+
+
+## Update 2026-12-27 — legacy RPC cleanup
+
+- Removed 18 unused browser API shims that only exposed retired legacy systems (old Season 2/contracts wrappers, Command Center/Project Blood, Armory, Commander Training/weekly exam, and Underground). Source audit of the active app entry point and the relevant current game/event scripts found no consumers for these APIs.
+- The Online client now has 29 distinct Supabase RPC names left (down from 48). Remaining calls are concentrated in still-live flows: admin, account sanction checks, arcade/casino/BCoin, Hikari appearance and Durak, winter/New Year events, legacy backup handling, and tank duels. This is not permission to disable Supabase yet.
+- General chat and direct-message UI/client state remains removed; tank duel, admin and notifications are separate.
+- Added regression coverage for removed chat and retired API shims; workflow invokes the test.
+- Static syntax checks passed for the changed client/test files. GitHub Actions was not run, and no APK was built or published. Railway verifier access is currently blocked by resource-role permissions.
