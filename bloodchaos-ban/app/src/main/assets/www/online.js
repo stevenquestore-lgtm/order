@@ -933,6 +933,8 @@ window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online')
 window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');scheduleSupabaseProbe('page_show')}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');scheduleSupabaseProbe('app_foreground')}});
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
+$('signIn')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.add('online-hidden')});
+$('signUp')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.remove('online-hidden')});
 let signUpBusy=false;
 $('signUp').onclick=async()=>{
  if(signUpBusy)return;
