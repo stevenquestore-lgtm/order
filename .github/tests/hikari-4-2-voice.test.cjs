@@ -12,7 +12,8 @@ test('HIKARI 4.2 exposes sentence-aware speech sequencing for long answers', () 
  assert.match(voice,/async function speakSequence\(/);
  assert.match(voice,/speakDynamic\(chunks\[index\].*fromSequence:true,keepFeedPaused:true,preserveElement:true/);
  assert.match(ai,/const speakHikariAnswer=.*speakSequence\|\|api\?\.speakDynamic/);
- assert.match(ai,/speakHikariAnswer\(answer,bubble/);
+ assert.match(ai,/async function speakLastAnswer\(\)/);
+ assert.match(ai,/speakHikariAnswer\(lastSpokenAnswer,bubble,lastSpokenEmotion,setSpeaking\)/);
 });
 
 test('HIKARI 4.2 keeps each speech chunk bounded and stops queued speech on explicit stop', () => {
