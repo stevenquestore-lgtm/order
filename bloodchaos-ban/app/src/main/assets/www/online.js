@@ -635,7 +635,7 @@ function recordNetworkProbe(result){
   transport:android.transport
  });
 }
-// Railway is the primary app backend; legacy Supabase probes are optional only for old sessions.
+// Railway is the only live backend; legacy Supabase fallback branches remain dormant because no client is initialized.
 async function probeRailwayReachability(reason='startup'){
  const started=Date.now(),controller=new AbortController();let timer=0;
  try{
