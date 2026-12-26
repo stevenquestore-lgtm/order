@@ -37,11 +37,9 @@ assert.match(manager, /СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ/);
 assert.match(manager, /function paintTikBlood\(\)/);
 assert.match(manager, /tbMusicPackProgress/);
 assert.match(manager, /native\.downloadMusicPack\(meta\.url,meta\.sha256,Number\(meta\.size\),owner==='tikblood'\)/);
-// Use Android's current default-network state first, then fall back to WebView.
+// Attempt the actual archive request; offline hints must not suppress it.
 assert.match(manager, /function canAttemptNetwork\(\)/);
-assert.match(manager, /typeof status\.internet==='boolean'\)return status\.internet/);
-assert.match(manager, /typeof status\.online==='boolean'\)return status\.online/);
-assert.match(manager, /return typeof navigator==='undefined'\|\|navigator\.onLine!==false/);
+assert.match(manager, /return true;/);
 assert.match(manager, /if\(!canAttemptNetwork\(\)\)/);
 assert.doesNotMatch(manager, /if\(!navigator\.onLine\)/);
 assert.match(manager, /startDownload\('tikblood'\)/);
