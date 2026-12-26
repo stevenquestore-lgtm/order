@@ -603,6 +603,22 @@ async function syncProfile(){
 async function syncProfileForUser(requestedUserId,epoch){
  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
  const account=user;
+ if(railwaySession){
+  const fallbackName=String(account.user_metadata?.username||account.email?.split('@')[0]||'КОМАНДИР').trim().slice(0,20)||'КОМАНДИР';
+  profile={id:requestedUserId,username:fallbackName};
+  say('myNickname',fallbackName);
+  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:fallbackName,userId:requestedUserId}}));
+  $('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();
+  legacyMigrationReadyForBackup=true;
+  const postLoginUid=requestedUserId;
+  if(postLoginUserId!==postLoginUid){postLoginUserId=postLoginUid;postLoginPromise=null;postLoginReadyUserId=null}
+  void bloodAuthChanged().catch(error=>console.warn('BLOODCHAOS feature initialization:',error));
+  if(postLoginReadyUserId!==postLoginUid){
+   postLoginPromise=syncLocalBackup().catch(error=>{console.warn('Railway cloud save restore:',error);return false});
+   void postLoginPromise.finally(()=>{if(user?.id===postLoginUid){postLoginReadyUserId=postLoginUid;postLoginPromise=null}});
+  }
+  return true;
+ }
  const fallbackName=String(account.user_metadata?.username||account.user_metadata?.full_name||account.email?.split('@')[0]||'КОМАНДИР').trim().slice(0,20)||'КОМАНДИР';
  // Render the authenticated account immediately. A delayed profile/sanction lookup must
  // never leave the sign-in screen looking frozen; no profile or save row is written here.
@@ -758,9 +774,13 @@ function init(){
    client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
    window.dispatchEvent(new Event('bc:supabase-ready'));
    scheduleSupabaseProbe('client_initialized');
-   const {data}=await client.auth.getSession();
-   if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
-   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
+   const railwayRestored=await restoreRailwaySession();
+   if(railwayRestored){window.BloodChaosDiagnostics?.configure(null,user.id,null);await syncProfile()}
+   else{
+    const {data}=await client.auth.getSession();
+    if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
+    else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
+   }
    if(pendingAuthCallbackUrl){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
    return true;
   }catch(e){
