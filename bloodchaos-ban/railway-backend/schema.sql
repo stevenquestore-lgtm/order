@@ -1018,3 +1018,47 @@ begin
 end;
 $function$;
 revoke all on function public.bc_hikari_durak_action(uuid,text,jsonb,uuid) from public;
+
+-- Railway marketplace catalog, customer reviews, owner reviews and role assignments.
+create table if not exists bc_admin_roles (
+  user_id uuid primary key references bc_users(id) on delete cascade,
+  role text not null check (role in ('owner','admin','moderator')),
+  created_at timestamptz not null default now()
+);
+create table if not exists bc_market_products (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(btrim(title)) between 2 and 100),
+  category text not null default 'other' check (char_length(btrim(category)) between 2 and 40),
+  description text not null default '' check (char_length(description) <= 3000),
+  price numeric(12,2) not null check (price >= 0),
+  currency text not null default 'EUR' check (currency in ('EUR','RUB','USD')),
+  image_url text,
+  image_path text,
+  image_urls jsonb not null default '[]'::jsonb check (jsonb_typeof(image_urls)='array' and jsonb_array_length(image_urls)<=12),
+  image_paths jsonb not null default '[]'::jsonb check (jsonb_typeof(image_paths)='array' and jsonb_array_length(image_paths)<=12),
+  is_active boolean not null default true,
+  is_featured boolean not null default false,
+  sort_order integer not null default 0,
+  created_by uuid not null references bc_users(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists bc_market_products_public_sort_idx
+  on bc_market_products(is_active,is_featured desc,sort_order,created_at desc);
+create table if not exists bc_market_reviews (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references bc_users(id) on delete cascade,
+  author_name text not null default 'Командир',
+  body text not null check (char_length(btrim(body)) between 3 and 500),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(author_id)
+);
+create index if not exists bc_market_reviews_created_idx on bc_market_reviews(created_at asc,id asc);
+create table if not exists bc_market_admin_reviews (
+  id uuid primary key default gen_random_uuid(),
+  author_name text not null check (char_length(btrim(author_name)) between 1 and 60),
+  body text not null check (char_length(btrim(body)) between 3 and 500),
+  created_at timestamptz not null default now()
+);
+create index if not exists bc_market_admin_reviews_created_idx on bc_market_admin_reviews(created_at asc,id asc);
