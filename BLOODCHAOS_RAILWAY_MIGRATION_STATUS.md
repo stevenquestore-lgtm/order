@@ -1,6 +1,6 @@
 # BLOODCHAOS Railway migration — working status
 
-Updated: 2026-12-26
+Updated: 2026-12-27
 
 ## Target architecture
 - Railway API + the existing Railway PostgreSQL are the primary backend for account identity, sessions, profiles, BCoin, and cloud saves.
@@ -42,7 +42,7 @@ Updated: 2026-12-26
 ## Important incomplete work
 - The client still initializes the legacy Supabase SDK when configuration is present because several active sections still depend on it. Railway-authenticated BCoin core actions now bypass Supabase, but other game rewards, Steel Arena progression, cases, Hikari/Durak, market products/reviews/storage, and some profile/online modules remain to be migrated in feature groups.
 - New registration, login, refresh, logout and session restore use Railway for new Railway accounts. The legacy Supabase JS client is still initialized when configured because not-yet-migrated modules still call its RPC/PostgREST/realtime/storage APIs; it is no longer the account authority for Railway sessions.
-- Active `online.js` currently contains 68 distinct RPC names and accesses chat, direct-message, profile, backup, notification, duel, sanction/report and other tables. These must be inventoried against the latest release's actually reachable screens and ported to Railway PostgreSQL/API in feature groups. Do not automatically port dormant legacy Command Center/Commander functionality just because old code or RPC references exist.
+- `online.js` now has no global-chat/direct-message channel state or DOM cleanup references; regression coverage checks that removal while preserving account, notifications and admin controls. Remaining online dependencies still need an active-screen audit: profile/backup, notifications, duel, sanctions/reports and legacy RPC paths. Do not automatically port dormant legacy Command Center/Commander functionality just because old code or RPC references exist.
 - Railway login restores the server profile nickname and shows the authenticated app profile. Legacy Supabase-specific account recovery callbacks remain for older sessions but the new password-reset flow is not yet implemented.
 - The app's localStorage save backup now syncs to Railway JSONB namespace `app_backup`, including game save/settings keys previously excluded from the old generic backup. This provides cross-reinstall restore for data stored in localStorage.
 - The primary BCoin storefront (`load`, daily +5 claim, purchase), profile-frame equip/unequip, and BCoin case openings use Railway for Railway-authenticated accounts. Prices, ownership, balance checks and idempotency are enforced server-side. Case odds are generated on the server; duplicate rewards return 25% of item value (minimum 10 BC) as compensation.\n- Mini-game server sessions (`range`, `quiz`, `blastar`, `brick_blast`, `snappy_frog`) now use Railway for Railway-authenticated accounts. Session timing, duplicate requests, daily 25 BC mini-game reward cap, and the three-games +15 BC daily mission are enforced by PostgreSQL-backed Railway endpoints. The client adapter preserves the existing `BloodChaosArcadeAPI` response contract.\n- Legacy Supabase accounts still use the old RPC path until they register/login on Railway. BCoin cases, Season 2, contracts, Hikari/Durak, Steel Arena upgrades/modules/equipment/progression/cosmetics and other online modules still need migration.
@@ -53,7 +53,7 @@ Updated: 2026-12-26
 ## Current migration order
 1. HIKARI Durak — Railway server engine added; needs database/runtime verification.
 2. Marketplace products/reviews + durable image uploads — API, schema, S3 storage and client route ported; owner-role bootstrap and runtime verification remain.
-3. Remove general chat and direct messages entirely (do not migrate them).
+3. General chat and direct-message UI/client state removed; do not migrate them. Keep admin, account, notification and tank-duel features separate.
 4. Migrate remaining active game/API dependencies (Hikari AI provider, remaining duel/season/casino contracts as applicable). The current active navigation/source inventory contains no distinct seasonal-event chat table or client; the shared winter gift network is a timed group drop/casino, not a chat.
 5. Remove Supabase initialization/config only after active sections no longer call it; preserve Tik Blood unchanged.
 
