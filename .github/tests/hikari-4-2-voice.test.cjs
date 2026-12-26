@@ -30,7 +30,9 @@ test('HIKARI 4.2 avoids wasteful retries for client errors and offline requests'
  assert.match(voice,/function canUseNetwork\(\)/);
  assert.match(voice,/if\(typeof status\.internet==='boolean'\)return status\.internet/);
  assert.match(voice,/return typeof navigator==='undefined'\|\|navigator\.onLine!==false/);
- assert.match(voice,/async function fetchVoiceCatalog\(url,cfg\)/);
+ assert.match(voice,/async function fetchVoiceCatalog\(url\)/);
+ assert.match(voice,/bloodchaos-api\.production\.up\.railway\.app\/api\/hikari\/tts/);
+ assert.doesNotMatch(voice,/BC_SUPABASE_CONFIG|functions\/v1\/hikari-tts/);
  assert.match(voice,/signal:controller\.signal/);
  assert.match(voice,/response\.status===425\|\|response\.status===429\|\|response\.status>=500/);
  assert.match(voice,/error\.retryable=response\.status>=500\|\|response\.status===408/);
