@@ -645,7 +645,7 @@ async function syncProfileForUser(requestedUserId,epoch){
   legacyMigrationReadyForBackup=true;
   const postLoginUid=requestedUserId;
   if(postLoginUserId!==postLoginUid){postLoginUserId=postLoginUid;postLoginPromise=null;postLoginReadyUserId=null}
-  void bloodAuthChanged().catch(error=>console.warn('BLOODCHAOS feature initialization:',error));
+  void bloodAuthChanged().catch(error=>console.warn('BLOODCHAOS feature initialization:',error));\n  void bcAdminCheck().catch(error=>console.warn('BLOODCHAOS Railway admin role check:',error));\n  void loadCloudNotificationCount().catch(error=>console.warn('BLOODCHAOS Railway notification count:',error));
   if(postLoginReadyUserId!==postLoginUid){
    postLoginPromise=syncLocalBackup().catch(error=>{console.warn('Railway cloud save restore:',error);return false});
    void postLoginPromise.finally(()=>{if(user?.id===postLoginUid){postLoginReadyUserId=postLoginUid;postLoginPromise=null}});
