@@ -59,9 +59,12 @@ test('Steel Arena permanent upgrades are server-owned and paid only through BCoi
   assert.match(js, /permanentUpgrades\.armor/);
   assert.match(js, /permanentUpgrades\.cannon/);
   assert.match(online, /BloodChaosSteelUpgradeAPI/);
-  assert.match(online, /bc_steel_upgrade_action/);
+  assert.match(online, /railwayRequest\('\/api\/steel\/extra'/);
+  assert.match(online, /service:'upgrades'/);
+  assert.doesNotMatch(online, /bc_steel_upgrade_action/);
   assert.match(online, /BloodChaosSteelWaveAPI/);
-  assert.match(online, /bc_steel_wave_reward_action/);
+  assert.match(online, /railwayRequest\('\/api\/steel\/wave-reward'/);
+  assert.doesNotMatch(online, /bc_steel_wave_reward_action/);
   assert.match(online, /p_kills:kills/);
   assert.match(js, /claimWaveReward\(\)/);
   assert.match(js, /retryPendingWaveRewards/);
