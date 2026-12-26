@@ -65,7 +65,7 @@ async function feed(category,exclude,refresh) {
   // Otherwise every scroll creates a fresh Pixabay request and defeats caching.
   const key=category;
   const saved=cache.get(key);
-  if(!refresh&&saved&&saved.until>Date.now()){
+  if(saved&&saved.until>Date.now()){
     const videos=saved.body.videos.filter(v=>!exclude.has(v.id));
     return {...saved.body,videos,count:videos.length,cached:true};
   }
