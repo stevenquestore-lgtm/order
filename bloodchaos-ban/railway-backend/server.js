@@ -506,6 +506,21 @@ const server=http.createServer(async(req,res)=>{
       return send(res,400,{error:"Неизвестное действие уведомлений."});
     }catch(error){return send(res,error.status||500,{error:error.message||"Не удалось загрузить уведомления."});}
   }
+  if(req.method==="POST"&&u.pathname==="/api/snowball/reward"){
+    try{
+      const user=await authUser(req),db=await pool.connect();try{
+        await db.query("begin");await db.query("select user_id from bc_profiles where user_id=$1 for update",[user.id]);
+        await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+        const wallet=await db.query("select balance,daily_date,daily_earned from bc_wallets where user_id=$1 for update",[user.id]);
+        const key="snowball-daily:"+new Date().toISOString().slice(0,10);
+        const exists=await db.query("select 1 from bc_coin_ledger where user_id=$1 and idempotency_key=$2",[user.id,key]);
+        if(exists.rowCount){await db.query("commit");return send(res,200,{rewardBC:0,alreadyClaimed:true,balance:Number(wallet.rows[0].balance)});}
+        const reward=5,updated=await db.query("update bc_wallets set balance=balance+$2,lifetime_earned=lifetime_earned+$2,daily_earned=case when daily_date=current_date then daily_earned+$2 else $2 end,daily_date=current_date,updated_at=now() where user_id=$1 returning balance",[user.id,reward]);
+        await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key) values($1,$2,'hikari_snowball','hikari-snowball-daily',$3) on conflict(user_id,idempotency_key) do nothing",[user.id,reward,key]);
+        await db.query("commit");return send(res,200,{rewardBC:reward,alreadyClaimed:false,balance:Number(updated.rows[0].balance)});
+      }catch(error){await db.query("rollback").catch(()=>{});throw error}finally{db.release()}
+    }catch(error){return send(res,error.status||500,{error:error.message||"Не удалось получить награду."});}
+  }
   if(req.method==="POST"&&u.pathname==="/api/report"){
     try{
       const user=await authUser(req),body=await readJson(req,4000),username=String(body.username||"").trim(),reason=String(body.reason||"Нарушение правил").trim().slice(0,500);
