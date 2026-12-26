@@ -43,3 +43,10 @@ test('HIKARI 4.2 preserves Speechify-only playback and the current release versi
  assert.match(voice,/Speechify multi-voice/);
  assert.match(gradle,/versionCode\s+[1-9]\d*/);assert.match(gradle,/versionName\s+'\d+\.\d+\.\d+'/);
 });
+
+
+test('HIKARI does not depend on the retired BCoin Central screen', () => {
+ const ai=read('hikari-ai.js');
+ assert.doesNotMatch(ai,/renderCentralGuide|bcoin-central|BCOIN CENTRAL/);
+ assert.match(ai,/const setReply=text=>/);
+});
