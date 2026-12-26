@@ -703,7 +703,6 @@ public class MainActivity extends Activity {
         else if (musicPackDirectory.isDirectory()) deleteMusicPackTree(musicPackBackup);
         deleteMusicPackTree(musicPackStaging);
         if (!musicPackDirectory.exists()) musicPackDirectory.mkdirs();
-        DeltaAssetUpdater.prepare(this);
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .addPathHandler("/music-pack/", new WebViewAssetLoader.InternalStoragePathHandler(this, musicPackDirectory))
@@ -745,14 +744,10 @@ public class MainActivity extends Activity {
             }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                android.webkit.WebResourceResponse deltaResponse = DeltaAssetUpdater.intercept(MainActivity.this, uri);
-                if (deltaResponse != null) return deltaResponse;
                 return assetLoader.shouldInterceptRequest(uri);
             }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, String url) {
                 Uri uri = Uri.parse(url);
-                android.webkit.WebResourceResponse deltaResponse = DeltaAssetUpdater.intercept(MainActivity.this, uri);
-                if (deltaResponse != null) return deltaResponse;
                 return assetLoader.shouldInterceptRequest(uri);
             }
         });
@@ -1122,32 +1117,6 @@ public class MainActivity extends Activity {
                                 + org.json.JSONObject.quote(result) + ","
                                 + org.json.JSONObject.quote(failure) + ")", null));
             }, "bloodchaos-update-check").start();
-        }
-        @JavascriptInterface public void checkForDeltaUpdates() {
-            new Thread(() -> {
-                try {
-                    org.json.JSONObject result = DeltaAssetUpdater.apply(MainActivity.this);
-                    String payload = result.toString();
-                    if (web != null) web.post(() -> {
-                        if (web == null) return;
-                        web.evaluateJavascript(
-                                "window.BloodChaosReceiveDeltaUpdate && window.BloodChaosReceiveDeltaUpdate("
-                                        + org.json.JSONObject.quote(payload) + ",null)",
-                                null);
-                        // Keep the active session and the 17-second startup sequence uninterrupted.
-                        // The verified overlay is served on the next WebView/app launch.
-                    });
-                } catch (Exception error) {
-                    Log.w("BLOODCHAOS-DELTA", "Delta resource update was not applied", error);
-                    String message = error.getMessage() == null ? "Не удалось проверить ресурсное обновление." : error.getMessage();
-                    if (web != null) web.post(() -> {
-                        if (web != null) web.evaluateJavascript(
-                                "window.BloodChaosReceiveDeltaUpdate && window.BloodChaosReceiveDeltaUpdate('',"
-                                        + org.json.JSONObject.quote(message) + ")",
-                                null);
-                    });
-                }
-            }, "bloodchaos-delta-update").start();
         }
         @JavascriptInterface public void downloadUpdate(String url) {
             updateStartRequested = true;
