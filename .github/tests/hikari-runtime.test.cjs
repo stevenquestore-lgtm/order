@@ -546,7 +546,8 @@ test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD 
   assert.match(online, /async function railwayRequest\(path,options=\{\},retryAuth=true\)/);
   assert.ok(online.includes("headers.Authorization='Bearer '+railwaySession.access_token"));
   assert.ok(online.includes('signal:controller.signal'));
-  assert.match(online, /railwayRequest\('\/api\/hikari\/ai'/);\n  assert.match(backend, /body\.persona==="hikari"/);
+  assert.match(online, /railwayRequest\('\/api\/hikari\/ai'/);
+  assert.match(backend, /body\.persona==="hikari"/);
   assert.match(backend, /Ты — Хикари/);
   assert.match(java, /SpeechRecognizer\.createSpeechRecognizer/);
   assert.match(java, /RecognizerIntent\.EXTRA_LANGUAGE, "ru-RU"/);
