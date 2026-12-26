@@ -87,6 +87,8 @@ window.BloodChaosMarketAPI={
  uploadImage:(payload={})=>railwayRequest('/api/market/image-upload',{method:'POST',body:JSON.stringify(payload||{})}).then(data=>({data,error:null})).catch(error=>({data:null,error})),
  deleteImages:(paths=[])=>railwayRequest('/api/market/image-delete',{method:'POST',body:JSON.stringify({paths:Array.isArray(paths)?paths:[]})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))
 };
+window.BloodChaosAdminAPI={available:()=>!!railwaySession&&!!user,action:(action,payload={})=>railwayRequest('/api/admin/action',{method:'POST',body:JSON.stringify({action,...(payload||{})})}).then(data=>({data,error:null})).catch(error=>({data:null,error})),bootstrap:(token)=>railwayRequest('/api/admin/bootstrap',{method:'POST',body:JSON.stringify({token})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))};
+window.BloodChaosReportAPI={submit:(username,reason)=>railwayRequest('/api/report',{method:'POST',body:JSON.stringify({username,reason})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))};
 window.BloodChaosDurakAPI={action:(action,payload={},requestId=null)=>{if(railwaySession&&user)return railwayRequest('/api/hikari/durak/action',{method:'POST',body:JSON.stringify({action,payload:payload||{},requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы играть с Хикари и получать BCoin.'}});return client.rpc('bc_hikari_durak_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
 window.BloodChaosCoinAPI={action:(action,payload={},requestId=null,options={})=>{if(railwaySession&&user)return railwayRequest('/api/coin/action',{method:'POST',body:JSON.stringify({action,payload:payload||{},requestId:requestId||null}),signal:options?.signal}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы использовать BCoin.'}});return withAbortSignal(client.rpc('bc_coin_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null}),options)}};
 window.BloodChaosCoinSeason2API={action:(action='load',options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть Season 2.0.'}});return withAbortSignal(client.rpc('bc_coin_season_v2_action',{p_action:action}),options)}};
@@ -279,45 +281,9 @@ const config=()=>{
 };
 function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
 function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
-function formatTime(s){return new Date(s).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
-function messageHtml(m){const mine=m.user_id===user?.id;return '<div class="chat-msg '+(mine?'mine':'')+'"><b>'+esc(m.username||'Командир')+'</b><p>'+esc(m.content)+'</p><small>'+formatTime(m.created_at)+'</small></div>'}
-async function loadGlobal(){if(!client||!user)return;const uid=user.id;const room=activeRoom;const {data,error}=await client.from('chat_messages').select('id,user_id,username,content,created_at').eq('room_id',room).order('created_at',{ascending:false}).limit(60);if(!user||user.id!==uid||activeRoom!==room)return;if(error){say('chatConnection','Ошибка загрузки');return} $('globalMessages').innerHTML=(data||[]).reverse().map(messageHtml).join('');$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
-async function sendGlobal(){if(chatMuted)return say('chatConnection','Отправка сообщений ограничена для этого аккаунта.');const content=$('globalInput').value.trim();if(!content||!user)return; if(content.length>1000)return;const {error}=await client.from('chat_messages').insert({room_id:activeRoom,user_id:user.id,username:profile.username,content});if(error){say('chatConnection','Не отправлено: '+error.message);return}$('globalInput').value=''}
-async function loadDm(){if(!dmUser||!user)return;const {data,error}=await client.from('direct_messages').select('id,sender_id,recipient_id,content,created_at').or('and(sender_id.eq.'+user.id+',recipient_id.eq.'+dmUser.id+'),and(sender_id.eq.'+dmUser.id+',recipient_id.eq.'+user.id+')').order('created_at',{ascending:true}).limit(100);if(error){say('dmStatus','Не удалось загрузить диалог: '+error.message);return}$('directMessages').innerHTML=(data||[]).map(m=>messageHtml({...m,user_id:m.sender_id,username:m.sender_id===user.id?profile.username:dmUser.username})).join('');$('directMessages').scrollTop=$('directMessages').scrollHeight}
-async function openDm(){const nick=$('dmTarget').value.trim();if(!nick)return say('dmStatus','Введи ник игрока.');const {data,error}=await client.from('profiles').select('id,username').eq('username',nick).limit(2);if(error)return say('dmStatus','Ошибка поиска игрока.');if(!data?.length)return say('dmStatus','Игрок не найден.');if(data.length>1)return say('dmStatus','Найдено несколько совпадений — уточни ник.');if(data[0].id===user.id)return say('dmStatus','Нельзя написать самому себе.');dmUser=data[0];say('dmStatus','Диалог с '+dmUser.username);if(dmChannel)await client.removeChannel(dmChannel);dmChannel=client.channel('dm-'+[user.id,dmUser.id].sort().join('-')).on('postgres_changes',{event:'*',schema:'public',table:'direct_messages'},()=>loadDm()).subscribe();await loadDm()}
-async function sendDm(){if(chatMuted)return say('dmStatus','Отправка сообщений ограничена для этого аккаунта.');const content=$('directInput').value.trim();if(!content||!dmUser)return say('dmStatus','Сначала открой диалог.');const {error}=await client.from('direct_messages').insert({sender_id:user.id,recipient_id:dmUser.id,content});if(error){say('dmStatus','Сообщение не отправлено: '+error.message);return}$('directInput').value='';await loadDm()}
-async function loadPlayers(){const {data,error}=await client.from('profiles').select('id,username,created_at').order('username').limit(100);if(error)return;playersCache=data||[];$('playersList').innerHTML=playersCache.filter(p=>p.id!==user.id).map(p=>'<div class="online-user"><div><b>'+esc(p.username)+'</b></div><button data-dm="'+esc(p.username)+'">НАПИСАТЬ</button></div>').join('')||'<small>Пока нет других командиров.</small>';$('playersList').querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{$('dmTarget').value=b.dataset.dm;switchOnlineTab('directChat');openDm()})}
 async function loadRanking(){const {data,error}=await client.rpc('bc_commander_progress_action',{p_action:'load'});if(error)return;const leaders=Array.isArray(data?.leaderboard)?data.leaderboard:[];$('rankingList').innerHTML=leaders.map((p,i)=>'<div class="online-user"><b>#'+(i+1)+'</b><div><b>'+esc(p.username||'Командир')+'</b><small>'+Number(p.rating||0).toLocaleString('ru-RU')+' очков · ранг '+Number(p.rank||1)+'</small></div></div>').join('')||'<small>Рейтинг пока пуст.</small>';const rank=leaders.findIndex(p=>p.username===profile?.username);say('myRank',rank<0?'—':'#'+(rank+1));say('myOnlineRating',Number(data?.rating||0).toLocaleString('ru-RU'))}
-function switchOnlineTab(id){document.querySelectorAll('.online-tab').forEach(b=>b.classList.toggle('active',b.dataset.onlineTab===id));document.querySelectorAll('.online-pane').forEach(p=>p.classList.toggle('online-hidden',p.id!==id))}
-async function presence(){presenceChannel=client.channel('bc-presence',{config:{presence:{key:user.id}}});presenceChannel.on('presence',{event:'sync'},()=>{const state=presenceChannel.presenceState();const ids=new Set(Object.values(state).flat().map(x=>x.user_id));say('onlineCount',ids.size)}).subscribe(async status=>{if(status==='SUBSCRIBED')await presenceChannel.track({user_id:user.id,username:profile.username,online_at:new Date().toISOString()})})}
 function isOnlinePageActive(){const page=$('online');return !!page&&!page.classList.contains('hidden')}
-async function ensureOnlineServices(){
- if(!client||!user||!isOnlinePageActive())return false;
- const uid=user.id;
- if(onlineServicesUserId!==uid){onlineServicesGeneration++;onlineServicesUserId=uid;onlineServicesReadyUserId=null;onlineServicesPromise=null}
- if(onlineServicesReadyUserId===uid)return true;
- if(onlineServicesPromise)return onlineServicesPromise;
- const generation=onlineServicesGeneration;
- const isCurrent=()=>onlineServicesGeneration===generation&&!!user&&user.id===uid;
- const task=(async()=>{
-  await loadGlobal();
-  if(!isCurrent())return false;
-  if(presenceChannel)await client.removeChannel(presenceChannel);
-  presenceChannel=null;
-  if(!isCurrent())return false;
-  if(globalChannel)await client.removeChannel(globalChannel);
-  globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{
-   if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}
-   if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
-  }).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
-  if(!isCurrent())return false;
-  onlineServicesReadyUserId=uid;
-  return true;
- })();
- onlineServicesPromise=task;
- try{return await task}
- finally{if(onlineServicesPromise===task)onlineServicesPromise=null}
-}
+async function ensureOnlineServices(){if(!user||!isOnlinePageActive())return false;onlineServicesReadyUserId=user.id;return true}
 
 
 // BLOODCHAOS ACCOUNT BACKUP · sync local progress/settings to the signed-in commander.
@@ -559,11 +525,7 @@ async function waitForBackupIdle(){
  while(backupBusy)await new Promise(resolve=>setTimeout(resolve,50));
 }
 
-function setChatMuted(value,reason=''){
- chatMuted=!!value;
- ['sendGlobal','sendDirect','globalInput','directInput'].forEach(id=>{const el=$(id);if(el)el.disabled=chatMuted});
- if(chatMuted)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(reason||'Отправка сообщений временно недоступна.'));
-}
+function setChatMuted(){}
 async function closeOnlineSession(message){
  window.BloodChaosDiagnostics?.configure(null,null,null);
  say('authStatus',message);
@@ -577,7 +539,7 @@ async function closeOnlineSession(message){
  bloodAuthChanged();
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
- $('globalMessages').innerHTML='';$('directMessages').innerHTML='';
+ $('globalMessages')?.replaceChildren();$('directMessages')?.replaceChildren();
  showApp();
 }
 async function checkAccountAccess(){
@@ -1123,16 +1085,19 @@ $('signOut').onclick=async()=>{
  try{sessionStorage.removeItem('bc_private_open')}catch(error){}
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
- $('globalMessages').innerHTML='';$('directMessages').innerHTML='';
+ $('globalMessages')?.replaceChildren();$('directMessages')?.replaceChildren();
  say('onlineCount','—');say('authStatus','ВЫ ВЫШЛИ ИЗ АККАУНТА. Чтобы войти снова, введи email и пароль.');
  void bloodAuthChanged();showApp();
  if(button)button.disabled=false;
 };
-$('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
-document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
-document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
-async function moderate(kind){const nick=prompt(kind==='report'?'Ник игрока, на которого жалоба:':'Ник игрока для блокировки:');if(!nick)return;const {data:matches,error:lookupError}=await client.from('profiles').select('id,username').ilike('username',nick.trim()).limit(2);if(lookupError)return alert('Не удалось найти игрока: '+lookupError.message);if(!matches?.length)return alert('Игрок с таким ником не найден.');if(matches.length>1)return alert('Найдено несколько совпадений. Укажи точный ник.');const target=matches[0];if(target.id===user.id)return alert('Нельзя применить действие к самому себе.');if(kind==='block'){const {error}=await client.from('user_blocks').insert({blocker_id:user.id,blocked_id:target.id});alert(error?'Не удалось заблокировать: '+error.message:'Игрок заблокирован. Его личные сообщения больше не будут показываться.')}else{const reason=prompt('Причина жалобы:')||'Нарушение правил';const {error}=await client.from('user_reports').insert({reporter_id:user.id,reported_id:target.id,reason:reason.slice(0,500)});alert(error?'Жалоба не отправлена: '+error.message:'Жалоба отправлена модераторам.')}}
-$('reportUser').onclick=()=>moderate('report');$('blockUser').onclick=()=>moderate('block');
+
+async function moderate(kind){
+ if(kind!=='report')return;const nick=prompt('Ник игрока, на которого жалоба:');if(!nick)return;const reason=prompt('Причина жалобы:')||'Нарушение правил';
+ if(railwaySession){const result=await window.BloodChaosReportAPI.submit(nick.trim(),reason);if(result.error)return alert('Не удалось отправить жалобу: '+result.error.message);alert('Жалоба отправлена администрации.');return}
+ const {data:matches,error:lookupError}=await client.from('profiles').select('id,username').ilike('username',nick.trim()).limit(2);if(lookupError)return alert('Не удалось найти игрока: '+lookupError.message);if(!matches?.length)return alert('Игрок с таким ником не найден.');if(matches.length>1)return alert('Найдено несколько совпадений. Укажи точный ник.');const target=matches[0];if(target.id===user.id)return alert('Нельзя пожаловаться на самого себя.');
+ const {error}=await client.from('user_reports').insert({reporter_id:user.id,reported_id:target.id,reason:reason.slice(0,500)});alert(error?'Жалоба не отправлена: '+error.message:'Жалоба отправлена модераторам.');
+}
+$('reportUser')?.addEventListener('click',()=>moderate('report'));
 window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
  const cfg=config();
  if(!cfg)throw Error('Сервис Хикари ещё подключается. Проверь интернет и повтори запрос.');
@@ -1187,7 +1152,7 @@ window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
  throw lastError||new Error('Не удалось связаться с сервером BLOOD AI. Проверь интернет и повтори запрос.');
  },async syncCommanderRating(){if(!client||!user)return;try{const {data,error}=await client.rpc('bc_commander_progress_action',{p_action:'load'});if(!error&&data)say('myOnlineRating',Number(data.rating||0).toLocaleString('ru-RU'))}catch(e){}}};
 window.addEventListener('bc-view-changed',()=>{if(isOnlinePageActive())ensureOnlineServices().catch(error=>{console.warn('BLOODCHAOS Online startup failed:',error);say('chatConnection','Не удалось подключиться · повтори вход в ONLINE')});if(isSystemPageActive())loadCloudNotifications().catch(error=>console.warn('BLOODCHAOS notification load failed:',error))});
-window.addEventListener('online',()=>{if(client&&user){if(isOnlinePageActive()){if(onlineServicesReadyUserId===user.id)loadGlobal();else ensureOnlineServices().catch(error=>console.warn('BLOODCHAOS Online reconnect failed:',error))}if(isSystemPageActive())loadCloudNotifications(true);else loadCloudNotificationCount()}});
+window.addEventListener('online',()=>{if(client&&user){if(isOnlinePageActive())ensureOnlineServices().catch(error=>console.warn('BLOODCHAOS Online reconnect failed:',error));if(isSystemPageActive())loadCloudNotifications(true);else loadCloudNotificationCount()}});
 window.addEventListener('focus',()=>{if(client&&user)checkAccountAccess()});
 $('bcNotificationBell')?.addEventListener('click',()=>{document.querySelector('[data-tab="system"]')?.click();setTimeout(()=>$('bcCloudInbox')?.scrollIntoView({behavior:'smooth',block:'start'}),80)});
 $('bcCloudReadAll')?.addEventListener('click',markAllCloudNotificationsRead);
@@ -1392,64 +1357,45 @@ document.querySelectorAll('[data-duel-key]').forEach(b=>{const k=b.dataset.duelK
 
 
 async function bcAdminCheck(){
- const entry=$('bcAdminEntry'),panel=$('bcAdminPanel');
- window.BloodChaosDiagnostics?.configure(null,null,null);
- if(!client||!user){adminRole=null;entry?.classList.add('online-hidden');panel?.classList.add('online-hidden');return}
- const uid=user.id;
- const {data,error}=await client.rpc('bc_current_admin_role');
- if(!user||user.id!==uid)return;
- adminRole=!error&&['owner','admin','moderator'].includes(data)?data:null;
- window.BloodChaosDiagnostics?.configure(client,uid,adminRole);
- entry?.classList.toggle('online-hidden',!adminRole);
+ const entry=$('bcAdminEntry'),panel=$('bcAdminPanel'),bootstrap=$('bcAdminBootstrapEntry');window.BloodChaosDiagnostics?.configure(null,null,null);
+ if(!user){adminRole=null;entry?.classList.add('online-hidden');panel?.classList.add('online-hidden');bootstrap?.classList.add('online-hidden');return}
+ const uid=user.id;let role=null,bootstrapAvailable=false;
+ if(railwaySession&&window.BloodChaosAdminAPI?.available?.()){const result=await window.BloodChaosAdminAPI.action('role');if(!user||user.id!==uid)return;if(!result.error){role=result.data?.role||null;bootstrapAvailable=!!result.data?.bootstrapAvailable}}
+ else if(client){const result=await client.rpc('bc_current_admin_role');if(!user||user.id!==uid)return;role=!result.error&&['owner','admin','moderator'].includes(result.data)?result.data:null}
+ adminRole=['owner','admin','moderator'].includes(role)?role:null;window.BloodChaosDiagnostics?.configure(client,uid,adminRole);
+ entry?.classList.toggle('online-hidden',!adminRole);panel?.classList.toggle('online-hidden',!adminRole);bootstrap?.classList.toggle('online-hidden',!(railwaySession&&bootstrapAvailable&&!adminRole));
  if(adminRole){say('bcAdminRoleLabel',adminRole.toUpperCase());say('bcAdminRole',adminRole.toUpperCase())}
 }
 function bcAdminStatus(message){say('bcAdminStatus',message)}
 const bcAdminCanManage=()=>['owner','admin'].includes(adminRole);
 async function bcAdminLoad(){
- if(!adminRole)return;
- bcAdminStatus('Загружаем данные…');
- const base=[client.rpc('bc_admin_list_players_v2'),client.rpc('bc_admin_list_reports')];
- const privileged=bcAdminCanManage()?[client.rpc('bc_admin_list_chat'),client.rpc('bc_admin_list_direct_messages'),client.rpc('bc_admin_list_sanctions'),client.rpc('bc_admin_list_audit')]:[];
- const results=await Promise.all([...base,...privileged]);
- for(const result of results){if(result.error){bcAdminStatus('Ошибка загрузки: '+result.error.message);return}}
- const ps=results[0].data||[],rs=results[1].data||[],cs=results[2]?.data||[],ds=results[3]?.data||[],ss=results[4]?.data||[],audit=results[5]?.data||[];
+ if(!adminRole)return;bcAdminStatus('Загружаем данные…');let ps=[],rs=[],ss=[],audit=[];
+ if(railwaySession&&window.BloodChaosAdminAPI?.available?.()){const result=await window.BloodChaosAdminAPI.action('load');if(result.error){bcAdminStatus('Ошибка загрузки: '+result.error.message);return}const data=result.data||{};ps=data.players||[];rs=data.reports||[];ss=data.sanctions||[];audit=data.audit||[]}
+ else{const base=[client.rpc('bc_admin_list_players_v2'),client.rpc('bc_admin_list_reports')],privileged=bcAdminCanManage()?[client.rpc('bc_admin_list_sanctions'),client.rpc('bc_admin_list_audit')]:[],results=await Promise.all([...base,...privileged]);for(const result of results){if(result.error){bcAdminStatus('Ошибка загрузки: '+result.error.message);return}}ps=results[0].data||[];rs=results[1].data||[];ss=results[2]?.data||[];audit=results[3]?.data||[]}
  say('bcAdminPlayerCount',ps.length);say('bcAdminReportCount',rs.filter(r=>r.status==='new'||r.status==='reviewed').length);
- $('bcAdminOwnerTools')?.classList.toggle('online-hidden',!bcAdminCanManage());
- $('bcAdminNoticeForm')?.classList.toggle('online-hidden',!bcAdminCanManage());
+ $('bcAdminOwnerTools')?.classList.toggle('online-hidden',!bcAdminCanManage());$('bcAdminNoticeForm')?.classList.toggle('online-hidden',!bcAdminCanManage());
  $('bcAdminPlayers').innerHTML=ps.map(p=>'<div class="bc-admin-row bc-admin-player"><div><b>'+esc(p.username)+'</b><small>'+esc(p.user_id)+' · '+esc(p.role||'player')+'</small>'+(adminRole==='owner'?'<div class="bc-admin-xp"><select data-role-value="'+esc(p.user_id)+'"><option value="player" '+(p.role==='player'?'selected':'')+'>ИГРОК</option><option value="moderator" '+(p.role==='moderator'?'selected':'')+'>МОДЕРАТОР</option><option value="admin" '+(p.role==='admin'?'selected':'')+'>АДМИН</option></select><button data-role-save="'+esc(p.user_id)+'">РОЛЬ</button></div>':'')+'</div><span>'+esc(p.created_at?new Date(p.created_at).toLocaleDateString('ru-RU'):'—')+'</span></div>').join('')||'<small>Игроков пока нет.</small>';
- $('bcAdminPlayers').querySelectorAll('[data-role-save]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.roleSave,role=$('bcAdminPlayers').querySelector('[data-role-value="'+uid+'"]')?.value;b.disabled=true;const {error}=await client.rpc('bc_admin_set_role',{p_user_id:uid,p_role:role});b.disabled=false;if(error){bcAdminStatus('Не удалось изменить роль: '+error.message);return}bcAdminStatus('Роль обновлена.');await bcAdminLoad()});
- $('bcAdminChat').innerHTML=cs.map(m=>'<div class="bc-admin-row"><div><b>'+esc(m.username)+' · '+esc(m.room_id)+'</b><small>'+esc(m.content)+' · '+esc(new Date(m.created_at).toLocaleString('ru-RU'))+'</small></div><button class="online-link" data-chat-delete="'+Number(m.id)+'">УДАЛИТЬ</button></div>').join('')||'<small>Сообщений нет.</small>';
- $('bcAdminChat').querySelectorAll('[data-chat-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить это сообщение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_delete_chat_message',{p_message_id:Number(b.dataset.chatDelete)});if(error){bcAdminStatus('Ошибка удаления: '+error.message);b.disabled=false;return}await bcAdminLoad()});
- $('bcAdminDM').innerHTML=ds.map(m=>'<div class="bc-admin-row"><div><b>'+esc(m.sender_username)+' → '+esc(m.recipient_username)+'</b><small>'+esc(m.content)+' · '+esc(new Date(m.created_at).toLocaleString('ru-RU'))+'</small></div><button class="online-link" data-dm-delete="'+Number(m.id)+'">УДАЛИТЬ</button></div>').join('')||'<small>Личных сообщений нет.</small>';
- $('bcAdminDM').querySelectorAll('[data-dm-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить это личное сообщение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_delete_direct_message',{p_message_id:Number(b.dataset.dmDelete)});if(error){bcAdminStatus('Ошибка удаления: '+error.message);b.disabled=false;return}await bcAdminLoad()});
+ $('bcAdminPlayers').querySelectorAll('[data-role-save]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.roleSave,role=$('bcAdminPlayers').querySelector('[data-role-value="'+uid+'"]')?.value;b.disabled=true;const result=railwaySession?await window.BloodChaosAdminAPI.action('set_role',{userId:uid,role}):await client.rpc('bc_admin_set_role',{p_user_id:uid,p_role:role});b.disabled=false;if(result.error){bcAdminStatus('Не удалось изменить роль: '+result.error.message);return}bcAdminStatus('Роль обновлена.');await bcAdminLoad()});
  $('bcAdminReports').innerHTML=rs.map(r=>'<div class="bc-admin-row"><div><b>'+esc(r.reporter_username||'Игрок')+' → '+esc(r.reported_username||'Игрок')+'</b><small>'+esc(r.reason)+' · '+esc(r.created_at?new Date(r.created_at).toLocaleString('ru-RU'):'')+' · '+esc(r.status||'new')+'</small></div>'+(r.status!=='closed'?'<button class="online-link" data-report-resolve="'+Number(r.id)+'">ЗАКРЫТЬ</button>':'<span>ЗАКРЫТА</span>')+'</div>').join('')||'<small>Жалоб нет.</small>';
- $('bcAdminReports').querySelectorAll('[data-report-resolve]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc('bc_admin_resolve_report',{p_report_id:Number(b.dataset.reportResolve)});if(error){bcAdminStatus('Не удалось закрыть жалобу: '+error.message);b.disabled=false;return}await bcAdminLoad()});
+ $('bcAdminReports').querySelectorAll('[data-report-resolve]').forEach(b=>b.onclick=async()=>{b.disabled=true;const result=railwaySession?await window.BloodChaosAdminAPI.action('resolve_report',{reportId:Number(b.dataset.reportResolve)}):await client.rpc('bc_admin_resolve_report',{p_report_id:Number(b.dataset.reportResolve)});if(result.error){bcAdminStatus('Не удалось закрыть жалобу: '+result.error.message);b.disabled=false;return}await bcAdminLoad()});
  $('bcAdminSanctions').innerHTML=ss.map(s=>'<div class="bc-admin-row"><div><b>'+esc(s.username)+' · '+(s.kind==='account_lock'?'БЛОК ВХОДА':'МУТ ЧАТА')+'</b><small>'+esc(s.reason)+' · '+(s.revoked_at?'СНЯТО':s.expires_at?'до '+esc(new Date(s.expires_at).toLocaleString('ru-RU')):'БЕЗ СРОКА')+'</small></div>'+(s.revoked_at?'':'<button class="online-link" data-sanction-revoke="'+esc(s.id)+'">СНЯТЬ</button>')+'</div>').join('')||'<small>Ограничений нет.</small>';
- $('bcAdminSanctions').querySelectorAll('[data-sanction-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('Снять это ограничение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_revoke_sanction',{p_sanction_id:b.dataset.sanctionRevoke});if(error){bcAdminStatus('Не удалось снять ограничение: '+error.message);b.disabled=false;return}await bcAdminLoad()});
- $('bcAdminAudit').innerHTML=audit.map(a=>'<div class="bc-admin-row"><div><b>'+esc(a.actor_username)+' · '+esc(a.action)+'</b><small>'+esc(a.target_id||'—')+' · '+esc(new Date(a.created_at).toLocaleString('ru-RU'))+' · '+esc(JSON.stringify(a.details||{}))+'</small></div></div>').join('')||'<small>Журнал пока пуст.</small>';
+ $('bcAdminSanctions').querySelectorAll('[data-sanction-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('Снять это ограничение?'))return;b.disabled=true;const result=railwaySession?await window.BloodChaosAdminAPI.action('revoke_sanction',{sanctionId:b.dataset.sanctionRevoke}):await client.rpc('bc_admin_revoke_sanction',{p_sanction_id:b.dataset.sanctionRevoke});if(result.error){bcAdminStatus('Не удалось снять ограничение: '+result.error.message);b.disabled=false;return}await bcAdminLoad()});
+ $('bcAdminAudit').innerHTML=audit.map(a=>'<div class="bc-admin-row"><div><b>'+esc(a.actor_username||'Система')+' · '+esc(a.action)+'</b><small>'+esc(a.target_id||'—')+' · '+esc(new Date(a.created_at).toLocaleString('ru-RU'))+' · '+esc(JSON.stringify(a.details||{}))+'</small></div></div>').join('')||'<small>Журнал пока пуст.</small>';
  bcAdminStatus('Данные обновлены. '+(adminRole==='moderator'?'Доступ модератора: игроки и жалобы.':'Доступ владельца/администратора: рассылка, роли, ограничения и журнал действий.'));
 }
 $('bcAdminSendNotice')?.addEventListener('click',async()=>{
- const title=$('bcAdminNoticeTitle').value.trim(),body=$('bcAdminNoticeBody').value.trim(),target=$('bcAdminNoticeTarget').value.trim(),kind=$('bcAdminNoticeKind').value;
- if(!title)return bcAdminStatus('Введи заголовок уведомления.');
- let uid=null;
- if(target){const {data,error}=await client.from('profiles').select('id,username').eq('username',target).limit(2);if(error||!data?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');if(data.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');uid=data[0].id}
- const b=$('bcAdminSendNotice');b.disabled=true;
- const {data,error}=await client.rpc('bc_admin_send_notification',{p_user_id:uid,p_title:title,p_body:body,p_kind:kind});
- b.disabled=false;if(error){bcAdminStatus('Рассылка не отправлена: '+error.message);return}
- $('bcAdminNoticeTitle').value='';$('bcAdminNoticeBody').value='';$('bcAdminNoticeTarget').value='';
- bcAdminStatus('Уведомление отправлено: '+data+' получателей.');await bcAdminLoad();
+ const title=$('bcAdminNoticeTitle').value.trim(),body=$('bcAdminNoticeBody').value.trim(),target=$('bcAdminNoticeTarget').value.trim(),kind=$('bcAdminNoticeKind').value;if(!title)return bcAdminStatus('Введи заголовок уведомления.');
+ const b=$('bcAdminSendNotice');b.disabled=true;let result;
+ if(railwaySession)result=await window.BloodChaosAdminAPI.action('send_notification',{username:target,title,body,kind});
+ else{let uid=null;if(target){const found=await client.from('profiles').select('id,username').eq('username',target).limit(2);if(found.error||!found.data?.length){b.disabled=false;return bcAdminStatus('Игрок не найден. Проверь точный ник.')}if(found.data.length>1){b.disabled=false;return bcAdminStatus('Найдено несколько игроков — уточни ник.')}uid=found.data[0].id}const old=await client.rpc('bc_admin_send_notification',{p_user_id:uid,p_title:title,p_body:body,p_kind:kind});result={data:old.data,error:old.error}}
+ b.disabled=false;if(result.error){bcAdminStatus('Рассылка не отправлена: '+result.error.message);return}$('bcAdminNoticeTitle').value='';$('bcAdminNoticeBody').value='';$('bcAdminNoticeTarget').value='';bcAdminStatus('Уведомление отправлено: '+Number(result.data?.count??result.data??0)+' получателей.');await bcAdminLoad();
 });
 $('bcAdminCreateSanction')?.addEventListener('click',async()=>{
- const target=$('bcAdminSanctionTarget').value.trim(),kind=$('bcAdminSanctionKind').value,reason=$('bcAdminSanctionReason').value.trim(),hours=Number($('bcAdminSanctionHours').value);
- if(!target||!reason)return bcAdminStatus('Укажи ник игрока и причину.');
- const {data:matches,error:findError}=await client.from('profiles').select('id,username').eq('username',target).limit(2);
- if(findError||!matches?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');
- if(matches.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');
- const b=$('bcAdminCreateSanction');b.disabled=true;
- const {error}=await client.rpc('bc_admin_set_sanction',{p_user_id:matches[0].id,p_kind:kind,p_reason:reason,p_hours:hours});
- b.disabled=false;if(error){bcAdminStatus('Не удалось применить ограничение: '+error.message);return}
- $('bcAdminSanctionReason').value='';bcAdminStatus('Ограничение применено к '+matches[0].username+'.');await bcAdminLoad();
+ const target=$('bcAdminSanctionTarget').value.trim(),kind=$('bcAdminSanctionKind').value,reason=$('bcAdminSanctionReason').value.trim(),hours=Number($('bcAdminSanctionHours').value);if(!target||!reason)return bcAdminStatus('Укажи ник игрока и причину.');
+ const b=$('bcAdminCreateSanction');b.disabled=true;let result;
+ if(railwaySession)result=await window.BloodChaosAdminAPI.action('set_sanction',{username:target,kind,reason,hours});
+ else{const found=await client.from('profiles').select('id,username').eq('username',target).limit(2);if(found.error||!found.data?.length){b.disabled=false;return bcAdminStatus('Игрок не найден. Проверь точный ник.')}if(found.data.length>1){b.disabled=false;return bcAdminStatus('Найдено несколько игроков — уточни ник.')}const old=await client.rpc('bc_admin_set_sanction',{p_user_id:found.data[0].id,p_kind:kind,p_reason:reason,p_hours:hours});result={data:old.data,error:old.error}}
+ b.disabled=false;if(result.error){bcAdminStatus('Не удалось применить ограничение: '+result.error.message);return}$('bcAdminSanctionReason').value='';bcAdminStatus('Ограничение применено к '+target+'.');await bcAdminLoad();
 });
 $('bcAdminClearChat').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ сообщения общего чата во всех комнатах? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_chat');if(error){bcAdminStatus('Ошибка очистки чата: '+error.message);return}bcAdminStatus('Удалено сообщений: '+data);await bcAdminLoad()};
 $('bcAdminClearDM').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ личные сообщения всех игроков? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_direct_messages');if(error){bcAdminStatus('Ошибка очистки личных сообщений: '+error.message);return}bcAdminStatus('Удалено личных сообщений: '+data);await bcAdminLoad()};
