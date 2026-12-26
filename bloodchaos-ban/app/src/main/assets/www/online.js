@@ -895,6 +895,18 @@ function scheduleAuthRecovery(delay=0,reason='network'){
 }
 async function recoverAuthSession(reason='network'){
  if(authRecoveryInProgress)return;
+ if(railwaySession){
+  authRecoveryInProgress=true;
+  try{
+   const restored=await restoreRailwaySession();
+   if(restored){await syncProfile();authRecoveryAttempts=0}
+   else{authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts,5))),'railway_retry')}
+  }catch(error){
+   console.warn('BLOODCHAOS Railway session recovery:',error);
+   authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts-1,5))),'railway_retry');
+  }finally{authRecoveryInProgress=false}
+  return;
+ }
  if(!client){
   if(window.supabase?.createClient){try{await init()}catch(error){console.warn('BLOODCHAOS delayed startup failed:',error)}}
   if(!client){authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts,5))),'client_wait')}
@@ -935,15 +947,17 @@ async function refreshWholeNetwork(){
  if(button?.disabled)return false;if(button)button.disabled=true;
  if(status)status.textContent='ПЕРЕЗАПУСК СВЯЗИ И ПРОВЕРКА СЕРВЕРА…';
  try{
-  if(!nativeNetworkAvailable()){if(status)status.textContent='ANDROID И WEBVIEW НЕ ВИДЯТ ДОСТУПНУЮ СЕТЬ · ПРОВЕРЬ WI-FI И ПОВТОРИ';return false}
+  if(!nativeNetworkAvailable()){if(status)status.textContent='ANDROID НЕ ВИДИТ ДОСТУПНУЮ СЕТЬ · ПРОВЕРЬ WI-FI И МОБИЛЬНЫЙ ИНТЕРНЕТ';return false}
   if(networkProbeTimer){window.clearTimeout(networkProbeTimer);networkProbeTimer=0}
-  if(client?.realtime){try{client.realtime.disconnect();await new Promise(resolve=>window.setTimeout(resolve,180));client.realtime.connect()}catch(error){console.warn('BLOODCHAOS realtime reconnect:',error)}}
-  if(!client)await init();else await recoverAuthSession('manual_refresh');
-  const probe=await probeSupabaseReachability('manual_refresh');
-  if(probe.reachable)window.dispatchEvent(new Event('online'));
-  window.dispatchEvent(new CustomEvent('bc:network-refresh',{detail:{reachable:probe.reachable,state:probe.state}}));
-  if(status)status.textContent=probe.reachable?'СЕТЬ ОБНОВЛЕНА · СЕРВЕР ДОСТУПЕН · ДАННЫЕ АККАУНТА СОХРАНЕНЫ':'СЕРВЕР ПОКА НЕ ОТВЕЧАЕТ · '+(probe.state==='timeout'?'ПРЕВЫШЕНО ВРЕМЯ ОЖИДАНИЯ':'ПРОВЕРЬ WI-FI, МОБИЛЬНУЮ СЕТЬ И VPN');
-  return !!probe.reachable;
+  if(client?.realtime){try{client.realtime.disconnect();await new Promise(resolve=>window.setTimeout(resolve,180));client.realtime.connect()}catch(error){console.warn('BLOODCHAOS legacy realtime reconnect:',error)}}
+  if(!client&&!railwaySession)await init();else await recoverAuthSession('manual_refresh');
+  const [railway,supabase]=await Promise.all([probeRailwayReachability('manual_refresh'),client?probeSupabaseReachability('manual_refresh'):Promise.resolve({reachable:false,state:'not_configured'})]);
+  if(railway.reachable)window.dispatchEvent(new Event('online'));
+  window.dispatchEvent(new CustomEvent('bc:network-refresh',{detail:{reachable:railway.reachable,railway,supabase}}));
+  if(status)status.textContent=railway.reachable
+   ?(supabase.reachable?'RAILWAY ДОСТУПЕН · СЕТЬ РАБОТАЕТ · SUPABASE ДОСТУПЕН':'RAILWAY ДОСТУПЕН · ОСНОВНОЙ СЕРВЕР РАБОТАЕТ · СТАРЫЕ ФУНКЦИИ SUPABASE ОЖИДАЮТ ПЕРЕНОСА')
+   :'RAILWAY НЕ ОТВЕЧАЕТ · '+(railway.state==='timeout'?'ПРЕВЫШЕНО ВРЕМЯ ОЖИДАНИЯ':'ПРОВЕРЬ ДОСТУП К СЕРВЕРУ И DNS');
+  return !!railway.reachable;
  }catch(error){console.warn('BLOODCHAOS manual network refresh failed:',error);if(status)status.textContent='НЕ УДАЛОСЬ ОБНОВИТЬ СВЯЗЬ · ПОВТОРИ ПОЗЖЕ';return false}
  finally{if(button)button.disabled=false}
 }
@@ -956,14 +970,15 @@ window.addEventListener('bc:native-network',event=>{
  emitNetworkDiagnostics();
  if(state.online){
   scheduleAuthRecovery(state.validated?250:900,'android_network_'+(state.reason||'available'));
-  scheduleSupabaseProbe('android_network_'+(state.reason||'available'));
+  window.setTimeout(()=>void probeRailwayReachability('android_network_'+(state.reason||'available')),500);
+  if(client)scheduleSupabaseProbe('android_network_'+(state.reason||'available'));
  }else if(state.internet===false){
   say('authStatus','СЕТЬ НЕДОСТУПНА. Аккаунт и сохранения не затронуты; BLOODCHAOS повторит подключение автоматически.');
  }
 });
-window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');scheduleSupabaseProbe('browser_online')});
-window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');scheduleSupabaseProbe('page_show')}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');scheduleSupabaseProbe('app_foreground')}});
+window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online');if(client)scheduleSupabaseProbe('browser_online')});
+window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');void probeRailwayReachability('page_show');if(client)scheduleSupabaseProbe('page_show')}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');void probeRailwayReachability('app_foreground');if(client)scheduleSupabaseProbe('app_foreground')}});
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signIn')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.add('online-hidden')});
 $('signUp')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.remove('online-hidden')});
