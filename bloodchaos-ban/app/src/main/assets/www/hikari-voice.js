@@ -67,14 +67,7 @@
  const voiceEnabled=()=>{try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}};
  const diag=(event,details={})=>{try{window.BloodChaosDiagnostics?.log(event,details)}catch(e){}};
  function canUseNetwork(){
-  try{
-   const native=window.BloodChaos;
-   if(native&&typeof native.networkStatus==='function'){
-    const status=JSON.parse(native.networkStatus()||'{}');
-    if(typeof status.internet==='boolean')return status.internet;
-    if(typeof status.online==='boolean')return status.online;
-   }
-  }catch(error){}
+  // Do not let a stale Android capability snapshot suppress an actual WebView request.
   return typeof navigator==='undefined'||navigator.onLine!==false;
  }
  function wait(ms){
