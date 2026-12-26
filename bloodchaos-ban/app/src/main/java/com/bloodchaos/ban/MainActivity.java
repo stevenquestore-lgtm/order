@@ -926,13 +926,13 @@ public class MainActivity extends Activity {
         String payload = status.toString();
         web.post(() -> {
             if (web == null) return;
-            // Restore the last known-good behavior: Android's default-network state
-            // controls Chromium's online flag and emits both online/offline transitions.
-            web.setNetworkAvailable(internetAvailable);
+            // Android capability snapshots can briefly be stale during Wi-Fi/VPN handoffs.
+            // Never force Chromium offline from that snapshot; let real requests determine reachability.
+            web.setNetworkAvailable(true);
             String script = "(function(){var s=" + payload + ";"
                     + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
-                    + (connectivityChanged
-                        ? "window.dispatchEvent(new Event(s.online?'online':'offline'));"
+                    + (connectivityChanged && internetAvailable
+                        ? "window.dispatchEvent(new Event('online'));"
                         : "")
                     + "})();";
             web.evaluateJavascript(script, null);
