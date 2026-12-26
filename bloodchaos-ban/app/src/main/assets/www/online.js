@@ -14,7 +14,18 @@ function readRailwaySession(){
 async function railwayRequest(path,options={},retryAuth=true){
  const headers={'Content-Type':'application/json',...(options.headers||{})};
  if(railwaySession?.access_token)headers.Authorization='Bearer '+railwaySession.access_token;
- const response=await fetch(railwayApiBase+path,{...options,headers,cache:'no-store'});
+ const method=String(options.method||'GET').toUpperCase(),retryableMethod=method==='GET'||method==='HEAD',retryDelays=[250,750];
+ let response;
+ for(let attempt=0;;attempt++){
+  try{
+   response=await fetch(railwayApiBase+path,{...options,headers,cache:'no-store'});
+   if(!retryableMethod||![408,425,429,500,502,503,504].includes(response.status)||attempt>=retryDelays.length)break;
+   try{await response.body?.cancel()}catch(error){}
+  }catch(error){
+   if(!retryableMethod||attempt>=retryDelays.length||options.signal?.aborted||!(error instanceof TypeError))throw error;
+  }
+  await new Promise(resolve=>window.setTimeout(resolve,retryDelays[attempt]));
+ }
  const payload=await response.json().catch(()=>({}));
  if(response.status===401&&retryAuth&&railwaySession?.refresh_token&&path!=='/api/auth/refresh'){
   const refreshed=await fetch(railwayApiBase+'/api/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:railwaySession.refresh_token}),cache:'no-store'});
