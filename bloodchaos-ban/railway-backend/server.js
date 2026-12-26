@@ -294,6 +294,56 @@ const server=http.createServer(async(req,res)=>{
     finally{db.release();}
   }
 
+
+  if(req.method==="POST"&&u.pathname==="/api/coin/cases"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req),action=String(body.action||"load").trim().toLowerCase(),caseId=String(body.caseId||"").toLowerCase(),requestId=String(body.requestId||"");
+      if(!["load","open"].includes(action))return send(res,400,{error:"Неизвестное действие кейсов."});
+      await db.query("begin");
+      await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      let wallet=(await db.query("select * from bc_wallets where user_id=$1 for update",[user.id])).rows[0];
+      if(action==="load"){
+        const cases=[
+          {id:"supply",title:"ПОЛЕВОЙ КЕЙС",subtitle:"Первое пополнение коллекции",cost:90,odds:[{id:"winter_frost_emblem",title:"Эмблема FROST",rarity:"rare",chance:55},{id:"winter_snow_globe",title:"Снежный глобус 2027",rarity:"rare",chance:30},{id:"commander_gold_frame",title:"Рамка GOLD",rarity:"epic",chance:12},{id:"anime_gold",title:"ANIME GOLD",rarity:"legendary",chance:3}]},
+          {id:"elite",title:"ЭЛИТНЫЙ КЕЙС",subtitle:"Повышенный шанс эпических наград",cost:180,odds:[{id:"winter_frost_emblem",title:"Эмблема FROST",rarity:"rare",chance:35},{id:"winter_snow_globe",title:"Снежный глобус 2027",rarity:"rare",chance:35},{id:"commander_gold_frame",title:"Рамка GOLD",rarity:"epic",chance:22},{id:"anime_gold",title:"ANIME GOLD",rarity:"legendary",chance:8}]},
+          {id:"mythic",title:"МИФИЧЕСКИЙ КЕЙС",subtitle:"Максимальный шанс легендарки",cost:350,odds:[{id:"winter_frost_emblem",title:"Эмблема FROST",rarity:"rare",chance:20},{id:"winter_snow_globe",title:"Снежный глобус 2027",rarity:"rare",chance:20},{id:"commander_gold_frame",title:"Рамка GOLD",rarity:"epic",chance:40},{id:"anime_gold",title:"ANIME GOLD",rarity:"legendary",chance:20}]}
+        ];
+        const history=await db.query("select case_id as \"caseId\",item_id as \"itemId\",rarity,duplicate,compensation,created_at as \"createdAt\" from bc_coin_case_openings where user_id=$1 order by created_at desc limit 8",[user.id]);
+        await db.query("commit");
+        return send(res,200,{balance:Number(wallet.balance||0),cases,history:history.rows});
+      }
+      const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if(!["supply","elite","mythic"].includes(caseId)||!uuid.test(requestId)){await db.query("rollback");return send(res,400,{error:"Неизвестный кейс или неверный идентификатор открытия."});}
+      const existing=await db.query("select * from bc_coin_case_openings where user_id=$1 and request_id=$2",[user.id,requestId]);
+      if(existing.rowCount){
+        const row=existing.rows[0];if(row.case_id!==caseId){await db.query("rollback");return send(res,409,{error:"Идентификатор уже использован для другого кейса."});}
+        await db.query("commit");
+        return send(res,200,{opened:true,replayed:true,itemId:row.item_id,rarity:row.rarity,duplicate:row.duplicate,compensation:Number(row.compensation),balance:Number(wallet.balance)});
+      }
+      const costs={supply:90,elite:180,mythic:350},cost=costs[caseId];
+      if(Number(wallet.balance)<cost){await db.query("rollback");return send(res,409,{error:"Недостаточно BCoin для открытия этого кейса."});}
+      const roll=Math.floor(randomBytes(4).readUInt32BE(0)*10000/4294967296);
+      const itemId=caseId==="supply"?(roll<5500?"winter_frost_emblem":roll<8500?"winter_snow_globe":roll<9700?"commander_gold_frame":"anime_gold"):caseId==="elite"?(roll<3500?"winter_frost_emblem":roll<7000?"winter_snow_globe":roll<9200?"commander_gold_frame":"anime_gold"):(roll<2000?"winter_frost_emblem":roll<4000?"winter_snow_globe":roll<8000?"commander_gold_frame":"anime_gold");
+      const item=await db.query("select id,title,description,price,rarity from bc_coin_catalog where id=$1 and active for update",[itemId]);
+      if(!item.rowCount){await db.query("rollback");return send(res,503,{error:"Награда кейса временно недоступна."});}
+      const duplicate=!!(await db.query("select 1 from bc_coin_inventory where user_id=$1 and item_id=$2",[user.id,itemId])).rowCount;
+      const compensation=duplicate?Math.max(10,Math.floor(Number(item.rows[0].price)*.25)):0;
+      wallet=(await db.query("update bc_wallets set balance=balance-$2,lifetime_spent=lifetime_spent+$2,updated_at=now() where user_id=$1 returning *",[user.id,cost])).rows[0];
+      await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'case_open',$3,$4,$5,'spend','case_open',$3,$6)",[user.id,-cost,"case-open:"+requestId,"case-open:"+requestId,wallet.balance,"Открытие кейса: "+caseId]);
+      if(duplicate){
+        wallet=(await db.query("update bc_wallets set balance=balance+$2,lifetime_earned=lifetime_earned+$2,updated_at=now() where user_id=$1 returning *",[user.id,compensation])).rows[0];
+        await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'case_duplicate',$3,$4,$5,'earn','case_duplicate',$3,$6)",[user.id,compensation,"case-duplicate:"+requestId,"case-duplicate:"+requestId,wallet.balance,"Компенсация за повторную награду: "+item.rows[0].title]);
+      }else{
+        await db.query("insert into bc_coin_inventory(user_id,item_id,price_paid) values($1,$2,$3)",[user.id,itemId,cost]);
+      }
+      const opening=await db.query("insert into bc_coin_case_openings(user_id,request_id,case_id,cost,roll,item_id,rarity,duplicate,compensation) values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id",[user.id,requestId,caseId,cost,roll,itemId,item.rows[0].rarity,duplicate,compensation]);
+      await db.query("commit");
+      return send(res,200,{opened:true,replayed:false,caseId,cost,itemId:item.rows[0].id,title:item.rows[0].title,description:item.rows[0].description,rarity:item.rows[0].rarity,duplicate,compensation,balance:Number(wallet.balance),roll,historyId:opening.rows[0].id});
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Cases action failed"});}
+    finally{db.release();}
+  }
+
   if(req.method==="POST"&&u.pathname==="/api/steel/action"){
     const db=await pool.connect();
     try{
