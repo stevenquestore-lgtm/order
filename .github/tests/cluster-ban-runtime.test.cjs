@@ -18,7 +18,7 @@ test('Cluster Ban controls are embedded in the Private VIP room', () => {
   assert.doesNotMatch(html, /<section id="cluster-ban" class="store hidden">/, "the old standalone page must be removed");
   assert.match(html, /id="privateClusterBack"/);
   assert.match(html, /id="privateLibrary"[\s\S]*?id="privateClusterOpen"[\s\S]*?id="cluster-ban"/);
-  assert.match(html, /<script src="vendor\/supabase\.js"><\/script>/);
+  assert.doesNotMatch(html, /vendor\/supabase\.js|supabase-config\.js/);
   const clusterUi = html.slice(html.indexOf('<section class="cluster-manager"'), html.indexOf('</section>', html.indexOf('<section class="cluster-manager"')) + 10);
   assert.match(clusterUi, /id="clusterPingCheck"/);
   assert.match(clusterUi, /id="clusterRefresh"/);
@@ -42,15 +42,13 @@ test('Cluster Ban controls are embedded in the Private VIP room', () => {
   assert.match(service, /forwardDnsToUpstream\(dnsQuery\)/);
 });
 
-test('Supabase browser SDK is bundled locally with no runtime CDN dependency', () => {
+test('Supabase browser SDK and network download are absent from the Android package', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
   const gradle = read('bloodchaos-ban/app/build.gradle');
-  assert.match(html, /vendor\/supabase\.js/);
-  assert.doesNotMatch(online, /cdn\.jsdelivr\.net|unpkg\.com/);
-  assert.match(gradle, /downloadSupabaseBrowserLibrary/);
-  assert.match(gradle, /into 'www\/vendor'/);
-  assert.match(gradle, /dist\/umd\/supabase\.js/);
+  assert.doesNotMatch(html, /vendor\/supabase\.js|supabase-config\.js/);
+  assert.match(online, /const config=\(\)=>null/);
+  assert.doesNotMatch(gradle, /downloadSupabaseBrowserLibrary|supabase-js|SUPABASE/);
 });
 
 test('cluster blocks are session-only and never restored after app restart', () => {
