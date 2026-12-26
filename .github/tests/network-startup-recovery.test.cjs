@@ -11,7 +11,7 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  const native=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
  assert.ok(native.includes("window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"));
  assert.ok(native.includes('lastDispatchedInternetAvailable'));
- assert.ok(native.includes('web.setNetworkAvailable(true);'),'WebView must not be forced offline by a transient Android capability snapshot');
+ assert.ok(native.includes('web.setNetworkAvailable(internetAvailable);'),'WebView online state must match Android default-network capabilities');
  assert.ok(!native.includes("new Event(s.online?'online':'offline')"),'native status must not synthesize browser offline events from a transient false snapshot');
  assert.ok(native.includes('onLinkPropertiesChanged'),'DNS and route property changes must trigger a fresh native network status');
  assert.ok(native.includes('onBlockedStatusChanged'),'Android system-level blocked-network state must be observable');
