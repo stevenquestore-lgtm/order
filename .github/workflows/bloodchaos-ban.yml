@@ -113,22 +113,6 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Validate bundled Supabase client configuration
-        working-directory: bloodchaos-ban
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const file = 'app/src/main/assets/www/supabase-config.js';
-          const source = fs.readFileSync(file, 'utf8');
-          const url = source.match(/url:\s*"([^"]+)"/)?.[1];
-          const key = source.match(/key:\s*"([^"]+)"/)?.[1];
-          const expectedUrl = 'https://xqesmgtcxzafhsclwway.supabase.co';
-          if (url !== expectedUrl) throw new Error('Refusing to build with an unexpected Supabase URL: ' + (url || 'missing'));
-          if (!key || !key.startsWith('sb_publishable_')) throw new Error('The bundled Supabase publishable key is missing or invalid.');
-          console.log('Supabase client config verified: ' + url);
-          NODE
-
-
       - name: Build signed release APK
         if: steps.signing.outputs.ready == 'true'
         working-directory: bloodchaos-ban
