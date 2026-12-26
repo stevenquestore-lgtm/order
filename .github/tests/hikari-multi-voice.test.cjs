@@ -10,7 +10,7 @@ test('Hikari loads a Railway-hosted Speechify Russian female voice catalog',()=>
  const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
  const server=read('bloodchaos-ban/railway-backend/server.js');
  assert.match(voice,/action:'list_voices'/);
- assert.match(voice,/bloodchaos-api\.production\.up\.railway\.app\/api\/hikari\/tts/);
+ assert.match(voice,/bloodchaos-api-production\.up\.railway\.app\/api\/hikari\/tts/);
  assert.doesNotMatch(voice,/BC_SUPABASE_CONFIG|functions\/v1\/hikari-tts/);
  assert.match(server,/u\.pathname==="\/api\/hikari\/tts"/);
  assert.match(server,/https:\/\/api\.speechify\.ai\/v1\/voices/);
