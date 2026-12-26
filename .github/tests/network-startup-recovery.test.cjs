@@ -101,7 +101,7 @@ test('Railway retries only safe reads after transient network failures',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  const request=online.slice(online.indexOf('async function railwayRequest'),online.indexOf('async function restoreRailwaySession'));
  assert.match(request,/const method=String\(options\.method\|\|'GET'\)\.toUpperCase\(\),retryableMethod=method==='GET'\|\|method==='HEAD'/);
- assert.match(request,/const retryDelays=\[250,750\]/);
+ assert.match(request,/retryDelays=\[250,750\]/);
  assert.match(request,/\[408,425,429,500,502,503,504\]/);
  assert.match(request,/options\.signal\?\.aborted/);
  assert.match(request,/error instanceof TypeError/);
