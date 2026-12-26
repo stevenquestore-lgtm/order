@@ -4,11 +4,13 @@ concurrency:
   group: bloodchaos-android-release
   cancel-in-progress: false
 
-# Every change merged into main produces a complete signed APK release.
-# Incremental/delta asset publication is no longer part of the production update path.
+# Every Android app change merged into main produces a complete signed APK release.
+# Test-only and documentation commits do not create redundant production releases.
 on:
   push:
     branches: [main]
+    paths:
+      - 'bloodchaos-ban/app/**'
   workflow_dispatch:
 
 permissions:
