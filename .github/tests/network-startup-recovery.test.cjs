@@ -384,3 +384,20 @@ test('Railway admin bootstrap, moderation, reports and notifications are server-
  assert.ok(!online.includes('chat_messages'));
  assert.ok(!online.includes('direct_messages'));
 });
+
+test('Railway Hikari snowball reward and BLOOD Casino use the shared BCoin wallet',()=>{
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ for(const column of ['lifetime_earned','lifetime_spent','daily_earned','daily_date'])assert.match(schema,new RegExp('add column if not exists '+column));
+ assert.match(schema,/create table if not exists bc_casino_accounts/);
+ assert.match(schema,/create table if not exists bc_casino_requests/);
+ assert.match(schema,/create or replace function public\.bc_casino_action\(\s*p_user_id uuid/);
+ assert.match(schema,/public\.bc_wallets set balance=v_balance/);
+ assert.match(schema,/bc_coin_ledger\(user_id,amount,reason,reference,idempotency_key\)/);
+ assert.match(server,/\/api\/casino\/action/);
+ assert.match(server,/\/api\/snowball\/reward/);
+ assert.match(online,/railwayRequest\('\/api\/casino\/action'/);
+ assert.match(app,/BloodChaosSnowballAPI\.action\(\)/);
+});
