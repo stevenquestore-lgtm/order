@@ -91,22 +91,16 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
 });
 
 
-test('Tik Blood uses the Pixabay CDN directly and keeps the Range proxy as a one-time fallback', () => {
+test('Tik Blood streams video directly from Pixabay CDN without a server-side proxy fallback', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  const proxy = read('bloodchaos-ban/supabase/functions/tik-blood-video/index.ts');
-  assert.match(js, /function playbackUrl\(/);
-  assert.match(js, /return parsed\.href/);
-  assert.match(js, /function proxyPlaybackUrl\(/);
-  assert.match(js, /function tryProxyFallback\(/);
-  assert.match(js, /element\.dataset\.tbProxyTried = "1"/);
-  assert.match(js, /tryProxyFallback\(element, "media_error"\)/);
-  assert.match(js, /video\.src = playbackUrl\(item\.url\)/);
-  assert.match(js, /standby\.src = playbackUrl\(nextItem\.url\)/);
-  assert.match(js, /НАЖМИ НА ВИДЕО/);
-  assert.match(js, /bc_tikblood_pixabay_cache_v4/);
-  assert.match(proxy, /req\.headers\.get\("range"\)/);
-  assert.match(proxy, /headers\.set\("Range", range\)/);
-  assert.match(proxy, /Accept-Ranges/);
+  assert.match(js, /function playbackUrl\\(/);
+  assert.match(js, /return parsed\\.href/);
+  assert.match(js, /video\\.src = playbackUrl\\(item\\.url\\)/);
+  assert.match(js, /standby\\.src = playbackUrl\\(nextItem\\.url\\)/);
+  assert.doesNotMatch(js, /function proxyPlaybackUrl\\(/);
+  assert.doesNotMatch(js, /function tryProxyFallback\\(/);
+  assert.doesNotMatch(js, /tbProxyTried/);
+  assert.doesNotMatch(js, /supabase-edge/);
 });
 
 test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS preflight and hides soundtrack filenames', () => {
