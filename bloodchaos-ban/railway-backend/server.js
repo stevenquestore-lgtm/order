@@ -30,6 +30,8 @@ const GROUPS = [
   { id:"design", label:"ДИЗАЙН", terms:["industrial product design process","interior architecture design","3d printing design process","graphic art creative process"] }
 ];
 const cache = new Map();
+const authAttempts = new Map();
+function allowAttempt(key,limit,windowMs){const now=Date.now(),entry=authAttempts.get(key);if(!entry||entry.until<=now){authAttempts.set(key,{count:1,until:now+windowMs});return true;}if(entry.count>=limit)return false;entry.count++;return true;}
 const TTL = 24 * 60 * 60 * 1000;
 const shuffle = a => { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
 const headers = {
@@ -150,16 +152,19 @@ const server=http.createServer(async(req,res)=>{
       if(!pool)return send(res,503,{error:"Database unavailable"});
       if(AUTH_JWT_SECRET.length<32)return send(res,503,{error:"Authentication is not configured"});
       const b=await readJson(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||""),username=String(b.username||"").trim();
+      if(!allowAttempt("signup:"+email,5,60*60*1000))return send(res,429,{error:"Слишком много попыток регистрации. Повтори позже."});
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20)return send(res,400,{error:"Проверь email, пароль от 8 символов и ник 3–20 символов."});
       if(!RESEND_API_KEY||!EMAIL_FROM)return send(res,503,{error:"Сервис отправки писем ещё не подключён. Аккаунт не создан."});
       const id=randomUUID(),passwordHash=await hashPassword(password);
+      const db=await pool.connect();
       try{
-        await pool.query("begin");
-        await pool.query("insert into bc_users(id,email,password_hash) values($1,$2,$3)",[id,email,passwordHash]);
-        await pool.query("insert into bc_profiles(user_id,username) values($1,$2)",[id,username]);
-        await pool.query("insert into bc_wallets(user_id,balance) values($1,0)",[id]);
-        await pool.query("commit");
-      }catch(e){await pool.query("rollback");if(e.code==="23505")return send(res,409,{error:"Email или ник уже используется"});throw e;}
+        await db.query("begin");
+        await db.query("insert into bc_users(id,email,password_hash) values($1,$2,$3)",[id,email,passwordHash]);
+        await db.query("insert into bc_profiles(user_id,username) values($1,$2)",[id,username]);
+        await db.query("insert into bc_wallets(user_id,balance) values($1,0)",[id]);
+        await db.query("commit");
+      }catch(e){await db.query("rollback");if(e.code==="23505")return send(res,409,{error:"Email или ник уже используется"});throw e;}
+      finally{db.release();}
       try{await issueVerification({id,email});}catch(e){return send(res,502,{error:"Аккаунт создан, но письмо подтверждения не отправлено. Повтори отправку позже.",pendingVerification:true});}
       return send(res,201,{ok:true,pendingVerification:true,message:"Проверь почту и подтверди адрес."});
     }catch(e){return send(res,e.status||500,{error:e.message||"Registration failed"});}
@@ -177,6 +182,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==="POST"&&u.pathname==="/api/auth/login"){
     try{
       const b=await readJson(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
+      if(!allowAttempt("login:"+email,10,10*60*1000))return send(res,429,{error:"Слишком много попыток входа. Повтори через несколько минут."});
       const r=await pool.query("select id,email,password_hash,email_verified_at from bc_users where email=$1",[email]);
       if(!r.rowCount||!(await checkPassword(password,r.rows[0].password_hash)))return send(res,401,{error:"Неверный email или пароль"});
       const user=r.rows[0];if(!user.email_verified_at)return send(res,403,{error:"Подтверди email перед входом",emailNotConfirmed:true});
