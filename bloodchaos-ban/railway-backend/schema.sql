@@ -1,5 +1,3 @@
-create extension if not exists pgcrypto;
-
 create table if not exists bc_users (
   id uuid primary key,
   email text not null unique,
@@ -50,3 +48,5 @@ create table if not exists bc_email_tokens (
   created_at timestamptz not null default now()
 );
 create index if not exists bc_email_tokens_user_idx on bc_email_tokens(user_id,purpose,created_at desc);
+
+create unique index if not exists bc_profiles_username_lower_idx on bc_profiles(lower(username));
