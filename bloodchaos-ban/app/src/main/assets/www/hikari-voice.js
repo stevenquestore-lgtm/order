@@ -67,15 +67,8 @@
  const voiceEnabled=()=>{try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}};
  const diag=(event,details={})=>{try{window.BloodChaosDiagnostics?.log(event,details)}catch(e){}};
  function canUseNetwork(){
-  try{
-   const native=window.BloodChaos;
-   if(native&&typeof native.networkStatus==='function'){
-    const status=JSON.parse(native.networkStatus()||'{}');
-    if(typeof status.internet==='boolean')return status.internet;
-    if(typeof status.online==='boolean')return status.online;
-   }
-  }catch(error){}
-  return typeof navigator==='undefined'||navigator.onLine!==false;
+  // Let the actual voice request determine reachability; Android capability snapshots can be stale.
+  return true;
  }
  function wait(ms){
   return new Promise(resolve=>{
