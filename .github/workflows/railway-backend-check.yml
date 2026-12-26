@@ -1,4 +1,5 @@
 name: Railway backend validation
+# Includes Railway-only Commander rating and Hikari Speechify TTS regression coverage.
 
 on:
   push:
