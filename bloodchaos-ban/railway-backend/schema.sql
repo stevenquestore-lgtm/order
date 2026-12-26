@@ -241,3 +241,71 @@ create table if not exists bc_coin_case_openings (
   unique(user_id,request_id)
 );
 create index if not exists bc_coin_case_openings_user_created_idx on bc_coin_case_openings(user_id,created_at desc);
+
+
+-- Steel Arena persistent upgrades, modules, tactical equipment, cosmetics and contracts.
+create table if not exists bc_steel_upgrades (
+  user_id uuid primary key references bc_users(id) on delete cascade,
+  levels jsonb not null default '{"armor":0,"engine":0,"cannon":0,"reload":0,"special":0}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+create table if not exists bc_steel_module_inventory (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  tank_class text not null,
+  module_id text not null,
+  purchased_at timestamptz not null default now(),
+  primary key(user_id,tank_class,module_id)
+);
+create table if not exists bc_steel_module_loadouts (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  tank_class text not null,
+  slot text not null,
+  module_id text not null,
+  updated_at timestamptz not null default now(),
+  primary key(user_id,tank_class,slot)
+);
+create table if not exists bc_steel_equipment_inventory (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  tank_class text not null,
+  equipment_id text not null,
+  purchased_at timestamptz not null default now(),
+  primary key(user_id,tank_class,equipment_id)
+);
+create table if not exists bc_steel_equipment_loadouts (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  tank_class text not null,
+  slot text not null,
+  equipment_id text not null,
+  updated_at timestamptz not null default now(),
+  primary key(user_id,tank_class,slot)
+);
+create table if not exists bc_steel_cosmetic_inventory (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  item_id text not null,
+  purchased_at timestamptz not null default now(),
+  primary key(user_id,item_id)
+);
+create table if not exists bc_steel_cosmetic_loadouts (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  slot text not null,
+  item_id text not null,
+  updated_at timestamptz not null default now(),
+  primary key(user_id,slot)
+);
+create table if not exists bc_steel_contract_claims (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  contract_date date not null default current_date,
+  contract_id text not null,
+  reward bigint not null,
+  claimed_at timestamptz not null default now(),
+  primary key(user_id,contract_date,contract_id)
+);
+create table if not exists bc_steel_extra_requests (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  request_id uuid not null,
+  service text not null,
+  action text not null,
+  response jsonb,
+  created_at timestamptz not null default now(),
+  primary key(user_id,request_id)
+);
