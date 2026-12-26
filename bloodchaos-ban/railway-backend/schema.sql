@@ -122,3 +122,28 @@ insert into bc_coin_catalog(id,title,description,price,category,rarity,reward_ty
  ('emblem_phoenix','ЭМБЛЕМА · PHOENIX','Легендарный знак феникса — символ возрождения и победы.',300,'collectible','legendary','collectible',true,1,22),
  ('emblem_raven','ЭМБЛЕМА · RAVEN','Сдержанная эмблема разведывательного подразделения.',140,'collectible','rare','collectible',true,1,23)
 on conflict(id) do update set title=excluded.title,description=excluded.description,price=excluded.price,category=excluded.category,rarity=excluded.rarity,reward_type=excluded.reward_type,active=excluded.active,max_per_user=excluded.max_per_user,sort_order=excluded.sort_order;
+
+-- Server-timed mini-game sessions and BCoin-only rewards.
+alter table bc_wallets
+  add column if not exists verified_sessions bigint not null default 0 check (verified_sessions >= 0);
+create table if not exists bc_arcade_sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references bc_users(id) on delete cascade,
+  game text not null check (game in ('range','quiz','blastar','brick_blast','snappy_frog')),
+  status text not null default 'active' check (status in ('active','completed','rejected','expired','abandoned')),
+  started_at timestamptz not null default clock_timestamp(),
+  finished_at timestamptz,
+  elapsed_seconds integer not null default 0 check (elapsed_seconds >= 0),
+  reward_bc integer not null default 0 check (reward_bc between 0 and 10)
+);
+create index if not exists bc_arcade_sessions_user_started_idx on bc_arcade_sessions(user_id,started_at desc);
+create unique index if not exists bc_arcade_one_active_session_idx on bc_arcade_sessions(user_id) where status='active';
+create table if not exists bc_arcade_requests (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  request_id uuid not null,
+  action text not null check (action in ('start','finish','abandon')),
+  response jsonb,
+  created_at timestamptz not null default clock_timestamp(),
+  primary key(user_id,request_id)
+);
+create index if not exists bc_arcade_requests_created_idx on bc_arcade_requests(created_at);
