@@ -27,7 +27,7 @@ test('HIKARI 4.2 keeps each speech chunk bounded and stops queued speech on expl
 test('HIKARI 4.2 avoids wasteful retries for client errors and offline requests', () => {
  const voice=read('hikari-voice.js');
  assert.match(voice,/function canUseNetwork\(\)/);
- assert.match(voice,/if\(status\.internet===true\|\|status\.online===true\)return true/);
+ assert.match(voice,/if\(typeof status\.internet==='boolean'\)return status\.internet/);
  assert.match(voice,/return typeof navigator==='undefined'\|\|navigator\.onLine!==false/);
  assert.match(voice,/async function fetchVoiceCatalog\(url,cfg\)/);
  assert.match(voice,/signal:controller\.signal/);
