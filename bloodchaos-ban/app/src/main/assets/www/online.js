@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const cfgKey='bc_supabase_config';
 let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
-let initPromise=null,networkProbePromise=null,networkProbeTimer=0;
+let initPromise=null;
 let cloudNotificationsUserId=null,cloudNotificationsLoadedUserId=null,cloudNotificationsPromise=null,cloudNotificationsGeneration=0;
 let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -121,99 +121,6 @@ async function bloodAuthChanged(){
  if(!waits.length)return true;
  const results=await Promise.allSettled(waits);
  return results.every(result=>result.status==='fulfilled'&&result.value!==false);
-}
-function createBoundedSupabaseFetch(baseUrl){
- const nativeFetch=window.fetch.bind(window);
- const origin=new URL(baseUrl).origin;
- return async(input,init)=>{
-  let requestUrl='';
-  try{requestUrl=typeof input==='string'?input:input?.url||''}catch(e){}
-  if(!requestUrl.startsWith(origin+'/'))return nativeFetch(input,init);
-  const options=init||{};
-  const externalSignal=options.signal||(typeof Request!=='undefined'&&input instanceof Request?input.signal:null);
-  const controller=new AbortController();
-  let onExternalAbort=null,timer=0,streamOwnsTimer=false,timedOut=false,streamController=null,reader=null;
-  const cleanup=()=>{
-   if(timer){window.clearTimeout(timer);timer=0}
-   if(externalSignal&&onExternalAbort){externalSignal.removeEventListener('abort',onExternalAbort);onExternalAbort=null}
-  };
-  if(externalSignal){
-   if(externalSignal.aborted)controller.abort();
-   else{onExternalAbort=()=>controller.abort();externalSignal.addEventListener('abort',onExternalAbort,{once:true})}
-  }
-  const isRefreshToken=/\/auth\/v1\/token(?:\?|$)/.test(requestUrl);
-  const isAuthRequest=/\/auth\/v1\/(?:signup|verify|recover|resend|otp|token|user)(?:\?|$)/.test(requestUrl);
-  const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
-  const timeoutMs=isRefreshToken?12000:(isAuthRequest?12000:(isAuthProfile?8000:25000));
-  const makeTimeoutError=()=>{const error=new Error(isRefreshToken
-   ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь подключение к интернету.'
-   : isAuthRequest?'Сервер авторизации не ответил за 12 секунд. Проверь интернет/VPN и повтори попытку.'
-   : 'Сервер BLOODCHAOS не ответил за '+Math.round(timeoutMs/1000)+' секунд. Сессия не сброшена; проверь соединение и повтори попытку.');error.name='TimeoutError';return error};
-  timer=window.setTimeout(()=>{
-   if(streamOwnsTimer){
-    timedOut=true;
-    try{controller.abort()}catch(e){}
-    try{if(streamController)streamController.error(makeTimeoutError())}catch(e){}
-    try{if(reader)reader.cancel().catch(()=>{})}catch(e){}
-    cleanup();
-   }else controller.abort();
-  },timeoutMs);
-  const startedAt=Date.now();
-  let requestPath='';try{requestPath=new URL(requestUrl).pathname}catch(e){}
-  const category=requestPath.startsWith('/auth/v1/')?'auth':requestPath.startsWith('/rest/v1/profiles')?'profile':requestPath.startsWith('/functions/v1/')?'functions':requestPath.startsWith('/rest/v1/')?'rest':'other';
-  const isDiagnosticsRequest=requestPath==='/rest/v1/bc_admin_diagnostics';
-  try{
-   const method=String(options.method||(typeof Request!=='undefined'&&input instanceof Request?input.method:'GET')).toUpperCase();
-   const retryableMethod=method==='GET'||method==='HEAD';
-   const retryDelays=[250,750];
-   let response;
-   for(let attempt=0;;attempt++){
-    try{
-     response=await nativeFetch(input,{...options,signal:controller.signal});
-     if(!retryableMethod||![408,425,429,500,502,503,504].includes(response.status)||attempt>=retryDelays.length)break;
-     try{await response.body?.cancel()}catch(e){}
-    }catch(error){
-     if(!retryableMethod||attempt>=retryDelays.length||controller.signal.aborted||(externalSignal&&externalSignal.aborted)||!(error instanceof TypeError))throw error;
-    }
-    await new Promise(resolve=>window.setTimeout(resolve,retryDelays[attempt]));
-   }
-   const durationMs=Date.now()-startedAt;
-   if(!isDiagnosticsRequest&&(response.status>=400||durationMs>=1200||isAuthProfile||isRefreshToken))
-    window.BloodChaosDiagnostics?.log('network.response',{category,method,status:response.status,duration_ms:durationMs});
-   if(!response.body){cleanup();return response}
-   reader=response.body.getReader();
-   streamOwnsTimer=true;
-   const body=new ReadableStream({
-    start(target){
-     streamController=target;
-     const pump=()=>reader.read().then(({done,value})=>{
-      if(timedOut)return;
-      if(done){cleanup();target.close();return}
-      target.enqueue(value);pump();
-     }).catch(error=>{if(timedOut)return;cleanup();try{target.error(error)}catch(e){}});
-     pump();
-    },
-    cancel(reason){
-     cleanup();
-     try{controller.abort()}catch(e){}
-     return reader.cancel(reason);
-    }
-   });
-   return new Response(body,{status:response.status,statusText:response.statusText,headers:response.headers});
-  }catch(error){
-   cleanup();
-   const timedOut=controller.signal.aborted&&!(externalSignal&&externalSignal.aborted);
-   const reportedError=timedOut?makeTimeoutError():error;
-   if(!isDiagnosticsRequest)window.BloodChaosDiagnostics?.log('network.error',{
-    category,method,
-    error_name:['AbortError','TimeoutError','TypeError'].includes(reportedError?.name)?reportedError.name:'Error',
-    timeout:!!timedOut
-   });
-   throw reportedError;
-  }finally{
-   if(!streamOwnsTimer)cleanup();
-  }
- };
 }
 const CANONICAL_SUPABASE_URL='https://xqesmgtcxzafhsclwway.supabase.co';
 const config=()=>{
@@ -632,76 +539,6 @@ async function ensureSupabaseLibrary(){
  if(window.supabase?.createClient)return window.supabase;
  throw new Error('Встроенная библиотека Supabase не загрузилась из ресурсов приложения. Обнови BLOODCHAOS.');
 }
-function getNativeNetworkStatus(){
- try{
-  const native=window.BloodChaos;
-  if(native&&typeof native.networkStatus==='function'){
-   const status=JSON.parse(native.networkStatus()||'{}');
-   if(status&&typeof status==='object'&&(typeof status.internet==='boolean'||typeof status.online==='boolean'))return status;
-  }
- }catch(error){}
- return null;
-}
-function nativeNetworkAvailable(){
- // NetworkCapabilities and navigator.onLine are hints, not permission to suppress a real request.
- // Always attempt the Supabase request and let fetch report the actual connection result.
- return true;
-}
-function emitNetworkDiagnostics(){
- window.dispatchEvent(new CustomEvent('bc:network-diagnostics',{detail:window.BCNetworkDiagnostics}));
-}
-function recordNetworkProbe(result){
- const android=window.BCNetworkDiagnostics?.android||{};
- window.BloodChaosDiagnostics?.log('network.probe',{
-  state:result.state,
-  http_status:result.httpStatus,
-  error_class:result.errorClass||'none',
-  validated:typeof android.validated==='boolean'?android.validated:undefined,
-  vpn:typeof android.vpn==='boolean'?android.vpn:undefined,
-  transport:android.transport
- });
-}
-async function probeSupabaseReachability(reason='startup'){
- if(networkProbePromise)return networkProbePromise;
- const c=config();
- if(!c){
-  const result={state:'not_configured',reachable:null,httpStatus:null,checkedAt:Date.now(),reason,errorClass:null};
-  window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
-  emitNetworkDiagnostics();
-  recordNetworkProbe(result);
-  return result;
- }
- const controller=new AbortController();
- let timer=0;
- networkProbePromise=(async()=>{
-  try{
-   timer=window.setTimeout(()=>controller.abort(),6500);
-   const endpoint=c.url.replace(/\/$/,'')+'/auth/v1/health';
-   const response=await window.fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
-   const result={state:response.status>=500?'service_error':'reachable',reachable:true,httpStatus:response.status,checkedAt:Date.now(),reason,errorClass:null};
-   window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
-   emitNetworkDiagnostics();
-   recordNetworkProbe(result);
-   return result;
-  }catch(error){
-   const timedOut=error?.name==='AbortError';
-   const result={state:timedOut?'timeout':'connection_error',reachable:false,httpStatus:null,checkedAt:Date.now(),reason,errorClass:timedOut?'timeout':'dns_tls_cors_or_connection'};
-   window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
-   emitNetworkDiagnostics();
-   recordNetworkProbe(result);
-   return result;
-  }finally{
-   if(timer)window.clearTimeout(timer);
-   networkProbePromise=null;
-  }
- })();
- return networkProbePromise;
-}
-window.BloodChaosProbeNetwork=probeSupabaseReachability;
-function scheduleSupabaseProbe(reason='network'){
- if(networkProbeTimer)window.clearTimeout(networkProbeTimer);
- networkProbeTimer=window.setTimeout(()=>{networkProbeTimer=0;void probeSupabaseReachability(reason)},450);
-}
 function init(){
  if(initPromise)return initPromise;
  const c=config();
@@ -710,9 +547,8 @@ function init(){
   showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
   try{
    await ensureSupabaseLibrary();
-   client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
+   client=window.supabase.createClient(c.url,c.key);
    window.dispatchEvent(new Event('bc:supabase-ready'));
-   scheduleSupabaseProbe('client_initialized');
    const {data}=await client.auth.getSession();
    if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
    else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
@@ -772,39 +608,9 @@ async function recoverAuthSession(reason='network'){
   scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts-1,5))),'retry');
  }finally{authRecoveryInProgress=false}
 }
-async function refreshWholeNetwork(){
- const button=$('refreshNetworkButton'),status=$('networkRefreshStatus');
- if(button?.disabled)return false;if(button)button.disabled=true;
- if(status)status.textContent='ПЕРЕЗАПУСК СВЯЗИ И ПРОВЕРКА СЕРВЕРА…';
- try{
-  if(networkProbeTimer){window.clearTimeout(networkProbeTimer);networkProbeTimer=0}
-  if(client?.realtime){try{client.realtime.disconnect();await new Promise(resolve=>window.setTimeout(resolve,180));client.realtime.connect()}catch(error){console.warn('BLOODCHAOS realtime reconnect:',error)}}
-  if(!client)await init();else await recoverAuthSession('manual_refresh');
-  const probe=await probeSupabaseReachability('manual_refresh');
-  if(probe.reachable)window.dispatchEvent(new Event('online'));
-  window.dispatchEvent(new CustomEvent('bc:network-refresh',{detail:{reachable:probe.reachable,state:probe.state}}));
-  if(status)status.textContent=probe.reachable?'СЕТЬ ОБНОВЛЕНА · СЕРВЕР ДОСТУПЕН · ДАННЫЕ АККАУНТА СОХРАНЕНЫ':'СЕРВЕР ПОКА НЕ ОТВЕЧАЕТ · '+(probe.state==='timeout'?'ПРЕВЫШЕНО ВРЕМЯ ОЖИДАНИЯ':'ПРОВЕРЬ WI-FI, МОБИЛЬНУЮ СЕТЬ И VPN');
-  return !!probe.reachable;
- }catch(error){console.warn('BLOODCHAOS manual network refresh failed:',error);if(status)status.textContent='НЕ УДАЛОСЬ ОБНОВИТЬ СВЯЗЬ · ПОВТОРИ ПОЗЖЕ';return false}
- finally{if(button)button.disabled=false}
-}
-window.BloodChaosRefreshNetwork=refreshWholeNetwork;
-document.getElementById('refreshNetworkButton')?.addEventListener('click',()=>void refreshWholeNetwork());
-window.addEventListener('bc:native-network',event=>{
- const state=event.detail||{};
- window.BCNetworkState=state;
- window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),android:{...state,receivedAt:Date.now()}};
- emitNetworkDiagnostics();
- if(state.online){
-  scheduleAuthRecovery(state.validated?250:900,'android_network_'+(state.reason||'available'));
-  scheduleSupabaseProbe('android_network_'+(state.reason||'available'));
- }else if(state.internet===false){
-  say('authStatus','СЕТЬ НЕДОСТУПНА. Аккаунт и сохранения не затронуты; BLOODCHAOS повторит подключение автоматически.');
- }
-});
-window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');scheduleSupabaseProbe('browser_online')});
-window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');scheduleSupabaseProbe('page_show')}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');scheduleSupabaseProbe('app_foreground')}});
+window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online')});
+window.addEventListener('pageshow',()=>{if(!document.hidden)scheduleAuthRecovery(500,'page_show')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleAuthRecovery(500,'app_foreground')});
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 let signUpBusy=false;
 $('signUp').onclick=async()=>{
