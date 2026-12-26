@@ -643,9 +643,9 @@ function getNativeNetworkStatus(){
  return null;
 }
 function nativeNetworkAvailable(){
- const nativeStatus=getNativeNetworkStatus();
- if(nativeStatus)return nativeStatus.internet===true||nativeStatus.online===true;
- return typeof navigator==='undefined'||navigator.onLine!==false;
+ // NetworkCapabilities and navigator.onLine are hints, not permission to suppress a real request.
+ // Always attempt the Supabase request and let fetch report the actual connection result.
+ return true;
 }
 function emitNetworkDiagnostics(){
  window.dispatchEvent(new CustomEvent('bc:network-diagnostics',{detail:window.BCNetworkDiagnostics}));
@@ -777,7 +777,6 @@ async function refreshWholeNetwork(){
  if(button?.disabled)return false;if(button)button.disabled=true;
  if(status)status.textContent='ПЕРЕЗАПУСК СВЯЗИ И ПРОВЕРКА СЕРВЕРА…';
  try{
-  if(!nativeNetworkAvailable()){if(status)status.textContent='ANDROID И WEBVIEW НЕ ВИДЯТ ДОСТУПНУЮ СЕТЬ · ПРОВЕРЬ WI-FI И ПОВТОРИ';return false}
   if(networkProbeTimer){window.clearTimeout(networkProbeTimer);networkProbeTimer=0}
   if(client?.realtime){try{client.realtime.disconnect();await new Promise(resolve=>window.setTimeout(resolve,180));client.realtime.connect()}catch(error){console.warn('BLOODCHAOS realtime reconnect:',error)}}
   if(!client)await init();else await recoverAuthSession('manual_refresh');
