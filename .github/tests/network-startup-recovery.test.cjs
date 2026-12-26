@@ -19,7 +19,8 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  assert.ok(native.includes("(connectivityChanged"));
  assert.ok(native.includes("window.dispatchEvent(new Event(s.online?'online':'offline'));"));
  assert.ok(native.includes('status.put("blocked", org.json.JSONObject.NULL)'),'Android must not claim a provider/VPN block is false when it has not tested Supabase reachability');
- assert.ok(native.includes('status.put("blockStatus", "not_determined")'));
+ assert.ok(native.includes('status.put("systemBlocked"'));
+ assert.ok(native.includes('"not_determined"')&&native.includes('"system_blocked"')&&native.includes('"system_allowed"'),'Android system-level blocking must be reported separately from provider/VPN reachability');
  const statusBlock=native.slice(native.indexOf('private org.json.JSONObject currentNetworkStatus()'),native.indexOf('private void dispatchNativeNetworkStatus'));
  assert.ok(statusBlock.indexOf('if (vpn) transport = "vpn"')>=0&&statusBlock.indexOf('if (vpn) transport = "vpn"')<statusBlock.indexOf('TRANSPORT_WIFI'),'VPN must be reported as the active default route before underlying Wi-Fi/cellular transports');
  assert.ok(statusBlock.includes('internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)'));
