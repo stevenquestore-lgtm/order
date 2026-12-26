@@ -39,8 +39,7 @@ assert.match(manager, /tbMusicPackProgress/);
 assert.match(manager, /native\.downloadMusicPack\(meta\.url,meta\.sha256,Number\(meta\.size\),owner==='tikblood'\)/);
 // WebView navigator.onLine can be stale during Android Wi-Fi/VPN route changes; trust native INTERNET capability before refusing a transfer.
 assert.match(manager, /function canAttemptNetwork\(\)/);
-assert.match(manager, /if\(typeof status\.internet==='boolean'\)return status\.internet/);
-assert.match(manager, /if\(typeof status\.online==='boolean'\)return status\.online/);
+assert.match(manager, /if\(status\.internet===true\|\|status\.online===true\)return true/);
 assert.match(manager, /return typeof navigator==='undefined'\|\|navigator\.onLine!==false/);
 assert.match(manager, /if\(!canAttemptNetwork\(\)\)/);
 assert.doesNotMatch(manager, /if\(!navigator\.onLine\)/);
