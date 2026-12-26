@@ -71,7 +71,8 @@
    const native=window.BloodChaos;
    if(native&&typeof native.networkStatus==='function'){
     const status=JSON.parse(native.networkStatus()||'{}');
-    if(status.internet===true||status.online===true)return true;
+    if(typeof status.internet==='boolean')return status.internet;
+    if(typeof status.online==='boolean')return status.online;
    }
   }catch(error){}
   return typeof navigator==='undefined'||navigator.onLine!==false;
