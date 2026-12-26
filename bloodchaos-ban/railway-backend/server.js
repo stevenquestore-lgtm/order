@@ -95,6 +95,8 @@ async function authUser(req){
   const claims=verifyAccessToken(token);
   const result=await pool.query("select id,email from bc_users where id=$1",[claims.sub]);
   if(!result.rowCount)throw Object.assign(new Error("Account unavailable"),{status:401});
+  const restriction=await pool.query("select public.bc_user_is_restricted($1,'account_lock') as blocked",[claims.sub]);
+  if(restriction.rows[0]?.blocked)throw Object.assign(new Error("Аккаунт временно ограничен."),{status:403});
   return result.rows[0];
 }
 async function readJson(req,maxBytes=20000){
@@ -546,19 +548,20 @@ const server=http.createServer(async(req,res)=>{
         await audit("report_resolved",r.rows[0].reported_id,{reportId:id});return send(res,200,{ok:true});
       }
       if(action==="set_sanction"){
-        need("admin");const target=String(body.userId||""),kind=String(body.kind||""),reason=String(body.reason||"").trim(),hours=Number(body.hours||0);
-        if(!["chat_mute","account_lock"].includes(kind)||reason.length<1||reason.length>300||!Number.isFinite(hours)||hours<0||hours>8760)return send(res,400,{error:"Проверь вид ограничения, причину и срок."});
+        need("admin");let target=String(body.userId||"");const username=String(body.username||"").trim(),kind=String(body.kind||""),reason=String(body.reason||"").trim(),hours=Number(body.hours||0);
+        if(!target&&username){const match=await pool.query("select user_id from bc_profiles where username=$1",[username]);if(match.rowCount)target=match.rows[0].user_id;}
+        if(!/^[0-9a-f-]{36}$/i.test(target)||!["chat_mute","account_lock"].includes(kind)||reason.length<1||reason.length>300||!Number.isFinite(hours)||hours<0||hours>8760)return send(res,400,{error:"Проверь игрока, вид ограничения, причину и срок."});
         const expires=hours>0?new Date(Date.now()+hours*3600000):null;
         const db=await pool.connect();try{await db.query("begin");const found=await db.query("select user_id from bc_profiles where user_id=$1 for update",[target]);if(!found.rowCount)throw Object.assign(new Error("Игрок не найден."),{status:404});
           const ins=await db.query("insert into bc_user_sanctions(user_id,kind,reason,expires_at,created_by) values($1,$2,$3,$4,$5) returning id",[target,kind,reason,expires,user.id]);
-          await db.query("insert into bc_user_restrictions(user_id,restriction,active,reason) values($1,$2,true,$3) on conflict(user_id,restriction) do update set active=true,reason=excluded.reason,updated_at=now()",[target,kind,reason]);
+          await db.query("insert into bc_user_restrictions(user_id,restriction,active,reason,expires_at) values($1,$2,true,$3,$4) on conflict(user_id,restriction) do update set active=true,reason=excluded.reason,expires_at=excluded.expires_at,updated_at=now()",[target,kind,reason,expires]);
           await db.query("insert into bc_admin_audit(actor_id,action,target_id,details) values($1,'sanction_created',$2,$3::jsonb)",[user.id,target,JSON.stringify({kind,reason,hours,sanctionId:ins.rows[0].id})]);await db.query("commit");return send(res,200,{ok:true,id:ins.rows[0].id});
         }catch(error){await db.query("rollback").catch(()=>{});throw error}finally{db.release()}
       }
       if(action==="revoke_sanction"){
         need("admin");const id=String(body.sanctionId||"");const db=await pool.connect();try{await db.query("begin");const r=await db.query("update bc_user_sanctions set revoked_at=now() where id=$1 and revoked_at is null returning user_id,kind",[id]);if(!r.rowCount)throw Object.assign(new Error("Ограничение не найдено или уже снято."),{status:404});
-          const target=r.rows[0].user_id,kind=r.rows[0].kind,other=await db.query("select exists(select 1 from bc_user_sanctions where user_id=$1 and kind=$2 and revoked_at is null and (expires_at is null or expires_at>now())) as active",[target,kind]);
-          await db.query("update bc_user_restrictions set active=$3,updated_at=now() where user_id=$1 and restriction=$2",[target,kind,!!other.rows[0].active]);
+          const target=r.rows[0].user_id,kind=r.rows[0].kind,other=await db.query("select exists(select 1 from bc_user_sanctions where user_id=$1 and kind=$2 and revoked_at is null and (expires_at is null or expires_at>now())) as active,case when bool_or(expires_at is null) then null else max(expires_at) end as expires_at from bc_user_sanctions where user_id=$1 and kind=$2 and revoked_at is null and (expires_at is null or expires_at>now())",[target,kind]);
+          await db.query("update bc_user_restrictions set active=$3,expires_at=$4,updated_at=now() where user_id=$1 and restriction=$2",[target,kind,!!other.rows[0].active,other.rows[0].expires_at]);
           await db.query("insert into bc_admin_audit(actor_id,action,target_id,details) values($1,'sanction_revoked',$2,$3::jsonb)",[user.id,target,JSON.stringify({sanctionId:id,kind})]);await db.query("commit");return send(res,200,{ok:true});
         }catch(error){await db.query("rollback").catch(()=>{});throw error}finally{db.release()}
       }
