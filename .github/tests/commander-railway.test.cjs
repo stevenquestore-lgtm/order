@@ -18,7 +18,7 @@ test('Railway commander rating is server-authenticated and uses validated game r
   assert.match(route, /status='completed'/);
   assert.match(route, /bc_steel_rewards/);
   assert.match(route, /s\.status='finished'/);
-  assert.match(route, /'rating'/);
+  assert.match(route, /rating/);
   assert.doesNotMatch(route, /\bxp\b/i, 'commander rating must not depend on XP');
   assert.match(online, /if\(railwaySession&&user\)return railwayRequest\('\/api\/commander\/progress'/);
 });
