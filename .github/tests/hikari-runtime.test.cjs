@@ -145,6 +145,7 @@ test('Hikari UI is a compact voiced guide without learning and memory panels', (
   assert.ok(html.includes('<script src="hikari-guide.js"></script>'), 'contextual guide engine remains available to voice/chat');
 });
 
+// BCOIN CENTRAL is retired; Hikari must not depend on that screen.
 test('Hikari assistant stays independent of the retired BCOIN CENTRAL screen and keeps voice replies',()=>{
  const ai=read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
  assert.doesNotMatch(ai,/renderCentralGuide|centralGuideCard|bcoin-central|BCOIN CENTRAL/);
