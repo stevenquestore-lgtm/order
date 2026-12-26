@@ -861,11 +861,11 @@ public class MainActivity extends Activity {
         web.post(() -> {
             if (web == null) return;
             // Keep Chromium's online flag aligned with Android's active default route.
-            web.setNetworkAvailable(internetAvailable);
+            if (internetAvailable) web.setNetworkAvailable(true);
             String script = "(function(){var s=" + payload + ";"
                     + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
-                    + (connectivityChanged
-                        ? "window.dispatchEvent(new Event(s.online?'online':'offline'));"
+                    + (connectivityChanged && internetAvailable
+                        ? "window.dispatchEvent(new Event('online'));"
                         : "")
                     + "})();";
             web.evaluateJavascript(script, null);
