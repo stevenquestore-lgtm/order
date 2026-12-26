@@ -506,6 +506,17 @@ const server=http.createServer(async(req,res)=>{
       return send(res,400,{error:"Неизвестное действие уведомлений."});
     }catch(error){return send(res,error.status||500,{error:error.message||"Не удалось загрузить уведомления."});}
   }
+  if(req.method==="POST"&&u.pathname==="/api/new-year/contest"){
+    try{const user=await authUser(req),body=await readJson(req,3000),action=String(body.action||"load");const result=await pool.query("select public.bc_new_year_contest_action($1,$2) as data",[user.id,action]);return send(res,200,result.rows[0]?.data||{});}
+    catch(error){return send(res,error.status||400,{error:error.message||"Не удалось открыть новогодний конкурс."});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/winter/gift-network/action"){
+    try{const body=await readJson(req,4000),action=String(body.action||"sync");let user=null;if(action!=="sync")user=await authUser(req);
+      const eventId=body.eventId?String(body.eventId):null,requestId=body.requestId?String(body.requestId):null,runId=body.runId?String(body.runId):null;
+      for(const value of [eventId,requestId,runId])if(value&&!/^[0-9a-f-]{36}$/i.test(value))return send(res,400,{error:"Некорректный ID зимнего события."});
+      const result=await pool.query("select public.bc_winter_gift_network_action($1,$2,$3::uuid,$4::uuid,$5::uuid) as data",[user?.id||null,action,eventId,requestId,runId]);return send(res,200,result.rows[0]?.data||{});
+    }catch(error){return send(res,error.status||400,{error:error.message||"Не удалось выполнить действие зимнего события."});}
+  }
   if(req.method==="POST"&&u.pathname==="/api/winter/wonder/action"){
     try{const user=await authUser(req),body=await readJson(req,5000),action=String(body.action||"load"),requestId=body.requestId?String(body.requestId):null;
       if(requestId&&!/^[0-9a-f-]{36}$/i.test(requestId))return send(res,400,{error:"Некорректный ID подарка."});
