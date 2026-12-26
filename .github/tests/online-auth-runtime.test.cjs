@@ -63,6 +63,8 @@ test('Supabase SDK, configuration, manual setup and unfinished password recovery
  assert.doesNotMatch(html,/vendor\/supabase\.js|supabase-config\.js|id="onlineSetup"|id="forgotPassword"|id="authRecoveryPanel"/);
  assert.match(online,/const config=\(\)=>null/);
  assert.doesNotMatch(online,/saveSupabase|BloodChaosHandleAuthCallback|client\.auth\.resetPasswordForEmail/);
+ assert.match(online,/if\(!client\)return;/);
+ assert.doesNotMatch(online,/client_wait/);
  assert.doesNotMatch(workflow,/Validate bundled Supabase client configuration|supabase-config\.js/);
 });
 
