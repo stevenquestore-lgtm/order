@@ -6,8 +6,11 @@
  const formatBytes=value=>{const n=Math.max(0,Number(value)||0);if(n<1024*1024)return Math.round(n/1024)+' KB';return (n/(1024*1024)).toFixed(1)+' MB'};
  const isTikBloodVisible=()=>{const page=$('tikblood');return !!(page&&!page.classList.contains('hidden')&&!document.hidden)};
  function canAttemptNetwork(){
-  // A stale Android/Chromium offline hint must not prevent the real archive request.
-  return true;
+  const native=bridge();
+  if(native&&typeof native.networkStatus==='function'){
+   try{const status=JSON.parse(native.networkStatus()||'{}');if(typeof status.internet==='boolean')return status.internet;if(typeof status.online==='boolean')return status.online}catch(_){}
+  }
+  return typeof navigator==='undefined'||navigator.onLine!==false;
  }
  async function fetchWithRetry(url,options={}){
   let lastError=null;
