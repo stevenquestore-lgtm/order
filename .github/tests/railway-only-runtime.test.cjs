@@ -10,7 +10,7 @@ test('The Android client no longer loads or configures Supabase at runtime',()=>
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  assert.doesNotMatch(html,/vendor\/supabase\.js|supabase-config\.js|id="onlineSetup"/);
- assert.match(online,/const config=\(\)=>null/);
+ assert.doesNotMatch(online,/function config\(|const config=/);
  assert.doesNotMatch(online,/saveSupabase/);
  assert.match(online,/railwayRequest\('\/api\/auth\/signup'/);
  assert.match(online,/railwayRequest\('\/api\/auth\/login'/);
