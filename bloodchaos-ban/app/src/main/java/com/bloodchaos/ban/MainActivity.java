@@ -860,8 +860,10 @@ public class MainActivity extends Activity {
         String payload = status.toString();
         web.post(() -> {
             if (web == null) return;
-            // Keep Chromium's online flag aligned with Android's active default route.
-            if (internetAvailable) web.setNetworkAvailable(true);
+            // navigator.onLine is only a hint. Never let a transient Android capability
+            // snapshot mark Chromium offline and suppress fetches; failed requests are
+            // handled by normal fetch errors and the bounded retry/recovery path.
+            web.setNetworkAvailable(true);
             String script = "(function(){var s=" + payload + ";"
                     + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
                     + (connectivityChanged && internetAvailable
