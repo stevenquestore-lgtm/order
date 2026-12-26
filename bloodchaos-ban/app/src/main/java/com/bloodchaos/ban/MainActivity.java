@@ -92,6 +92,9 @@ public class MainActivity extends Activity {
     private volatile boolean webPageReady = false;
     private static final int WEB_FILE_CHOOSER_REQUEST = 71;
     private ValueCallback<Uri[]> pendingWebFileChooser;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private volatile Boolean lastDispatchedInternetAvailable = null;
+    private volatile Boolean lastDefaultNetworkBlocked = null;
     private volatile boolean musicPackDownloading = false;
     private volatile long musicPackDownloadedBytes = 0L;
     private volatile long musicPackTotalBytes = 0L;
@@ -700,6 +703,7 @@ public class MainActivity extends Activity {
         else if (musicPackDirectory.isDirectory()) deleteMusicPackTree(musicPackBackup);
         deleteMusicPackTree(musicPackStaging);
         if (!musicPackDirectory.exists()) musicPackDirectory.mkdirs();
+        DeltaAssetUpdater.prepare(this);
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .addPathHandler("/music-pack/", new WebViewAssetLoader.InternalStoragePathHandler(this, musicPackDirectory))
@@ -708,11 +712,8 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        // Let WebView use Android's ordinary default HTTPS network for remote content and Supabase.
+        // Keep HTTPS video streams and the Supabase feed network-enabled in the WebView.
         s.setBlockNetworkLoads(false);
-        // Do not override WebView's online state from ConnectivityManager snapshots.
-        // Network availability is determined by the ordinary WebView request path.
-        // No system-wide DNS, proxy, or VPN settings are modified by BLOODCHAOS.
         s.setLoadsImagesAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
@@ -721,10 +722,19 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setWebViewClient(new WebViewClientCompat() {
-            @Override public void onReceivedSslError(WebView view,
-                    android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
-                // Keep Android's normal strict TLS behavior; never bypass certificate validation.
-                handler.cancel();
+            @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest request, androidx.webkit.WebResourceErrorCompat error) {
+                super.onReceivedError(view, request, error);
+                if (request == null || request.getUrl() == null || error == null) return;
+                Uri failedUri = request.getUrl();
+                if (!"https".equalsIgnoreCase(failedUri.getScheme()) || "appassets.androidplatform.net".equalsIgnoreCase(failedUri.getHost())) return;
+                reportWebViewNetworkFailure(error.getErrorCode(), 0, request.isForMainFrame());
+            }
+            @Override public void onReceivedHttpError(WebView view, android.webkit.WebResourceRequest request, android.webkit.WebResourceResponse response) {
+                super.onReceivedHttpError(view, request, response);
+                if (request == null || request.getUrl() == null || response == null) return;
+                Uri failedUri = request.getUrl();
+                if (!"https".equalsIgnoreCase(failedUri.getScheme()) || "appassets.androidplatform.net".equalsIgnoreCase(failedUri.getHost())) return;
+                if (response.getStatusCode() >= 400) reportWebViewNetworkFailure(0, response.getStatusCode(), request.isForMainFrame());
             }
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
@@ -735,10 +745,14 @@ public class MainActivity extends Activity {
             }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                android.webkit.WebResourceResponse deltaResponse = DeltaAssetUpdater.intercept(MainActivity.this, uri);
+                if (deltaResponse != null) return deltaResponse;
                 return assetLoader.shouldInterceptRequest(uri);
             }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, String url) {
                 Uri uri = Uri.parse(url);
+                android.webkit.WebResourceResponse deltaResponse = DeltaAssetUpdater.intercept(MainActivity.this, uri);
+                if (deltaResponse != null) return deltaResponse;
                 return assetLoader.shouldInterceptRequest(uri);
             }
         });
@@ -770,6 +784,7 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
         handleAuthCallbackIntent(getIntent());
+        registerNetworkMonitor();
         IntentFilter statusFilter = new IntentFilter(FilterVpnService.ACTION_STATUS);
         IntentFilter downloadFilter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -788,7 +803,130 @@ public class MainActivity extends Activity {
         handleAuthCallbackIntent(intent);
     }
 
+    private void reportWebViewNetworkFailure(int errorCode, int httpStatus, boolean mainFrame) {
+        Log.w("BLOODCHAOS-NETWORK", "WebView external request failed: netCode=" + errorCode + ", httpStatus=" + httpStatus + ", mainFrame=" + mainFrame);
+        if (web == null) return;
+        String script = "window.dispatchEvent(new CustomEvent('bc:webview-network-error',{detail:{code:" + errorCode
+                + ",httpStatus:" + httpStatus + ",mainFrame:" + mainFrame + "}}));";
+        web.post(() -> { if (web != null) web.evaluateJavascript(script, null); });
+    }
+
+    private org.json.JSONObject currentNetworkStatus() {
+        org.json.JSONObject status = new org.json.JSONObject();
+        boolean online = false, internet = false, validated = false, vpn = false;
+        String transport = "none";
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network active = manager == null ? null : manager.getActiveNetwork();
+            NetworkCapabilities caps = active == null || manager == null ? null : manager.getNetworkCapabilities(active);
+            if (caps != null) {
+                internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+                validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
+                // The default route is the VPN tunnel when VPN transport is active.
+                if (vpn) transport = "vpn";
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transport = "wifi";
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transport = "cellular";
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transport = "ethernet";
+                online = internet;
+            }
+        } catch (Exception error) {
+            Log.w("BLOODCHAOS-NETWORK", "Could not read Android default network", error);
+        }
+        try {
+            status.put("online", online);
+            status.put("internet", internet);
+            status.put("validated", validated);
+            status.put("vpn", vpn);
+            // Android cannot determine whether a carrier, VPN provider, or firewall blocks Supabase.
+            // Keep the legacy field explicitly unknown instead of reporting a false negative.
+            status.put("blocked", org.json.JSONObject.NULL);
+            status.put("systemBlocked", lastDefaultNetworkBlocked == null ? org.json.JSONObject.NULL : lastDefaultNetworkBlocked);
+            status.put("blockStatus", lastDefaultNetworkBlocked == null ? "not_determined" : (lastDefaultNetworkBlocked ? "system_blocked" : "system_allowed"));
+            status.put("transport", transport);
+            status.put("checkedAt", System.currentTimeMillis());
+        } catch (Exception ignored) { }
+        return status;
+    }
+
+    private void dispatchNativeNetworkStatus(String reason) {
+        if (web == null) return;
+        org.json.JSONObject status = currentNetworkStatus();
+        try { status.put("reason", reason == null ? "unknown" : reason); } catch (Exception ignored) { }
+        final boolean internetAvailable = status.optBoolean("internet", false);
+        final boolean connectivityChanged = lastDispatchedInternetAvailable == null
+                || lastDispatchedInternetAvailable.booleanValue() != internetAvailable;
+        lastDispatchedInternetAvailable = internetAvailable;
+        String payload = status.toString();
+        web.post(() -> {
+            if (web == null) return;
+            // Keep Chromium's online flag aligned with Android's active default route.
+            if (internetAvailable) web.setNetworkAvailable(true);
+            String script = "(function(){var s=" + payload + ";"
+                    + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
+                    + (connectivityChanged && internetAvailable
+                        ? "window.dispatchEvent(new Event('online'));"
+                        : "")
+                    + "})();";
+            web.evaluateJavascript(script, null);
+        });
+    }
+
+    private void registerNetworkMonitor() {
+        if (android.os.Build.VERSION.SDK_INT < 24 || networkCallback != null) {
+            dispatchNativeNetworkStatus("startup");
+            return;
+        }
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager == null) {
+                dispatchNativeNetworkStatus("manager_unavailable");
+                return;
+            }
+            networkCallback = new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(Network network) {
+                    lastDefaultNetworkBlocked = null;
+                    updateHandler.postDelayed(() -> dispatchNativeNetworkStatus("network_available"), 350);
+                }
+                @Override public void onLost(Network network) {
+                    lastDefaultNetworkBlocked = null;
+                    updateHandler.postDelayed(() -> dispatchNativeNetworkStatus("network_lost"), 650);
+                }
+                @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                    updateHandler.post(() -> dispatchNativeNetworkStatus("capabilities_changed"));
+                }
+                @Override public void onLinkPropertiesChanged(Network network, android.net.LinkProperties properties) {
+                    updateHandler.post(() -> dispatchNativeNetworkStatus("link_properties_changed"));
+                }
+                @Override public void onBlockedStatusChanged(Network network, boolean blocked) {
+                    lastDefaultNetworkBlocked = blocked;
+                    updateHandler.post(() -> dispatchNativeNetworkStatus("system_block_status_changed"));
+                }
+            };
+            manager.registerDefaultNetworkCallback(networkCallback);
+            dispatchNativeNetworkStatus("monitor_registered");
+            Log.i("BLOODCHAOS-NETWORK", "Android default-network monitor registered");
+        } catch (Exception error) {
+            networkCallback = null;
+            Log.e("BLOODCHAOS-NETWORK", "Could not register Android network monitor", error);
+            dispatchNativeNetworkStatus("monitor_error");
+        }
+    }
+
+    private void unregisterNetworkMonitor() {
+        if (networkCallback == null) return;
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager != null) manager.unregisterNetworkCallback(networkCallback);
+        } catch (Exception error) {
+            Log.w("BLOODCHAOS-NETWORK", "Could not unregister Android network monitor", error);
+        } finally {
+            networkCallback = null;
+        }
+    }
+
     private class Bridge {
+        @JavascriptInterface public String networkStatus() { return currentNetworkStatus().toString(); }
         @JavascriptInterface public void startBlastarGame(String sessionId) {
             runOnUiThread(() -> {
                 if (blastarActive) return;
@@ -983,6 +1121,32 @@ public class MainActivity extends Activity {
                                 + org.json.JSONObject.quote(result) + ","
                                 + org.json.JSONObject.quote(failure) + ")", null));
             }, "bloodchaos-update-check").start();
+        }
+        @JavascriptInterface public void checkForDeltaUpdates() {
+            new Thread(() -> {
+                try {
+                    org.json.JSONObject result = DeltaAssetUpdater.apply(MainActivity.this);
+                    String payload = result.toString();
+                    if (web != null) web.post(() -> {
+                        if (web == null) return;
+                        web.evaluateJavascript(
+                                "window.BloodChaosReceiveDeltaUpdate && window.BloodChaosReceiveDeltaUpdate("
+                                        + org.json.JSONObject.quote(payload) + ",null)",
+                                null);
+                        // Keep the active session and the 17-second startup sequence uninterrupted.
+                        // The verified overlay is served on the next WebView/app launch.
+                    });
+                } catch (Exception error) {
+                    Log.w("BLOODCHAOS-DELTA", "Delta resource update was not applied", error);
+                    String message = error.getMessage() == null ? "Не удалось проверить ресурсное обновление." : error.getMessage();
+                    if (web != null) web.post(() -> {
+                        if (web != null) web.evaluateJavascript(
+                                "window.BloodChaosReceiveDeltaUpdate && window.BloodChaosReceiveDeltaUpdate('',"
+                                        + org.json.JSONObject.quote(message) + ")",
+                                null);
+                    });
+                }
+            }, "bloodchaos-delta-update").start();
         }
         @JavascriptInterface public void downloadUpdate(String url) {
             updateStartRequested = true;
@@ -1890,11 +2054,14 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        // Retry registration if Android rejected the monitor during startup; this is idempotent.
+        registerNetworkMonitor();
         if (web != null) {
             web.resumeTimers();
             web.onResume();
             web.evaluateJavascript("if(window.BCTikBloodResume){window.BCTikBloodResume();}if(window.BloodChaosMusicOnForeground){window.BloodChaosMusicOnForeground();}", null);
         }
+        dispatchNativeNetworkStatus("activity_resume");
         // Recreate the Android speech service after returning from a network outage
         // or after reopening the app, so a stale recognizer session is not reused.
         resetHikariRecognizer();
@@ -1904,6 +2071,7 @@ public class MainActivity extends Activity {
         if (pendingWebFileChooser != null) { pendingWebFileChooser.onReceiveValue(null); pendingWebFileChooser = null; }
         try { resetClusterBanState("onDestroy"); }
         finally {
+        unregisterNetworkMonitor();
         if (web != null) {
             try { web.evaluateJavascript("if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}", null); } catch (Exception ignored) {}
             try { web.stopLoading(); } catch (Exception ignored) {}
