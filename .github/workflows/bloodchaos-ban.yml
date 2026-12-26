@@ -7,6 +7,11 @@ concurrency:
 # Full APK builds are manual: web-only changes are published by delta-assets.yml.
 # Run this workflow only for native Android changes or an intentional full release.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'
+      - '.github/workflows/bloodchaos-ban.yml'
   workflow_dispatch:
 
 permissions:
