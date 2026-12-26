@@ -35,3 +35,19 @@ test('WebView reports JavaScript console and never accepts invalid TLS certifica
   assert.match(native, /handler\.cancel\(\)/);
   assert.doesNotMatch(native, /handler\.proceed\(\)/);
 });
+
+test('app networking remains on Android default DNS and outside the Cluster Ban VPN allowlist', () => {
+  const manifest = read('bloodchaos-ban/app/src/main/AndroidManifest.xml');
+  const vpn = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
+  const config = read('bloodchaos-ban/app/src/main/assets/www/supabase-config.js');
+  const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
+  assert.match(manifest, /android\.permission\.INTERNET/);
+  assert.match(manifest, /android\.permission\.ACCESS_NETWORK_STATE/);
+  assert.match(manifest, /usesCleartextTraffic="false"/);
+  assert.doesNotMatch(manifest, /networkSecurityConfig/);
+  assert.match(vpn, /addAllowedApplication\("com\.tanksblitz"\)/);
+  assert.doesNotMatch(vpn, /addRoute\("(0\.0\.0\.0|::)"\s*,\s*0\)/);
+  assert.match(config, /https:\/\/xqesmgtcxzafhsclwway\.supabase\.co/);
+  assert.match(online, /const CANONICAL_SUPABASE_URL='https:\/\/xqesmgtcxzafhsclwway\.supabase\.co'/);
+  assert.doesNotMatch(online, /localhost|127\.0\.0\.1|192\.168\.|\.local/);
+});
