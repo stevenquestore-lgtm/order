@@ -109,6 +109,8 @@ jobs:
         run: node --test .github/tests/online-auth-runtime.test.cjs
       - name: Test Android network startup and automatic reconnect recovery
         run: node --test .github/tests/network-startup-recovery.test.cjs
+      - name: Test native Android DNS, TLS and HTTPS network diagnostics
+        run: node --test .github/tests/android-native-network-probe.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/network-bootstrap.js
       - name: Test BLOODCHAOS priority range targets, seven tactical scenarios and casino contracts
         run: node --test .github/tests/arcade-priority-objectives.test.cjs .github/tests/casino-daily-contracts.test.cjs
       - name: Test 228-level Burp scenario game
