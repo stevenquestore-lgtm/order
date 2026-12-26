@@ -7,8 +7,8 @@ const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('Hikari loads a live Speechify Russian female voice catalog and keeps the configured voice as default',()=>{
  const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
- const tts=read('supabase/functions/hikari-tts/index.ts');
- assert.match(voice,/action:'list_voices'/);
+ const tts=read('bloodchaos-ban/railway-backend/server.js');
+ assert.match(voice,/action:'list_voices'/);\n assert.match(voice,/bloodchaos-api\\.production\\.up\\.railway\\.app\\/api\\/hikari\\/tts/);\n assert.doesNotMatch(voice,/BC_SUPABASE_CONFIG|functions\\/v1\\/hikari-tts/);
  assert.match(voice,/bc_hikari_voice_v1/);
  assert.match(tts,/https:\/\/api\.speechify\.ai\/v1\/voices/);
  assert.match(tts,/SPEECHIFY_VOICE_ID/);
@@ -25,7 +25,7 @@ test('Hikari saves the selected voice locally and sends its ID with every genera
  assert.match(voice,/async function preview\(voiceId\)/);
 });
 test('Speechify validates selected voice IDs against its own current Russian female catalog',()=>{
- const tts=read('supabase/functions/hikari-tts/index.ts');
+ const tts=read('bloodchaos-ban/railway-backend/server.js');
  assert.match(tts,/requestedVoiceId !== configuredVoiceId/);
  assert.match(tts,/voices\.some\(voice => voice\.id === requestedVoiceId\)/);
  assert.match(tts,/body\.action === "list_voices"/);
