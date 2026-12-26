@@ -789,7 +789,14 @@ async function probeRailwayReachability(reason='startup'){
   timer=window.setTimeout(()=>controller.abort(),7000);
   const response=await window.fetch(railwayApiBase+'/health',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
   const payload=await response.json().catch(()=>({}));
-  const result={state:response.ok&&payload.ok?'reachable':'service_error',reachable:response.ok&&payload.ok,httpStatus:response.status,checkedAt:Date.now(),durationMs:Date.now()-started,reason,databaseConfigured:payload.databaseConfigured===true,authConfigured:payload.authConfigured===true};
+  let databaseReady=false,databaseStatus=null;
+  if(response.ok&&payload.ok&&payload.databaseConfigured===true){
+   const dbResponse=await window.fetch(railwayApiBase+'/health/db',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
+   const dbPayload=await dbResponse.json().catch(()=>({}));
+   databaseStatus=dbResponse.status;databaseReady=dbResponse.ok&&dbPayload.ok===true&&dbPayload.authSchemaReady===true;
+  }
+  const ok=response.ok&&payload.ok===true&&payload.authConfigured===true&&databaseReady;
+  const result={state:ok?'reachable':'service_error',reachable:ok,httpStatus:response.status,databaseStatus,checkedAt:Date.now(),durationMs:Date.now()-started,reason,databaseConfigured:payload.databaseConfigured===true,databaseReady,authConfigured:payload.authConfigured===true};
   window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),railway:result};
   emitNetworkDiagnostics();
   return result;
