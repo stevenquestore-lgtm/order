@@ -11,6 +11,8 @@ const PORT = Number(process.env.PORT || 3000);
 const PIXABAY_API_KEY = String(process.env.PIXABAY_API_KEY || "").trim();
 const AUTH_JWT_SECRET = String(process.env.AUTH_JWT_SECRET || "");
 const RESEND_API_KEY = String(process.env.RESEND_API_KEY || "").trim();
+const SPEECHIFY_API_KEY = String(process.env.SPEECHIFY_API_KEY || "").trim();
+const SPEECHIFY_VOICE_ID = String(process.env.SPEECHIFY_VOICE_ID || "").trim();
 const EMAIL_FROM = String(process.env.EMAIL_FROM || "").trim();
 const PUBLIC_API_URL = String(process.env.PUBLIC_API_URL || "https://bloodchaos-api-production.up.railway.app").replace(/\/$/,"");
 const pool = process.env.DATABASE_URL ? new Pool({
@@ -44,6 +46,37 @@ function send(res,status,body,extra={}) { res.writeHead(status,{...headers,...ex
 function sendHtml(res,status,html){res.writeHead(status,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"});res.end(html);}
 
 
+
+const hikariTtsRequests=new Map(),hikariVoiceListRequests=new Map();
+let speechifyVoiceCatalogCache=null;
+async function getSpeechifyRussianFemaleVoices(){
+  if(speechifyVoiceCatalogCache&&speechifyVoiceCatalogCache.expiresAt>Date.now())return speechifyVoiceCatalogCache.voices;
+  const voices=[];let cursor="";
+  for(let page=0;page<8;page++){
+    const params=new URLSearchParams({type:"shared",locale:"ru",gender:"female",model:"simba-3.5",limit:"100"});
+    if(cursor)params.set("cursor",cursor);
+    const response=await fetch("https://api.speechify.ai/v1/voices?"+params.toString(),{headers:{Authorization:"Bearer "+SPEECHIFY_API_KEY},signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw new Error("Speechify voice catalog HTTP "+response.status);
+    const payload=await response.json(),pageVoices=Array.isArray(payload.voices)?payload.voices:[];
+    for(const voice of pageVoices){
+      const supportsRussian=Array.isArray(voice.models)&&voice.models.some(model=>model?.name==="simba-3.5"&&Array.isArray(model.languages)&&model.languages.some(language=>String(language.locale||"").toLowerCase().startsWith("ru")));
+      if(typeof voice.id!=="string"||!voice.id||voice.gender!=="female"||!supportsRussian)continue;
+      voices.push({id:voice.id,display_name:typeof voice.display_name==="string"?voice.display_name:voice.id,locale:typeof voice.locale==="string"?voice.locale:"ru",gender:"female",preview_audio:typeof voice.preview_audio==="string"&&voice.preview_audio.startsWith("https://")?voice.preview_audio:"",staff_pick_rank:Number.isInteger(voice.staff_pick_rank)?voice.staff_pick_rank:undefined,tags:Array.isArray(voice.tags)?voice.tags.filter(tag=>typeof tag==="string").slice(0,12):[]});
+    }
+    if(payload.has_more!==true||typeof payload.next_cursor!=="string"||!payload.next_cursor)break;
+    cursor=payload.next_cursor;
+  }
+  if(!voices.length)throw new Error("Speechify не вернул активные русские женские голоса Simba 3.5.");
+  speechifyVoiceCatalogCache={expiresAt:Date.now()+600000,voices};
+  return voices;
+}
+function allowHikariTtsRequest(bucket,key,limit){
+  const now=Date.now(),recent=(bucket.get(key)||[]).filter(time=>now-time<60000);
+  if(recent.length>=limit)return false;
+  recent.push(now);bucket.set(key,recent);
+  if(bucket.size>2000)bucket.clear();
+  return true;
+}
 const hikariRecentRequests=new Map(),hikariHourlyRequests=new Map();
 function hikariRateLimited(key,guest){
  const now=Date.now(),minute=(hikariRecentRequests.get(key)||[]).filter(t=>now-t<60000),hour=(hikariHourlyRequests.get(key)||[]).filter(t=>now-t<3600000);
@@ -515,6 +548,51 @@ const server=http.createServer(async(req,res)=>{
     try{const user=await authUser(req),body=await readJson(req,20000),state=body.state&&typeof body.state==="object"&&!Array.isArray(body.state)?body.state:{};const result=await pool.query("select public.bc_pet_import_legacy($1,$2::jsonb) as data",[user.id,JSON.stringify(state)]);return send(res,200,result.rows[0]?.data||{});}
     catch(error){return send(res,error.status||400,{error:error.message||"Не удалось перенести внешний вид Hikari."});}
   }
+
+  if(req.method==="POST"&&u.pathname==="/api/hikari/tts"){
+    try{
+      const body=await readJson(req,10000),ip=String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
+      const listRequest=body.action==="list_voices",bucket=listRequest?hikariVoiceListRequests:hikariTtsRequests,limit=listRequest?4:8;
+      if(!allowHikariTtsRequest(bucket,ip,limit))return send(res,429,{error:listRequest?"Слишком частый запрос списка голосов. Подожди минуту.":"Лимит озвучивания: подожди минуту."});
+      if(!SPEECHIFY_API_KEY)return send(res,503,{error:"На Railway не настроен SPEECHIFY_API_KEY."});
+      const configuredVoiceId=SPEECHIFY_VOICE_ID;
+      if(listRequest){
+        const voices=await getSpeechifyRussianFemaleVoices(),defaultVoiceId=configuredVoiceId||voices[0]?.id||"",visible=[...voices];
+        if(defaultVoiceId&&!visible.some(voice=>voice.id===defaultVoiceId))visible.unshift({id:defaultVoiceId,display_name:"Текущий голос Хикари",locale:"ru-RU",gender:"female",preview_audio:""});
+        return send(res,200,{voices:visible,defaultVoiceId});
+      }
+      if(typeof body.text!=="string")return send(res,400,{error:"Не передан текст для озвучивания."});
+      const text=body.text.trim();
+      if(!text||text.length>2000)return send(res,400,{error:"Текст должен содержать от 1 до 2000 символов за запрос."});
+      const requestedVoiceId=typeof body.voiceId==="string"?body.voiceId.trim():"";
+      let voiceId=configuredVoiceId;
+      if(requestedVoiceId&&requestedVoiceId!==configuredVoiceId){
+        const voices=await getSpeechifyRussianFemaleVoices();
+        if(!voices.some(voice=>voice.id===requestedVoiceId))return send(res,400,{error:"Выбранный голос Хикари недоступен."});
+        voiceId=requestedVoiceId;
+      }
+      if(!voiceId){const voices=await getSpeechifyRussianFemaleVoices();voiceId=voices[0]?.id||"";}
+      if(!voiceId)return send(res,503,{error:"В каталоге Speechify не найден доступный русский женский голос."});
+      const mood=typeof body.mood==="string"?body.mood:"",rate=mood==="sad"?"slow":mood==="laughs"?"fast":"medium";
+      const escaped=text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      const response=await fetch("https://api.speechify.ai/v1/audio/speech",{
+        method:"POST",headers:{Authorization:"Bearer "+SPEECHIFY_API_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify({input:`<speak><prosody rate="${rate}">${escaped}</prosody></speak>`,voice_id:voiceId,model:"simba-3.5",language:"ru-RU",audio_format:"mp3"}),
+        signal:AbortSignal.timeout(25000)
+      });
+      if(!response.ok){
+        const detail=(await response.text().catch(()=>"")).slice(0,700),status=response.status===429?429:response.status===402?402:response.status===401?503:502;
+        return send(res,status,{error:response.status===402?"У Speechify закончился баланс или тариф не разрешает озвучивание.":response.status===401?"Speechify отклонил API-ключ. Проверь SPEECHIFY_API_KEY в Railway.":response.status===429?"Speechify временно ограничил частоту запросов.":"Speechify не смог создать озвучку.",provider_status:response.status,detail});
+      }
+      const payload=await response.json().catch(()=>({}));
+      if(typeof payload.audio_data!=="string"||!payload.audio_data)return send(res,502,{error:"Speechify вернул пустой аудиофайл."});
+      const bytes=Buffer.from(payload.audio_data,"base64");
+      if(!bytes.length||bytes.length>12*1024*1024)return send(res,502,{error:"Speechify вернул некорректный аудиофайл."});
+      res.writeHead(200,{...headers,"Content-Type":"audio/mpeg","Content-Length":String(bytes.byteLength),"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});
+      return res.end(bytes);
+    }catch(error){return send(res,error.status||502,{error:error.message||"Не удалось связаться с Speechify. Проверь соединение."});}
+  }
+
   if(req.method==="POST"&&u.pathname==="/api/hikari/ai"){
     try{
       const body=await readJson(req,24000);let user=null;const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(token)user=await authUser(req);
