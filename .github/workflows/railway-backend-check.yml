@@ -38,6 +38,7 @@ jobs:
       - run: node --check ../app/src/main/assets/www/online.js
       - run: node --check ../app/src/main/assets/www/app.js
       - run: node --check ../app/src/main/assets/www/bloodchaos-market.js
+      - run: node --check ../app/src/main/assets/www/hikari-voice.js
       - run: node --test ../../.github/tests/bloodchaos-marketplace.test.cjs
       - run: node --test ../../.github/tests/network-startup-recovery.test.cjs
       - run: node --test ../../.github/tests/commander-railway.test.cjs
