@@ -87,6 +87,7 @@ window.BloodChaosMarketAPI={
  uploadImage:(payload={})=>railwayRequest('/api/market/image-upload',{method:'POST',body:JSON.stringify(payload||{})}).then(data=>({data,error:null})).catch(error=>({data:null,error})),
  deleteImages:(paths=[])=>railwayRequest('/api/market/image-delete',{method:'POST',body:JSON.stringify({paths:Array.isArray(paths)?paths:[]})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))
 };
+window.BloodChaosNotificationAPI={available:()=>!!railwaySession&&!!user,action:(action,payload={})=>railwayRequest('/api/notifications/action',{method:'POST',body:JSON.stringify({action,...(payload||{})})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))};
 window.BloodChaosAdminAPI={available:()=>!!railwaySession&&!!user,action:(action,payload={})=>railwayRequest('/api/admin/action',{method:'POST',body:JSON.stringify({action,...(payload||{})})}).then(data=>({data,error:null})).catch(error=>({data:null,error})),bootstrap:(token)=>railwayRequest('/api/admin/bootstrap',{method:'POST',body:JSON.stringify({token})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))};
 window.BloodChaosReportAPI={submit:(username,reason)=>railwayRequest('/api/report',{method:'POST',body:JSON.stringify({username,reason})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))};
 window.BloodChaosDurakAPI={action:(action,payload={},requestId=null)=>{if(railwaySession&&user)return railwayRequest('/api/hikari/durak/action',{method:'POST',body:JSON.stringify({action,payload:payload||{},requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы играть с Хикари и получать BCoin.'}});return client.rpc('bc_hikari_durak_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
@@ -578,15 +579,16 @@ function renderCloudNotifications(items){
  say('bcCloudUnread',unread+' НЕ ПРОЧИТАНО');
  const badge=$('bcNotificationBadge');if(badge){badge.textContent=unread>99?'99+':String(unread);badge.classList.toggle('hidden',unread===0)}
  list.innerHTML=(items||[]).length?(items||[]).map(n=>'<article class="notification-item '+(n.kind==='reward'?'reward':'')+' '+(!n.read_at?'cloud-unread':'')+'"><span class="notification-icon">'+(n.kind==='reward'?'✦':n.kind==='warning'?'⚠':n.kind==='update'?'↻':'◈')+'</span><div><b>'+esc(n.title)+'</b><p>'+esc(n.body||'')+'</p><small>'+esc(new Date(n.created_at).toLocaleString('ru-RU'))+(n.read_at?' · ПРОЧИТАНО':' · НОВОЕ')+'</small></div>'+(!n.read_at?'<button type="button" class="notification-read-one" data-notification-read="'+esc(n.id)+'">✓</button>':'')+'</article>').join(''):'<div class="notifications-empty">Облачных уведомлений пока нет.</div>';
- list.querySelectorAll('[data-notification-read]').forEach(b=>b.onclick=async()=>{if(!user)return;b.disabled=true;const uid=user.id;const {error}=await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('id',b.dataset.notificationRead).eq('user_id',uid);if(!user||user.id!==uid)return;if(error){say('bcCloudUnread','Не удалось отметить: '+error.message);b.disabled=false;return}await loadCloudNotifications(true)});
+ list.querySelectorAll('[data-notification-read]').forEach(b=>b.onclick=async()=>{if(!user)return;b.disabled=true;const uid=user.id;const result=railwaySession?await window.BloodChaosNotificationAPI.action('read',{id:b.dataset.notificationRead}):await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('id',b.dataset.notificationRead).eq('user_id',uid);if(!user||user.id!==uid)return;if(result.error){say('bcCloudUnread','Не удалось отметить: '+result.error.message);b.disabled=false;return}await loadCloudNotifications(true)});
 }
 function isSystemPageActive(){const page=$('system');return !!page&&!page.classList.contains('hidden')}
 function resetCloudNotificationState(){cloudNotificationsGeneration++;cloudNotificationsUserId=null;cloudNotificationsLoadedUserId=null;cloudNotificationsPromise=null}
 async function loadCloudNotificationCount(){
- if(!client||!user)return false;
+ if(!user)return false;
  const uid=user.id;
  if(cloudNotificationsUserId!==uid){resetCloudNotificationState();cloudNotificationsUserId=uid}
  const generation=cloudNotificationsGeneration;
+ if(railwaySession){const result=await window.BloodChaosNotificationAPI.action('count');if(!user||user.id!==uid||generation!==cloudNotificationsGeneration)return false;if(result.error){console.warn('BLOODCHAOS notification count failed:',result.error);return false}const unread=Number(result.data?.unread||0);say('bcCloudUnread',unread+' НЕ ПРОЧИТАНО');const badge=$('bcNotificationBadge');if(badge){badge.textContent=unread>99?'99+':String(unread);badge.classList.toggle('hidden',unread===0)}return true}
  const {count,error}=await client.from('bc_notifications').select('id',{count:'exact',head:true}).eq('user_id',uid).is('read_at',null);
  if(!user||user.id!==uid||generation!==cloudNotificationsGeneration)return false;
  if(error){console.warn('BLOODCHAOS notification count failed:',error);return false}
@@ -596,14 +598,14 @@ async function loadCloudNotificationCount(){
  return true;
 }
 async function loadCloudNotifications(force=false){
- if(!client||!user)return false;
+ if(!user)return false;
  const uid=user.id;
  if(cloudNotificationsUserId!==uid){resetCloudNotificationState();cloudNotificationsUserId=uid}
  if(!force&&cloudNotificationsLoadedUserId===uid)return true;
  if(cloudNotificationsPromise)return cloudNotificationsPromise;
  const generation=cloudNotificationsGeneration;
  const task=(async()=>{
-  const {data,error}=await client.from('bc_notifications').select('id,title,body,kind,read_at,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(60);
+  let data,error;if(railwaySession){const result=await window.BloodChaosNotificationAPI.action('load');data=result.data?.notifications;error=result.error}else{const result=await client.from('bc_notifications').select('id,title,body,kind,read_at,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(60);data=result.data;error=result.error}
   if(!user||user.id!==uid||generation!==cloudNotificationsGeneration)return false;
   if(error){say('bcCloudUnread','ОШИБКА ЗАГРУЗКИ');$('bcCloudNotifications').innerHTML='<div class="notifications-empty">Не удалось загрузить уведомления. '+esc(error.message)+'</div>';return false}
   renderCloudNotifications(data||[]);
@@ -614,9 +616,10 @@ async function loadCloudNotifications(force=false){
  try{return await task}finally{if(cloudNotificationsPromise===task)cloudNotificationsPromise=null}
 }
 async function markAllCloudNotificationsRead(){
- if(!client||!user)return;
+ if(!user)return;
  const uid=user.id;
- const {error}=await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('user_id',uid).is('read_at',null);
+ const result=railwaySession?await window.BloodChaosNotificationAPI.action('read_all'):await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('user_id',uid).is('read_at',null);
+ const error=result.error;
  if(!user||user.id!==uid)return;
  if(error){say('bcCloudUnread','Ошибка: '+error.message);return}
  await loadCloudNotifications(true);
