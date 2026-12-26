@@ -12,14 +12,13 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  assert.ok(native.includes("window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"));
  assert.ok(native.includes('lastDispatchedInternetAvailable'));
  assert.ok(native.includes('web.setNetworkAvailable(internetAvailable);'),'WebView online state must match Android default-network capabilities');
- assert.ok(!native.includes("new Event(s.online?'online':'offline')"),'native status must not synthesize browser offline events from a transient false snapshot');
+ assert.ok(native.includes("new Event(s.online?'online':'offline')"),'Android connectivity transitions must reach WebView in both directions');
  assert.ok(native.includes('onLinkPropertiesChanged'),'DNS and route property changes must trigger a fresh native network status');
  assert.ok(native.includes('onBlockedStatusChanged'),'Android system-level blocked-network state must be observable');
  assert.ok(native.includes('reportWebViewNetworkFailure(error.getErrorCode(), 0, request.isForMainFrame())'),'WebView DNS/TLS/connection errors must be surfaced without bypassing TLS');
  assert.ok(native.includes('final boolean connectivityChanged = lastDispatchedInternetAvailable == null'));
  assert.ok(native.includes("(connectivityChanged"));
- assert.ok(native.includes('(connectivityChanged && internetAvailable'),'native network events may only restore online state, not force a potentially transient offline state');
- assert.ok(!native.includes("new Event(s.online?'online':'offline')"),'native status must not synthesize browser offline events from a transient false snapshot');
+ assert.ok(native.includes('(connectivityChanged'),'native network transitions must dispatch when the Android default route changes');
  assert.ok(native.includes('status.put("blocked", org.json.JSONObject.NULL)'),'Android must not claim a provider/VPN block is false when it has not tested Supabase reachability');
  assert.ok(native.includes('status.put("systemBlocked"'));
  assert.ok(native.includes('"not_determined"')&&native.includes('"system_blocked"')&&native.includes('"system_allowed"'),'Android system-level blocking must be reported separately from provider/VPN reachability');
