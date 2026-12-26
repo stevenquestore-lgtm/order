@@ -735,6 +735,14 @@ public class MainActivity extends Activity {
                 if (!"https".equalsIgnoreCase(failedUri.getScheme()) || "appassets.androidplatform.net".equalsIgnoreCase(failedUri.getHost())) return;
                 if (response.getStatusCode() >= 400) reportWebViewNetworkFailure(0, response.getStatusCode(), request.isForMainFrame());
             }
+            @Override public void onReceivedSslError(WebView view,
+                    android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
+                Log.e("BLOODCHAOS-NETWORK", "WebView TLS certificate validation failed: "
+                        + (error == null ? "unknown" : error.toString()));
+                // Never bypass certificate validation.
+                handler.cancel();
+                reportWebViewNetworkFailure(-11, 0, true);
+            }
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 if (url != null && url.startsWith("https://appassets.androidplatform.net/assets/www/")) {
@@ -752,6 +760,16 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
+                if (message != null) {
+                    Log.e("BLOODCHAOS-JS", message.message()
+                            + " source=" + message.sourceId()
+                            + " line=" + message.lineNumber()
+                            + " level=" + message.messageLevel());
+                }
+                return true;
+            }
+
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
                 if (pendingWebFileChooser != null) pendingWebFileChooser.onReceiveValue(null);
                 pendingWebFileChooser = filePathCallback;
@@ -798,6 +816,42 @@ public class MainActivity extends Activity {
         handleAuthCallbackIntent(intent);
     }
 
+    private org.json.JSONObject probeHttpsEndpoint(String endpoint) {
+        org.json.JSONObject item = new org.json.JSONObject();
+        long started = System.currentTimeMillis();
+        HttpURLConnection connection = null;
+        try {
+            // Use Android's default DNS, TLS trust store and system ProxySelector.
+            // No hard-coded resolver, custom TrustManager or proxy override is applied.
+            connection = (HttpURLConnection) new URL(endpoint).openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(8000);
+            connection.setUseCaches(false);
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestProperty("Cache-Control", "no-cache");
+            int status = connection.getResponseCode();
+            item.put("state", status >= 500 ? "http_service_error" : "reachable");
+            item.put("httpStatus", status);
+        } catch (Exception error) {
+            String state = "connection_error";
+            if (error instanceof java.net.UnknownHostException) state = "dns_error";
+            else if (error instanceof javax.net.ssl.SSLException) state = "tls_error";
+            else if (error instanceof java.net.SocketTimeoutException) state = "timeout";
+            itemPutSafe(item, "state", state);
+            itemPutSafe(item, "errorType", error.getClass().getSimpleName());
+            Log.w("BLOODCHAOS-NETWORK", "HTTPS probe " + endpoint + " failed: " + state, error);
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+        itemPutSafe(item, "durationMs", System.currentTimeMillis() - started);
+        return item;
+    }
+
+    private void itemPutSafe(org.json.JSONObject item, String key, Object value) {
+        try { item.put(key, value); } catch (Exception ignored) { }
+    }
+
     private void reportWebViewNetworkFailure(int errorCode, int httpStatus, boolean mainFrame) {
         Log.w("BLOODCHAOS-NETWORK", "WebView external request failed: netCode=" + errorCode + ", httpStatus=" + httpStatus + ", mainFrame=" + mainFrame);
         if (web == null) return;
@@ -815,6 +869,23 @@ public class MainActivity extends Activity {
             Network active = manager == null ? null : manager.getActiveNetwork();
             NetworkCapabilities caps = active == null || manager == null ? null : manager.getNetworkCapabilities(active);
             if (caps != null) {
+                android.net.LinkProperties links = manager.getLinkProperties(active);
+                if (links != null) {
+                    org.json.JSONArray dns = new org.json.JSONArray();
+                    for (InetAddress server : links.getDnsServers()) dns.put(server.getHostAddress());
+                    status.put("systemDnsServers", dns);
+                    android.net.ProxyInfo proxy = links.getHttpProxy();
+                    status.put("systemProxyConfigured", proxy != null);
+                    if (proxy != null) {
+                        status.put("systemProxyHost", proxy.getHost());
+                        status.put("systemProxyPort", proxy.getPort());
+                        status.put("systemProxyPac", proxy.getPacFileUrl() != null
+                                && !Uri.EMPTY.equals(proxy.getPacFileUrl()));
+                    }
+                } else {
+                    status.put("systemDnsServers", new org.json.JSONArray());
+                    status.put("systemProxyConfigured", false);
+                }
                 internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
                 validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
                 vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
@@ -923,6 +994,26 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface public String networkStatus() { return currentNetworkStatus().toString(); }
+        @JavascriptInterface public void runNetworkProbe() {
+            new Thread(() -> {
+                org.json.JSONObject result = new org.json.JSONObject();
+                try {
+                    result.put("android", currentNetworkStatus());
+                    result.put("google", probeHttpsEndpoint("https://www.google.com/generate_204"));
+                    result.put("supabase", probeHttpsEndpoint("https://xqesmgtcxzafhsclwway.supabase.co/auth/v1/health"));
+                    result.put("checkedAt", System.currentTimeMillis());
+                } catch (Exception error) {
+                    Log.e("BLOODCHAOS-NETWORK", "Native network probe failed", error);
+                    try { result.put("probeError", error.getClass().getSimpleName()); } catch (Exception ignored) { }
+                }
+                final String payload = result.toString();
+                Log.i("BLOODCHAOS-NETWORK", "Native reachability probe: " + payload);
+                runOnUiThread(() -> {
+                    if (web != null) web.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('bc:native-network-probe',{detail:" + payload + "}));", null);
+                });
+            }, "BLOODCHAOS-Network-Probe").start();
+        }
         @JavascriptInterface public void startBlastarGame(String sessionId) {
             runOnUiThread(() -> {
                 if (blastarActive) return;
