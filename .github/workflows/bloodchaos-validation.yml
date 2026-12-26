@@ -48,6 +48,8 @@ jobs:
         run: node --test .github/tests/entry-startup-recovery.test.cjs
       - name: Test exact 17-second startup timing
         run: node .github/tests/startup-screen-timing.test.cjs
+      - name: Test native Android DNS, TLS and HTTPS network diagnostics
+        run: node --test .github/tests/android-native-network-probe.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/network-bootstrap.js
 
       - name: Test reliable automatic home update notifications
         run: node --test .github/tests/auto-update-notification.test.cjs
