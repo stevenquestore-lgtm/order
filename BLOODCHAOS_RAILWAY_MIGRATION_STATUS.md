@@ -39,6 +39,14 @@ Updated: 2026-12-27
 - Updated `online.js` so Railway is checked first, including a real `/health/db` round-trip. Startup and session recovery now attempt Railway independently of Supabase initialization; a Railway session no longer triggers automatic Supabase health probes on every network change. The manual network refresh reports Railway reachability separately from legacy Supabase availability.
 - This is diagnostic/client resilience work only. It does not magically replace the remaining Supabase RPCs; active features still need to be moved to Railway before Supabase can be retired.
 
+## Update 2026-12-27 — final client dependencies under migration
+
+- Commander profile rating and the Online leaderboard now use `POST /api/commander/progress` for Railway-authenticated accounts. Rating is computed from server-verified completed arcade sessions and finished Steel Arena rewards; it does not read XP. Tank Duel is not counted because its player-facing UI is retired.
+- Hikari Speechify voice catalogue and generated MP3 playback now use `POST /api/hikari/tts` on Railway. The app-side `hikari-voice.js` no longer references Supabase. The Railway endpoint preserves Russian female Simba 3.5 catalogue filtering, configured/default voice selection, selected-voice validation, audio playback, and separate rate limits for catalogue and speech requests.
+- **Operational requirement:** Railway API needs `SPEECHIFY_API_KEY`; `SPEECHIFY_VOICE_ID` is optional and selects the configured default. The connected Railway session currently lacks member-level access, so variable presence and production deployment cannot be verified from this workspace. Do not claim Hikari voice is live until this is checked against the deployed API.
+- Draft/validation PR #242 targets `main`; it is not merged. Full PR validation is running, and the Tik Blood feed validation is separate. Tik Blood source was not changed.
+- No Railway production deployment, release APK build, Android installation, or device-level no-VPN verification has been completed.
+
 ## Important incomplete work
 - The client still initializes the legacy Supabase SDK when configuration is present because several active sections still depend on it. Railway-authenticated BCoin core actions now bypass Supabase, but other game rewards, Steel Arena progression, cases, Hikari/Durak, market products/reviews/storage, and some profile/online modules remain to be migrated in feature groups.
 - New registration, login, refresh, logout and session restore use Railway for new Railway accounts. The legacy Supabase JS client is still initialized when configured because not-yet-migrated modules still call its RPC/PostgREST/realtime/storage APIs; it is no longer the account authority for Railway sessions.
