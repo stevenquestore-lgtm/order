@@ -432,3 +432,13 @@ test('New Year contest and shared winter gift network are server-authoritative o
  assert.match(online,/railwayRequest\('\/api\/winter\/gift-network\/action'/);
  assert.match(schema,/v_code:='winter_777'.*v_base_coins:=777/s);
 });
+
+test('HIKARI AI requests are proxied through Railway, never from the app to Supabase Edge Functions',()=>{
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ assert.match(server,/\/api\/hikari\/ai/);
+ assert.match(server,/api\.groq\.com\/openai\/v1\/chat\/completions/);
+ assert.match(server,/process\.env\.GROQ_API_KEY/);
+ assert.match(online,/railwayRequest\('\/api\/hikari\/ai'/);
+ assert.ok(!online.includes('/functions/v1/blood-ai'));
+});
