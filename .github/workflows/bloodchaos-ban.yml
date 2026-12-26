@@ -121,6 +121,7 @@ jobs:
           RAILWAY_API_BASE: https://bloodchaos-api-production.up.railway.app
         run: |
           node <<'NODE'
+          (async () => {
           const base = process.env.RAILWAY_API_BASE;
           const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
           let last = 'Railway API did not respond';
@@ -159,6 +160,7 @@ jobs:
             await sleep(5000);
           }
           throw new Error('Refusing to publish APK: ' + last);
+          })().catch(error => { console.error(error); process.exit(1); });
           NODE
 
       - name: Build signed release APK
