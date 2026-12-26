@@ -506,6 +506,17 @@ const server=http.createServer(async(req,res)=>{
       return send(res,400,{error:"Неизвестное действие уведомлений."});
     }catch(error){return send(res,error.status||500,{error:error.message||"Не удалось загрузить уведомления."});}
   }
+  if(req.method==="POST"&&u.pathname==="/api/winter/wonder/action"){
+    try{const user=await authUser(req),body=await readJson(req,5000),action=String(body.action||"load"),requestId=body.requestId?String(body.requestId):null;
+      if(requestId&&!/^[0-9a-f-]{36}$/i.test(requestId))return send(res,400,{error:"Некорректный ID подарка."});
+      const result=await pool.query("select public.bc_winter_wonder_action($1,$2,$3::uuid) as data",[user.id,action,requestId]);return send(res,200,result.rows[0]?.data||{});
+    }catch(error){return send(res,error.status||400,{error:error.message||"Не удалось выполнить зимнее событие."});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/winter/wonder/completion"){
+    try{const user=await authUser(req),body=await readJson(req,3000),action=String(body.action||"load");
+      const result=await pool.query("select public.bc_winter_wonder_completion_action($1,$2) as data",[user.id,action]);return send(res,200,result.rows[0]?.data||{});
+    }catch(error){return send(res,error.status||400,{error:error.message||"Не удалось загрузить финал события."});}
+  }
   if(req.method==="POST"&&u.pathname==="/api/casino/action"){
     try{
       const user=await authUser(req),body=await readJson(req,30000),action=String(body.action||"").trim().toLowerCase(),payload=body.payload&&typeof body.payload==="object"&&!Array.isArray(body.payload)?body.payload:{},requestId=String(body.requestId||"");
