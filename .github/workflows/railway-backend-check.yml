@@ -7,8 +7,10 @@ on:
     paths:
       - "bloodchaos-ban/railway-backend/**"
       - "bloodchaos-ban/app/src/main/assets/www/online.js"
+      - "bloodchaos-ban/app/src/main/assets/www/bloodchaos-market.js"
       - "bloodchaos-ban/app/src/main/assets/www/index.html"
       - ".github/tests/network-startup-recovery.test.cjs"
+      - ".github/tests/bloodchaos-marketplace.test.cjs"
       - "BLOODCHAOS_RAILWAY_MIGRATION_STATUS.md"
       - ".github/workflows/railway-backend-check.yml"
   workflow_dispatch:
