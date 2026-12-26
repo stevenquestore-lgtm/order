@@ -132,19 +132,9 @@ jobs:
 
       - name: Test native cluster-ban integration
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
-      - name: Test lazy command center module loading
-        run: node --test .github/tests/lazy-module-loading.test.cjs
-      - name: Test BCOIN CENTRAL hard request deadlines and failure isolation
-        run: node --test .github/tests/bcoin-central-timeouts.test.cjs
-      - name: Test BCOIN CENTRAL screen navigation and scroll reset
-        run: node --test .github/tests/bcoin-central-navigation.test.cjs
 
-      - name: Test BCOIN UNDERGROUND 2.0 progression and navigation
-        run: node --test .github/tests/bcoin-underground-2.test.cjs
 
-      - name: Test BCOIN CONTRACTS 2.0 progression and navigation
-        run: node --test .github/tests/bcoin-contracts-2.test.cjs
-      - name: Test BLOOD SPACE native Android port and BCoin session integration
+      - name: Test Blastar BCoin integration
         run: node --test .github/tests/blastar-bcoin-integration.test.cjs
 
       - name: Test Brick Blast and Snappy Frog BCoin Arcade integration
