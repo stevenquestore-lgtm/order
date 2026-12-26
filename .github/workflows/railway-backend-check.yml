@@ -1,0 +1,27 @@
+name: Railway backend validation
+
+on:
+  push:
+    branches:
+      - railway-simple-auth
+    paths:
+      - "bloodchaos-ban/railway-backend/**"
+      - ".github/workflows/railway-backend-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bloodchaos-ban/railway-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm run check
