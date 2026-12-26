@@ -61,3 +61,64 @@ create table if not exists bc_user_state (
   check (char_length(namespace) between 1 and 64)
 );
 create index if not exists bc_user_state_updated_idx on bc_user_state(user_id,updated_at desc);
+
+-- BCoin storefront and equipment, using the same Railway account and wallet.
+alter table bc_wallets
+  add column if not exists lifetime_earned bigint not null default 0 check (lifetime_earned >= 0),
+  add column if not exists lifetime_spent bigint not null default 0 check (lifetime_spent >= 0),
+  add column if not exists daily_date date not null default current_date,
+  add column if not exists daily_earned integer not null default 0 check (daily_earned >= 0),
+  add column if not exists daily_claimed boolean not null default false,
+  add column if not exists daily_sessions integer not null default 0 check (daily_sessions >= 0),
+  add column if not exists daily_mission_claimed boolean not null default false;
+alter table bc_coin_ledger
+  add column if not exists balance_after bigint,
+  add column if not exists kind text,
+  add column if not exists source text,
+  add column if not exists source_key text,
+  add column if not exists description text not null default '';
+create unique index if not exists bc_coin_ledger_user_source_key_idx
+  on bc_coin_ledger(user_id,source_key) where source_key is not null;
+create table if not exists bc_coin_catalog (
+  id text primary key,title text not null,description text not null default '',
+  price integer not null check(price>0),category text not null check(category in ('collectible','characters','holiday','profile')),
+  rarity text not null check(rarity in ('rare','epic','legendary')),reward_type text not null default 'collectible',
+  active boolean not null default true,max_per_user integer not null default 1 check(max_per_user>0),
+  sort_order integer not null default 100,created_at timestamptz not null default now()
+);
+create table if not exists bc_coin_inventory (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references bc_users(id) on delete cascade,
+  item_id text not null references bc_coin_catalog(id),
+  price_paid integer not null check(price_paid>0),purchased_at timestamptz not null default now(),
+  unique(user_id,item_id)
+);
+create table if not exists bc_coin_requests (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  request_id uuid not null,action text not null,response jsonb,created_at timestamptz not null default now(),
+  primary key(user_id,request_id)
+);
+create table if not exists bc_coin_equipment (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  slot text not null check(slot='profile_frame'),
+  item_id text not null references bc_coin_catalog(id),
+  updated_at timestamptz not null default now(),
+  primary key(user_id,slot)
+);
+insert into bc_coin_catalog(id,title,description,price,category,rarity,reward_type,active,max_per_user,sort_order) values
+ ('anime_gold','ANIME GIRL · GOLD','Эксклюзивная золотая коллекционная награда BLOODCHAOS.',300,'characters','legendary','collectible',true,1,10),
+ ('winter_frost_emblem','FROST EMBLEM','Зимняя коллекционная эмблема.',120,'holiday','rare','collectible',true,1,20),
+ ('commander_gold_frame','РАМКА КОМАНДИРА · GOLD','Золотая рамка командира.',220,'profile','epic','collectible',true,1,30),
+ ('winter_snow_globe','SNOW GLOBE','Зимний снежный шар.',160,'holiday','rare','collectible',true,1,40),
+ ('commander_frost_frame','РАМКА КОМАНДИРА · FROST','Ледяная рамка профиля с холодным свечением. Эпическая серия FROST.',260,'profile','epic','collectible',true,1,5),
+ ('commander_ember_frame','РАМКА КОМАНДИРА · EMBER','Огненная рамка профиля с янтарным свечением. Легендарная серия EMBER.',320,'profile','legendary','collectible',true,1,6),
+ ('commander_void_frame','РАМКА КОМАНДИРА · VOID','Тёмная рамка профиля с фиолетовой аурой. Легендарная серия VOID.',450,'profile','legendary','collectible',true,1,7),
+ ('commander_crimson_frame','РАМКА КОМАНДИРА · CRIMSON','Алая рамка элитного подразделения с металлическими углами и красным свечением.',280,'profile','epic','collectible',true,1,8),
+ ('commander_aurora_frame','РАМКА КОМАНДИРА · AURORA','Северное сияние вокруг профиля. Холодная бирюзовая легендарная серия.',360,'profile','legendary','collectible',true,1,9),
+ ('commander_royal_frame','РАМКА КОМАНДИРА · ROYAL','Королевская фиолетовая рамка с короной командира.',420,'profile','legendary','collectible',true,1,11),
+ ('hikari_rose_portrait','ХИКАРИ · ROSE','Коллекционный портрет Хикари в розовой цветочной серии. Предмет коллекции.',340,'characters','legendary','collectible',true,1,12),
+ ('hikari_night_portrait','ХИКАРИ · NIGHT','Ночной портрет Хикари с лунным сиянием. Эпическая коллекция.',260,'characters','epic','collectible',true,1,13),
+ ('emblem_dragon','ЭМБЛЕМА · DRAGON','Знак драконьего ордена для коллекции командира.',180,'collectible','epic','collectible',true,1,21),
+ ('emblem_phoenix','ЭМБЛЕМА · PHOENIX','Легендарный знак феникса — символ возрождения и победы.',300,'collectible','legendary','collectible',true,1,22),
+ ('emblem_raven','ЭМБЛЕМА · RAVEN','Сдержанная эмблема разведывательного подразделения.',140,'collectible','rare','collectible',true,1,23)
+on conflict(id) do update set title=excluded.title,description=excluded.description,price=excluded.price,category=excluded.category,rarity=excluded.rarity,reward_type=excluded.reward_type,active=excluded.active,max_per_user=excluded.max_per_user,sort_order=excluded.sort_order;
