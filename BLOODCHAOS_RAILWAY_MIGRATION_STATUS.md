@@ -22,7 +22,7 @@ Updated: 2026-12-26
 - `GET /api/wallet`: returns BCoin balance and latest 100 ledger entries.
 - `POST /api/wallet/transactions`: authenticated, idempotent ledger transaction; balance cannot go below zero; maximum transaction magnitude 1,000,000 BCoin.
 - `GET /api/state?namespace=...` and `PUT /api/state?namespace=...`: authenticated JSONB cloud save/load per account and namespace; bounded request size.
-- `schema.sql`: adds `bc_user_state` table and index.
+- `schema.sql`: adds `bc_user_state` plus Railway BCoin catalog, inventory, request-idempotency and profile-frame equipment tables; extends the existing wallet/ledger for lifetime and daily statistics.
 - `package.json`: adds `npm run check` using `node --check server.js`.
 
 ## Network investigation (2026-12-26)
@@ -33,11 +33,12 @@ Updated: 2026-12-26
 - This is diagnostic/client resilience work only. It does not magically replace the remaining Supabase RPCs; active features still need to be moved to Railway before Supabase can be retired.
 
 ## Important incomplete work
+- The client still initializes the legacy Supabase SDK when configuration is present because several active sections still depend on it. Railway-authenticated BCoin core actions now bypass Supabase, but other game rewards, Steel Arena progression, cases, Hikari/Durak, market products/reviews/storage, and some profile/online modules remain to be migrated in feature groups.
 - The Android client is NOT yet switched to Railway auth. `www/online.js` still initializes the Supabase JS client and uses Supabase auth.
 - Active `online.js` currently contains 68 distinct RPC names and accesses chat, direct-message, profile, backup, notification, duel, sanction/report and other tables. These must be inventoried against the latest release's actually reachable screens and ported to Railway PostgreSQL/API in feature groups. Do not automatically port dormant legacy Command Center/Commander functionality just because old code or RPC references exist.
 - Railway login restores the server profile nickname and shows the authenticated app profile. Legacy Supabase-specific account recovery callbacks remain for older sessions but the new password-reset flow is not yet implemented.
 - The app's localStorage save backup now syncs to Railway JSONB namespace `app_backup`, including game save/settings keys previously excluded from the old generic backup. This provides cross-reinstall restore for data stored in localStorage.
-- The BCoin wallet read/transaction endpoints exist but the current `BloodChaosCoinAPI` game action still uses the legacy Supabase RPC; reward/game integration with the Railway wallet is not complete.
+- The primary BCoin storefront (`load`, daily +5 claim, purchase) and profile-frame equip/unequip now use Railway for Railway-authenticated accounts. Prices, ownership, balance checks and idempotency are enforced server-side. Legacy Supabase accounts still use the old RPC path until they register/login on Railway. BCoin cases, Season 2, contracts, and game reward producers are still separate Supabase-dependent features and have not yet been ported.
 - Password reset email recovery remains to be implemented after immediate registration/login works.
 - No live API deployment, database migration, APK build, or production switch has been performed as part of this branch work.
 
