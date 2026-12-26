@@ -415,3 +415,20 @@ test('WINTER WONDER seasonal rewards and collection use Railway PostgreSQL',()=>
  assert.match(online,/railwayRequest\('\/api\/winter\/wonder\/completion'/);
  assert.match(online,/startsAt:d\.nextEvent\.startsAt/);
 });
+
+test('New Year contest and shared winter gift network are server-authoritative on Railway',()=>{
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ for(const table of ['bc_new_year_contest_meta','bc_new_year_contest_entries','bc_new_year_contest_winners','bc_winter_gift_network_state','bc_winter_gift_casino_runs'])assert.ok(schema.includes('create table if not exists '+table));
+ assert.match(schema,/create or replace function public\.bc_new_year_contest_action\(p_user_id uuid/);
+ assert.match(schema,/create or replace function public\.bc_winter_gift_network_action\(p_user_id uuid/);
+ assert.match(schema,/next_drop_at=clock_timestamp\(\)\+interval '5 minutes'/);
+ assert.match(schema,/ends_at=clock_timestamp\(\)\+interval '60 seconds'/);
+ assert.match(schema,/v_result:='x2';v_new_bank:=v_run\.bank\*2/);
+ assert.match(server,/\/api\/new-year\/contest/);
+ assert.match(server,/\/api\/winter\/gift-network\/action/);
+ assert.match(online,/railwayRequest\('\/api\/new-year\/contest'/);
+ assert.match(online,/railwayRequest\('\/api\/winter\/gift-network\/action'/);
+ assert.match(schema,/v_code:='winter_777'.*v_base_coins:=777/s);
+});
