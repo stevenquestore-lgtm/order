@@ -51,7 +51,8 @@ function hikariRateLimited(key,guest){
  minute.push(now);hour.push(now);hikariRecentRequests.set(key,minute);hikariHourlyRequests.set(key,hour);
  if(hikariRecentRequests.size>2000)hikariRecentRequests.clear();if(hikariHourlyRequests.size>2000)hikariHourlyRequests.clear();return false;
 }
-\nfunction marketAdminRole(userId){return pool.query("select role from bc_admin_roles where user_id=$1",[userId]).then(r=>r.rows[0]?.role||null);}
+
+function marketAdminRole(userId){return pool.query("select role from bc_admin_roles where user_id=$1",[userId]).then(r=>r.rows[0]?.role||null);}
 function requireMarketOwner(role){if(role!=="owner")throw Object.assign(new Error("Требуются права владельца."),{status:403});}
 function marketS3Config(){
   const endpoint=String(process.env.MARKET_S3_ENDPOINT||"").trim(),bucket=String(process.env.MARKET_S3_BUCKET||"").trim();
@@ -506,7 +507,7 @@ const server=http.createServer(async(req,res)=>{
 
   if(req.method==="POST"&&u.pathname==="/api/hikari/ai"){
     try{
-      const body=await readJson(req,18000);let user=null;const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(token)user=await authUser(req);
+      const body=await readJson(req,24000);let user=null;const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(token)user=await authUser(req);
       const ip=String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim(),rateKey=user?"user:"+user.id:"guest:"+ip;
       if(hikariRateLimited(rateKey,!user))return send(res,429,{error:"Слишком много запросов. Подожди немного и попробуй снова."});
       if(!process.env.GROQ_API_KEY)return send(res,503,{error:"Для Хикари ещё не подключён ключ Groq API."});
