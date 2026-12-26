@@ -643,9 +643,8 @@ function getNativeNetworkStatus(){
  return null;
 }
 function nativeNetworkAvailable(){
- // WebView's network state is the request path actually used by Supabase fetches.
- // Android capability reporting can be temporarily false during Wi-Fi/cellular handoff;
- // never block real requests solely on that secondary signal.
+ const nativeStatus=getNativeNetworkStatus();
+ if(nativeStatus)return nativeStatus.internet===true||nativeStatus.online===true;
  return typeof navigator==='undefined'||navigator.onLine!==false;
 }
 function emitNetworkDiagnostics(){
