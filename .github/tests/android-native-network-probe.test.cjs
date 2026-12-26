@@ -18,17 +18,22 @@ test('Android restores the v1.7.417 native WebView connectivity monitor', () => 
   assert.ok(!native.includes('ALLOW_ALL_HOSTNAME_VERIFIER'));
 });
 
-test('Supabase, Hikari voice and music use the restored native network signal', () => {
-  const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
-  const voice = read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
-  const music = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
-  assert.ok(online.includes('createBoundedSupabaseFetch'));
-  assert.ok(online.includes('bc:native-network'));
-  assert.ok(voice.includes('networkStatus'));
-  assert.ok(voice.includes('bc:native-network'));
-  assert.ok(music.includes('networkStatus'));
+test('Railway retries only safe reads without replacing the Android WebView fetch implementation',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const request=online.slice(online.indexOf('async function railwayRequest'),online.indexOf('async function restoreRailwaySession'));
+ assert.ok(online.includes("window.BloodChaos.networkStatus"));
+ assert.ok(request.includes("async function railwayRequest(path,options={},retryAuth=true)"));
+ assert.ok(request.includes("retryableMethod=method==='GET'||method==='HEAD'"));
+ assert.ok(request.includes("retryDelays=[250,750]"));
+ assert.ok(request.includes("[408,425,429,500,502,503,504]"));
+ assert.ok(request.includes("options.signal?.aborted"));
+ assert.ok(request.includes("error instanceof TypeError"));
+ assert.ok(request.includes("response.body?.cancel()"));
+ assert.ok(request.includes("await new Promise(resolve=>window.setTimeout(resolve,retryDelays[attempt]))"));
+ assert.ok(!online.includes("createBoundedSupabaseFetch"));
+ assert.ok(!online.includes("window.supabase.createClient"));
+ assert.ok(!online.includes("/auth/v1/health"));
 });
-
 test('app retains ordinary Android system routing and strict TLS validation', () => {
   const manifest = read('bloodchaos-ban/app/src/main/AndroidManifest.xml');
   const vpn = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/FilterVpnService.java');
