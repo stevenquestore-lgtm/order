@@ -347,3 +347,20 @@ test('HIKARI Durak v2 runs through Railway with server-authoritative state and B
  assert.ok(server.includes('public.bc_hikari_durak_action($1,$2,$3::jsonb,$4::uuid)'));
  assert.ok(online.includes("railwayRequest('/api/hikari/durak/action'"));
 });
+
+test('general chat and direct messages are retired while Railway admin and reports remain',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ assert.ok(!html.includes('id="globalChat"'));
+ assert.ok(!html.includes('id="directChat"'));
+ assert.ok(!html.includes('id="bcAdminChat"'));
+ assert.ok(!online.includes('chat_messages'));
+ assert.ok(!online.includes('direct_messages'));
+ assert.ok(online.includes('window.BloodChaosAdminAPI='));
+ assert.ok(online.includes('bcAdminBootstrapEntry'));
+ assert.ok(server.includes('/api/admin/action'));
+ assert.ok(server.includes('/api/admin/bootstrap'));
+ assert.ok(server.includes('/api/report'));
+ assert.ok(server.includes('/api/notifications/action'));
+});
