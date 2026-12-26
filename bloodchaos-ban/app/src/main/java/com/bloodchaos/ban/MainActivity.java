@@ -857,7 +857,7 @@ public class MainActivity extends Activity {
             if (web == null) return;
             // Restore the last known-good behavior: Android's default-network state
             // controls Chromium's online flag and emits both online/offline transitions.
-            if (internetAvailable) web.setNetworkAvailable(true);
+            web.setNetworkAvailable(internetAvailable);
             String script = "(function(){var s=" + payload + ";"
                     + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
                     + (connectivityChanged
