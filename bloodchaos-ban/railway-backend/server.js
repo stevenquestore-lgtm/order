@@ -63,11 +63,13 @@ async function marketS3Request(method,key,body=null,contentType=null){
   const canonicalRequest=[method,url.pathname,"",canonicalHeaders,signedHeaders,payloadHash].join("\n");
   const scope=day+"/"+cfg.region+"/s3/aws4_request",stringToSign="AWS4-HMAC-SHA256\n"+date+"\n"+scope+"\n"+createHash("sha256").update(canonicalRequest).digest("hex");
   const kDate=marketHmac("AWS4"+cfg.secret,day),kRegion=marketHmac(kDate,cfg.region),kService=marketHmac(kRegion,"s3"),kSigning=marketHmac(kService,"aws4_request"),signature=createHmac("sha256",kSigning).update(stringToSign).digest("hex");
-  headers.authorization="AWS4-HMAC-SHA256 Credential="+cfg.accessKey+"/"+scope+", SignedHeaders="+signedHeaders+", Signature="+signature;
-  return fetch(url,{method,headers,body:body||undefined});
+  const authorization="AWS4-HMAC-SHA256 Credential="+cfg.accessKey+"/"+scope+", SignedHeaders="+signedHeaders+", Signature="+signature;
+  const requestHeaders={...headers,authorization};delete requestHeaders.host;
+  return fetch(url,{method,headers:requestHeaders,body:body||undefined});
 }
 async function readOptionalUser(req){const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");return token?authUser(req):null;}
-\nfunction sha(value){return createHash("sha256").update(String(value)).digest("hex");}
+
+function sha(value){return createHash("sha256").update(String(value)).digest("hex");}
 function b64url(value){return Buffer.from(value).toString("base64url");}
 function signAccessToken(user){
   if(AUTH_JWT_SECRET.length<32)throw Object.assign(new Error("Authentication is not configured"),{status:503});
