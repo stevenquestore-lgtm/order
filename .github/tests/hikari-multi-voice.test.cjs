@@ -36,7 +36,7 @@ test('Speechify validates selected voice IDs against its current Russian female 
  assert.match(server,/body\.action==="list_voices"/);
  assert.match(server,/voice_id:voiceId/);
  assert.match(server,/SPEECHIFY_API_KEY/);
- assert.match(server,/const limit=listRequest\?4:8/);
+ assert.match(server,/limit=listRequest\?4:8/);
  assert.match(server,/hikariVoiceListRequests/);
 });
 
