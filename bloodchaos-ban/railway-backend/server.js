@@ -42,7 +42,32 @@ const headers = {
 };
 function send(res,status,body,extra={}) { res.writeHead(status,{...headers,...extra}); res.end(JSON.stringify(body)); }
 function sendHtml(res,status,html){res.writeHead(status,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"});res.end(html);}
-function sha(value){return createHash("sha256").update(String(value)).digest("hex");}
+
+function marketAdminRole(userId){return pool.query("select role from bc_admin_roles where user_id=$1",[userId]).then(r=>r.rows[0]?.role||null);}
+function requireMarketOwner(role){if(role!=="owner")throw Object.assign(new Error("Требуются права владельца."),{status:403});}
+function marketS3Config(){
+  const endpoint=String(process.env.MARKET_S3_ENDPOINT||"").trim(),bucket=String(process.env.MARKET_S3_BUCKET||"").trim();
+  const region=String(process.env.MARKET_S3_REGION||"auto").trim(),accessKey=String(process.env.MARKET_S3_ACCESS_KEY_ID||"").trim(),secret=String(process.env.MARKET_S3_SECRET_ACCESS_KEY||"").trim();
+  if(!endpoint||!bucket||!accessKey||!secret)throw Object.assign(new Error("Хранилище фотографий не настроено."),{status:503});
+  const base=new URL(endpoint);return {bucket,region,accessKey,secret,host:bucket+"."+base.host,protocol:base.protocol};
+}
+function marketImageUrl(key){return PUBLIC_API_URL+"/api/market/images/"+encodeURIComponent(key);}
+function marketHmac(key,value){return createHmac("sha256",key).update(value,"utf8").digest();}
+async function marketS3Request(method,key,body=null,contentType=null){
+  const cfg=marketS3Config(),url=new URL(cfg.protocol+"//"+cfg.host+"/"+String(key).split("/").map(encodeURIComponent).join("/"));
+  const now=new Date(),date=now.toISOString().replace(/[:-]|\.\d{3}/g,""),day=date.slice(0,8),payloadHash=createHash("sha256").update(body||Buffer.alloc(0)).digest("hex");
+  const headers={host:url.host,"x-amz-content-sha256":payloadHash,"x-amz-date":date};
+  if(contentType)headers["content-type"]=contentType;
+  if(method==="PUT")headers["cache-control"]="public, max-age=31536000, immutable";
+  const names=Object.keys(headers).sort(),signedHeaders=names.join(";"),canonicalHeaders=names.map(n=>n+":"+String(headers[n]).trim()+"\n").join("");
+  const canonicalRequest=[method,url.pathname,"",canonicalHeaders,signedHeaders,payloadHash].join("\n");
+  const scope=day+"/"+cfg.region+"/s3/aws4_request",stringToSign="AWS4-HMAC-SHA256\n"+date+"\n"+scope+"\n"+createHash("sha256").update(canonicalRequest).digest("hex");
+  const kDate=marketHmac("AWS4"+cfg.secret,day),kRegion=marketHmac(kDate,cfg.region),kService=marketHmac(kRegion,"s3"),kSigning=marketHmac(kService,"aws4_request"),signature=createHmac("sha256",kSigning).update(stringToSign).digest("hex");
+  headers.authorization="AWS4-HMAC-SHA256 Credential="+cfg.accessKey+"/"+scope+", SignedHeaders="+signedHeaders+", Signature="+signature;
+  return fetch(url,{method,headers,body:body||undefined});
+}
+async function readOptionalUser(req){const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");return token?authUser(req):null;}
+\nfunction sha(value){return createHash("sha256").update(String(value)).digest("hex");}
 function b64url(value){return Buffer.from(value).toString("base64url");}
 function signAccessToken(user){
   if(AUTH_JWT_SECRET.length<32)throw Object.assign(new Error("Authentication is not configured"),{status:503});
@@ -453,6 +478,81 @@ const server=http.createServer(async(req,res)=>{
       const result=await pool.query("select public.bc_hikari_durak_action($1,$2,$3::jsonb,$4::uuid) as data",[user.id,action,JSON.stringify(payload),requestId]);
       return send(res,200,result.rows[0]?.data||{error:"Пустой ответ игрового сервера."});
     }catch(error){return send(res,error.status||400,{error:error.message||"Не удалось выполнить ход."});}
+  }
+
+
+  if(req.method==="GET"&&u.pathname.startsWith("/api/market/images/")){
+    try{
+      const key=decodeURIComponent(u.pathname.slice("/api/market/images/".length)),parts=key.split("/");
+      if(parts.length!==3||!parts[0]||!parts[1]||!/^[a-zA-Z0-9._-]{1,120}$/.test(parts[2]))return send(res,400,{error:"Некорректный путь фотографии."});
+      const result=await marketS3Request("GET",key);if(!result.ok)return send(res,result.status===404?404:502,{error:"Фотография недоступна."});
+      const bytes=Buffer.from(await result.arrayBuffer());
+      res.writeHead(200,{...headers,"Content-Type":result.headers.get("content-type")||"application/octet-stream","Cache-Control":"public, max-age=31536000, immutable"});
+      return res.end(bytes);
+    }catch(error){return send(res,error.status||502,{error:error.message||"Не удалось загрузить фотографию."});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/market/action"){
+    try{
+      const body=await readJson(req,30000),action=String(body.action||"").trim().toLowerCase();
+      const user=await readOptionalUser(req),role=user?await marketAdminRole(user.id):null;
+      if(action==="load"||action==="load_reviews"){
+        const [products,reviews,adminReviews,myReview]=await Promise.all([
+          pool.query("select * from bc_market_products "+(role==="owner"?"":"where is_active=true ")+"order by is_featured desc,sort_order asc,created_at desc"),
+          pool.query("select id,author_id,author_name,body,created_at from bc_market_reviews order by created_at asc,id asc limit 100"),
+          pool.query("select id,author_name,body,created_at from bc_market_admin_reviews order by created_at asc,id asc limit 200"),
+          user?pool.query("select id,author_id,author_name,body,created_at from bc_market_reviews where author_id=$1",[user.id]):Promise.resolve({rows:[]})
+        ]);
+        return send(res,200,{role,products:products.rows,reviews:reviews.rows,adminReviews:adminReviews.rows,myReview:myReview.rows[0]||null});
+      }
+      if(!user)return send(res,401,{error:"Войди в аккаунт."});
+      if(action==="save_review"){
+        const bodyText=String(body.body||"").trim();if(bodyText.length<3||bodyText.length>500)return send(res,400,{error:"Отзыв должен содержать от 3 до 500 символов."});
+        const r=await pool.query("insert into bc_market_reviews(author_id,author_name,body) select $1,coalesce(p.username,'Командир'),$2 from bc_profiles p where p.user_id=$1 on conflict(author_id) do update set author_name=excluded.author_name,body=excluded.body,updated_at=now() returning id,author_id,author_name,body,created_at",[user.id,bodyText]);
+        if(!r.rowCount)return send(res,404,{error:"Профиль командира не найден."});return send(res,200,{review:r.rows[0]});
+      }
+      if(action==="add_admin_review"){
+        requireMarketOwner(role);const name=String(body.authorName||"").trim(),bodyText=String(body.body||"").trim();
+        if(name.length<1||name.length>60||bodyText.length<3||bodyText.length>500)return send(res,400,{error:"Проверь имя и текст отзыва."});
+        const r=await pool.query("insert into bc_market_admin_reviews(author_name,body) values($1,$2) returning id,author_name,body,created_at",[name,bodyText]);return send(res,200,{review:r.rows[0]});
+      }
+      if(action==="save_product"){
+        requireMarketOwner(role);const p=body.product||{},id=String(p.id||randomUUID()),title=String(p.title||"").trim(),description=String(p.description||"").trim(),category=String(p.category||"other"),currency=String(p.currency||"EUR"),price=Number(p.price);
+        if(!/^[0-9a-f-]{36}$/i.test(id)||title.length<2||title.length>100||description.length>3000||!description||!Number.isFinite(price)||price<0||!["EUR","RUB","USD"].includes(currency))return send(res,400,{error:"Проверь название, описание, цену и валюту товара."});
+        const urls=Array.isArray(p.image_urls)?p.image_urls.slice(0,12):[],paths=Array.isArray(p.image_paths)?p.image_paths.slice(0,12):[];
+        if(urls.length!==paths.length)return send(res,400,{error:"Галерея товара повреждена."});
+        for(let i=0;i<paths.length;i++){if(paths[i]&&(!String(paths[i]).startsWith(user.id+"/"+id+"/")||urls[i]!==marketImageUrl(paths[i])))return send(res,403,{error:"Недопустимый путь фотографии."});}
+        const active=p.is_active!==false,featured=!!p.is_featured,sortOrder=Number.isFinite(Number(p.sort_order))?Number(p.sort_order):0;
+        const r=await pool.query("insert into bc_market_products(id,title,category,description,price,currency,image_url,image_path,image_urls,image_paths,is_active,is_featured,sort_order,created_by) values($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11,$12,$13,$14) on conflict(id) do update set title=excluded.title,category=excluded.category,description=excluded.description,price=excluded.price,currency=excluded.currency,image_url=excluded.image_url,image_path=excluded.image_path,image_urls=excluded.image_urls,image_paths=excluded.image_paths,is_active=excluded.is_active,is_featured=excluded.is_featured,sort_order=excluded.sort_order,updated_at=now() where bc_market_products.created_by=$14 returning *",
+          [id,title,category,description,price,currency,urls[0]||null,paths[0]||null,JSON.stringify(urls),JSON.stringify(paths),active,featured,sortOrder,user.id]);
+        if(!r.rowCount)return send(res,403,{error:"Нельзя изменить этот товар."});return send(res,200,{product:r.rows[0]});
+      }
+      if(action==="delete_product"){
+        requireMarketOwner(role);const id=String(body.id||"");const r=await pool.query("delete from bc_market_products where id=$1 and created_by=$2 returning image_paths",[id,user.id]);
+        if(!r.rowCount)return send(res,404,{error:"Товар не найден."});
+        const paths=Array.isArray(r.rows[0].image_paths)?r.rows[0].image_paths:[];for(const key of paths){try{await marketS3Request("DELETE",String(key))}catch(e){console.warn("Marketplace image cleanup failed:",e.message)}}
+        return send(res,200,{ok:true});
+      }
+      return send(res,400,{error:"Неизвестное действие маркетплейса."});
+    }catch(error){return send(res,error.status||500,{error:error.message||"Ошибка маркетплейса."});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/market/image-upload"){
+    try{
+      const user=await authUser(req),role=await marketAdminRole(user.id);requireMarketOwner(role);
+      const body=await readJson(req,12000000),productId=String(body.productId||""),contentType=String(body.contentType||""),base64=String(body.base64||"");
+      if(!/^[0-9a-f-]{36}$/i.test(productId)||!["image/jpeg","image/png","image/webp","image/avif"].includes(contentType)||!base64)return send(res,400,{error:"Некорректная фотография."});
+      const bytes=Buffer.from(base64,"base64");if(!bytes.length||bytes.length>8*1024*1024)return send(res,413,{error:"Фото должно быть не больше 8 МБ."});
+      const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"}[contentType],key=user.id+"/"+productId+"/"+randomUUID()+"."+ext;
+      const uploaded=await marketS3Request("PUT",key,bytes,contentType);if(!uploaded.ok)return send(res,502,{error:"Не удалось сохранить фотографию в хранилище."});
+      return send(res,200,{path:key,url:marketImageUrl(key)});
+    }catch(error){return send(res,error.status||500,{error:error.message||"Ошибка загрузки фотографии."});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/market/image-delete"){
+    try{
+      const user=await authUser(req),role=await marketAdminRole(user.id);requireMarketOwner(role);
+      const body=await readJson(req,12000),paths=Array.isArray(body.paths)?body.paths.slice(0,12):[];
+      for(const key of paths){if(typeof key!=="string"||!key.startsWith(user.id+"/"))return send(res,403,{error:"Недопустимый путь фотографии."});const removed=await marketS3Request("DELETE",key);if(!removed.ok&&removed.status!==404)return send(res,502,{error:"Не удалось удалить фотографию."});}
+      return send(res,200,{ok:true});
+    }catch(error){return send(res,error.status||500,{error:error.message||"Ошибка удаления фотографий."});}
   }
 
   if(req.method==="POST"&&u.pathname==="/api/coin/cases"){
