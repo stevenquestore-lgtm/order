@@ -1106,58 +1106,16 @@ async function moderate(kind){
 }
 $('reportUser')?.addEventListener('click',()=>moderate('report'));
 window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
- const cfg=config();
- if(!cfg)throw Error('Сервис Хикари ещё подключается. Проверь интернет и повтори запрос.');
- const endpoint=cfg.url.replace(/\/$/,'')+'/functions/v1/blood-ai';
- const headers={'apikey':cfg.key,'Content-Type':'application/json'};
- try{
-  const sessionResult=client?.auth?.getSession?await client.auth.getSession():null;
-  const accessToken=sessionResult?.data?.session?.access_token;
-  if(accessToken)headers.Authorization='Bearer '+accessToken;
- }catch(_){}
- const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
- let lastError=null;
+ const started=Date.now();let lastError=null;
  for(let attempt=1;attempt<=2;attempt++){
-  const startedAt=Date.now(),controller=new AbortController();
-  const timer=window.setTimeout(()=>controller.abort(),14000);
-  try{
-   const response=await window.fetch(endpoint,{
-    method:'POST',
-    headers,
-    body:JSON.stringify({messages,context,persona}),
-    cache:'no-store',
-    credentials:'omit',
-    signal:controller.signal
-   });
-   const payload=await response.json().catch(()=>({}));
-   if(!response.ok){
-    const detail=String(payload?.error||'');
-    const error=new Error(detail||('BLOOD AI HTTP '+response.status));
-    error.status=response.status;
-    error.retryable=response.status===408||response.status===429||response.status>=500;
-    const retryAfter=Number(response.headers.get('Retry-After')||0);
-    if(error.retryable&&attempt<2)await wait(retryAfter>0?Math.min(2500,retryAfter*1000):450);
-    throw error;
-   }
-   if(typeof payload?.reply!=='string'||!payload.reply.trim()){
-    const error=new Error(payload?.error||'Сервер BLOOD AI не вернул текстовый ответ.');
-    error.retryable=false;
-    throw error;
-   }
-   window.BloodChaosDiagnostics?.log('hikari.ai.response',{attempt,status:response.status,duration_ms:Date.now()-startedAt});
-   return payload.reply.trim();
-  }catch(error){
-   lastError=error;
-   window.BloodChaosDiagnostics?.log('hikari.ai.failure',{
-    attempt,status:Number(error?.status)||0,duration_ms:Date.now()-startedAt,
-    error_name:['AbortError','TimeoutError','TypeError'].includes(error?.name)?error.name:'Error'
-   });
-   if(attempt>=2||error?.retryable===false)break;
-   if(error?.status!==429)await wait(450);
-  }finally{window.clearTimeout(timer)}
+  try{const result=await railwayRequest('/api/hikari/ai',{method:'POST',body:JSON.stringify({messages,context,persona})});
+   if(typeof result?.reply!=='string'||!result.reply.trim())throw new Error('Сервер Хикари не вернул текстовый ответ.');
+   window.BloodChaosDiagnostics?.log('hikari.ai.response',{attempt,duration_ms:Date.now()-started});return result.reply.trim();
+  }catch(error){lastError=error;window.BloodChaosDiagnostics?.log('hikari.ai.failure',{attempt,status:Number(error?.status)||0,duration_ms:Date.now()-started,error_name:error?.name||'Error'});if(attempt>=2||error?.status===400||error?.status===401||error?.status===403||error?.status===413||error?.status===503)break;await new Promise(resolve=>window.setTimeout(resolve,450));}
  }
- throw lastError||new Error('Не удалось связаться с сервером BLOOD AI. Проверь интернет и повтори запрос.');
- },async syncCommanderRating(){if(!client||!user)return;try{const {data,error}=await client.rpc('bc_commander_progress_action',{p_action:'load'});if(!error&&data)say('myOnlineRating',Number(data.rating||0).toLocaleString('ru-RU'))}catch(e){}}};
+ throw lastError||new Error('Не удалось связаться с сервером Хикари. Проверь интернет и повтори запрос.');
+ },async syncCommanderRating(){}};
+
 window.addEventListener('bc-view-changed',()=>{if(isOnlinePageActive())ensureOnlineServices().catch(error=>{console.warn('BLOODCHAOS Online startup failed:',error);say('chatConnection','Не удалось подключиться · повтори вход в ONLINE')});if(isSystemPageActive())loadCloudNotifications().catch(error=>console.warn('BLOODCHAOS notification load failed:',error))});
 window.addEventListener('online',()=>{if(client&&user){if(isOnlinePageActive())ensureOnlineServices().catch(error=>console.warn('BLOODCHAOS Online reconnect failed:',error));if(isSystemPageActive())loadCloudNotifications(true);else loadCloudNotificationCount()}});
 window.addEventListener('focus',()=>{if(client&&user)checkAccountAccess()});
