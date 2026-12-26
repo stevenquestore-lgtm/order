@@ -93,12 +93,12 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
 
 test('Tik Blood streams video directly from Pixabay CDN without a server-side proxy fallback', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.match(js, /function playbackUrl\\(/);
-  assert.match(js, /return parsed\\.href/);
-  assert.match(js, /video\\.src = playbackUrl\\(item\\.url\\)/);
-  assert.match(js, /standby\\.src = playbackUrl\\(nextItem\\.url\\)/);
-  assert.doesNotMatch(js, /function proxyPlaybackUrl\\(/);
-  assert.doesNotMatch(js, /function tryProxyFallback\\(/);
+  assert.match(js, /function playbackUrl\(/);
+  assert.match(js, /return parsed\.href/);
+  assert.match(js, /video\.src = playbackUrl\(item\.url\)/);
+  assert.match(js, /standby\.src = playbackUrl\(nextItem\.url\)/);
+  assert.doesNotMatch(js, /function proxyPlaybackUrl\(/);
+  assert.doesNotMatch(js, /function tryProxyFallback\(/);
   assert.doesNotMatch(js, /tbProxyTried/);
   assert.doesNotMatch(js, /supabase-edge/);
 });
