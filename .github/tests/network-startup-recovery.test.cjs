@@ -51,15 +51,15 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  assert.ok(online.includes("scheduleSupabaseProbe('app_foreground')"));
 });
 
-test('native Android network status overrides stale Chromium online flags in both directions',()=>{
+test('WebView request state is not blocked by a stale Android capability snapshot',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  const start=online.indexOf('function getNativeNetworkStatus()');
  const end=online.indexOf('function emitNetworkDiagnostics()',start);
- assert.ok(start>=0&&end>start,'native network authority helpers must be isolated');
+ assert.ok(start>=0&&end>start,'network diagnostic helpers must remain isolated');
  const source=online.slice(start,end)+'\nnativeNetworkAvailable()';
  const run=(browserOnline,nativeStatus)=>vm.runInNewContext(source,{navigator:{onLine:browserOnline},window:{BloodChaos:{networkStatus:()=>JSON.stringify(nativeStatus)}}});
- assert.equal(run(false,{internet:true,online:true}),true,'working native Wi-Fi/VPN must remain usable when WebView says offline');
- assert.equal(run(true,{internet:false,online:false}),false,'stale browser online state must not override Android loss of the default route');
+ assert.equal(run(true,{internet:false,online:false}),true,'a stale Android capability snapshot must not suppress a WebView request');
+ assert.equal(run(false,{internet:true,online:true}),false,'when WebView itself reports offline, do not claim its fetch path is usable');
 });
 
 test('manual network refresh reconnects realtime and probes server without clearing or signing out account data',()=>{
