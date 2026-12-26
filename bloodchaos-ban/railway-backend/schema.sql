@@ -1110,16 +1110,18 @@ create table if not exists bc_admin_bootstrap (
   claimed_by uuid not null references bc_users(id) on delete restrict,
   claimed_at timestamptz not null default now()
 );
+alter table bc_user_restrictions add column if not exists expires_at timestamptz;
 create or replace function public.bc_user_is_restricted(p_user_id uuid,p_restriction text)
 returns boolean language sql stable security definer set search_path=''
-as $$
+as $
   select exists(
     select 1 from public.bc_user_restrictions r
     where r.user_id=p_user_id and r.restriction=p_restriction and r.active
+      and (r.expires_at is null or r.expires_at>now())
   ) or exists(
     select 1 from public.bc_user_sanctions s
     where s.user_id=p_user_id and s.kind=p_restriction and s.revoked_at is null
       and (s.expires_at is null or s.expires_at>now())
   );
-$$;
+$;
 
