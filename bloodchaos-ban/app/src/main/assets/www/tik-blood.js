@@ -329,7 +329,7 @@
     element.removeAttribute("src");
     element.removeAttribute("poster");
     element.dataset.tbUrl = "";
-    element.dataset.tbProxyTried = "";
+
     if (element === standby) element.preload = "metadata";
     try { element.load(); } catch (_) {}
   }
