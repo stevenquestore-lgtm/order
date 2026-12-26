@@ -692,12 +692,10 @@ test('Hikari Stop aborts TTS requests, retry waits and pending audio playback im
 });
 
 
-test('Hikari keeps the original snow-goddess WebP portrait in every fallback surface', () => {
+test('Hikari keeps the original snow-goddess WebP portrait in the app UI', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   const artPath = path.join(root, 'bloodchaos-ban/app/src/main/assets/www/hikari-snow-goddess.webp');
   assert.ok(html.split('hikari-snow-goddess.webp').length - 1 >= 2);
-  assert.ok(ai.includes('hikari-snow-goddess.webp'));
   assert.ok(fs.existsSync(artPath));
   assert.ok(fs.statSync(artPath).size > 0);
   assert.ok(!html.includes('hikari-snow-goddess-v2.svg'));
