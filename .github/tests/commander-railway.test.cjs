@@ -17,6 +17,9 @@ test('Railway commander rating is server-authenticated and uses validated game r
   assert.match(route, /bc_arcade_sessions/);
   assert.match(route, /status='completed'/);
   assert.match(route, /bc_steel_rewards/);
+  assert.match(route, /steel_score/);
+  assert.match(route, /r\.kills\*3/);
+  assert.match(route, /r\.wave>=7 then 300/);
   assert.match(route, /s\.status='finished'/);
   assert.match(route, /rating/);
   assert.doesNotMatch(route, /\bxp\b/i, 'commander rating must not depend on XP');
