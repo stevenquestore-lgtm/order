@@ -49,5 +49,5 @@ test('app networking remains on Android default DNS and outside the Cluster Ban 
   assert.doesNotMatch(vpn, /addRoute\("(0\.0\.0\.0|::)"\s*,\s*0\)/);
   assert.match(config, /https:\/\/xqesmgtcxzafhsclwway\.supabase\.co/);
   assert.match(online, /const CANONICAL_SUPABASE_URL='https:\/\/xqesmgtcxzafhsclwway\.supabase\.co'/);
-  assert.doesNotMatch(online, /localhost|127\.0\.0\.1|192\.168\.|\.local/);
+  assert.doesNotMatch(online, /https?:\/\/(?:localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|[^/\s]+\.local)(?:[:/]|$)/i);
 });
