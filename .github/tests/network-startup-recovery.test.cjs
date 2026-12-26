@@ -401,3 +401,17 @@ test('Railway Hikari snowball reward and BLOOD Casino use the shared BCoin walle
  assert.match(online,/railwayRequest\('\/api\/casino\/action'/);
  assert.match(app,/BloodChaosSnowballAPI\.action\(\)/);
 });
+
+test('WINTER WONDER seasonal rewards and collection use Railway PostgreSQL',()=>{
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ for(const table of ['bc_winter_wonder_claims','bc_winter_wonder_box_catalog','bc_winter_wonder_box_collection','bc_winter_wonder_completion_rewards','bc_winter_wonder_event_schedule'])assert.ok(schema.includes('create table if not exists '+table));
+ assert.match(schema,/create or replace function public\.bc_winter_wonder_action\(\s*p_user_id uuid/);
+ assert.match(schema,/create or replace function public\.bc_winter_wonder_completion_action\(\s*p_user_id uuid/);
+ assert.match(server,/\/api\/winter\/wonder\/action/);
+ assert.match(server,/\/api\/winter\/wonder\/completion/);
+ assert.match(online,/railwayRequest\('\/api\/winter\/wonder\/action'/);
+ assert.match(online,/railwayRequest\('\/api\/winter\/wonder\/completion'/);
+ assert.match(online,/startsAt:d\.nextEvent\.startsAt/);
+});
