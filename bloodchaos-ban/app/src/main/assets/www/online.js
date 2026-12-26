@@ -632,16 +632,20 @@ async function ensureSupabaseLibrary(){
  if(window.supabase?.createClient)return window.supabase;
  throw new Error('Встроенная библиотека Supabase не загрузилась из ресурсов приложения. Обнови BLOODCHAOS.');
 }
-function nativeNetworkAvailable(){
- if(typeof navigator==='undefined'||navigator.onLine!==false)return true;
+function getNativeNetworkStatus(){
  try{
   const native=window.BloodChaos;
   if(native&&typeof native.networkStatus==='function'){
    const status=JSON.parse(native.networkStatus()||'{}');
-   return status.internet===true||status.online===true;
+   if(status&&typeof status==='object'&&(typeof status.internet==='boolean'||typeof status.online==='boolean'))return status;
   }
  }catch(error){}
- return false;
+ return null;
+}
+function nativeNetworkAvailable(){
+ const nativeStatus=getNativeNetworkStatus();
+ if(nativeStatus)return nativeStatus.internet===true||nativeStatus.online===true;
+ return typeof navigator==='undefined'||navigator.onLine!==false;
 }
 function emitNetworkDiagnostics(){
  window.dispatchEvent(new CustomEvent('bc:network-diagnostics',{detail:window.BCNetworkDiagnostics}));
@@ -693,6 +697,7 @@ async function probeSupabaseReachability(reason='startup'){
  })();
  return networkProbePromise;
 }
+window.BloodChaosProbeNetwork=probeSupabaseReachability;
 function scheduleSupabaseProbe(reason='network'){
  if(networkProbeTimer)window.clearTimeout(networkProbeTimer);
  networkProbeTimer=window.setTimeout(()=>{networkProbeTimer=0;void probeSupabaseReachability(reason)},450);

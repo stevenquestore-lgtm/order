@@ -6,12 +6,27 @@
  const formatBytes=value=>{const n=Math.max(0,Number(value)||0);if(n<1024*1024)return Math.round(n/1024)+' KB';return (n/(1024*1024)).toFixed(1)+' MB'};
  const isTikBloodVisible=()=>{const page=$('tikblood');return !!(page&&!page.classList.contains('hidden')&&!document.hidden)};
  function canAttemptNetwork(){
-  if(navigator.onLine!==false)return true;
   const native=bridge();
   if(native&&typeof native.networkStatus==='function'){
-   try{const status=JSON.parse(native.networkStatus()||'{}');return status.internet===true||status.online===true}catch(_){}
+   try{const status=JSON.parse(native.networkStatus()||'{}');if(typeof status.internet==='boolean')return status.internet;if(typeof status.online==='boolean')return status.online}catch(_){}
   }
-  return false;
+  return typeof navigator==='undefined'||navigator.onLine!==false;
+ }
+ async function fetchWithRetry(url,options={}){
+  let lastError=null;
+  for(let attempt=1;attempt<=3;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+   try{
+    const response=await fetch(url,{...options,signal:controller.signal});
+    if(response.ok||![408,425,429,500,502,503,504].includes(response.status))return response;
+    lastError=new Error('HTTP '+response.status);
+   }catch(error){
+    lastError=error;
+    if(!(error instanceof TypeError)&&error?.name!=='AbortError')throw error;
+   }finally{clearTimeout(timer)}
+   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,attempt*500));
+  }
+  throw lastError||new Error('Сетевой запрос не выполнен');
  }
  function paintTikBlood(){
   const hint=$('tbLibraryHint'),progress=$('tbMusicPackProgress'),status=$('tbMusicPackStatus'),percentNode=$('tbMusicPackPercent'),fill=$('tbMusicPackProgressFill'),bytes=$('tbMusicPackBytes'),retry=$('tbMusicPackRetry');
@@ -55,7 +70,7 @@
  }
  async function loadConfig(){
   if(config)return config;
-  const response=await fetch(new URL('music-pack.json',document.baseURI).href,{cache:'no-store'});
+  const response=await fetchWithRetry(new URL('music-pack.json',document.baseURI).href,{cache:'no-store'});
   if(!response.ok)throw new Error('Не удалось получить параметры музыкальной библиотеки.');
   const value=await response.json();
   if(!value||typeof value.url!=='string'||!/^https:\/\/github\.com\/stevenquestore-lgtm\/order\/releases\/download\/v\d+\.\d+\.\d+\/BLOODCHAOS-music-pack\.zip$/.test(value.url)||!/^[a-f0-9]{64}$/i.test(value.sha256)||!Number.isSafeInteger(Number(value.size))||Number(value.size)<1048576||Number(value.trackCount)<100)throw new Error('Параметры музыкальной библиотеки не прошли проверку.');
@@ -69,7 +84,7 @@
   let lastError=null;
   for(const path of candidates){
    try{
-    const response=await fetch(new URL(path,document.baseURI).href,{cache:'no-store'});
+    const response=await fetchWithRetry(new URL(path,document.baseURI).href,{cache:'no-store'});
     if(!response.ok)throw new Error('HTTP '+response.status);
     const names=await response.json();
     if(!Array.isArray(names)||!names.length)throw new Error('Некорректный список композиций');

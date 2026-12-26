@@ -7,6 +7,11 @@ concurrency:
 # Full APK builds are manual: web-only changes are published by delta-assets.yml.
 # Run this workflow only for native Android changes or an intentional full release.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'
+      - '.github/workflows/bloodchaos-ban.yml'
   workflow_dispatch:
 
 permissions:
@@ -62,11 +67,16 @@ jobs:
           node --check bloodchaos-ban/app/src/main/assets/www/new-year-events.js
           node --check bloodchaos-ban/app/src/main/assets/www/tik-blood.js
           node --check bloodchaos-ban/app/src/main/assets/www/music-pack.js
+          node --check bloodchaos-ban/app/src/main/assets/www/online.js
+          node --check bloodchaos-ban/app/src/main/assets/www/hikari-voice.js
+          node --check bloodchaos-ban/app/src/main/assets/www/bc-diagnostics.js
           node --check bloodchaos-ban/app/src/main/assets/www/burp-game.js
           node .github/tests/burp-game.test.cjs
           node .github/tests/tik-blood-feed.test.cjs
           node .github/tests/startup-screen-timing.test.cjs
           node .github/tests/music-pack-runtime.test.cjs
+          node .github/tests/network-startup-recovery.test.cjs
+          node .github/tests/hikari-4-2-voice.test.cjs
 
       - name: Set up Java
         uses: actions/setup-java@v4

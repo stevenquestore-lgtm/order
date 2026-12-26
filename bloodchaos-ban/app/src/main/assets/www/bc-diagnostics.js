@@ -10,6 +10,7 @@
   'network.response':{category:['auth','profile','rest','functions','other'],method:['GET','POST','PUT','PATCH','DELETE'],status:'number',duration_ms:'number'},
   'network.error':{category:['auth','profile','rest','functions','other'],method:['GET','POST','PUT','PATCH','DELETE'],error_name:['AbortError','TimeoutError','TypeError','Error'],timeout:'boolean'},
   'network.probe':{state:['not_configured','reachable','service_error','timeout','connection_error'],http_status:'number',error_class:['none','timeout','dns_tls_cors_or_connection'],validated:'boolean',vpn:'boolean',transport:['wifi','cellular','vpn','ethernet','none']},
+  'network.webview.failure':{category:['dns','tls','timeout','connect','http','other'],code:'number',http_status:'number',main_frame:'boolean'},
   'hikari.tts.response':{attempt:'number',status:'number',duration_ms:'number',bytes:'number',mime:['audio/mpeg','audio/wav','audio/ogg','audio/webm','other']},
   'hikari.tts.failure':{attempt:'number',status:'number',duration_ms:'number',error_name:['AbortError','TimeoutError','TypeError','Error']},
   'tik.feed.response':{status:'number',duration_ms:'number',count:'number'},
@@ -80,6 +81,11 @@
  window.addEventListener('error',event=>{
   const name=['AbortError','TimeoutError','TypeError','ReferenceError','SyntaxError'].includes(event?.error?.name)?event.error.name:'Error';
   log('js.error',{error_name:name});
+ });
+ window.addEventListener('bc:webview-network-error',event=>{
+  const detail=event?.detail||{},code=Number(detail.code)||0,httpStatus=Number(detail.httpStatus)||0;
+  const category=httpStatus>=400?'http':code===-2?'dns':code===-11?'tls':code===-8?'timeout':code===-6||code===-7?'connect':'other';
+  log('network.webview.failure',{category,code,http_status:httpStatus,main_frame:detail.mainFrame===true});
  });
  window.addEventListener('unhandledrejection',event=>{
   const name=['AbortError','TimeoutError','TypeError','ReferenceError','SyntaxError'].includes(event?.reason?.name)?event.reason.name:'Error';
