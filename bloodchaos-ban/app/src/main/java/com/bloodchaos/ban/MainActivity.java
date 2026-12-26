@@ -926,8 +926,8 @@ public class MainActivity extends Activity {
         String payload = status.toString();
         web.post(() -> {
             if (web == null) return;
-            // Android capability snapshots can briefly be stale during Wi-Fi/VPN handoffs.
-            // Never force Chromium offline from that snapshot; let real requests determine reachability.
+            // Android capability snapshots are diagnostic hints, not authority to disable app networking.
+            // Never force Chromium offline from them; let real requests determine reachability.
             web.setNetworkAvailable(true);
             String script = "(function(){var s=" + payload + ";"
                     + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
