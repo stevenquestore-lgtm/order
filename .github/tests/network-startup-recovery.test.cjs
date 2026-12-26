@@ -11,7 +11,8 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  const native=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
  assert.ok(native.includes("window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"));
  assert.ok(native.includes('lastDispatchedInternetAvailable'));
- assert.ok(native.includes('web.setNetworkAvailable(internetAvailable)'),'WebView online state must be synchronized from Android default-network capabilities');
+ assert.ok(native.includes('if (internetAvailable) web.setNetworkAvailable(true)'),'Android may restore WebView online state but must not force it offline from a transient snapshot');
+ assert.ok(!native.includes("new Event(s.online?'online':'offline')"),'native status must not synthesize browser offline events from a transient false snapshot');
  assert.ok(native.includes('onLinkPropertiesChanged'),'DNS and route property changes must trigger a fresh native network status');
  assert.ok(native.includes('onBlockedStatusChanged'),'Android system-level blocked-network state must be observable');
  assert.ok(native.includes('reportWebViewNetworkFailure(error.getErrorCode(), 0, request.isForMainFrame())'),'WebView DNS/TLS/connection errors must be surfaced without bypassing TLS');
@@ -56,8 +57,8 @@ test('native Android network status overrides stale Chromium online flags in bot
  assert.ok(start>=0&&end>start,'native network authority helpers must be isolated');
  const source=online.slice(start,end)+'\nnativeNetworkAvailable()';
  const run=(browserOnline,nativeStatus)=>vm.runInNewContext(source,{navigator:{onLine:browserOnline},window:{BloodChaos:{networkStatus:()=>JSON.stringify(nativeStatus)}}});
- assert.equal(run(false,{internet:true,online:true}),true,'working native Wi-Fi/VPN must remain usable when WebView says offline');
- assert.equal(run(true,{internet:false,online:false}),false,'stale browser online state must not override Android loss of the default route');
+ assert.equal(run(false,{internet:true,online:true}),true,'working native Wi-Fi/VPN must recover a stale WebView offline flag');
+ assert.equal(run(true,{internet:false,online:false}),true,'a transient native offline snapshot must not override a WebView that still has a route');
 });
 
 test('manual network refresh reconnects realtime and probes server without clearing or signing out account data',()=>{
