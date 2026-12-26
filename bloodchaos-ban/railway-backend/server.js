@@ -217,6 +217,35 @@ const server=http.createServer(async(req,res)=>{
     try{const user=await authUser(req);const r=await pool.query("select p.username,w.balance from bc_profiles p join bc_wallets w on w.user_id=p.user_id where p.user_id=$1",[user.id]);return send(res,200,{user:{id:user.id,email:user.email},profile:r.rows[0]||null});}
     catch(e){return send(res,e.status||500,{error:e.message||"Session check failed"});}
   }
+  if(req.method==="GET"&&u.pathname==="/api/wallet"){
+    try{
+      const user=await authUser(req);
+      const [wallet,ledger]=await Promise.all([
+        pool.query("select balance,updated_at from bc_wallets where user_id=$1",[user.id]),
+        pool.query("select amount,reason,reference,created_at from bc_coin_ledger where user_id=$1 order by created_at desc limit 100",[user.id])
+      ]);
+      return send(res,200,{balance:Number(wallet.rows[0]?.balance||0),updatedAt:wallet.rows[0]?.updated_at||null,history:ledger.rows});
+    }catch(e){return send(res,e.status||500,{error:e.message||"Wallet load failed"});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/wallet/transactions"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),b=await readJson(req),amount=Number(b.amount),reason=String(b.reason||"game_reward").trim().slice(0,80),reference=String(b.reference||"").slice(0,160),idempotencyKey=String(b.idempotencyKey||"").trim().slice(0,120);
+      if(!Number.isSafeInteger(amount)||amount===0||Math.abs(amount)>1000000||!idempotencyKey)return send(res,400,{error:"Invalid wallet transaction"});
+      await db.query("begin");
+      const inserted=await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key) values($1,$2,$3,$4,$5) on conflict(user_id,idempotency_key) do nothing returning id,amount,reason,reference,created_at",[user.id,amount,reason,reference||null,idempotencyKey]);
+      if(inserted.rowCount){
+        const updated=await db.query("update bc_wallets set balance=balance+$1,updated_at=now() where user_id=$2 and balance+$1>=0 returning balance",[amount,user.id]);
+        if(!updated.rowCount){await db.query("rollback");return send(res,409,{error:"Insufficient BCoin balance"});}
+        await db.query("commit");
+        return send(res,200,{ok:true,balance:Number(updated.rows[0].balance),transaction:inserted.rows[0],duplicate:false});
+      }
+      const current=await db.query("select balance from bc_wallets where user_id=$1",[user.id]);
+      await db.query("commit");
+      return send(res,200,{ok:true,balance:Number(current.rows[0]?.balance||0),duplicate:true});
+    }catch(e){try{await db.query("rollback")}catch{}return send(res,e.status||500,{error:e.message||"Wallet transaction failed"});}
+    finally{db.release();}
+  }
   if((req.method==="GET"||req.method==="PUT")&&u.pathname==="/api/state"){
     try{
       if(!pool)return send(res,503,{error:"Database unavailable"});
