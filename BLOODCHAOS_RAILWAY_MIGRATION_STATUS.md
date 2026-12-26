@@ -59,20 +59,20 @@ Updated: 2026-12-27
 - No live API deployment, database migration, APK build, or production switch has been performed as part of this branch work.
 
 ## Current migration order
-1. HIKARI Durak — Railway server engine added; needs database/runtime verification.
-2. Marketplace products/reviews + durable image uploads — API, schema, S3 storage and client route ported; owner-role bootstrap and runtime verification remain.
-3. General chat and direct-message UI/client state removed; do not migrate them. Keep admin, account, notification and tank-duel features separate.
-4. Migrate remaining active game/API dependencies (Hikari AI provider, remaining duel/season/casino contracts as applicable). The current active navigation/source inventory contains no distinct seasonal-event chat table or client; the shared winter gift network is a timed group drop/casino, not a chat.
-5. Remove Supabase initialization/config only after active sections no longer call it; preserve Tik Blood unchanged.
+1. Complete PR validation and resolve any remaining outdated regression tests.
+2. Confirm Railway API deployment is built from this branch/merged commit and verify PostgreSQL schema/runtime functions, Hikari Durak, marketplace image upload, admin, notifications, and wallet/game persistence.
+3. Configure and verify Railway `SPEECHIFY_API_KEY`; `SPEECHIFY_VOICE_ID` is optional. Hikari's client now calls Railway `/api/hikari/tts`, not Supabase.
+4. Run the signed Android release workflow only after Railway is live; install the candidate and verify signup/login, session restore, game rewards, marketplace, Hikari voice, and update persistence on an Android device.
+5. Verify Wi-Fi/mobile data without VPN and inspect affected mobile screens visually. Tik Blood code remains untouched.
 
 ## Verification required before production
-1. Run `npm run check` and backend tests.
-2. Deploy to a non-production Railway environment or otherwise test against an isolated database first.
-3. Test signup, duplicate email/nickname, login, refresh rotation, logout, token expiry, password hash handling, wallet idempotency, insufficient balance, and state round-trips.
-4. Test the new app registration/login UI and Railway session restore, then migrate active Supabase-dependent features incrementally; verify local/offline behavior and reinstall/update persistence.
-5. Verify network operation without VPN and with VPN; verify Hikari, music, AI/voice, and Tik Blood still work. Do not change Tik Blood feed behavior.
-6. Visually inspect affected screens and test navigation/interactions on mobile.
-7. Only after explicit user approval: deploy production and prepare a release APK. Keep Supabase available until successful cutover.
+1. The Railway backend validation workflow must pass, including the new Railway-only runtime, Commander rating, Hikari Speechify and existing marketplace/network tests.
+2. The full BLOODCHAOS PR validation and Tik Blood feed validation must pass.
+3. Confirm Railway service deployment, database readiness, and required environment variables without exposing secret values.
+4. Test signup, duplicate email/nickname, login, refresh rotation, logout, token expiry, password hash handling, wallet idempotency, insufficient balance, and state round-trips.
+5. Test Hikari AI and Speechify voice catalogue/audio playback, Durak gameplay/rewards, marketplace products/reviews/photos, admin actions, and BCoin persistence.
+6. Visually inspect affected screens and test navigation/interactions on mobile; test Wi-Fi and mobile data without VPN.
+7. Only then merge to main and let the production Android workflow publish the signed release APK.
 
 ## Safety constraints
 - Never store plaintext passwords.
@@ -84,7 +84,7 @@ Updated: 2026-12-27
 ## Update 2026-12-27 — legacy RPC cleanup
 
 - Removed 18 unused browser API shims that only exposed retired legacy systems (old Season 2/contracts wrappers, Command Center/Project Blood, Armory, Commander Training/weekly exam, and Underground). Source audit of the active app entry point and the relevant current game/event scripts found no consumers for these APIs.
-- The Online client now has 29 distinct Supabase RPC names left (down from 48). Remaining calls are concentrated in still-live flows: admin, account sanction checks, arcade/casino/BCoin, Hikari appearance and Durak, winter/New Year events, legacy backup handling, and tank duels. This is not permission to disable Supabase yet.
+- The Android app no longer loads the Supabase browser SDK or bundled config; the config resolver returns null, the manual setup panel is removed, and the production build no longer requires a Supabase publishable key. Legacy RPC fallback code remains dormant in source for now; new Railway sessions use Railway routes. Tik Blood remains unchanged.
 - General chat and direct-message UI/client state remains removed; tank duel, admin and notifications are separate.
 - Added regression coverage for removed chat and retired API shims; workflow invokes the test.
 - Static syntax checks passed for the changed client/test files. GitHub Actions was not run, and no APK was built or published. Railway verifier access is currently blocked by resource-role permissions.
