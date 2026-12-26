@@ -1371,19 +1371,7 @@ if(window.BloodChaosAuth?.isAuthenticated)void refreshCommanderRating(false);
  }
  beginDownloadPolling();
  window.BloodChaosCheckUpdates=()=>checkUpdates();
- window.BloodChaosReceiveDeltaUpdate=(raw,error)=>{
- if(error){console.warn('[BLOODCHAOS-DELTA] Resource update check failed:',error);return}
- try{
-  const result=JSON.parse(raw||'{}');
-  if(result.changed){console.info('[BLOODCHAOS-DELTA] Applied asset version',result.assetVersion,'files:',result.updatedFiles,'bytes:',result.downloadedBytes);setStatus('Ресурсное обновление загружено. Новые файлы вступят в силу при следующем запуске приложения.');}
- }catch(parseError){console.warn('[BLOODCHAOS-DELTA] Invalid update result:',parseError)}
-};
-function scheduleDeltaAssetCheck(){
- if(!native||!window.BloodChaos||typeof window.BloodChaos.checkForDeltaUpdates!=='function')return;
- setTimeout(()=>{if(!document.hidden){try{window.BloodChaos.checkForDeltaUpdates()}catch(error){console.warn('[BLOODCHAOS-DELTA] Native updater unavailable:',error)}}},3200);
-}
-scheduleDeltaAssetCheck();
-setTimeout(scheduleAutomaticUpdateCheck,1800);
+ setTimeout(scheduleAutomaticUpdateCheck,1800);
  window.addEventListener('online',scheduleAutomaticUpdateCheck);
  window.addEventListener('focus',scheduleAutomaticUpdateCheck);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleAutomaticUpdateCheck()});
