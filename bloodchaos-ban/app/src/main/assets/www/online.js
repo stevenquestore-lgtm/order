@@ -852,13 +852,7 @@ async function recoverAuthSession(reason='network'){
   }finally{authRecoveryInProgress=false}
   return;
  }
- if(!client){
-  if(window.supabase?.createClient){try{await init()}catch(error){console.warn('BLOODCHAOS delayed startup failed:',error)}}
-  if(!client){authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts,5))),'client_wait')}
-  // init() already restored the persisted session and synchronized its profile.
-  // Do not immediately run a second getSession/profile-sync pass in the same recovery.
-  return;
- }
+ if(!client)return;
  const activeClient=client;
  authRecoveryInProgress=true;
  try{
