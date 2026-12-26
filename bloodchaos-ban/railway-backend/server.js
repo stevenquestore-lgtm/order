@@ -70,8 +70,8 @@ async function authUser(req){
   if(!result.rowCount)throw Object.assign(new Error("Account unavailable"),{status:401});
   return result.rows[0];
 }
-async function readJson(req){
-  let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>20000)throw Object.assign(new Error("Request too large"),{status:413});}
+async function readJson(req,maxBytes=20000){
+  let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>maxBytes)throw Object.assign(new Error("Request too large"),{status:413});}
   try{return raw?JSON.parse(raw):{};}catch{throw Object.assign(new Error("Invalid JSON"),{status:400});}
 }
 async function hashPassword(password){
@@ -226,7 +226,7 @@ const server=http.createServer(async(req,res)=>{
         const r=await pool.query("select payload,updated_at from bc_user_state where user_id=$1 and namespace=$2",[user.id,namespace]);
         return send(res,200,{namespace,data:r.rows[0]?.payload??null,updatedAt:r.rows[0]?.updated_at??null});
       }
-      const b=await readJson(req);
+      const b=await readJson(req,1500000);
       if(!Object.prototype.hasOwnProperty.call(b,"data"))return send(res,400,{error:"Missing data"});
       const encoded=JSON.stringify(b.data);
       if(encoded.length>1500000)return send(res,413,{error:"State payload too large"});
