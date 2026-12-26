@@ -45,7 +45,7 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  assert.ok(online.includes('init() already restored the persisted session'),'recovery must not duplicate the initial profile synchronization');
  assert.ok(online.includes("const {data,error}=await activeClient.auth.getSession()"));
  assert.ok(!online.includes("if(!client||authRecoveryInProgress)return"),'network recovery must not require user/client globals to be set in the same early guard');
- assert.ok(online.includes("scheduleAuthRecovery(1200,'startup_failure')"),'a failed first startup must schedule another connection attempt');
+ assert.ok(online.includes("scheduleAuthRecovery(1500,'startup_failure')"),'a failed first startup must schedule another connection attempt');
  assert.ok(online.includes("document.addEventListener('visibilitychange'"),'returning to the foreground must retry a pending connection');
  assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online');if(client&&!railwaySession)scheduleSupabaseProbe('browser_online')})"));
  assert.ok(online.includes("if(client&&!railwaySession)scheduleSupabaseProbe('app_foreground')"));
@@ -179,7 +179,7 @@ test('Railway BCoin storefront uses authenticated API instead of Supabase RPC fo
  assert.match(coinApi,/if\(railwaySession&&user\)return railwayRequest\('\/api\/coin\/action'/);
  assert.match(server,/u\.pathname==="\/api\/coin\/action"/);
  assert.match(server,/action==="daily_claim"/);
- assert.match(server,/action==="purchase"/);
+ assert.match(server,/\["load","daily_claim","purchase"\]/);
  assert.match(server,/select c\.id,c\.title,c\.description,c\.price,c\.category,c\.rarity/);
  assert.match(schema,/create table if not exists bc_coin_catalog/);
  assert.match(schema,/create table if not exists bc_coin_inventory/);
