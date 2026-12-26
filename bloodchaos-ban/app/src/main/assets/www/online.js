@@ -1,6 +1,5 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const cfgKey='bc_supabase_config';
 const railwayApiBase='https://bloodchaos-api-production.up.railway.app';
 const railwaySessionKey='bc_railway_session_v1';
 let railwaySession=null;
@@ -252,19 +251,8 @@ function createBoundedSupabaseFetch(baseUrl){
   }
  };
 }
-const CANONICAL_SUPABASE_URL='https://xqesmgtcxzafhsclwway.supabase.co';
-const config=()=>{
- let saved=null;
- try{saved=JSON.parse(localStorage.getItem(cfgKey)||'null')}catch(e){}
- const bundled=window.BC_SUPABASE_CONFIG&&typeof window.BC_SUPABASE_CONFIG==='object'?window.BC_SUPABASE_CONFIG:null;
- const key=String(bundled?.key||saved?.key||'').trim();
- if(!key)return null;
- const resolved={url:CANONICAL_SUPABASE_URL,key};
- try{if(!saved||saved.url!==resolved.url||saved.key!==resolved.key)localStorage.setItem(cfgKey,JSON.stringify(resolved))}catch(e){}
- return resolved;
-};
-function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
-function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
+const config=()=>null;
+function showApp(){ $('onlineApp').classList.remove('online-hidden')}
 async function loadRanking(){const result=railwaySession?await window.BloodChaosCommanderAPI.action('load'):await client.rpc('bc_commander_progress_action',{p_action:'load'});const data=result?.data,error=result?.error;if(error||!data)return;const leaders=Array.isArray(data?.leaderboard)?data.leaderboard:[];$('rankingList').innerHTML=leaders.map((p,i)=>'<div class="online-user"><b>#'+(i+1)+'</b><div><b>'+esc(p.username||'Командир')+'</b><small>'+Number(p.rating||0).toLocaleString('ru-RU')+' очков · ранг '+Number(p.rank||1)+'</small></div></div>').join('')||'<small>Рейтинг пока пуст.</small>';const rank=leaders.findIndex(p=>p.username===profile?.username);say('myRank',rank<0?'—':'#'+(rank+1));say('myOnlineRating',Number(data?.rating||0).toLocaleString('ru-RU'))}
 function isOnlinePageActive(){const page=$('online');return !!page&&!page.classList.contains('hidden')}
 async function ensureOnlineServices(){if(!user||!isOnlinePageActive())return false;onlineServicesReadyUserId=user.id;return true}
@@ -276,7 +264,7 @@ let backupRefreshQueued=false;
 const backupBaseKey='bc_backup_base_v1',backupPendingPrefix='bc_backup_pending_local_v1:';
 let backupInitialSnapshot=null,backupApplying=false;
 function backupKeyExcluded(key){
- return !key||key===cfgKey||key===railwaySessionKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
+ return !key||key===railwaySessionKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
   ||/^sb-/i.test(key)||key.startsWith('bc_supabase_');
 }
 function localBackupSnapshot(){
@@ -830,7 +818,7 @@ function init(){
     else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
    }else{
     bloodAuthChanged();
-    say('authStatus','ВХОД И РЕГИСТРАЦИЯ РАБОТАЮТ ЧЕРЕЗ RAILWAY. Часть старых онлайн-функций ещё ожидает переноса.');
+    say('authStatus','Создай аккаунт или войди через Railway. Профиль, BCoin и игровой прогресс сохраняются в облаке.');
    }
    void probeRailwayReachability('startup');
    if(pendingAuthCallbackUrl&&client){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
@@ -937,7 +925,6 @@ window.addEventListener('bc:native-network',event=>{
 window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online');if(client&&!railwaySession)scheduleSupabaseProbe('browser_online')});
 window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');void probeRailwayReachability('page_show');if(client&&!railwaySession)scheduleSupabaseProbe('page_show')}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');void probeRailwayReachability('app_foreground');if(client&&!railwaySession)scheduleSupabaseProbe('app_foreground')}});
-$('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signIn')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.add('online-hidden')});
 $('signUp')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.remove('online-hidden')});
 let signUpBusy=false;
