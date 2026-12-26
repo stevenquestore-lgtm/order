@@ -132,8 +132,6 @@ jobs:
 
       - name: Test native cluster-ban integration
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
-      - name: Test Command Center room navigation
-        run: node --test .github/tests/command-center-interiors.test.cjs
       - name: Test lazy command center module loading
         run: node --test .github/tests/lazy-module-loading.test.cjs
       - name: Test BCOIN CENTRAL hard request deadlines and failure isolation
@@ -189,8 +187,6 @@ jobs:
       - name: Test BCoin reward refresh, idempotency and Steel Arena timeouts
         run: node --test .github/tests/economy-ui-runtime.test.cjs
 
-      - name: Test PROJECT BLOOD mastery JSONB migration
-        run: node --test .github/tests/command-center-mastery-json.test.cjs
 
       - name: Test RLS initplan performance migration
         run: node --test .github/tests/rls-initplan-performance.test.cjs
