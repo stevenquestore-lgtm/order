@@ -1,0 +1,49 @@
+# BLOODCHAOS Railway migration — working status
+
+Updated: 2026-12-26
+
+## Target architecture
+- Railway API + the existing Railway PostgreSQL are the primary backend for account identity, sessions, profiles, BCoin, and cloud saves.
+- The Android/WebView app keeps its UI and game clients.
+- Video feeds, music/media delivery, AI, and voice stay on their existing external providers/CDNs; do not proxy large media through Railway.
+- Keep the existing Tik Blood feed route unchanged.
+- Do not disable Supabase, deploy Railway production, merge this branch, or publish an APK until the client migration and end-to-end checks are complete and explicitly approved.
+
+## Branch
+- Work branch: `railway-simple-auth`
+- Production base currently observed: latest release `v1.7.426`.
+- Existing Railway API and PostgreSQL services are live. Do not replace the database or create a second backend.
+
+## Implemented on this branch (not deployed)
+- `POST /api/auth/signup`: immediate account activation; no email verification requirement; password is stored as scrypt hash; creates profile and zero-balance wallet; returns access + refresh session.
+- `POST /api/auth/login`: login no longer rejects accounts based on email verification.
+- `POST /api/auth/refresh`: refresh no longer requires email verification.
+- `authUser`: validates the signed access token and existing user without an email-verification gate.
+- `GET /api/wallet`: returns BCoin balance and latest 100 ledger entries.
+- `POST /api/wallet/transactions`: authenticated, idempotent ledger transaction; balance cannot go below zero; maximum transaction magnitude 1,000,000 BCoin.
+- `GET /api/state?namespace=...` and `PUT /api/state?namespace=...`: authenticated JSONB cloud save/load per account and namespace; bounded request size.
+- `schema.sql`: adds `bc_user_state` table and index.
+- `package.json`: adds `npm run check` using `node --check server.js`.
+
+## Important incomplete work
+- The Android client is NOT yet switched to Railway auth. `www/online.js` still initializes the Supabase JS client and uses Supabase auth.
+- Active `online.js` currently contains 68 distinct RPC names and accesses chat, direct-message, profile, backup, notification, duel, sanction/report and other tables. These must be inventoried against the latest release's actually reachable screens and ported to Railway PostgreSQL/API in feature groups. Do not automatically port dormant legacy Command Center/Commander functionality just because old code or RPC references exist.
+- The app's current sign-up/sign-in UI still expects Supabase auth and email confirmation messaging; it must be changed alongside the auth transport.
+- The new wallet and cloud-state endpoints are not yet wired into app feature clients.
+- Password reset email recovery remains to be implemented after immediate registration/login works.
+- No live API deployment, database migration, APK build, or production switch has been performed as part of this branch work.
+
+## Verification required before production
+1. Run `npm run check` and backend tests.
+2. Deploy to a non-production Railway environment or otherwise test against an isolated database first.
+3. Test signup, duplicate email/nickname, login, refresh rotation, logout, token expiry, password hash handling, wallet idempotency, insufficient balance, and state round-trips.
+4. Integrate Railway auth/session into the app and migrate active feature APIs; verify local/offline behavior and reinstall/update persistence.
+5. Verify network operation without VPN and with VPN; verify Hikari, music, AI/voice, and Tik Blood still work. Do not change Tik Blood feed behavior.
+6. Visually inspect affected screens and test navigation/interactions on mobile.
+7. Only after explicit user approval: deploy production and prepare a release APK. Keep Supabase available until successful cutover.
+
+## Safety constraints
+- Never store plaintext passwords.
+- Do not reset or replace the Railway PostgreSQL database.
+- Do not run destructive Supabase migration/reset commands.
+- Do not break the existing Railway Tik Blood feed.
