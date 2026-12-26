@@ -27,7 +27,7 @@
  async function loadVoices(force=false){
   if(voiceCatalogPromise&&!force)return voiceCatalogPromise;
   const cfg=window.BC_SUPABASE_CONFIG;if(!cfg||!cfg.url||!cfg.key)return false;
-  if(typeof navigator!=='undefined'&&navigator.onLine===false)return false;
+  if(!canUseNetwork())return false;
   voiceCatalogPromise=(async()=>{
    try{
     const response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},body:JSON.stringify({action:'list_voices'}),cache:'no-store'});
@@ -47,6 +47,17 @@
  function notifyPlaybackState(value){try{if(typeof playbackStateCallback==='function')playbackStateCallback(!!value)}catch(e){}}
  const voiceEnabled=()=>{try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}};
  const diag=(event,details={})=>{try{window.BloodChaosDiagnostics?.log(event,details)}catch(e){}};
+ function canUseNetwork(){
+  if(typeof navigator==='undefined'||navigator.onLine!==false)return true;
+  try{
+   const native=window.BloodChaos;
+   if(native&&typeof native.networkStatus==='function'){
+    const status=JSON.parse(native.networkStatus()||'{}');
+    return status.internet===true||status.online===true;
+   }
+  }catch(error){}
+  return false;
+ }
  function wait(ms){
   return new Promise(resolve=>{
    let settled=false;
@@ -108,7 +119,7 @@
  async function speakDynamic(line,element,emotion,onPlaybackState,options={}){
   const settings=options&&typeof options==='object'?options:{};
   const text=String(line||'').trim().slice(0,3000);if(!text||!voiceEnabled())return false;
-  if(typeof navigator!=='undefined'&&navigator.onLine===false){diag('hikari.tts.offline');return false;}
+  if(!canUseNetwork()){diag('hikari.tts.offline');return false;}
   const cfg=window.BC_SUPABASE_CONFIG;
   if(!cfg||!cfg.url||!cfg.key){console.warn('[Hikari] TTS configuration is missing');return false}
   stop(false,settings.fromSequence===true);if(!settings.fromSequence){try{window.BCTikBloodCleanup&&window.BCTikBloodCleanup()}catch(e){}}playbackStateCallback=typeof onPlaybackState==='function'?onPlaybackState:null;const token=++dynamicToken;let lastError=null;
@@ -210,8 +221,8 @@
   select.addEventListener('change',()=>setVoice(select.value));
   if(button)button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;const original=button.textContent;button.textContent='СЛУШАЕМ…';try{const ok=await preview(select.value);button.textContent=ok?'ПОВТОРИТЬ':'ПОПРОБОВАТЬ ЕЩЁ';}finally{button.disabled=false;if(button.textContent==='СЛУШАЕМ…')button.textContent=original}});
   if(retry)retry.addEventListener('click',async()=>{retry.disabled=true;retry.textContent='ПОДКЛЮЧАЕМСЯ…';await loadVoices(true);retry.disabled=false;retry.textContent='↻ ПОВТОРИТЬ ЗАГРУЗКУ ГОЛОСОВ'});
-  const retryIfNeeded=()=>{if(!voiceCatalog.length&&(!navigator||navigator.onLine!==false))void loadVoices(true)};
-  void loadVoices();window.addEventListener('online',retryIfNeeded);window.addEventListener('focus',retryIfNeeded);window.addEventListener('bc:auth-state',retryIfNeeded);document.addEventListener('visibilitychange',()=>{if(!document.hidden)retryIfNeeded()});
+  const retryIfNeeded=()=>{if(!voiceCatalog.length&&canUseNetwork())void loadVoices(true)};
+  void loadVoices();window.addEventListener('online',retryIfNeeded);window.addEventListener('bc:native-network',event=>{if(event.detail?.internet===true||event.detail?.online===true)retryIfNeeded()});window.addEventListener('focus',retryIfNeeded);window.addEventListener('bc:auth-state',retryIfNeeded);document.addEventListener('visibilitychange',()=>{if(!document.hidden)retryIfNeeded()});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initVoicePicker,{once:true});else initVoicePicker();
  function speak(){return false}

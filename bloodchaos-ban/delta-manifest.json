@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 36,
+  "assetVersion": 37,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
@@ -85,6 +85,11 @@
       "size": 3460
     },
     {
+      "path": "hikari-voice.js",
+      "sha256": "b6910afeff300b9d22eecb20307318899a9191825767571407d44818a1df1624",
+      "size": 15659
+    },
+    {
       "path": "index.html",
       "sha256": "d076599eab138209920d1981b1c5346b2ae1f87639f734be3f716700539ba58c",
       "size": 155779
@@ -101,8 +106,8 @@
     },
     {
       "path": "online.js",
-      "sha256": "3fddd843ec03c67a9b4f4b7f4e25f26a2012167c0c25ac4244ef7a78fa19c0a2",
-      "size": 119144
+      "sha256": "c96f61e77e9eafb92e873e917b0dbb1a3fe64c8a262f36da4c22ecaa7e372e54",
+      "size": 119494
     },
     {
       "path": "steel-arena-hangar.js",
