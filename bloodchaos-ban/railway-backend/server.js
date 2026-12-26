@@ -142,14 +142,14 @@ async function loadCoinState(db,userId){
   await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[userId]);
   await db.query("update bc_wallets set daily_date=current_date,daily_earned=0,daily_claimed=false,daily_sessions=0,daily_mission_claimed=false,updated_at=now() where user_id=$1 and daily_date<>current_date",[userId]);
   const [wallet,catalog,inventory,ledger,equipment]=await Promise.all([
-    db.query("select balance,lifetime_earned,lifetime_spent,daily_earned,daily_claimed,daily_sessions,daily_mission_claimed from bc_wallets where user_id=$1",[userId]),
+    db.query("select balance,lifetime_earned,lifetime_spent,daily_earned,daily_claimed,daily_sessions,daily_mission_claimed,verified_sessions from bc_wallets where user_id=$1",[userId]),
     db.query("select c.id,c.title,c.description,c.price,c.category,c.rarity,c.reward_type as \"rewardType\",exists(select 1 from bc_coin_inventory i where i.user_id=$1 and i.item_id=c.id) as owned from bc_coin_catalog c where c.active order by c.sort_order,c.id",[userId]),
     db.query("select item_id from bc_coin_inventory where user_id=$1 order by purchased_at desc",[userId]),
     db.query("select amount,kind,source,description,created_at as \"createdAt\",balance_after as \"balanceAfter\" from bc_coin_ledger where user_id=$1 order by created_at desc limit 25",[userId]),
     db.query("select item_id from bc_coin_equipment where user_id=$1 and slot='profile_frame'",[userId])
   ]);
   const w=wallet.rows[0]||{};
-  return {balance:Number(w.balance||0),earned:Number(w.lifetime_earned||0),spent:Number(w.lifetime_spent||0),dailyEarned:Number(w.daily_earned||0),dailyClaimed:!!w.daily_claimed,dailySessions:Number(w.daily_sessions||0),dailyMissionClaimed:!!w.daily_mission_claimed,catalog:catalog.rows,inventory:inventory.rows.map(x=>x.item_id),ledger:ledger.rows,equippedFrame:equipment.rows[0]?.item_id||null};
+  return {balance:Number(w.balance||0),earned:Number(w.lifetime_earned||0),spent:Number(w.lifetime_spent||0),dailyEarned:Number(w.daily_earned||0),dailyClaimed:!!w.daily_claimed,dailySessions:Number(w.daily_sessions||0),dailyMissionClaimed:!!w.daily_mission_claimed,verifiedSessions:Number(w.verified_sessions||0),catalog:catalog.rows,inventory:inventory.rows.map(x=>x.item_id),ledger:ledger.rows,equippedFrame:equipment.rows[0]?.item_id||null};
 }
 const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,"http://localhost");
@@ -291,6 +291,85 @@ const server=http.createServer(async(req,res)=>{
       await db.query("commit");
       return send(res,200,{equipped:!!result.rowCount,equipped_frame:result.rows[0]?.item_id||null});
     }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Equipment action failed"});}
+    finally{db.release();}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/arcade/action"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req),action=String(body.action||"").trim().toLowerCase(),payload=body.payload&&typeof body.payload==="object"&&!Array.isArray(body.payload)?body.payload:{},requestId=String(body.requestId||"");
+      if(!["load","start","finish","abandon"].includes(action))return send(res,400,{error:"Unknown arcade action"});
+      await db.query("begin");
+      await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      await db.query("update bc_wallets set daily_date=current_date,daily_earned=0,daily_claimed=false,daily_sessions=0,daily_mission_claimed=false,updated_at=now() where user_id=$1 and daily_date<>current_date",[user.id]);
+      const wallet=await db.query("select * from bc_wallets where user_id=$1 for update",[user.id]);
+      if(action==="load"){
+        const w=wallet.rows[0];
+        await db.query("commit");
+        return send(res,200,{state:{verifiedSessions:Number(w.verified_sessions||0),dailySessions:Number(w.daily_sessions||0),balance:Number(w.balance||0)}});
+      }
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)){await db.query("rollback");return send(res,400,{error:"Invalid arcade request ID"});}
+      await db.query("insert into bc_arcade_requests(user_id,request_id,action) values($1,$2,$3) on conflict(user_id,request_id) do nothing",[user.id,requestId,action]);
+      const request=await db.query("select action,response from bc_arcade_requests where user_id=$1 and request_id=$2 for update",[user.id,requestId]);
+      if(!request.rowCount||request.rows[0].action!==action){await db.query("rollback");return send(res,409,{error:"Arcade request ID was already used"});}
+      if(request.rows[0].response){const w=wallet.rows[0];await db.query("commit");return send(res,200,{...request.rows[0].response,state:{verifiedSessions:Number(w.verified_sessions||0),dailySessions:Number(w.daily_sessions||0),balance:Number(w.balance||0)}});}
+      const w=wallet.rows[0];
+      let response={};
+      if(action==="start"){
+        const game=String(payload.game||"");
+        if(!["range","quiz","blastar","brick_blast","snappy_frog"].includes(game)){await db.query("rollback");return send(res,400,{error:"Неизвестный режим аркады."});}
+        if(Number(w.daily_sessions||0)>=10){await db.query("rollback");return send(res,429,{error:"Дневной лимит подтверждённых аркадных сессий исчерпан."});}
+        await db.query("update bc_arcade_sessions set status='expired',finished_at=clock_timestamp() where user_id=$1 and status='active' and started_at<clock_timestamp()-interval '30 minutes'",[user.id]);
+        const active=await db.query("select id from bc_arcade_sessions where user_id=$1 and status='active' limit 1",[user.id]);
+        if(active.rowCount){await db.query("rollback");return send(res,409,{error:"Сначала заверши или закрой предыдущую аркадную сессию."});}
+        const count=await db.query("select count(*)::int as count from bc_arcade_sessions where user_id=$1 and started_at>=current_date",[user.id]);
+        if(count.rows[0].count>=20){await db.query("rollback");return send(res,429,{error:"Слишком много запусков аркады за сегодня."});}
+        const created=await db.query("insert into bc_arcade_sessions(user_id,game) values($1,$2) returning id",[user.id,game]);
+        response={session_id:created.rows[0].id};
+      }else{
+        const sessionId=String(payload.session_id||"");
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)){await db.query("rollback");return send(res,400,{error:"Некорректный идентификатор аркадной сессии."});}
+        const session=await db.query("select * from bc_arcade_sessions where id=$1 and user_id=$2 for update",[sessionId,user.id]);
+        if(!session.rowCount){await db.query("rollback");return send(res,404,{error:"Аркадная сессия не найдена."});}
+        const current=session.rows[0];
+        if(action==="abandon"){
+          if(current.status==="active")await db.query("update bc_arcade_sessions set status='abandoned',finished_at=clock_timestamp() where id=$1",[sessionId]);
+          response={confirmed:false,reason:"abandoned",reward_bc:0};
+        }else if(current.status!=="active"){
+          const paid=await db.query("select amount from bc_coin_ledger where user_id=$1 and source_key=$2",[user.id,"arcade-session:"+sessionId]);
+          response={confirmed:current.status==="completed",reason:current.status,reward_bc:Number(paid.rows[0]?.amount||0)};
+        }else{
+          const elapsed=Math.max(0,Math.floor((Date.now()-new Date(current.started_at).getTime())/1000));
+          const minElapsed={range:10,quiz:8,blastar:30,brick_blast:30,snappy_frog:30}[current.game]||30;
+          if(elapsed<minElapsed){
+            await db.query("update bc_arcade_sessions set status='rejected',finished_at=clock_timestamp(),elapsed_seconds=$2 where id=$1",[sessionId,elapsed]);
+            response={confirmed:false,reason:"too_short",elapsed_seconds:elapsed,reward_bc:0};
+          }else if(elapsed>1800){
+            await db.query("update bc_arcade_sessions set status='expired',finished_at=clock_timestamp(),elapsed_seconds=$2 where id=$1",[sessionId,elapsed]);
+            response={confirmed:false,reason:"expired",elapsed_seconds:elapsed,reward_bc:0};
+          }else{
+            const rawReward={range:5,quiz:7,blastar:10,brick_blast:5,snappy_frog:5}[current.game]||0;
+            const awarded=Math.min(rawReward,Math.max(0,25-Number(w.daily_earned||0)));
+            const updated=await db.query("update bc_wallets set verified_sessions=verified_sessions+1,daily_sessions=daily_sessions+1,balance=balance+$2,lifetime_earned=lifetime_earned+$2,daily_earned=daily_earned+$2,updated_at=now() where user_id=$1 returning *",[user.id,awarded]);
+            await db.query("update bc_arcade_sessions set status='completed',finished_at=clock_timestamp(),elapsed_seconds=$2,reward_bc=$3 where id=$1",[sessionId,elapsed,awarded]);
+            if(awarded>0)await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'arcade_reward',$3,$4,$5,'earn','mini_game',$4,$6) on conflict do nothing",[user.id,awarded,sessionId,"arcade-session:"+sessionId,updated.rows[0].balance,({range:"Завершение боевого тира",quiz:"Завершение тактической викторины",blastar:"Завершение BLOOD SPACE",brick_blast:"Завершение BRICK BLAST",snappy_frog:"Завершение SNAPPY FROG"})[current.game]]);
+            let missionClaimed=!!updated.rows[0].daily_mission_claimed,missionReward=0;
+            if(Number(updated.rows[0].daily_sessions)>=3&&!missionClaimed){
+              const mission=await db.query("update bc_wallets set balance=balance+15,lifetime_earned=lifetime_earned+15,daily_mission_claimed=true,updated_at=now() where user_id=$1 returning balance",[user.id]);
+              missionReward=15;
+              await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,15,'daily_mission',$2,$3,$4,'earn','daily_mission',$3,'Ежедневное задание: 3 мини-игры') on conflict do nothing",[user.id,"three-games:"+new Date().toISOString().slice(0,10),"mission:three-games:"+new Date().toISOString().slice(0,10),mission.rows[0].balance]);
+            }
+            const finalWallet=await db.query("select balance,verified_sessions,daily_sessions from bc_wallets where user_id=$1",[user.id]);
+            response={confirmed:true,reason:"completed",elapsed_seconds:elapsed,reward_bc:awarded,mission_reward_bc:missionReward,state:{verifiedSessions:Number(finalWallet.rows[0].verified_sessions),dailySessions:Number(finalWallet.rows[0].daily_sessions),balance:Number(finalWallet.rows[0].balance)}};
+          }
+        }
+      }
+      const finalWallet=await db.query("select balance,verified_sessions,daily_sessions from bc_wallets where user_id=$1",[user.id]);
+      const state={verifiedSessions:Number(finalWallet.rows[0].verified_sessions),dailySessions:Number(finalWallet.rows[0].daily_sessions),balance:Number(finalWallet.rows[0].balance)};
+      response={...response,state};
+      await db.query("update bc_arcade_requests set response=$3::jsonb where user_id=$1 and request_id=$2",[user.id,requestId,JSON.stringify(response)]);
+      await db.query("commit");
+      return send(res,200,response);
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Arcade action failed"});}
     finally{db.release();}
   }
   if(req.method==="GET"&&u.pathname==="/api/wallet"){
