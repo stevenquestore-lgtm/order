@@ -146,7 +146,7 @@ function createBoundedSupabaseFetch(baseUrl){
   const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
   const timeoutMs=isRefreshToken?12000:(isAuthRequest?12000:(isAuthProfile?8000:25000));
   const makeTimeoutError=()=>{const error=new Error(isRefreshToken
-   ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь VPN и подключение.'
+   ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь подключение к интернету.'
    : isAuthRequest?'Сервер авторизации не ответил за 12 секунд. Проверь интернет/VPN и повтори попытку.'
    : 'Сервер BLOODCHAOS не ответил за '+Math.round(timeoutMs/1000)+' секунд. Сессия не сброшена; проверь соединение и повтори попытку.');error.name='TimeoutError';return error};
   timer=window.setTimeout(()=>{
