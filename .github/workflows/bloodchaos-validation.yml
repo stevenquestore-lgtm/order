@@ -278,6 +278,9 @@ jobs:
           console.log('Hikari TTS: Speechify voice, three attempts, playback watchdog, no reserve voice.');
           NODE
 
+      - name: Test Railway-only runtime without Supabase
+        run: node --test .github/tests/railway-only-runtime.test.cjs
+
       - name: Test Hikari multi-voice selection and Speechify catalog validation
         run: node --test .github/tests/hikari-multi-voice.test.cjs
 
