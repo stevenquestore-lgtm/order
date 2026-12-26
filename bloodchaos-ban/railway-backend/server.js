@@ -496,6 +496,16 @@ const server=http.createServer(async(req,res)=>{
     }catch(error){return send(res,error.status||502,{error:error.message||"Не удалось загрузить фотографию."});}
   }
 
+  if(req.method==="POST"&&u.pathname==="/api/notifications/action"){
+    try{
+      const user=await authUser(req),body=await readJson(req,4000),action=String(body.action||"").trim().toLowerCase();
+      if(action==="load"){const r=await pool.query("select id,title,body,kind,read_at,created_at from bc_notifications where user_id=$1 order by created_at desc limit 60",[user.id]);return send(res,200,{notifications:r.rows,unread:r.rows.filter(x=>!x.read_at).length});}
+      if(action==="count"){const r=await pool.query("select count(*)::int as unread from bc_notifications where user_id=$1 and read_at is null",[user.id]);return send(res,200,{unread:Number(r.rows[0]?.unread||0)});}
+      if(action==="read"){const id=String(body.id||"");const r=await pool.query("update bc_notifications set read_at=coalesce(read_at,now()) where id=$1 and user_id=$2 returning id",[id,user.id]);return send(res,200,{ok:!!r.rowCount});}
+      if(action==="read_all"){const r=await pool.query("update bc_notifications set read_at=now() where user_id=$1 and read_at is null",[user.id]);return send(res,200,{count:r.rowCount});}
+      return send(res,400,{error:"Неизвестное действие уведомлений."});
+    }catch(error){return send(res,error.status||500,{error:error.message||"Не удалось загрузить уведомления."});}
+  }
   if(req.method==="POST"&&u.pathname==="/api/report"){
     try{
       const user=await authUser(req),body=await readJson(req,4000),username=String(body.username||"").trim(),reason=String(body.reason||"Нарушение правил").trim().slice(0,500);
