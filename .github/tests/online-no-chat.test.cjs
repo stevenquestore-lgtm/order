@@ -22,3 +22,15 @@ test('Online keeps its account, notification and admin controls after chat remov
  assert.match(online,/window\.BloodChaosNotificationAPI/);
  assert.match(online,/notificationChannel/);
 });
+
+test('Online does not register unused Supabase shims for retired legacy systems', () => {
+ const online=read('online.js');
+ for(const api of [
+  'BloodChaosCoinSeason2API','BloodChaosCoinContractsAPI','BloodChaosCommandCenterAPI',
+  'BloodChaosDefenseAPI','BloodChaosDepartmentOperationsAPI','BloodChaosWeeklyContractsAPI',
+  'BloodChaosMasteryAPI','BloodChaosProjectBloodCampaignAPI','BloodChaosProjectBloodInvestigationAPI',
+  'BloodChaosProjectBloodBoardAPI','BloodChaosArmoryAPI','BloodChaosCommanderTrainingAPI',
+  'BloodChaosCommanderWeeklyExamAPI','BloodChaosUndergroundAPI','BloodChaosUndergroundStoryAPI',
+  'BloodChaosUndergroundCodexAPI','BloodChaosUndergroundRoomsAPI','BloodChaosUndergroundBossAPI'
+ ]) assert.doesNotMatch(online,new RegExp('window\\.'+api+'\\s*='));
+});
