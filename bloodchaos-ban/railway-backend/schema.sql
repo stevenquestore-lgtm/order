@@ -50,3 +50,14 @@ create table if not exists bc_email_tokens (
 create index if not exists bc_email_tokens_user_idx on bc_email_tokens(user_id,purpose,created_at desc);
 
 create unique index if not exists bc_profiles_username_lower_idx on bc_profiles(lower(username));
+
+-- Compact per-account cloud saves for app settings, achievements and game progress.
+create table if not exists bc_user_state (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  namespace varchar(64) not null,
+  payload jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key(user_id,namespace),
+  check (char_length(namespace) between 1 and 64)
+);
+create index if not exists bc_user_state_updated_idx on bc_user_state(user_id,updated_at desc);
