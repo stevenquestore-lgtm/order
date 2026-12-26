@@ -331,3 +331,19 @@ test('Steel Arena extension purchases and claims are authenticated, priced and i
  assert.match(route,/steel-contract/);
  assert.match(route,/contract_date=current_date/);
 });
+
+test('HIKARI Durak v2 runs through Railway with server-authoritative state and BCoin rewards',()=>{
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ assert.ok(schema.includes('create table if not exists bc_hikari_durak_sessions'));
+ assert.ok(schema.includes('create table if not exists bc_hikari_durak_daily'));
+ assert.ok(schema.includes('create table if not exists bc_hikari_durak_requests'));
+ assert.match(schema,/create or replace function public\.bc_hikari_durak_action\(\s*p_user_id uuid, p_action text/);
+ assert.ok(schema.includes('bc_coin_ledger(user_id,amount,reason,reference,idempotency_key)'));
+ assert.ok(schema.includes('v_reward:=case v_daily_wins when 0 then 300 when 1 then 350 else 400 end'));
+ assert.ok(server.includes('/api/hikari/durak/action'));
+ assert.ok(server.includes('authUser(req),body=await readJson(req,24000)'));
+ assert.ok(server.includes('public.bc_hikari_durak_action($1,$2,$3::jsonb,$4::uuid)'));
+ assert.ok(online.includes("railwayRequest('/api/hikari/durak/action'"));
+});
