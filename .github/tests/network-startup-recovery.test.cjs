@@ -258,3 +258,31 @@ test('Steel Arena server rewards are time-gated and request-idempotent',()=>{
  assert.match(steel,/validKills<4\+wave\*2/);
  assert.match(steel,/lifetime_earned=lifetime_earned\+\$2/);
 });
+
+test('BCoin cases use Railway server-generated odds and atomic BCoin transactions',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const api=online.slice(online.indexOf('window.BloodChaosCoinCasesAPI='),online.indexOf('window.BloodChaosEquipmentAPI='));
+ const route=server.slice(server.indexOf('u.pathname==="/api/coin/cases"'),server.indexOf('u.pathname==="/api/steel/action"'));
+ assert.match(api,/railwayRequest\('\/api\/coin\/cases'/);
+ assert.match(route,/randomBytes\(4\)/);
+ assert.match(route,/supply:90,elite:180,mythic:350/);
+ assert.match(route,/case-open:/);
+ assert.match(route,/case-duplicate:/);
+ assert.match(route,/Math\.max\(10,Math\.floor\(Number\(item\.rows\[0\]\.price\)\*\.25\)\)/);
+ assert.match(route,/insert into bc_coin_case_openings/);
+ assert.match(schema,/create table if not exists bc_coin_case_openings/);
+});
+test('BCoin case opening is balance-checked, duplicate-safe and request-idempotent',()=>{
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const start=server.indexOf('u.pathname==="/api/coin/cases"');
+ const end=server.indexOf('u.pathname==="/api/steel/action"',start);
+ const route=server.slice(start,end);
+ assert.match(route,/select \* from bc_coin_case_openings where user_id=\$1 and request_id=\$2/);
+ assert.match(route,/Number\(wallet\.balance\)<cost/);
+ assert.match(route,/select 1 from bc_coin_inventory where user_id=\$1 and item_id=\$2/);
+ assert.match(route,/insert into bc_coin_inventory/);
+ assert.match(route,/begin/);
+ assert.match(route,/commit/);
+});
