@@ -170,3 +170,31 @@ test('network probe telemetry is allowlisted and contains no endpoint, account, 
  assert.ok(online.includes("error_class:result.errorClass||'none'"));
  assert.ok(!online.includes("log('network.probe',{url:"));
 });
+
+test('Railway BCoin storefront uses authenticated API instead of Supabase RPC for Railway accounts',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const coinApi=online.slice(online.indexOf('window.BloodChaosCoinAPI='),online.indexOf('window.BloodChaosCoinSeason2API='));
+ assert.match(coinApi,/if\(railwaySession&&user\)return railwayRequest\('\/api\/coin\/action'/);
+ assert.match(server,/u\.pathname==="\/api\/coin\/action"/);
+ assert.match(server,/action==="daily_claim"/);
+ assert.match(server,/action==="purchase"/);
+ assert.match(server,/select c\.id,c\.title,c\.description,c\.price,c\.category,c\.rarity/);
+ assert.match(schema,/create table if not exists bc_coin_catalog/);
+ assert.match(schema,/create table if not exists bc_coin_inventory/);
+ assert.match(schema,/create table if not exists bc_coin_requests/);
+ assert.match(schema,/create table if not exists bc_coin_equipment/);
+ assert.match(online,/if\(railwaySession&&user\)return railwayRequest\('\/api\/coin\/equipment'/);
+});
+test('Railway BCoin purchases are server-priced, balance-checked and idempotent',()=>{
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const action=server.slice(server.indexOf('u.pathname==="/api/coin/action"'),server.indexOf('u.pathname==="/api/coin/equipment"'));
+ assert.match(action,/select action,response from bc_coin_requests/);
+ assert.match(action,/for update/);
+ assert.match(action,/select id,title,price,max_per_user from bc_coin_catalog/);
+ assert.match(action,/locked\.rows\[0\]\.balance/);
+ assert.match(action,/insert into bc_coin_inventory/);
+ assert.match(action,/idempotency_key/);
+ assert.doesNotMatch(action,/payload\.price|body\.amount/);
+});
