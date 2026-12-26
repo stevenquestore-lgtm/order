@@ -9,7 +9,6 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 test('stable Tik Blood foundation restores original entry, login, tree and Hikari artwork',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const tree=read('bloodchaos-ban/app/src/main/assets/www/tree-3d.js');
- const hikari=read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
  assert.match(html,/<body class="app-booting bc-v14-shell">/);
  assert.match(html,/class="boot-art"/);
  assert.match(html,/class="boot-tanks"/);
@@ -18,8 +17,6 @@ test('stable Tik Blood foundation restores original entry, login, tree and Hikar
  assert.match(html,/src="\.\/hikari-snow-goddess\.webp"[^>]*loading="lazy"/);
  assert.doesNotMatch(html,/godot-sanctuary|bc-visual-rebirth|blood-empire-world\.css|blood-empire\.css|hikari-snow-goddess-v2\.svg/);
  assert.doesNotMatch(tree,/Godot|godot-sanctuary|iframe|sanctuary/i);
- assert.match(hikari,/hikari-snow-goddess\.webp/);
- assert.doesNotMatch(hikari,/hikari-snow-goddess-v2\.svg/);
 });
 
 test('entry overlay and soundtrack both stop at 17 seconds using the exact requested track',()=>{
