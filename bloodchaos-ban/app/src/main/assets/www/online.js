@@ -14,14 +14,17 @@ function readRailwaySession(){
 async function railwayRequest(path,options={},retryAuth=true){
  const headers={'Content-Type':'application/json',...(options.headers||{})};
  if(railwaySession?.access_token)headers.Authorization='Bearer '+railwaySession.access_token;
- const method=String(options.method||'GET').toUpperCase(),retryableMethod=method==='GET'||method==='HEAD',retryDelays=[250,750];
+ const method=String(options.method||'GET').toUpperCase(),retryableMethod=method==='GET'||method==='HEAD',retryDelays=[250,750],startedAt=Date.now();
+ const logResponse=(category,method,response,durationMs)=>window.BloodChaosDiagnostics?.log('network.response',{category,method,status:response.status,duration_ms:durationMs});
  let response;
  for(let attempt=0;;attempt++){
   try{
    response=await fetch(railwayApiBase+path,{...options,headers,cache:'no-store'});
+   logResponse('railway',method,response,Date.now()-startedAt);
    if(!retryableMethod||![408,425,429,500,502,503,504].includes(response.status)||attempt>=retryDelays.length)break;
    try{await response.body?.cancel()}catch(error){}
   }catch(error){
+   window.BloodChaosDiagnostics?.log('network.error',{category:'railway',method,error_class:error?.name||'Error',duration_ms:Date.now()-startedAt});
    if(!retryableMethod||attempt>=retryDelays.length||options.signal?.aborted||!(error instanceof TypeError))throw error;
   }
   await new Promise(resolve=>window.setTimeout(resolve,retryDelays[attempt]));
