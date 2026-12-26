@@ -11,8 +11,10 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  const native=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
  assert.ok(native.includes("window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"));
  assert.ok(native.includes('lastDispatchedInternetAvailable'));
- assert.ok(native.includes('web.setNetworkAvailable(internetAvailable);'),'WebView online state must match Android default-network capabilities');
- assert.ok(native.includes("new Event(s.online?'online':'offline')"),'Android connectivity transitions must reach WebView in both directions');
+ assert.ok(native.includes('web.setNetworkAvailable(true);'),'Android capability snapshots must never force Chromium offline');
+ assert.ok(!native.includes('web.setNetworkAvailable(internetAvailable);'),'a stale false capability must not disable WebView requests');
+ assert.ok(native.includes("new Event('online')"),'a confirmed Android route must wake WebView recovery');
+ assert.ok(!native.includes("new Event(s.online?'online':'offline')"),'Android must not synthesize offline events from a stale capability snapshot');
  assert.ok(native.includes('onLinkPropertiesChanged'),'DNS and route property changes must trigger a fresh native network status');
  assert.ok(native.includes('onBlockedStatusChanged'),'Android system-level blocked-network state must be observable');
  assert.ok(native.includes('reportWebViewNetworkFailure(error.getErrorCode(), 0, request.isForMainFrame())'),'WebView DNS/TLS/connection errors must be surfaced without bypassing TLS');
@@ -57,8 +59,9 @@ test('WebView request state is not blocked by a stale Android capability snapsho
  assert.ok(start>=0&&end>start,'network diagnostic helpers must remain isolated');
  const source=online.slice(start,end)+'\nnativeNetworkAvailable()';
  const run=(browserOnline,nativeStatus)=>vm.runInNewContext(source,{navigator:{onLine:browserOnline},window:{BloodChaos:{networkStatus:()=>JSON.stringify(nativeStatus)}}});
- assert.equal(run(true,{internet:false,online:false}),false,'Android default-network state must prevent treating a disconnected route as online');
- assert.equal(run(false,{internet:true,online:true}),true,'a validated Android route is authoritative even if WebView online state is stale');
+ assert.equal(run(true,{internet:false,online:false}),true,'a stale Android capability snapshot must not suppress a real request');
+ assert.equal(run(false,{internet:true,online:true}),true,'a stale Chromium offline hint must not suppress a real request');
+ assert.equal(run(false,{internet:false,online:false}),true,'reachability is determined by the actual request, not a preflight hint');
 });
 
 test('manual network refresh reconnects realtime and probes server without clearing or signing out account data',()=>{
@@ -71,6 +74,7 @@ test('manual network refresh reconnects realtime and probes server without clear
  assert.match(online,/window\.BloodChaosRefreshNetwork=refreshWholeNetwork/);
  assert.match(online,/refreshNetworkButton/);
  const refresh=online.slice(online.indexOf('async function refreshWholeNetwork'),online.indexOf("window.addEventListener('bc:native-network'"));
+ assert.ok(!refresh.includes('nativeNetworkAvailable()'),'manual refresh must not be blocked by a stale offline snapshot');
  assert.ok(!refresh.includes('localStorage.clear()'));
  assert.ok(!refresh.includes('signOut()'));
 });
