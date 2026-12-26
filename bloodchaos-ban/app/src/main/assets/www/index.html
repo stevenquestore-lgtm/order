@@ -769,9 +769,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <div class="duel-room-actions"><button class="online-link" id="duelReconnect">ПЕРЕПОДКЛЮЧИТЬСЯ</button><button class="online-link" id="duelLeave">ПОКИНУТЬ БОЙ</button></div>
  </div>
 </div>
-<div class="online-tabs"><button class="online-tab active" data-online-tab="globalChat">ОБЩИЙ ЧАТ</button><button class="online-tab" data-online-tab="directChat">ЛИЧКА</button></div>
-<div id="globalChat" class="online-pane"><div class="room-switch"><button class="room-btn active" data-room="general">ОБЩИЙ</button><button class="room-btn" data-room="squad">ВЗВОДЫ</button><button class="room-btn" data-room="trade">ТОРГОВЛЯ</button><button class="room-btn" data-room="recruit">ПОИСК КОМАНДЫ</button></div><div class="chat-head"><b id="roomTitle">💬 ОБЩАЯ КОМНАТА</b><span id="chatConnection">Подключение…</span></div><div class="chat-log" id="globalMessages"></div><div class="chat-compose"><input id="globalInput" maxlength="1000" placeholder="Напиши сообщение…"><button id="sendGlobal">➤</button></div></div>
-<div id="directChat" class="online-pane online-hidden"><b>✉ ЛИЧНЫЕ СООБЩЕНИЯ</b><input id="dmTarget" placeholder="Ник игрока"><button class="game-btn" id="openDm">ОТКРЫТЬ ДИАЛОГ</button><div class="chat-log" id="directMessages"></div><div class="chat-compose"><input id="directInput" maxlength="1000" placeholder="Личное сообщение…"><button id="sendDirect">➤</button></div><small id="dmStatus">Укажи точный ник игрока.</small></div>
+<div class="bc-admin-bootstrap online-hidden" id="bcAdminBootstrapEntry"><small>ПЕРВИЧНАЯ НАСТРОЙКА ВЛАДЕЛЬЦА</small><button class="game-btn" id="bcAdminBootstrap">АКТИВИРОВАТЬ ПАНЕЛЬ ВЛАДЕЛЬЦА</button></div>
 <div class="bc-admin-entry online-hidden" id="bcAdminEntry"><button class="game-btn" id="bcAdminOpen">◆ ЦЕНТР АДМИНИСТРАТОРА 2.0</button><small id="bcAdminRoleLabel">ПРОВЕРКА ПРАВ…</small></div>
 <div class="bc-admin-panel online-hidden" id="bcAdminPanel">
  <div class="bc-admin-head"><div><small>OWNER CONTROL · SERVER VERIFIED</small><b>ADMIN CONTROL 2.0</b></div><button class="online-link" id="bcAdminClose">ЗАКРЫТЬ</button></div>
@@ -782,15 +780,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <h3>УПРАВЛЕНИЕ ОГРАНИЧЕНИЯМИ</h3><div class="bc-admin-form"><input id="bcAdminSanctionTarget" maxlength="20" placeholder="Точный ник игрока"><select id="bcAdminSanctionKind"><option value="chat_mute">МУТ ЧАТА И ЛИЧНЫХ СООБЩЕНИЙ</option><option value="account_lock">БЛОКИРОВКА ВХОДА В ПРИЛОЖЕНИЕ</option></select><select id="bcAdminSanctionHours"><option value="1">1 ЧАС</option><option value="24" selected>24 ЧАСА</option><option value="168">7 ДНЕЙ</option><option value="720">30 ДНЕЙ</option><option value="0">БЕЗ СРОКА</option></select><input id="bcAdminSanctionReason" maxlength="300" placeholder="Причина ограничения"><button class="game-btn" id="bcAdminCreateSanction">ПРИМЕНИТЬ ОГРАНИЧЕНИЕ</button></div>
   <h3>ОГРАНИЧЕНИЯ И ИСТОРИЯ</h3><div class="bc-admin-list" id="bcAdminSanctions"><small>Загрузка…</small></div>
   <h3>ЖУРНАЛ ДЕЙСТВИЙ АДМИНИСТРАЦИИ</h3><div class="bc-admin-list" id="bcAdminAudit"><small>Загрузка…</small></div>
-  <h3 class="bc-admin-chat-retired">ОБЩИЙ ЧАТ</h3><div class="bc-admin-tools bc-admin-chat-retired"><button class="online-link" id="bcAdminClearChat">УДАЛИТЬ ВСЁ В ОБЩЕМ ЧАТЕ</button></div><div class="bc-admin-list bc-admin-chat-retired" id="bcAdminChat"><small>Загрузка…</small></div>
-  <h3 class="bc-admin-chat-retired">ЛИЧНЫЕ СООБЩЕНИЯ</h3><div class="bc-admin-tools bc-admin-chat-retired"><button class="online-link" id="bcAdminClearDM">УДАЛИТЬ ВСЕ ЛИЧНЫЕ СООБЩЕНИЯ</button></div><div class="bc-admin-list bc-admin-chat-retired" id="bcAdminDM"><small>Загрузка…</small></div>
+  
  </div>
  <h3>ИГРОКИ И РОЛИ</h3><div class="bc-admin-list" id="bcAdminPlayers"><small>Загрузка…</small></div>
  <h3>ЖАЛОБЫ</h3><div class="bc-admin-list" id="bcAdminReports"><small>Загрузка…</small></div>
  <small class="bc-admin-status" id="bcAdminStatus">Каждое административное действие проверяется сервером и записывается в журнал.</small>
 </div>
-<div class="online-moderation"><button id="reportUser" class="online-link">ПОЖАЛОВАТЬСЯ НА ИГРОКА</button><button id="blockUser" class="online-link">ЗАБЛОКИРОВАТЬ ИГРОКА</button></div>
-<div class="online-note">Не публикуй пароли, номера телефонов, адреса и личные данные. Сообщения проходят через сервер Supabase. За нарушение правил можно пожаловаться или заблокировать пользователя.</div>
+<div class="online-moderation"><button id="reportUser" class="online-link">ПОЖАЛОВАТЬСЯ НА ИГРОКА</button></div>
+<div class="online-note">Не публикуй пароли, номера телефонов, адреса и личные данные. Жалобы на нарушения правил рассматривает администрация BLOODCHAOS.</div>
 </div></section>
 
 <section id="profile" class="store hidden"><div class="store-head"><small>COMMANDER IDENTITY</small><h2>ТВОЙ <em>ПРОФИЛЬ</em></h2><p>Личные данные и игровой прогресс на этом устройстве.</p></div>
