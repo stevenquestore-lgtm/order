@@ -821,8 +821,7 @@ function init(){
     say('authStatus','Создай аккаунт или войди через Railway. Профиль, BCoin и игровой прогресс сохраняются в облаке.');
    }
    void probeRailwayReachability('startup');
-   if(pendingAuthCallbackUrl&&client){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
-   return true;
+    return true;
   }catch(error){
    console.error('BLOODCHAOS account initialization failed:',error);
    say('authStatus','Сервер Railway временно недоступен. Локальные данные сохранены; подключение повторится автоматически.');
@@ -969,68 +968,6 @@ $('signIn').onclick=async()=>{
   console.error('BLOODCHAOS Railway sign-in:',error);
   say('authStatus',error?.message||'Не удалось войти. Проверь соединение и пароль.');
  }finally{signInBusy=false;if(button)button.disabled=false}
-};
-let pendingAuthCallbackUrl=null,authCallbackBusy=false;
-async function handleAuthCallbackUrl(rawUrl){
- if(!rawUrl)return;
- if(!client){pendingAuthCallbackUrl=rawUrl;return}
- if(authCallbackBusy)return;
- authCallbackBusy=true;
- try{
-  const url=new URL(String(rawUrl));
-  const query=url.searchParams,hash=new URLSearchParams(url.hash.replace(/^#/,''));
-  const callbackError=query.get('error_description')||hash.get('error_description');
-  if(callbackError){say('authStatus','Ссылка авторизации не сработала: '+callbackError);return}
-  const accessToken=hash.get('access_token'),refreshToken=hash.get('refresh_token');
-  const tokenHash=query.get('token_hash')||query.get('token')||hash.get('token_hash')||hash.get('token');
-  const type=query.get('type')||hash.get('type')||'email';
-  let data=null,error=null;
-  if(accessToken&&refreshToken){
-   const result=await client.auth.setSession({access_token:accessToken,refresh_token:refreshToken});data=result.data;error=result.error;
-  }else if(tokenHash&&['signup','email','recovery','invite','magiclink'].includes(type)){
-   const result=await client.auth.verifyOtp({token_hash:tokenHash,type});data=result.data;error=result.error;
-  }else{
-   say('authStatus','В ссылке нет действительного кода подтверждения. Запроси новое письмо и открой ссылку ещё раз.');return;
-  }
-  if(error)throw error;
-  user=data?.user||data?.session?.user||user;
-  if(user){window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();}
-  if(data?.session&&user){
-   try{await syncProfile()}catch(syncError){console.warn('Auth callback profile sync:',syncError)}
-  }
-  if(type==='recovery'){
-   $('authRecoveryPanel')?.classList.remove('online-hidden');
-   $('authRecoveryStatus').textContent='Почта подтверждена. Придумай новый пароль от 8 символов.';
-   say('authStatus','ПОДТВЕРЖДЕНИЕ ПРОЙДЕНО. Укажи новый пароль ниже.');
-  }else{
-   say('authStatus','ПОЧТА ПОДТВЕРЖДЕНА. Аккаунт готов — можешь войти в BLOODCHAOS.');
-  }
- }catch(error){
-  console.error('BLOODCHAOS email callback failed:',error);
-  say('authStatus','Не удалось подтвердить ссылку: '+(error?.message||'ссылка устарела или уже использована')+'. Запроси новое письмо.');
- }finally{authCallbackBusy=false}
-}
-window.BloodChaosHandleAuthCallback=rawUrl=>{void handleAuthCallbackUrl(rawUrl)};
-$('forgotPassword').onclick=()=>{
- say('authStatus','Восстановление пароля через почту добавим отдельным безопасным шагом. Пока сохрани текущий пароль в надёжном месте.');
-};
-$('authSaveNewPassword').onclick=async()=>{
- const password=$('authNewPassword').value,confirm=$('authNewPasswordConfirm').value,button=$('authSaveNewPassword');
- if(!client||!user){say('authRecoveryStatus','Сначала подтверди ссылку из письма.');return}
- if(password.length<8){say('authRecoveryStatus','Новый пароль должен содержать не менее 8 символов.');return}
- if(password!==confirm){say('authRecoveryStatus','Пароли не совпадают. Проверь оба поля.');return}
- if(button)button.disabled=true;
- say('authRecoveryStatus','СОХРАНЯЕМ НОВЫЙ ПАРОЛЬ…');
- try{
-  const {error}=await client.auth.updateUser({password});
-  if(error)throw error;
-  $('authNewPassword').value='';$('authNewPasswordConfirm').value='';
-  $('authRecoveryPanel').classList.add('online-hidden');
-  say('authStatus','ПАРОЛЬ УСПЕШНО ОБНОВЛЁН. Теперь можно пользоваться аккаунтом.');
- }catch(error){
-  console.error('BLOODCHAOS password update failed:',error);
-  say('authRecoveryStatus','Не удалось изменить пароль: '+(error?.message||'ошибка сервера')+'. Повтори попытку.');
- }finally{if(button)button.disabled=false}
 };
 $('signOut').onclick=async()=>{
  const button=$('signOut');if(button)button.disabled=true;
