@@ -238,11 +238,11 @@ const server=http.createServer(async(req,res)=>{
       if(action==="load"){const state=await loadCoinState(db,user.id);return send(res,200,{state});}
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return send(res,400,{error:"Invalid BCoin request ID"});
       await db.query("begin");
+      await db.query("insert into bc_coin_requests(user_id,request_id,action) values($1,$2,$3) on conflict(user_id,request_id) do nothing",[user.id,requestId,action]);
       const cached=await db.query("select action,response from bc_coin_requests where user_id=$1 and request_id=$2 for update",[user.id,requestId]);
-      if(cached.rowCount){
-        if(cached.rows[0].action!==action){await db.query("rollback");return send(res,409,{error:"Request ID was already used for another action"});}
-        if(cached.rows[0].response){const state=await loadCoinState(db,user.id);await db.query("commit");return send(res,200,{...cached.rows[0].response,state});}
-      }else await db.query("insert into bc_coin_requests(user_id,request_id,action) values($1,$2,$3)",[user.id,requestId,action]);
+      if(!cached.rowCount){await db.query("rollback");return send(res,503,{error:"Повтори операцию BCoin."});}
+      if(cached.rows[0].action!==action){await db.query("rollback");return send(res,409,{error:"Request ID was already used for another action"});}
+      if(cached.rows[0].response){const state=await loadCoinState(db,user.id);await db.query("commit");return send(res,200,{...cached.rows[0].response,state});}
       await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
       await db.query("update bc_wallets set daily_date=current_date,daily_earned=0,daily_claimed=false,daily_sessions=0,daily_mission_claimed=false,updated_at=now() where user_id=$1 and daily_date<>current_date",[user.id]);
       const locked=await db.query("select * from bc_wallets where user_id=$1 for update",[user.id]);
