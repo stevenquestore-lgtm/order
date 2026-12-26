@@ -1021,35 +1021,8 @@ async function handleAuthCallbackUrl(rawUrl){
  }finally{authCallbackBusy=false}
 }
 window.BloodChaosHandleAuthCallback=rawUrl=>{void handleAuthCallbackUrl(rawUrl)};
-$('forgotPassword').onclick=async()=>{
- const email=$('authEmail').value.trim(),button=$('forgotPassword');
- if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН.');return}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('authStatus','Сначала введи email, на который зарегистрирован аккаунт.');return}
- if(button)button.disabled=true;
- say('authStatus','ОТПРАВЛЯЕМ ПИСЬМО ДЛЯ ВОССТАНОВЛЕНИЯ…');
- try{
-  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'bloodchaos://auth-callback'});
-  if(error)throw error;
-  say('authStatus','Если аккаунт с таким адресом существует, письмо для сброса пароля отправлено. Открой его на этом устройстве и выбери BLOODCHAOS, если Android спросит.');
- }catch(error){
-  console.error('BLOODCHAOS password recovery request failed:',error);
-  say('authStatus','Не удалось отправить письмо: '+(error?.message||'ошибка сети')+'. Проверь соединение и повтори позже.');
- }finally{if(button)button.disabled=false}
-};
-$('resendConfirmation').onclick=async()=>{
- const email=$('authEmail').value.trim(),button=$('resendConfirmation');
- if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН.');return}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('authStatus','Сначала введи email, на который отправлялась регистрация.');return}
- if(button)button.disabled=true;
- say('authStatus','ЗАПРАШИВАЕМ НОВОЕ ПИСЬМО…');
- try{
-  const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'bloodchaos://auth-callback'}});
-  if(error)throw error;
-  say('authStatus','Если аккаунт ожидает подтверждения, новое письмо отправлено. Открой самое последнее письмо; старые ссылки могли истечь или быть использованы.');
- }catch(error){
-  console.error('BLOODCHAOS confirmation resend failed:',error);
-  say('authStatus','Не удалось отправить письмо: '+(error?.message||'ошибка сети')+'. Проверь адрес и повтори позже.');
- }finally{if(button)button.disabled=false}
+$('forgotPassword').onclick=()=>{
+ say('authStatus','Восстановление пароля через почту добавим отдельным безопасным шагом. Пока сохрани текущий пароль в надёжном месте.');
 };
 $('authSaveNewPassword').onclick=async()=>{
  const password=$('authNewPassword').value,confirm=$('authNewPasswordConfirm').value,button=$('authSaveNewPassword');
@@ -1080,7 +1053,9 @@ $('signOut').onclick=async()=>{
  const channels=[globalChannel,presenceChannel,dmChannel,notificationChannel].filter(Boolean);
  if(client&&channels.length)void Promise.allSettled(channels.map(channel=>client.removeChannel(channel)));
  globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
+ try{if(railwaySession?.refresh_token)await fetch(railwayApiBase+'/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:railwaySession.refresh_token})})}catch(error){console.warn('Railway logout request failed:',error)}
  try{if(client)await client.auth.signOut({scope:'local'})}catch(error){console.warn('Local Supabase sign-out reported an error:',error)}
+ railwaySession=null;localStorage.removeItem(railwaySessionKey);
  user=null;profile=null;adminRole=null;
  profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();
  onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;
