@@ -15,6 +15,7 @@ Updated: 2026-12-26
 - Existing Railway API and PostgreSQL services are live. Do not replace the database or create a second backend.
 
 ## Implemented on this branch (not deployed)
+- HIKARI AI client calls now go through Railway instead of Supabase Edge Functions. The Railway endpoint preserves message validation and rate limits; it requires `GROQ_API_KEY` in the Railway service environment before AI replies can work. The old Groq secret cannot be read from Supabase through the available connection.
 - Seasonal WINTER WONDER rewards, ten-box collection, completion reward, event calendar, shared gift drops, and winter gift casino are ported to Railway. Latest reward odds and five-minute/60-second event cadence are preserved.
 - New Year 2027 contest registration, participant list, deadline finalization and winner draw are ported to Railway.
 - HIKARI Durak v2 is ported to Railway PostgreSQL and routed through the Railway API for Railway-authenticated sessions. Automated syntax/regression CI passed for this migration; live PostgreSQL function execution and in-app match verification are still pending.
