@@ -29,14 +29,10 @@ test('failed transient checks do not hide an already-discovered update banner', 
   assert.match(app, /if\(!updateUrl&&banner\)banner\.classList\.add\('hidden'\)/);
 });
 
-test('native delta updater applies only changed web resources without replacing the APK', () => {
-  const delta = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/DeltaAssetUpdater.java'), 'utf8');
-  assert.match(native, /@JavascriptInterface public void checkForDeltaUpdates\(\)/);
-  assert.match(native, /DeltaAssetUpdater\.intercept\(MainActivity\.this, uri\)/);
-  assert.match(delta, /delta-assets\.installing/);
-  assert.match(delta, /MessageDigest\.getInstance\("SHA-256"\)/);
-  assert.match(delta, /matchesPackagedAsset/);
-  assert.match(delta, /downloadVerified/);
-  assert.match(app, /scheduleDeltaAssetCheck\(\)/);
-  assert.match(app, /checkForDeltaUpdates/);
+test('production updates are always complete APK releases, never delta asset patches', () => {
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/bloodchaos-ban.yml'), 'utf8');
+  assert.doesNotMatch(native, /DeltaAssetUpdater|checkForDeltaUpdates/);
+  assert.doesNotMatch(app, /scheduleDeltaAssetCheck|checkForDeltaUpdates|BloodChaosReceiveDeltaUpdate/);
+  assert.ok(workflow.includes('branches: [main]'));
+  assert.ok(!workflow.includes('paths:'));
 });
