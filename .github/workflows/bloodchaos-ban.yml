@@ -2,7 +2,7 @@ name: Build and publish BLOODCHAOS Android updates
 
 concurrency:
   group: bloodchaos-android-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 # Every Android app change merged into main produces a complete signed APK release.
 # Test-only and documentation commits do not create redundant production releases.
