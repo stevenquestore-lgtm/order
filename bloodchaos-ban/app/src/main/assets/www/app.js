@@ -846,17 +846,7 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
   const rows=[];
   try{
    const bridge=!!(window.BloodChaos&&typeof window.BloodChaos.openUrl==='function'&&typeof window.BloodChaos.appVersionName==='function');
-   let nativeNetwork=null;try{if(bridge&&typeof window.BloodChaos.networkStatus==='function')nativeNetwork=JSON.parse(window.BloodChaos.networkStatus()||'null')}catch(e){}
-   const browserOnline=typeof navigator==='undefined'||navigator.onLine!==false;
-   rows.push(diagRow('Сеть Android',nativeNetwork?(nativeNetwork.internet?'Интернет-маршрут доступен':(nativeNetwork.systemBlocked?'Система блокирует сеть':'Маршрут без INTERNET')):'Нативный статус недоступен',nativeNetwork?nativeNetwork.internet===true:null));
-   const webviewOnlineLabel=browserOnline?'Браузер сообщает: онлайн':(nativeNetwork?.internet===true?'Офлайн-флаг устарел · Android интернет доступен':'Браузер сообщает: офлайн');
-   rows.push(diagRow('Статус WebView',webviewOnlineLabel,browserOnline||nativeNetwork?.internet===true));
    rows.push(diagRow('Android-мост',bridge?'Доступен':'Не обнаружен',bridge));
-   if(typeof window.BloodChaosProbeNetwork==='function'){
-    const probe=await window.BloodChaosProbeNetwork('manual_diagnostics');
-    const probeLabel=probe.state==='reachable'?'Сервер отвечает · HTTP '+probe.httpStatus:probe.state==='service_error'?'Сервер доступен, но вернул HTTP '+probe.httpStatus:probe.state==='timeout'?'Тайм-аут соединения':'Ошибка соединения · '+probe.state;
-    rows.push(diagRow('Сервер Supabase',probeLabel,probe.state==='reachable'));
-   }
    let storage=false;try{const k='bc_diag_test';localStorage.setItem(k,'1');storage=localStorage.getItem(k)==='1';localStorage.removeItem(k)}catch(e){}
    rows.push(diagRow('Локальное хранилище',storage?'Запись и чтение работают':'Недоступно',storage));
    const graphics=!!document.createElement('canvas').getContext('2d');
