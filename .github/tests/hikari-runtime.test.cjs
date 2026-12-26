@@ -532,7 +532,7 @@ test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD 
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
-  const edge = read('supabase/functions/blood-ai/index.ts');
+  const backend = read('bloodchaos-ban/railway-backend/server.js');
   const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const manifest = read('bloodchaos-ban/app/src/main/AndroidManifest.xml');
   assert.match(html, /id="hikariListenButton"/);
@@ -543,11 +543,11 @@ test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD 
   assert.match(ai, /onNativeResult/);
   assert.match(online, /askBloodAI\(messages,context,persona='blood-ai'\)/);
   assert.ok(online.includes('body:JSON.stringify({messages,context,persona})'));
-  assert.ok(online.includes('window.fetch(endpoint'));
-  assert.ok(online.includes("headers.Authorization='Bearer '+accessToken"));
+  assert.match(online, /async function railwayRequest\(path,options=\{\},retryAuth=true\)/);
+  assert.ok(online.includes("headers.Authorization='Bearer '+railwaySession.access_token"));
   assert.ok(online.includes('signal:controller.signal'));
-  assert.match(edge, /body\.persona === "hikari"/);
-  assert.match(edge, /Ты — Хикари/);
+  assert.match(online, /railwayRequest\('\/api\/hikari\/ai'/);\n  assert.match(backend, /body\.persona==="hikari"/);
+  assert.match(backend, /Ты — Хикари/);
   assert.match(java, /SpeechRecognizer\.createSpeechRecognizer/);
   assert.match(java, /RecognizerIntent\.EXTRA_LANGUAGE, "ru-RU"/);
   assert.match(java, /AUDIO_PERMISSION_REQUEST/);
