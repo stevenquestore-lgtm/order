@@ -493,6 +493,87 @@ const server=http.createServer(async(req,res)=>{
       return res.end(bytes);
     }catch(error){return send(res,error.status||502,{error:error.message||"Не удалось загрузить фотографию."});}
   }
+
+  if(req.method==="POST"&&u.pathname==="/api/admin/bootstrap"){
+    const body=await readJson(req,4000),user=await authUser(req),provided=String(body.token||""),expected=String(process.env.ADMIN_BOOTSTRAP_TOKEN||"");
+    if(!expected||!provided||Buffer.byteLength(provided)!==Buffer.byteLength(expected)||!timingSafeEqual(Buffer.from(provided),Buffer.from(expected)))return send(res,403,{error:"Неверный код первичной настройки."});
+    const db=await pool.connect();
+    try{
+      await db.query("begin");await db.query("select pg_advisory_xact_lock(hashtext('bc_admin_bootstrap'))");
+      const roles=await db.query("select count(*)::int as n from bc_admin_roles"),claimed=await db.query("select id from bc_admin_bootstrap where id=true for update");
+      if(Number(roles.rows[0]?.n||0)>0||claimed.rowCount)throw Object.assign(new Error("Первичная настройка владельца уже использована."),{status:409});
+      await db.query("insert into bc_admin_bootstrap(id,claimed_by) values(true,$1)",[user.id]);
+      await db.query("insert into bc_admin_roles(user_id,role) values($1,'owner')",[user.id]);
+      await db.query("insert into bc_admin_audit(actor_id,action,target_id,details) values($1,'owner_bootstrap',$1,'{}'::jsonb)",[user.id]);
+      await db.query("commit");process.env.ADMIN_BOOTSTRAP_TOKEN="";
+      return send(res,200,{ok:true,role:"owner"});
+    }catch(error){await db.query("rollback").catch(()=>{});return send(res,error.status||500,{error:error.message||"Не удалось активировать владельца."});}
+    finally{db.release()}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/admin/action"){
+    try{
+      const body=await readJson(req,12000),action=String(body.action||"").trim().toLowerCase(),user=await authUser(req),role=await marketAdminRole(user.id);
+      if(action==="role"){
+        const state=await pool.query("select exists(select 1 from bc_admin_roles) as has_roles,exists(select 1 from bc_admin_bootstrap where id=true) as claimed");
+        return send(res,200,{role,bootstrapAvailable:!state.rows[0].has_roles&&!state.rows[0].claimed&&!!process.env.ADMIN_BOOTSTRAP_TOKEN});
+      }
+      const level={moderator:1,admin:2,owner:3},need=(minimum)=>{if((level[role]||0)<level[minimum])throw Object.assign(new Error("Недостаточно прав."),{status:403});};
+      const audit=async(name,target=null,details={})=>pool.query("insert into bc_admin_audit(actor_id,action,target_id,details) values($1,$2,$3,$4::jsonb)",[user.id,name,target,JSON.stringify(details)]);
+      if(action==="load"){
+        need("moderator");
+        const [players,reports]=await Promise.all([
+          pool.query("select p.user_id,p.username,p.created_at,coalesce(r.role,'player') as role from bc_profiles p left join bc_admin_roles r on r.user_id=p.user_id order by p.created_at desc limit 300"),
+          pool.query("select r.id,coalesce(a.username,'Удалённый игрок') as reporter_username,coalesce(b.username,'Удалённый игрок') as reported_username,r.reason,r.created_at,r.status from bc_user_reports r left join bc_profiles a on a.user_id=r.reporter_id left join bc_profiles b on b.user_id=r.reported_id order by (r.status<>'closed') desc,r.created_at desc limit 300")
+        ]);
+        let sanctions={rows:[]},auditRows={rows:[]};
+        if(level[role]>=2)[sanctions,auditRows]=await Promise.all([
+          pool.query("select s.id,s.user_id,p.username,s.kind,s.reason,s.expires_at,s.revoked_at,s.created_at from bc_user_sanctions s left join bc_profiles p on p.user_id=s.user_id order by s.created_at desc limit 300"),
+          pool.query("select a.id,a.actor_id,coalesce(p.username,'Система') as actor_username,a.action,a.target_id,a.details,a.created_at from bc_admin_audit a left join bc_profiles p on p.user_id=a.actor_id order by a.created_at desc limit 300")
+        ]);
+        return send(res,200,{role,players:players.rows,reports:reports.rows,sanctions:sanctions.rows,audit:auditRows.rows});
+      }
+      if(action==="set_role"){
+        need("owner");const target=String(body.userId||""),nextRole=String(body.role||"");
+        if(!["player","admin","moderator"].includes(nextRole)||target===user.id)return send(res,400,{error:"Недопустимая роль или цель."});
+        const exists=await pool.query("select user_id from bc_profiles where user_id=$1",[target]);if(!exists.rowCount)return send(res,404,{error:"Игрок не найден."});
+        if(nextRole==="player")await pool.query("delete from bc_admin_roles where user_id=$1",[target]);
+        else await pool.query("insert into bc_admin_roles(user_id,role) values($1,$2) on conflict(user_id) do update set role=excluded.role",[target,nextRole]);
+        await audit("role_changed",target,{role:nextRole});return send(res,200,{ok:true});
+      }
+      if(action==="resolve_report"){
+        need("moderator");const id=Number(body.reportId);if(!Number.isSafeInteger(id)||id<1)return send(res,400,{error:"Некорректная жалоба."});
+        const r=await pool.query("update bc_user_reports set status='closed' where id=$1 returning reported_id",[id]);if(!r.rowCount)return send(res,404,{error:"Жалоба не найдена."});
+        await audit("report_resolved",r.rows[0].reported_id,{reportId:id});return send(res,200,{ok:true});
+      }
+      if(action==="set_sanction"){
+        need("admin");const target=String(body.userId||""),kind=String(body.kind||""),reason=String(body.reason||"").trim(),hours=Number(body.hours||0);
+        if(!["chat_mute","account_lock"].includes(kind)||reason.length<1||reason.length>300||!Number.isFinite(hours)||hours<0||hours>8760)return send(res,400,{error:"Проверь вид ограничения, причину и срок."});
+        const expires=hours>0?new Date(Date.now()+hours*3600000):null;
+        const db=await pool.connect();try{await db.query("begin");const found=await db.query("select user_id from bc_profiles where user_id=$1 for update",[target]);if(!found.rowCount)throw Object.assign(new Error("Игрок не найден."),{status:404});
+          const ins=await db.query("insert into bc_user_sanctions(user_id,kind,reason,expires_at,created_by) values($1,$2,$3,$4,$5) returning id",[target,kind,reason,expires,user.id]);
+          await db.query("insert into bc_user_restrictions(user_id,restriction,active,reason) values($1,$2,true,$3) on conflict(user_id,restriction) do update set active=true,reason=excluded.reason,updated_at=now()",[target,kind,reason]);
+          await db.query("insert into bc_admin_audit(actor_id,action,target_id,details) values($1,'sanction_created',$2,$3::jsonb)",[user.id,target,JSON.stringify({kind,reason,hours,sanctionId:ins.rows[0].id})]);await db.query("commit");return send(res,200,{ok:true,id:ins.rows[0].id});
+        }catch(error){await db.query("rollback").catch(()=>{});throw error}finally{db.release()}
+      }
+      if(action==="revoke_sanction"){
+        need("admin");const id=String(body.sanctionId||"");const db=await pool.connect();try{await db.query("begin");const r=await db.query("update bc_user_sanctions set revoked_at=now() where id=$1 and revoked_at is null returning user_id,kind",[id]);if(!r.rowCount)throw Object.assign(new Error("Ограничение не найдено или уже снято."),{status:404});
+          const target=r.rows[0].user_id,kind=r.rows[0].kind,other=await db.query("select exists(select 1 from bc_user_sanctions where user_id=$1 and kind=$2 and revoked_at is null and (expires_at is null or expires_at>now())) as active",[target,kind]);
+          await db.query("update bc_user_restrictions set active=$3,updated_at=now() where user_id=$1 and restriction=$2",[target,kind,!!other.rows[0].active]);
+          await db.query("insert into bc_admin_audit(actor_id,action,target_id,details) values($1,'sanction_revoked',$2,$3::jsonb)",[user.id,target,JSON.stringify({sanctionId:id,kind})]);await db.query("commit");return send(res,200,{ok:true});
+        }catch(error){await db.query("rollback").catch(()=>{});throw error}finally{db.release()}
+      }
+      if(action==="send_notification"){
+        need("admin");const title=String(body.title||"").trim(),message=String(body.body||"").trim(),kind=String(body.kind||"admin"),target=String(body.username||"").trim();
+        if(title.length<1||title.length>90||message.length>700||!["info","update","reward","admin","warning"].includes(kind))return send(res,400,{error:"Проверь заголовок, текст и тип уведомления."});
+        let result;
+        if(target){const found=await pool.query("select user_id from bc_profiles where username=$1",[target]);if(!found.rowCount)return send(res,404,{error:"Игрок не найден."});result=await pool.query("insert into bc_notifications(user_id,title,body,kind,created_by) values($1,$2,$3,$4,$5)",[found.rows[0].user_id,title,message,kind,user.id]);}
+        else result=await pool.query("insert into bc_notifications(user_id,title,body,kind,created_by) select id,$1,$2,$3,$4 from bc_users",[title,message,kind,user.id]);
+        await audit("notification_sent",null,{title,kind,username:target||null,count:result.rowCount});return send(res,200,{count:result.rowCount});
+      }
+      return send(res,400,{error:"Неизвестное действие администратора."});
+    }catch(error){return send(res,error.status||500,{error:error.message||"Ошибка административной операции."});}
+  }
+
   if(req.method==="POST"&&u.pathname==="/api/market/action"){
     try{
       const body=await readJson(req,30000),action=String(body.action||"").trim().toLowerCase();
