@@ -505,6 +505,16 @@ const server=http.createServer(async(req,res)=>{
     }catch(error){return send(res,error.status||502,{error:error.message||"Не удалось загрузить фотографию."});}
   }
 
+  if(req.method==="POST"&&u.pathname==="/api/hikari/appearance/action"){
+    try{const user=await authUser(req),body=await readJson(req,8000),action=String(body.action||"load"),payload=body.payload&&typeof body.payload==="object"&&!Array.isArray(body.payload)?body.payload:{},requestId=body.requestId?String(body.requestId):null;
+      if(requestId&&!/^[0-9a-f-]{36}$/i.test(requestId))return send(res,400,{error:"Некорректный ID изменения внешнего вида."});
+      const result=await pool.query("select public.bc_pet_action($1,$2,$3::jsonb,$4::uuid) as data",[user.id,action,JSON.stringify(payload),requestId]);return send(res,200,result.rows[0]?.data||{});
+    }catch(error){return send(res,error.status||400,{error:error.message||"Не удалось сохранить внешний вид Hikari."});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/hikari/appearance/import"){
+    try{const user=await authUser(req),body=await readJson(req,20000),state=body.state&&typeof body.state==="object"&&!Array.isArray(body.state)?body.state:{};const result=await pool.query("select public.bc_pet_import_legacy($1,$2::jsonb) as data",[user.id,JSON.stringify(state)]);return send(res,200,result.rows[0]?.data||{});}
+    catch(error){return send(res,error.status||400,{error:error.message||"Не удалось перенести внешний вид Hikari."});}
+  }
   if(req.method==="POST"&&u.pathname==="/api/hikari/ai"){
     try{
       const body=await readJson(req,24000);let user=null;const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(token)user=await authUser(req);
