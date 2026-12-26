@@ -11,6 +11,9 @@ on:
     branches: [main]
     paths:
       - 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'
+      - 'bloodchaos-ban/app/src/main/assets/www/online.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/music-pack.js'
+      - 'bloodchaos-ban/app/src/main/assets/www/hikari-voice.js'
       - '.github/workflows/bloodchaos-ban.yml'
   workflow_dispatch:
 
