@@ -885,9 +885,11 @@ public class MainActivity extends Activity {
             }
             networkCallback = new ConnectivityManager.NetworkCallback() {
                 @Override public void onAvailable(Network network) {
+                    lastDefaultNetworkBlocked = null;
                     updateHandler.postDelayed(() -> dispatchNativeNetworkStatus("network_available"), 350);
                 }
                 @Override public void onLost(Network network) {
+                    lastDefaultNetworkBlocked = null;
                     updateHandler.postDelayed(() -> dispatchNativeNetworkStatus("network_lost"), 650);
                 }
                 @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
