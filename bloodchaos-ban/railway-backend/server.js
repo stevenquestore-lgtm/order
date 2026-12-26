@@ -1112,14 +1112,18 @@ const server=http.createServer(async(req,res)=>{
         pool.query(`select
           (select count(*)::int from bc_arcade_sessions s where s.user_id=$1 and s.status='completed' and s.finished_at is not null) as arcade,
           (select count(*)::int from bc_steel_rewards r join bc_steel_runs s on s.id=r.run_id and s.user_id=r.user_id
-            where r.user_id=$1 and s.status='finished' and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end) as steel`,[user.id]),
+            where r.user_id=$1 and s.status='finished' and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end) as steel,
+          (select coalesce(sum(r.kills*3+case when r.won and r.wave>=7 then 300 else 0 end),0)::int from bc_steel_rewards r join bc_steel_runs s on s.id=r.run_id and s.user_id=r.user_id
+            where r.user_id=$1 and s.status='finished' and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end) as steel_score`,[user.id]),
         pool.query(`select p.username,
           (select count(*)::int from bc_arcade_sessions s where s.user_id=p.user_id and s.status='completed' and s.finished_at is not null) as arcade,
           (select count(*)::int from bc_steel_rewards r join bc_steel_runs s on s.id=r.run_id and s.user_id=r.user_id
-            where r.user_id=p.user_id and s.status='finished' and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end) as steel
+            where r.user_id=p.user_id and s.status='finished' and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end) as steel,
+          (select coalesce(sum(r.kills*3+case when r.won and r.wave>=7 then 300 else 0 end),0)::int from bc_steel_rewards r join bc_steel_runs s on s.id=r.run_id and s.user_id=r.user_id
+            where r.user_id=p.user_id and s.status='finished' and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end) as steel_score
           from bc_profiles p where p.username is not null`)
       ]);
-      const ratingOf=row=>Math.min(100000,Math.max(0,Number(row.arcade||0)*10+Number(row.steel||0)*20));
+      const ratingOf=row=>Math.min(100000,Math.max(0,Number(row.arcade||0)*10+Number(row.steel_score||0)));
       const thresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
       const rankOf=rating=>{let rank=1;for(let i=1;i<thresholds.length;i++)if(rating>=thresholds[i])rank=i+1;return rank};
       const rating=ratingOf(own.rows[0]||{}),rank=rankOf(rating),nextRating=thresholds[Math.min(rank,19)]||14000;
