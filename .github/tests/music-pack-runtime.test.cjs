@@ -37,9 +37,11 @@ assert.match(manager, /СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ/);
 assert.match(manager, /function paintTikBlood\(\)/);
 assert.match(manager, /tbMusicPackProgress/);
 assert.match(manager, /native\.downloadMusicPack\(meta\.url,meta\.sha256,Number\(meta\.size\),owner==='tikblood'\)/);
-// Attempt the actual archive request; offline hints must not suppress it.
+// WebView navigator.onLine can be stale during Android Wi-Fi/VPN route changes; trust native INTERNET capability before refusing a transfer.
 assert.match(manager, /function canAttemptNetwork\(\)/);
-assert.match(manager, /return true;/);
+assert.match(manager, /if\(typeof status\.internet==='boolean'\)return status\.internet/);
+assert.match(manager, /if\(typeof status\.online==='boolean'\)return status\.online/);
+assert.match(manager, /return typeof navigator==='undefined'\|\|navigator\.onLine!==false/);
 assert.match(manager, /if\(!canAttemptNetwork\(\)\)/);
 assert.doesNotMatch(manager, /if\(!navigator\.onLine\)/);
 assert.match(manager, /startDownload\('tikblood'\)/);
@@ -76,9 +78,9 @@ assert.match(release, /release\/BLOODCHAOS-music-pack\.zip/);
 assert.match(release, /musicPackSha256/);
 assert.match(validation, /music-pack-runtime\.test\.cjs/);
 assert.match(read("bloodchaos-ban/app/src/main/AndroidManifest.xml"), /android\.permission\.ACCESS_NETWORK_STATE/);
-assert.doesNotMatch(java, /registerDefaultNetworkCallback\(networkCallback\)/);
+assert.match(java, /registerDefaultNetworkCallback\(networkCallback\)/);
 assert.match(java, /NET_CAPABILITY_INTERNET/);
-assert.doesNotMatch(java, /@JavascriptInterface public String networkStatus\(\)/);
+assert.match(java, /@JavascriptInterface public String networkStatus\(\)/);
 
 console.log("Music checks passed: Tik Blood auto-downloads the full library, shows progress, resumes partial downloads, and switches to all tracks after verification.");
 
