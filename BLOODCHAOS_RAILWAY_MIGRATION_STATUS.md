@@ -25,6 +25,13 @@ Updated: 2026-12-26
 - `schema.sql`: adds `bc_user_state` table and index.
 - `package.json`: adds `npm run check` using `node --check server.js`.
 
+## Network investigation (2026-12-26)
+- Railway service domain is provisioned and its managed domain has no DNS/certificate setup issue.
+- Railway HTTP edge logs show requests from Android WebView to `/api/tik-blood/feed` returning HTTP 200, and `/health` plus `/health/db` returning HTTP 200. This is evidence that the Railway API and PostgreSQL are up and that at least one Android app network path reaches Railway; it does not prove every carrier/Wi-Fi path is clear.
+- The app still has many direct Supabase REST/RPC/realtime dependencies. Supabase was previously restricted with HTTP 402 due to egress quota. This is the strongest known explanation for online app sections failing even while ordinary internet works; it is not evidence that Android's entire internet connection is broken.
+- Updated `online.js` so Railway is checked first, including a real `/health/db` round-trip. Startup and session recovery now attempt Railway independently of Supabase initialization; a Railway session no longer triggers automatic Supabase health probes on every network change. The manual network refresh reports Railway reachability separately from legacy Supabase availability.
+- This is diagnostic/client resilience work only. It does not magically replace the remaining Supabase RPCs; active features still need to be moved to Railway before Supabase can be retired.
+
 ## Important incomplete work
 - The Android client is NOT yet switched to Railway auth. `www/online.js` still initializes the Supabase JS client and uses Supabase auth.
 - Active `online.js` currently contains 68 distinct RPC names and accesses chat, direct-message, profile, backup, notification, duel, sanction/report and other tables. These must be inventoried against the latest release's actually reachable screens and ported to Railway PostgreSQL/API in feature groups. Do not automatically port dormant legacy Command Center/Commander functionality just because old code or RPC references exist.
