@@ -1068,10 +1068,12 @@ $('reportUser')?.addEventListener('click',()=>moderate('report'));
 window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
  const started=Date.now();let lastError=null;
  for(let attempt=1;attempt<=2;attempt++){
-  try{const result=await railwayRequest('/api/hikari/ai',{method:'POST',body:JSON.stringify({messages,context,persona})});
+  const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),16000);
+  try{const result=await railwayRequest('/api/hikari/ai',{method:'POST',body:JSON.stringify({messages,context,persona}),signal:controller.signal});
    if(typeof result?.reply!=='string'||!result.reply.trim())throw new Error('Сервер Хикари не вернул текстовый ответ.');
    window.BloodChaosDiagnostics?.log('hikari.ai.response',{attempt,duration_ms:Date.now()-started});return result.reply.trim();
   }catch(error){lastError=error;window.BloodChaosDiagnostics?.log('hikari.ai.failure',{attempt,status:Number(error?.status)||0,duration_ms:Date.now()-started,error_name:error?.name||'Error'});if(attempt>=2||error?.status===400||error?.status===401||error?.status===403||error?.status===413||error?.status===503)break;await new Promise(resolve=>window.setTimeout(resolve,450));}
+  finally{window.clearTimeout(timer)}
  }
  throw lastError||new Error('Не удалось связаться с сервером Хикари. Проверь интернет и повтори запрос.');
  },async syncCommanderRating(){}};
