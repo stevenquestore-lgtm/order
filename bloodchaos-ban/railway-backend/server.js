@@ -1,0 +1,231 @@
+import http from "node:http";
+import { URL } from "node:url";
+import { readFile } from "node:fs/promises";
+import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import pg from "pg";
+
+const { Pool } = pg;
+const scrypt = promisify(scryptCallback);
+const PORT = Number(process.env.PORT || 3000);
+const PIXABAY_API_KEY = String(process.env.PIXABAY_API_KEY || "").trim();
+const AUTH_JWT_SECRET = String(process.env.AUTH_JWT_SECRET || "");
+const RESEND_API_KEY = String(process.env.RESEND_API_KEY || "").trim();
+const EMAIL_FROM = String(process.env.EMAIL_FROM || "").trim();
+const PUBLIC_API_URL = String(process.env.PUBLIC_API_URL || "https://bloodchaos-api-production.up.railway.app").replace(/\/$/,"");
+const pool = process.env.DATABASE_URL ? new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
+  max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 5000
+}) : null;
+
+const GROUPS = [
+  { id:"learning", label:"ЗНАНИЯ", terms:["science experiment demonstration","astronomy space documentary","educational physics experiment","how things work engineering"] },
+  { id:"nature", label:"ПРИРОДА", terms:["wildlife documentary","ocean life underwater documentary","forest wildlife nature","birds of prey in nature"] },
+  { id:"engineering", label:"ИНЖЕНЕРИЯ", terms:["robotics engineering demonstration","industrial machine process","bridge construction engineering","precision manufacturing process"] },
+  { id:"travel", label:"МИР ВОКРУГ", terms:["world landmarks travel documentary","mountain landscape aerial","historic architecture city tour","underwater diving exploration"] },
+  { id:"craft", label:"МАСТЕРСТВО", terms:["woodworking craft process","blacksmith metalworking process","pottery making craft","painting art process"] },
+  { id:"sport", label:"СПОРТ И НАВЫКИ", terms:["athlete training technique","basketball skills training","football skills training","martial arts training technique"] },
+  { id:"automotive", label:"АВТО И ТЕХНИКА", terms:["classic car restoration process","automotive engineering workshop","motorsport racing","motorcycle engineering maintenance"] },
+  { id:"design", label:"ДИЗАЙН", terms:["industrial product design process","interior architecture design","3d printing design process","graphic art creative process"] }
+];
+const cache = new Map();
+const authAttempts = new Map();
+function allowAttempt(key,limit,windowMs){const now=Date.now(),entry=authAttempts.get(key);if(!entry||entry.until<=now){authAttempts.set(key,{count:1,until:now+windowMs});return true;}if(entry.count>=limit)return false;entry.count++;return true;}
+const TTL = 24 * 60 * 60 * 1000;
+const shuffle = a => { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
+const headers = {
+  "Access-Control-Allow-Origin":"*",
+  "Access-Control-Allow-Methods":"GET, POST, PATCH, OPTIONS",
+  "Access-Control-Allow-Headers":"content-type, authorization",
+  "Content-Type":"application/json; charset=utf-8"
+};
+function send(res,status,body,extra={}) { res.writeHead(status,{...headers,...extra}); res.end(JSON.stringify(body)); }
+function sendHtml(res,status,html){res.writeHead(status,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"});res.end(html);}
+function sha(value){return createHash("sha256").update(String(value)).digest("hex");}
+function b64url(value){return Buffer.from(value).toString("base64url");}
+function signAccessToken(user){
+  if(AUTH_JWT_SECRET.length<32)throw Object.assign(new Error("Authentication is not configured"),{status:503});
+  const now=Math.floor(Date.now()/1000),head=b64url(JSON.stringify({alg:"HS256",typ:"JWT"}));
+  const body=b64url(JSON.stringify({sub:user.id,email:user.email,iat:now,exp:now+900,iss:"bloodchaos-api"}));
+  const input=head+"."+body;
+  return input+"."+createHmac("sha256",AUTH_JWT_SECRET).update(input).digest("base64url");
+}
+function verifyAccessToken(token){
+  if(AUTH_JWT_SECRET.length<32)throw Object.assign(new Error("Authentication is not configured"),{status:503});
+  const parts=String(token||"").split(".");
+  if(parts.length!==3)throw Object.assign(new Error("Unauthorized"),{status:401});
+  const input=parts[0]+"."+parts[1],expected=createHmac("sha256",AUTH_JWT_SECRET).update(input).digest();
+  let actual;try{actual=Buffer.from(parts[2],"base64url");}catch{throw Object.assign(new Error("Unauthorized"),{status:401});}
+  if(actual.length!==expected.length||!timingSafeEqual(actual,expected))throw Object.assign(new Error("Unauthorized"),{status:401});
+  let claims;try{claims=JSON.parse(Buffer.from(parts[1],"base64url").toString("utf8"));}catch{throw Object.assign(new Error("Unauthorized"),{status:401});}
+  if(claims.iss!=="bloodchaos-api"||!claims.sub||Number(claims.exp)<=Math.floor(Date.now()/1000))throw Object.assign(new Error("Session expired"),{status:401});
+  return claims;
+}
+async function authUser(req){
+  const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
+  if(!token)throw Object.assign(new Error("Unauthorized"),{status:401});
+  const claims=verifyAccessToken(token);
+  const result=await pool.query("select id,email from bc_users where id=$1 and email_verified_at is not null",[claims.sub]);
+  if(!result.rowCount)throw Object.assign(new Error("Account unavailable"),{status:401});
+  return result.rows[0];
+}
+async function readJson(req){
+  let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>20000)throw Object.assign(new Error("Request too large"),{status:413});}
+  try{return raw?JSON.parse(raw):{};}catch{throw Object.assign(new Error("Invalid JSON"),{status:400});}
+}
+async function hashPassword(password){
+  const salt=randomBytes(16),key=await scrypt(password,salt,64);
+  return "scrypt$"+salt.toString("hex")+"$"+Buffer.from(key).toString("hex");
+}
+async function checkPassword(password,encoded){
+  const [scheme,saltHex,keyHex]=String(encoded||"").split("$");
+  if(scheme!=="scrypt"||!saltHex||!keyHex)return false;
+  const expected=Buffer.from(keyHex,"hex"),actual=Buffer.from(await scrypt(password,Buffer.from(saltHex,"hex"),expected.length));
+  return expected.length===actual.length&&timingSafeEqual(expected,actual);
+}
+async function createSession(user){
+  const refresh=randomBytes(48).toString("base64url"),id=randomUUID();
+  await pool.query("insert into bc_sessions(id,user_id,refresh_token_hash,expires_at) values($1,$2,$3,now()+interval '30 days')",[id,user.id,sha(refresh)]);
+  return {access_token:signAccessToken(user),refresh_token:refresh,token_type:"bearer",expires_in:900,user:{id:user.id,email:user.email}};
+}
+async function sendVerification(email,token){
+  if(!RESEND_API_KEY||!EMAIL_FROM)throw Object.assign(new Error("Email delivery is not configured yet"),{status:503});
+  const link=PUBLIC_API_URL+"/api/auth/verify?token="+encodeURIComponent(token);
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:EMAIL_FROM,to:[email],subject:"Подтверждение аккаунта BLOODCHAOS",html:'<div style="font-family:Arial,sans-serif"><h2>BLOODCHAOS</h2><p>Подтверди адрес электронной почты, чтобы активировать аккаунт.</p><p><a href="'+link+'">Подтвердить email</a></p><p>Ссылка действует 30 минут. Если ты не создавал аккаунт, просто проигнорируй письмо.</p></div>'})});
+  if(!response.ok)throw Object.assign(new Error("Не удалось отправить письмо подтверждения"),{status:502});
+}
+async function issueVerification(user){
+  const token=randomBytes(32).toString("base64url"),id=randomUUID();
+  await pool.query("insert into bc_email_tokens(id,user_id,token_hash,purpose,expires_at) values($1,$2,$3,'verify',now()+interval '30 minutes')",[id,user.id,sha(token)]);
+  await sendVerification(user.email,token);
+}
+function selectVideo(hit, group) {
+  const variants=Object.values(hit?.videos||{}).filter(v=>v&&typeof v.url==="string"&&v.url.startsWith("https://")&&Number(v.width)>0&&Number(v.height)>0);
+  const hd=variants.filter(v=>Math.min(Number(v.width),Number(v.height))>=720&&Math.max(Number(v.width),Number(v.height))<=1920);
+  if(!hd.length)return null;
+  const portrait=hd.filter(v=>Number(v.height)>Number(v.width));
+  const list=(portrait.length?portrait:hd).sort((a,b)=>Number(a.width)*Number(a.height)-Number(b.width)*Number(b.height));
+  const v=list[list.length-1];
+  return {id:String(hit.id),url:v.url,width:Number(v.width),height:Number(v.height),thumbnail:String(v.thumbnail||""),tags:String(hit.tags||"Pixabay video"),duration:Number(hit.duration||0),author:String(hit.user||"Pixabay creator"),source:String(hit.pageURL||"https://pixabay.com/videos/"),portrait:Number(v.height)>Number(v.width),category:group.id,categoryLabel:group.label};
+}
+async function queryPixabay(group,term,order,page) {
+  const u=new URL("https://pixabay.com/api/videos/");
+  u.searchParams.set("key",PIXABAY_API_KEY);u.searchParams.set("q",term);u.searchParams.set("lang","en");
+  u.searchParams.set("safesearch","true");u.searchParams.set("per_page","200");u.searchParams.set("page",String(page));u.searchParams.set("order",order);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+  try{const r=await fetch(u,{headers:{Accept:"application/json"},signal:controller.signal});if(!r.ok)throw new Error("Pixabay upstream HTTP "+r.status);const data=await r.json();return (Array.isArray(data.hits)?data.hits:[]).map(h=>selectVideo(h,group)).filter(v=>v&&v.duration>=30);}
+  finally{clearTimeout(timer);}
+}
+async function feed(category,exclude) {
+  const groups=category==="all"?shuffle(GROUPS).slice(0,5):[GROUPS.find(g=>g.id===category)].filter(Boolean);
+  if(category!=="all"&&!groups.length)throw Object.assign(new Error("Неизвестный жанр ленты."),{status:400});
+  const saved=cache.get(category);
+  if(saved&&saved.until>Date.now()){const videos=saved.body.videos.filter(v=>!exclude.has(v.id));return {...saved.body,videos,count:videos.length,cached:true};}
+  if(!PIXABAY_API_KEY)throw Object.assign(new Error("PIXABAY_API_KEY is not configured"),{status:503});
+  const jobs=groups.flatMap(g=>{const terms=category==="all"?[shuffle(g.terms)[0]]:shuffle(g.terms).slice(0,3);return terms.map((term,i)=>queryPixabay(g,term,i===2?"popular":"latest",1+Math.floor(Math.random()*3)));});
+  const results=await Promise.allSettled(jobs),selected=[];
+  for(const r of results)if(r.status==="fulfilled")selected.push(...shuffle(r.value.filter(v=>!exclude.has(v.id))).slice(0,24));
+  const unique=[...new Map(selected.map(v=>[v.id,v])).values()];
+  if(!unique.length)throw Object.assign(new Error("Новые ролики пока недоступны. Повторите поиск позже."),{status:503});
+  const body={videos:shuffle(unique).slice(0,120),categories:GROUPS.map(({id,label})=>({id,label})),activeCategory:category==="all"?null:category,cached:false,count:Math.min(unique.length,120),generatedAt:new Date().toISOString()};
+  cache.set(category,{until:Date.now()+TTL,body});
+  if(cache.size>100)cache.delete(cache.keys().next().value);
+  const videos=body.videos.filter(v=>!exclude.has(v.id));return {...body,videos,count:videos.length};
+}
+async function initDatabase(){
+  if(!pool)return;
+  const schema=await readFile(new URL("./schema.sql",import.meta.url),"utf8");
+  await pool.query(schema);
+}
+const server=http.createServer(async(req,res)=>{
+  const u=new URL(req.url,"http://localhost");
+  if(req.method==="OPTIONS"){res.writeHead(204,headers);return res.end();}
+  if(req.method==="GET"&&u.pathname==="/health")return send(res,200,{ok:true,service:"bloodchaos-api",databaseConfigured:!!pool,pixabayConfigured:!!PIXABAY_API_KEY,authConfigured:AUTH_JWT_SECRET.length>=32,emailConfigured:!!(RESEND_API_KEY&&EMAIL_FROM)});
+  if(req.method==="GET"&&u.pathname==="/health/db"){
+    if(!pool)return send(res,503,{ok:false,error:"DATABASE_URL is not configured"});
+    try{const r=await pool.query("select to_regclass('public.bc_users') is not null as auth_schema");return send(res,200,{ok:true,authSchemaReady:r.rows[0]?.auth_schema===true});}
+    catch{return send(res,503,{ok:false,error:"Database connection failed"});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/auth/signup"){
+    try{
+      if(!pool)return send(res,503,{error:"Database unavailable"});
+      if(AUTH_JWT_SECRET.length<32)return send(res,503,{error:"Authentication is not configured"});
+      const b=await readJson(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||""),username=String(b.username||"").trim();
+      if(!allowAttempt("signup:"+email,5,60*60*1000))return send(res,429,{error:"Слишком много попыток регистрации. Повтори позже."});
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20)return send(res,400,{error:"Проверь email, пароль от 8 символов и ник 3–20 символов."});
+      if(!RESEND_API_KEY||!EMAIL_FROM)return send(res,503,{error:"Сервис отправки писем ещё не подключён. Аккаунт не создан."});
+      const id=randomUUID(),passwordHash=await hashPassword(password);
+      const db=await pool.connect();
+      try{
+        await db.query("begin");
+        await db.query("insert into bc_users(id,email,password_hash) values($1,$2,$3)",[id,email,passwordHash]);
+        await db.query("insert into bc_profiles(user_id,username) values($1,$2)",[id,username]);
+        await db.query("insert into bc_wallets(user_id,balance) values($1,0)",[id]);
+        await db.query("commit");
+      }catch(e){await db.query("rollback");if(e.code==="23505")return send(res,409,{error:"Email или ник уже используется"});throw e;}
+      finally{db.release();}
+      try{await issueVerification({id,email});}catch(e){return send(res,502,{error:"Аккаунт создан, но письмо подтверждения не отправлено. Повтори отправку позже.",pendingVerification:true});}
+      return send(res,201,{ok:true,pendingVerification:true,message:"Проверь почту и подтверди адрес."});
+    }catch(e){return send(res,e.status||500,{error:e.message||"Registration failed"});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/auth/resend-verification"){
+    try{
+      const b=await readJson(req),email=String(b.email||"").trim().toLowerCase();
+      if(!allowAttempt("resend:"+email,3,60*60*1000))return send(res,429,{error:"Слишком много запросов. Повтори позже."});
+      const r=await pool.query("select id,email from bc_users where email=$1 and email_verified_at is null",[email]);
+      if(r.rowCount)await issueVerification(r.rows[0]);
+      return send(res,200,{ok:true,message:"Если аккаунт ожидает подтверждения, письмо отправлено."});
+    }catch(e){return send(res,e.status||502,{error:"Не удалось отправить письмо подтверждения"});}
+  }
+  if(req.method==="GET"&&u.pathname==="/api/auth/verify"){
+    try{
+      if(!pool)return sendHtml(res,503,"Сервис временно недоступен.");
+      const token=u.searchParams.get("token")||"";
+      const r=await pool.query("update bc_email_tokens set used_at=now() where token_hash=$1 and purpose='verify' and used_at is null and expires_at>now() returning user_id",[sha(token)]);
+      if(!r.rowCount)return sendHtml(res,400,"Ссылка недействительна или устарела. Запроси новое письмо в приложении.");
+      await pool.query("update bc_users set email_verified_at=coalesce(email_verified_at,now()),updated_at=now() where id=$1",[r.rows[0].user_id]);
+      return sendHtml(res,200,"<!doctype html><meta name='viewport' content='width=device-width'><title>BLOODCHAOS</title><h2>Email подтверждён</h2><p>Вернись в приложение BLOODCHAOS и войди в аккаунт.</p>");
+    }catch{return sendHtml(res,500,"Не удалось подтвердить email. Попробуй позже.");}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/auth/login"){
+    try{
+      const b=await readJson(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
+      if(!allowAttempt("login:"+email,10,10*60*1000))return send(res,429,{error:"Слишком много попыток входа. Повтори через несколько минут."});
+      const r=await pool.query("select id,email,password_hash,email_verified_at from bc_users where email=$1",[email]);
+      if(!r.rowCount||!(await checkPassword(password,r.rows[0].password_hash)))return send(res,401,{error:"Неверный email или пароль"});
+      const user=r.rows[0];if(!user.email_verified_at)return send(res,403,{error:"Подтверди email перед входом",emailNotConfirmed:true});
+      const session=await createSession(user);return send(res,200,{session});
+    }catch(e){return send(res,e.status||500,{error:e.message||"Login failed"});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/auth/refresh"){
+    try{
+      const b=await readJson(req),refresh=String(b.refresh_token||"");
+      if(refresh.length<32)return send(res,401,{error:"Invalid refresh token"});
+      const r=await pool.query("select s.id,s.user_id,u.email from bc_sessions s join bc_users u on u.id=s.user_id where s.refresh_token_hash=$1 and s.revoked_at is null and s.expires_at>now() and u.email_verified_at is not null",[sha(refresh)]);
+      if(!r.rowCount)return send(res,401,{error:"Session expired"});
+      const row=r.rows[0],next=randomBytes(48).toString("base64url");
+      await pool.query("update bc_sessions set refresh_token_hash=$1,expires_at=now()+interval '30 days' where id=$2",[sha(next),row.id]);
+      return send(res,200,{session:{access_token:signAccessToken({id:row.user_id,email:row.email}),refresh_token:next,token_type:"bearer",expires_in:900,user:{id:row.user_id,email:row.email}}});
+    }catch(e){return send(res,e.status||500,{error:e.message||"Refresh failed"});}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/auth/logout"){
+    try{const b=await readJson(req);if(b.refresh_token)await pool.query("update bc_sessions set revoked_at=now() where refresh_token_hash=$1 and revoked_at is null",[sha(b.refresh_token)]);return send(res,200,{ok:true});}
+    catch{return send(res,200,{ok:true});}
+  }
+  if(req.method==="GET"&&u.pathname==="/api/auth/me"){
+    try{const user=await authUser(req);const r=await pool.query("select p.username,w.balance from bc_profiles p join bc_wallets w on w.user_id=p.user_id where p.user_id=$1",[user.id]);return send(res,200,{user:{id:user.id,email:user.email},profile:r.rows[0]||null});}
+    catch(e){return send(res,e.status||500,{error:e.message||"Session check failed"});}
+  }
+  if(req.method==="GET"&&u.pathname==="/api/tik-blood/feed"){
+    try{const category=u.searchParams.get("category")||"all",exclude=new Set((u.searchParams.get("exclude")||"").split(",").filter(Boolean).slice(0,100));return send(res,200,await feed(category,exclude),{"Cache-Control":"public, max-age=120, stale-while-revalidate=300"});}
+    catch(e){return send(res,e.status||502,{error:e.message||"Feed unavailable"},{"Retry-After":e.status===429?"30":"8","Cache-Control":"no-store"});}
+  }
+  return send(res,404,{error:"Not found"});
+});
+async function start(){
+  if(pool){await initDatabase();console.log("BLOODCHAOS database schema ready");}
+  server.listen(PORT,"0.0.0.0",()=>console.log("BLOODCHAOS API listening on "+PORT));
+}
+start().catch(error=>{console.error("BLOODCHAOS startup failed:",error);process.exit(1);});
+process.on("SIGTERM",async()=>{server.close();if(pool)await pool.end();process.exit(0);});
