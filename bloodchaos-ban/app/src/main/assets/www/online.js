@@ -940,63 +940,46 @@ $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'
 let signUpBusy=false;
 $('signUp').onclick=async()=>{
  if(signUpBusy)return;
- if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН. Повтори попытку после подключения.');return}
- const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim(),button=$('signUp');
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||username.length<3||username.length>20){say('authStatus','Проверь email, пароль от 8 символов и ник 3–20 символов.');return}
- signUpBusy=true;if(button)button.disabled=true;
- say('authStatus','ОТПРАВЛЯЕМ ЗАПРОС РЕГИСТРАЦИИ…');
+ const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,passwordConfirm=$('authPasswordConfirm')?.value||'',username=$('authUsername').value.trim(),saved=!!$('authPasswordSaved')?.checked,button=$('signUp');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20){say('authStatus','Проверь почту, игровой ник (3–20 символов) и пароль (от 8 символов).');return}
+ if(password!==passwordConfirm){say('authStatus','Пароли не совпадают. Введи одинаковый пароль два раза.');return}
+ if(!saved){say('authStatus','Поставь галочку «Я сохранил пароль», чтобы продолжить регистрацию.');return}
+ signUpBusy=true;if(button)button.disabled=true;say('authStatus','СОЗДАЁМ АККАУНТ BLOODCHAOS…');
  try{
-  const {data,error}=await client.auth.signUp({email,password,options:{data:{username},emailRedirectTo:'bloodchaos://auth-callback'}});
-  if(error){
-   const message=String(error.message||'');
-   if(/already registered|user already exists/i.test(message))say('authStatus','Аккаунт с таким email уже существует. Попробуй войти или восстановить пароль.');
-   else if(/timeout|abort|fetch|network/i.test(message)||error.name==='TimeoutError')say('authStatus','Не удалось быстро связаться с сервером авторизации. Проверь VPN/интернет и почту: запрос мог успеть дойти до сервера. Не создавай аккаунт повторно сразу.');
-   else say('authStatus','Не удалось зарегистрироваться: '+message);
-   return;
-  }
-  if(data.session&&data.user){
-   user=data.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();
-   const ready=await syncProfile();
-   say('authStatus',ready?'АККАУНТ СОЗДАН. ДОБРО ПОЖАЛОВАТЬ!':'Аккаунт создан. Сессия сохранена; профиль синхронизируется при восстановлении связи.');
-  }else{
-   say('authStatus','ЗАПРОС ПРИНЯТ. Проверь почту и открой письмо подтверждения на этом устройстве. Если Android спросит, выбери BLOODCHAOS. После подтверждения можно войти.');
-   showAuthRegistrationGuide('confirmation',true);
-  }
+  const result=await railwayRequest('/api/auth/signup',{method:'POST',body:JSON.stringify({email,username,password,passwordConfirm})},false);
+  if(!result.session)throw new Error('Сервер не вернул сессию аккаунта.');
+  storeRailwaySession(result.session);
+  user={id:result.session.user.id,email,user_metadata:{username}};
+  profile={id:user.id,username};
+  window.BloodChaosDiagnostics?.configure(null,user.id,null);
+  await syncProfile();
+  say('authStatus','АККАУНТ СОЗДАН! Добро пожаловать в BLOODCHAOS. Пароль сохранён только в защищённом виде на сервере.');
  }catch(error){
-  console.error('BLOODCHAOS signup failed:',error);
-  say('authStatus','Не удалось завершить запрос: '+(error?.message||'ошибка сети')+'. Проверь почту перед повторной регистрацией.');
+  console.error('BLOODCHAOS Railway signup:',error);
+  say('authStatus',error?.message||'Не удалось создать аккаунт. Проверь интернет и повтори попытку.');
  }finally{signUpBusy=false;if(button)button.disabled=false}
 };
 let signInBusy=false;
 $('signIn').onclick=async()=>{
  if(signInBusy)return;
- if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН. Нажми «ПОДКЛЮЧИТЬ BLOODCHAOS» и повтори вход.');return}
- const email=$('authEmail').value.trim(),password=$('authPassword').value,button=$('signIn');
- if(!email||!password){say('authStatus','ВВЕДИ EMAIL И ПАРОЛЬ.');return}
- signInBusy=true;if(button)button.disabled=true;
- say('authStatus','ПРОВЕРЯЮ ДАННЫЕ…');
+ const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,button=$('signIn');
+ if(!email||!password){say('authStatus','ВВЕДИ ПОЧТУ И ПАРОЛЬ.');return}
+ signInBusy=true;if(button)button.disabled=true;say('authStatus','ПРОВЕРЯЮ ПОЧТУ И ПАРОЛЬ…');
  try{
-  let authTimeout=0;
-  const authResult=await Promise.race([
-   client.auth.signInWithPassword({email,password}),
-   new Promise((_,reject)=>{authTimeout=window.setTimeout(()=>reject(new Error('Сервер авторизации не ответил за 12 секунд. Проверь соединение/VPN и повтори вход.')),12000)})
-  ]).finally(()=>window.clearTimeout(authTimeout));
-  const {data,error}=authResult;
-  if(error){if(/email not confirmed/i.test(error.message||''))say('authStatus','ПОЧТА ЕЩЁ НЕ ПОДТВЕРЖДЕНА. Нажми «ПЕРЕОТПРАВИТЬ ПИСЬМО» и открой новое письмо.');else say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
-  if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
-  user=data.user;
-  window.BloodChaosDiagnostics?.configure(client,user.id,null);
-  void bloodAuthChanged();
-  say('authStatus','ВХОД ПОДТВЕРЖДЁН · ЗАГРУЖАЮ ПРОФИЛЬ И ПРОВЕРЯЮ ДОСТУП…');
-  const ready=await syncProfile();
-  if(!ready)say('authStatus','СЕССИЯ СОХРАНЕНА. ПРОВЕРКА ДОСТУПА НЕ ЗАВЕРШЕНА — ПОВТОРИ ПОПЫТКУ ЧЕРЕЗ НЕСКОЛЬКО СЕКУНД. ПРОГРЕСС НЕ СБРОШЕН.');
+  const result=await railwayRequest('/api/auth/login',{method:'POST',body:JSON.stringify({email,password})},false);
+  if(!result.session)throw new Error('Сервер не вернул сессию. Повтори вход.');
+  storeRailwaySession(result.session);
+  const account=result.session.user||{};
+  user={id:account.id,email:account.email||email,user_metadata:{username:account.username||''}};
+  profile={id:user.id,username:account.username||email.split('@')[0]};
+  window.BloodChaosDiagnostics?.configure(null,user.id,null);
+  await syncProfile();
+  say('authStatus','ВХОД ВЫПОЛНЕН. Аккаунт и облачные сохранения подключены.');
  }catch(error){
-  console.error('BLOODCHAOS sign-in flow failed:',error);
-  say('authStatus','ВХОД ПОДТВЕРЖДЁН, НО НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ: '+(error?.message||'НЕИЗВЕСТНАЯ ОШИБКА')+'. СЕССИЯ СОХРАНЕНА.');
- }finally{
-  signInBusy=false;if(button)button.disabled=false;
- }
-}
+  console.error('BLOODCHAOS Railway sign-in:',error);
+  say('authStatus',error?.message||'Не удалось войти. Проверь соединение и пароль.');
+ }finally{signInBusy=false;if(button)button.disabled=false}
+};
 let pendingAuthCallbackUrl=null,authCallbackBusy=false;
 async function handleAuthCallbackUrl(rawUrl){
  if(!rawUrl)return;
