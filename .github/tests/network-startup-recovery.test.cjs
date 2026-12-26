@@ -35,7 +35,7 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  assert.match(backupHooks,/focus',\(\)=>\{if\(backupDirty&&user&&client\)scheduleLocalBackup\(\)\}/);
  assert.match(online,/if\(!hasPendingDelta&&!Object\.keys\(changes\)\.length&&!deleted\.length&&remoteMatchesLocal\)/);
  assert.match(online,/if\(backupRefreshQueued\)\{backupRefreshQueued=false;if\(backupDirty\)scheduleLocalBackup\(\);return\}/);
- assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');scheduleSupabaseProbe('browser_online')})"));
+ assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online');if(client&&!railwaySession)scheduleSupabaseProbe('browser_online')})"));
  assert.ok(online.includes("async function recoverAuthSession(reason='network')"));
  assert.ok(online.includes('let initPromise=null,networkProbePromise=null,networkProbeTimer=0;'),'startup and endpoint probes need single-flight guards');
  assert.ok(online.includes('function emitNetworkDiagnostics()'));
@@ -47,8 +47,35 @@ test('Android network changes trigger Supabase recovery even before a user sessi
  assert.ok(!online.includes("if(!client||authRecoveryInProgress)return"),'network recovery must not require user/client globals to be set in the same early guard');
  assert.ok(online.includes("scheduleAuthRecovery(1200,'startup_failure')"),'a failed first startup must schedule another connection attempt');
  assert.ok(online.includes("document.addEventListener('visibilitychange'"),'returning to the foreground must retry a pending connection');
- assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');scheduleSupabaseProbe('browser_online')})"));
- assert.ok(online.includes("scheduleSupabaseProbe('app_foreground')"));
+ assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online');if(client&&!railwaySession)scheduleSupabaseProbe('browser_online')})"));
+ assert.ok(online.includes("if(client&&!railwaySession)scheduleSupabaseProbe('app_foreground')"));
+});
+
+
+test('Railway health and PostgreSQL are the primary app connectivity checks',async()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const source=online.slice(online.indexOf('async function probeRailwayReachability'),online.indexOf('async function probeSupabaseReachability'));
+ const makeProbe=fetchImpl=>{
+  const context={railwayApiBase:'https://bloodchaos-api-production.up.railway.app',emitNetworkDiagnostics:()=>{},window:{fetch:fetchImpl,setTimeout:()=>1,clearTimeout:()=>{},BCNetworkDiagnostics:{}},AbortController,Date};
+  return vm.runInNewContext(source+'\\nprobeRailwayReachability',context);
+ };
+ const calls=[];
+ const ok=await makeProbe(async(url)=>{calls.push(url);return url.endsWith('/health')?{ok:true,status:200,json:async()=>({ok:true,databaseConfigured:true,authConfigured:true})}:{ok:true,status:200,json:async()=>({ok:true,authSchemaReady:true})}})('test');
+ assert.equal(ok.state,'reachable');assert.equal(ok.reachable,true);assert.equal(ok.databaseReady,true);
+ assert.deepEqual(calls,['https://bloodchaos-api-production.up.railway.app/health','https://bloodchaos-api-production.up.railway.app/health/db']);
+ const down=await makeProbe(async()=>{throw new TypeError('network failed')})('test_down');
+ assert.equal(down.state,'connection_error');assert.equal(down.reachable,false);
+});
+test('Railway startup and session recovery do not require a live Supabase endpoint',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const init=online.slice(online.indexOf('function init(){'),online.indexOf('let authRecoveryInProgress'));
+ assert.ok(init.indexOf('const railwayRestored=await restoreRailwaySession()')>init.indexOf('if(c){'));
+ assert.ok(init.includes('if(railwayRestored)'));
+ assert.ok(init.includes('void probeRailwayReachability'));
+ assert.ok(!init.includes("scheduleSupabaseProbe('client_initialized')"));
+ const recovery=online.slice(online.indexOf("async function recoverAuthSession"),online.indexOf('async function refreshWholeNetwork'));
+ assert.ok(recovery.includes('if(railwaySession)'));
+ assert.ok(recovery.includes('await restoreRailwaySession()'));
 });
 
 test('native Android network status overrides stale Chromium online flags in both directions',()=>{
