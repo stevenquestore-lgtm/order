@@ -364,3 +364,23 @@ test('general chat and direct messages are retired while Railway admin and repor
  assert.ok(server.includes('/api/report'));
  assert.ok(server.includes('/api/notifications/action'));
 });
+
+test('Railway admin bootstrap, moderation, reports and notifications are server-backed',()=>{
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ for(const table of ['bc_admin_roles','bc_user_reports','bc_user_sanctions','bc_admin_audit','bc_notifications','bc_admin_bootstrap'])assert.ok(schema.includes('create table if not exists '+table));
+ assert.match(server,/\/api\/admin\/bootstrap/);
+ assert.match(server,/\/api\/admin\/action/);
+ assert.match(server,/\/api\/notifications\/action/);
+ assert.match(server,/\/api\/report/);
+ assert.match(server,/bc_user_is_restricted\(\$1,'account_lock'\)/);
+ assert.match(online,/BloodChaosAdminAPI\.bootstrap/);
+ assert.match(online,/BloodChaosNotificationAPI\.action\('load'/);
+ assert.match(html,/id="bcAdminBootstrapEntry"/);
+ assert.ok(!html.includes('id="globalChat"'));
+ assert.ok(!html.includes('id="directChat"'));
+ assert.ok(!online.includes('chat_messages'));
+ assert.ok(!online.includes('direct_messages'));
+});
