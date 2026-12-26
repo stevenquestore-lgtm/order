@@ -36,7 +36,7 @@ const TTL = 24 * 60 * 60 * 1000;
 const shuffle = a => { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
 const headers = {
   "Access-Control-Allow-Origin":"*",
-  "Access-Control-Allow-Methods":"GET, POST, PATCH, OPTIONS",
+  "Access-Control-Allow-Methods":"GET, POST, PUT, PATCH, OPTIONS",
   "Access-Control-Allow-Headers":"content-type, authorization",
   "Content-Type":"application/json; charset=utf-8"
 };
