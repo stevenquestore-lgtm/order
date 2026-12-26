@@ -21,7 +21,7 @@ test('Android restores the v1.7.417 native WebView connectivity monitor', () => 
 test('Railway retries only safe reads without replacing the Android WebView fetch implementation',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  const request=online.slice(online.indexOf('async function railwayRequest'),online.indexOf('async function restoreRailwaySession'));
- assert.ok(online.includes("window.BloodChaos.networkStatus"));
+ assert.ok(online.includes("networkStatus()"));
  assert.ok(request.includes("async function railwayRequest(path,options={},retryAuth=true)"));
  assert.ok(request.includes("retryableMethod=method==='GET'||method==='HEAD'"));
  assert.ok(request.includes("retryDelays=[250,750]"));
