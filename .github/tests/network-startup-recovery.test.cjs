@@ -207,7 +207,7 @@ test('Railway mini-game API uses server-timed sessions for Railway accounts',()=
  assert.match(api,/if\(railwaySession&&user\)return railwayRequest\('\/api\/arcade\/action'/);
  assert.match(server,/u\.pathname==="\/api\/arcade\/action"/);
  assert.match(server,/action==="start"/);
- assert.match(server,/action==="finish"/);
+ assert.match(server,/\["load","start","finish","abandon"\]/);
  assert.match(server,/action==="abandon"/);
  assert.match(server,/verified_sessions=verified_sessions\+1/);
  assert.match(server,/daily_sessions\)>=3/);
