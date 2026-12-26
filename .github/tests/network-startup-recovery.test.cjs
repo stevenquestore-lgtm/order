@@ -442,3 +442,18 @@ test('HIKARI AI requests are proxied through Railway, never from the app to Supa
  assert.match(online,/railwayRequest\('\/api\/hikari\/ai'/);
  assert.ok(!online.includes('/functions/v1/blood-ai'));
 });
+
+test('Hikari appearance persistence is migrated without reviving pet progression',()=>{
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ assert.match(schema,/create table if not exists bc_pet_accounts/);
+ assert.match(schema,/create table if not exists bc_pet_requests/);
+ assert.match(schema,/create or replace function public\.bc_pet_action\(\s*p_user_id uuid/);
+ assert.match(schema,/create or replace function public\.bc_pet_import_legacy\(p_user_id uuid/);
+ assert.match(server,/\/api\/hikari\/appearance\/action/);
+ assert.match(server,/\/api\/hikari\/appearance\/import/);
+ assert.match(online,/railwayRequest\('\/api\/hikari\/appearance\/action'/);
+ assert.match(online,/railwayRequest\('\/api\/hikari\/appearance\/import'/);
+ assert.match(online,/window\.BloodChaosSeasonAPI=\{action:async\(\)=>\(\{data:\{archived:true/);
+});
