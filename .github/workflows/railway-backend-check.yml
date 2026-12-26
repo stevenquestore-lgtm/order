@@ -43,5 +43,6 @@ jobs:
       - run: node --test ../../.github/tests/bloodchaos-marketplace.test.cjs
       - run: node --test ../../.github/tests/network-startup-recovery.test.cjs
       - run: node --test ../../.github/tests/railway-only-runtime.test.cjs
+      - run: node --test ../../.github/tests/online-auth-runtime.test.cjs
       - run: node --test ../../.github/tests/hikari-multi-voice.test.cjs
       - run: node --test ../../.github/tests/hikari-4-2-voice.test.cjs
