@@ -632,6 +632,17 @@ async function ensureSupabaseLibrary(){
  if(window.supabase?.createClient)return window.supabase;
  throw new Error('Встроенная библиотека Supabase не загрузилась из ресурсов приложения. Обнови BLOODCHAOS.');
 }
+function nativeNetworkAvailable(){
+ if(typeof navigator==='undefined'||navigator.onLine!==false)return true;
+ try{
+  const native=window.BloodChaos;
+  if(native&&typeof native.networkStatus==='function'){
+   const status=JSON.parse(native.networkStatus()||'{}');
+   return status.internet===true||status.online===true;
+  }
+ }catch(error){}
+ return false;
+}
 function emitNetworkDiagnostics(){
  window.dispatchEvent(new CustomEvent('bc:network-diagnostics',{detail:window.BCNetworkDiagnostics}));
 }
@@ -761,7 +772,7 @@ async function refreshWholeNetwork(){
  if(button?.disabled)return false;if(button)button.disabled=true;
  if(status)status.textContent='ПЕРЕЗАПУСК СВЯЗИ И ПРОВЕРКА СЕРВЕРА…';
  try{
-  if(!navigator.onLine){if(status)status.textContent='ИНТЕРНЕТ НЕ ОБНАРУЖЕН · ВКЛЮЧИ WI-FI ИЛИ МОБИЛЬНЫЕ ДАННЫЕ И ПОВТОРИ';return false}
+  if(!nativeNetworkAvailable()){if(status)status.textContent='ANDROID И WEBVIEW НЕ ВИДЯТ ДОСТУПНУЮ СЕТЬ · ПРОВЕРЬ WI-FI И ПОВТОРИ';return false}
   if(networkProbeTimer){window.clearTimeout(networkProbeTimer);networkProbeTimer=0}
   if(client?.realtime){try{client.realtime.disconnect();await new Promise(resolve=>window.setTimeout(resolve,180));client.realtime.connect()}catch(error){console.warn('BLOODCHAOS realtime reconnect:',error)}}
   if(!client)await init();else await recoverAuthSession('manual_refresh');
