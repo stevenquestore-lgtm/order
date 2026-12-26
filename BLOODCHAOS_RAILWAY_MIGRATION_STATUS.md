@@ -28,8 +28,9 @@ Updated: 2026-12-26
 ## Important incomplete work
 - The Android client is NOT yet switched to Railway auth. `www/online.js` still initializes the Supabase JS client and uses Supabase auth.
 - Active `online.js` currently contains 68 distinct RPC names and accesses chat, direct-message, profile, backup, notification, duel, sanction/report and other tables. These must be inventoried against the latest release's actually reachable screens and ported to Railway PostgreSQL/API in feature groups. Do not automatically port dormant legacy Command Center/Commander functionality just because old code or RPC references exist.
-- The app's current sign-up/sign-in UI still expects Supabase auth and email confirmation messaging; it must be changed alongside the auth transport.
-- The new wallet and cloud-state endpoints are not yet wired into app feature clients.
+- Railway login restores the server profile nickname and shows the authenticated app profile. Legacy Supabase-specific account recovery callbacks remain for older sessions but the new password-reset flow is not yet implemented.
+- The app's localStorage save backup now syncs to Railway JSONB namespace `app_backup`, including game save/settings keys previously excluded from the old generic backup. This provides cross-reinstall restore for data stored in localStorage.
+- The BCoin wallet read/transaction endpoints exist but the current `BloodChaosCoinAPI` game action still uses the legacy Supabase RPC; reward/game integration with the Railway wallet is not complete.
 - Password reset email recovery remains to be implemented after immediate registration/login works.
 - No live API deployment, database migration, APK build, or production switch has been performed as part of this branch work.
 
@@ -37,7 +38,7 @@ Updated: 2026-12-26
 1. Run `npm run check` and backend tests.
 2. Deploy to a non-production Railway environment or otherwise test against an isolated database first.
 3. Test signup, duplicate email/nickname, login, refresh rotation, logout, token expiry, password hash handling, wallet idempotency, insufficient balance, and state round-trips.
-4. Integrate Railway auth/session into the app and migrate active feature APIs; verify local/offline behavior and reinstall/update persistence.
+4. Test the new app registration/login UI and Railway session restore, then migrate active Supabase-dependent features incrementally; verify local/offline behavior and reinstall/update persistence.
 5. Verify network operation without VPN and with VPN; verify Hikari, music, AI/voice, and Tik Blood still work. Do not change Tik Blood feed behavior.
 6. Visually inspect affected screens and test navigation/interactions on mobile.
 7. Only after explicit user approval: deploy production and prepare a release APK. Keep Supabase available until successful cutover.
