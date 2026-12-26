@@ -76,9 +76,9 @@ assert.match(release, /release\/BLOODCHAOS-music-pack\.zip/);
 assert.match(release, /musicPackSha256/);
 assert.match(validation, /music-pack-runtime\.test\.cjs/);
 assert.match(read("bloodchaos-ban/app/src/main/AndroidManifest.xml"), /android\.permission\.ACCESS_NETWORK_STATE/);
-assert.match(java, /registerDefaultNetworkCallback\(networkCallback\)/);
+assert.doesNotMatch(java, /registerDefaultNetworkCallback\(networkCallback\)/);
 assert.match(java, /NET_CAPABILITY_INTERNET/);
-assert.match(java, /@JavascriptInterface public String networkStatus\(\)/);
+assert.doesNotMatch(java, /@JavascriptInterface public String networkStatus\(\)/);
 
 console.log("Music checks passed: Tik Blood auto-downloads the full library, shows progress, resumes partial downloads, and switches to all tracks after verification.");
 
