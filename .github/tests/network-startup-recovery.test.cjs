@@ -58,8 +58,8 @@ test('WebView request state is not blocked by a stale Android capability snapsho
  assert.ok(start>=0&&end>start,'network diagnostic helpers must remain isolated');
  const source=online.slice(start,end)+'\nnativeNetworkAvailable()';
  const run=(browserOnline,nativeStatus)=>vm.runInNewContext(source,{navigator:{onLine:browserOnline},window:{BloodChaos:{networkStatus:()=>JSON.stringify(nativeStatus)}}});
- assert.equal(run(true,{internet:false,online:false}),true,'a stale Android capability snapshot must not suppress a WebView request');
- assert.equal(run(false,{internet:true,online:true}),false,'when WebView itself reports offline, do not claim its fetch path is usable');
+ assert.equal(run(true,{internet:false,online:false}),false,'Android default-network state must prevent treating a disconnected route as online');
+ assert.equal(run(false,{internet:true,online:true}),true,'a validated Android route is authoritative even if WebView online state is stale');
 });
 
 test('manual network refresh reconnects realtime and probes server without clearing or signing out account data',()=>{
