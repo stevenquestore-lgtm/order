@@ -15,6 +15,8 @@ Updated: 2026-12-26
 - Existing Railway API and PostgreSQL services are live. Do not replace the database or create a second backend.
 
 ## Implemented on this branch (not deployed)
+- HIKARI Durak v2 moved to Railway PostgreSQL: full server-authoritative podkidnoy rules, turn/session persistence, restart recovery, request idempotency, 30-minute expiry, and daily BCoin rewards (300/350/400 for up to three valid wins). The client routes Railway-authenticated accounts to `/api/hikari/durak/action`; Supabase fallback remains only for legacy sessions/accounts until final cutover.
+- Railway S3-compatible bucket `bc-market-images` provisioned in the production environment (Amsterdam region); API service now has bucket reference variables without exposing credentials in source. Marketplace code has not yet been switched to this storage.
 - `POST /api/auth/signup`: immediate account activation; no email verification requirement; password is stored as scrypt hash; creates profile and zero-balance wallet; returns access + refresh session.
 - `POST /api/auth/login`: login no longer rejects accounts based on email verification.
 - `POST /api/auth/refresh`: refresh no longer requires email verification.
@@ -42,6 +44,13 @@ Updated: 2026-12-26
 - Steel Arena garage state, run lifecycle, vehicle/paint purchases, permanent upgrades, modules, tactical equipment, cosmetics, progression contracts and seven-wave per-wave BCoin rewards now use Railway for Railway-authenticated accounts. Server validation enforces prices, ownership, idempotency, the seven-wave clock, required kills, 3 BC per validated enemy, +300 BC for wave 7, and a 3,000 BC daily Steel Arena cap. The client adapters preserve the existing response shapes. Legacy garage import is not yet migrated.
 - Password reset email recovery remains to be implemented after immediate registration/login works.
 - No live API deployment, database migration, APK build, or production switch has been performed as part of this branch work.
+
+## Current migration order
+1. HIKARI Durak — Railway server engine added; needs database/runtime verification.
+2. Marketplace products/reviews/admin + durable image uploads — bucket provisioned, API and client migration still pending.
+3. Remove general chat entirely (do not migrate it).
+4. Migrate remaining admin functions and seasonal-event chat only; leave general chat out.
+5. Remove Supabase initialization/config only after active sections no longer call it; preserve Tik Blood unchanged.
 
 ## Verification required before production
 1. Run `npm run check` and backend tests.
