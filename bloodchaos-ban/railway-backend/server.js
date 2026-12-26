@@ -24,7 +24,8 @@ const GROUPS = [
   { id:"design", label:"ДИЗАЙН", terms:["industrial product design process","interior architecture design","3d printing design process","graphic art creative process"] }
 ];
 const cache = new Map();
-const TTL = 15 * 60 * 1000;
+// Pixabay API terms require caching results for 24 hours.
+const TTL = 24 * 60 * 60 * 1000;
 const shuffle = a => { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
 const headers = {
   "Access-Control-Allow-Origin":"*",
@@ -60,9 +61,14 @@ async function queryPixabay(group,term,order,page) {
 async function feed(category,exclude,refresh) {
   const groups=category==="all"?shuffle(GROUPS).slice(0,5):[GROUPS.find(g=>g.id===category)].filter(Boolean);
   if(category!=="all"&&!groups.length)throw Object.assign(new Error("Неизвестный жанр ленты."),{status:400});
-  const key=category+"|"+[...exclude].sort().join(",");
+  // Cache the provider result by category, not by the caller's exclusion list.
+  // Otherwise every scroll creates a fresh Pixabay request and defeats caching.
+  const key=category;
   const saved=cache.get(key);
-  if(!refresh&&saved&&saved.until>Date.now())return {...saved.body,cached:true};
+  if(!refresh&&saved&&saved.until>Date.now()){
+    const videos=saved.body.videos.filter(v=>!exclude.has(v.id));
+    return {...saved.body,videos,count:videos.length,cached:true};
+  }
   if(!PIXABAY_API_KEY)throw Object.assign(new Error("PIXABAY_API_KEY is not configured"),{status:503});
   const jobs=groups.flatMap(g=>{
     const terms=category==="all"?[shuffle(g.terms)[0]]:shuffle(g.terms).slice(0,3);
@@ -76,7 +82,8 @@ async function feed(category,exclude,refresh) {
   const body={videos:shuffle(unique).slice(0,120),categories:GROUPS.map(({id,label})=>({id,label})),activeCategory:category==="all"?null:category,cached:false,count:Math.min(unique.length,120),generatedAt:new Date().toISOString()};
   cache.set(key,{until:Date.now()+TTL,body});
   if(cache.size>100)cache.delete(cache.keys().next().value);
-  return body;
+  const videos=body.videos.filter(v=>!exclude.has(v.id));
+  return {...body,videos,count:videos.length};
 }
 const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,"http://localhost");
