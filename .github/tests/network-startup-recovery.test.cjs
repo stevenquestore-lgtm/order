@@ -198,3 +198,29 @@ test('Railway BCoin purchases are server-priced, balance-checked and idempotent'
  assert.match(action,/idempotency_key/);
  assert.doesNotMatch(action,/payload\.price|body\.amount/);
 });
+
+test('Railway mini-game API uses server-timed sessions for Railway accounts',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const api=online.slice(online.indexOf('window.BloodChaosArcadeAPI='),online.indexOf('window.BloodChaosDurakAPI='));
+ assert.match(api,/if\(railwaySession&&user\)return railwayRequest\('\/api\/arcade\/action'/);
+ assert.match(server,/u\.pathname==="\/api\/arcade\/action"/);
+ assert.match(server,/action==="start"/);
+ assert.match(server,/action==="finish"/);
+ assert.match(server,/action==="abandon"/);
+ assert.match(server,/verified_sessions=verified_sessions\+1/);
+ assert.match(server,/daily_sessions\)>=3/);
+ assert.match(schema,/create table if not exists bc_arcade_sessions/);
+ assert.match(schema,/create table if not exists bc_arcade_requests/);
+});
+test('Railway mini-game rewards are time-validated, capped and idempotent',()=>{
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const action=server.slice(server.indexOf('u.pathname==="/api/arcade/action"'),server.indexOf('u.pathname==="/api/wallet"'));
+ assert.match(action,/Date\.now\(\)-new Date\(current\.started_at\)/);
+ assert.match(action,/elapsed>1800/);
+ assert.match(action,/25-Number\(w\.daily_earned/);
+ assert.match(action,/arcade-session:/);
+ assert.match(action,/mission:three-games:/);
+ assert.match(action,/on conflict\(user_id,request_id\) do nothing/);
+});
