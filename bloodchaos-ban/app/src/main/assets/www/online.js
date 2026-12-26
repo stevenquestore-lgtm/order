@@ -644,8 +644,8 @@ function getNativeNetworkStatus(){
 }
 function nativeNetworkAvailable(){
  const nativeStatus=getNativeNetworkStatus();
- if(typeof navigator==='undefined'||navigator.onLine!==false)return true;
- return !!(nativeStatus&&(nativeStatus.internet===true||nativeStatus.online===true));
+ if(nativeStatus)return nativeStatus.internet===true||nativeStatus.online===true;
+ return typeof navigator==='undefined'||navigator.onLine!==false;
 }
 function emitNetworkDiagnostics(){
  window.dispatchEvent(new CustomEvent('bc:network-diagnostics',{detail:window.BCNetworkDiagnostics}));
