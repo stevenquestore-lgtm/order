@@ -28,10 +28,11 @@ test('Hikari routes dynamic BLOOD AI replies through the configured Speechify TT
   const voice = read('hikari-voice.js');
   const ai = read('hikari-ai.js');
   const tts = fs.readFileSync(path.join(__dirname, '../../bloodchaos-ban/railway-backend/server.js'), 'utf8');
-  assert.match(voice, /functions\/v1\/hikari-tts/);
+  assert.match(voice, /bloodchaos-api-production\\.up\\.railway\\.app\\/api\\/hikari\\/tts/);
+  assert.doesNotMatch(voice, /BC_SUPABASE_CONFIG|functions\\/v1\\/hikari-tts/);
   assert.match(voice, /speakDynamic/);
-  assert.match(voice, /BC_SUPABASE_CONFIG/);
   assert.match(tts, /https:\/\/api\.speechify\.ai\/v1\/audio\/speech/);
+  assert.match(tts, /SPEECHIFY_API_KEY/);
   assert.doesNotMatch(voice, /browserFallback|speechSynthesis|SpeechSynthesisUtterance/);
   assert.match(ai, /озвучивай тем же постоянным голосом Хикари/);
   assert.match(ai, /speakDynamic\(answer,bubble,emotion\)/);
