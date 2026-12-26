@@ -24,13 +24,32 @@
   const status=document.getElementById('hikariVoicePickerStatus');if(status)status.textContent='Выбран голос: '+(voice.display_name||'Хикари')+' · сохранено на устройстве';
   return true;
  }
+ async function fetchVoiceCatalog(url,cfg){
+  let lastError=null;
+  for(let attempt=1;attempt<=3;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   try{
+    const response=await fetch(url,{method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},body:JSON.stringify({action:'list_voices'}),cache:'no-store',signal:controller.signal});
+    if(response.ok)return response;
+    const error=new Error('HTTP '+response.status);error.retryable=response.status===408||response.status===425||response.status===429||response.status>=500;
+    if(!error.retryable)throw error;
+    lastError=error;
+   }catch(error){
+    lastError=error;
+    const retryable=error?.retryable===true||error instanceof TypeError||error?.name==='AbortError';
+    if(!retryable||attempt===3)throw error;
+   }finally{clearTimeout(timer)}
+   if(attempt<3)await wait(attempt===1?450:1000);
+  }
+  throw lastError||new Error('Каталог голосов недоступен');
+ }
  async function loadVoices(force=false){
   if(voiceCatalogPromise&&!force)return voiceCatalogPromise;
   const cfg=window.BC_SUPABASE_CONFIG;if(!cfg||!cfg.url||!cfg.key)return false;
   if(!canUseNetwork())return false;
   voiceCatalogPromise=(async()=>{
    try{
-    const response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},body:JSON.stringify({action:'list_voices'}),cache:'no-store'});
+    const response=await fetchVoiceCatalog(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',cfg);
     if(!response.ok)throw new Error('HTTP '+response.status);
     const payload=await response.json();
     const voices=Array.isArray(payload.voices)?payload.voices.filter(voice=>voice&&typeof voice.id==='string'&&typeof voice.display_name==='string'):[];
@@ -48,15 +67,15 @@
  const voiceEnabled=()=>{try{return JSON.parse(localStorage.getItem('bc_tank_pet_local_v1')||'{}').voiceEnabled!==false}catch(e){return true}};
  const diag=(event,details={})=>{try{window.BloodChaosDiagnostics?.log(event,details)}catch(e){}};
  function canUseNetwork(){
-  if(typeof navigator==='undefined'||navigator.onLine!==false)return true;
   try{
    const native=window.BloodChaos;
    if(native&&typeof native.networkStatus==='function'){
     const status=JSON.parse(native.networkStatus()||'{}');
-    return status.internet===true||status.online===true;
+    if(typeof status.internet==='boolean')return status.internet;
+    if(typeof status.online==='boolean')return status.online;
    }
   }catch(error){}
-  return false;
+  return typeof navigator==='undefined'||navigator.onLine!==false;
  }
  function wait(ms){
   return new Promise(resolve=>{
