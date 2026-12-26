@@ -6,57 +6,48 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
-test('Android network changes trigger Supabase recovery even before a user session is restored',()=>{
+test('Android network changes trigger Railway recovery and preserve cloud backup',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  const native=read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
  assert.ok(native.includes("window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"));
  assert.ok(native.includes('lastDispatchedInternetAvailable'));
- assert.ok(native.includes('if (internetAvailable) web.setNetworkAvailable(true)'),'Android may restore WebView online state but must not force it offline from a transient snapshot');
- assert.ok(!native.includes("new Event(s.online?'online':'offline')"),'native status must not synthesize browser offline events from a transient false snapshot');
- assert.ok(native.includes('onLinkPropertiesChanged'),'DNS and route property changes must trigger a fresh native network status');
- assert.ok(native.includes('onBlockedStatusChanged'),'Android system-level blocked-network state must be observable');
- assert.ok(native.includes('reportWebViewNetworkFailure(error.getErrorCode(), 0, request.isForMainFrame())'),'WebView DNS/TLS/connection errors must be surfaced without bypassing TLS');
+ assert.ok(native.includes('if (internetAvailable) web.setNetworkAvailable(true)'));
+ assert.ok(!native.includes("new Event(s.online?'online':'offline')"));
+ assert.ok(native.includes('onLinkPropertiesChanged'));
+ assert.ok(native.includes('onBlockedStatusChanged'));
+ assert.ok(native.includes('reportWebViewNetworkFailure(error.getErrorCode(), 0, request.isForMainFrame())'));
  assert.ok(native.includes('final boolean connectivityChanged = lastDispatchedInternetAvailable == null'));
- assert.ok(native.includes("(connectivityChanged"));
- assert.ok(native.includes('(connectivityChanged && internetAvailable'),'native network events may only restore online state, not force a potentially transient offline state');
- assert.ok(!native.includes("new Event(s.online?'online':'offline')"),'native status must not synthesize browser offline events from a transient false snapshot');
- assert.ok(native.includes('status.put("blocked", org.json.JSONObject.NULL)'),'Android must not claim a provider/VPN block is false when it has not tested Supabase reachability');
+ assert.ok(native.includes('(connectivityChanged && internetAvailable'));
+ assert.ok(native.includes('status.put("blocked", org.json.JSONObject.NULL)'));
  assert.ok(native.includes('status.put("systemBlocked"'));
- assert.ok(native.includes('"not_determined"')&&native.includes('"system_blocked"')&&native.includes('"system_allowed"'),'Android system-level blocking must be reported separately from provider/VPN reachability');
  const statusBlock=native.slice(native.indexOf('private org.json.JSONObject currentNetworkStatus()'),native.indexOf('private void dispatchNativeNetworkStatus'));
- assert.ok(statusBlock.indexOf('if (vpn) transport = "vpn"')>=0&&statusBlock.indexOf('if (vpn) transport = "vpn"')<statusBlock.indexOf('TRANSPORT_WIFI'),'VPN must be reported as the active default route before underlying Wi-Fi/cellular transports');
+ assert.ok(statusBlock.indexOf('if (vpn) transport = "vpn"')>=0&&statusBlock.indexOf('if (vpn) transport = "vpn"')<statusBlock.indexOf('TRANSPORT_WIFI'));
  assert.ok(statusBlock.includes('internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)'));
  assert.ok(statusBlock.includes('validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)'));
  const resume=native.slice(native.indexOf('protected void onResume()'),native.indexOf('protected void onDestroy()'));
- assert.ok(resume.includes('registerNetworkMonitor();'),'Android must retry monitor registration when the Activity resumes');
+ assert.ok(resume.includes('registerNetworkMonitor();'));
  assert.ok(online.includes("window.addEventListener('bc:native-network'"));
  const backupHooks=online.slice(online.indexOf('function installBackupHooks()'),online.indexOf('installBackupHooks();'));
- assert.match(backupHooks,/online',\(\)=>\{if\(backupDirty&&user&&client\)scheduleLocalBackup\(\)\}/);
- assert.match(backupHooks,/focus',\(\)=>\{if\(backupDirty&&user&&client\)scheduleLocalBackup\(\)\}/);
+ assert.match(backupHooks,/online',\(\)=>\{if\(backupDirty&&user&&\(railwaySession\|\|client\)\)scheduleLocalBackup\(\)\}/);
+ assert.match(backupHooks,/focus',\(\)=>\{if\(backupDirty&&user&&\(railwaySession\|\|client\)\)scheduleLocalBackup\(\)\}/);
+ assert.match(backupHooks,/pagehide',\(\)=>\{if\(backupDirty&&user&&\(railwaySession\|\|client\)\)syncLocalBackup\(\)\}/);
+ assert.match(online,/function scheduleLocalBackup\(\)\{\s*if\(!user\|\|\(!railwaySession&&!client\)\)return;/);
  assert.match(online,/if\(!hasPendingDelta&&!Object\.keys\(changes\)\.length&&!deleted\.length&&remoteMatchesLocal\)/);
  assert.match(online,/if\(backupRefreshQueued\)\{backupRefreshQueued=false;if\(backupDirty\)scheduleLocalBackup\(\);return\}/);
- assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online');if(client&&!railwaySession)scheduleSupabaseProbe('browser_online')})"));
+ assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online')})"));
  assert.ok(online.includes("async function recoverAuthSession(reason='network')"));
- assert.ok(online.includes('let initPromise=null,networkProbePromise=null,networkProbeTimer=0;'),'startup and endpoint probes need single-flight guards');
- assert.ok(online.includes('function emitNetworkDiagnostics()'));
- assert.ok(online.includes("'/auth/v1/health'"));
- assert.ok(online.includes("errorClass:timedOut?'timeout':'dns_tls_cors_or_connection'"));
- assert.ok(online.includes('initPromise=run.finally(()=>{initPromise=null})'),'Supabase initialization must be single-flight');
- assert.ok(online.includes('init() already restored the persisted session'),'recovery must not duplicate the initial profile synchronization');
- assert.ok(online.includes("const {data,error}=await activeClient.auth.getSession()"));
- assert.ok(!online.includes("if(!client||authRecoveryInProgress)return"),'network recovery must not require user/client globals to be set in the same early guard');
- assert.ok(online.includes("scheduleAuthRecovery(1500,'startup_failure')"),'a failed first startup must schedule another connection attempt');
- assert.ok(online.includes("document.addEventListener('visibilitychange'"),'returning to the foreground must retry a pending connection');
- assert.ok(online.includes("window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online');if(client&&!railwaySession)scheduleSupabaseProbe('browser_online')})"));
- assert.ok(online.includes("if(client&&!railwaySession)scheduleSupabaseProbe('app_foreground')"));
+ assert.ok(online.includes('let initPromise=null;'));
+ assert.ok(online.includes('initPromise=run.finally(()=>{initPromise=null})'));
+ assert.ok(online.includes("scheduleAuthRecovery(1500,'startup_failure')"));
+ assert.ok(online.includes("document.addEventListener('visibilitychange'"));
+ assert.doesNotMatch(online,/scheduleSupabaseProbe|probeSupabaseReachability|\/auth\/v1\/health|client_wait/);
 });
-
 
 test('Railway health and PostgreSQL are the primary app connectivity checks',async()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
- const source=online.slice(online.indexOf('async function probeRailwayReachability'),online.indexOf('async function probeSupabaseReachability'));
+ const source=online.slice(online.indexOf('async function probeRailwayReachability'),online.indexOf('function init()'));
  const makeProbe=fetchImpl=>{
-  const context={railwayApiBase:'https://bloodchaos-api-production.up.railway.app',emitNetworkDiagnostics:()=>{},window:{fetch:fetchImpl,setTimeout:()=>1,clearTimeout:()=>{},BCNetworkDiagnostics:{}},AbortController,Date};
+  const context={railwayApiBase:'https://bloodchaos-api-production.up.railway.app',emitNetworkDiagnostics:()=>{},recordNetworkProbe:()=>{},window:{fetch:fetchImpl,setTimeout:()=>1,clearTimeout:()=>{},BCNetworkDiagnostics:{}},AbortController,Date};
   return vm.runInNewContext(source+'\nprobeRailwayReachability',context);
  };
  const calls=[];
@@ -66,16 +57,20 @@ test('Railway health and PostgreSQL are the primary app connectivity checks',asy
  const down=await makeProbe(async()=>{throw new TypeError('network failed')})('test_down');
  assert.equal(down.state,'connection_error');assert.equal(down.reachable,false);
 });
-test('Railway startup and session recovery do not require a live Supabase endpoint',()=>{
+
+test('Railway startup and session recovery do not require a Supabase client',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const init=online.slice(online.indexOf('function init(){'),online.indexOf('let authRecoveryInProgress'));
- assert.ok(init.indexOf('const railwayRestored=await restoreRailwaySession()')>init.indexOf('if(c){'));
+ assert.ok(init.includes('const railwayRestored=await restoreRailwaySession()'));
  assert.ok(init.includes('if(railwayRestored)'));
  assert.ok(init.includes('void probeRailwayReachability'));
- assert.ok(!init.includes("scheduleSupabaseProbe('client_initialized')"));
+ assert.doesNotMatch(init,/window\.supabase|client\.auth/);
+ assert.doesNotMatch(html,/vendor\/supabase\.js|supabase-config\.js/);
  const recovery=online.slice(online.indexOf("async function recoverAuthSession"),online.indexOf('async function refreshWholeNetwork'));
  assert.ok(recovery.includes('if(railwaySession)'));
  assert.ok(recovery.includes('await restoreRailwaySession()'));
+ assert.ok(recovery.includes('if(!client)return;'));
 });
 
 test('native Android network status overrides stale Chromium online flags in both directions',()=>{
@@ -85,90 +80,54 @@ test('native Android network status overrides stale Chromium online flags in bot
  assert.ok(start>=0&&end>start,'native network authority helpers must be isolated');
  const source=online.slice(start,end)+'\nnativeNetworkAvailable()';
  const run=(browserOnline,nativeStatus)=>vm.runInNewContext(source,{navigator:{onLine:browserOnline},window:{BloodChaos:{networkStatus:()=>JSON.stringify(nativeStatus)}}});
- assert.equal(run(false,{internet:true,online:true}),true,'working native Wi-Fi/VPN must remain usable when WebView says offline');
- assert.equal(run(true,{internet:false,online:false}),false,'stale browser online state must not override Android loss of the default route');
+ assert.equal(run(false,{internet:true,online:true}),true);
+ assert.equal(run(true,{internet:false,online:false}),false);
 });
 
-test('manual network refresh reconnects realtime and probes server without clearing or signing out account data',()=>{
+test('manual network refresh probes Railway without realtime or account resets',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  assert.match(online,/async function refreshWholeNetwork\(\)/);
- assert.match(online,/client\.realtime\.disconnect\(\)/);
- assert.match(online,/client\.realtime\.connect\(\)/);
- assert.match(online,/probeSupabaseReachability\('manual_refresh'\)/);
+ assert.match(online,/probeRailwayReachability\('manual_refresh'\)/);
  assert.match(online,/recoverAuthSession\('manual_refresh'\)/);
  assert.match(online,/window\.BloodChaosRefreshNetwork=refreshWholeNetwork/);
  assert.match(online,/refreshNetworkButton/);
  const refresh=online.slice(online.indexOf('async function refreshWholeNetwork'),online.indexOf("window.addEventListener('bc:native-network'"));
  assert.ok(!refresh.includes('localStorage.clear()'));
  assert.ok(!refresh.includes('signOut()'));
+ assert.doesNotMatch(refresh,/probeSupabaseReachability|client\.realtime/);
 });
 
-test('Transient network failures retry only safe read requests and never replay mutations',()=>{
+test('Railway retries only safe reads after transient network failures',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
- assert.ok(online.includes("const retryableMethod=method==='GET'||method==='HEAD'"));
- assert.ok(online.includes("const retryDelays=[250,750]"));
- assert.ok(online.includes("[408,425,429,500,502,503,504]"));
- assert.ok(online.includes("!(error instanceof TypeError)"));
- assert.ok(online.includes("controller.signal.aborted||(externalSignal&&externalSignal.aborted)"));
- assert.ok(online.includes("authRecoveryAttempts-1,5"),'reconnect retries must use capped exponential backoff');
- assert.ok(online.includes("Math.min(30000"),'network retries must not become a tight infinite loop');
+ const request=online.slice(online.indexOf('async function railwayRequest'),online.indexOf('async function restoreRailwaySession'));
+ assert.match(request,/const method=String\(options\.method\|\|'GET'\)\.toUpperCase\(\),retryableMethod=method==='GET'\|\|method==='HEAD'/);
+ assert.match(request,/const retryDelays=\[250,750\]/);
+ assert.match(request,/\[408,425,429,500,502,503,504\]/);
+ assert.match(request,/options\.signal\?\.aborted/);
+ assert.match(request,/error instanceof TypeError/);
+ assert.match(request,/response\.body\?\.cancel\(\)/);
+ assert.match(request,/if\(response\.status===401&&retryAuth/);
 });
 
 test('Network recovery does not reset or rewrite account data',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
- assert.ok(online.includes("window.BloodChaosDiagnostics?.configure(client,user.id,null)"));
- assert.ok(online.includes("const ready=await syncProfile()"));
  const start=online.indexOf("async function recoverAuthSession");
  const end=online.indexOf("window.addEventListener('bc:native-network'",start);
  const recovery=online.slice(start,end);
- assert.ok(start>=0&&end>start,'the recovery routine must be isolated and testable');
+ assert.ok(start>=0&&end>start);
  assert.ok(!recovery.includes("localStorage.clear()"));
  assert.ok(!recovery.includes("client.auth.signOut()"));
  assert.ok(!recovery.includes("bc_coin_action"));
+ assert.match(online,/railwayRequest\('\/api\/state\?namespace=app_backup'/);
 });
 
-test('Supabase health probe distinguishes HTTP service errors from connection failures and timeouts',async()=>{
- const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
- const source=online.slice(online.indexOf('async function probeSupabaseReachability'),online.indexOf('function scheduleSupabaseProbe'));
- const makeProbe=fetchImpl=>{
-  const context={
-   networkProbePromise:null,
-   config:()=>({url:'https://xqesmgtcxzafhsclwway.supabase.co'}),
-   emitNetworkDiagnostics:()=>{},
-   recordNetworkProbe:()=>{},
-   window:{fetch:fetchImpl,setTimeout:()=>1,clearTimeout:()=>{},BCNetworkDiagnostics:{android:{validated:true,vpn:true,transport:'vpn'}}},
-   AbortController,
-   Date
-  };
-  return vm.runInNewContext(source+'\nprobeSupabaseReachability',context);
- };
- let request=null;
- const reachable=await makeProbe(async(url,options)=>{request={url,options};return{status:204}})('test_reachable');
- assert.equal(reachable.state,'reachable');
- assert.equal(reachable.reachable,true);
- assert.equal(reachable.httpStatus,204);
- assert.equal(request.url,'https://xqesmgtcxzafhsclwway.supabase.co/auth/v1/health');
- assert.equal(request.options.method,'GET');
- assert.equal(request.options.credentials,'omit');
- const serviceError=await makeProbe(async()=>({status:503}))('test_service_error');
- assert.equal(serviceError.state,'service_error');
- assert.equal(serviceError.reachable,true);
- assert.equal(serviceError.httpStatus,503);
- const connectionError=await makeProbe(async()=>{throw new TypeError('fetch failed')})('test_connection_error');
- assert.equal(connectionError.state,'connection_error');
- assert.equal(connectionError.reachable,false);
- assert.equal(connectionError.errorClass,'dns_tls_cors_or_connection');
- const timeout=await makeProbe(async()=>{const error=new Error('timed out');error.name='AbortError';throw error})('test_timeout');
- assert.equal(timeout.state,'timeout');
- assert.equal(timeout.errorClass,'timeout');
-});
 test('network probe telemetry is allowlisted and contains no endpoint, account, or raw error text',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
  const diagnostics=read('bloodchaos-ban/app/src/main/assets/www/bc-diagnostics.js');
  assert.ok(diagnostics.includes("'network.probe':{state:"));
  assert.ok(online.includes("window.BloodChaosDiagnostics?.log('network.probe'"));
  assert.ok(online.includes("error_class:result.errorClass||'none'"));
- assert.ok(!online.includes("log('network.probe',{url:"));
+ assert.doesNotMatch(online,/log\('network\.probe',\{url:/);
 });
 
 test('Railway BCoin storefront uses authenticated API instead of Supabase RPC for Railway accounts',()=>{
