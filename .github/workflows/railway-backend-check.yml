@@ -6,6 +6,8 @@ on:
       - railway-simple-auth
     paths:
       - "bloodchaos-ban/railway-backend/**"
+      - "bloodchaos-ban/app/src/main/assets/www/online.js"
+      - "bloodchaos-ban/app/src/main/assets/www/index.html"
       - ".github/workflows/railway-backend-check.yml"
   workflow_dispatch:
 
