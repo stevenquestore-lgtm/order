@@ -169,6 +169,15 @@ const server=http.createServer(async(req,res)=>{
       return send(res,201,{ok:true,pendingVerification:true,message:"Проверь почту и подтверди адрес."});
     }catch(e){return send(res,e.status||500,{error:e.message||"Registration failed"});}
   }
+  if(req.method==="POST"&&u.pathname==="/api/auth/resend-verification"){
+    try{
+      const b=await readJson(req),email=String(b.email||"").trim().toLowerCase();
+      if(!allowAttempt("resend:"+email,3,60*60*1000))return send(res,429,{error:"Слишком много запросов. Повтори позже."});
+      const r=await pool.query("select id,email from bc_users where email=$1 and email_verified_at is null",[email]);
+      if(r.rowCount)await issueVerification(r.rows[0]);
+      return send(res,200,{ok:true,message:"Если аккаунт ожидает подтверждения, письмо отправлено."});
+    }catch(e){return send(res,e.status||502,{error:"Не удалось отправить письмо подтверждения"});}
+  }
   if(req.method==="GET"&&u.pathname==="/api/auth/verify"){
     try{
       if(!pool)return sendHtml(res,503,"Сервис временно недоступен.");
