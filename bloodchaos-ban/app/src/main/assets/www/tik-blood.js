@@ -6,8 +6,8 @@
   const viewer = $("tbViewer"), page = $("tikblood");
   if (!video || !status || !counter || !viewer || !page) return;
 
-  const CONFIG = window.BC_SUPABASE_CONFIG || {};
-  const FEED_URL = String(CONFIG.url || "").replace(/\/$/, "") + "/functions/v1/tik-blood-feed";
+  // Feed metadata comes from Railway; MP4 bytes always stream directly from Pixabay CDN.
+  const FEED_URL = "https://bloodchaos-api-production.up.railway.app/api/tik-blood/feed";
   // Keep a small independent feed cache for every genre so switching tabs is instant.
   const CACHE_KEY = "bc_tikblood_pixabay_cache_v9:";
   const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v8";
@@ -315,45 +315,12 @@
   function mediaUrl(element) { return element.dataset.tbUrl || ""; }
   function playbackUrl(source) {
     // A media element can play a cross-origin MP4 without CORS. Prefer Pixabay's
-    // CDN directly to avoid adding a Supabase Edge hop to every byte of every clip.
+    // Stream MP4 bytes directly from Pixabay CDN without a server-side media proxy.
     try {
       const parsed = new URL(source);
       if (parsed.protocol === "https:" && parsed.hostname === "cdn.pixabay.com") return parsed.href;
     } catch (_) {}
     return source;
-  }
-  function proxyPlaybackUrl(source) {
-    try {
-      const parsed = new URL(source);
-      if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.pixabay.com") return "";
-      const proxy = new URL(FEED_URL.replace("/tik-blood-feed", "/tik-blood-video"));
-      proxy.searchParams.set("src", parsed.href);
-      return proxy.href;
-    } catch (_) { return ""; }
-  }
-  function tryProxyFallback(element, reason) {
-    if (!element || element.dataset.tbProxyTried === "1") return false;
-    const fallback = proxyPlaybackUrl(mediaUrl(element));
-    if (!fallback) return false;
-    element.dataset.tbProxyTried = "1";
-    if (element === video && bufferRecoveryTimer) {
-      window.clearTimeout(bufferRecoveryTimer);
-      bufferRecoveryTimer = 0;
-    }
-    if (element === standby && standbyRecoveryTimer) {
-      window.clearTimeout(standbyRecoveryTimer);
-      standbyRecoveryTimer = 0;
-    }
-    diag("tik.media.proxy_fallback", {
-      slot: element === video ? "active" : "standby",
-      reason: String(reason || "network"),
-      fallback: "supabase-edge"
-    });
-    try { element.pause(); } catch (_) {}
-    element.src = fallback;
-    element.load();
-    if (element === video) playActive();
-    return true;
   }
   function clearMedia(element) {
     if (element === video && bufferRecoveryTimer) { window.clearTimeout(bufferRecoveryTimer); bufferRecoveryTimer = 0; }
@@ -407,7 +374,6 @@
   }
   function skipStalledVideo(element, reason) {
     if (element !== video || !isPageActive()) return;
-    if (tryProxyFallback(element, "buffer_timeout")) return;
     if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
     bufferRecoveryTimer = 0;
     const failed = videos[index];
@@ -534,10 +500,6 @@
         }
         return null;
       });
-    }
-    if (!CONFIG.url) {
-      setStatus("НЕТ ПОДКЛЮЧЕНИЯ К СЕРВЕРУ ЛЕНТЫ.");
-      return null;
     }
     feedController = new AbortController();
     const controller = feedController;
@@ -771,7 +733,6 @@
 
   function retireStandby(element) {
     if (element !== standby) return;
-    if (tryProxyFallback(element, "standby_buffer_timeout")) return;
     if (standbyRecoveryTimer) window.clearTimeout(standbyRecoveryTimer);
     standbyRecoveryTimer = 0;
     const failedUrl = mediaUrl(element);
@@ -880,7 +841,6 @@
         if (element === standby) retireStandby(element);
         return;
       }
-      if (tryProxyFallback(element, "media_error")) return;
       if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
       bufferRecoveryTimer = 0;
       lastErrorUrl = mediaUrl(element);
