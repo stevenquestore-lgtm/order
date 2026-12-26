@@ -46,7 +46,7 @@ async function restoreRailwaySession(){
  }
 }
 
-let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
+let client=null,user=null,profile=null,notificationChannel=null,playersCache=[],adminRole=null,accountAccessCheckPromise=null;
 let initPromise=null,networkProbePromise=null,networkProbeTimer=0;
 let cloudNotificationsUserId=null,cloudNotificationsLoadedUserId=null,cloudNotificationsPromise=null,cloudNotificationsGeneration=0;
 let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0;
@@ -527,21 +527,17 @@ async function waitForBackupIdle(){
  while(backupBusy)await new Promise(resolve=>setTimeout(resolve,50));
 }
 
-function setChatMuted(){}
 async function closeOnlineSession(message){
  window.BloodChaosDiagnostics?.configure(null,null,null);
  say('authStatus',message);
  if(duelRoom){try{await duelLeave()}catch(e){console.warn('Duel leave after access denial:',e)}}
- for(const ch of [globalChannel,presenceChannel,dmChannel,notificationChannel]){
-  if(ch){try{await client.removeChannel(ch)}catch(e){console.warn('Channel cleanup:',e)}}
- }
- globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
+ if(notificationChannel){try{await client.removeChannel(notificationChannel)}catch(e){console.warn('Notification channel cleanup:',e)}}
+ notificationChannel=null;
  try{await client.auth.signOut()}catch(e){console.warn('Sign-out after access denial:',e)}
- user=null;profile=null;adminRole=null;profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;resetCloudNotificationState();setChatMuted(false);
+ user=null;profile=null;adminRole=null;profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;notificationChannel=null;resetCloudNotificationState();
  bloodAuthChanged();
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
- $('globalMessages')?.replaceChildren();$('directMessages')?.replaceChildren();
  showApp();
 }
 async function checkAccountAccess(){
@@ -565,8 +561,6 @@ async function checkAccountAccess(){
    return true;
   }
   const lock=data.find(x=>x?.kind==='account_lock');
-  const mute=data.find(x=>x?.kind==='chat_mute');
-  setChatMuted(!!mute,mute?.reason||'');
   if(!lock)return true;
   const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
   await closeOnlineSession('ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+(lock.reason||'Нарушение правил'));
@@ -1077,9 +1071,8 @@ $('signOut').onclick=async()=>{
   await Promise.race([save(),new Promise(resolve=>window.setTimeout(resolve,1800))]);
  }catch(error){console.warn('BLOODCHAOS backup before logout did not finish; local data is retained:',error)}
  try{if(duelRoom)await Promise.race([duelLeave(),new Promise(resolve=>window.setTimeout(resolve,1200))])}catch(error){console.warn('Duel cleanup during logout:',error)}
- const channels=[globalChannel,presenceChannel,dmChannel,notificationChannel].filter(Boolean);
- if(client&&channels.length)void Promise.allSettled(channels.map(channel=>client.removeChannel(channel)));
- globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
+ if(client&&notificationChannel)void client.removeChannel(notificationChannel).catch(()=>{});
+ notificationChannel=null;
  try{if(railwaySession?.refresh_token)await fetch(railwayApiBase+'/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:railwaySession.refresh_token})})}catch(error){console.warn('Railway logout request failed:',error)}
  try{if(client)await client.auth.signOut({scope:'local'})}catch(error){console.warn('Local Supabase sign-out reported an error:',error)}
  railwaySession=null;localStorage.removeItem(railwaySessionKey);
@@ -1088,11 +1081,9 @@ $('signOut').onclick=async()=>{
  onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;
  postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState();
  window.BloodChaosDiagnostics?.configure(null,null,null);
- setChatMuted(false);activeRoom='general';
  try{sessionStorage.removeItem('bc_private_open')}catch(error){}
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
- $('globalMessages')?.replaceChildren();$('directMessages')?.replaceChildren();
  say('onlineCount','—');say('authStatus','ВЫ ВЫШЛИ ИЗ АККАУНТА. Чтобы войти снова, введи email и пароль.');
  void bloodAuthChanged();showApp();
  if(button)button.disabled=false;
