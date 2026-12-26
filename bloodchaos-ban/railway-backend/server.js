@@ -293,6 +293,156 @@ const server=http.createServer(async(req,res)=>{
     }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Equipment action failed"});}
     finally{db.release();}
   }
+
+  if(req.method==="POST"&&u.pathname==="/api/steel/action"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req),action=String(body.action||"").trim().toLowerCase(),payload=body.payload&&typeof body.payload==="object"&&!Array.isArray(body.payload)?body.payload:{},requestId=String(body.requestId||"");
+      if(!["load","start","finish","abandon","buy_class","select_class","buy_paint","select_paint"].includes(action))return send(res,400,{error:"Unknown Steel Arena action"});
+      await db.query("begin");
+      await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      await db.query("insert into bc_steel_accounts(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      const walletResult=await db.query("select * from bc_wallets where user_id=$1 for update",[user.id]);
+      let wallet=walletResult.rows[0];
+      const accountResult=await db.query("select * from bc_steel_accounts where user_id=$1 for update",[user.id]);
+      let account=accountResult.rows[0];
+      const state=()=>({balance:Number(wallet.balance||0),unlocked:account.unlocked_classes,selected:account.selected_class,paint:account.selected_paint,unlockedPaints:account.unlocked_paints,bestKills:Number(account.best_kills||0)});
+      if(action==="load"){await db.query("commit");return send(res,200,{state:state()});}
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)){await db.query("rollback");return send(res,400,{error:"Invalid Steel Arena request ID"});}
+      await db.query("insert into bc_steel_requests(user_id,request_id,action) values($1,$2,$3) on conflict(user_id,request_id) do nothing",[user.id,requestId,action]);
+      const cached=await db.query("select action,response from bc_steel_requests where user_id=$1 and request_id=$2 for update",[user.id,requestId]);
+      if(!cached.rowCount||cached.rows[0].action!==action){await db.query("rollback");return send(res,409,{error:"Steel Arena request ID was already used"});}
+      if(cached.rows[0].response){await db.query("commit");return send(res,200,cached.rows[0].response);}
+      let response={};
+      if(action==="start"){
+        const mode=String(payload.mode||"survival"),map=String(payload.map||"depot"),tankClass=String(payload.class||account.selected_class);
+        if(!["survival","capture","defense"].includes(mode)||!["depot","canyon","arctic"].includes(map)||tankClass!==account.selected_class||account.unlocked_classes?.[tankClass]!==true){await db.query("rollback");return send(res,400,{error:"Выбранный режим, карта или танк не подтверждены ангаром."});}
+        await db.query("update bc_steel_runs set status='abandoned',finished_at=now() where user_id=$1 and status='active'",[user.id]);
+        const created=await db.query("insert into bc_steel_runs(user_id,mode,map,tank_class) values($1,$2,$3,$4) returning id,started_at",[user.id,mode,map,tankClass]);
+        response={run_id:created.rows[0].id,started_at:created.rows[0].started_at,state:state()};
+      }else if(action==="abandon"){
+        const runId=String(payload.run_id||"");
+        const changed=await db.query("update bc_steel_runs set status='abandoned',finished_at=clock_timestamp() where id=$1 and user_id=$2 and status='active' returning id",[runId,user.id]);
+        response={abandoned:!!changed.rowCount};
+      }else if(action==="finish"){
+        const runId=String(payload.run_id||"");
+        const run=await db.query("select * from bc_steel_runs where id=$1 and user_id=$2 for update",[runId,user.id]);
+        if(!run.rowCount||run.rows[0].status!=="active"){await db.query("rollback");return send(res,409,{error:"Операция уже закрыта или не принадлежит аккаунту."});}
+        const current=run.rows[0],elapsed=Math.max(0,Math.floor((Date.now()-new Date(current.started_at).getTime())/1000));
+        if(elapsed>7200){
+          await db.query("update bc_steel_runs set status='abandoned',finished_at=now(),elapsed_seconds=$2 where id=$1",[runId,elapsed]);
+          response={state:state(),reward_bc:0,validated_kills:0,validated_wave:1,validated_bosses:0,elapsed_seconds:elapsed,won:false,abandoned:true};
+        }else{
+          let maxWave=1,elapsedToWave=0;
+          if(current.mode==="survival"){
+            for(let i=1;i<=7;i++){
+              const duration=i===1?18:i===2?25:i===3?32:32+(i-3)*5;
+              elapsedToWave+=duration+(i<7?5:0);
+              if(elapsed<elapsedToWave)break;
+              maxWave=i;
+            }
+          }
+          const claimedKills=Math.max(0,Math.min(10000,Number.parseInt(payload.kills,10)||0));
+          const claimedWave=Math.max(1,Math.min(1000,Number.parseInt(payload.wave,10)||1));
+          const claimedBosses=Math.max(0,Math.min(100,Number.parseInt(payload.bosses,10)||0));
+          const validWave=Math.min(claimedWave,maxWave),validKills=Math.min(claimedKills,Math.max(0,Math.floor(elapsed*.35)),500),validBosses=Math.min(claimedBosses,Math.floor(validWave/5));
+          const minSeconds=current.mode==="capture"?45:current.mode==="defense"?90:60;
+          const qualified=elapsed>=minSeconds;
+          const kills=qualified?validKills:0,wave=qualified?validWave:1,bosses=qualified?validBosses:0;
+          const rewards=await db.query("select count(*)::int as count from bc_steel_wave_rewards where user_id=$1 and run_id=$2 and wave between 1 and 7",[user.id,runId]);
+          const won=Number(rewards.rows[0]?.count||0)>=7;
+          await db.query("update bc_steel_accounts set best_kills=greatest(best_kills,$2),updated_at=now() where user_id=$1",[user.id,kills]);
+          account=(await db.query("select * from bc_steel_accounts where user_id=$1",[user.id])).rows[0];
+          await db.query("update bc_steel_runs set status='finished',finished_at=now(),elapsed_seconds=$2,claimed_kills=$3,validated_kills=$4,claimed_wave=$5,validated_wave=$6,claimed_bosses=$7,validated_bosses=$8,won=$9,xp_awarded=0,credits_awarded=0 where id=$1",[runId,elapsed,claimedKills,kills,claimedWave,wave,claimedBosses,bosses,won]);
+          await db.query("insert into bc_steel_rewards(run_id,user_id,credits,xp,kills,wave,bosses,won) values($1,$2,0,0,$3,$4,$5,$6) on conflict(run_id) do nothing",[runId,user.id,kills,wave,bosses,won]);
+          const paid=await db.query("select coalesce(sum(amount),0)::bigint as amount from bc_coin_ledger where user_id=$1 and source_key like $2",[user.id,"steel-wave:"+runId+":%"]);
+          wallet=(await db.query("select * from bc_wallets where user_id=$1",[user.id])).rows[0];
+          response={state:state(),reward_bc:Number(paid.rows[0]?.amount||0),validated_kills:kills,validated_wave:wave,validated_bosses:bosses,elapsed_seconds:elapsed,won};
+        }
+      }else{
+        if(action==="buy_class"||action==="select_class"){
+          const tankClass=String(payload.class||"");
+          const prices={medium:0,scout:350,heavy:700,assault:1100,destroyer:1600,artillery:2200};
+          if(!(tankClass in prices)){await db.query("rollback");return send(res,400,{error:"Неизвестный танк."});}
+          if(action==="buy_class"&&!account.unlocked_classes?.[tankClass]){
+            const cost=prices[tankClass];if(Number(wallet.balance)<cost){await db.query("rollback");return send(res,409,{error:"Недостаточно BCoin."});}
+            if(cost>0){
+              wallet=(await db.query("update bc_wallets set balance=balance-$2,lifetime_spent=lifetime_spent+$2,updated_at=now() where user_id=$1 returning *",[user.id,cost])).rows[0];
+              await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'steel_garage',$3,$4,$5,'spend','steel_garage',$4,$6) on conflict do nothing",[user.id,-cost,"steel-garage:"+requestId,requestId,wallet.balance,"Покупка танка: "+tankClass]);
+            }
+            account=(await db.query("update bc_steel_accounts set unlocked_classes=jsonb_set(unlocked_classes,array[$2],'true'::jsonb,true),selected_class=$2,updated_at=now() where user_id=$1 returning *",[user.id,tankClass])).rows[0];
+          }else{
+            if(account.unlocked_classes?.[tankClass]!==true){await db.query("rollback");return send(res,409,{error:"Этот танк ещё закрыт."});}
+            account=(await db.query("update bc_steel_accounts set selected_class=$2,updated_at=now() where user_id=$1 returning *",[user.id,tankClass])).rows[0];
+          }
+        }else{
+          const paint=String(payload.paint||""),prices={olive:0,desert:250,arctic:250,digital:500,overlord:650,wraith:700,abyss:800,toxin:650};
+          if(!(paint in prices)){await db.query("rollback");return send(res,400,{error:"Неизвестный камуфляж."});}
+          if(action==="buy_paint"&&!account.unlocked_paints?.[paint]){
+            const cost=prices[paint];if(Number(wallet.balance)<cost){await db.query("rollback");return send(res,409,{error:"Недостаточно BCoin."});}
+            if(cost>0){
+              wallet=(await db.query("update bc_wallets set balance=balance-$2,lifetime_spent=lifetime_spent+$2,updated_at=now() where user_id=$1 returning *",[user.id,cost])).rows[0];
+              await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'steel_paint',$3,$4,$5,'spend','steel_garage',$4,$6) on conflict do nothing",[user.id,-cost,"steel-paint:"+requestId,requestId,wallet.balance,"Покупка камуфляжа: "+paint]);
+            }
+            account=(await db.query("update bc_steel_accounts set unlocked_paints=jsonb_set(unlocked_paints,array[$2],'true'::jsonb,true),selected_paint=$2,updated_at=now() where user_id=$1 returning *",[user.id,paint])).rows[0];
+          }else{
+            if(account.unlocked_paints?.[paint]!==true){await db.query("rollback");return send(res,409,{error:"Этот камуфляж ещё закрыт."});}
+            account=(await db.query("update bc_steel_accounts set selected_paint=$2,updated_at=now() where user_id=$1 returning *",[user.id,paint])).rows[0];
+          }
+        }
+        wallet=(await db.query("select * from bc_wallets where user_id=$1",[user.id])).rows[0];
+        response={state:state()};
+      }
+      await db.query("update bc_steel_requests set response=$3::jsonb where user_id=$1 and request_id=$2",[user.id,requestId,JSON.stringify(response)]);
+      await db.query("commit");
+      return send(res,200,response);
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Steel Arena action failed"});}
+    finally{db.release();}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/steel/wave-reward"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req),runId=String(body.runId||""),wave=Number(body.wave),kills=Number(body.kills),requestId=String(body.requestId||"");
+      const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if(!uuid.test(runId)||!uuid.test(requestId)||!Number.isInteger(wave)||wave<1||wave>7||!Number.isInteger(kills)||kills<0){return send(res,400,{error:"Некорректный запрос награды волны."});}
+      await db.query("begin");
+      await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      const walletRow=await db.query("select * from bc_wallets where user_id=$1 for update",[user.id]);let wallet=walletRow.rows[0];
+      await db.query("insert into bc_steel_wave_daily(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      await db.query("update bc_steel_wave_daily set daily_date=current_date,rewarded=0,updated_at=now() where user_id=$1 and daily_date<>current_date",[user.id]);
+      await db.query("insert into bc_steel_wave_requests(user_id,request_id,action) values($1,$2,'wave_reward') on conflict(user_id,request_id) do nothing",[user.id,requestId]);
+      const request=await db.query("select action,response from bc_steel_wave_requests where user_id=$1 and request_id=$2 for update",[user.id,requestId]);
+      if(!request.rowCount||request.rows[0].action!=="wave_reward"){await db.query("rollback");return send(res,409,{error:"Идентификатор уже использован."});}
+      if(request.rows[0].response){await db.query("commit");return send(res,200,request.rows[0].response);}
+      const run=await db.query("select * from bc_steel_runs where id=$1 and user_id=$2 and mode='survival' and status in ('active','finished') for update",[runId,user.id]);
+      if(!run.rowCount){await db.query("rollback");return send(res,404,{error:"Операция выживания не найдена."});}
+      const elapsed=Math.max(0,Math.floor((Date.now()-new Date(run.rows[0].started_at).getTime())/1000));
+      let maxWave=0,elapsedToWave=0;
+      for(let i=1;i<=7;i++){const duration=i===1?18:i===2?25:i===3?32:32+(i-3)*5;elapsedToWave+=duration+(i<7?5:0);if(elapsed<elapsedToWave)break;maxWave=i;}
+      if(wave>maxWave){await db.query("rollback");return send(res,409,{error:"Эта волна ещё не подтверждена сервером."});}
+      const validKills=Math.min(Math.max(0,kills),Math.max(0,Math.floor(elapsed*.35)),4+wave*2);
+      if(validKills<4+wave*2){await db.query("rollback");return send(res,409,{error:"Недостаточно подтверждённых уничтожений для награды этой волны."});}
+      const existing=await db.query("select reward from bc_steel_wave_rewards where user_id=$1 and run_id=$2 and wave=$3",[user.id,runId,wave]);
+      if(existing.rowCount){
+        const response={confirmed:true,already_claimed:true,reward_bc:0,validated_wave:wave,validated_kills:validKills,state:{balance:Number(wallet.balance)}};
+        await db.query("update bc_steel_wave_requests set response=$3::jsonb where user_id=$1 and request_id=$2",[user.id,requestId,JSON.stringify(response)]);
+        await db.query("commit");return send(res,200,response);
+      }
+      const daily=await db.query("select rewarded from bc_steel_wave_daily where user_id=$1 for update",[user.id]);
+      const reward=Math.min(validKills*3+(wave===7?300:0),Math.max(0,3000-Number(daily.rows[0]?.rewarded||0)));
+      if(reward>0){
+        wallet=(await db.query("update bc_wallets set balance=balance+$2,lifetime_earned=lifetime_earned+$2,daily_earned=daily_earned+$2,updated_at=now() where user_id=$1 returning *",[user.id,reward])).rows[0];
+        await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'steel_wave_reward',$3,$4,$5,'earn','steel_wave',$4,$6) on conflict do nothing",[user.id,reward,"steel-wave:"+runId+":"+wave,"steel-wave:"+runId+":"+wave,wallet.balance,"Steel Arena · волна "+wave]);
+        await db.query("update bc_steel_wave_daily set rewarded=rewarded+$2,updated_at=now() where user_id=$1",[user.id,reward]);
+      }
+      await db.query("insert into bc_steel_wave_rewards(user_id,run_id,wave,reward) values($1,$2,$3,$4)",[user.id,runId,wave,reward]);
+      const response={confirmed:true,already_claimed:false,reward_bc:reward,validated_wave:wave,validated_kills:validKills,daily_rewarded:Number(daily.rows[0]?.rewarded||0)+reward,state:{balance:Number(wallet.balance)}};
+      await db.query("update bc_steel_wave_requests set response=$3::jsonb where user_id=$1 and request_id=$2",[user.id,requestId,JSON.stringify(response)]);
+      await db.query("commit");return send(res,200,response);
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Steel Arena wave reward failed"});}
+    finally{db.release();}
+  }
+
   if(req.method==="POST"&&u.pathname==="/api/arcade/action"){
     const db=await pool.connect();
     try{
