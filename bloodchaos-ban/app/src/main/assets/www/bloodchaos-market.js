@@ -8,7 +8,8 @@ const categoryNames={digital:'ЦИФРОВЫЕ ТОВАРЫ',games:'ИГРЫ И 
 const money=(price,currency)=>{try{return new Intl.NumberFormat('ru-RU',{style:'currency',currency:currency||'EUR',maximumFractionDigits:2}).format(Number(price)||0)}catch(e){return (Number(price)||0).toFixed(2)+' '+(currency||'EUR')}};
 function status(message,error=false){const n=$('bcProductsStatus');if(n){n.textContent=message;n.style.color=error?'#ff9da8':'#d7c18d'}}
 function context(){return window.BloodChaosStoreContext||null}
-function client(){return state.client||context()?.client||null}\nfunction railwayMarket(){return window.BloodChaosMarketAPI?.available?.()===true}\nfunction fileBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||'').split(',')[1]||'');reader.onerror=()=>reject(reader.error||new Error('Не удалось прочитать фото.'));reader.readAsDataURL(file)})}
+function client(){return state.client||context()?.client||null}
+function railwayMarket(){return window.BloodChaosMarketAPI?.available?.()===true}\nfunction fileBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||'').split(',')[1]||'');reader.onerror=()=>reject(reader.error||new Error('Не удалось прочитать фото.'));reader.readAsDataURL(file)})}
 function isOwner(){return state.role==='owner'}
 function setAdminVisibility(){const box=$('bcProductsAdmin');if(box)box.classList.toggle('hidden',!isOwner())}
 function normalizeGallery(p){let urls=Array.isArray(p.image_urls)?p.image_urls.filter(x=>typeof x==='string'&&x):[];const paths=Array.isArray(p.image_paths)?p.image_paths:[];if(!urls.length&&p.image_url)urls=[p.image_url];return urls.slice(0,MAX_IMAGES).map((url,i)=>({url,path:typeof paths[i]==='string'?paths[i]:(i===0?p.image_path:null),file:null,preview:url}))}
