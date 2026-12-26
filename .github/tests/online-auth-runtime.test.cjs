@@ -61,7 +61,7 @@ test('commander rating, notifications and administration use Railway endpoints',
 
 test('Supabase SDK, configuration, manual setup and unfinished password recovery are absent from the app UI',()=>{
  assert.doesNotMatch(html,/vendor\/supabase\.js|supabase-config\.js|id="onlineSetup"|id="forgotPassword"|id="authRecoveryPanel"/);
- assert.match(online,/const config=\(\)=>null/);
+ assert.doesNotMatch(online,/function config\(|const config=/);
  assert.doesNotMatch(online,/saveSupabase|BloodChaosHandleAuthCallback|client\.auth\.resetPasswordForEmail/);
  assert.match(online,/if\(!client\)return;/);
  assert.doesNotMatch(online,/client_wait/);
