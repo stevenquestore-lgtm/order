@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "assetVersion": 38,
+  "assetVersion": 39,
   "minAppVersionCode": 526,
   "description": "BLOODCHAOS web asset delta manifest. The APK remains the baseline for native Android changes.",
   "files": [
     {
       "path": "app.js",
-      "sha256": "ae205c35dc7b19c58a6467571b1dfd0f18e4a84291472d2da6af05acd30c5afb",
-      "size": 240477
+      "sha256": "3420ca39d37916f84f1ee7b3ae28b9fd195c4334f647756e6f04fecacbc92f80",
+      "size": 241780
     },
     {
       "path": "assets/bcoin/aurora-frame.svg",
@@ -50,6 +50,11 @@
       "size": 1113
     },
     {
+      "path": "bc-diagnostics.js",
+      "sha256": "59f1b720436304f3f600ead8c3b38fad2d3d71ed38dce76fe67fff9f7726b9ca",
+      "size": 5681
+    },
+    {
       "path": "bloodchaos-coins.css",
       "sha256": "5d2d174ec0efeb63efc935116a63a4042cb0e8ee54ac4f565b94d1a4baa857de",
       "size": 38896
@@ -86,8 +91,8 @@
     },
     {
       "path": "hikari-voice.js",
-      "sha256": "b6910afeff300b9d22eecb20307318899a9191825767571407d44818a1df1624",
-      "size": 15659
+      "sha256": "b90bddcf1db5cc1dec668a7f88d6533a60acb9dc4815dc5e704326515d5a0fea",
+      "size": 16601
     },
     {
       "path": "index.html",
@@ -96,8 +101,8 @@
     },
     {
       "path": "music-pack.js",
-      "sha256": "a887514d2a8edc75632b9a98a21e282563f5baf54f525ecd1f70483fa9dced40",
-      "size": 12981
+      "sha256": "50fa207f6046f2842124c8aec20f650cf40e445a5ddcd5a3084c6eab0f8ea4c1",
+      "size": 13819
     },
     {
       "path": "new-year-events.js",
@@ -106,8 +111,8 @@
     },
     {
       "path": "online.js",
-      "sha256": "c96f61e77e9eafb92e873e917b0dbb1a3fe64c8a262f36da4c22ecaa7e372e54",
-      "size": 119494
+      "sha256": "0cd80694bb4d5e4065c7d405cca747d7363c38d8805831c93009f8a8f01c52b6",
+      "size": 119777
     },
     {
       "path": "steel-arena-hangar.js",
