@@ -341,7 +341,72 @@ function localBackupSnapshot(){
 function readBackupBase(){
  try{const raw=localStorage.getItem(backupBaseKey),parsed=raw?JSON.parse(raw):null;return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.userId==='string'&&parsed.payload&&typeof parsed.payload==='object'&&!Array.isArray(parsed.payload)?parsed:null}catch(e){return null}
 }
+async function syncRailwayBackup(){
+ if(!railwaySession||!user)return true;
+ if(!legacyMigrationReadyForBackup)return false;
+ if(backupBusy){backupRefreshQueued=true;return false}
+ backupBusy=true;const syncingUserId=user.id;let retryForChanges=false;
+ try{
+  const result=await railwayRequest('/api/state?namespace=app_backup');
+  if(!user||user.id!==syncingUserId)return false;
+  const remote=result.data&&typeof result.data==='object'&&!Array.isArray(result.data)?result.data:{};
+  let current=localBackupSnapshot(),baseRecord=readBackupBase(),base=baseRecord?.payload||null;
+  if(baseRecord&&baseRecord.userId!==syncingUserId){
+   const oldChanges={},oldDeleted=[];
+   for(const [key,value] of Object.entries(current))if(baseRecord.payload[key]!==value)oldChanges[key]=value;
+   for(const key of Object.keys(baseRecord.payload))if(!Object.prototype.hasOwnProperty.call(current,key))oldDeleted.push(key);
+   if(Object.keys(oldChanges).length||oldDeleted.length){backupApplying=true;try{localStorage.setItem(backupPendingPrefix+baseRecord.userId,JSON.stringify({changes:oldChanges,deleted:oldDeleted}))}finally{backupApplying=false}}
+   backupApplying=true;
+   try{
+    for(const key of Object.keys(current))localStorage.removeItem(key);
+    for(const [key,value] of Object.entries(remote))if(typeof value==='string'&&!backupKeyExcluded(key))localStorage.setItem(key,value);
+   }finally{backupApplying=false}
+   current=localBackupSnapshot();base=remote;baseRecord={userId:syncingUserId,payload:remote};
+  }
+  const pendingKey=backupPendingPrefix+syncingUserId;let pending=null;
+  try{pending=JSON.parse(localStorage.getItem(pendingKey)||'null')}catch{}
+  const initial=baseRecord?.userId===syncingUserId?(baseRecord.payload||{}):(backupInitialSnapshot||{});
+  const merged={...remote};
+  for(const [key,value] of Object.entries(current)){
+   if(!Object.prototype.hasOwnProperty.call(initial,key)||initial[key]!==value)merged[key]=value;
+   else if(!Object.prototype.hasOwnProperty.call(merged,key))merged[key]=value;
+  }
+  if(baseRecord?.userId===syncingUserId){
+   for(const key of Object.keys(initial))if(!Object.prototype.hasOwnProperty.call(current,key))delete merged[key];
+  }
+  if(pending?.changes&&typeof pending.changes==='object')for(const [key,value] of Object.entries(pending.changes))if(!backupKeyExcluded(key))merged[key]=value;
+  if(Array.isArray(pending?.deleted))for(const key of pending.deleted)delete merged[key];
+  const before=localBackupSnapshot();
+  await railwayRequest('/api/state?namespace=app_backup',{method:'PUT',body:JSON.stringify({data:merged})});
+  if(!user||user.id!==syncingUserId)return false;
+  const after=localBackupSnapshot(),changedDuring=new Set();
+  for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
+   if(before[key]!==after[key]||Object.prototype.hasOwnProperty.call(before,key)!==Object.prototype.hasOwnProperty.call(after,key))changedDuring.add(key);
+  }
+  backupApplying=true;
+  try{
+   for(const key of new Set([...Object.keys(after),...Object.keys(merged)])){
+    if(changedDuring.has(key)||backupKeyExcluded(key))continue;
+    if(typeof merged[key]==='string')localStorage.setItem(key,merged[key]);else localStorage.removeItem(key);
+   }
+   localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:merged}));
+   localStorage.removeItem(pendingKey);
+  }finally{backupApplying=false}
+  backupInitialSnapshot=merged;backupDirty=changedDuring.size>0;retryForChanges=backupDirty;
+  say('authStatus','Аккаунт подключён · сохранения синхронизированы с Railway ✓');
+  return true;
+ }catch(error){
+  backupDirty=true;console.warn('BLOODCHAOS Railway cloud backup:',error);
+  say('authStatus','Аккаунт подключён, но облачное сохранение временно недоступно. Повторим автоматически.');
+  return false;
+ }finally{
+  backupBusy=false;
+  if(backupRefreshQueued){backupRefreshQueued=false;if(backupDirty)scheduleLocalBackup();return}
+  if(retryForChanges)scheduleLocalBackup();
+ }
+}
 async function syncLocalBackup(){
+ if(railwaySession)return syncRailwayBackup();
  if(!client||!user)return true;
  if(!legacyMigrationReadyForBackup)return false;
  if(backupBusy){backupRefreshQueued=true;return false}
