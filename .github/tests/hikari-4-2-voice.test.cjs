@@ -28,6 +28,7 @@ test('HIKARI 4.2 avoids wasteful retries for client errors and offline requests'
  const voice=read('hikari-voice.js');
  assert.match(voice,/function canUseNetwork\(\)/);
  assert.match(voice,/if\(typeof status\.internet==='boolean'\)return status\.internet/);
+ assert.match(voice,/if\(typeof status\.online==='boolean'\)return status\.online/);
  assert.match(voice,/return typeof navigator==='undefined'\|\|navigator\.onLine!==false/);
  assert.match(voice,/async function fetchVoiceCatalog\(url,cfg\)/);
  assert.match(voice,/signal:controller\.signal/);
