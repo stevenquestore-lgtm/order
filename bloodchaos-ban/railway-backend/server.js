@@ -346,7 +346,7 @@ const server=http.createServer(async(req,res)=>{
         }
       }else if(service==="modules"){
         const slots=["weapon","turret","engine","armor","tracks"];
-        const slotByItem={weapon_mk2:"weapon",weapon_mk3:"weapon",weapon_mk4:"weapon",turret_mk2:"turret",turret_mk3:"turret",turret_mk4:"turret",engine_mk2:"engine",engine_mk3:"engine",engine_mk4:"engine",armor_mk2:"armor",armor_mk3:"armor",armor_mk4:"armor",tracks_mk2:"tracks",tracks_mk3:"tracks",tracks_mk4:"tracks"};
+        const slotByItem={weapon_mk1:"weapon",weapon_mk2:"weapon",weapon_mk3:"weapon",weapon_mk4:"weapon",turret_mk1:"turret",turret_mk2:"turret",turret_mk3:"turret",turret_mk4:"turret",engine_mk1:"engine",engine_mk2:"engine",engine_mk3:"engine",engine_mk4:"engine",armor_mk1:"armor",armor_mk2:"armor",armor_mk3:"armor",armor_mk4:"armor",tracks_mk1:"tracks",tracks_mk2:"tracks",tracks_mk3:"tracks",tracks_mk4:"tracks"};
         const costs={weapon_mk2:450,weapon_mk3:1200,weapon_mk4:2600,turret_mk2:400,turret_mk3:1000,turret_mk4:2200,engine_mk2:450,engine_mk3:1200,engine_mk4:2600,armor_mk2:400,armor_mk3:1000,armor_mk4:2200,tracks_mk2:350,tracks_mk3:900,tracks_mk4:1900};
         const ownedRows=await db.query("select module_id from bc_steel_module_inventory where user_id=$1 and tank_class=$2 order by module_id",[user.id,tankClass]);
         const loadRows=await db.query("select slot,module_id from bc_steel_module_loadouts where user_id=$1 and tank_class=$2",[user.id,tankClass]);
@@ -362,7 +362,7 @@ const server=http.createServer(async(req,res)=>{
               await db.query("insert into bc_steel_module_inventory(user_id,tank_class,module_id) values($1,$2,$3) on conflict do nothing",[user.id,tankClass,item]);
               owned.push(item);
             }
-            response={purchased:true,already_owned:owned.includes(item)&&!costs[item],cost:costs[item]||0,state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout}};
+            response={purchased:true,already_owned:alreadyOwned,cost:alreadyOwned?0:(costs[item]||0),state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout}};
           }else{
             if(!baseLevel&&!owned.includes(item)){await db.query("rollback");return send(res,403,{error:"Сначала приобрети этот модуль для выбранного танка."});}
             await db.query("insert into bc_steel_module_loadouts(user_id,tank_class,slot,module_id) values($1,$2,$3,$4) on conflict(user_id,tank_class,slot) do update set module_id=excluded.module_id,updated_at=now()",[user.id,tankClass,slot,item]);
@@ -380,12 +380,13 @@ const server=http.createServer(async(req,res)=>{
           const equipmentSlot=slotByItem[item];
           if(!equipmentSlot||equipmentSlot!==slot){await db.query("rollback");return send(res,400,{error:"Неизвестный слот или оборудование."});}
           if(action==="purchase"){
-            if(!owned.includes(item)){
+            const alreadyOwned=owned.includes(item);
+            if(!alreadyOwned){
               await spend(costs[item],"steel-equipment","Покупка оборудования Steel Arena: "+tankClass+" · "+item);
               await db.query("insert into bc_steel_equipment_inventory(user_id,tank_class,equipment_id) values($1,$2,$3) on conflict do nothing",[user.id,tankClass,item]);
               owned.push(item);
             }
-            response={purchased:true,already_owned:owned.includes(item)&&!costs[item],cost:costs[item],state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout}};
+            response={purchased:true,already_owned:alreadyOwned,cost:alreadyOwned?0:costs[item],state:{balance:Number(wallet.balance),tank_class:tankClass,owned,loadout}};
           }else{
             if(!owned.includes(item)){await db.query("rollback");return send(res,403,{error:"Сначала приобрети это оборудование для выбранного танка."});}
             await db.query("insert into bc_steel_equipment_loadouts(user_id,tank_class,slot,equipment_id) values($1,$2,$3,$4) on conflict(user_id,tank_class,slot) do update set equipment_id=excluded.equipment_id,updated_at=now()",[user.id,tankClass,slot,item]);
@@ -402,12 +403,13 @@ const server=http.createServer(async(req,res)=>{
         else{
           if(!slots[slot]?.includes(item)){await db.query("rollback");return send(res,400,{error:"Предмет не подходит к выбранному слоту."});}
           if(action==="purchase"){
-            if(!owned.includes(item)){
+            const alreadyOwned=owned.includes(item);
+            if(!alreadyOwned){
               await spend(costs[item],"steel-cosmetic","Покупка предмета коллекции Steel Arena: "+item);
               await db.query("insert into bc_steel_cosmetic_inventory(user_id,item_id) values($1,$2) on conflict do nothing",[user.id,item]);
               owned.push(item);
             }
-            response={purchased:true,already_owned:owned.includes(item)&&!costs[item],cost:costs[item],state:{balance:Number(wallet.balance),owned,equipped}};
+            response={purchased:true,already_owned:alreadyOwned,cost:alreadyOwned?0:costs[item],state:{balance:Number(wallet.balance),owned,equipped}};
           }else{
             if(!owned.includes(item)){await db.query("rollback");return send(res,403,{error:"Сначала приобрети предмет коллекции."});}
             await db.query("insert into bc_steel_cosmetic_loadouts(user_id,slot,item_id) values($1,$2,$3) on conflict(user_id,slot) do update set item_id=excluded.item_id,updated_at=now()",[user.id,slot,item]);
