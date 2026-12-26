@@ -42,14 +42,11 @@ test('Hikari AI requests use an abortable deadline and bounded retries', () => {
   assert.ok(!online.includes('Promise.race([request,timeout])'));
 });
 
-test('Supabase auth refresh and profile requests have shorter bounded timeouts', () => {
-  assert.match(online, /function createBoundedSupabaseFetch/);
-  assert.match(online, /isRefreshToken/);
-  assert.ok(online.includes('timeoutMs=isRefreshToken?12000:(isAuthRequest?12000:(isAuthProfile?8000:25000))'));
-  assert.match(online, /Сессия сохранена; проверь подключение к интернету/);
+test('Supabase auth uses the SDK default fetch transport and keeps session recovery', () => {
+  assert.doesNotMatch(online, /createBoundedSupabaseFetch|global:\{fetch:/);
+  assert.ok(online.includes('window.supabase.createClient(c.url,c.key);'));
   assert.match(online, /window\.addEventListener\('online'/);
   assert.match(online, /authRecoveryInProgress/);
-  assert.match(online, /global:\{fetch:createBoundedSupabaseFetch\(c\.url\)\}/);
   const init = online.slice(online.indexOf('async function init'), online.indexOf("window.addEventListener('online'"));
   assert.doesNotMatch(init, /signOut|localStorage\.clear/);
 });
@@ -91,17 +88,10 @@ test('AI identity is broadcast before optional cloud-backup migration completes'
   assert.match(bloodAi, /bc:auth-identity/);
 });
 
-test('Supabase request timeout remains active until the response body is consumed or cancelled', () => {
-  const start = online.indexOf('function createBoundedSupabaseFetch');
-  const end = online.indexOf('const CANONICAL_SUPABASE_URL=', start);
-  const bounded = online.slice(start, end);
-  assert.match(bounded, /streamOwnsTimer/);
-  assert.match(bounded, /new ReadableStream/);
-  assert.match(bounded, /reader\.read\(\)/);
-  assert.match(bounded, /target\.close\(\)/);
-  assert.match(bounded, /streamController\.error\(makeTimeoutError\(\)\)/);
-  assert.match(bounded, /cancel\(reason\)/);
-  assert.match(bounded, /if\(!streamOwnsTimer\)cleanup\(\)/);
+test('Supabase requests are not wrapped in a custom timeout or response-stream layer', () => {
+  assert.doesNotMatch(online, /createBoundedSupabaseFetch|new ReadableStream/);
+  assert.doesNotMatch(online, /global:\{fetch:/);
+  assert.ok(online.includes('window.supabase.createClient(c.url,c.key);'));
 });
 
 
@@ -200,7 +190,6 @@ test('signup and password recovery use bounded requests and a secure email verif
   assert.match(html,/id="resendConfirmation"/);
   assert.ok(online.includes('client.auth.verifyOtp({token_hash:tokenHash,type})'));
   assert.ok(online.includes('client.auth.updateUser({password})'));
-  assert.match(online, /Сервер авторизации не ответил за 12 секунд/);
   assert.match(html, /id="forgotPassword"/);
   assert.match(html, /id="authRecoveryPanel"/);
   assert.match(java, /handleAuthCallbackIntent\(getIntent\(\)\)/);
