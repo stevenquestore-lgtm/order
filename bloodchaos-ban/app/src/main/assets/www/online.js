@@ -855,7 +855,6 @@ function init(){
     client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
     window.dispatchEvent(new Event('bc:supabase-ready'));
     supabaseReady=true;
-    scheduleSupabaseProbe('client_initialized');
    }catch(error){
     console.warn('BLOODCHAOS legacy Supabase is unavailable; continuing with Railway:',error);
     client=null;
@@ -951,7 +950,7 @@ async function refreshWholeNetwork(){
   if(networkProbeTimer){window.clearTimeout(networkProbeTimer);networkProbeTimer=0}
   if(client?.realtime){try{client.realtime.disconnect();await new Promise(resolve=>window.setTimeout(resolve,180));client.realtime.connect()}catch(error){console.warn('BLOODCHAOS legacy realtime reconnect:',error)}}
   if(!client&&!railwaySession)await init();else await recoverAuthSession('manual_refresh');
-  const [railway,supabase]=await Promise.all([probeRailwayReachability('manual_refresh'),client?probeSupabaseReachability('manual_refresh'):Promise.resolve({reachable:false,state:'not_configured'})]);
+  const [railway,supabase]=await Promise.all([probeRailwayReachability('manual_refresh'),client&&!railwaySession?probeSupabaseReachability('manual_refresh'):Promise.resolve({reachable:null,state:'legacy_not_probed'})]);
   if(railway.reachable)window.dispatchEvent(new Event('online'));
   window.dispatchEvent(new CustomEvent('bc:network-refresh',{detail:{reachable:railway.reachable,railway,supabase}}));
   if(status)status.textContent=railway.reachable
@@ -971,14 +970,14 @@ window.addEventListener('bc:native-network',event=>{
  if(state.online){
   scheduleAuthRecovery(state.validated?250:900,'android_network_'+(state.reason||'available'));
   window.setTimeout(()=>void probeRailwayReachability('android_network_'+(state.reason||'available')),500);
-  if(client)scheduleSupabaseProbe('android_network_'+(state.reason||'available'));
+  if(client&&!railwaySession)scheduleSupabaseProbe('android_network_'+(state.reason||'available'));
  }else if(state.internet===false){
   say('authStatus','СЕТЬ НЕДОСТУПНА. Аккаунт и сохранения не затронуты; BLOODCHAOS повторит подключение автоматически.');
  }
 });
-window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online');if(client)scheduleSupabaseProbe('browser_online')});
-window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');void probeRailwayReachability('page_show');if(client)scheduleSupabaseProbe('page_show')}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');void probeRailwayReachability('app_foreground');if(client)scheduleSupabaseProbe('app_foreground')}});
+window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online');if(client&&!railwaySession)scheduleSupabaseProbe('browser_online')});
+window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');void probeRailwayReachability('page_show');if(client&&!railwaySession)scheduleSupabaseProbe('page_show')}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');void probeRailwayReachability('app_foreground');if(client&&!railwaySession)scheduleSupabaseProbe('app_foreground')}});
 $('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
 $('signIn')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.add('online-hidden')});
 $('signUp')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.remove('online-hidden')});
