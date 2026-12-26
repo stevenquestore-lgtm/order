@@ -153,7 +153,7 @@ const server=http.createServer(async(req,res)=>{
       if(AUTH_JWT_SECRET.length<32)return send(res,503,{error:"Authentication is not configured"});
       const b=await readJson(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||""),passwordConfirm=String(b.passwordConfirm||b.password_confirmation||""),username=String(b.username||"").trim();
       if(!allowAttempt("signup:"+email,5,60*60*1000))return send(res,429,{error:"Слишком много попыток регистрации. Повтори позже."});
-      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20)return send(res,400,{error:"Проверь email, пароль от 8 символов и ник 3–20 символов."});
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20)return send(res,400,{error:"Проверь email, пароль от 8 символов и ник 3–20 символов."});
       if(passwordConfirm&&password!==passwordConfirm)return send(res,400,{error:"Пароли не совпадают."});
       const id=randomUUID(),passwordHash=await hashPassword(password);
       const db=await pool.connect();
