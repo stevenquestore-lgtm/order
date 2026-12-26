@@ -15,6 +15,8 @@ Updated: 2026-12-26
 - Existing Railway API and PostgreSQL services are live. Do not replace the database or create a second backend.
 
 ## Implemented on this branch (not deployed)
+- HIKARI Durak v2 is ported to Railway PostgreSQL and routed through the Railway API for Railway-authenticated sessions. Automated syntax/regression CI passed for this migration; live PostgreSQL function execution and in-app match verification are still pending.
+- Marketplace product/review tables and authenticated API routes are ported to Railway. Multi-image uploads now target the Railway S3-compatible bucket through the backend, with private credentials held in Railway service variables. Marketplace client has been switched to Railway for new Railway sessions; CI is being extended to cover its syntax and UI/data contracts. Owner-role bootstrap and runtime photo upload verification are still pending.
 - HIKARI Durak v2 moved to Railway PostgreSQL: full server-authoritative podkidnoy rules, turn/session persistence, restart recovery, request idempotency, 30-minute expiry, and daily BCoin rewards (300/350/400 for up to three valid wins). The client routes Railway-authenticated accounts to `/api/hikari/durak/action`; Supabase fallback remains only for legacy sessions/accounts until final cutover.
 - Railway S3-compatible bucket `bc-market-images` provisioned in the production environment (Amsterdam region); API service now has bucket reference variables without exposing credentials in source. Marketplace code has not yet been switched to this storage.
 - `POST /api/auth/signup`: immediate account activation; no email verification requirement; password is stored as scrypt hash; creates profile and zero-balance wallet; returns access + refresh session.
@@ -47,9 +49,9 @@ Updated: 2026-12-26
 
 ## Current migration order
 1. HIKARI Durak — Railway server engine added; needs database/runtime verification.
-2. Marketplace products/reviews/admin + durable image uploads — bucket provisioned, API and client migration still pending.
-3. Remove general chat entirely (do not migrate it).
-4. Migrate remaining admin functions and seasonal-event chat only; leave general chat out.
+2. Marketplace products/reviews + durable image uploads — API, schema, S3 storage and client route ported; owner-role bootstrap and runtime verification remain.
+3. Remove general chat and direct messages entirely (do not migrate them).
+4. Migrate remaining admin functions. The current active navigation/source inventory has no separate seasonal-event chat table or client; identify the intended event chat before claiming it is migrated.
 5. Remove Supabase initialization/config only after active sections no longer call it; preserve Tik Blood unchanged.
 
 ## Verification required before production
