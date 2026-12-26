@@ -147,3 +147,79 @@ create table if not exists bc_arcade_requests (
   primary key(user_id,request_id)
 );
 create index if not exists bc_arcade_requests_created_idx on bc_arcade_requests(created_at);
+
+
+-- Steel Arena core: Railway-owned garage, runs and seven-wave BCoin rewards.
+create table if not exists bc_steel_accounts (
+  user_id uuid primary key references bc_users(id) on delete cascade,
+  unlocked_classes jsonb not null default '{"medium":true,"scout":false,"heavy":false,"assault":false,"destroyer":false,"artillery":false}'::jsonb,
+  unlocked_paints jsonb not null default '{"olive":true,"desert":false,"arctic":false,"digital":false,"overlord":false,"wraith":false,"abyss":false,"toxin":false}'::jsonb,
+  selected_class text not null default 'medium' check (selected_class in ('medium','scout','heavy','assault','destroyer','artillery')),
+  selected_paint text not null default 'olive' check (selected_paint in ('olive','desert','arctic','digital','overlord','wraith','abyss','toxin')),
+  best_kills integer not null default 0 check (best_kills>=0),
+  updated_at timestamptz not null default now()
+);
+create table if not exists bc_steel_runs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references bc_users(id) on delete cascade,
+  mode text not null check (mode in ('survival','capture','defense')),
+  map text not null check (map in ('depot','canyon','arctic')),
+  tank_class text not null check (tank_class in ('medium','scout','heavy','assault','destroyer','artillery')),
+  status text not null default 'active' check (status in ('active','finished','abandoned')),
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  elapsed_seconds integer not null default 0 check (elapsed_seconds>=0),
+  claimed_kills integer not null default 0 check (claimed_kills>=0),
+  validated_kills integer not null default 0 check (validated_kills>=0),
+  claimed_wave integer not null default 1 check (claimed_wave>=1),
+  validated_wave integer not null default 1 check (validated_wave>=1),
+  claimed_bosses integer not null default 0 check (claimed_bosses>=0),
+  validated_bosses integer not null default 0 check (validated_bosses>=0),
+  won boolean not null default false,
+  xp_awarded bigint not null default 0 check (xp_awarded>=0),
+  credits_awarded bigint not null default 0 check (credits_awarded>=0)
+);
+create unique index if not exists bc_steel_one_active_run_idx on bc_steel_runs(user_id) where status='active';
+create index if not exists bc_steel_runs_user_created_idx on bc_steel_runs(user_id,started_at desc);
+create table if not exists bc_steel_rewards (
+  run_id uuid primary key references bc_steel_runs(id) on delete cascade,
+  user_id uuid not null references bc_users(id) on delete cascade,
+  credits bigint not null default 0 check (credits>=0),
+  xp bigint not null default 0 check (xp>=0),
+  kills integer not null default 0 check (kills>=0),
+  wave integer not null default 1 check (wave>=1),
+  bosses integer not null default 0 check (bosses>=0),
+  won boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create table if not exists bc_steel_requests (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  request_id uuid not null,
+  action text not null,
+  response jsonb,
+  created_at timestamptz not null default now(),
+  primary key(user_id,request_id)
+);
+create table if not exists bc_steel_wave_daily (
+  user_id uuid primary key references bc_users(id) on delete cascade,
+  daily_date date not null default current_date,
+  rewarded bigint not null default 0 check (rewarded between 0 and 3000),
+  updated_at timestamptz not null default now()
+);
+create table if not exists bc_steel_wave_rewards (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references bc_users(id) on delete cascade,
+  run_id uuid not null references bc_steel_runs(id) on delete cascade,
+  wave integer not null check (wave between 1 and 7),
+  reward bigint not null check (reward between 0 and 3000),
+  created_at timestamptz not null default now(),
+  unique(user_id,run_id,wave)
+);
+create table if not exists bc_steel_wave_requests (
+  user_id uuid not null references bc_users(id) on delete cascade,
+  request_id uuid not null,
+  action text not null check (action='wave_reward'),
+  response jsonb,
+  created_at timestamptz not null default now(),
+  primary key(user_id,request_id)
+);
