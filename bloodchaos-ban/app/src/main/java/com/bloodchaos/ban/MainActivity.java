@@ -711,6 +711,7 @@ public class MainActivity extends Activity {
         // Let WebView use Android's ordinary default HTTPS network for remote content and Supabase.
         s.setBlockNetworkLoads(false);
         // Do not override WebView's online state from ConnectivityManager snapshots.
+        // Network availability is determined by the ordinary WebView request path.
         s.setLoadsImagesAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
