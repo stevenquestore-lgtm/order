@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
     private static final int WEB_FILE_CHOOSER_REQUEST = 71;
     private ValueCallback<Uri[]> pendingWebFileChooser;
     private ConnectivityManager.NetworkCallback networkCallback;
-    // Preserve the known-good v1.7.417 native connectivity signal for WebView recovery.
+    // Preserve the known-good v1.7.417 native connectivity signal for WebView recovery and retry.
     private volatile Boolean lastDispatchedInternetAvailable = null;
     private volatile Boolean lastDefaultNetworkBlocked = null;
     private volatile boolean musicPackDownloading = false;
