@@ -783,6 +783,25 @@ function recordNetworkProbe(result){
   transport:android.transport
  });
 }
+async function probeRailwayReachability(reason='startup'){
+ const started=Date.now(),controller=new AbortController();let timer=0;
+ try{
+  timer=window.setTimeout(()=>controller.abort(),7000);
+  const response=await window.fetch(railwayApiBase+'/health',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
+  const payload=await response.json().catch(()=>({}));
+  const result={state:response.ok&&payload.ok?'reachable':'service_error',reachable:response.ok&&payload.ok,httpStatus:response.status,checkedAt:Date.now(),durationMs:Date.now()-started,reason,databaseConfigured:payload.databaseConfigured===true,authConfigured:payload.authConfigured===true};
+  window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),railway:result};
+  emitNetworkDiagnostics();
+  return result;
+ }catch(error){
+  const timedOut=error?.name==='AbortError';
+  const result={state:timedOut?'timeout':'connection_error',reachable:false,httpStatus:null,checkedAt:Date.now(),durationMs:Date.now()-started,reason,errorClass:timedOut?'timeout':'dns_tls_or_connection'};
+  window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),railway:result};
+  emitNetworkDiagnostics();
+  return result;
+ }finally{if(timer)window.clearTimeout(timer)}
+}
+window.BloodChaosProbeRailway=probeRailwayReachability;
 async function probeSupabaseReachability(reason='startup'){
  if(networkProbePromise)return networkProbePromise;
  const c=config();
@@ -827,29 +846,42 @@ function scheduleSupabaseProbe(reason='network'){
 function init(){
  if(initPromise)return initPromise;
  const c=config();
- if(!c){showSetup();return Promise.resolve(false)}
  const run=(async()=>{
   showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+  let supabaseReady=false;
+  if(c){
+   try{
+    await ensureSupabaseLibrary();
+    client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
+    window.dispatchEvent(new Event('bc:supabase-ready'));
+    supabaseReady=true;
+    scheduleSupabaseProbe('client_initialized');
+   }catch(error){
+    console.warn('BLOODCHAOS legacy Supabase is unavailable; continuing with Railway:',error);
+    client=null;
+   }
+  }
   try{
-   await ensureSupabaseLibrary();
-   client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
-   window.dispatchEvent(new Event('bc:supabase-ready'));
-   scheduleSupabaseProbe('client_initialized');
    const railwayRestored=await restoreRailwaySession();
-   if(railwayRestored){window.BloodChaosDiagnostics?.configure(null,user.id,null);await syncProfile()}
-   else{
+   if(railwayRestored){
+    window.BloodChaosDiagnostics?.configure(null,user.id,null);
+    await syncProfile();
+   }else if(client){
     const {data}=await client.auth.getSession();
     if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
     else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
+   }else{
+    bloodAuthChanged();
+    say('authStatus','ВХОД И РЕГИСТРАЦИЯ РАБОТАЮТ ЧЕРЕЗ RAILWAY. Часть старых онлайн-функций ещё ожидает переноса.');
    }
-   if(pendingAuthCallbackUrl){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
+   void probeRailwayReachability('startup');
+   if(pendingAuthCallbackUrl&&client){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
    return true;
-  }catch(e){
-   console.error('BLOODCHAOS Supabase initialization failed:',e);
-   say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
-   say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Сессия и локальные данные не сброшены; после восстановления сети подключение будет повторено.');
-   showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
-   scheduleAuthRecovery(1200,'startup_failure');
+  }catch(error){
+   console.error('BLOODCHAOS account initialization failed:',error);
+   say('authStatus','Сервер Railway временно недоступен. Локальные данные сохранены; подключение повторится автоматически.');
+   $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+   scheduleAuthRecovery(1500,'startup_failure');
    return false;
   }
  })();
