@@ -79,6 +79,7 @@ jobs:
           node .github/tests/hikari-4-2-voice.test.cjs
           node .github/tests/online-no-chat.test.cjs
           node .github/tests/railway-only-runtime.test.cjs
+          node .github/tests/online-auth-runtime.test.cjs
 
       - name: Set up Java
         uses: actions/setup-java@v4
