@@ -506,6 +506,14 @@ const server=http.createServer(async(req,res)=>{
       return send(res,400,{error:"Неизвестное действие уведомлений."});
     }catch(error){return send(res,error.status||500,{error:error.message||"Не удалось загрузить уведомления."});}
   }
+  if(req.method==="POST"&&u.pathname==="/api/casino/action"){
+    try{
+      const user=await authUser(req),body=await readJson(req,30000),action=String(body.action||"").trim().toLowerCase(),payload=body.payload&&typeof body.payload==="object"&&!Array.isArray(body.payload)?body.payload:{},requestId=String(body.requestId||"");
+      if(!/^[0-9a-f-]{36}$/i.test(requestId))return send(res,400,{error:"Некорректный идентификатор операции казино."});
+      const result=await pool.query("select public.bc_casino_action($1,$2,$3::jsonb,$4::uuid) as data",[user.id,action,JSON.stringify(payload),requestId]);
+      return send(res,200,result.rows[0]?.data||{error:"Пустой ответ казино."});
+    }catch(error){return send(res,error.status||400,{error:error.message||"Не удалось выполнить операцию казино."});}
+  }
   if(req.method==="POST"&&u.pathname==="/api/snowball/reward"){
     try{
       const user=await authUser(req),db=await pool.connect();try{
