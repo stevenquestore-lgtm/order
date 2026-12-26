@@ -320,12 +320,8 @@ let backupRefreshQueued=false;
 const backupBaseKey='bc_backup_base_v1',backupPendingPrefix='bc_backup_pending_local_v1:';
 let backupInitialSnapshot=null,backupApplying=false;
 function backupKeyExcluded(key){
- return !key||key===cfgKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
-  ||key==='bc_casino_v1'||key==='bc_casino_pending'
-  ||key==='bc_tank_pet_v1'
-  ||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'
-  ||key==='bc_steel_garage_v1'||key==='bc_steel_pending_run_v1'
-  ||key==='bc_last_blood_2026'||key==='bc_arcade'||key==='bc_arcade_pending_v1'||key==='bc_daily'||key==='bc_challenges_v1'||/^sb-/i.test(key);
+ return !key||key===cfgKey||key===railwaySessionKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
+  ||/^sb-/i.test(key)||key.startsWith('bc_supabase_');
 }
 function localBackupSnapshot(){
  const out={};let bytes=0;const encoder=typeof TextEncoder!=='undefined'?new TextEncoder():null;
