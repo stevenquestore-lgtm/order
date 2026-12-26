@@ -442,6 +442,19 @@ const server=http.createServer(async(req,res)=>{
     finally{db.release();}
   }
 
+  if(req.method==="POST"&&u.pathname==="/api/hikari/durak/action"){
+    try{
+      const user=await authUser(req),body=await readJson(req,24000);
+      const action=String(body.action||"").trim().toLowerCase();
+      const payload=body.payload&&typeof body.payload==="object"&&!Array.isArray(body.payload)?body.payload:{};
+      const requestId=body.requestId?String(body.requestId):null;
+      if(!["start","load","attack","defend","pickup","finish_attack","finish_defense","transfer","abandon"].includes(action))return send(res,400,{error:"Неизвестный ход в Дураке."});
+      if(requestId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return send(res,400,{error:"Некорректный идентификатор хода."});
+      const result=await pool.query("select public.bc_hikari_durak_action($1,$2,$3::jsonb,$4::uuid) as data",[user.id,action,JSON.stringify(payload),requestId]);
+      return send(res,200,result.rows[0]?.data||{error:"Пустой ответ игрового сервера."});
+    }catch(error){return send(res,error.status||400,{error:error.message||"Не удалось выполнить ход."});}
+  }
+
   if(req.method==="POST"&&u.pathname==="/api/coin/cases"){
     const db=await pool.connect();
     try{
