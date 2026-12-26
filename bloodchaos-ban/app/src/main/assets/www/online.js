@@ -1,6 +1,51 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const cfgKey='bc_supabase_config';
+const railwayApiBase='https://bloodchaos-api-production.up.railway.app';
+const railwaySessionKey='bc_railway_session_v1';
+let railwaySession=null;
+function storeRailwaySession(session){
+ if(!session?.access_token||!session?.refresh_token)throw new Error('Сервер не вернул полноценную сессию.');
+ railwaySession={...session,expires_at:Date.now()+Math.max(60,Number(session.expires_in)||900)*1000};
+ localStorage.setItem(railwaySessionKey,JSON.stringify(railwaySession));
+}
+function readRailwaySession(){
+ try{const value=JSON.parse(localStorage.getItem(railwaySessionKey)||'null');return value&&value.refresh_token?value:null}catch{return null}
+}
+async function railwayRequest(path,options={},retryAuth=true){
+ const headers={'Content-Type':'application/json',...(options.headers||{})};
+ if(railwaySession?.access_token)headers.Authorization='Bearer '+railwaySession.access_token;
+ const response=await fetch(railwayApiBase+path,{...options,headers,cache:'no-store'});
+ const payload=await response.json().catch(()=>({}));
+ if(response.status===401&&retryAuth&&railwaySession?.refresh_token&&path!=='/api/auth/refresh'){
+  const refreshed=await fetch(railwayApiBase+'/api/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:railwaySession.refresh_token}),cache:'no-store'});
+  const next=await refreshed.json().catch(()=>({}));
+  if(refreshed.ok&&next.session){storeRailwaySession(next.session);return railwayRequest(path,options,false)}
+  railwaySession=null;localStorage.removeItem(railwaySessionKey);
+ }
+ if(!response.ok)throw new Error(payload.error||('Ошибка сервера '+response.status));
+ return payload;
+}
+async function restoreRailwaySession(){
+ railwaySession=readRailwaySession();if(!railwaySession)return false;
+ try{
+  if(!railwaySession.expires_at||railwaySession.expires_at<Date.now()+60000){
+   const refreshed=await railwayRequest('/api/auth/refresh',{method:'POST',body:JSON.stringify({refresh_token:railwaySession.refresh_token})},false);
+   if(refreshed.session)storeRailwaySession(refreshed.session);
+  }
+  const me=await railwayRequest('/api/auth/me');
+  const account=me.user||railwaySession.user||{};
+  user={id:account.id,email:account.email,user_metadata:{username:me.profile?.username||account.username||railwaySession.user?.username||''}};
+  profile={id:user.id,username:user.user_metadata.username||user.email?.split('@')[0]||'КОМАНДИР'};
+  say('myNickname',profile.username);
+  return true;
+ }catch(error){
+  console.warn('BLOODCHAOS Railway session restore:',error);
+  if(!railwaySession?.refresh_token){localStorage.removeItem(railwaySessionKey);railwaySession=null}
+  return false;
+ }
+}
+
 let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
 let initPromise=null,networkProbePromise=null,networkProbeTimer=0;
 let cloudNotificationsUserId=null,cloudNotificationsLoadedUserId=null,cloudNotificationsPromise=null,cloudNotificationsGeneration=0;
