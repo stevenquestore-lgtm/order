@@ -849,7 +849,8 @@ document.getElementById('shareScore').addEventListener('click',()=>{const msg='�
    let nativeNetwork=null;try{if(bridge&&typeof window.BloodChaos.networkStatus==='function')nativeNetwork=JSON.parse(window.BloodChaos.networkStatus()||'null')}catch(e){}
    const browserOnline=typeof navigator==='undefined'||navigator.onLine!==false;
    rows.push(diagRow('Сеть Android',nativeNetwork?(nativeNetwork.internet?'Интернет-маршрут доступен':(nativeNetwork.systemBlocked?'Система блокирует сеть':'Маршрут без INTERNET')):'Нативный статус недоступен',nativeNetwork?nativeNetwork.internet===true:null));
-   rows.push(diagRow('Статус WebView',browserOnline?'Браузер сообщает: онлайн':'Браузер сообщает: офлайн',browserOnline));
+   const webviewOnlineLabel=browserOnline?'Браузер сообщает: онлайн':(nativeNetwork?.internet===true?'Офлайн-флаг устарел · Android интернет доступен':'Браузер сообщает: офлайн');
+   rows.push(diagRow('Статус WebView',webviewOnlineLabel,browserOnline||nativeNetwork?.internet===true));
    rows.push(diagRow('Android-мост',bridge?'Доступен':'Не обнаружен',bridge));
    if(typeof window.BloodChaosProbeNetwork==='function'){
     const probe=await window.BloodChaosProbeNetwork('manual_diagnostics');
