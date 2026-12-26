@@ -57,7 +57,7 @@ test('Railway health and PostgreSQL are the primary app connectivity checks',asy
  const source=online.slice(online.indexOf('async function probeRailwayReachability'),online.indexOf('async function probeSupabaseReachability'));
  const makeProbe=fetchImpl=>{
   const context={railwayApiBase:'https://bloodchaos-api-production.up.railway.app',emitNetworkDiagnostics:()=>{},window:{fetch:fetchImpl,setTimeout:()=>1,clearTimeout:()=>{},BCNetworkDiagnostics:{}},AbortController,Date};
-  return vm.runInNewContext(source+'\\nprobeRailwayReachability',context);
+  return vm.runInNewContext(source+'\nprobeRailwayReachability',context);
  };
  const calls=[];
  const ok=await makeProbe(async(url)=>{calls.push(url);return url.endsWith('/health')?{ok:true,status:200,json:async()=>({ok:true,databaseConfigured:true,authConfigured:true})}:{ok:true,status:200,json:async()=>({ok:true,authSchemaReady:true})}})('test');
