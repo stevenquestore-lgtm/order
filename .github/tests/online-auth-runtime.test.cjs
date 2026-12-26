@@ -46,7 +46,7 @@ test('Supabase auth refresh and profile requests have shorter bounded timeouts',
   assert.match(online, /function createBoundedSupabaseFetch/);
   assert.match(online, /isRefreshToken/);
   assert.ok(online.includes('timeoutMs=isRefreshToken?12000:(isAuthRequest?12000:(isAuthProfile?8000:25000))'));
-  assert.match(online, /Сессия сохранена; проверь VPN и подключение/);
+  assert.match(online, /Сессия сохранена; проверь подключение к интернету/);
   assert.match(online, /window\.addEventListener\('online'/);
   assert.match(online, /authRecoveryInProgress/);
   assert.match(online, /global:\{fetch:createBoundedSupabaseFetch\(c\.url\)\}/);
