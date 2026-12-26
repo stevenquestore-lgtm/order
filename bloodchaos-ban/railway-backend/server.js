@@ -1024,6 +1024,55 @@ const server=http.createServer(async(req,res)=>{
     }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Arcade action failed"});}
     finally{db.release();}
   }
+
+  // Commander rank is a server-derived combat rating, never XP.
+  if(req.method==="POST"&&u.pathname==="/api/commander/progress"){
+    try{
+      const user=await authUser(req),body=await readJson(req,3000),action=String(body.action||"load").trim().toLowerCase();
+      if(action!=="load")return send(res,400,{error:"Неизвестное действие рейтинга командира."});
+      const [own,leaders]=await Promise.all([
+        pool.query(`select
+          (select count(*)::int from bc_arcade_sessions s where s.user_id=$1 and s.status='completed' and s.finished_at is not null) as arcade,
+          (select count(*)::int from bc_steel_rewards r join bc_steel_runs s on s.id=r.run_id and s.user_id=r.user_id
+            where r.user_id=$1 and s.status='finished' and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end) as steel`,[user.id]),
+        pool.query(`select p.username,
+          (select count(*)::int from bc_arcade_sessions s where s.user_id=p.user_id and s.status='completed' and s.finished_at is not null) as arcade,
+          (select count(*)::int from bc_steel_rewards r join bc_steel_runs s on s.id=r.run_id and s.user_id=r.user_id
+            where r.user_id=p.user_id and s.status='finished' and s.elapsed_seconds>=case s.mode when 'capture' then 45 when 'defense' then 90 else 60 end) as steel
+          from bc_profiles p where p.username is not null`)
+      ]);
+      const ratingOf=row=>Math.min(100000,Math.max(0,Number(row.arcade||0)*10+Number(row.steel||0)*20));
+      const thresholds=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200,5000,5900,6900,8000,9200,10500,12000,14000];
+      const rankOf=rating=>{let rank=1;for(let i=1;i<thresholds.length;i++)if(rating>=thresholds[i])rank=i+1;return rank};
+      const rating=ratingOf(own.rows[0]||{}),rank=rankOf(rating),nextRating=thresholds[Math.min(rank,19)]||14000;
+      const previousRating=thresholds[rank-1]||0;
+      const arcade=Number(own.rows[0]?.arcade||0),steel=Number(own.rows[0]?.steel||0),total=arcade+steel;
+      const unlocked=new Set([
+        ...(arcade>=10?["arcade_10"]:[]),...(arcade>=50?["arcade_50"]:[]),...(arcade>=100?["arcade_100"]:[]),
+        ...(steel>=5?["steel_5"]:[]),...(steel>=25?["steel_25"]:[]),...(steel>=50?["steel_50"]:[]),
+        ...(total>=10?["combined_10"]:[]),...(total>=50?["combined_50"]:[]),...(rating>=14000?["blood_legend"]:[])
+      ]);
+      const definitions=[
+        ["first_duel","ПЕРВАЯ ПОБЕДА","Танковые дуэли сейчас отключены.","rare",false],
+        ["duelist_10","ДУЭЛЯНТ","Танковые дуэли сейчас отключены.","epic",false],
+        ["duelist_25","ГРОЗА АРЕНЫ","Танковые дуэли сейчас отключены.","legendary",false],
+        ["arcade_10","ПЕРВАЯ ДЕСЯТКА","Заверши 10 подтверждённых аркадных сессий.","rare",false],
+        ["arcade_50","МАСТЕР ТИРА","Заверши 50 подтверждённых аркадных сессий.","epic",false],
+        ["arcade_100","СТАЛЬНАЯ ВОЛЯ","Заверши 100 подтверждённых аркадных сессий.","legendary",false],
+        ["steel_5","СТАЛЬНОЙ СТАРТ","Заверши 5 проверенных операций Steel Arena.","rare",false],
+        ["steel_25","СТАЛЬНОЙ ВЕТЕРАН","Заверши 25 проверенных операций Steel Arena.","epic",false],
+        ["steel_50","СТАЛЬНОЙ ЛЕГЕНДАРИЙ","Заверши 50 проверенных операций Steel Arena.","legendary",false],
+        ["combined_10","БОЕВОЕ БРАТСТВО","Набери 10 подтверждённых игровых результатов суммарно.","rare",false],
+        ["combined_50","НЕОСТАНОВИМЫЙ","Набери 50 подтверждённых игровых результатов суммарно.","epic",false],
+        ["blood_legend","BLOOD EMPEROR","Достигни 20-го ранга командира.","mythic",true]
+      ];
+      const achievements=definitions.map(([id,title,description,rarity,secret])=>({id,title:secret&&!unlocked.has(id)?"СЕКРЕТНОЕ ДОСТИЖЕНИЕ":title,description:secret&&!unlocked.has(id)?"Условия скрыты. Продолжай службу.":description,rarity,secret,unlocked:unlocked.has(id)}));
+      const leaderboard=leaders.rows.map(row=>({username:row.username,rating:ratingOf(row),rank:rankOf(ratingOf(row))}))
+        .sort((a,b)=>b.rating-a.rating||String(a.username).localeCompare(String(b.username),"ru")).slice(0,10);
+      return send(res,200,{rank,rating,nextRating,progress:rank>=20?100:Math.max(0,Math.min(100,Math.round((rating-previousRating)/Math.max(1,nextRating-previousRating)*100))),stats:{arcade,duelWins:0,steel},achievements,leaderboard});
+    }catch(error){return send(res,error.status||500,{error:error.message||"Не удалось загрузить рейтинг командира."});}
+  }
+
   if(req.method==="GET"&&u.pathname==="/api/wallet"){
     try{
       const user=await authUser(req);
