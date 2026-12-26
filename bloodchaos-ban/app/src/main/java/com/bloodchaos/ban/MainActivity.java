@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> pendingWebFileChooser;
     private ConnectivityManager.NetworkCallback networkCallback;
     private volatile Boolean lastDispatchedInternetAvailable = null;
+    private volatile Boolean lastDefaultNetworkBlocked = null;
     private volatile boolean musicPackDownloading = false;
     private volatile long musicPackDownloadedBytes = 0L;
     private volatile long musicPackTotalBytes = 0L;
@@ -721,6 +722,20 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setWebViewClient(new WebViewClientCompat() {
+            @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest request, android.webkit.WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request == null || request.getUrl() == null || error == null) return;
+                Uri failedUri = request.getUrl();
+                if (!"https".equalsIgnoreCase(failedUri.getScheme()) || "appassets.androidplatform.net".equalsIgnoreCase(failedUri.getHost())) return;
+                reportWebViewNetworkFailure(error.getErrorCode(), 0, request.isForMainFrame());
+            }
+            @Override public void onReceivedHttpError(WebView view, android.webkit.WebResourceRequest request, android.webkit.WebResourceResponse response) {
+                super.onReceivedHttpError(view, request, response);
+                if (request == null || request.getUrl() == null || response == null) return;
+                Uri failedUri = request.getUrl();
+                if (!"https".equalsIgnoreCase(failedUri.getScheme()) || "appassets.androidplatform.net".equalsIgnoreCase(failedUri.getHost())) return;
+                if (response.getStatusCode() >= 400) reportWebViewNetworkFailure(0, response.getStatusCode(), request.isForMainFrame());
+            }
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 if (url != null && url.startsWith("https://appassets.androidplatform.net/assets/www/")) {
@@ -788,6 +803,14 @@ public class MainActivity extends Activity {
         handleAuthCallbackIntent(intent);
     }
 
+    private void reportWebViewNetworkFailure(int errorCode, int httpStatus, boolean mainFrame) {
+        Log.w("BLOODCHAOS-NETWORK", "WebView external request failed: netCode=" + errorCode + ", httpStatus=" + httpStatus + ", mainFrame=" + mainFrame);
+        if (web == null) return;
+        String script = "window.dispatchEvent(new CustomEvent('bc:webview-network-error',{detail:{code:" + errorCode
+                + ",httpStatus:" + httpStatus + ",mainFrame:" + mainFrame + "}}));";
+        web.post(() -> { if (web != null) web.evaluateJavascript(script, null); });
+    }
+
     private org.json.JSONObject currentNetworkStatus() {
         org.json.JSONObject status = new org.json.JSONObject();
         boolean online = false, internet = false, validated = false, vpn = false;
@@ -818,7 +841,8 @@ public class MainActivity extends Activity {
             // Android cannot determine whether a carrier, VPN provider, or firewall blocks Supabase.
             // Keep the legacy field explicitly unknown instead of reporting a false negative.
             status.put("blocked", org.json.JSONObject.NULL);
-            status.put("blockStatus", "not_determined");
+            status.put("systemBlocked", lastDefaultNetworkBlocked == null ? org.json.JSONObject.NULL : lastDefaultNetworkBlocked);
+            status.put("blockStatus", lastDefaultNetworkBlocked == null ? "not_determined" : (lastDefaultNetworkBlocked ? "system_blocked" : "system_allowed"));
             status.put("transport", transport);
             status.put("checkedAt", System.currentTimeMillis());
         } catch (Exception ignored) { }
@@ -836,6 +860,8 @@ public class MainActivity extends Activity {
         String payload = status.toString();
         web.post(() -> {
             if (web == null) return;
+            // Keep Chromium's online flag aligned with Android's active default route.
+            web.setNetworkAvailable(internetAvailable);
             String script = "(function(){var s=" + payload + ";"
                     + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
                     + (connectivityChanged
@@ -866,6 +892,13 @@ public class MainActivity extends Activity {
                 }
                 @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
                     updateHandler.post(() -> dispatchNativeNetworkStatus("capabilities_changed"));
+                }
+                @Override public void onLinkPropertiesChanged(Network network, android.net.LinkProperties properties) {
+                    updateHandler.post(() -> dispatchNativeNetworkStatus("link_properties_changed"));
+                }
+                @Override public void onBlockedStatusChanged(Network network, boolean blocked) {
+                    lastDefaultNetworkBlocked = blocked;
+                    updateHandler.post(() -> dispatchNativeNetworkStatus("system_block_status_changed"));
                 }
             };
             manager.registerDefaultNetworkCallback(networkCallback);
