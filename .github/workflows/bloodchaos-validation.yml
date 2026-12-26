@@ -51,7 +51,6 @@ jobs:
 
       - name: Test reliable automatic home update notifications
         run: node --test .github/tests/auto-update-notification.test.cjs
-      - name: Test verified incremental web resource updater
 
       - name: Test Hikari playback and greeting regressions
         run: node --test .github/tests/hikari-runtime.test.cjs
