@@ -224,3 +224,37 @@ test('Railway mini-game rewards are time-validated, capped and idempotent',()=>{
  assert.match(action,/mission:three-games:/);
  assert.match(action,/on conflict\(user_id,request_id\) do nothing/);
 });
+
+test('Steel Arena garage, runs and seven-wave BCoin rewards use Railway for Railway accounts',()=>{
+ const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const garage=online.slice(online.indexOf('window.BloodChaosSteelAPI='),online.indexOf('window.BloodChaosSteelUpgradeAPI='));
+ const waves=online.slice(online.indexOf('window.BloodChaosSteelWaveAPI='),online.indexOf('window.BloodChaosSteelProgressionAPI='));
+ assert.match(garage,/railwayRequest\('\/api\/steel\/action'/);
+ assert.match(waves,/railwayRequest\('\/api\/steel\/wave-reward'/);
+ assert.match(server,/u\.pathname==="\/api\/steel\/action"/);
+ assert.match(server,/u\.pathname==="\/api\/steel\/wave-reward"/);
+ assert.match(server,/action==="start"/);
+ assert.match(server,/action==="finish"/);
+ assert.match(server,/action==="buy_class"\|\|action==="select_class"/);
+ assert.match(server,/validKills\*3\+\(wave===7\?300:0\)/);
+ assert.match(server,/3000-Number\(daily\.rows\[0\]\?\.rewarded/);
+ assert.match(schema,/create table if not exists bc_steel_accounts/);
+ assert.match(schema,/create table if not exists bc_steel_runs/);
+ assert.match(schema,/create table if not exists bc_steel_wave_rewards/);
+ assert.match(schema,/rewarded between 0 and 3000/);
+});
+test('Steel Arena server rewards are time-gated and request-idempotent',()=>{
+ const server=read('bloodchaos-ban/railway-backend/server.js');
+ const start=server.indexOf('u.pathname==="\/api\/steel\/action"');
+ const end=server.indexOf('u.pathname==="\/api\/arcade\/action"',start);
+ const steel=server.slice(start,end);
+ assert.match(steel,/on conflict\(user_id,request_id\) do nothing/);
+ assert.match(steel,/for update/);
+ assert.match(steel,/elapsed>7200/);
+ assert.match(steel,/elapsedToWave\+=duration\+\(i<7\?5:0\)/);
+ assert.match(steel,/if\(wave>maxWave\)/);
+ assert.match(steel,/validKills<4\+wave\*2/);
+ assert.match(steel,/lifetime_earned=lifetime_earned\+\$2/);
+});
