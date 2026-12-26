@@ -57,8 +57,8 @@ test('native Android network status overrides stale Chromium online flags in bot
  assert.ok(start>=0&&end>start,'native network authority helpers must be isolated');
  const source=online.slice(start,end)+'\nnativeNetworkAvailable()';
  const run=(browserOnline,nativeStatus)=>vm.runInNewContext(source,{navigator:{onLine:browserOnline},window:{BloodChaos:{networkStatus:()=>JSON.stringify(nativeStatus)}}});
- assert.equal(run(false,{internet:true,online:true}),true,'working native Wi-Fi/VPN must recover a stale WebView offline flag');
- assert.equal(run(true,{internet:false,online:false}),true,'a transient native offline snapshot must not override a WebView that still has a route');
+ assert.equal(run(false,{internet:true,online:true}),true,'working native Wi-Fi/VPN must remain usable when WebView says offline');
+ assert.equal(run(true,{internet:false,online:false}),false,'stale browser online state must not override Android loss of the default route');
 });
 
 test('manual network refresh reconnects realtime and probes server without clearing or signing out account data',()=>{
