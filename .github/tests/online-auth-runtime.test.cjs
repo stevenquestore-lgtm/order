@@ -179,14 +179,13 @@ test('optional admin role lookup cannot delay save recovery and ignores stale ac
 });
 
 
-test('signup and password recovery use bounded requests and a secure email verification flow', () => {
+test('signup and password recovery use the default Supabase transport and secure email verification flow', () => {
   const html = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/assets/www/index.html'), 'utf8');
   const java = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java'), 'utf8');
   const manifest = fs.readFileSync(path.join(root, 'bloodchaos-ban/app/src/main/AndroidManifest.xml'), 'utf8');
   assert.match(online, /let signUpBusy=false/);
   assert.ok(online.includes("client.auth.resetPasswordForEmail(email,{redirectTo:'bloodchaos://auth-callback'})"));
   assert.ok(online.includes("client.auth.resend({type:'signup',email,options:{emailRedirectTo:'bloodchaos://auth-callback'}})"));
-  assert.ok(online.includes('signup|verify|recover|resend|otp|token|user'));
   assert.match(html,/id="resendConfirmation"/);
   assert.ok(online.includes('client.auth.verifyOtp({token_hash:tokenHash,type})'));
   assert.ok(online.includes('client.auth.updateUser({password})'));
