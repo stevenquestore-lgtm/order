@@ -1125,3 +1125,7 @@ as $
   );
 $;
 
+
+alter table bc_wallets add column if not exists lifetime_earned bigint not null default 0;
+alter table bc_wallets add column if not exists daily_earned bigint not null default 0;
+alter table bc_wallets add column if not exists daily_date date;
