@@ -92,9 +92,6 @@ public class MainActivity extends Activity {
     private volatile boolean webPageReady = false;
     private static final int WEB_FILE_CHOOSER_REQUEST = 71;
     private ValueCallback<Uri[]> pendingWebFileChooser;
-    private ConnectivityManager.NetworkCallback networkCallback;
-    private volatile Boolean lastDispatchedInternetAvailable = null;
-    private volatile Boolean lastDefaultNetworkBlocked = null;
     private volatile boolean musicPackDownloading = false;
     private volatile long musicPackDownloadedBytes = 0L;
     private volatile long musicPackTotalBytes = 0L;
@@ -721,27 +718,10 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setWebViewClient(new WebViewClientCompat() {
-            @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest request, androidx.webkit.WebResourceErrorCompat error) {
-                super.onReceivedError(view, request, error);
-                if (request == null || request.getUrl() == null || error == null) return;
-                Uri failedUri = request.getUrl();
-                if (!"https".equalsIgnoreCase(failedUri.getScheme()) || "appassets.androidplatform.net".equalsIgnoreCase(failedUri.getHost())) return;
-                reportWebViewNetworkFailure(error.getErrorCode(), 0, request.isForMainFrame());
-            }
-            @Override public void onReceivedHttpError(WebView view, android.webkit.WebResourceRequest request, android.webkit.WebResourceResponse response) {
-                super.onReceivedHttpError(view, request, response);
-                if (request == null || request.getUrl() == null || response == null) return;
-                Uri failedUri = request.getUrl();
-                if (!"https".equalsIgnoreCase(failedUri.getScheme()) || "appassets.androidplatform.net".equalsIgnoreCase(failedUri.getHost())) return;
-                if (response.getStatusCode() >= 400) reportWebViewNetworkFailure(0, response.getStatusCode(), request.isForMainFrame());
-            }
             @Override public void onReceivedSslError(WebView view,
                     android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
-                Log.e("BLOODCHAOS-NETWORK", "WebView TLS certificate validation failed: "
-                        + (error == null ? "unknown" : error.toString()));
-                // Never bypass certificate validation.
+                // Keep Android's normal strict TLS behavior; never bypass certificate validation.
                 handler.cancel();
-                reportWebViewNetworkFailure(-11, 0, true);
             }
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
@@ -760,16 +740,6 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
-            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
-                if (message != null) {
-                    Log.e("BLOODCHAOS-JS", message.message()
-                            + " source=" + message.sourceId()
-                            + " line=" + message.lineNumber()
-                            + " level=" + message.messageLevel());
-                }
-                return true;
-            }
-
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
                 if (pendingWebFileChooser != null) pendingWebFileChooser.onReceiveValue(null);
                 pendingWebFileChooser = filePathCallback;
@@ -797,7 +767,6 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
         handleAuthCallbackIntent(getIntent());
-        registerNetworkMonitor();
         IntentFilter statusFilter = new IntentFilter(FilterVpnService.ACTION_STATUS);
         IntentFilter downloadFilter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -816,204 +785,7 @@ public class MainActivity extends Activity {
         handleAuthCallbackIntent(intent);
     }
 
-    private org.json.JSONObject probeHttpsEndpoint(String endpoint) {
-        org.json.JSONObject item = new org.json.JSONObject();
-        long started = System.currentTimeMillis();
-        HttpURLConnection connection = null;
-        try {
-            // Use Android's default DNS, TLS trust store and system ProxySelector.
-            // No hard-coded resolver, custom TrustManager or proxy override is applied.
-            connection = (HttpURLConnection) new URL(endpoint).openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(8000);
-            connection.setReadTimeout(8000);
-            connection.setUseCaches(false);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("Cache-Control", "no-cache");
-            int status = connection.getResponseCode();
-            item.put("state", status >= 500 ? "http_service_error" : "reachable");
-            item.put("httpStatus", status);
-        } catch (Exception error) {
-            String state = "connection_error";
-            if (error instanceof java.net.UnknownHostException) state = "dns_error";
-            else if (error instanceof javax.net.ssl.SSLException) state = "tls_error";
-            else if (error instanceof java.net.SocketTimeoutException) state = "timeout";
-            itemPutSafe(item, "state", state);
-            itemPutSafe(item, "errorType", error.getClass().getSimpleName());
-            Log.w("BLOODCHAOS-NETWORK", "HTTPS probe " + endpoint + " failed: " + state, error);
-        } finally {
-            if (connection != null) connection.disconnect();
-        }
-        itemPutSafe(item, "durationMs", System.currentTimeMillis() - started);
-        return item;
-    }
-
-    private void itemPutSafe(org.json.JSONObject item, String key, Object value) {
-        try { item.put(key, value); } catch (Exception ignored) { }
-    }
-
-    private void reportWebViewNetworkFailure(int errorCode, int httpStatus, boolean mainFrame) {
-        Log.w("BLOODCHAOS-NETWORK", "WebView external request failed: netCode=" + errorCode + ", httpStatus=" + httpStatus + ", mainFrame=" + mainFrame);
-        if (web == null) return;
-        String script = "window.dispatchEvent(new CustomEvent('bc:webview-network-error',{detail:{code:" + errorCode
-                + ",httpStatus:" + httpStatus + ",mainFrame:" + mainFrame + "}}));";
-        web.post(() -> { if (web != null) web.evaluateJavascript(script, null); });
-    }
-
-    private org.json.JSONObject currentNetworkStatus() {
-        org.json.JSONObject status = new org.json.JSONObject();
-        boolean online = false, internet = false, validated = false, vpn = false;
-        String transport = "none";
-        try {
-            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            Network active = manager == null ? null : manager.getActiveNetwork();
-            NetworkCapabilities caps = active == null || manager == null ? null : manager.getNetworkCapabilities(active);
-            if (caps != null) {
-                android.net.LinkProperties links = manager.getLinkProperties(active);
-                if (links != null) {
-                    org.json.JSONArray dns = new org.json.JSONArray();
-                    for (InetAddress server : links.getDnsServers()) dns.put(server.getHostAddress());
-                    status.put("systemDnsServers", dns);
-                    android.net.ProxyInfo proxy = links.getHttpProxy();
-                    status.put("systemProxyConfigured", proxy != null);
-                    if (proxy != null) {
-                        status.put("systemProxyHost", proxy.getHost());
-                        status.put("systemProxyPort", proxy.getPort());
-                        status.put("systemProxyPac", proxy.getPacFileUrl() != null
-                                && !Uri.EMPTY.equals(proxy.getPacFileUrl()));
-                    }
-                } else {
-                    status.put("systemDnsServers", new org.json.JSONArray());
-                    status.put("systemProxyConfigured", false);
-                }
-                internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
-                validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
-                vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
-                // The default route is the VPN tunnel when VPN transport is active.
-                if (vpn) transport = "vpn";
-                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transport = "wifi";
-                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transport = "cellular";
-                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transport = "ethernet";
-                online = internet;
-            }
-        } catch (Exception error) {
-            Log.w("BLOODCHAOS-NETWORK", "Could not read Android default network", error);
-        }
-        try {
-            status.put("online", online);
-            status.put("internet", internet);
-            status.put("validated", validated);
-            status.put("vpn", vpn);
-            // Android cannot determine whether a carrier, VPN provider, or firewall blocks Supabase.
-            // Keep the legacy field explicitly unknown instead of reporting a false negative.
-            status.put("blocked", org.json.JSONObject.NULL);
-            status.put("systemBlocked", lastDefaultNetworkBlocked == null ? org.json.JSONObject.NULL : lastDefaultNetworkBlocked);
-            status.put("blockStatus", lastDefaultNetworkBlocked == null ? "not_determined" : (lastDefaultNetworkBlocked ? "system_blocked" : "system_allowed"));
-            status.put("transport", transport);
-            status.put("checkedAt", System.currentTimeMillis());
-        } catch (Exception ignored) { }
-        return status;
-    }
-
-    private void dispatchNativeNetworkStatus(String reason) {
-        if (web == null) return;
-        org.json.JSONObject status = currentNetworkStatus();
-        try { status.put("reason", reason == null ? "unknown" : reason); } catch (Exception ignored) { }
-        final boolean internetAvailable = status.optBoolean("internet", false);
-        final boolean connectivityChanged = lastDispatchedInternetAvailable == null
-                || lastDispatchedInternetAvailable.booleanValue() != internetAvailable;
-        lastDispatchedInternetAvailable = internetAvailable;
-        String payload = status.toString();
-        web.post(() -> {
-            if (web == null) return;
-            // Android capability snapshots are diagnostic hints, not authority to disable app networking.
-            // Never force Chromium offline from them; let real requests determine reachability.
-            web.setNetworkAvailable(true);
-            String script = "(function(){var s=" + payload + ";"
-                    + "window.dispatchEvent(new CustomEvent('bc:native-network',{detail:s}));"
-                    + (connectivityChanged && internetAvailable
-                        ? "window.dispatchEvent(new Event('online'));"
-                        : "")
-                    + "})();";
-            web.evaluateJavascript(script, null);
-        });
-    }
-
-    private void registerNetworkMonitor() {
-        if (android.os.Build.VERSION.SDK_INT < 24 || networkCallback != null) {
-            dispatchNativeNetworkStatus("startup");
-            return;
-        }
-        try {
-            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (manager == null) {
-                dispatchNativeNetworkStatus("manager_unavailable");
-                return;
-            }
-            networkCallback = new ConnectivityManager.NetworkCallback() {
-                @Override public void onAvailable(Network network) {
-                    lastDefaultNetworkBlocked = null;
-                    updateHandler.postDelayed(() -> dispatchNativeNetworkStatus("network_available"), 350);
-                }
-                @Override public void onLost(Network network) {
-                    lastDefaultNetworkBlocked = null;
-                    updateHandler.postDelayed(() -> dispatchNativeNetworkStatus("network_lost"), 650);
-                }
-                @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
-                    updateHandler.post(() -> dispatchNativeNetworkStatus("capabilities_changed"));
-                }
-                @Override public void onLinkPropertiesChanged(Network network, android.net.LinkProperties properties) {
-                    updateHandler.post(() -> dispatchNativeNetworkStatus("link_properties_changed"));
-                }
-                @Override public void onBlockedStatusChanged(Network network, boolean blocked) {
-                    lastDefaultNetworkBlocked = blocked;
-                    updateHandler.post(() -> dispatchNativeNetworkStatus("system_block_status_changed"));
-                }
-            };
-            manager.registerDefaultNetworkCallback(networkCallback);
-            dispatchNativeNetworkStatus("monitor_registered");
-            Log.i("BLOODCHAOS-NETWORK", "Android default-network monitor registered");
-        } catch (Exception error) {
-            networkCallback = null;
-            Log.e("BLOODCHAOS-NETWORK", "Could not register Android network monitor", error);
-            dispatchNativeNetworkStatus("monitor_error");
-        }
-    }
-
-    private void unregisterNetworkMonitor() {
-        if (networkCallback == null) return;
-        try {
-            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (manager != null) manager.unregisterNetworkCallback(networkCallback);
-        } catch (Exception error) {
-            Log.w("BLOODCHAOS-NETWORK", "Could not unregister Android network monitor", error);
-        } finally {
-            networkCallback = null;
-        }
-    }
-
     private class Bridge {
-        @JavascriptInterface public String networkStatus() { return currentNetworkStatus().toString(); }
-        @JavascriptInterface public void runNetworkProbe() {
-            new Thread(() -> {
-                org.json.JSONObject result = new org.json.JSONObject();
-                try {
-                    result.put("android", currentNetworkStatus());
-                    result.put("google", probeHttpsEndpoint("https://www.google.com/generate_204"));
-                    result.put("supabase", probeHttpsEndpoint("https://xqesmgtcxzafhsclwway.supabase.co/auth/v1/health"));
-                    result.put("checkedAt", System.currentTimeMillis());
-                } catch (Exception error) {
-                    Log.e("BLOODCHAOS-NETWORK", "Native network probe failed", error);
-                    try { result.put("probeError", error.getClass().getSimpleName()); } catch (Exception ignored) { }
-                }
-                final String payload = result.toString();
-                Log.i("BLOODCHAOS-NETWORK", "Native reachability probe: " + payload);
-                runOnUiThread(() -> {
-                    if (web != null) web.evaluateJavascript(
-                        "window.dispatchEvent(new CustomEvent('bc:native-network-probe',{detail:" + payload + "}));", null);
-                });
-            }, "BLOODCHAOS-Network-Probe").start();
-        }
         @JavascriptInterface public void startBlastarGame(String sessionId) {
             runOnUiThread(() -> {
                 if (blastarActive) return;
@@ -2115,14 +1887,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        // Retry registration if Android rejected the monitor during startup; this is idempotent.
-        registerNetworkMonitor();
         if (web != null) {
             web.resumeTimers();
             web.onResume();
             web.evaluateJavascript("if(window.BCTikBloodResume){window.BCTikBloodResume();}if(window.BloodChaosMusicOnForeground){window.BloodChaosMusicOnForeground();}", null);
         }
-        dispatchNativeNetworkStatus("activity_resume");
         // Recreate the Android speech service after returning from a network outage
         // or after reopening the app, so a stale recognizer session is not reused.
         resetHikariRecognizer();
@@ -2132,7 +1901,6 @@ public class MainActivity extends Activity {
         if (pendingWebFileChooser != null) { pendingWebFileChooser.onReceiveValue(null); pendingWebFileChooser = null; }
         try { resetClusterBanState("onDestroy"); }
         finally {
-        unregisterNetworkMonitor();
         if (web != null) {
             try { web.evaluateJavascript("if(window.BCTikBloodCleanup){window.BCTikBloodCleanup();}", null); } catch (Exception ignored) {}
             try { web.stopLoading(); } catch (Exception ignored) {}
