@@ -87,7 +87,7 @@ async function checkPassword(password,encoded){
 async function createSession(user){
   const refresh=randomBytes(48).toString("base64url"),id=randomUUID();
   await pool.query("insert into bc_sessions(id,user_id,refresh_token_hash,expires_at) values($1,$2,$3,now()+interval '30 days')",[id,user.id,sha(refresh)]);
-  return {access_token:signAccessToken(user),refresh_token:refresh,token_type:"bearer",expires_in:900,user:{id:user.id,email:user.email}};
+  return {access_token:signAccessToken(user),refresh_token:refresh,token_type:"bearer",expires_in:900,user:{id:user.id,email:user.email,username:user.username||null}};
 }
 async function sendVerification(email,token){
   if(!RESEND_API_KEY||!EMAIL_FROM)throw Object.assign(new Error("Email delivery is not configured yet"),{status:503});
@@ -165,7 +165,7 @@ const server=http.createServer(async(req,res)=>{
         await db.query("commit");
       }catch(e){await db.query("rollback");if(e.code==="23505")return send(res,409,{error:"Email или ник уже используется"});throw e;}
       finally{db.release();}
-      const session=await createSession({id,email});
+      const session=await createSession({id,email,username});
       return send(res,201,{ok:true,session,message:"Аккаунт создан. Сохрани пароль в надёжном месте."});
     }catch(e){return send(res,e.status||500,{error:e.message||"Registration failed"});}
   }
@@ -192,7 +192,7 @@ const server=http.createServer(async(req,res)=>{
     try{
       const b=await readJson(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
       if(!allowAttempt("login:"+email,10,10*60*1000))return send(res,429,{error:"Слишком много попыток входа. Повтори через несколько минут."});
-      const r=await pool.query("select id,email,password_hash from bc_users where email=$1",[email]);
+      const r=await pool.query("select u.id,u.email,u.password_hash,p.username from bc_users u left join bc_profiles p on p.user_id=u.id where u.email=$1",[email]);
       if(!r.rowCount||!(await checkPassword(password,r.rows[0].password_hash)))return send(res,401,{error:"Неверный email или пароль"});
       const user=r.rows[0];
       const session=await createSession(user);return send(res,200,{session});
@@ -202,11 +202,11 @@ const server=http.createServer(async(req,res)=>{
     try{
       const b=await readJson(req),refresh=String(b.refresh_token||"");
       if(refresh.length<32)return send(res,401,{error:"Invalid refresh token"});
-      const r=await pool.query("select s.id,s.user_id,u.email from bc_sessions s join bc_users u on u.id=s.user_id where s.refresh_token_hash=$1 and s.revoked_at is null and s.expires_at>now() ",[sha(refresh)]);
+      const r=await pool.query("select s.id,s.user_id,u.email,p.username from bc_sessions s join bc_users u on u.id=s.user_id left join bc_profiles p on p.user_id=u.id where s.refresh_token_hash=$1 and s.revoked_at is null and s.expires_at>now() ",[sha(refresh)]);
       if(!r.rowCount)return send(res,401,{error:"Session expired"});
       const row=r.rows[0],next=randomBytes(48).toString("base64url");
       await pool.query("update bc_sessions set refresh_token_hash=$1,expires_at=now()+interval '30 days' where id=$2",[sha(next),row.id]);
-      return send(res,200,{session:{access_token:signAccessToken({id:row.user_id,email:row.email}),refresh_token:next,token_type:"bearer",expires_in:900,user:{id:row.user_id,email:row.email}}});
+      return send(res,200,{session:{access_token:signAccessToken({id:row.user_id,email:row.email}),refresh_token:next,token_type:"bearer",expires_in:900,user:{id:row.user_id,email:row.email,username:row.username||null}}});
     }catch(e){return send(res,e.status||500,{error:e.message||"Refresh failed"});}
   }
   if(req.method==="POST"&&u.pathname==="/api/auth/logout"){
