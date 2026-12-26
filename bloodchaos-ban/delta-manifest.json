@@ -91,8 +91,8 @@
     },
     {
       "path": "hikari-voice.js",
-      "sha256": "b90bddcf1db5cc1dec668a7f88d6533a60acb9dc4815dc5e704326515d5a0fea",
-      "size": 16601
+      "sha256": "ed400299b0b849dd8fcb99a174fb40bb68dbe19d3a7ec7bf7e4a80593216b5fb",
+      "size": 16380
     },
     {
       "path": "index.html",
@@ -101,8 +101,8 @@
     },
     {
       "path": "music-pack.js",
-      "sha256": "50fa207f6046f2842124c8aec20f650cf40e445a5ddcd5a3084c6eab0f8ea4c1",
-      "size": 13819
+      "sha256": "9321723275d5292aacc477a1a524bb6ecadad81b9bbab2be5e9109b0e38ebb92",
+      "size": 13641
     },
     {
       "path": "new-year-events.js",
@@ -111,8 +111,8 @@
     },
     {
       "path": "online.js",
-      "sha256": "0cd80694bb4d5e4065c7d405cca747d7363c38d8805831c93009f8a8f01c52b6",
-      "size": 119777
+      "sha256": "74739316f5ba9787f68587d738c640b8732ac40dc8c5c60618e8dfc0786ca591",
+      "size": 119884
     },
     {
       "path": "steel-arena-hangar.js",
