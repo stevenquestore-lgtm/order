@@ -223,3 +223,21 @@ create table if not exists bc_steel_wave_requests (
   created_at timestamptz not null default now(),
   primary key(user_id,request_id)
 );
+
+
+-- BCoin cases: server-generated odds, atomic wallet debit and duplicate compensation.
+create table if not exists bc_coin_case_openings (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references bc_users(id) on delete cascade,
+  request_id uuid not null,
+  case_id text not null check (case_id in ('supply','elite','mythic')),
+  cost integer not null check (cost>0),
+  roll integer not null check (roll>=0 and roll<10000),
+  item_id text not null references bc_coin_catalog(id),
+  rarity text not null,
+  duplicate boolean not null default false,
+  compensation integer not null default 0 check (compensation>=0),
+  created_at timestamptz not null default now(),
+  unique(user_id,request_id)
+);
+create index if not exists bc_coin_case_openings_user_created_idx on bc_coin_case_openings(user_id,created_at desc);
