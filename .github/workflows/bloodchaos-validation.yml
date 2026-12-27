@@ -39,6 +39,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Test next-generation visual shell boundaries
+        run: node --test .github/tests/next-gen-ui.test.cjs
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
