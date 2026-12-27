@@ -207,3 +207,24 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* TIK BLOOD · compact mobile controls */
+.bc-tikblood-page .tb-category-strip{gap:6px;padding:8px 0}
+.bc-tikblood-page .tb-category-strip button{min-height:30px;padding:6px 10px;font-size:9px;line-height:1;border-radius:999px}
+.bc-tikblood-page .tb-controls{gap:7px;padding-top:8px}
+.bc-tikblood-page .tb-controls button,.bc-tikblood-page .tb-action-row button{min-height:36px;padding:0 9px;border-radius:10px;font-size:9px;letter-spacing:.35px}
+.bc-tikblood-page .tb-controls span{font-size:8px;letter-spacing:.45px}
+.bc-tikblood-page .tb-action-row{gap:7px;padding-top:8px}
+.bc-tikblood-page .tb-track-actions{gap:7px;margin-top:8px}
+.bc-tikblood-page .tb-track-button{min-height:48px;grid-template-columns:22px 1fr;gap:2px 6px;padding:7px 8px;border-radius:11px}
+.bc-tikblood-page .tb-track-button>span{width:21px;height:21px;font-size:13px;border-radius:7px}
+.bc-tikblood-page .tb-track-button>b{font-size:9px;letter-spacing:.55px}
+.bc-tikblood-page .tb-track-button>small{font-size:7px;line-height:1.15}
+.bc-tikblood-page .tb-library-callout{margin-top:7px;padding:7px 8px;font-size:7px}
+.bc-tikblood-page .tb-music-volume{margin-top:7px;padding:8px 9px}
+@media(max-width:370px){
+ .bc-tikblood-page .tb-category-strip button{min-height:28px;padding:5px 8px;font-size:8px}
+ .bc-tikblood-page .tb-controls button,.bc-tikblood-page .tb-action-row button{min-height:34px;padding:0 7px;font-size:8px}
+ .bc-tikblood-page .tb-track-button{min-height:44px;padding:6px}
+}
