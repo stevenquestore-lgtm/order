@@ -11,6 +11,8 @@ test('Tik Blood uses normal-speed playback and a preloaded second player', () =>
   assert.match(js, /playbackRate\s*=\s*1/);
   assert.match(js, /defaultPlaybackRate\s*=\s*1/);
   assert.match(js, /function preloadNext\(/);
+  assert.match(compactCss, /tb-controls button[^}]*min-height:36px/);
+  assert.match(compactCss, /tb-track-button[^}]*min-height:48px/);
   assert.match(js, /function swapToStandby\(/);
   assert.match(js, /element\.preload = isStandby \? "metadata" : "auto"/);
   assert.match(js, /addEventListener\("ended"/);
@@ -273,6 +275,7 @@ test('Tik Blood switches genres from a per-category cache and refreshes without 
 });
 
 test('Tik Blood controls use the refreshed responsive visual treatment', () => {
+  const compactCss = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.match(css, /\.tb-viewer\{position:relative;[^}]*border-radius:22px/);
   assert.match(css, /\.tb-controls button:focus-visible/);
