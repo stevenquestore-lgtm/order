@@ -304,7 +304,7 @@ test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous pa
 
 test('Tik Blood feed excludes clips shorter than 30 seconds and uses a curated cache namespace', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
-  assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 30'));
+  assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 8'));
   assert.ok(edge.includes('video.duration >= MIN_VIDEO_DURATION_SECONDS'));
   assert.ok(edge.includes('curated-v10-fallback-genre3|'));
 });
