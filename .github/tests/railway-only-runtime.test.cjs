@@ -30,5 +30,6 @@ test('The production Android workflow no longer requires a Supabase client confi
  assert.doesNotMatch(workflow,/Validate bundled Supabase client configuration|supabase-config\.js/);
  assert.match(read('bloodchaos-ban/railway-backend/server.js'),/speechifyConfigured:!!SPEECHIFY_API_KEY/);
  assert.match(workflow,/Verify Railway production API and account registration database before release/);
- assert.match(workflow,/api\/hikari\/tts/);
+ assert.match(workflow,/account registration schema are ready/);
+ assert.doesNotMatch(workflow,/api\/hikari\/tts/);
 });
