@@ -406,7 +406,7 @@ test('Tik Blood keeps archive downloads out of the active video feed and preserv
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const gradle = read('bloodchaos-ban/app/build.gradle');
   assert.ok(!html.includes('id="tbDownloadMusicPack"'));
-  assert.doesNotMatch(js, /download\\?\\.\\(['\"]tikblood['\"]\\)/, 'Tik Blood must not start a large archive download while streaming video.');
+  assert.doesNotMatch(js, /\.download\?\.\(['"]tikblood['"]\)/, 'Tik Blood must not start a large archive download while streaming video.');
   assert.match(pack, /function paintTikBlood\(\)/);
   assert.match(pack, /owner==='tikblood'/);
   assert.match(js, /soundtrack\.loop = true/);
@@ -534,7 +534,7 @@ test('Tik Blood forces a genuinely fresh server collection and avoids duplicate 
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const server = read('bloodchaos-ban/railway-backend/server.js');
   assert.match(js, /feedRequestUrl\.searchParams\.set\("refresh", "1"\)/);
-  assert.match(server, /refresh=u\.searchParams\.get\("refresh"\)==="1"/);
+  assert.match(server, /force=u\.searchParams\.get\("refresh"\)==="1"/);
   assert.match(server, /async function feed\(category,exclude,force=false\)/);
   assert.match(server, /if\(!force&&saved&&saved\.until>Date\.now\(\)\)/);
   const onlineHandlers = js.match(/window\.addEventListener\("online"/g) || [];
