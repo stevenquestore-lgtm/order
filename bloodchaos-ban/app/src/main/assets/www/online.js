@@ -1,6 +1,35 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const railwayApiBase='https://bloodchaos-api-production.up.railway.app';
+const LOCAL_ONLY_MODE=true;
+const localAccountKey='bc_local_account_v1',localAccountSessionKey='bc_local_session_v1';
+const localAccountId=()=>{try{return crypto.randomUUID()}catch{return 'local-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}};
+async function deriveLocalPassword(password,salt){
+ if(!globalThis.crypto?.subtle)throw new Error('На устройстве недоступно защищённое хранилище паролей. Обнови Android System WebView.');
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:160000,hash:'SHA-256'},material,256);
+ return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function readLocalAccount(){try{return JSON.parse(localStorage.getItem(localAccountKey)||'null')}catch{return null}}
+async function createLocalAccount(email,username,password){
+ if(readLocalAccount())throw new Error('На этом телефоне уже есть локальный аккаунт. Войди в него.');
+ const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ const account={id:localAccountId(),email,username,salt,passwordHash:await deriveLocalPassword(password,salt),createdAt:new Date().toISOString(),version:1};
+ localStorage.setItem(localAccountKey,JSON.stringify(account));localStorage.setItem(localAccountSessionKey,account.id);return account;
+}
+async function authenticateLocalAccount(email,password){
+ const account=readLocalAccount();if(!account||account.email!==email)throw new Error('Локальный аккаунт с такой почтой на этом телефоне не найден.');
+ if(await deriveLocalPassword(password,account.salt)!==account.passwordHash)throw new Error('Неверный пароль.');
+ localStorage.setItem(localAccountSessionKey,account.id);return account;
+}
+function restoreLocalAccount(){
+ const account=readLocalAccount();if(!account||localStorage.getItem(localAccountSessionKey)!==account.id)return false;
+ user={id:account.id,email:account.email,user_metadata:{username:account.username},local:true};profile={id:account.id,username:account.username};return true;
+}
+async function activateLocalAccount(account){
+ user={id:account.id,email:account.email,user_metadata:{username:account.username},local:true};profile={id:account.id,username:account.username};
+ window.BloodChaosDiagnostics?.configure(null,user.id,null);return syncProfile();
+}
+
 const railwaySessionKey='bc_railway_session_v1';
 let railwaySession=null;
 function storeRailwaySession(session){
@@ -521,6 +550,14 @@ async function syncProfile(){
 async function syncProfileForUser(requestedUserId,epoch){
  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
  const account=user;
+ if(LOCAL_ONLY_MODE&&account.local){
+  const local=readLocalAccount();if(!local||local.id!==requestedUserId)return false;
+  profile={id:local.id,username:local.username};say('myNickname',local.username);
+  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:local.username,userId:local.id,local:true}}));
+  $('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();
+  say('authStatus','ЛОКАЛЬНЫЙ ПРОФИЛЬ АКТИВЕН. Аккаунт хранится на этом устройстве.');
+  void bloodAuthChanged().catch(error=>console.warn('BLOODCHAOS local feature initialization:',error));return true;
+ }
  if(railwaySession){
   const fallbackName=String(account.user_metadata?.username||account.email?.split('@')[0]||'КОМАНДИР').trim().slice(0,20)||'КОМАНДИР';
   profile={id:requestedUserId,username:fallbackName};
@@ -670,26 +707,12 @@ function init(){
  const run=(async()=>{
   showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
   try{
-   const railwayRestored=await restoreRailwaySession();
-   if(railwayRestored){
-    window.BloodChaosDiagnostics?.configure(null,user.id,null);
-    await syncProfile();
-   }else{
-    bloodAuthChanged();
-    say('authStatus','Создай аккаунт или войди через Railway. Профиль, BCoin и игровой прогресс сохраняются в облаке.');
-   }
-   void probeRailwayReachability('startup');
+   if(restoreLocalAccount())await syncProfile();
+   else{user=null;profile=null;void bloodAuthChanged();say('authStatus','СОЗДАЙ ЛОКАЛЬНЫЙ АККАУНТ ИЛИ ВОЙДИ. Данные хранятся только на этом телефоне.');}
    return true;
-  }catch(error){
-   console.error('BLOODCHAOS account initialization failed:',error);
-   say('authStatus','Сервер Railway временно недоступен. Локальные данные сохранены; подключение повторится автоматически.');
-   $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
-   scheduleAuthRecovery(1500,'startup_failure');
-   return false;
-  }
+  }catch(error){console.error('BLOODCHAOS local initialization failed:',error);say('authStatus',error?.message||'Не удалось открыть локальный профиль.');$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');return false}
  })();
- initPromise=run.finally(()=>{initPromise=null});
- return initPromise;
+ initPromise=run.finally(()=>{initPromise=null});return initPromise;
 }
 let authRecoveryInProgress=false,authRecoveryTimer=0,authRecoveryAttempts=0;
 function scheduleAuthRecovery(delay=0,reason='network'){
