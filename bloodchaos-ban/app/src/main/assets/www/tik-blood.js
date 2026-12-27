@@ -314,11 +314,14 @@
 
   function mediaUrl(element) { return element.dataset.tbUrl || ""; }
   function playbackUrl(source) {
-    // A media element can play a cross-origin MP4 without CORS. Prefer Pixabay's
-    // Stream MP4 bytes directly from Pixabay CDN without a server-side media proxy.
+    // Stream video through our API so devices do not need direct access to Pixabay CDN.
     try {
       const parsed = new URL(source);
-      if (parsed.protocol === "https:" && parsed.hostname === "cdn.pixabay.com") return parsed.href;
+      if (parsed.protocol === "https:" && parsed.hostname === "cdn.pixabay.com") {
+        const proxy = new URL("/api/tik-blood/video", new URL(FEED_URL).origin);
+        proxy.searchParams.set("url", parsed.href);
+        return proxy.href;
+      }
     } catch (_) {}
     return source;
   }

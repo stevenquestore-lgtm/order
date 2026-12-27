@@ -91,16 +91,19 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
 });
 
 
-test('Tik Blood streams video directly from Pixabay CDN without a server-side proxy fallback', () => {
+test('Tik Blood routes Pixabay MP4 streams through Railway with byte-range support', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
+  const server = read('bloodchaos-ban/railway-backend/server.js');
   assert.match(js, /function playbackUrl\(/);
-  assert.match(js, /return parsed\.href/);
+  assert.match(js, /\/api\/tik-blood\/video/);
+  assert.match(js, /proxy\.searchParams\.set\("url", parsed\.href\)/);
   assert.match(js, /video\.src = playbackUrl\(item\.url\)/);
   assert.match(js, /standby\.src = playbackUrl\(nextItem\.url\)/);
-  assert.doesNotMatch(js, /function proxyPlaybackUrl\(/);
-  assert.doesNotMatch(js, /function tryProxyFallback\(/);
-  assert.doesNotMatch(js, /tbProxyTried/);
-  assert.doesNotMatch(js, /supabase-edge/);
+  assert.match(server, /u\.pathname==="\/api\/tik-blood\/video"/);
+  assert.match(server, /target\.hostname!=="cdn\.pixabay\.com"/);
+  assert.match(server, /req\.headers\.range/);
+  assert.match(server, /Readable\.fromWeb\(upstream\.body\)/);
+  assert.match(server, /Cache-Control.*max-age=86400/);
 });
 
 test('Tik Blood feed uses a header-free GET to avoid Android WebView CORS preflight and hides soundtrack filenames', () => {

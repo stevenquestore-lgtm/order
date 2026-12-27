@@ -35,14 +35,17 @@ test('HIKARI 4.2 avoids wasteful retries for client errors and offline requests'
  assert.doesNotMatch(voice,/BC_SUPABASE_CONFIG|functions\/v1\/hikari-tts/);
  assert.match(voice,/signal:controller\.signal/);
  assert.match(voice,/response\.status===425\|\|response\.status===429\|\|response\.status>=500/);
+ assert.match(voice,/error\.retryable=response\.status!==503&&\(response\.status===408\|\|response\.status===425\|\|response\.status===429\|\|response\.status>=500\)/);
  assert.match(voice,/error\.retryable=response\.status>=500\|\|response\.status===408/);
  assert.match(voice,/if\(error&&error\.retryable===false\)break/);
  assert.match(voice,/for\(let attempt=1;attempt<=3;attempt\+\+\)/);
 });
 
-test('HIKARI 4.2 preserves Speechify-only playback and the current release version', () => {
+test('HIKARI 4.2 prefers Speechify and uses only the native Android fallback when unavailable', () => {
  const voice=read('hikari-voice.js'),gradle=fs.readFileSync(path.join(root,'bloodchaos-ban/app/build.gradle'),'utf8');
- assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance|BloodChaos\.speak/);
+ assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance/);
+ assert.match(voice,/window\.BloodChaos\.speak\(String\(line\|\|''\)\.trim\(\)\.slice\(0,2500\)\)/);
+ assert.match(voice,/hikari\.tts\.native_fallback/);
  assert.match(voice,/Speechify multi-voice/);
  assert.match(gradle,/versionCode\s+[1-9]\d*/);assert.match(gradle,/versionName\s+'\d+\.\d+\.\d+'/);
 });

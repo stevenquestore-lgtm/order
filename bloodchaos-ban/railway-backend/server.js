@@ -3,6 +3,7 @@ import { URL } from "node:url";
 import { readFile } from "node:fs/promises";
 import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { Readable } from "node:stream";
 import pg from "pg";
 
 const { Pool } = pg;
@@ -1200,6 +1201,39 @@ const server=http.createServer(async(req,res)=>{
       const r=await pool.query("insert into bc_user_state(user_id,namespace,payload) values($1,$2,$3::jsonb) on conflict(user_id,namespace) do update set payload=excluded.payload,updated_at=now() returning updated_at",[user.id,namespace,encoded]);
       return send(res,200,{ok:true,namespace,updatedAt:r.rows[0].updated_at});
     }catch(e){return send(res,e.status||500,{error:e.message||"State sync failed"});}
+  }
+  if((req.method==="GET"||req.method==="HEAD")&&u.pathname==="/api/tik-blood/video"){
+    let target;
+    try{target=new URL(u.searchParams.get("url")||"");}catch{return send(res,400,{error:"Invalid video URL"});}
+    if(target.protocol!=="https:"||target.hostname!=="cdn.pixabay.com")return send(res,403,{error:"Video host is not allowed"});
+    const controller=new AbortController();
+    req.on("aborted",()=>controller.abort());
+    res.on("close",()=>{if(!res.writableEnded)controller.abort()});
+    try{
+      const upstream=await fetch(target,{method:req.method,headers:{Accept:"video/mp4,video/*;q=0.9,*/*;q=0.1",...(req.headers.range?{Range:req.headers.range}:{})},redirect:"error",signal:controller.signal});
+      if(!upstream.ok&&upstream.status!==206){
+        try{await upstream.body?.cancel()}catch{}
+        return send(res,502,{error:"Pixabay video upstream returned HTTP "+upstream.status});
+      }
+      const responseHeaders={
+        "Access-Control-Allow-Origin":"*",
+        "Content-Type":upstream.headers.get("content-type")||"video/mp4",
+        "Cache-Control":"public, max-age=86400, stale-while-revalidate=604800",
+        "Accept-Ranges":upstream.headers.get("accept-ranges")||"bytes"
+      };
+      for(const name of ["content-length","content-range","last-modified","etag"]) {
+        const value=upstream.headers.get(name);if(value)responseHeaders[name]=value;
+      }
+      res.writeHead(upstream.status,responseHeaders);
+      if(req.method==="HEAD"||!upstream.body){res.end();return}
+      Readable.fromWeb(upstream.body).on("error",error=>{if(!res.destroyed){console.error("[tik-blood-video] stream failed:",error);res.destroy(error)}}).pipe(res);
+    }catch(error){
+      if(controller.signal.aborted)return;
+      console.error("[tik-blood-video] upstream request failed:",error);
+      if(!res.headersSent)send(res,502,{error:"Pixabay video is temporarily unavailable"});
+      else res.destroy(error);
+    }
+    return;
   }
   if(req.method==="GET"&&u.pathname==="/api/tik-blood/feed"){
     try{const category=u.searchParams.get("category")||"all",exclude=new Set((u.searchParams.get("exclude")||"").split(",").filter(Boolean).slice(0,100));return send(res,200,await feed(category,exclude),{"Cache-Control":"public, max-age=120, stale-while-revalidate=300"});}
