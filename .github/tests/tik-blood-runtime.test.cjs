@@ -541,6 +541,7 @@ test('Tik Blood forces a genuinely fresh server collection and avoids duplicate 
   assert.match(server, /force=u\.searchParams\.get\("refresh"\)==="1"/);
   assert.match(server, /async function feed\(category,exclude,force=false\)/);
   assert.match(server, /if\(!force&&saved&&saved\.until>Date\.now\(\)\)/);
+  assert.match(server, /cacheHeaders=force\?\{"Cache-Control":"no-store"\}/);
   const onlineHandlers = js.match(/window\.addEventListener\("online"/g) || [];
   assert.equal(onlineHandlers.length, 1, 'Only one online handler should refresh the feed.');
 });
