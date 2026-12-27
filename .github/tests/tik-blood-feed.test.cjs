@@ -62,5 +62,5 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  if(!js.includes('data.category === category'))throw new Error("Client cache must be scoped to the selected genre");
  if(!js.includes('String(item.category || "") === activeCategory'))throw new Error("Client must reject cross-genre feed items");
  if(!js.includes('responseCategory !== activeCategory'))throw new Error("Client must validate the server's selected genre");
- if(!js.includes('bc_tikblood_pixabay_cache_v9:'))throw new Error("Category-aware cache version missing");
+ if(!js.includes('bc_tikblood_pixabay_cache_v10:'))throw new Error("Category-aware cache version missing");
 }
