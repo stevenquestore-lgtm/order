@@ -1242,7 +1242,7 @@ const server=http.createServer(async(req,res)=>{
     return;
   }
   if(req.method==="GET"&&u.pathname==="/api/tik-blood/feed"){
-    try{const category=u.searchParams.get("category")||"all",exclude=new Set((u.searchParams.get("exclude")||"").split(",").filter(Boolean).slice(0,100)),force=u.searchParams.get("refresh")==="1";return send(res,200,await feed(category,exclude,force),{"Cache-Control":"public, max-age=120, stale-while-revalidate=300"});}
+    try{const category=u.searchParams.get("category")||"all",exclude=new Set((u.searchParams.get("exclude")||"").split(",").filter(Boolean).slice(0,100)),force=u.searchParams.get("refresh")==="1",cacheHeaders=force?{"Cache-Control":"no-store"}:{"Cache-Control":"public, max-age=120, stale-while-revalidate=300"};return send(res,200,await feed(category,exclude,force),cacheHeaders);}
     catch(e){return send(res,e.status||502,{error:e.message||"Feed unavailable"},{"Retry-After":e.status===429?"30":"8","Cache-Control":"no-store"});}
   }
   return send(res,404,{error:"Not found"});
