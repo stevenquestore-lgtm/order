@@ -700,3 +700,13 @@ test('Hikari keeps the original snow-goddess WebP portrait in the app UI', () =>
   assert.ok(fs.statSync(artPath).size > 0);
   assert.ok(!html.includes('hikari-snow-goddess-v2.svg'));
 });
+
+
+test('Hikari falls back to native Android Russian TTS when the Speechify key or network is unavailable', () => {
+  const voice = read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
+  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  assert.match(voice, /window\.BloodChaos\.speak\(String\(line\|\|''\)\.trim\(\)\.slice\(0,2500\)\)/);
+  assert.match(voice, /hikari\.tts\.native_fallback/);
+  assert.match(java, /text\.length\(\) > 2500/);
+  assert.match(java, /@JavascriptInterface public void speak\(String text\)/);
+});
