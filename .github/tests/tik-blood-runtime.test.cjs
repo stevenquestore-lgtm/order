@@ -8,6 +8,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('Tik Blood uses normal-speed playback and a preloaded second player', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
+  const compactCss = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.match(js, /playbackRate\s*=\s*1/);
   assert.match(js, /defaultPlaybackRate\s*=\s*1/);
   assert.match(js, /function preloadNext\(/);
