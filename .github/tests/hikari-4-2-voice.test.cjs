@@ -35,6 +35,7 @@ test('HIKARI 4.2 avoids wasteful retries for client errors and offline requests'
  assert.doesNotMatch(voice,/BC_SUPABASE_CONFIG|functions\/v1\/hikari-tts/);
  assert.match(voice,/signal:controller\.signal/);
  assert.match(voice,/response\.status===425\|\|response\.status===429\|\|response\.status>=500/);
+ assert.match(voice,/error\.retryable=response\.status!==503&&\(response\.status===408\|\|response\.status===425\|\|response\.status===429\|\|response\.status>=500\)/);
  assert.match(voice,/error\.retryable=!detail\.includes\('SPEECHIFY_API_KEY'\)&&\(response\.status>=500\|\|response\.status===408\)/);
  assert.match(voice,/if\(error&&error\.retryable===false\)break/);
  assert.match(voice,/for\(let attempt=1;attempt<=3;attempt\+\+\)/);
