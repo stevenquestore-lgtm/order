@@ -360,7 +360,7 @@
     if (mediaUrl(video) === nextItem.url) return;
     // Start warming the next clip as soon as the active stream has a short
     // safety buffer. Waiting for 12 seconds made ordinary swipes miss the preload.
-    const desiredPreload = bufferedAheadSeconds(video) >= 4 ? "auto" : "metadata";
+    const desiredPreload = video.readyState >= 3 && bufferedAheadSeconds(video) >= 8 ? "auto" : "metadata";
     if (mediaUrl(standby) === nextItem.url && !standby.error) {
       if (desiredPreload === "auto" && standby.preload !== "auto") {
         standby.preload = "auto";
@@ -636,7 +636,7 @@
       // Start/resume the complete offline library on entry. Video feed and playback
       // continue independently while the native downloader works in the background.
       syncSoundUI();
-      window.BloodChaosMusicPack?.download?.('tikblood');
+      // Keep video streaming ahead of optional offline music downloads; the full archive is fetched in Music.
       loadSoundtrackLibrary().then(() => {
         if (soundEnabled && isPageActive() && videos.length) {
           try {
@@ -674,7 +674,7 @@
   }
   window.BCTikBloodResume = () => {
     if (!document.hidden && !page.classList.contains("hidden")) {
-      window.BloodChaosMusicPack?.download?.("tikblood");
+      // Do not compete with active video playback for bandwidth.
       activateFeed();
     }
   };
@@ -1029,9 +1029,6 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) deactivateFeed();
     else if (!page.classList.contains("hidden")) activateFeed();
-  });
-  window.addEventListener("online", () => {
-    if (isPageActive()) fetchFeed(true);
   });
   window.addEventListener("pagehide", deactivateFeed);
   window.addEventListener("beforeunload", deactivateFeed);
