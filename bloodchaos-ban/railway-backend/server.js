@@ -173,13 +173,16 @@ async function issueVerification(user){
   await sendVerification(user.email,token);
 }
 const MIN_VIDEO_SHORT_SIDE = 720;
-const MAX_VIDEO_LONG_SIDE = 1280;
+const MAX_VIDEO_LONG_SIDE = 1920;
 function selectVideo(hit, group) {
   const variants=Object.values(hit?.videos||{}).filter(v=>v&&typeof v.url==="string"&&v.url.startsWith("https://")&&Number(v.width)>0&&Number(v.height)>0);
+  if(!variants.length)return null;
+  // Prefer portrait HD, but never discard an otherwise playable clip just because
+  // Pixabay does not expose a 720p rendition for it.
   const hd=variants.filter(v=>Math.min(Number(v.width),Number(v.height))>=MIN_VIDEO_SHORT_SIDE&&Math.max(Number(v.width),Number(v.height))<=MAX_VIDEO_LONG_SIDE);
-  if(!hd.length)return null;
-  const portrait=hd.filter(v=>Number(v.height)>Number(v.width));
-  const list=(portrait.length?portrait:hd).sort((a,b)=>Number(a.width)*Number(a.height)-Number(b.width)*Number(b.height));
+  const usable=hd.length?hd:variants;
+  const portrait=usable.filter(v=>Number(v.height)>Number(v.width));
+  const list=(portrait.length?portrait:usable).sort((a,b)=>Number(a.width)*Number(a.height)-Number(b.width)*Number(b.height));
   const v=list[list.length-1];
   return {id:String(hit.id),url:v.url,width:Number(v.width),height:Number(v.height),thumbnail:String(v.thumbnail||""),tags:String(hit.tags||"Pixabay video"),duration:Number(hit.duration||0),author:String(hit.user||"Pixabay creator"),source:String(hit.pageURL||"https://pixabay.com/videos/"),portrait:Number(v.height)>Number(v.width),category:group.id,categoryLabel:group.label};
 }
