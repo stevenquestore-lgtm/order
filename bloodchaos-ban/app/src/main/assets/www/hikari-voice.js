@@ -31,7 +31,7 @@
    try{
     const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'list_voices'}),cache:'no-store',signal:controller.signal});
     if(response.ok)return response;
-    const error=new Error('HTTP '+response.status);error.retryable=response.status===408||response.status===425||response.status===429||response.status>=500;
+    const error=new Error('HTTP '+response.status);error.retryable=response.status!==503&&(response.status===408||response.status===425||response.status===429||response.status>=500);
     if(!error.retryable)throw error;
     lastError=error;
    }catch(error){
@@ -209,7 +209,17 @@
    for(let index=0;index<chunks.length;index++){
     if(token!==sequenceToken)return false;
     const played=await speakDynamic(chunks[index],element,emotion,onPlaybackState,{fromSequence:true,keepFeedPaused:true,preserveElement:true});
-    if(!played||token!==sequenceToken)return false;
+    if(!played||token!==sequenceToken){
+     if(index===0&&token===sequenceToken&&window.BloodChaos&&typeof window.BloodChaos.speak==='function'){
+      try{
+       window.BloodChaos.speak(String(line||'').trim().slice(0,2500));
+       if(element)element.textContent=String(line||'').trim();
+       diag('hikari.tts.native_fallback',{reason:'online_tts_unavailable'});
+       return true;
+      }catch(error){diag('hikari.tts.native_fallback_failed',{error_name:error?.name||'Error'})}
+     }
+     return false;
+    }
     if(index<chunks.length-1)await wait(180);
    }
    return true;
