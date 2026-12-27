@@ -486,7 +486,7 @@ test('Tik Blood tap on a paused player resumes the video instead of leaving the 
 test('Tik Blood selects HD renditions and invalidates the previous low-resolution feed cache',()=>{
  const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
  assert.ok(edge.includes('const hdCandidates = variants.filter(v =>'));
- assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 1280'));
+ assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 1920'));
  assert.ok(edge.includes('MIN_VIDEO_SHORT_SIDE = 720'));
  assert.ok(edge.includes('candidates[candidates.length - 1]'));
  assert.ok(edge.includes('curated-v10-fallback-genre3|'));
@@ -546,7 +546,7 @@ test('Tik Blood forces a genuinely fresh server collection and avoids duplicate 
   assert.equal(onlineHandlers.length, 1, 'Only one online handler should refresh the feed.');
 });
 
-test('Tik Blood does not auto-download the music archive and uses mobile-friendly HD streams', () => {
+test('Tik Blood keeps archive downloads out of playback and preserves fallback video renditions', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const server = read('bloodchaos-ban/railway-backend/server.js');
@@ -558,5 +558,5 @@ test('Tik Blood does not auto-download the music archive and uses mobile-friendl
   assert.match(server, /const usable=hd.length\?hd:variants/);
   assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1920/);
   assert.match(edge, /const usable = hdCandidates.length ? hdCandidates : variants/);
-  assert.match(edge, /curated-v10-fallback-genre3/);
+  assert.match(edge, /curated-v10-fallback-genre3/);\n  assert.match(css, /tb-category-strip\\{display:none!important\\}/);
 });
