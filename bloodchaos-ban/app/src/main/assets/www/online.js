@@ -836,7 +836,7 @@ $('signOut').onclick=async()=>{
  notificationChannel=null;
  try{if(railwaySession?.refresh_token)await fetch(railwayApiBase+'/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:railwaySession.refresh_token})})}catch(error){console.warn('Railway logout request failed:',error)}
  try{if(client)await client.auth.signOut({scope:'local'})}catch(error){console.warn('Local Supabase sign-out reported an error:',error)}
- railwaySession=null;localStorage.removeItem(railwaySessionKey);
+ localStorage.removeItem(localAccountSessionKey);railwaySession=null;localStorage.removeItem(railwaySessionKey);
  user=null;profile=null;adminRole=null;
  profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();
  onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;
