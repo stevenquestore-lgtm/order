@@ -805,41 +805,24 @@ $('signUp').onclick=async()=>{
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20){say('authStatus','Проверь почту, игровой ник (3–20 символов) и пароль (от 8 символов).');return}
  if(password!==passwordConfirm){say('authStatus','Пароли не совпадают. Введи одинаковый пароль два раза.');return}
  if(!saved){say('authStatus','Поставь галочку «Я сохранил пароль», чтобы продолжить регистрацию.');return}
- signUpBusy=true;if(button)button.disabled=true;say('authStatus','СОЗДАЁМ АККАУНТ BLOODCHAOS…');
+ signUpBusy=true;if(button)button.disabled=true;say('authStatus','СОЗДАЁМ ЛОКАЛЬНЫЙ АККАУНТ…');
  try{
-  const result=await railwayRequest('/api/auth/signup',{method:'POST',body:JSON.stringify({email,username,password,passwordConfirm})},false);
-  if(!result.session)throw new Error('Сервер не вернул сессию аккаунта.');
-  storeRailwaySession(result.session);
-  user={id:result.session.user.id,email,user_metadata:{username}};
-  profile={id:user.id,username};
-  window.BloodChaosDiagnostics?.configure(null,user.id,null);
-  await syncProfile();
-  say('authStatus','АККАУНТ СОЗДАН! Добро пожаловать в BLOODCHAOS. Пароль сохранён только в защищённом виде на сервере.');
- }catch(error){
-  console.error('BLOODCHAOS Railway signup:',error);
-  say('authStatus',error?.message||'Не удалось создать аккаунт. Проверь интернет и повтори попытку.');
- }finally{signUpBusy=false;if(button)button.disabled=false}
+  const account=await createLocalAccount(email,username,password);await activateLocalAccount(account);
+  say('authStatus','ЛОКАЛЬНЫЙ АККАУНТ СОЗДАН. Сохрани пароль: перенести аккаунт на другой телефон нельзя.');
+ }catch(error){console.error('BLOODCHAOS local signup:',error);say('authStatus',error?.message||'Не удалось создать локальный аккаунт.')}
+ finally{signUpBusy=false;if(button)button.disabled=false}
 };
 let signInBusy=false;
 $('signIn').onclick=async()=>{
  if(signInBusy)return;
  const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,button=$('signIn');
  if(!email||!password){say('authStatus','ВВЕДИ ПОЧТУ И ПАРОЛЬ.');return}
- signInBusy=true;if(button)button.disabled=true;say('authStatus','ПРОВЕРЯЮ ПОЧТУ И ПАРОЛЬ…');
+ signInBusy=true;if(button)button.disabled=true;say('authStatus','ПРОВЕРЯЮ ЛОКАЛЬНЫЙ АККАУНТ…');
  try{
-  const result=await railwayRequest('/api/auth/login',{method:'POST',body:JSON.stringify({email,password})},false);
-  if(!result.session)throw new Error('Сервер не вернул сессию. Повтори вход.');
-  storeRailwaySession(result.session);
-  const account=result.session.user||{};
-  user={id:account.id,email:account.email||email,user_metadata:{username:account.username||''}};
-  profile={id:user.id,username:account.username||email.split('@')[0]};
-  window.BloodChaosDiagnostics?.configure(null,user.id,null);
-  await syncProfile();
-  say('authStatus','ВХОД ВЫПОЛНЕН. Аккаунт и облачные сохранения подключены.');
- }catch(error){
-  console.error('BLOODCHAOS Railway sign-in:',error);
-  say('authStatus',error?.message||'Не удалось войти. Проверь соединение и пароль.');
- }finally{signInBusy=false;if(button)button.disabled=false}
+  const account=await authenticateLocalAccount(email,password);await activateLocalAccount(account);
+  say('authStatus','ВХОД В ЛОКАЛЬНЫЙ АККАУНТ ВЫПОЛНЕН. Данные находятся на этом устройстве.');
+ }catch(error){console.error('BLOODCHAOS local sign-in:',error);say('authStatus',error?.message||'Не удалось войти в локальный аккаунт.')}
+ finally{signInBusy=false;if(button)button.disabled=false}
 };
 $('signOut').onclick=async()=>{
  const button=$('signOut');if(button)button.disabled=true;
