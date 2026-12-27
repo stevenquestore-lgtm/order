@@ -1234,7 +1234,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void speak(String text) {
             if (text == null) return;
-            final String line = text.length() > 220 ? text.substring(0, 220) : text;
+            final String line = text.length() > 2500 ? text.substring(0, 2500) : text;
             runOnUiThread(() -> speakPetLine(line));
         }
         @JavascriptInterface public String petSpeechStatus() {
