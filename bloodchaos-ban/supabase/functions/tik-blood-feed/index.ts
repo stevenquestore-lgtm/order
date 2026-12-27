@@ -15,7 +15,7 @@ const CONTENT_GROUPS = [
   { id: "automotive", label: "АВТО И ТЕХНИКА", terms: ["classic car restoration process", "automotive engineering workshop", "motorsport racing", "motorcycle engineering maintenance", "rally racing onboard", "electric vehicle technology"] },
   { id: "design", label: "ДИЗАЙН", terms: ["industrial product design process", "interior architecture design", "3d printing design process", "graphic art creative process", "fashion design workshop", "lighting design installation"] }
 ];
-const MIN_VIDEO_DURATION_SECONDS = 30;
+const MIN_VIDEO_DURATION_SECONDS = 8;
 const MAX_VIDEOS_PER_GROUP = 24;
 const MIN_VIDEO_SHORT_SIDE = 720;
 const MAX_VIDEO_LONG_SIDE = 1920;
