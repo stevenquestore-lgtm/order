@@ -554,7 +554,9 @@ test('Tik Blood does not auto-download the music archive and uses mobile-friendl
   assert.doesNotMatch(js, /BloodChaosMusicPack\?\.download\?\.\(['\"]tikblood['\"]\)/);
   assert.match(js, /Do not compete with active video playback for bandwidth/);
   assert.match(html, /ЗАГРУЖАЕТСЯ В РАЗДЕЛЕ «МУЗЫКА»/);
-  assert.match(server, /MAX_VIDEO_LONG_SIDE = 1920/);\n  assert.match(server, /const usable=hd.length\?hd:variants/);
-  assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1920/);\n  assert.match(edge, /const usable = hdCandidates.length ? hdCandidates : variants/);
+  assert.match(server, /MAX_VIDEO_LONG_SIDE = 1920/);
+  assert.match(server, /const usable=hd.length\?hd:variants/);
+  assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1920/);
+  assert.match(edge, /const usable = hdCandidates.length ? hdCandidates : variants/);
   assert.match(edge, /curated-v10-fallback-genre3/);
 });
