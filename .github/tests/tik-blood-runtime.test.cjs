@@ -551,6 +551,7 @@ test('Tik Blood keeps archive downloads out of playback and preserves fallback v
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const server = read('bloodchaos-ban/railway-backend/server.js');
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.doesNotMatch(js, /BloodChaosMusicPack\?\.download\?\.\(['\"]tikblood['\"]\)/);
   assert.match(js, /Do not compete with active video playback for bandwidth/);
   assert.match(html, /ЗАГРУЖАЕТСЯ В РАЗДЕЛЕ «МУЗЫКА»/);
@@ -558,5 +559,6 @@ test('Tik Blood keeps archive downloads out of playback and preserves fallback v
   assert.match(server, /const usable=hd.length\?hd:variants/);
   assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1920/);
   assert.match(edge, /const usable = hdCandidates.length ? hdCandidates : variants/);
-  assert.match(edge, /curated-v10-fallback-genre3/);\n  assert.match(css, /tb-category-strip\\{display:none!important\\}/);
+  assert.match(edge, /curated-v10-fallback-genre3/);
+  assert.match(css, /tb-category-strip\{display:none!important\}/);
 });
