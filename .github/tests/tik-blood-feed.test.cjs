@@ -56,7 +56,7 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  const edge=read("bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts");
  const js=read("bloodchaos-ban/app/src/main/assets/www/tik-blood.js");
  if(!edge.includes("MIN_VIDEO_SHORT_SIDE = 720"))throw new Error("Tik Blood must require at least 720p short-side resolution");
- if(!edge.includes("if (!hdCandidates.length) return null"))throw new Error("Low-resolution videos must be rejected, never used as fallback");
+ if(!edge.includes("const usable = hdCandidates.length ? hdCandidates : variants"))throw new Error("Tik Blood must fall back to a playable rendition when no HD source exists");
  if(!edge.includes("curated-v10-fallback-genre3|"))throw new Error("HD-only cache namespace must invalidate old low-resolution cache");
  if(!edge.includes("shuffle(group.terms).slice(0, 3)"))throw new Error("Selected genres must search three curated terms");
  if(!js.includes('data.category === category'))throw new Error("Client cache must be scoped to the selected genre");
