@@ -24,12 +24,12 @@
   const status=document.getElementById('hikariVoicePickerStatus');if(status)status.textContent='Выбран голос: '+(voice.display_name||'Хикари')+' · сохранено на устройстве';
   return true;
  }
- async function fetchVoiceCatalog(url,cfg){
+ async function fetchVoiceCatalog(url){
   let lastError=null;
   for(let attempt=1;attempt<=3;attempt++){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
    try{
-    const response=await fetch(url,{method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},body:JSON.stringify({action:'list_voices'}),cache:'no-store',signal:controller.signal});
+    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'list_voices'}),cache:'no-store',signal:controller.signal});
     if(response.ok)return response;
     const error=new Error('HTTP '+response.status);error.retryable=response.status===408||response.status===425||response.status===429||response.status>=500;
     if(!error.retryable)throw error;
@@ -45,11 +45,10 @@
  }
  async function loadVoices(force=false){
   if(voiceCatalogPromise&&!force)return voiceCatalogPromise;
-  const cfg=window.BC_SUPABASE_CONFIG;if(!cfg||!cfg.url||!cfg.key)return false;
   if(!canUseNetwork())return false;
   voiceCatalogPromise=(async()=>{
    try{
-    const response=await fetchVoiceCatalog(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',cfg);
+    const response=await fetchVoiceCatalog('https://bloodchaos-api-production.up.railway.app/api/hikari/tts');
     if(!response.ok)throw new Error('HTTP '+response.status);
     const payload=await response.json();
     const voices=Array.isArray(payload.voices)?payload.voices.filter(voice=>voice&&typeof voice.id==='string'&&typeof voice.display_name==='string'):[];
@@ -139,8 +138,7 @@
   const settings=options&&typeof options==='object'?options:{};
   const text=String(line||'').trim().slice(0,3000);if(!text||!voiceEnabled())return false;
   if(!canUseNetwork()){diag('hikari.tts.offline');return false;}
-  const cfg=window.BC_SUPABASE_CONFIG;
-  if(!cfg||!cfg.url||!cfg.key){console.warn('[Hikari] TTS configuration is missing');return false}
+  const ttsEndpoint='https://bloodchaos-api-production.up.railway.app/api/hikari/tts';
   stop(false,settings.fromSequence===true);if(!settings.fromSequence){try{window.BCTikBloodCleanup&&window.BCTikBloodCleanup()}catch(e){}}playbackStateCallback=typeof onPlaybackState==='function'?onPlaybackState:null;const token=++dynamicToken;let lastError=null;
   for(let attempt=1;attempt<=3;attempt++){
    if(token!==dynamicToken)return false;
@@ -151,8 +149,8 @@
     const requestTimer=setTimeout(()=>requestController.abort(),25000);
     let response,blob;
     try{
-     response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/hikari-tts',{
-      method:'POST',headers:{'apikey':cfg.key,'Content-Type':'application/json'},
+     response=await fetch(ttsEndpoint,{
+      method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({text,mood:emotion||'',voiceId:settings.voiceId||selectedVoiceId||undefined}),cache:'no-store',signal:requestController.signal
      });
      responseStatus=response.status;

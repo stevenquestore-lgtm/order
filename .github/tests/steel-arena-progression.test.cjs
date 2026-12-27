@@ -28,9 +28,11 @@ test('claim RPC authenticates, locks wallet, is idempotent and prevents duplicat
  assert.match(sql,/grant execute on function public\.bc_steel_progression_action\(text,text,uuid\) to authenticated/);
  assert.doesNotMatch(sql,/truncate|delete from public\.bc_coin_accounts|update public\.bc_steel_accounts|update public\.bc_steel_upgrades/i);
 });
-test('client uses the authenticated progression RPC and retry-safe request IDs',()=>{
+test('client uses the authenticated Railway progression API and retry-safe request IDs',()=>{
  assert.match(api,/BloodChaosSteelProgressionAPI/);
- assert.match(api,/bc_steel_progression_action/);
+ assert.match(api,/railwayRequest\('\/api\/steel\/extra'/);
+ assert.match(api,/service:'progression'/);
+ assert.doesNotMatch(api,/bc_steel_progression_action/);
  assert.match(client,/bc_steel_contract_pending:/);
  assert.match(client,/localStorage\.setItem\(key,req\)/);
  assert.match(client,/service\.action\('claim'/);

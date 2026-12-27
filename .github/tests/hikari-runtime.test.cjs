@@ -145,19 +145,13 @@ test('Hikari UI is a compact voiced guide without learning and memory panels', (
   assert.ok(html.includes('<script src="hikari-guide.js"></script>'), 'contextual guide engine remains available to voice/chat');
 });
 
-test('Hikari answers requested from BCOIN CENTRAL appear beside her portrait and stay voice-compatible',()=>{
+// BCOIN CENTRAL is retired; Hikari must not depend on that screen.
+test('Hikari assistant stays independent of the retired BCOIN CENTRAL screen and keeps voice replies',()=>{
  const ai=read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
- const nav=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central-navigation.js');
- const css=read('bloodchaos-ban/app/src/main/assets/www/style.css');
- assert.match(ai,/renderCentralGuide=text=>/);
- assert.match(ai,/central\.appendChild\(card\)/);
- assert.match(ai,/centralGuideCard\?\.remove\(\);centralGuideCard=null/,'switching away or changing account must clear stale central replies');
- assert.match(ai,/hikari-snow-goddess\.webp/);
- assert.match(ai,/aria-live','polite'/);
+ assert.doesNotMatch(ai,/renderCentralGuide|centralGuideCard|bcoin-central|BCOIN CENTRAL/);
+ assert.match(ai,/const setReply=text=>/);
  assert.match(ai,/speakHikariAnswer\(answer,bubble/);
- assert.match(nav,/Хикари, что мне делать дальше в BCOIN CENTRAL/);
- assert.match(css,/\.hikari-central-guide-card/);
- assert.match(css,/\.hikari-central-guide-portrait/);
+ assert.match(ai,/speakSequence\|\|api\?\.speakDynamic/);
 });
 
 test('Hikari voice retries Speechify and has a playback progress watchdog without a reserve voice', () => {
@@ -538,7 +532,7 @@ test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD 
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   const online = read('bloodchaos-ban/app/src/main/assets/www/online.js');
-  const edge = read('supabase/functions/blood-ai/index.ts');
+  const backend = read('bloodchaos-ban/railway-backend/server.js');
   const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
   const manifest = read('bloodchaos-ban/app/src/main/AndroidManifest.xml');
   assert.match(html, /id="hikariListenButton"/);
@@ -549,11 +543,12 @@ test('Hikari microphone routes recognized speech to the Hikari persona of BLOOD 
   assert.match(ai, /onNativeResult/);
   assert.match(online, /askBloodAI\(messages,context,persona='blood-ai'\)/);
   assert.ok(online.includes('body:JSON.stringify({messages,context,persona})'));
-  assert.ok(online.includes('window.fetch(endpoint'));
-  assert.ok(online.includes("headers.Authorization='Bearer '+accessToken"));
+  assert.match(online, /async function railwayRequest\(path,options=\{\},retryAuth=true\)/);
+  assert.ok(online.includes("headers.Authorization='Bearer '+railwaySession.access_token"));
   assert.ok(online.includes('signal:controller.signal'));
-  assert.match(edge, /body\.persona === "hikari"/);
-  assert.match(edge, /Ты — Хикари/);
+  assert.match(online, /railwayRequest\('\/api\/hikari\/ai'/);
+  assert.match(backend, /body\.persona==="hikari"/);
+  assert.match(backend, /Ты — Хикари/);
   assert.match(java, /SpeechRecognizer\.createSpeechRecognizer/);
   assert.match(java, /RecognizerIntent\.EXTRA_LANGUAGE, "ru-RU"/);
   assert.match(java, /AUDIO_PERMISSION_REQUEST/);
@@ -697,12 +692,10 @@ test('Hikari Stop aborts TTS requests, retry waits and pending audio playback im
 });
 
 
-test('Hikari keeps the original snow-goddess WebP portrait in every fallback surface', () => {
+test('Hikari keeps the original snow-goddess WebP portrait in the app UI', () => {
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
-  const ai = read('bloodchaos-ban/app/src/main/assets/www/hikari-ai.js');
   const artPath = path.join(root, 'bloodchaos-ban/app/src/main/assets/www/hikari-snow-goddess.webp');
   assert.ok(html.split('hikari-snow-goddess.webp').length - 1 >= 2);
-  assert.ok(ai.includes('hikari-snow-goddess.webp'));
   assert.ok(fs.existsSync(artPath));
   assert.ok(fs.statSync(artPath).size > 0);
   assert.ok(!html.includes('hikari-snow-goddess-v2.svg'));

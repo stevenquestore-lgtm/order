@@ -17,12 +17,9 @@
 @keyframes bcIntroRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .boot-snoop-finale{width:100%}
 @media(max-height:700px){.bc-rapper-frame{height:34vh;min-height:190px}.bc-rapper-intro{margin:5px auto}}
-.boot-snoop-finale{display:none!important}</style>
+.boot-snoop-finale{display:none!important}.auth-password-saved{display:flex;align-items:flex-start;gap:10px;text-align:left;margin:10px 0;padding:10px;border:1px solid rgba(120,190,255,.22);border-radius:10px;background:rgba(10,25,45,.45);font-size:13px}.auth-password-saved input{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;accent-color:#70baff}.auth-password-saved span{display:grid;gap:5px}.auth-password-saved small{line-height:1.45;opacity:.82}</style>
 
-<style id="bc-social-chat-retirement">
-/* Social chat surfaces are retired from the current release; account, duel and admin tools remain available. */
-#onlineApp .online-tabs,#onlineApp #globalChat,#onlineApp #directChat,#onlineApp .bc-admin-chat-retired{display:none!important}
-</style>
+
 </head>
 <body class="app-booting bc-v14-shell">
 <script>(function(){window.setTimeout(function(){document.body.classList.remove("app-booting");var main=document.querySelector("main");if(main)main.inert=false;var boot=document.getElementById("bootScreen");if(boot){boot.classList.add("boot-screen-out");window.setTimeout(function(){if(boot.isConnected)boot.remove()},550)}},17000)})();</script><script>(function(){var fast=false;try{fast=sessionStorage.getItem("bc_fast_reentry")==="1";if(fast)sessionStorage.removeItem("bc_fast_reentry")}catch(e){}if(!fast)return;document.addEventListener("DOMContentLoaded",function(){document.body.classList.remove("app-booting");var main=document.querySelector("main");if(main)main.inert=false;var boot=document.getElementById("bootScreen");if(boot){boot.classList.add("boot-screen-out");window.setTimeout(function(){if(boot.isConnected)boot.remove()},80)}},{once:true})})();</script>
@@ -745,11 +742,11 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
 </div>
 <div class="game-foot"><span>🏅 Очки сохраняются на этом устройстве.</span><button id="shareScore" class="share-score">ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ ↗</button></div></section>
 
-<section id="online" class="store hidden"><div class="store-head"><small>BLOOD EMPIRE · COMMANDER NETWORK</small><h2>BLOODCHAOS <em>ONLINE</em></h2><p>Общий чат и личные сообщения командиров.</p></div>
-<div class="online-setup" id="onlineSetup"><b>СВЯЗЬ С ИМПЕРИЕЙ</b><p>Укажи адрес проекта и публичный ключ доступа. Настройки сохраняются только на этом устройстве.</p><label>Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" autocomplete="url"></label><label>Publishable / anon key<input id="sbKey" placeholder="sb_publishable_... или eyJ..." autocomplete="off"></label><button class="game-btn" id="saveSupabase">ПОДКЛЮЧИТЬ BLOODCHAOS</button><small id="setupStatus">Параметры хранятся только на этом устройстве.</small></div>
+<section id="online" class="store hidden"><div class="store-head"><small>BLOOD EMPIRE · COMMANDER NETWORK</small><h2>BLOODCHAOS <em>ONLINE</em></h2><p>Аккаунт командира, танковая дуэль и инструменты администрации.</p></div>
+
 <div id="onlineApp" class="online-hidden">
-<div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" autocomplete="email" placeholder="Email"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Пароль (не менее 8 символов)"><input id="authUsername" maxlength="20" autocomplete="nickname" placeholder="Игровой ник (при регистрации)"><div class="online-buttons"><button class="game-btn" id="signUp">РЕГИСТРАЦИЯ</button><button class="game-btn" id="signIn">ВОЙТИ</button></div><button type="button" class="online-link" id="forgotPassword">ЗАБЫЛИ ПАРОЛЬ?</button><button type="button" class="online-link" id="resendConfirmation">ПЕРЕОТПРАВИТЬ ПИСЬМО</button><small id="authStatus">Создай аккаунт или войди в существующий.</small></div>
-<div class="online-account online-hidden" id="authRecoveryPanel"><b>ВОССТАНОВЛЕНИЕ ДОСТУПА</b><small id="authRecoveryStatus">Ссылка подтверждена. Введи новый пароль.</small><input id="authNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Новый пароль (от 8 символов)"><input id="authNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Повтори новый пароль"><button type="button" class="game-btn" id="authSaveNewPassword">СОХРАНИТЬ НОВЫЙ ПАРОЛЬ</button></div>
+<div class="online-account" id="authPanel"><b>АККАУНТ КОМАНДИРА</b><input id="authEmail" type="email" autocomplete="email" placeholder="Email"><input id="authUsername" maxlength="20" autocomplete="nickname" placeholder="Игровой ник (при регистрации)"><input id="authPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Пароль (не менее 8 символов)"><div id="authSignupExtra"><input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Повтори пароль"><label class="auth-password-saved"><input id="authPasswordSaved" type="checkbox"><span><b>Я сохранил пароль</b><small>Не потеряй пароль! Запиши его или сохрани в надёжном месте. Если забудешь пароль, восстановление может потребовать доступа к почте.</small></span></label></div><div class="online-buttons"><button class="game-btn" id="signUp">ЗАРЕГИСТРИРОВАТЬСЯ</button><button class="game-btn" id="signIn">ВОЙТИ</button></div><small id="authStatus">Создай аккаунт или войди в существующий.</small></div>
+
 <div class="online-profile online-hidden" id="profilePanel"><div><small>ТЫ В СЕТИ КАК</small><b id="myNickname">Командир</b></div><button class="online-link" id="signOut">ВЫЙТИ</button></div>
 
 <div class="duel-hub online-hidden">
@@ -769,9 +766,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <div class="duel-room-actions"><button class="online-link" id="duelReconnect">ПЕРЕПОДКЛЮЧИТЬСЯ</button><button class="online-link" id="duelLeave">ПОКИНУТЬ БОЙ</button></div>
  </div>
 </div>
-<div class="online-tabs"><button class="online-tab active" data-online-tab="globalChat">ОБЩИЙ ЧАТ</button><button class="online-tab" data-online-tab="directChat">ЛИЧКА</button></div>
-<div id="globalChat" class="online-pane"><div class="room-switch"><button class="room-btn active" data-room="general">ОБЩИЙ</button><button class="room-btn" data-room="squad">ВЗВОДЫ</button><button class="room-btn" data-room="trade">ТОРГОВЛЯ</button><button class="room-btn" data-room="recruit">ПОИСК КОМАНДЫ</button></div><div class="chat-head"><b id="roomTitle">💬 ОБЩАЯ КОМНАТА</b><span id="chatConnection">Подключение…</span></div><div class="chat-log" id="globalMessages"></div><div class="chat-compose"><input id="globalInput" maxlength="1000" placeholder="Напиши сообщение…"><button id="sendGlobal">➤</button></div></div>
-<div id="directChat" class="online-pane online-hidden"><b>✉ ЛИЧНЫЕ СООБЩЕНИЯ</b><input id="dmTarget" placeholder="Ник игрока"><button class="game-btn" id="openDm">ОТКРЫТЬ ДИАЛОГ</button><div class="chat-log" id="directMessages"></div><div class="chat-compose"><input id="directInput" maxlength="1000" placeholder="Личное сообщение…"><button id="sendDirect">➤</button></div><small id="dmStatus">Укажи точный ник игрока.</small></div>
+<div class="bc-admin-bootstrap online-hidden" id="bcAdminBootstrapEntry"><small>ПЕРВИЧНАЯ НАСТРОЙКА ВЛАДЕЛЬЦА</small><button class="game-btn" id="bcAdminBootstrap">АКТИВИРОВАТЬ ПАНЕЛЬ ВЛАДЕЛЬЦА</button></div>
 <div class="bc-admin-entry online-hidden" id="bcAdminEntry"><button class="game-btn" id="bcAdminOpen">◆ ЦЕНТР АДМИНИСТРАТОРА 2.0</button><small id="bcAdminRoleLabel">ПРОВЕРКА ПРАВ…</small></div>
 <div class="bc-admin-panel online-hidden" id="bcAdminPanel">
  <div class="bc-admin-head"><div><small>OWNER CONTROL · SERVER VERIFIED</small><b>ADMIN CONTROL 2.0</b></div><button class="online-link" id="bcAdminClose">ЗАКРЫТЬ</button></div>
@@ -782,15 +777,14 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <h3>УПРАВЛЕНИЕ ОГРАНИЧЕНИЯМИ</h3><div class="bc-admin-form"><input id="bcAdminSanctionTarget" maxlength="20" placeholder="Точный ник игрока"><select id="bcAdminSanctionKind"><option value="chat_mute">МУТ ЧАТА И ЛИЧНЫХ СООБЩЕНИЙ</option><option value="account_lock">БЛОКИРОВКА ВХОДА В ПРИЛОЖЕНИЕ</option></select><select id="bcAdminSanctionHours"><option value="1">1 ЧАС</option><option value="24" selected>24 ЧАСА</option><option value="168">7 ДНЕЙ</option><option value="720">30 ДНЕЙ</option><option value="0">БЕЗ СРОКА</option></select><input id="bcAdminSanctionReason" maxlength="300" placeholder="Причина ограничения"><button class="game-btn" id="bcAdminCreateSanction">ПРИМЕНИТЬ ОГРАНИЧЕНИЕ</button></div>
   <h3>ОГРАНИЧЕНИЯ И ИСТОРИЯ</h3><div class="bc-admin-list" id="bcAdminSanctions"><small>Загрузка…</small></div>
   <h3>ЖУРНАЛ ДЕЙСТВИЙ АДМИНИСТРАЦИИ</h3><div class="bc-admin-list" id="bcAdminAudit"><small>Загрузка…</small></div>
-  <h3 class="bc-admin-chat-retired">ОБЩИЙ ЧАТ</h3><div class="bc-admin-tools bc-admin-chat-retired"><button class="online-link" id="bcAdminClearChat">УДАЛИТЬ ВСЁ В ОБЩЕМ ЧАТЕ</button></div><div class="bc-admin-list bc-admin-chat-retired" id="bcAdminChat"><small>Загрузка…</small></div>
-  <h3 class="bc-admin-chat-retired">ЛИЧНЫЕ СООБЩЕНИЯ</h3><div class="bc-admin-tools bc-admin-chat-retired"><button class="online-link" id="bcAdminClearDM">УДАЛИТЬ ВСЕ ЛИЧНЫЕ СООБЩЕНИЯ</button></div><div class="bc-admin-list bc-admin-chat-retired" id="bcAdminDM"><small>Загрузка…</small></div>
+  
  </div>
  <h3>ИГРОКИ И РОЛИ</h3><div class="bc-admin-list" id="bcAdminPlayers"><small>Загрузка…</small></div>
  <h3>ЖАЛОБЫ</h3><div class="bc-admin-list" id="bcAdminReports"><small>Загрузка…</small></div>
  <small class="bc-admin-status" id="bcAdminStatus">Каждое административное действие проверяется сервером и записывается в журнал.</small>
 </div>
-<div class="online-moderation"><button id="reportUser" class="online-link">ПОЖАЛОВАТЬСЯ НА ИГРОКА</button><button id="blockUser" class="online-link">ЗАБЛОКИРОВАТЬ ИГРОКА</button></div>
-<div class="online-note">Не публикуй пароли, номера телефонов, адреса и личные данные. Сообщения проходят через сервер Supabase. За нарушение правил можно пожаловаться или заблокировать пользователя.</div>
+<div class="online-moderation"><button id="reportUser" class="online-link">ПОЖАЛОВАТЬСЯ НА ИГРОКА</button></div>
+<div class="online-note">Не публикуй пароли, номера телефонов, адреса и личные данные. Жалобы на нарушения правил рассматривает администрация BLOODCHAOS.</div>
 </div></section>
 
 <section id="profile" class="store hidden"><div class="store-head"><small>COMMANDER IDENTITY</small><h2>ТВОЙ <em>ПРОФИЛЬ</em></h2><p>Личные данные и игровой прогресс на этом устройстве.</p></div>
@@ -868,7 +862,7 @@ stopTimer=setTimeout(()=>{stopped=true;window.BC_BOOT_MEME_ACTIVE=false},17000);
   <section class="clusters" id="clusters"></section>
  </div>
 </section>
-</section></div></section></div></main><script src="vendor/supabase.js"></script><script src="supabase-config.js"></script><script src="private.js"></script><script src="hikari-voice.js"></script><script src="rapper-intro.js"></script><script src="boot-audio.js"></script><script src="music-pack.js"></script><script src="app.js"></script><script src="arcade-games.js"></script><script src="burp-game.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="hikari-personality.js"></script><script src="hikari-autonomy.js"></script><script src="tree-3d.js"></script><script src="bc-diagnostics.js"></script><script src="online.js"></script><script src="hikari-durak.js"></script><script src="bloodchaos-market.js"></script><script src="bloodchaos-coins.js"></script><script src="hikari-coach.js"></script><script src="hikari-guide.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-gift-network.js"></script><script src="new-year-contest.js"></script><script src="winter-wonder-collection.js"></script><script src="winter-wonder-3.js"></script><script src="bc-unified-design.js"></script><script>
+</section></div></section></div></main><script src="private.js"></script><script src="hikari-voice.js"></script><script src="rapper-intro.js"></script><script src="boot-audio.js"></script><script src="music-pack.js"></script><script src="app.js"></script><script src="arcade-games.js"></script><script src="burp-game.js"></script><script src="tik-blood.js"></script><script src="hikari-snowball.js"></script><script src="hikari-personality.js"></script><script src="hikari-autonomy.js"></script><script src="tree-3d.js"></script><script src="bc-diagnostics.js"></script><script src="online.js"></script><script src="hikari-durak.js"></script><script src="bloodchaos-market.js"></script><script src="bloodchaos-coins.js"></script><script src="hikari-coach.js"></script><script src="hikari-guide.js"></script><script src="hikari-ai.js"></script><script type="module" src="hikari-vrm.js"></script><script src="new-year-events.js"></script><script src="winter-gift-network.js"></script><script src="new-year-contest.js"></script><script src="winter-wonder-collection.js"></script><script src="winter-wonder-3.js"></script><script src="bc-unified-design.js"></script><script>
 (()=>{'use strict';
 const groups={
  'bcoin-central':['bcoin-central-navigation.js','bcoin-central.js'],

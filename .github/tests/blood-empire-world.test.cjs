@@ -39,15 +39,18 @@ test('BCOIN CENTRAL retries after lazy modules finish loading',()=>{
  assert.ok(central.includes("window.addEventListener('bc:lazy-modules-loaded'"));
  assert.ok(central.includes("event.detail?.name==='bcoin-central'"));
 });
-test('login falls back to account metadata while profile lookup is delayed and never writes a replacement profile',()=>{
+test('Railway login uses account metadata and never writes a replacement profile',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
- const sync=online.slice(online.indexOf('async function syncProfileForUser'),online.indexOf('async function ensureSupabaseLibrary'));
- assert.ok(sync.includes('fallbackName=String(account.user_metadata'));
- assert.ok(sync.includes('maybeSingle()'));
- assert.ok(sync.includes('Promise.race(['));
- assert.ok(sync.includes('bc:auth-identity'));
- assert.ok(sync.includes('prepareLegacyBackupForImport()'));
- for(const write of ['.insert(','.upsert(','.update('])assert.ok(!sync.includes(write),'login fallback must not write profile data');
+ const start=online.indexOf('async function syncProfileForUser');
+ const firstFallback=online.indexOf(' const fallbackName=',start+100);
+ const legacyFallback=online.indexOf(' const fallbackName=',firstFallback+1);
+ const railway=online.slice(start,legacyFallback);
+ assert.ok(railway.includes('if(railwaySession)'));
+ assert.ok(railway.includes('fallbackName=String(account.user_metadata'));
+ assert.ok(railway.includes('profile={id:requestedUserId,username:fallbackName}'));
+ assert.ok(railway.includes('bc:auth-identity'));
+ assert.ok(railway.includes('legacyMigrationReadyForBackup=true'));
+ for(const write of ['.insert(','.upsert(','.update('])assert.ok(!railway.includes(write),'Railway login must not write a replacement profile');
 });
 test('Products is a primary navigation destination and BCOIN showcase is in More without legacy Market',()=>{
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');

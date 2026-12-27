@@ -1,35 +1,14 @@
-name: PROJECT BLOOD visual investigation validation
+name: LEGACY PROJECT BLOOD validation (retired)
+
 on:
-  push:
-    paths:
-      - 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-investigation.js'
-      - 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-board.js'
-      - 'bloodchaos-ban/app/src/main/assets/www/bc-project-blood-campaign.js'
-      - 'bloodchaos-ban/app/src/main/assets/www/online.js'
-      - 'bloodchaos-ban/app/src/main/assets/www/index.html'
-      - 'bloodchaos-ban/app/src/main/assets/www/style.css'
-      - 'bloodchaos-ban/supabase/migrations/*project_blood_visual_investigation*'
-      - 'bloodchaos-ban/supabase/migrations/*project_blood_investigation_board*'
-      - 'bloodchaos-ban/supabase/migrations/*project_blood_board_identity_gate*'
-      - '.github/tests/project-blood-visual-investigation.test.cjs'
-      - '.github/tests/project-blood-investigation-board.test.cjs'
-      - '.github/workflows/project-blood-visual-validation.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  validate:
+  retired:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Validate JavaScript syntax
-        run: |
-          node --check bloodchaos-ban/app/src/main/assets/www/bc-project-blood-campaign.js
-          node --check bloodchaos-ban/app/src/main/assets/www/bc-project-blood-investigation.js
-          node --check bloodchaos-ban/app/src/main/assets/www/bc-project-blood-board.js
-          node --check bloodchaos-ban/app/src/main/assets/www/online.js
-      - name: Run PROJECT BLOOD investigation tests
-        run: node --test .github/tests/project-blood-visual-investigation.test.cjs .github/tests/project-blood-investigation-board.test.cjs
+      - name: Confirm retired subsystem is not part of the active product
+        run: echo "PROJECT BLOOD investigation/board is legacy and is not included in the active BLOODCHAOS release.";

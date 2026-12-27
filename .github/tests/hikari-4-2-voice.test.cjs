@@ -12,7 +12,8 @@ test('HIKARI 4.2 exposes sentence-aware speech sequencing for long answers', () 
  assert.match(voice,/async function speakSequence\(/);
  assert.match(voice,/speakDynamic\(chunks\[index\].*fromSequence:true,keepFeedPaused:true,preserveElement:true/);
  assert.match(ai,/const speakHikariAnswer=.*speakSequence\|\|api\?\.speakDynamic/);
- assert.match(ai,/speakHikariAnswer\(answer,bubble/);
+ assert.match(ai,/async function speakLastAnswer\(\)/);
+ assert.match(ai,/speakHikariAnswer\(lastSpokenAnswer,bubble,lastSpokenEmotion,setSpeaking\)/);
 });
 
 test('HIKARI 4.2 keeps each speech chunk bounded and stops queued speech on explicit stop', () => {
@@ -29,7 +30,9 @@ test('HIKARI 4.2 avoids wasteful retries for client errors and offline requests'
  assert.match(voice,/function canUseNetwork\(\)/);
  assert.match(voice,/if\(typeof status\.internet==='boolean'\)return status\.internet/);
  assert.match(voice,/return typeof navigator==='undefined'\|\|navigator\.onLine!==false/);
- assert.match(voice,/async function fetchVoiceCatalog\(url,cfg\)/);
+ assert.match(voice,/async function fetchVoiceCatalog\(url\)/);
+ assert.match(voice,/bloodchaos-api-production\.up\.railway\.app\/api\/hikari\/tts/);
+ assert.doesNotMatch(voice,/BC_SUPABASE_CONFIG|functions\/v1\/hikari-tts/);
  assert.match(voice,/signal:controller\.signal/);
  assert.match(voice,/response\.status===425\|\|response\.status===429\|\|response\.status>=500/);
  assert.match(voice,/error\.retryable=response\.status>=500\|\|response\.status===408/);
@@ -42,4 +45,11 @@ test('HIKARI 4.2 preserves Speechify-only playback and the current release versi
  assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance|BloodChaos\.speak/);
  assert.match(voice,/Speechify multi-voice/);
  assert.match(gradle,/versionCode\s+[1-9]\d*/);assert.match(gradle,/versionName\s+'\d+\.\d+\.\d+'/);
+});
+
+
+test('HIKARI does not depend on the retired BCoin Central screen', () => {
+ const ai=read('hikari-ai.js');
+ assert.doesNotMatch(ai,/renderCentralGuide|bcoin-central|BCOIN CENTRAL/);
+ assert.match(ai,/const setReply=text=>/);
 });

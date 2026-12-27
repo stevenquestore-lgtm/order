@@ -33,38 +33,28 @@ test('original snow and aurora background is restored without the experimental a
  assert.doesNotMatch(html,/id="beSoundToggle"|blood-empire-world\.js|beWorldCanvas/);
 });
 
-test('BCOIN CENTRAL limits concurrent server panels and lazy loader continues after an optional failure',()=>{
- const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
+test('BCOIN CENTRAL and the retired Command Center cannot be opened from active navigation',()=>{
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- assert.match(central,/void Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/,'optional panels load in the background after the wallet snapshot');
- assert.match(central,/lastLoadedAt=Date\.now\(\);lastLoadedUserId=requestUserId;[\s\S]*?void Promise\.all/,'the main wallet becomes ready before optional panels finish');
- assert.match(central,/Array\.from\(\{length:Math\.min\(2,jobs\.length\)\}/,'deferred tasks and underground RPCs are capped at two concurrent requests');
- assert.match(central,/while\(cursor<jobs\.length\)/,'deferred loader drains every queued job after optional failures');
- assert.match(html,/Тайм-аут загрузки модуля/);
- assert.match(html,/catch\(error\)\{report\.failed\.push\(file\)/);
- assert.match(html,/bc:lazy-modules-loaded/);
- assert.match(html,/bcCentralRetryModules/);
- assert.match(html,/function retryCentralModules\(group=/);
+ assert.match(app,/if\(!target\|\|target==='bcoin-central'\|\|target===activeView\)return/);
+ assert.match(html,/id="bcoin-central" class="store hidden bc-central"/);
+ assert.doesNotMatch(html,/<button[^>]*data-tab="bcoin-central"/);
+ assert.match(html,/if\(!section\|\|section\.classList\.contains\('hidden'\)\)return/);
+ assert.doesNotMatch(html,/<script[^>]+src="(?:bcoin-central|bc-command-center)[^"]*\.js"/);
 });
 
-test('BCOIN CENTRAL loads the actual wallet API instead of the retired season XP API',()=>{
- const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
- assert.match(central,/BloodChaosCoinAPI/);
- assert.doesNotMatch(central,/BloodChaosCoinSeasonAPI/);
- assert.match(central,/state\.balance/);
- assert.match(central,/state\.earned/);
- assert.match(central,/state\.spent/);
- assert.match(central,/state\.dailyEarned/);
-});
-
-test('Cloud notification Realtime uses the existing RLS policy instead of a failing column filter',()=>{
+test('Railway notification count loads without Supabase Realtime for authenticated users',()=>{
  const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
- const block=online.slice(online.indexOf("notificationChannel=client.channel"),online.indexOf("if(!user||user.id!==postLoginUid)",online.indexOf("notificationChannel=client.channel")));
- assert.match(block,/table:'bc_notifications'\},payload=>/);
- assert.doesNotMatch(block,/filter:/);
- assert.match(block,/notificationRow\?\.user_id&&notificationRow\.user_id!==notificationUid/);
+ const count=online.slice(online.indexOf('async function loadCloudNotificationCount'),online.indexOf('async function loadCloudNotifications'));
+ const start=online.indexOf('async function syncProfileForUser');
+ const firstFallback=online.indexOf(' const fallbackName=',start+100);
+ const branchEnd=online.indexOf(' const fallbackName=',firstFallback+1);
+ const railwayBranch=online.slice(start,branchEnd);
+ assert.match(count,/if\(railwaySession\)\{const result=await window\.BloodChaosNotificationAPI\.action\('count'\)/);
+ assert.match(railwayBranch,/if\(railwaySession\)/);
+ assert.match(railwayBranch,/void loadCloudNotificationCount\(\)/);
+ assert.doesNotMatch(railwayBranch,/client\.channel|client\.removeChannel/);
 });
-
 test('HIKARI voice releases decoded audio and suspends competing Tik Blood playback',()=>{
  const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
  assert.match(voice,/function releaseDynamicAudio\([\s\S]*?removeAttribute\('src'\)[\s\S]*?\.load\(\)/);
@@ -89,26 +79,3 @@ test('HIKARI portrait asset is lazy-loaded instead of occupying startup memory',
  assert.match(html,/hikari-snow-goddess\.webp[^>]*loading="lazy"/);
 });
 
-test('BCOIN CENTRAL aborts Supabase RPCs when panels time out or the user leaves the screen',()=>{
- const central=read('bloodchaos-ban/app/src/main/assets/www/bcoin-central.js');
- const online=read('bloodchaos-ban/app/src/main/assets/www/online.js');
- assert.match(central,/new AbortController\(\)/);
- assert.match(central,/api\.action\(\.\.\.args,\{signal:controller\.signal\}\)/);
- assert.match(central,/controller\.abort\(\)/);
- assert.match(central,/cancelPanelRequests\(\)/);
- assert.match(central,/void Promise\.all\(panelJobs\.map\(job=>job\(\)\)\)/);
- assert.match(central,/if\(request!==seq\)return/);
- assert.match(central,/activePanelControllers\.add\(controller\)/);
- assert.match(central,/activePanelControllers\.delete\(controller\)/);
- assert.match(central,/if\(request!==seq\)return null/);
- assert.match(central,/window\.BloodChaosCentralRefresh=\(force=true\)=>load\(!!force\)/);
- assert.ok(central.includes("window.addEventListener('bc:lazy-modules-loaded'"));
- assert.ok(central.includes("event.detail?.name==='bcoin-central'"));
- assert.ok(central.includes('load(true)'));
- assert.match(online,/const withAbortSignal=/);
- for(const api of ['bc_coin_action','bc_coin_contracts_action','bc_commander_progress_action','bc_underground_action','bc_underground_boss_action','bc_underground_room_action','bc_underground_story_action','bc_commander_training_action','bc_commander_weekly_exam_action']) {
-  const line=online.split('\n').find(value=>value.includes("rpc('"+api+"'"));
-  assert.ok(line,'missing API '+api);
-  assert.ok(line.includes('withAbortSignal'),api+' does not accept abort signals');
- }
-});

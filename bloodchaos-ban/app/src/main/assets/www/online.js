@@ -1,14 +1,72 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const cfgKey='bc_supabase_config';
-let client=null,user=null,profile=null,globalChannel=null,presenceChannel=null,dmChannel=null,dmUser=null,notificationChannel=null,playersCache=[],activeRoom='general',adminRole=null,accountAccessCheckPromise=null,chatMuted=false;
-let initPromise=null,networkProbePromise=null,networkProbeTimer=0;
+const railwayApiBase='https://bloodchaos-api-production.up.railway.app';
+const railwaySessionKey='bc_railway_session_v1';
+let railwaySession=null;
+function storeRailwaySession(session){
+ if(!session?.access_token||!session?.refresh_token)throw new Error('Сервер не вернул полноценную сессию.');
+ railwaySession={...session,expires_at:Date.now()+Math.max(60,Number(session.expires_in)||900)*1000};
+ localStorage.setItem(railwaySessionKey,JSON.stringify(railwaySession));
+}
+function readRailwaySession(){
+ try{const value=JSON.parse(localStorage.getItem(railwaySessionKey)||'null');return value&&value.refresh_token?value:null}catch{return null}
+}
+async function railwayRequest(path,options={},retryAuth=true){
+ const headers={'Content-Type':'application/json',...(options.headers||{})};
+ if(railwaySession?.access_token)headers.Authorization='Bearer '+railwaySession.access_token;
+ const method=String(options.method||'GET').toUpperCase(),retryableMethod=method==='GET'||method==='HEAD',retryDelays=[250,750],startedAt=Date.now();
+ const logResponse=(category,method,response,durationMs)=>window.BloodChaosDiagnostics?.log('network.response',{category,method,status:response.status,duration_ms:durationMs});
+ let response;
+ for(let attempt=0;;attempt++){
+  try{
+   response=await fetch(railwayApiBase+path,{...options,headers,cache:'no-store'});
+   logResponse('railway',method,response,Date.now()-startedAt);
+   if(!retryableMethod||![408,425,429,500,502,503,504].includes(response.status)||attempt>=retryDelays.length)break;
+   try{await response.body?.cancel()}catch(error){}
+  }catch(error){
+   window.BloodChaosDiagnostics?.log('network.error',{category:'railway',method,error_class:error?.name||'Error',duration_ms:Date.now()-startedAt});
+   if(!retryableMethod||attempt>=retryDelays.length||options.signal?.aborted||!(error instanceof TypeError))throw error;
+  }
+  await new Promise(resolve=>window.setTimeout(resolve,retryDelays[attempt]));
+ }
+ const payload=await response.json().catch(()=>({}));
+ if(response.status===401&&retryAuth&&railwaySession?.refresh_token&&path!=='/api/auth/refresh'){
+  const refreshed=await fetch(railwayApiBase+'/api/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:railwaySession.refresh_token}),cache:'no-store'});
+  const next=await refreshed.json().catch(()=>({}));
+  if(refreshed.ok&&next.session){storeRailwaySession(next.session);return railwayRequest(path,options,false)}
+  railwaySession=null;localStorage.removeItem(railwaySessionKey);
+ }
+ if(!response.ok)throw new Error(payload.error||('Ошибка сервера '+response.status));
+ return payload;
+}
+async function restoreRailwaySession(){
+ railwaySession=readRailwaySession();if(!railwaySession)return false;
+ try{
+  if(!railwaySession.expires_at||railwaySession.expires_at<Date.now()+60000){
+   const refreshed=await railwayRequest('/api/auth/refresh',{method:'POST',body:JSON.stringify({refresh_token:railwaySession.refresh_token})},false);
+   if(refreshed.session)storeRailwaySession(refreshed.session);
+  }
+  const me=await railwayRequest('/api/auth/me');
+  const account=me.user||railwaySession.user||{};
+  user={id:account.id,email:account.email,user_metadata:{username:me.profile?.username||account.username||railwaySession.user?.username||''}};
+  profile={id:user.id,username:user.user_metadata.username||user.email?.split('@')[0]||'КОМАНДИР'};
+  say('myNickname',profile.username);
+  return true;
+ }catch(error){
+  console.warn('BLOODCHAOS Railway session restore:',error);
+  if(!railwaySession?.refresh_token){localStorage.removeItem(railwaySessionKey);railwaySession=null}
+  return false;
+ }
+}
+
+let client=null,user=null,profile=null,notificationChannel=null,playersCache=[],adminRole=null,accountAccessCheckPromise=null;
+let initPromise=null;
 let cloudNotificationsUserId=null,cloudNotificationsLoadedUserId=null,cloudNotificationsPromise=null,cloudNotificationsGeneration=0;
 let onlineServicesUserId=null,onlineServicesReadyUserId=null,onlineServicesPromise=null,onlineServicesGeneration=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(id,msg)=>{if($(id))$(id).textContent=msg};
-const authRegistrationGuideText='Командир, сейчас помогу тебе зарегистрироваться в BLOODCHAOS. Сначала введи действующую почту, придумай пароль не короче восьми символов и укажи игровой ник от трёх до двадцати символов. Проверь, чтобы в почте не было ошибок, затем нажми «РЕГИСТРАЦИЯ». После отправки заявки обязательно открой эту почту, найди письмо подтверждения от BLOODCHAOS и нажми ссылку подтверждения. Если письма нет, проверь папку «Спам» или нажми «ПЕРЕОТПРАВИТЬ ПИСЬМО». Когда подтвердил почту, вернись сюда, введи тот же email и пароль и только после этого нажми «ВОЙТИ».';
-const authConfirmationGuideText='Командир, заявка на регистрацию отправлена. Теперь открой почту, которую ты указал, и найди письмо подтверждения BLOODCHAOS. Нажми ссылку в письме, чтобы подтвердить адрес. Если письма нет, проверь папку «Спам» или нажми «ПЕРЕОТПРАВИТЬ ПИСЬМО». После подтверждения вернись в приложение, введи тот же email и пароль и нажми «ВОЙТИ». Повторно регистрироваться не нужно.';
+const authRegistrationGuideText='Командир, укажи действующую почту, придумай игровой ник и пароль не короче восьми символов. Повтори пароль во втором поле, поставь галочку, что сохранил его, и нажми «ЗАРЕГИСТРИРОВАТЬСЯ». Аккаунт BLOODCHAOS создаётся сразу — ждать письма и подтверждать почту не нужно.';
+const authConfirmationGuideText='Аккаунт BLOODCHAOS уже создан. Сохрани пароль в надёжном месте: он понадобится для входа после переустановки приложения.';
 let authGuideLastAt=0;
 function showAuthRegistrationGuide(stage='start',force=false){
  const now=Date.now();if(!force&&now-authGuideLastAt<12000)return false;authGuideLastAt=now;
@@ -25,45 +83,37 @@ $('authUsername')?.addEventListener('focus',()=>showAuthRegistrationGuide('start
 $('signUp')?.addEventListener('click',()=>showAuthRegistrationGuide('start'));
 
 const withAbortSignal=(query,options)=>options?.signal&&query?.abortSignal?query.abortSignal(options.signal):query;
-window.BloodChaosCasinoAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного казино.'}});return client.rpc('bc_casino_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса казино.'}});return client.rpc('bc_casino_import_legacy',{p_state:state})}};
-window.BloodChaosPetAPI={action:(action,payload,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять внешний вид Хикари.'}});return client.rpc('bc_pet_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса внешнего вида Хикари.'}});return client.rpc('bc_pet_import_legacy',{p_state:state})}};
-window.BloodChaosSteelAPI={action:async(action,payload,requestId)=>{if(!client||!user){const ready=await new Promise(resolve=>{let settled=false;const done=value=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener('bc:auth-state',onAuth);resolve(value)};const onAuth=()=>{if(client&&user)done(true)};const timer=setTimeout(()=>done(false),5000);window.addEventListener('bc:auth-state',onAuth);if(client&&user)done(true)});if(!ready||!client||!user)return{data:null,error:{message:'Войди в аккаунт, чтобы сохранять ангар и награды Steel Arena.'}}}return client.rpc('bc_steel_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})},importLegacy:(state)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса ангара.'}});return client.rpc('bc_steel_import_legacy',{p_state:state})}};
-window.BloodChaosSteelUpgradeAPI={action:(action,upgrade=null,requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять улучшения Steel Arena.'}});return client.rpc('bc_steel_upgrade_action',{p_action:action,p_upgrade:upgrade||null,p_request_id:requestId||null})}};
-window.BloodChaosSteelModuleAPI={action:(action,tankClass=null,slot=null,module=null,requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять модульную конфигурацию Steel Arena.'}});return client.rpc('bc_steel_module_action',{p_action:action,p_tank_class:tankClass||null,p_slot:slot||null,p_module:module||null,p_request_id:requestId||null})}};
-window.BloodChaosSteelEquipmentAPI={action:(action,tankClass=null,slot=null,equipment=null,requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять тактическое оснащение Steel Arena.'}});return client.rpc('bc_steel_equipment_action',{p_action:action,p_tank_class:tankClass||null,p_slot:slot||null,p_equipment:equipment||null,p_request_id:requestId||null})}};
-window.BloodChaosSteelWaveAPI={action:(runId,wave,kills,requestId)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для получения наград Steel Arena.'}});return client.rpc('bc_steel_wave_reward_action',{p_run_id:runId,p_wave:wave,p_kills:kills,p_request_id:requestId||null})}};
-window.BloodChaosSteelProgressionAPI={action:(action='load',contractId=null,requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять прогресс Steel Arena.'}});return client.rpc('bc_steel_progression_action',{p_action:action,p_contract_id:contractId||null,p_request_id:requestId||null})}};
-window.BloodChaosSteelCosmeticAPI={action:(action,slot=null,item=null,requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять коллекцию Steel Arena.'}});return client.rpc('bc_steel_cosmetic_action',{p_action:action,p_slot:slot||null,p_item:item||null,p_request_id:requestId||null})}};
-window.BloodChaosSeasonAPI={action:(action,payload={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять сезонный прогресс.'}});return client.rpc('bc_season_action',{p_action:action,p_payload:payload||{}})}};
-window.BloodChaosArcadeAPI={action:(action,payload={},requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного подтверждения аркады.'}});return client.rpc('bc_arcade_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
-window.BloodChaosDurakAPI={action:(action,payload={},requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы играть с Хикари и получать BCoin.'}});return client.rpc('bc_hikari_durak_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
-window.BloodChaosCoinAPI={action:(action,payload={},requestId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы использовать BCoin.'}});return withAbortSignal(client.rpc('bc_coin_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null}),options)}};
-window.BloodChaosCoinSeason2API={action:(action='load',options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть Season 2.0.'}});return withAbortSignal(client.rpc('bc_coin_season_v2_action',{p_action:action}),options)}};
-window.BloodChaosWinterWonderAPI={action:(action='load',requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы получать праздничные награды.'}});return client.rpc('bc_winter_wonder_action',{p_action:action,p_request_id:requestId||null})}};
-window.BloodChaosWinterGiftNetworkAPI={action:(action='sync',eventId=null,requestId=null,runId=null)=>{if(!client)return Promise.resolve({data:null,error:{message:'Сервер зимних подарков недоступен.'}});if(action!=='sync'&&!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы получить подарок или сыграть в казино.'}});return client.rpc('bc_winter_gift_network_action',{p_action:action,p_event_id:eventId||null,p_request_id:requestId||null,p_run_id:runId||null})}};
-window.BloodChaosNewYearContestAPI={action:(action='load')=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди или зарегистрируйся, чтобы участвовать в новогоднем конкурсе.'}});return client.rpc('bc_new_year_contest_action',{p_action:action})}};
-window.BloodChaosWinterCollectionAPI={action:async(action='load')=>{if(!client||!user)return{data:null,error:{message:'Войди в аккаунт, чтобы открыть зимнюю коллекцию.'}};const result=await client.rpc('bc_winter_wonder_action',{p_action:'load',p_request_id:null});if(result.error)return result;const d=result.data||{},events=[];if(d.activeEvent)events.push({code:d.activeEvent.id,title:d.activeEvent.title,startsAt:d.activeEvent.startsAt,endsAt:d.activeEvent.endsAt,bonus:Number(d.activeEvent.bonus||0),active:true});if(d.nextEvent)events.push({code:d.nextEvent.id,title:d.nextEvent.title,startsAt:d.nextEvent.startsAt,endsAt:d.nextEvent.endsAt,bonus:Number(d.nextEvent.bonus||0),active:false});return{data:{boxes:(d.boxes||[]).map(x=>({code:x.id,name:x.title,createdAt:x.discoveredAt})),uniqueBoxes:Number(d.boxCount||0),events}}}};
-window.BloodChaosWinterCompletionAPI={action:(action='load')=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть секретный финал.'}});return client.rpc('bc_winter_wonder_completion_action',{p_action:action})}};
-window.BloodChaosCoinContractsAPI={action:(action='load',contractId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть контракты.'}});return withAbortSignal(client.rpc('bc_coin_contracts_action',{p_action:action,p_contract_id:contractId}),options)}};
-window.BloodChaosCommanderAPI={action:(action='load',options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть ранг командира.'}});return withAbortSignal(client.rpc('bc_commander_progress_action',{p_action:action}),options)}};
-window.BloodChaosCommandCenterAPI={action:(action='load',department=null,missionId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть COMMAND CENTER.'}});return withAbortSignal(client.rpc('bc_command_center_action',{p_action:action,p_department:department,p_mission_id:missionId}),options)}};
-window.BloodChaosDefenseAPI={action:(action='load',module=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть оборону штаба.'}});return withAbortSignal(client.rpc('bc_command_center_defense_action',{p_action:action,p_module:module}),options)}};
-window.BloodChaosDepartmentOperationsAPI={action:(action='load',operationId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть операции отделов.'}});return withAbortSignal(client.rpc('bc_command_center_operations_action',{p_action:action,p_operation_id:operationId}),options)}};
-window.BloodChaosWeeklyContractsAPI={action:(action='load',contractId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть недельные контракты.'}});return withAbortSignal(client.rpc('bc_command_center_weekly_action',{p_action:action,p_contract_id:contractId}),options)}};
-window.BloodChaosMasteryAPI={action:(action='load',options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть PROJECT BLOOD.'}});return withAbortSignal(client.rpc('bc_command_center_mastery_action',{p_action:action}),options)}};
-window.BloodChaosProjectBloodCampaignAPI={action:(action='load',choice=null,combatAction=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть секретную операцию.'}});return withAbortSignal(client.rpc('bc_command_center_project_blood_campaign_action',{p_action:action,p_choice:choice,p_combat_action:combatAction}),options)}};
-window.BloodChaosProjectBloodInvestigationAPI={action:(action='load',target=null,code=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть визуальное расследование.'}});return client.rpc('bc_command_center_project_blood_investigation_action',{p_action:action,p_target:target,p_code:code})}};
-window.BloodChaosProjectBloodBoardAPI={action:(action='load',nodes=[])=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть доску расследования.'}});return client.rpc('bc_command_center_project_blood_board_action',{p_action:action,p_nodes:Array.isArray(nodes)?nodes:[]})}};
-window.BloodChaosArmoryAPI={action:(action='load',kitId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть архив чертежей.'}});return withAbortSignal(client.rpc('bc_armory_action',{p_action:action,p_kit_id:kitId}),options)}};
-window.BloodChaosCommanderTrainingAPI={action:(action='load',challengeId=null,answerId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть COMMANDER TRAINING.'}});return withAbortSignal(client.rpc('bc_commander_training_action',{p_action:action,p_challenge_id:challengeId,p_answer_id:answerId}),options)}};
-window.BloodChaosCommanderWeeklyExamAPI={action:(action='load',answerId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть недельный экзамен.'}});return withAbortSignal(action==='retry'?client.rpc('bc_commander_weekly_exam_retry'):client.rpc('bc_commander_weekly_exam_action',{p_action:action,p_answer_id:answerId}),options)}};
-window.BloodChaosUndergroundAPI={action:(action='load',difficulty=null,operationId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть UNDERGROUND.'}});return withAbortSignal(client.rpc('bc_underground_action',{p_action:action,p_difficulty:difficulty,p_operation_id:operationId}),options)}};
-window.BloodChaosUndergroundStoryAPI={action:(action='load',choiceId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы продолжить сюжет.'}});return withAbortSignal(client.rpc('bc_underground_story_action',{p_action:action,p_choice_id:choiceId}),options)}};
-window.BloodChaosUndergroundCodexAPI={action:(options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть секретное досье.'}});return withAbortSignal(client.rpc('bc_underground_secret_codex'),options)}};
-window.BloodChaosUndergroundRoomsAPI={action:(action='load',roomId=null,itemId=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы исследовать секретные комнаты.'}});return withAbortSignal(client.rpc('bc_underground_room_action',{p_action:action,p_room_id:roomId,p_item_id:itemId}),options)}};
-window.BloodChaosUndergroundBossAPI={action:(action='load',bossId=null,battleId=null,playerAction=null,options={})=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сражаться с боссами.'}});return withAbortSignal(client.rpc('bc_underground_boss_action',{p_action:action,p_boss_id:bossId,p_battle_id:battleId,p_player_action:playerAction}),options)}};
-window.BloodChaosCoinCasesAPI={action:(action='load',caseId=null,requestId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открывать кейсы.'}});return client.rpc('bc_coin_cases_action',{p_action:action,p_case_id:caseId,p_request_id:requestId})}};
-window.BloodChaosEquipmentAPI={action:(action,itemId=null)=>{if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы управлять экипировкой.'}});return client.rpc('bc_coin_equipment_action',{p_action:action,p_item_id:itemId||null})}};
+window.BloodChaosCasinoAPI={action:(action,payload={},requestId=null)=>{if(railwaySession&&user)return railwayRequest('/api/casino/action',{method:'POST',body:JSON.stringify({action,payload:payload||{},requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного казино.'}});return client.rpc('bc_casino_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:async()=>({data:{imported:false,reason:'legacy_import_disabled'},error:null})};
+window.BloodChaosPetAPI={action:(action,payload={},requestId=null)=>{if(railwaySession&&user)return railwayRequest('/api/hikari/appearance/action',{method:'POST',body:JSON.stringify({action,payload:payload||{},requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы сохранять внешний вид Хикари.'}});return client.rpc('bc_pet_action',{p_action:action,p_payload:payload||{},p_request_id:requestId})},importLegacy:(state)=>{if(railwaySession&&user)return railwayRequest('/api/hikari/appearance/import',{method:'POST',body:JSON.stringify({state:state||{}})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для переноса внешнего вида Хикари.'}});return client.rpc('bc_pet_import_legacy',{p_state:state})}};
+window.BloodChaosSteelAPI={action:async(action,payload,requestId)=>{if(!railwaySession||!user)return{data:null,error:{message:'Войди в Railway-аккаунт для сохранения ангара Steel Arena.'}};try{return{data:await railwayRequest('/api/steel/action',{method:'POST',body:JSON.stringify({action,payload:payload||{},requestId:requestId||null})}),error:null}}catch(error){return{data:null,error}}},importLegacy:async(state)=>({data:{imported:false,reason:'legacy_import_disabled'},error:null})};
+window.BloodChaosSteelUpgradeAPI={action:(action,upgrade=null,requestId=null)=>{if(!railwaySession||!user)return Promise.resolve({data:null,error:{message:'Войди в Railway-аккаунт для улучшений Steel Arena.'}});return railwayRequest('/api/steel/extra',{method:'POST',body:JSON.stringify({service:'upgrades',action,upgrade,requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))}};
+window.BloodChaosSteelModuleAPI={action:(action,tankClass=null,slot=null,module=null,requestId=null)=>{if(!railwaySession||!user)return Promise.resolve({data:null,error:{message:'Войди в Railway-аккаунт для модулей Steel Arena.'}});return railwayRequest('/api/steel/extra',{method:'POST',body:JSON.stringify({service:'modules',action,tankClass,slot,module:module,item:module,requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))}};
+window.BloodChaosSteelEquipmentAPI={action:(action,tankClass=null,slot=null,equipment=null,requestId=null)=>{if(!railwaySession||!user)return Promise.resolve({data:null,error:{message:'Войди в Railway-аккаунт для оснащения Steel Arena.'}});return railwayRequest('/api/steel/extra',{method:'POST',body:JSON.stringify({service:'equipment',action,tankClass,slot,item:equipment,requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))}};
+window.BloodChaosSteelWaveAPI={action:(runId,wave,kills,requestId)=>{if(!railwaySession||!user)return Promise.resolve({data:null,error:{message:'Войди в Railway-аккаунт для наград Steel Arena.'}});return railwayRequest('/api/steel/wave-reward',{method:'POST',body:JSON.stringify({runId,wave,kills,requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))}};
+window.BloodChaosSteelProgressionAPI={action:(action='load',contractId=null,requestId=null)=>{if(!railwaySession||!user)return Promise.resolve({data:null,error:{message:'Войди в Railway-аккаунт для прогресса Steel Arena.'}});return railwayRequest('/api/steel/extra',{method:'POST',body:JSON.stringify({service:'progression',action,contractId,requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))}};
+window.BloodChaosSteelCosmeticAPI={action:(action,slot=null,item=null,requestId=null)=>{if(!railwaySession||!user)return Promise.resolve({data:null,error:{message:'Войди в Railway-аккаунт для коллекции Steel Arena.'}});return railwayRequest('/api/steel/extra',{method:'POST',body:JSON.stringify({service:'cosmetics',action,slot,item,requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))}};
+window.BloodChaosSeasonAPI={action:async()=>({data:{archived:true,lastVisit:'',visits:0,day:'',daily:{},unlocked:[]},error:null})};
+window.BloodChaosArcadeAPI={action:(action,payload={},requestId=null)=>{if(railwaySession&&user)return railwayRequest('/api/arcade/action',{method:'POST',body:JSON.stringify({action,payload:payload||{},requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт для серверного подтверждения аркады.'}});return client.rpc('bc_arcade_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
+window.BloodChaosMarketAPI={
+ available:()=>!!railwaySession&&!!user,
+ action:(action,payload={})=>railwayRequest('/api/market/action',{method:'POST',body:JSON.stringify({action,...(payload||{})})}).then(data=>({data,error:null})).catch(error=>({data:null,error})),
+ uploadImage:(payload={})=>railwayRequest('/api/market/image-upload',{method:'POST',body:JSON.stringify(payload||{})}).then(data=>({data,error:null})).catch(error=>({data:null,error})),
+ deleteImages:(paths=[])=>railwayRequest('/api/market/image-delete',{method:'POST',body:JSON.stringify({paths:Array.isArray(paths)?paths:[]})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))
+};
+window.BloodChaosNotificationAPI={available:()=>!!railwaySession&&!!user,action:(action,payload={})=>railwayRequest('/api/notifications/action',{method:'POST',body:JSON.stringify({action,...(payload||{})})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))};
+window.BloodChaosSnowballAPI={action:()=>railwayRequest('/api/snowball/reward',{method:'POST',body:'{}'}).then(data=>({data,error:null})).catch(error=>({data:null,error}))};
+window.BloodChaosAdminAPI={available:()=>!!railwaySession&&!!user,action:(action,payload={})=>railwayRequest('/api/admin/action',{method:'POST',body:JSON.stringify({action,...(payload||{})})}).then(data=>({data,error:null})).catch(error=>({data:null,error})),bootstrap:(token)=>railwayRequest('/api/admin/bootstrap',{method:'POST',body:JSON.stringify({token})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))};
+window.BloodChaosReportAPI={submit:(username,reason)=>railwayRequest('/api/report',{method:'POST',body:JSON.stringify({username,reason})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))};
+window.BloodChaosDurakAPI={action:(action,payload={},requestId=null)=>{if(railwaySession&&user)return railwayRequest('/api/hikari/durak/action',{method:'POST',body:JSON.stringify({action,payload:payload||{},requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы играть с Хикари и получать BCoin.'}});return client.rpc('bc_hikari_durak_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null})}};
+window.BloodChaosCoinAPI={action:(action,payload={},requestId=null,options={})=>{if(railwaySession&&user)return railwayRequest('/api/coin/action',{method:'POST',body:JSON.stringify({action,payload:payload||{},requestId:requestId||null}),signal:options?.signal}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы использовать BCoin.'}});return withAbortSignal(client.rpc('bc_coin_action',{p_action:action,p_payload:payload||{},p_request_id:requestId||null}),options)}};
+window.BloodChaosWinterWonderAPI={action:(action='load',requestId=null)=>{if(railwaySession&&user)return railwayRequest('/api/winter/wonder/action',{method:'POST',body:JSON.stringify({action,requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы получать праздничные награды.'}});return client.rpc('bc_winter_wonder_action',{p_action:action,p_request_id:requestId||null})}};
+window.BloodChaosWinterGiftNetworkAPI={action:(action='sync',eventId=null,requestId=null,runId=null)=>{if(action==='sync'||(railwaySession&&user))return railwayRequest('/api/winter/gift-network/action',{method:'POST',body:JSON.stringify({action,eventId:eventId||null,requestId:requestId||null,runId:runId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы получить подарок или сыграть в казино.'}});return client.rpc('bc_winter_gift_network_action',{p_action:action,p_event_id:eventId||null,p_request_id:requestId||null,p_run_id:runId||null})}};
+window.BloodChaosNewYearContestAPI={action:(action='load')=>{if(railwaySession&&user)return railwayRequest('/api/new-year/contest',{method:'POST',body:JSON.stringify({action})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди или зарегистрируйся, чтобы участвовать в новогоднем конкурсе.'}});return client.rpc('bc_new_year_contest_action',{p_action:action})}};
+window.BloodChaosWinterCollectionAPI={action:async(action='load')=>{if(!user)return{data:null,error:{message:'Войди в аккаунт, чтобы открыть зимнюю коллекцию.'}};const result=await window.BloodChaosWinterWonderAPI.action('load');if(result.error)return result;const d=result.data||{},events=[];if(d.activeEvent)events.push({code:d.activeEvent.id,title:d.activeEvent.title,startsAt:d.activeEvent.startsAt,endsAt:d.activeEvent.endsAt,bonus:Number(d.activeEvent.bonus||0),active:true});if(d.nextEvent)events.push({code:d.nextEvent.id,title:d.nextEvent.title,startsAt:d.nextEvent.startsAt,endsAt:d.nextEvent.endsAt,bonus:Number(d.nextEvent.bonus||0),active:false});return{data:{boxes:(d.boxes||[]).map(x=>({code:x.id,name:x.title,createdAt:x.discoveredAt})),uniqueBoxes:Number(d.boxCount||0),events}}}};
+window.BloodChaosWinterCompletionAPI={action:(action='load')=>{if(railwaySession&&user)return railwayRequest('/api/winter/wonder/completion',{method:'POST',body:JSON.stringify({action})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть секретный финал.'}});return client.rpc('bc_winter_wonder_completion_action',{p_action:action})}};
+window.BloodChaosCommanderAPI={action:(action='load',options={})=>{if(railwaySession&&user)return railwayRequest('/api/commander/progress',{method:'POST',body:JSON.stringify({action}),signal:options?.signal}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы открыть ранг командира.'}});return withAbortSignal(client.rpc('bc_commander_progress_action',{p_action:action}),options)}};
+window.BloodChaosCoinCasesAPI={action:(action='load',caseId=null,requestId=null)=>{if(!railwaySession||!user)return Promise.resolve({data:null,error:{message:'Войди в Railway-аккаунт, чтобы открывать кейсы.'}});return railwayRequest('/api/coin/cases',{method:'POST',body:JSON.stringify({action,caseId,requestId:requestId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}))}};
+window.BloodChaosEquipmentAPI={action:(action,itemId=null)=>{if(railwaySession&&user)return railwayRequest('/api/coin/equipment',{method:'POST',body:JSON.stringify({action,itemId:itemId||null})}).then(data=>({data,error:null})).catch(error=>({data:null,error}));if(!client||!user)return Promise.resolve({data:null,error:{message:'Войди в аккаунт, чтобы управлять экипировкой.'}});return client.rpc('bc_coin_equipment_action',{p_action:action,p_item_id:itemId||null})}};
 let legacyMigrationReadyForBackup=false;
 async function prepareLegacyBackupForImport(){
  if(!client||!user)return false;
@@ -122,151 +172,10 @@ async function bloodAuthChanged(){
  const results=await Promise.allSettled(waits);
  return results.every(result=>result.status==='fulfilled'&&result.value!==false);
 }
-function createBoundedSupabaseFetch(baseUrl){
- const nativeFetch=window.fetch.bind(window);
- const origin=new URL(baseUrl).origin;
- return async(input,init)=>{
-  let requestUrl='';
-  try{requestUrl=typeof input==='string'?input:input?.url||''}catch(e){}
-  if(!requestUrl.startsWith(origin+'/'))return nativeFetch(input,init);
-  const options=init||{};
-  const externalSignal=options.signal||(typeof Request!=='undefined'&&input instanceof Request?input.signal:null);
-  const controller=new AbortController();
-  let onExternalAbort=null,timer=0,streamOwnsTimer=false,timedOut=false,streamController=null,reader=null;
-  const cleanup=()=>{
-   if(timer){window.clearTimeout(timer);timer=0}
-   if(externalSignal&&onExternalAbort){externalSignal.removeEventListener('abort',onExternalAbort);onExternalAbort=null}
-  };
-  if(externalSignal){
-   if(externalSignal.aborted)controller.abort();
-   else{onExternalAbort=()=>controller.abort();externalSignal.addEventListener('abort',onExternalAbort,{once:true})}
-  }
-  const isRefreshToken=/\/auth\/v1\/token(?:\?|$)/.test(requestUrl);
-  const isAuthRequest=/\/auth\/v1\/(?:signup|verify|recover|resend|otp|token|user)(?:\?|$)/.test(requestUrl);
-  const isAuthProfile=/\/rest\/v1\/(?:rpc\/bc_my_active_sanction|profiles)(?:\?|$)/.test(requestUrl);
-  const timeoutMs=isRefreshToken?12000:(isAuthRequest?12000:(isAuthProfile?8000:25000));
-  const makeTimeoutError=()=>{const error=new Error(isRefreshToken
-   ? 'Обновление сессии Supabase не ответило за 12 секунд. Сессия сохранена; проверь VPN и подключение.'
-   : isAuthRequest?'Сервер авторизации не ответил за 12 секунд. Проверь интернет/VPN и повтори попытку.'
-   : 'Сервер BLOODCHAOS не ответил за '+Math.round(timeoutMs/1000)+' секунд. Сессия не сброшена; проверь соединение и повтори попытку.');error.name='TimeoutError';return error};
-  timer=window.setTimeout(()=>{
-   if(streamOwnsTimer){
-    timedOut=true;
-    try{controller.abort()}catch(e){}
-    try{if(streamController)streamController.error(makeTimeoutError())}catch(e){}
-    try{if(reader)reader.cancel().catch(()=>{})}catch(e){}
-    cleanup();
-   }else controller.abort();
-  },timeoutMs);
-  const startedAt=Date.now();
-  let requestPath='';try{requestPath=new URL(requestUrl).pathname}catch(e){}
-  const category=requestPath.startsWith('/auth/v1/')?'auth':requestPath.startsWith('/rest/v1/profiles')?'profile':requestPath.startsWith('/functions/v1/')?'functions':requestPath.startsWith('/rest/v1/')?'rest':'other';
-  const isDiagnosticsRequest=requestPath==='/rest/v1/bc_admin_diagnostics';
-  try{
-   const method=String(options.method||(typeof Request!=='undefined'&&input instanceof Request?input.method:'GET')).toUpperCase();
-   const retryableMethod=method==='GET'||method==='HEAD';
-   const retryDelays=[250,750];
-   let response;
-   for(let attempt=0;;attempt++){
-    try{
-     response=await nativeFetch(input,{...options,signal:controller.signal});
-     if(!retryableMethod||![408,425,429,500,502,503,504].includes(response.status)||attempt>=retryDelays.length)break;
-     try{await response.body?.cancel()}catch(e){}
-    }catch(error){
-     if(!retryableMethod||attempt>=retryDelays.length||controller.signal.aborted||(externalSignal&&externalSignal.aborted)||!(error instanceof TypeError))throw error;
-    }
-    await new Promise(resolve=>window.setTimeout(resolve,retryDelays[attempt]));
-   }
-   const durationMs=Date.now()-startedAt;
-   if(!isDiagnosticsRequest&&(response.status>=400||durationMs>=1200||isAuthProfile||isRefreshToken))
-    window.BloodChaosDiagnostics?.log('network.response',{category,method,status:response.status,duration_ms:durationMs});
-   if(!response.body){cleanup();return response}
-   reader=response.body.getReader();
-   streamOwnsTimer=true;
-   const body=new ReadableStream({
-    start(target){
-     streamController=target;
-     const pump=()=>reader.read().then(({done,value})=>{
-      if(timedOut)return;
-      if(done){cleanup();target.close();return}
-      target.enqueue(value);pump();
-     }).catch(error=>{if(timedOut)return;cleanup();try{target.error(error)}catch(e){}});
-     pump();
-    },
-    cancel(reason){
-     cleanup();
-     try{controller.abort()}catch(e){}
-     return reader.cancel(reason);
-    }
-   });
-   return new Response(body,{status:response.status,statusText:response.statusText,headers:response.headers});
-  }catch(error){
-   cleanup();
-   const timedOut=controller.signal.aborted&&!(externalSignal&&externalSignal.aborted);
-   const reportedError=timedOut?makeTimeoutError():error;
-   if(!isDiagnosticsRequest)window.BloodChaosDiagnostics?.log('network.error',{
-    category,method,
-    error_name:['AbortError','TimeoutError','TypeError'].includes(reportedError?.name)?reportedError.name:'Error',
-    timeout:!!timedOut
-   });
-   throw reportedError;
-  }finally{
-   if(!streamOwnsTimer)cleanup();
-  }
- };
-}
-const CANONICAL_SUPABASE_URL='https://xqesmgtcxzafhsclwway.supabase.co';
-const config=()=>{
- let saved=null;
- try{saved=JSON.parse(localStorage.getItem(cfgKey)||'null')}catch(e){}
- const bundled=window.BC_SUPABASE_CONFIG&&typeof window.BC_SUPABASE_CONFIG==='object'?window.BC_SUPABASE_CONFIG:null;
- const key=String(bundled?.key||saved?.key||'').trim();
- if(!key)return null;
- const resolved={url:CANONICAL_SUPABASE_URL,key};
- try{if(!saved||saved.url!==resolved.url||saved.key!==resolved.key)localStorage.setItem(cfgKey,JSON.stringify(resolved))}catch(e){}
- return resolved;
-};
-function showSetup(){ $('onlineSetup').classList.remove('online-hidden');$('onlineApp').classList.add('online-hidden');const c=config();if(c){$('sbUrl').value=c.url;$('sbKey').value=c.key}}
-function showApp(){ $('onlineSetup').classList.add('online-hidden');$('onlineApp').classList.remove('online-hidden')}
-function formatTime(s){return new Date(s).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
-function messageHtml(m){const mine=m.user_id===user?.id;return '<div class="chat-msg '+(mine?'mine':'')+'"><b>'+esc(m.username||'Командир')+'</b><p>'+esc(m.content)+'</p><small>'+formatTime(m.created_at)+'</small></div>'}
-async function loadGlobal(){if(!client||!user)return;const uid=user.id;const room=activeRoom;const {data,error}=await client.from('chat_messages').select('id,user_id,username,content,created_at').eq('room_id',room).order('created_at',{ascending:false}).limit(60);if(!user||user.id!==uid||activeRoom!==room)return;if(error){say('chatConnection','Ошибка загрузки');return} $('globalMessages').innerHTML=(data||[]).reverse().map(messageHtml).join('');$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
-async function sendGlobal(){if(chatMuted)return say('chatConnection','Отправка сообщений ограничена для этого аккаунта.');const content=$('globalInput').value.trim();if(!content||!user)return; if(content.length>1000)return;const {error}=await client.from('chat_messages').insert({room_id:activeRoom,user_id:user.id,username:profile.username,content});if(error){say('chatConnection','Не отправлено: '+error.message);return}$('globalInput').value=''}
-async function loadDm(){if(!dmUser||!user)return;const {data,error}=await client.from('direct_messages').select('id,sender_id,recipient_id,content,created_at').or('and(sender_id.eq.'+user.id+',recipient_id.eq.'+dmUser.id+'),and(sender_id.eq.'+dmUser.id+',recipient_id.eq.'+user.id+')').order('created_at',{ascending:true}).limit(100);if(error){say('dmStatus','Не удалось загрузить диалог: '+error.message);return}$('directMessages').innerHTML=(data||[]).map(m=>messageHtml({...m,user_id:m.sender_id,username:m.sender_id===user.id?profile.username:dmUser.username})).join('');$('directMessages').scrollTop=$('directMessages').scrollHeight}
-async function openDm(){const nick=$('dmTarget').value.trim();if(!nick)return say('dmStatus','Введи ник игрока.');const {data,error}=await client.from('profiles').select('id,username').eq('username',nick).limit(2);if(error)return say('dmStatus','Ошибка поиска игрока.');if(!data?.length)return say('dmStatus','Игрок не найден.');if(data.length>1)return say('dmStatus','Найдено несколько совпадений — уточни ник.');if(data[0].id===user.id)return say('dmStatus','Нельзя написать самому себе.');dmUser=data[0];say('dmStatus','Диалог с '+dmUser.username);if(dmChannel)await client.removeChannel(dmChannel);dmChannel=client.channel('dm-'+[user.id,dmUser.id].sort().join('-')).on('postgres_changes',{event:'*',schema:'public',table:'direct_messages'},()=>loadDm()).subscribe();await loadDm()}
-async function sendDm(){if(chatMuted)return say('dmStatus','Отправка сообщений ограничена для этого аккаунта.');const content=$('directInput').value.trim();if(!content||!dmUser)return say('dmStatus','Сначала открой диалог.');const {error}=await client.from('direct_messages').insert({sender_id:user.id,recipient_id:dmUser.id,content});if(error){say('dmStatus','Сообщение не отправлено: '+error.message);return}$('directInput').value='';await loadDm()}
-async function loadPlayers(){const {data,error}=await client.from('profiles').select('id,username,created_at').order('username').limit(100);if(error)return;playersCache=data||[];$('playersList').innerHTML=playersCache.filter(p=>p.id!==user.id).map(p=>'<div class="online-user"><div><b>'+esc(p.username)+'</b></div><button data-dm="'+esc(p.username)+'">НАПИСАТЬ</button></div>').join('')||'<small>Пока нет других командиров.</small>';$('playersList').querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{$('dmTarget').value=b.dataset.dm;switchOnlineTab('directChat');openDm()})}
-async function loadRanking(){const {data,error}=await client.rpc('bc_commander_progress_action',{p_action:'load'});if(error)return;const leaders=Array.isArray(data?.leaderboard)?data.leaderboard:[];$('rankingList').innerHTML=leaders.map((p,i)=>'<div class="online-user"><b>#'+(i+1)+'</b><div><b>'+esc(p.username||'Командир')+'</b><small>'+Number(p.rating||0).toLocaleString('ru-RU')+' очков · ранг '+Number(p.rank||1)+'</small></div></div>').join('')||'<small>Рейтинг пока пуст.</small>';const rank=leaders.findIndex(p=>p.username===profile?.username);say('myRank',rank<0?'—':'#'+(rank+1));say('myOnlineRating',Number(data?.rating||0).toLocaleString('ru-RU'))}
-function switchOnlineTab(id){document.querySelectorAll('.online-tab').forEach(b=>b.classList.toggle('active',b.dataset.onlineTab===id));document.querySelectorAll('.online-pane').forEach(p=>p.classList.toggle('online-hidden',p.id!==id))}
-async function presence(){presenceChannel=client.channel('bc-presence',{config:{presence:{key:user.id}}});presenceChannel.on('presence',{event:'sync'},()=>{const state=presenceChannel.presenceState();const ids=new Set(Object.values(state).flat().map(x=>x.user_id));say('onlineCount',ids.size)}).subscribe(async status=>{if(status==='SUBSCRIBED')await presenceChannel.track({user_id:user.id,username:profile.username,online_at:new Date().toISOString()})})}
+function showApp(){ $('onlineApp').classList.remove('online-hidden')}
+async function loadRanking(){if(!railwaySession||!user)return;const result=await window.BloodChaosCommanderAPI.action('load');const data=result?.data,error=result?.error;if(error||!data)return;const leaders=Array.isArray(data?.leaderboard)?data.leaderboard:[];$('rankingList').innerHTML=leaders.map((p,i)=>'<div class="online-user"><b>#'+(i+1)+'</b><div><b>'+esc(p.username||'Командир')+'</b><small>'+Number(p.rating||0).toLocaleString('ru-RU')+' очков · ранг '+Number(p.rank||1)+'</small></div></div>').join('')||'<small>Рейтинг пока пуст.</small>';const rank=leaders.findIndex(p=>p.username===profile?.username);say('myRank',rank<0?'—':'#'+(rank+1));say('myOnlineRating',Number(data?.rating||0).toLocaleString('ru-RU'))}
 function isOnlinePageActive(){const page=$('online');return !!page&&!page.classList.contains('hidden')}
-async function ensureOnlineServices(){
- if(!client||!user||!isOnlinePageActive())return false;
- const uid=user.id;
- if(onlineServicesUserId!==uid){onlineServicesGeneration++;onlineServicesUserId=uid;onlineServicesReadyUserId=null;onlineServicesPromise=null}
- if(onlineServicesReadyUserId===uid)return true;
- if(onlineServicesPromise)return onlineServicesPromise;
- const generation=onlineServicesGeneration;
- const isCurrent=()=>onlineServicesGeneration===generation&&!!user&&user.id===uid;
- const task=(async()=>{
-  await loadGlobal();
-  if(!isCurrent())return false;
-  if(presenceChannel)await client.removeChannel(presenceChannel);
-  presenceChannel=null;
-  if(!isCurrent())return false;
-  if(globalChannel)await client.removeChannel(globalChannel);
-  globalChannel=client.channel('global-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{
-   if(payload.eventType==='DELETE'||payload.eventType==='UPDATE'){loadGlobal();return}
-   if(payload.new?.room_id===activeRoom){$('globalMessages').insertAdjacentHTML('beforeend',messageHtml(payload.new));$('globalMessages').scrollTop=$('globalMessages').scrollHeight}
-  }).subscribe(status=>say('chatConnection',status==='SUBSCRIBED'?'● В СЕТИ':'Переподключение…'));
-  if(!isCurrent())return false;
-  onlineServicesReadyUserId=uid;
-  return true;
- })();
- onlineServicesPromise=task;
- try{return await task}
- finally{if(onlineServicesPromise===task)onlineServicesPromise=null}
-}
+async function ensureOnlineServices(){if(!user||!isOnlinePageActive())return false;onlineServicesReadyUserId=user.id;return true}
 
 
 // BLOODCHAOS ACCOUNT BACKUP · sync local progress/settings to the signed-in commander.
@@ -275,12 +184,8 @@ let backupRefreshQueued=false;
 const backupBaseKey='bc_backup_base_v1',backupPendingPrefix='bc_backup_pending_local_v1:';
 let backupInitialSnapshot=null,backupApplying=false;
 function backupKeyExcluded(key){
- return !key||key===cfgKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
-  ||key==='bc_casino_v1'||key==='bc_casino_pending'
-  ||key==='bc_tank_pet_v1'
-  ||key==='bc_pet_brain_v1'||key==='bc_pet_pending_v1'
-  ||key==='bc_steel_garage_v1'||key==='bc_steel_pending_run_v1'
-  ||key==='bc_last_blood_2026'||key==='bc_arcade'||key==='bc_arcade_pending_v1'||key==='bc_daily'||key==='bc_challenges_v1'||/^sb-/i.test(key);
+ return !key||key===railwaySessionKey||key===backupBaseKey||key.startsWith(backupPendingPrefix)
+  ||/^sb-/i.test(key)||key.startsWith('bc_supabase_');
 }
 function localBackupSnapshot(){
  const out={};let bytes=0;const encoder=typeof TextEncoder!=='undefined'?new TextEncoder():null;
@@ -296,7 +201,72 @@ function localBackupSnapshot(){
 function readBackupBase(){
  try{const raw=localStorage.getItem(backupBaseKey),parsed=raw?JSON.parse(raw):null;return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.userId==='string'&&parsed.payload&&typeof parsed.payload==='object'&&!Array.isArray(parsed.payload)?parsed:null}catch(e){return null}
 }
+async function syncRailwayBackup(){
+ if(!railwaySession||!user)return true;
+ if(!legacyMigrationReadyForBackup)return false;
+ if(backupBusy){backupRefreshQueued=true;return false}
+ backupBusy=true;const syncingUserId=user.id;let retryForChanges=false;
+ try{
+  const result=await railwayRequest('/api/state?namespace=app_backup');
+  if(!user||user.id!==syncingUserId)return false;
+  const remote=result.data&&typeof result.data==='object'&&!Array.isArray(result.data)?result.data:{};
+  let current=localBackupSnapshot(),baseRecord=readBackupBase(),base=baseRecord?.payload||null;
+  if(baseRecord&&baseRecord.userId!==syncingUserId){
+   const oldChanges={},oldDeleted=[];
+   for(const [key,value] of Object.entries(current))if(baseRecord.payload[key]!==value)oldChanges[key]=value;
+   for(const key of Object.keys(baseRecord.payload))if(!Object.prototype.hasOwnProperty.call(current,key))oldDeleted.push(key);
+   if(Object.keys(oldChanges).length||oldDeleted.length){backupApplying=true;try{localStorage.setItem(backupPendingPrefix+baseRecord.userId,JSON.stringify({changes:oldChanges,deleted:oldDeleted}))}finally{backupApplying=false}}
+   backupApplying=true;
+   try{
+    for(const key of Object.keys(current))localStorage.removeItem(key);
+    for(const [key,value] of Object.entries(remote))if(typeof value==='string'&&!backupKeyExcluded(key))localStorage.setItem(key,value);
+   }finally{backupApplying=false}
+   current=localBackupSnapshot();base=remote;baseRecord={userId:syncingUserId,payload:remote};
+  }
+  const pendingKey=backupPendingPrefix+syncingUserId;let pending=null;
+  try{pending=JSON.parse(localStorage.getItem(pendingKey)||'null')}catch{}
+  const initial=baseRecord?.userId===syncingUserId?(baseRecord.payload||{}):(backupInitialSnapshot||{});
+  const merged={...remote};
+  for(const [key,value] of Object.entries(current)){
+   if(!Object.prototype.hasOwnProperty.call(initial,key)||initial[key]!==value)merged[key]=value;
+   else if(!Object.prototype.hasOwnProperty.call(merged,key))merged[key]=value;
+  }
+  if(baseRecord?.userId===syncingUserId){
+   for(const key of Object.keys(initial))if(!Object.prototype.hasOwnProperty.call(current,key))delete merged[key];
+  }
+  if(pending?.changes&&typeof pending.changes==='object')for(const [key,value] of Object.entries(pending.changes))if(!backupKeyExcluded(key))merged[key]=value;
+  if(Array.isArray(pending?.deleted))for(const key of pending.deleted)delete merged[key];
+  const before=localBackupSnapshot();
+  await railwayRequest('/api/state?namespace=app_backup',{method:'PUT',body:JSON.stringify({data:merged})});
+  if(!user||user.id!==syncingUserId)return false;
+  const after=localBackupSnapshot(),changedDuring=new Set();
+  for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
+   if(before[key]!==after[key]||Object.prototype.hasOwnProperty.call(before,key)!==Object.prototype.hasOwnProperty.call(after,key))changedDuring.add(key);
+  }
+  backupApplying=true;
+  try{
+   for(const key of new Set([...Object.keys(after),...Object.keys(merged)])){
+    if(changedDuring.has(key)||backupKeyExcluded(key))continue;
+    if(typeof merged[key]==='string')localStorage.setItem(key,merged[key]);else localStorage.removeItem(key);
+   }
+   localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:merged}));
+   localStorage.removeItem(pendingKey);
+  }finally{backupApplying=false}
+  backupInitialSnapshot=merged;backupDirty=changedDuring.size>0;retryForChanges=backupDirty;
+  say('authStatus','Аккаунт подключён · сохранения синхронизированы с Railway ✓');
+  return true;
+ }catch(error){
+  backupDirty=true;console.warn('BLOODCHAOS Railway cloud backup:',error);
+  say('authStatus','Аккаунт подключён, но облачное сохранение временно недоступно. Повторим автоматически.');
+  return false;
+ }finally{
+  backupBusy=false;
+  if(backupRefreshQueued){backupRefreshQueued=false;if(backupDirty)scheduleLocalBackup();return}
+  if(retryForChanges)scheduleLocalBackup();
+ }
+}
 async function syncLocalBackup(){
+ if(railwaySession)return syncRailwayBackup();
  if(!client||!user)return true;
  if(!legacyMigrationReadyForBackup)return false;
  if(backupBusy){backupRefreshQueued=true;return false}
@@ -413,7 +383,7 @@ async function syncLocalBackup(){
  }
 }
 function scheduleLocalBackup(){
- if(!user||!client)return;
+ if(!user||(!railwaySession&&!client))return;
  backupDirty=true;clearTimeout(backupTimer);
  backupTimer=setTimeout(()=>{if(backupDirty)syncLocalBackup()},1400);
 }
@@ -435,10 +405,10 @@ function installBackupHooks(){
   if(!backupApplying)scheduleLocalBackup();
   return result;
  };
- window.addEventListener('pagehide',()=>{if(backupDirty&&user&&client)syncLocalBackup()});
- window.addEventListener('online',()=>{if(backupDirty&&user&&client)scheduleLocalBackup()});
- window.addEventListener('focus',()=>{if(backupDirty&&user&&client)scheduleLocalBackup()});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&client)syncLocalBackup()});
+ window.addEventListener('pagehide',()=>{if(backupDirty&&user&&(railwaySession||client))syncLocalBackup()});
+ window.addEventListener('online',()=>{if(backupDirty&&user&&(railwaySession||client))scheduleLocalBackup()});
+ window.addEventListener('focus',()=>{if(backupDirty&&user&&(railwaySession||client))scheduleLocalBackup()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&backupDirty&&user&&(railwaySession||client))syncLocalBackup()});
 }
 installBackupHooks();
 
@@ -447,28 +417,21 @@ async function waitForBackupIdle(){
  while(backupBusy)await new Promise(resolve=>setTimeout(resolve,50));
 }
 
-function setChatMuted(value,reason=''){
- chatMuted=!!value;
- ['sendGlobal','sendDirect','globalInput','directInput'].forEach(id=>{const el=$(id);if(el)el.disabled=chatMuted});
- if(chatMuted)say('chatConnection','ОГРАНИЧЕНИЕ ЧАТА · '+esc(reason||'Отправка сообщений временно недоступна.'));
-}
 async function closeOnlineSession(message){
  window.BloodChaosDiagnostics?.configure(null,null,null);
  say('authStatus',message);
  if(duelRoom){try{await duelLeave()}catch(e){console.warn('Duel leave after access denial:',e)}}
- for(const ch of [globalChannel,presenceChannel,dmChannel,notificationChannel]){
-  if(ch){try{await client.removeChannel(ch)}catch(e){console.warn('Channel cleanup:',e)}}
- }
- globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
+ if(notificationChannel){try{await client.removeChannel(notificationChannel)}catch(e){console.warn('Notification channel cleanup:',e)}}
+ notificationChannel=null;
  try{await client.auth.signOut()}catch(e){console.warn('Sign-out after access denial:',e)}
- user=null;profile=null;adminRole=null;profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;resetCloudNotificationState();setChatMuted(false);
+ user=null;profile=null;adminRole=null;profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;notificationChannel=null;resetCloudNotificationState();
  bloodAuthChanged();
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
- $('globalMessages').innerHTML='';$('directMessages').innerHTML='';
  showApp();
 }
 async function checkAccountAccess(){
+ if(railwaySession&&user)return true;
  if(accountAccessCheckPromise)return accountAccessCheckPromise;
  accountAccessCheckPromise=(async()=>{
   let response;
@@ -488,8 +451,6 @@ async function checkAccountAccess(){
    return true;
   }
   const lock=data.find(x=>x?.kind==='account_lock');
-  const mute=data.find(x=>x?.kind==='chat_mute');
-  setChatMuted(!!mute,mute?.reason||'');
   if(!lock)return true;
   const until=lock.expires_at?' до '+new Date(lock.expires_at).toLocaleString('ru-RU'):' без срока';
   await closeOnlineSession('ДОСТУП ОГРАНИЧЕН'+until+'. Причина: '+(lock.reason||'Нарушение правил'));
@@ -503,15 +464,16 @@ function renderCloudNotifications(items){
  say('bcCloudUnread',unread+' НЕ ПРОЧИТАНО');
  const badge=$('bcNotificationBadge');if(badge){badge.textContent=unread>99?'99+':String(unread);badge.classList.toggle('hidden',unread===0)}
  list.innerHTML=(items||[]).length?(items||[]).map(n=>'<article class="notification-item '+(n.kind==='reward'?'reward':'')+' '+(!n.read_at?'cloud-unread':'')+'"><span class="notification-icon">'+(n.kind==='reward'?'✦':n.kind==='warning'?'⚠':n.kind==='update'?'↻':'◈')+'</span><div><b>'+esc(n.title)+'</b><p>'+esc(n.body||'')+'</p><small>'+esc(new Date(n.created_at).toLocaleString('ru-RU'))+(n.read_at?' · ПРОЧИТАНО':' · НОВОЕ')+'</small></div>'+(!n.read_at?'<button type="button" class="notification-read-one" data-notification-read="'+esc(n.id)+'">✓</button>':'')+'</article>').join(''):'<div class="notifications-empty">Облачных уведомлений пока нет.</div>';
- list.querySelectorAll('[data-notification-read]').forEach(b=>b.onclick=async()=>{if(!user)return;b.disabled=true;const uid=user.id;const {error}=await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('id',b.dataset.notificationRead).eq('user_id',uid);if(!user||user.id!==uid)return;if(error){say('bcCloudUnread','Не удалось отметить: '+error.message);b.disabled=false;return}await loadCloudNotifications(true)});
+ list.querySelectorAll('[data-notification-read]').forEach(b=>b.onclick=async()=>{if(!user)return;b.disabled=true;const uid=user.id;const result=railwaySession?await window.BloodChaosNotificationAPI.action('read',{id:b.dataset.notificationRead}):await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('id',b.dataset.notificationRead).eq('user_id',uid);if(!user||user.id!==uid)return;if(result.error){say('bcCloudUnread','Не удалось отметить: '+result.error.message);b.disabled=false;return}await loadCloudNotifications(true)});
 }
 function isSystemPageActive(){const page=$('system');return !!page&&!page.classList.contains('hidden')}
 function resetCloudNotificationState(){cloudNotificationsGeneration++;cloudNotificationsUserId=null;cloudNotificationsLoadedUserId=null;cloudNotificationsPromise=null}
 async function loadCloudNotificationCount(){
- if(!client||!user)return false;
+ if(!user)return false;
  const uid=user.id;
  if(cloudNotificationsUserId!==uid){resetCloudNotificationState();cloudNotificationsUserId=uid}
  const generation=cloudNotificationsGeneration;
+ if(railwaySession){const result=await window.BloodChaosNotificationAPI.action('count');if(!user||user.id!==uid||generation!==cloudNotificationsGeneration)return false;if(result.error){console.warn('BLOODCHAOS notification count failed:',result.error);return false}const unread=Number(result.data?.unread||0);say('bcCloudUnread',unread+' НЕ ПРОЧИТАНО');const badge=$('bcNotificationBadge');if(badge){badge.textContent=unread>99?'99+':String(unread);badge.classList.toggle('hidden',unread===0)}return true}
  const {count,error}=await client.from('bc_notifications').select('id',{count:'exact',head:true}).eq('user_id',uid).is('read_at',null);
  if(!user||user.id!==uid||generation!==cloudNotificationsGeneration)return false;
  if(error){console.warn('BLOODCHAOS notification count failed:',error);return false}
@@ -521,14 +483,14 @@ async function loadCloudNotificationCount(){
  return true;
 }
 async function loadCloudNotifications(force=false){
- if(!client||!user)return false;
+ if(!user)return false;
  const uid=user.id;
  if(cloudNotificationsUserId!==uid){resetCloudNotificationState();cloudNotificationsUserId=uid}
  if(!force&&cloudNotificationsLoadedUserId===uid)return true;
  if(cloudNotificationsPromise)return cloudNotificationsPromise;
  const generation=cloudNotificationsGeneration;
  const task=(async()=>{
-  const {data,error}=await client.from('bc_notifications').select('id,title,body,kind,read_at,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(60);
+  let data,error;if(railwaySession){const result=await window.BloodChaosNotificationAPI.action('load');data=result.data?.notifications;error=result.error}else{const result=await client.from('bc_notifications').select('id,title,body,kind,read_at,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(60);data=result.data;error=result.error}
   if(!user||user.id!==uid||generation!==cloudNotificationsGeneration)return false;
   if(error){say('bcCloudUnread','ОШИБКА ЗАГРУЗКИ');$('bcCloudNotifications').innerHTML='<div class="notifications-empty">Не удалось загрузить уведомления. '+esc(error.message)+'</div>';return false}
   renderCloudNotifications(data||[]);
@@ -539,9 +501,10 @@ async function loadCloudNotifications(force=false){
  try{return await task}finally{if(cloudNotificationsPromise===task)cloudNotificationsPromise=null}
 }
 async function markAllCloudNotificationsRead(){
- if(!client||!user)return;
+ if(!user)return;
  const uid=user.id;
- const {error}=await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('user_id',uid).is('read_at',null);
+ const result=railwaySession?await window.BloodChaosNotificationAPI.action('read_all'):await client.from('bc_notifications').update({read_at:new Date().toISOString()}).eq('user_id',uid).is('read_at',null);
+ const error=result.error;
  if(!user||user.id!==uid)return;
  if(error){say('bcCloudUnread','Ошибка: '+error.message);return}
  await loadCloudNotifications(true);
@@ -558,6 +521,24 @@ async function syncProfile(){
 async function syncProfileForUser(requestedUserId,epoch){
  if(profileSyncEpoch!==epoch||!user||user.id!==requestedUserId)return false;
  const account=user;
+ if(railwaySession){
+  const fallbackName=String(account.user_metadata?.username||account.email?.split('@')[0]||'КОМАНДИР').trim().slice(0,20)||'КОМАНДИР';
+  profile={id:requestedUserId,username:fallbackName};
+  say('myNickname',fallbackName);
+  window.dispatchEvent(new CustomEvent('bc:auth-identity',{detail:{authenticated:true,username:fallbackName,userId:requestedUserId}}));
+  $('authPanel').classList.add('online-hidden');$('profilePanel').classList.remove('online-hidden');showApp();
+  legacyMigrationReadyForBackup=true;
+  const postLoginUid=requestedUserId;
+  if(postLoginUserId!==postLoginUid){postLoginUserId=postLoginUid;postLoginPromise=null;postLoginReadyUserId=null}
+  void bloodAuthChanged().catch(error=>console.warn('BLOODCHAOS feature initialization:',error));
+  void bcAdminCheck().catch(error=>console.warn('BLOODCHAOS Railway admin role check:',error));
+  void loadCloudNotificationCount().catch(error=>console.warn('BLOODCHAOS Railway notification count:',error));
+  if(postLoginReadyUserId!==postLoginUid){
+   postLoginPromise=syncLocalBackup().catch(error=>{console.warn('Railway cloud save restore:',error);return false});
+   void postLoginPromise.finally(()=>{if(user?.id===postLoginUid){postLoginReadyUserId=postLoginUid;postLoginPromise=null}});
+  }
+  return true;
+ }
  const fallbackName=String(account.user_metadata?.username||account.user_metadata?.full_name||account.email?.split('@')[0]||'КОМАНДИР').trim().slice(0,20)||'КОМАНДИР';
  // Render the authenticated account immediately. A delayed profile/sanction lookup must
  // never leave the sign-in screen looking frozen; no profile or save row is written here.
@@ -628,10 +609,6 @@ async function syncProfileForUser(requestedUserId,epoch){
  }).finally(()=>{if(postLoginUserId===postLoginUid)postLoginPromise=null});
  return true;
 }
-async function ensureSupabaseLibrary(){
- if(window.supabase?.createClient)return window.supabase;
- throw new Error('Встроенная библиотека Supabase не загрузилась из ресурсов приложения. Обнови BLOODCHAOS.');
-}
 function getNativeNetworkStatus(){
  try{
   const native=window.BloodChaos;
@@ -661,69 +638,53 @@ function recordNetworkProbe(result){
   transport:android.transport
  });
 }
-async function probeSupabaseReachability(reason='startup'){
- if(networkProbePromise)return networkProbePromise;
- const c=config();
- if(!c){
-  const result={state:'not_configured',reachable:null,httpStatus:null,checkedAt:Date.now(),reason,errorClass:null};
-  window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
-  emitNetworkDiagnostics();
-  recordNetworkProbe(result);
-  return result;
- }
- const controller=new AbortController();
- let timer=0;
- networkProbePromise=(async()=>{
-  try{
-   timer=window.setTimeout(()=>controller.abort(),6500);
-   const endpoint=c.url.replace(/\/$/,'')+'/auth/v1/health';
-   const response=await window.fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
-   const result={state:response.status>=500?'service_error':'reachable',reachable:true,httpStatus:response.status,checkedAt:Date.now(),reason,errorClass:null};
-   window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
-   emitNetworkDiagnostics();
-   recordNetworkProbe(result);
-   return result;
-  }catch(error){
-   const timedOut=error?.name==='AbortError';
-   const result={state:timedOut?'timeout':'connection_error',reachable:false,httpStatus:null,checkedAt:Date.now(),reason,errorClass:timedOut?'timeout':'dns_tls_cors_or_connection'};
-   window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),supabase:result};
-   emitNetworkDiagnostics();
-   recordNetworkProbe(result);
-   return result;
-  }finally{
-   if(timer)window.clearTimeout(timer);
-   networkProbePromise=null;
+// Railway is the only live backend; legacy Supabase fallback branches remain dormant because no client is initialized.
+async function probeRailwayReachability(reason='startup'){
+ const started=Date.now(),controller=new AbortController();let timer=0;
+ try{
+  timer=window.setTimeout(()=>controller.abort(),7000);
+  const response=await window.fetch(railwayApiBase+'/health',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
+  const payload=await response.json().catch(()=>({}));
+  let databaseReady=false,databaseStatus=null;
+  if(response.ok&&payload.ok&&payload.databaseConfigured===true){
+   const dbResponse=await window.fetch(railwayApiBase+'/health/db',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
+   const dbPayload=await dbResponse.json().catch(()=>({}));
+   databaseStatus=dbResponse.status;databaseReady=dbResponse.ok&&dbPayload.ok===true&&dbPayload.authSchemaReady===true;
   }
- })();
- return networkProbePromise;
+  const ok=response.ok&&payload.ok===true&&payload.authConfigured===true&&databaseReady;
+  const result={state:ok?'reachable':'service_error',reachable:ok,httpStatus:response.status,databaseStatus,checkedAt:Date.now(),durationMs:Date.now()-started,reason,databaseConfigured:payload.databaseConfigured===true,databaseReady,authConfigured:payload.authConfigured===true};
+  window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),railway:result};
+  emitNetworkDiagnostics();
+  return result;
+ }catch(error){
+  const timedOut=error?.name==='AbortError';
+  const result={state:timedOut?'timeout':'connection_error',reachable:false,httpStatus:null,checkedAt:Date.now(),durationMs:Date.now()-started,reason,errorClass:timedOut?'timeout':'dns_tls_or_connection'};
+  window.BCNetworkDiagnostics={...(window.BCNetworkDiagnostics||{}),railway:result};
+  emitNetworkDiagnostics();
+  return result;
+ }finally{if(timer)window.clearTimeout(timer)}
 }
-window.BloodChaosProbeNetwork=probeSupabaseReachability;
-function scheduleSupabaseProbe(reason='network'){
- if(networkProbeTimer)window.clearTimeout(networkProbeTimer);
- networkProbeTimer=window.setTimeout(()=>{networkProbeTimer=0;void probeSupabaseReachability(reason)},450);
-}
+window.BloodChaosProbeRailway=probeRailwayReachability;
 function init(){
  if(initPromise)return initPromise;
- const c=config();
- if(!c){showSetup();return Promise.resolve(false)}
  const run=(async()=>{
   showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
   try{
-   await ensureSupabaseLibrary();
-   client=window.supabase.createClient(c.url,c.key,{global:{fetch:createBoundedSupabaseFetch(c.url)}});
-   window.dispatchEvent(new Event('bc:supabase-ready'));
-   scheduleSupabaseProbe('client_initialized');
-   const {data}=await client.auth.getSession();
-   if(data.session){user=data.session.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();await syncProfile()}
-   else{bloodAuthChanged();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden')}
-   if(pendingAuthCallbackUrl){const callbackUrl=pendingAuthCallbackUrl;pendingAuthCallbackUrl=null;void handleAuthCallbackUrl(callbackUrl)}
+   const railwayRestored=await restoreRailwaySession();
+   if(railwayRestored){
+    window.BloodChaosDiagnostics?.configure(null,user.id,null);
+    await syncProfile();
+   }else{
+    bloodAuthChanged();
+    say('authStatus','Создай аккаунт или войди через Railway. Профиль, BCoin и игровой прогресс сохраняются в облаке.');
+   }
+   void probeRailwayReachability('startup');
    return true;
-  }catch(e){
-   console.error('BLOODCHAOS Supabase initialization failed:',e);
-   say('setupStatus','Серверная библиотека временно недоступна. Приложение открыто в локальном режиме: '+e.message);
-   say('authStatus','НЕТ СВЯЗИ С СЕРВЕРОМ. Сессия и локальные данные не сброшены; после восстановления сети подключение будет повторено.');
-   showApp();$('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
-   scheduleAuthRecovery(1200,'startup_failure');
+  }catch(error){
+   console.error('BLOODCHAOS account initialization failed:',error);
+   say('authStatus','Сервер Railway временно недоступен. Локальные данные сохранены; подключение повторится автоматически.');
+   $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
+   scheduleAuthRecovery(1500,'startup_failure');
    return false;
   }
  })();
@@ -737,13 +698,19 @@ function scheduleAuthRecovery(delay=0,reason='network'){
 }
 async function recoverAuthSession(reason='network'){
  if(authRecoveryInProgress)return;
- if(!client){
-  if(window.supabase?.createClient){try{await init()}catch(error){console.warn('BLOODCHAOS delayed startup failed:',error)}}
-  if(!client){authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts,5))),'client_wait')}
-  // init() already restored the persisted session and synchronized its profile.
-  // Do not immediately run a second getSession/profile-sync pass in the same recovery.
+ if(railwaySession){
+  authRecoveryInProgress=true;
+  try{
+   const restored=await restoreRailwaySession();
+   if(restored){await syncProfile();authRecoveryAttempts=0}
+   else{authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts,5))),'railway_retry')}
+  }catch(error){
+   console.warn('BLOODCHAOS Railway session recovery:',error);
+   authRecoveryAttempts++;scheduleAuthRecovery(Math.min(30000,1000*Math.pow(2,Math.min(authRecoveryAttempts-1,5))),'railway_retry');
+  }finally{authRecoveryInProgress=false}
   return;
  }
+ if(!client)return;
  const activeClient=client;
  authRecoveryInProgress=true;
  try{
@@ -777,15 +744,15 @@ async function refreshWholeNetwork(){
  if(button?.disabled)return false;if(button)button.disabled=true;
  if(status)status.textContent='ПЕРЕЗАПУСК СВЯЗИ И ПРОВЕРКА СЕРВЕРА…';
  try{
-  if(!nativeNetworkAvailable()){if(status)status.textContent='ANDROID И WEBVIEW НЕ ВИДЯТ ДОСТУПНУЮ СЕТЬ · ПРОВЕРЬ WI-FI И ПОВТОРИ';return false}
-  if(networkProbeTimer){window.clearTimeout(networkProbeTimer);networkProbeTimer=0}
-  if(client?.realtime){try{client.realtime.disconnect();await new Promise(resolve=>window.setTimeout(resolve,180));client.realtime.connect()}catch(error){console.warn('BLOODCHAOS realtime reconnect:',error)}}
-  if(!client)await init();else await recoverAuthSession('manual_refresh');
-  const probe=await probeSupabaseReachability('manual_refresh');
-  if(probe.reachable)window.dispatchEvent(new Event('online'));
-  window.dispatchEvent(new CustomEvent('bc:network-refresh',{detail:{reachable:probe.reachable,state:probe.state}}));
-  if(status)status.textContent=probe.reachable?'СЕТЬ ОБНОВЛЕНА · СЕРВЕР ДОСТУПЕН · ДАННЫЕ АККАУНТА СОХРАНЕНЫ':'СЕРВЕР ПОКА НЕ ОТВЕЧАЕТ · '+(probe.state==='timeout'?'ПРЕВЫШЕНО ВРЕМЯ ОЖИДАНИЯ':'ПРОВЕРЬ WI-FI, МОБИЛЬНУЮ СЕТЬ И VPN');
-  return !!probe.reachable;
+  if(!nativeNetworkAvailable()){if(status)status.textContent='ANDROID НЕ ВИДИТ ДОСТУПНУЮ СЕТЬ · ПРОВЕРЬ WI-FI И МОБИЛЬНЫЙ ИНТЕРНЕТ';return false}
+  if(!railwaySession)await init();else await recoverAuthSession('manual_refresh');
+  const railway=await probeRailwayReachability('manual_refresh');
+  if(railway.reachable)window.dispatchEvent(new Event('online'));
+  window.dispatchEvent(new CustomEvent('bc:network-refresh',{detail:{reachable:railway.reachable,railway}}));
+  if(status)status.textContent=railway.reachable
+   ?'RAILWAY ДОСТУПЕН · ОСНОВНОЙ СЕРВЕР РАБОТАЕТ'
+   :'RAILWAY НЕ ОТВЕЧАЕТ · '+(railway.state==='timeout'?'ПРЕВЫШЕНО ВРЕМЯ ОЖИДАНИЯ':'ПРОВЕРЬ ДОСТУП К СЕРВЕРУ И DNS');
+
  }catch(error){console.warn('BLOODCHAOS manual network refresh failed:',error);if(status)status.textContent='НЕ УДАЛОСЬ ОБНОВИТЬ СВЯЗЬ · ПОВТОРИ ПОЗЖЕ';return false}
  finally{if(button)button.disabled=false}
 }
@@ -798,163 +765,58 @@ window.addEventListener('bc:native-network',event=>{
  emitNetworkDiagnostics();
  if(state.online){
   scheduleAuthRecovery(state.validated?250:900,'android_network_'+(state.reason||'available'));
-  scheduleSupabaseProbe('android_network_'+(state.reason||'available'));
+  window.setTimeout(()=>void probeRailwayReachability('android_network_'+(state.reason||'available')),500);
  }else if(state.internet===false){
   say('authStatus','СЕТЬ НЕДОСТУПНА. Аккаунт и сохранения не затронуты; BLOODCHAOS повторит подключение автоматически.');
  }
 });
-window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');scheduleSupabaseProbe('browser_online')});
-window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');scheduleSupabaseProbe('page_show')}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');scheduleSupabaseProbe('app_foreground')}});
-$('saveSupabase').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,'');const key=$('sbKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say('setupStatus','Проверь URL и публичный ключ Supabase.');return}localStorage.setItem(cfgKey,JSON.stringify({url,key}));say('setupStatus','Параметры сохранены. Подключаемся…');init()};
+window.addEventListener('online',()=>{scheduleAuthRecovery(350,'browser_online');void probeRailwayReachability('browser_online')});
+window.addEventListener('pageshow',()=>{if(!document.hidden){scheduleAuthRecovery(500,'page_show');void probeRailwayReachability('page_show')}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleAuthRecovery(500,'app_foreground');void probeRailwayReachability('app_foreground')}});
+$('signIn')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.add('online-hidden')});
+$('signUp')?.addEventListener('click',()=>{$('authSignupExtra')?.classList.remove('online-hidden')});
 let signUpBusy=false;
 $('signUp').onclick=async()=>{
  if(signUpBusy)return;
- if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН. Повтори попытку после подключения.');return}
- const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim(),button=$('signUp');
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||username.length<3||username.length>20){say('authStatus','Проверь email, пароль от 8 символов и ник 3–20 символов.');return}
- signUpBusy=true;if(button)button.disabled=true;
- say('authStatus','ОТПРАВЛЯЕМ ЗАПРОС РЕГИСТРАЦИИ…');
+ const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,passwordConfirm=$('authPasswordConfirm')?.value||'',username=$('authUsername').value.trim(),saved=!!$('authPasswordSaved')?.checked,button=$('signUp');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20){say('authStatus','Проверь почту, игровой ник (3–20 символов) и пароль (от 8 символов).');return}
+ if(password!==passwordConfirm){say('authStatus','Пароли не совпадают. Введи одинаковый пароль два раза.');return}
+ if(!saved){say('authStatus','Поставь галочку «Я сохранил пароль», чтобы продолжить регистрацию.');return}
+ signUpBusy=true;if(button)button.disabled=true;say('authStatus','СОЗДАЁМ АККАУНТ BLOODCHAOS…');
  try{
-  const {data,error}=await client.auth.signUp({email,password,options:{data:{username},emailRedirectTo:'bloodchaos://auth-callback'}});
-  if(error){
-   const message=String(error.message||'');
-   if(/already registered|user already exists/i.test(message))say('authStatus','Аккаунт с таким email уже существует. Попробуй войти или восстановить пароль.');
-   else if(/timeout|abort|fetch|network/i.test(message)||error.name==='TimeoutError')say('authStatus','Не удалось быстро связаться с сервером авторизации. Проверь VPN/интернет и почту: запрос мог успеть дойти до сервера. Не создавай аккаунт повторно сразу.');
-   else say('authStatus','Не удалось зарегистрироваться: '+message);
-   return;
-  }
-  if(data.session&&data.user){
-   user=data.user;window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();
-   const ready=await syncProfile();
-   say('authStatus',ready?'АККАУНТ СОЗДАН. ДОБРО ПОЖАЛОВАТЬ!':'Аккаунт создан. Сессия сохранена; профиль синхронизируется при восстановлении связи.');
-  }else{
-   say('authStatus','ЗАПРОС ПРИНЯТ. Проверь почту и открой письмо подтверждения на этом устройстве. Если Android спросит, выбери BLOODCHAOS. После подтверждения можно войти.');
-   showAuthRegistrationGuide('confirmation',true);
-  }
+  const result=await railwayRequest('/api/auth/signup',{method:'POST',body:JSON.stringify({email,username,password,passwordConfirm})},false);
+  if(!result.session)throw new Error('Сервер не вернул сессию аккаунта.');
+  storeRailwaySession(result.session);
+  user={id:result.session.user.id,email,user_metadata:{username}};
+  profile={id:user.id,username};
+  window.BloodChaosDiagnostics?.configure(null,user.id,null);
+  await syncProfile();
+  say('authStatus','АККАУНТ СОЗДАН! Добро пожаловать в BLOODCHAOS. Пароль сохранён только в защищённом виде на сервере.');
  }catch(error){
-  console.error('BLOODCHAOS signup failed:',error);
-  say('authStatus','Не удалось завершить запрос: '+(error?.message||'ошибка сети')+'. Проверь почту перед повторной регистрацией.');
+  console.error('BLOODCHAOS Railway signup:',error);
+  say('authStatus',error?.message||'Не удалось создать аккаунт. Проверь интернет и повтори попытку.');
  }finally{signUpBusy=false;if(button)button.disabled=false}
 };
 let signInBusy=false;
 $('signIn').onclick=async()=>{
  if(signInBusy)return;
- if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН. Нажми «ПОДКЛЮЧИТЬ BLOODCHAOS» и повтори вход.');return}
- const email=$('authEmail').value.trim(),password=$('authPassword').value,button=$('signIn');
- if(!email||!password){say('authStatus','ВВЕДИ EMAIL И ПАРОЛЬ.');return}
- signInBusy=true;if(button)button.disabled=true;
- say('authStatus','ПРОВЕРЯЮ ДАННЫЕ…');
+ const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,button=$('signIn');
+ if(!email||!password){say('authStatus','ВВЕДИ ПОЧТУ И ПАРОЛЬ.');return}
+ signInBusy=true;if(button)button.disabled=true;say('authStatus','ПРОВЕРЯЮ ПОЧТУ И ПАРОЛЬ…');
  try{
-  let authTimeout=0;
-  const authResult=await Promise.race([
-   client.auth.signInWithPassword({email,password}),
-   new Promise((_,reject)=>{authTimeout=window.setTimeout(()=>reject(new Error('Сервер авторизации не ответил за 12 секунд. Проверь соединение/VPN и повтори вход.')),12000)})
-  ]).finally(()=>window.clearTimeout(authTimeout));
-  const {data,error}=authResult;
-  if(error){if(/email not confirmed/i.test(error.message||''))say('authStatus','ПОЧТА ЕЩЁ НЕ ПОДТВЕРЖДЕНА. Нажми «ПЕРЕОТПРАВИТЬ ПИСЬМО» и открой новое письмо.');else say('authStatus','НЕ УДАЛОСЬ ВОЙТИ: '+error.message);return}
-  if(!data?.user||!data?.session){say('authStatus','СЕРВЕР НЕ ВЕРНУЛ СЕССИЮ. ПОВТОРИ ВХОД.');return}
-  user=data.user;
-  window.BloodChaosDiagnostics?.configure(client,user.id,null);
-  void bloodAuthChanged();
-  say('authStatus','ВХОД ПОДТВЕРЖДЁН · ЗАГРУЖАЮ ПРОФИЛЬ И ПРОВЕРЯЮ ДОСТУП…');
-  const ready=await syncProfile();
-  if(!ready)say('authStatus','СЕССИЯ СОХРАНЕНА. ПРОВЕРКА ДОСТУПА НЕ ЗАВЕРШЕНА — ПОВТОРИ ПОПЫТКУ ЧЕРЕЗ НЕСКОЛЬКО СЕКУНД. ПРОГРЕСС НЕ СБРОШЕН.');
+  const result=await railwayRequest('/api/auth/login',{method:'POST',body:JSON.stringify({email,password})},false);
+  if(!result.session)throw new Error('Сервер не вернул сессию. Повтори вход.');
+  storeRailwaySession(result.session);
+  const account=result.session.user||{};
+  user={id:account.id,email:account.email||email,user_metadata:{username:account.username||''}};
+  profile={id:user.id,username:account.username||email.split('@')[0]};
+  window.BloodChaosDiagnostics?.configure(null,user.id,null);
+  await syncProfile();
+  say('authStatus','ВХОД ВЫПОЛНЕН. Аккаунт и облачные сохранения подключены.');
  }catch(error){
-  console.error('BLOODCHAOS sign-in flow failed:',error);
-  say('authStatus','ВХОД ПОДТВЕРЖДЁН, НО НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ: '+(error?.message||'НЕИЗВЕСТНАЯ ОШИБКА')+'. СЕССИЯ СОХРАНЕНА.');
- }finally{
-  signInBusy=false;if(button)button.disabled=false;
- }
-}
-let pendingAuthCallbackUrl=null,authCallbackBusy=false;
-async function handleAuthCallbackUrl(rawUrl){
- if(!rawUrl)return;
- if(!client){pendingAuthCallbackUrl=rawUrl;return}
- if(authCallbackBusy)return;
- authCallbackBusy=true;
- try{
-  const url=new URL(String(rawUrl));
-  const query=url.searchParams,hash=new URLSearchParams(url.hash.replace(/^#/,''));
-  const callbackError=query.get('error_description')||hash.get('error_description');
-  if(callbackError){say('authStatus','Ссылка авторизации не сработала: '+callbackError);return}
-  const accessToken=hash.get('access_token'),refreshToken=hash.get('refresh_token');
-  const tokenHash=query.get('token_hash')||query.get('token')||hash.get('token_hash')||hash.get('token');
-  const type=query.get('type')||hash.get('type')||'email';
-  let data=null,error=null;
-  if(accessToken&&refreshToken){
-   const result=await client.auth.setSession({access_token:accessToken,refresh_token:refreshToken});data=result.data;error=result.error;
-  }else if(tokenHash&&['signup','email','recovery','invite','magiclink'].includes(type)){
-   const result=await client.auth.verifyOtp({token_hash:tokenHash,type});data=result.data;error=result.error;
-  }else{
-   say('authStatus','В ссылке нет действительного кода подтверждения. Запроси новое письмо и открой ссылку ещё раз.');return;
-  }
-  if(error)throw error;
-  user=data?.user||data?.session?.user||user;
-  if(user){window.BloodChaosDiagnostics?.configure(client,user.id,null);void bloodAuthChanged();}
-  if(data?.session&&user){
-   try{await syncProfile()}catch(syncError){console.warn('Auth callback profile sync:',syncError)}
-  }
-  if(type==='recovery'){
-   $('authRecoveryPanel')?.classList.remove('online-hidden');
-   $('authRecoveryStatus').textContent='Почта подтверждена. Придумай новый пароль от 8 символов.';
-   say('authStatus','ПОДТВЕРЖДЕНИЕ ПРОЙДЕНО. Укажи новый пароль ниже.');
-  }else{
-   say('authStatus','ПОЧТА ПОДТВЕРЖДЕНА. Аккаунт готов — можешь войти в BLOODCHAOS.');
-  }
- }catch(error){
-  console.error('BLOODCHAOS email callback failed:',error);
-  say('authStatus','Не удалось подтвердить ссылку: '+(error?.message||'ссылка устарела или уже использована')+'. Запроси новое письмо.');
- }finally{authCallbackBusy=false}
-}
-window.BloodChaosHandleAuthCallback=rawUrl=>{void handleAuthCallbackUrl(rawUrl)};
-$('forgotPassword').onclick=async()=>{
- const email=$('authEmail').value.trim(),button=$('forgotPassword');
- if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН.');return}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('authStatus','Сначала введи email, на который зарегистрирован аккаунт.');return}
- if(button)button.disabled=true;
- say('authStatus','ОТПРАВЛЯЕМ ПИСЬМО ДЛЯ ВОССТАНОВЛЕНИЯ…');
- try{
-  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'bloodchaos://auth-callback'});
-  if(error)throw error;
-  say('authStatus','Если аккаунт с таким адресом существует, письмо для сброса пароля отправлено. Открой его на этом устройстве и выбери BLOODCHAOS, если Android спросит.');
- }catch(error){
-  console.error('BLOODCHAOS password recovery request failed:',error);
-  say('authStatus','Не удалось отправить письмо: '+(error?.message||'ошибка сети')+'. Проверь соединение и повтори позже.');
- }finally{if(button)button.disabled=false}
-};
-$('resendConfirmation').onclick=async()=>{
- const email=$('authEmail').value.trim(),button=$('resendConfirmation');
- if(!client){say('authStatus','СЕРВЕР НЕ ПОДКЛЮЧЁН.');return}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('authStatus','Сначала введи email, на который отправлялась регистрация.');return}
- if(button)button.disabled=true;
- say('authStatus','ЗАПРАШИВАЕМ НОВОЕ ПИСЬМО…');
- try{
-  const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'bloodchaos://auth-callback'}});
-  if(error)throw error;
-  say('authStatus','Если аккаунт ожидает подтверждения, новое письмо отправлено. Открой самое последнее письмо; старые ссылки могли истечь или быть использованы.');
- }catch(error){
-  console.error('BLOODCHAOS confirmation resend failed:',error);
-  say('authStatus','Не удалось отправить письмо: '+(error?.message||'ошибка сети')+'. Проверь адрес и повтори позже.');
- }finally{if(button)button.disabled=false}
-};
-$('authSaveNewPassword').onclick=async()=>{
- const password=$('authNewPassword').value,confirm=$('authNewPasswordConfirm').value,button=$('authSaveNewPassword');
- if(!client||!user){say('authRecoveryStatus','Сначала подтверди ссылку из письма.');return}
- if(password.length<8){say('authRecoveryStatus','Новый пароль должен содержать не менее 8 символов.');return}
- if(password!==confirm){say('authRecoveryStatus','Пароли не совпадают. Проверь оба поля.');return}
- if(button)button.disabled=true;
- say('authRecoveryStatus','СОХРАНЯЕМ НОВЫЙ ПАРОЛЬ…');
- try{
-  const {error}=await client.auth.updateUser({password});
-  if(error)throw error;
-  $('authNewPassword').value='';$('authNewPasswordConfirm').value='';
-  $('authRecoveryPanel').classList.add('online-hidden');
-  say('authStatus','ПАРОЛЬ УСПЕШНО ОБНОВЛЁН. Теперь можно пользоваться аккаунтом.');
- }catch(error){
-  console.error('BLOODCHAOS password update failed:',error);
-  say('authRecoveryStatus','Не удалось изменить пароль: '+(error?.message||'ошибка сервера')+'. Повтори попытку.');
- }finally{if(button)button.disabled=false}
+  console.error('BLOODCHAOS Railway sign-in:',error);
+  say('authStatus',error?.message||'Не удалось войти. Проверь соединение и пароль.');
+ }finally{signInBusy=false;if(button)button.disabled=false}
 };
 $('signOut').onclick=async()=>{
  const button=$('signOut');if(button)button.disabled=true;
@@ -964,84 +826,46 @@ $('signOut').onclick=async()=>{
   await Promise.race([save(),new Promise(resolve=>window.setTimeout(resolve,1800))]);
  }catch(error){console.warn('BLOODCHAOS backup before logout did not finish; local data is retained:',error)}
  try{if(duelRoom)await Promise.race([duelLeave(),new Promise(resolve=>window.setTimeout(resolve,1200))])}catch(error){console.warn('Duel cleanup during logout:',error)}
- const channels=[globalChannel,presenceChannel,dmChannel,notificationChannel].filter(Boolean);
- if(client&&channels.length)void Promise.allSettled(channels.map(channel=>client.removeChannel(channel)));
- globalChannel=null;presenceChannel=null;dmChannel=null;notificationChannel=null;dmUser=null;
+ if(client&&notificationChannel)void client.removeChannel(notificationChannel).catch(()=>{});
+ notificationChannel=null;
+ try{if(railwaySession?.refresh_token)await fetch(railwayApiBase+'/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:railwaySession.refresh_token})})}catch(error){console.warn('Railway logout request failed:',error)}
  try{if(client)await client.auth.signOut({scope:'local'})}catch(error){console.warn('Local Supabase sign-out reported an error:',error)}
+ railwaySession=null;localStorage.removeItem(railwaySessionKey);
  user=null;profile=null;adminRole=null;
  profileSyncEpoch++;profileSyncActiveUserId=null;profileSyncByUser.clear();
  onlineServicesGeneration++;onlineServicesUserId=null;onlineServicesReadyUserId=null;onlineServicesPromise=null;
  postLoginUserId=null;postLoginPromise=null;postLoginReadyUserId=null;resetCloudNotificationState();
  window.BloodChaosDiagnostics?.configure(null,null,null);
- setChatMuted(false);activeRoom='general';
  try{sessionStorage.removeItem('bc_private_open')}catch(error){}
  $('bcAdminEntry')?.classList.add('online-hidden');$('bcAdminPanel')?.classList.add('online-hidden');
  $('authPanel').classList.remove('online-hidden');$('profilePanel').classList.add('online-hidden');
- $('globalMessages').innerHTML='';$('directMessages').innerHTML='';
  say('onlineCount','—');say('authStatus','ВЫ ВЫШЛИ ИЗ АККАУНТА. Чтобы войти снова, введи email и пароль.');
  void bloodAuthChanged();showApp();
  if(button)button.disabled=false;
 };
-$('sendGlobal').onclick=sendGlobal;$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendGlobal()});$('openDm').onclick=openDm;$('sendDirect').onclick=sendDm;$('directInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendDm()});
-document.querySelectorAll('.online-tab').forEach(b=>b.onclick=()=>switchOnlineTab(b.dataset.onlineTab));
-document.querySelectorAll('.room-btn').forEach(b=>b.onclick=async()=>{activeRoom=b.dataset.room;document.querySelectorAll('.room-btn').forEach(x=>x.classList.toggle('active',x===b));say('roomTitle','💬 '+b.textContent+' · КОМНАТА');await loadGlobal()});
-async function moderate(kind){const nick=prompt(kind==='report'?'Ник игрока, на которого жалоба:':'Ник игрока для блокировки:');if(!nick)return;const {data:matches,error:lookupError}=await client.from('profiles').select('id,username').ilike('username',nick.trim()).limit(2);if(lookupError)return alert('Не удалось найти игрока: '+lookupError.message);if(!matches?.length)return alert('Игрок с таким ником не найден.');if(matches.length>1)return alert('Найдено несколько совпадений. Укажи точный ник.');const target=matches[0];if(target.id===user.id)return alert('Нельзя применить действие к самому себе.');if(kind==='block'){const {error}=await client.from('user_blocks').insert({blocker_id:user.id,blocked_id:target.id});alert(error?'Не удалось заблокировать: '+error.message:'Игрок заблокирован. Его личные сообщения больше не будут показываться.')}else{const reason=prompt('Причина жалобы:')||'Нарушение правил';const {error}=await client.from('user_reports').insert({reporter_id:user.id,reported_id:target.id,reason:reason.slice(0,500)});alert(error?'Жалоба не отправлена: '+error.message:'Жалоба отправлена модераторам.')}}
-$('reportUser').onclick=()=>moderate('report');$('blockUser').onclick=()=>moderate('block');
+
+async function moderate(kind){
+ if(kind!=='report')return;const nick=prompt('Ник игрока, на которого жалоба:');if(!nick)return;const reason=prompt('Причина жалобы:')||'Нарушение правил';
+ if(railwaySession){const result=await window.BloodChaosReportAPI.submit(nick.trim(),reason);if(result.error)return alert('Не удалось отправить жалобу: '+result.error.message);alert('Жалоба отправлена администрации.');return}
+ const {data:matches,error:lookupError}=await client.from('profiles').select('id,username').ilike('username',nick.trim()).limit(2);if(lookupError)return alert('Не удалось найти игрока: '+lookupError.message);if(!matches?.length)return alert('Игрок с таким ником не найден.');if(matches.length>1)return alert('Найдено несколько совпадений. Укажи точный ник.');const target=matches[0];if(target.id===user.id)return alert('Нельзя пожаловаться на самого себя.');
+ const {error}=await client.from('user_reports').insert({reporter_id:user.id,reported_id:target.id,reason:reason.slice(0,500)});alert(error?'Жалоба не отправлена: '+error.message:'Жалоба отправлена модераторам.');
+}
+$('reportUser')?.addEventListener('click',()=>moderate('report'));
 window.BloodChaosOnline={async askBloodAI(messages,context,persona='blood-ai'){
- const cfg=config();
- if(!cfg)throw Error('Сервис Хикари ещё подключается. Проверь интернет и повтори запрос.');
- const endpoint=cfg.url.replace(/\/$/,'')+'/functions/v1/blood-ai';
- const headers={'apikey':cfg.key,'Content-Type':'application/json'};
- try{
-  const sessionResult=client?.auth?.getSession?await client.auth.getSession():null;
-  const accessToken=sessionResult?.data?.session?.access_token;
-  if(accessToken)headers.Authorization='Bearer '+accessToken;
- }catch(_){}
- const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
- let lastError=null;
+ const started=Date.now();let lastError=null;
  for(let attempt=1;attempt<=2;attempt++){
-  const startedAt=Date.now(),controller=new AbortController();
-  const timer=window.setTimeout(()=>controller.abort(),14000);
-  try{
-   const response=await window.fetch(endpoint,{
-    method:'POST',
-    headers,
-    body:JSON.stringify({messages,context,persona}),
-    cache:'no-store',
-    credentials:'omit',
-    signal:controller.signal
-   });
-   const payload=await response.json().catch(()=>({}));
-   if(!response.ok){
-    const detail=String(payload?.error||'');
-    const error=new Error(detail||('BLOOD AI HTTP '+response.status));
-    error.status=response.status;
-    error.retryable=response.status===408||response.status===429||response.status>=500;
-    const retryAfter=Number(response.headers.get('Retry-After')||0);
-    if(error.retryable&&attempt<2)await wait(retryAfter>0?Math.min(2500,retryAfter*1000):450);
-    throw error;
-   }
-   if(typeof payload?.reply!=='string'||!payload.reply.trim()){
-    const error=new Error(payload?.error||'Сервер BLOOD AI не вернул текстовый ответ.');
-    error.retryable=false;
-    throw error;
-   }
-   window.BloodChaosDiagnostics?.log('hikari.ai.response',{attempt,status:response.status,duration_ms:Date.now()-startedAt});
-   return payload.reply.trim();
-  }catch(error){
-   lastError=error;
-   window.BloodChaosDiagnostics?.log('hikari.ai.failure',{
-    attempt,status:Number(error?.status)||0,duration_ms:Date.now()-startedAt,
-    error_name:['AbortError','TimeoutError','TypeError'].includes(error?.name)?error.name:'Error'
-   });
-   if(attempt>=2||error?.retryable===false)break;
-   if(error?.status!==429)await wait(450);
-  }finally{window.clearTimeout(timer)}
+  const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),16000);
+  try{const result=await railwayRequest('/api/hikari/ai',{method:'POST',body:JSON.stringify({messages,context,persona}),signal:controller.signal});
+   if(typeof result?.reply!=='string'||!result.reply.trim())throw new Error('Сервер Хикари не вернул текстовый ответ.');
+   window.BloodChaosDiagnostics?.log('hikari.ai.response',{attempt,duration_ms:Date.now()-started});return result.reply.trim();
+  }catch(error){lastError=error;window.BloodChaosDiagnostics?.log('hikari.ai.failure',{attempt,status:Number(error?.status)||0,duration_ms:Date.now()-started,error_name:error?.name||'Error'});if(attempt>=2||error?.status===400||error?.status===401||error?.status===403||error?.status===413||error?.status===503)break;await new Promise(resolve=>window.setTimeout(resolve,450));}
+  finally{window.clearTimeout(timer)}
  }
- throw lastError||new Error('Не удалось связаться с сервером BLOOD AI. Проверь интернет и повтори запрос.');
- },async syncCommanderRating(){if(!client||!user)return;try{const {data,error}=await client.rpc('bc_commander_progress_action',{p_action:'load'});if(!error&&data)say('myOnlineRating',Number(data.rating||0).toLocaleString('ru-RU'))}catch(e){}}};
+ throw lastError||new Error('Не удалось связаться с сервером Хикари. Проверь интернет и повтори запрос.');
+ },async syncCommanderRating(){}};
+
 window.addEventListener('bc-view-changed',()=>{if(isOnlinePageActive())ensureOnlineServices().catch(error=>{console.warn('BLOODCHAOS Online startup failed:',error);say('chatConnection','Не удалось подключиться · повтори вход в ONLINE')});if(isSystemPageActive())loadCloudNotifications().catch(error=>console.warn('BLOODCHAOS notification load failed:',error))});
-window.addEventListener('online',()=>{if(client&&user){if(isOnlinePageActive()){if(onlineServicesReadyUserId===user.id)loadGlobal();else ensureOnlineServices().catch(error=>console.warn('BLOODCHAOS Online reconnect failed:',error))}if(isSystemPageActive())loadCloudNotifications(true);else loadCloudNotificationCount()}});
+window.addEventListener('online',()=>{if(client&&user){if(isOnlinePageActive())ensureOnlineServices().catch(error=>console.warn('BLOODCHAOS Online reconnect failed:',error));if(isSystemPageActive())loadCloudNotifications(true);else loadCloudNotificationCount()}});
 window.addEventListener('focus',()=>{if(client&&user)checkAccountAccess()});
 $('bcNotificationBell')?.addEventListener('click',()=>{document.querySelector('[data-tab="system"]')?.click();setTimeout(()=>$('bcCloudInbox')?.scrollIntoView({behavior:'smooth',block:'start'}),80)});
 $('bcCloudReadAll')?.addEventListener('click',markAllCloudNotificationsRead);
@@ -1246,67 +1070,55 @@ document.querySelectorAll('[data-duel-key]').forEach(b=>{const k=b.dataset.duelK
 
 
 async function bcAdminCheck(){
- const entry=$('bcAdminEntry'),panel=$('bcAdminPanel');
- window.BloodChaosDiagnostics?.configure(null,null,null);
- if(!client||!user){adminRole=null;entry?.classList.add('online-hidden');panel?.classList.add('online-hidden');return}
- const uid=user.id;
- const {data,error}=await client.rpc('bc_current_admin_role');
- if(!user||user.id!==uid)return;
- adminRole=!error&&['owner','admin','moderator'].includes(data)?data:null;
- window.BloodChaosDiagnostics?.configure(client,uid,adminRole);
- entry?.classList.toggle('online-hidden',!adminRole);
+ const entry=$('bcAdminEntry'),panel=$('bcAdminPanel'),bootstrap=$('bcAdminBootstrapEntry');window.BloodChaosDiagnostics?.configure(null,null,null);
+ if(!user){adminRole=null;entry?.classList.add('online-hidden');panel?.classList.add('online-hidden');bootstrap?.classList.add('online-hidden');return}
+ const uid=user.id;let role=null,bootstrapAvailable=false;
+ if(railwaySession&&window.BloodChaosAdminAPI?.available?.()){const result=await window.BloodChaosAdminAPI.action('role');if(!user||user.id!==uid)return;if(!result.error){role=result.data?.role||null;bootstrapAvailable=!!result.data?.bootstrapAvailable}}
+ else if(client){const result=await client.rpc('bc_current_admin_role');if(!user||user.id!==uid)return;role=!result.error&&['owner','admin','moderator'].includes(result.data)?result.data:null}
+ adminRole=['owner','admin','moderator'].includes(role)?role:null;window.BloodChaosDiagnostics?.configure(client,uid,adminRole);
+ entry?.classList.toggle('online-hidden',!adminRole);panel?.classList.toggle('online-hidden',!adminRole);bootstrap?.classList.toggle('online-hidden',!(railwaySession&&bootstrapAvailable&&!adminRole));
  if(adminRole){say('bcAdminRoleLabel',adminRole.toUpperCase());say('bcAdminRole',adminRole.toUpperCase())}
 }
 function bcAdminStatus(message){say('bcAdminStatus',message)}
 const bcAdminCanManage=()=>['owner','admin'].includes(adminRole);
 async function bcAdminLoad(){
- if(!adminRole)return;
- bcAdminStatus('Загружаем данные…');
- const base=[client.rpc('bc_admin_list_players_v2'),client.rpc('bc_admin_list_reports')];
- const privileged=bcAdminCanManage()?[client.rpc('bc_admin_list_chat'),client.rpc('bc_admin_list_direct_messages'),client.rpc('bc_admin_list_sanctions'),client.rpc('bc_admin_list_audit')]:[];
- const results=await Promise.all([...base,...privileged]);
- for(const result of results){if(result.error){bcAdminStatus('Ошибка загрузки: '+result.error.message);return}}
- const ps=results[0].data||[],rs=results[1].data||[],cs=results[2]?.data||[],ds=results[3]?.data||[],ss=results[4]?.data||[],audit=results[5]?.data||[];
+ if(!adminRole)return;bcAdminStatus('Загружаем данные…');let ps=[],rs=[],ss=[],audit=[];
+ if(railwaySession&&window.BloodChaosAdminAPI?.available?.()){const result=await window.BloodChaosAdminAPI.action('load');if(result.error){bcAdminStatus('Ошибка загрузки: '+result.error.message);return}const data=result.data||{};ps=data.players||[];rs=data.reports||[];ss=data.sanctions||[];audit=data.audit||[]}
+ else{const base=[client.rpc('bc_admin_list_players_v2'),client.rpc('bc_admin_list_reports')],privileged=bcAdminCanManage()?[client.rpc('bc_admin_list_sanctions'),client.rpc('bc_admin_list_audit')]:[],results=await Promise.all([...base,...privileged]);for(const result of results){if(result.error){bcAdminStatus('Ошибка загрузки: '+result.error.message);return}}ps=results[0].data||[];rs=results[1].data||[];ss=results[2]?.data||[];audit=results[3]?.data||[]}
  say('bcAdminPlayerCount',ps.length);say('bcAdminReportCount',rs.filter(r=>r.status==='new'||r.status==='reviewed').length);
- $('bcAdminOwnerTools')?.classList.toggle('online-hidden',!bcAdminCanManage());
- $('bcAdminNoticeForm')?.classList.toggle('online-hidden',!bcAdminCanManage());
+ $('bcAdminOwnerTools')?.classList.toggle('online-hidden',!bcAdminCanManage());$('bcAdminNoticeForm')?.classList.toggle('online-hidden',!bcAdminCanManage());
  $('bcAdminPlayers').innerHTML=ps.map(p=>'<div class="bc-admin-row bc-admin-player"><div><b>'+esc(p.username)+'</b><small>'+esc(p.user_id)+' · '+esc(p.role||'player')+'</small>'+(adminRole==='owner'?'<div class="bc-admin-xp"><select data-role-value="'+esc(p.user_id)+'"><option value="player" '+(p.role==='player'?'selected':'')+'>ИГРОК</option><option value="moderator" '+(p.role==='moderator'?'selected':'')+'>МОДЕРАТОР</option><option value="admin" '+(p.role==='admin'?'selected':'')+'>АДМИН</option></select><button data-role-save="'+esc(p.user_id)+'">РОЛЬ</button></div>':'')+'</div><span>'+esc(p.created_at?new Date(p.created_at).toLocaleDateString('ru-RU'):'—')+'</span></div>').join('')||'<small>Игроков пока нет.</small>';
- $('bcAdminPlayers').querySelectorAll('[data-role-save]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.roleSave,role=$('bcAdminPlayers').querySelector('[data-role-value="'+uid+'"]')?.value;b.disabled=true;const {error}=await client.rpc('bc_admin_set_role',{p_user_id:uid,p_role:role});b.disabled=false;if(error){bcAdminStatus('Не удалось изменить роль: '+error.message);return}bcAdminStatus('Роль обновлена.');await bcAdminLoad()});
- $('bcAdminChat').innerHTML=cs.map(m=>'<div class="bc-admin-row"><div><b>'+esc(m.username)+' · '+esc(m.room_id)+'</b><small>'+esc(m.content)+' · '+esc(new Date(m.created_at).toLocaleString('ru-RU'))+'</small></div><button class="online-link" data-chat-delete="'+Number(m.id)+'">УДАЛИТЬ</button></div>').join('')||'<small>Сообщений нет.</small>';
- $('bcAdminChat').querySelectorAll('[data-chat-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить это сообщение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_delete_chat_message',{p_message_id:Number(b.dataset.chatDelete)});if(error){bcAdminStatus('Ошибка удаления: '+error.message);b.disabled=false;return}await bcAdminLoad()});
- $('bcAdminDM').innerHTML=ds.map(m=>'<div class="bc-admin-row"><div><b>'+esc(m.sender_username)+' → '+esc(m.recipient_username)+'</b><small>'+esc(m.content)+' · '+esc(new Date(m.created_at).toLocaleString('ru-RU'))+'</small></div><button class="online-link" data-dm-delete="'+Number(m.id)+'">УДАЛИТЬ</button></div>').join('')||'<small>Личных сообщений нет.</small>';
- $('bcAdminDM').querySelectorAll('[data-dm-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить это личное сообщение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_delete_direct_message',{p_message_id:Number(b.dataset.dmDelete)});if(error){bcAdminStatus('Ошибка удаления: '+error.message);b.disabled=false;return}await bcAdminLoad()});
+ $('bcAdminPlayers').querySelectorAll('[data-role-save]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.roleSave,role=$('bcAdminPlayers').querySelector('[data-role-value="'+uid+'"]')?.value;b.disabled=true;const result=railwaySession?await window.BloodChaosAdminAPI.action('set_role',{userId:uid,role}):await client.rpc('bc_admin_set_role',{p_user_id:uid,p_role:role});b.disabled=false;if(result.error){bcAdminStatus('Не удалось изменить роль: '+result.error.message);return}bcAdminStatus('Роль обновлена.');await bcAdminLoad()});
  $('bcAdminReports').innerHTML=rs.map(r=>'<div class="bc-admin-row"><div><b>'+esc(r.reporter_username||'Игрок')+' → '+esc(r.reported_username||'Игрок')+'</b><small>'+esc(r.reason)+' · '+esc(r.created_at?new Date(r.created_at).toLocaleString('ru-RU'):'')+' · '+esc(r.status||'new')+'</small></div>'+(r.status!=='closed'?'<button class="online-link" data-report-resolve="'+Number(r.id)+'">ЗАКРЫТЬ</button>':'<span>ЗАКРЫТА</span>')+'</div>').join('')||'<small>Жалоб нет.</small>';
- $('bcAdminReports').querySelectorAll('[data-report-resolve]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc('bc_admin_resolve_report',{p_report_id:Number(b.dataset.reportResolve)});if(error){bcAdminStatus('Не удалось закрыть жалобу: '+error.message);b.disabled=false;return}await bcAdminLoad()});
+ $('bcAdminReports').querySelectorAll('[data-report-resolve]').forEach(b=>b.onclick=async()=>{b.disabled=true;const result=railwaySession?await window.BloodChaosAdminAPI.action('resolve_report',{reportId:Number(b.dataset.reportResolve)}):await client.rpc('bc_admin_resolve_report',{p_report_id:Number(b.dataset.reportResolve)});if(result.error){bcAdminStatus('Не удалось закрыть жалобу: '+result.error.message);b.disabled=false;return}await bcAdminLoad()});
  $('bcAdminSanctions').innerHTML=ss.map(s=>'<div class="bc-admin-row"><div><b>'+esc(s.username)+' · '+(s.kind==='account_lock'?'БЛОК ВХОДА':'МУТ ЧАТА')+'</b><small>'+esc(s.reason)+' · '+(s.revoked_at?'СНЯТО':s.expires_at?'до '+esc(new Date(s.expires_at).toLocaleString('ru-RU')):'БЕЗ СРОКА')+'</small></div>'+(s.revoked_at?'':'<button class="online-link" data-sanction-revoke="'+esc(s.id)+'">СНЯТЬ</button>')+'</div>').join('')||'<small>Ограничений нет.</small>';
- $('bcAdminSanctions').querySelectorAll('[data-sanction-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('Снять это ограничение?'))return;b.disabled=true;const {error}=await client.rpc('bc_admin_revoke_sanction',{p_sanction_id:b.dataset.sanctionRevoke});if(error){bcAdminStatus('Не удалось снять ограничение: '+error.message);b.disabled=false;return}await bcAdminLoad()});
- $('bcAdminAudit').innerHTML=audit.map(a=>'<div class="bc-admin-row"><div><b>'+esc(a.actor_username)+' · '+esc(a.action)+'</b><small>'+esc(a.target_id||'—')+' · '+esc(new Date(a.created_at).toLocaleString('ru-RU'))+' · '+esc(JSON.stringify(a.details||{}))+'</small></div></div>').join('')||'<small>Журнал пока пуст.</small>';
+ $('bcAdminSanctions').querySelectorAll('[data-sanction-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('Снять это ограничение?'))return;b.disabled=true;const result=railwaySession?await window.BloodChaosAdminAPI.action('revoke_sanction',{sanctionId:b.dataset.sanctionRevoke}):await client.rpc('bc_admin_revoke_sanction',{p_sanction_id:b.dataset.sanctionRevoke});if(result.error){bcAdminStatus('Не удалось снять ограничение: '+result.error.message);b.disabled=false;return}await bcAdminLoad()});
+ $('bcAdminAudit').innerHTML=audit.map(a=>'<div class="bc-admin-row"><div><b>'+esc(a.actor_username||'Система')+' · '+esc(a.action)+'</b><small>'+esc(a.target_id||'—')+' · '+esc(new Date(a.created_at).toLocaleString('ru-RU'))+' · '+esc(JSON.stringify(a.details||{}))+'</small></div></div>').join('')||'<small>Журнал пока пуст.</small>';
  bcAdminStatus('Данные обновлены. '+(adminRole==='moderator'?'Доступ модератора: игроки и жалобы.':'Доступ владельца/администратора: рассылка, роли, ограничения и журнал действий.'));
 }
 $('bcAdminSendNotice')?.addEventListener('click',async()=>{
- const title=$('bcAdminNoticeTitle').value.trim(),body=$('bcAdminNoticeBody').value.trim(),target=$('bcAdminNoticeTarget').value.trim(),kind=$('bcAdminNoticeKind').value;
- if(!title)return bcAdminStatus('Введи заголовок уведомления.');
- let uid=null;
- if(target){const {data,error}=await client.from('profiles').select('id,username').eq('username',target).limit(2);if(error||!data?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');if(data.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');uid=data[0].id}
- const b=$('bcAdminSendNotice');b.disabled=true;
- const {data,error}=await client.rpc('bc_admin_send_notification',{p_user_id:uid,p_title:title,p_body:body,p_kind:kind});
- b.disabled=false;if(error){bcAdminStatus('Рассылка не отправлена: '+error.message);return}
- $('bcAdminNoticeTitle').value='';$('bcAdminNoticeBody').value='';$('bcAdminNoticeTarget').value='';
- bcAdminStatus('Уведомление отправлено: '+data+' получателей.');await bcAdminLoad();
+ const title=$('bcAdminNoticeTitle').value.trim(),body=$('bcAdminNoticeBody').value.trim(),target=$('bcAdminNoticeTarget').value.trim(),kind=$('bcAdminNoticeKind').value;if(!title)return bcAdminStatus('Введи заголовок уведомления.');
+ const b=$('bcAdminSendNotice');b.disabled=true;let result;
+ if(railwaySession)result=await window.BloodChaosAdminAPI.action('send_notification',{username:target,title,body,kind});
+ else{let uid=null;if(target){const found=await client.from('profiles').select('id,username').eq('username',target).limit(2);if(found.error||!found.data?.length){b.disabled=false;return bcAdminStatus('Игрок не найден. Проверь точный ник.')}if(found.data.length>1){b.disabled=false;return bcAdminStatus('Найдено несколько игроков — уточни ник.')}uid=found.data[0].id}const old=await client.rpc('bc_admin_send_notification',{p_user_id:uid,p_title:title,p_body:body,p_kind:kind});result={data:old.data,error:old.error}}
+ b.disabled=false;if(result.error){bcAdminStatus('Рассылка не отправлена: '+result.error.message);return}$('bcAdminNoticeTitle').value='';$('bcAdminNoticeBody').value='';$('bcAdminNoticeTarget').value='';bcAdminStatus('Уведомление отправлено: '+Number(result.data?.count??result.data??0)+' получателей.');await bcAdminLoad();
 });
 $('bcAdminCreateSanction')?.addEventListener('click',async()=>{
- const target=$('bcAdminSanctionTarget').value.trim(),kind=$('bcAdminSanctionKind').value,reason=$('bcAdminSanctionReason').value.trim(),hours=Number($('bcAdminSanctionHours').value);
- if(!target||!reason)return bcAdminStatus('Укажи ник игрока и причину.');
- const {data:matches,error:findError}=await client.from('profiles').select('id,username').eq('username',target).limit(2);
- if(findError||!matches?.length)return bcAdminStatus('Игрок не найден. Проверь точный ник.');
- if(matches.length>1)return bcAdminStatus('Найдено несколько игроков — уточни ник.');
- const b=$('bcAdminCreateSanction');b.disabled=true;
- const {error}=await client.rpc('bc_admin_set_sanction',{p_user_id:matches[0].id,p_kind:kind,p_reason:reason,p_hours:hours});
- b.disabled=false;if(error){bcAdminStatus('Не удалось применить ограничение: '+error.message);return}
- $('bcAdminSanctionReason').value='';bcAdminStatus('Ограничение применено к '+matches[0].username+'.');await bcAdminLoad();
+ const target=$('bcAdminSanctionTarget').value.trim(),kind=$('bcAdminSanctionKind').value,reason=$('bcAdminSanctionReason').value.trim(),hours=Number($('bcAdminSanctionHours').value);if(!target||!reason)return bcAdminStatus('Укажи ник игрока и причину.');
+ const b=$('bcAdminCreateSanction');b.disabled=true;let result;
+ if(railwaySession)result=await window.BloodChaosAdminAPI.action('set_sanction',{username:target,kind,reason,hours});
+ else{const found=await client.from('profiles').select('id,username').eq('username',target).limit(2);if(found.error||!found.data?.length){b.disabled=false;return bcAdminStatus('Игрок не найден. Проверь точный ник.')}if(found.data.length>1){b.disabled=false;return bcAdminStatus('Найдено несколько игроков — уточни ник.')}const old=await client.rpc('bc_admin_set_sanction',{p_user_id:found.data[0].id,p_kind:kind,p_reason:reason,p_hours:hours});result={data:old.data,error:old.error}}
+ b.disabled=false;if(result.error){bcAdminStatus('Не удалось применить ограничение: '+result.error.message);return}$('bcAdminSanctionReason').value='';bcAdminStatus('Ограничение применено к '+target+'.');await bcAdminLoad();
 });
-$('bcAdminClearChat').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ сообщения общего чата во всех комнатах? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_chat');if(error){bcAdminStatus('Ошибка очистки чата: '+error.message);return}bcAdminStatus('Удалено сообщений: '+data);await bcAdminLoad()};
-$('bcAdminClearDM').onclick=async()=>{if(!confirm('ТОЧНО удалить ВСЕ личные сообщения всех игроков? Это действие нельзя отменить.'))return;const {data,error}=await client.rpc('bc_admin_clear_direct_messages');if(error){bcAdminStatus('Ошибка очистки личных сообщений: '+error.message);return}bcAdminStatus('Удалено личных сообщений: '+data);await bcAdminLoad()};
+
+$('bcAdminBootstrap')?.addEventListener('click',async()=>{
+ const token=prompt('Код первичной настройки владельца:');if(!token)return;
+ const button=$('bcAdminBootstrap');if(button)button.disabled=true;
+ const result=await window.BloodChaosAdminAPI.bootstrap(token);
+ if(button)button.disabled=false;
+ if(result.error){bcAdminStatus(result.error.message);return}
+ await bcAdminCheck();if(adminRole)await bcAdminLoad();
+});
 $('bcAdminOpen').onclick=async()=>{$('bcAdminPanel').classList.remove('online-hidden');await bcAdminLoad()};
 $('bcAdminClose').onclick=()=>$('bcAdminPanel').classList.add('online-hidden');
 $('bcAdminRefresh').onclick=bcAdminLoad;

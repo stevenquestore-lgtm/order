@@ -143,3 +143,22 @@ test('guest storefront loads public products and every public review as soon as 
  assert.match(reviews,/grant select on public\.bc_market_reviews to anon, authenticated/i);
  assert.match(reviews,/for select to anon, authenticated\s+using \(true\)/i);
 });
+
+test('Railway marketplace uses authenticated catalog APIs and durable Railway object storage',()=>{
+ const schema=read('railway-backend/schema.sql');
+ const server=read('railway-backend/server.js');
+ const online=read('app/src/main/assets/www/online.js');
+ const js=read('app/src/main/assets/www/bloodchaos-market.js');
+ for(const table of ['bc_admin_roles','bc_market_products','bc_market_reviews','bc_market_admin_reviews'])assert.match(schema,new RegExp('create table if not exists '+table));
+ assert.match(server,/\/api\/market\/action/);
+ assert.match(server,/\/api\/market\/image-upload/);
+ assert.match(server,/\/api\/market\/image-delete/);
+ assert.match(server,/function marketS3Config\(/);
+ assert.match(server,/marketS3Request\("PUT"/);
+ assert.match(server,/delete requestHeaders\.host/);
+ assert.match(online,/window\.BloodChaosMarketAPI=/);
+ assert.match(online,/\/api\/market\/action/);
+ assert.match(js,/railwayMarket\(\)/);
+ assert.match(js,/BloodChaosMarketAPI\.uploadImage/);
+ assert.match(js,/BloodChaosMarketAPI\.action\('save_product'/);
+});

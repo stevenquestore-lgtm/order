@@ -16,7 +16,7 @@ test('classic login wording and auth element IDs are restored without changing a
   assert.match(auth, /placeholder="Email"/);
   assert.match(auth, /placeholder="Пароль \(не менее 8 символов\)"/);
   assert.match(auth, /placeholder="Игровой ник \(при регистрации\)"/);
-  assert.match(auth, />РЕГИСТРАЦИЯ</);
+  assert.match(auth, />ЗАРЕГИСТРИРОВАТЬСЯ</);
   assert.match(auth, />ВОЙТИ</);
   assert.match(online, /\$\('signIn'\)\.onclick/);
   assert.match(online, /\$\('signUp'\)\.onclick/);

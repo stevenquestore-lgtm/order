@@ -34,9 +34,11 @@ test('all nine accessories map to exactly three dedicated loadout slots',()=>{
  assert.match(sql,/v_equipment_slot<>p_slot/);
 });
 
-test('equipment client uses authenticated RPC, retry-safe request IDs and server-synced inventory',()=>{
+test('equipment client uses Railway API, retry-safe request IDs and server-synced inventory',()=>{
  assert.match(api,/BloodChaosSteelEquipmentAPI/);
- assert.match(api,/bc_steel_equipment_action/);
+ assert.match(api,/railwayRequest\('\/api\/steel\/extra'/);
+ assert.match(api,/service:'equipment'/);
+ assert.doesNotMatch(api,/bc_steel_equipment_action/);
  assert.match(equipment,/localStorage\.setItem\(key,request\)/);
  assert.match(equipment,/function getBonuses\(\)/);
  assert.match(equipment,/steel_equipment_pending/);

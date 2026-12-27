@@ -132,21 +132,9 @@ jobs:
 
       - name: Test native cluster-ban integration
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
-      - name: Test Command Center room navigation
-        run: node --test .github/tests/command-center-interiors.test.cjs
-      - name: Test lazy command center module loading
-        run: node --test .github/tests/lazy-module-loading.test.cjs
-      - name: Test BCOIN CENTRAL hard request deadlines and failure isolation
-        run: node --test .github/tests/bcoin-central-timeouts.test.cjs
-      - name: Test BCOIN CENTRAL screen navigation and scroll reset
-        run: node --test .github/tests/bcoin-central-navigation.test.cjs
 
-      - name: Test BCOIN UNDERGROUND 2.0 progression and navigation
-        run: node --test .github/tests/bcoin-underground-2.test.cjs
 
-      - name: Test BCOIN CONTRACTS 2.0 progression and navigation
-        run: node --test .github/tests/bcoin-contracts-2.test.cjs
-      - name: Test BLOOD SPACE native Android port and BCoin session integration
+      - name: Test Blastar BCoin integration
         run: node --test .github/tests/blastar-bcoin-integration.test.cjs
 
       - name: Test Brick Blast and Snappy Frog BCoin Arcade integration
@@ -156,11 +144,7 @@ jobs:
       - name: Syntax-check Hikari Durak and online RPC bridge
         run: node --check bloodchaos-ban/app/src/main/assets/www/hikari-durak.js && node --check bloodchaos-ban/app/src/main/assets/www/online.js
 
-      - name: Test BCOIN SEASON 2.0 progression and rewards
-        run: node --test .github/tests/bcoin-season-2.test.cjs
 
-      - name: Test BCOIN unified roadmap design and mobile consistency
-        run: node --test .github/tests/bcoin-unified-design-2.test.cjs
       - name: Test BLOOD EMPIRE visual identity and boot experience
         run: node --test .github/tests/blood-empire-visual.test.cjs
       - name: Test BLOOD EMPIRE living world ambience and audio lifecycle
@@ -183,14 +167,12 @@ jobs:
       - name: Syntax-check optional offline music manager
         run: node --check bloodchaos-ban/app/src/main/assets/www/music-pack.js
 
-      - name: Test app resource lifecycle, transient logs and BCOIN CENTRAL isolation
+      - name: Test app resource lifecycle, transient logs and retired Central isolation
         run: node --test .github/tests/app-resource-lifecycle.test.cjs
 
       - name: Test BCoin reward refresh, idempotency and Steel Arena timeouts
         run: node --test .github/tests/economy-ui-runtime.test.cjs
 
-      - name: Test PROJECT BLOOD mastery JSONB migration
-        run: node --test .github/tests/command-center-mastery-json.test.cjs
 
       - name: Test RLS initplan performance migration
         run: node --test .github/tests/rls-initplan-performance.test.cjs
@@ -265,17 +247,21 @@ jobs:
           const app = fs.readFileSync('app/src/main/assets/www/app.js', 'utf8');
           const brain = fs.readFileSync('app/src/main/assets/www/pet-brain.js', 'utf8');
           const html = fs.readFileSync('app/src/main/assets/www/index.html', 'utf8');
-          const tts = fs.readFileSync('../supabase/functions/hikari-tts/index.ts', 'utf8');
-          if (!voice.includes('/functions/v1/hikari-tts') || !voice.includes('speakDynamic')) throw new Error('Hikari dynamic TTS endpoint is not wired.');
-          if (!voice.includes('for(let attempt=1;attempt<=3;attempt++)') || !voice.includes('playbackTimer=setTimeout')) throw new Error('Hikari TTS retry or playback watchdog is missing.');
+          const tts = fs.readFileSync('railway-backend/server.js', 'utf8');
+          if (!voice.includes('/api/hikari/tts') || !voice.includes('speakDynamic')) throw new Error('Hikari Railway TTS endpoint is not wired.');
+          if (voice.includes('BC_SUPABASE_CONFIG') || voice.includes('/functions/v1/hikari-tts')) throw new Error('Hikari voice still depends on Supabase.');
+          if (!voice.includes('for(let attempt=1;attempt<=3;attempt++') || !voice.includes('playbackTimer=setTimeout')) throw new Error('Hikari TTS retry or playback watchdog is missing.');
           if (/browserFallback|speechSynthesis|SpeechSynthesisUtterance/.test(voice)) throw new Error('A reserve browser/system voice must not be present.');
-          if (!tts.includes('https://api.speechify.ai/v1/audio/speech') || !tts.includes('getRussianFemaleVoices') || !tts.includes('body.action === "list_voices"')) throw new Error('Hikari Speechify multi-voice TTS or voice catalogue is missing.');
+          if (!tts.includes('https://api.speechify.ai/v1/audio/speech') || !tts.includes('getSpeechifyRussianFemaleVoices') || !tts.includes('body.action==="list_voices"') || !tts.includes('SPEECHIFY_API_KEY')) throw new Error('Hikari Railway Speechify multi-voice TTS or voice catalogue is missing.');
           for (const [name, source] of [['app.js', app], ['pet-brain.js', brain]]) {
             if (!source.includes('window.HikariVoice')) throw new Error(name + ' is not connected to Hikari voice.');
           }
           if (!html.includes('<script src="hikari-voice.js"></script>')) throw new Error('Hikari voice module is not loaded by the app.');
           console.log('Hikari TTS: Speechify voice, three attempts, playback watchdog, no reserve voice.');
           NODE
+
+      - name: Test Railway-only runtime without Supabase
+        run: node --test .github/tests/railway-only-runtime.test.cjs
 
       - name: Test Hikari multi-voice selection and Speechify catalog validation
         run: node --test .github/tests/hikari-multi-voice.test.cjs

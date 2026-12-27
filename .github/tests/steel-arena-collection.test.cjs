@@ -34,9 +34,10 @@ test('nine collection items map to three server-validated cosmetic slots',()=>{
  for(const slot of ['emblem','trophy','trim'])assert.ok(sql.includes(slot),slot);
 });
 
-test('client uses the authenticated RPC, retry-safe requests and server-synced collection state',()=>{
+test('client uses the authenticated Railway cosmetics route, retry-safe requests and server-synced collection state',()=>{
  assert.match(api,/BloodChaosSteelCosmeticAPI/);
- assert.match(api,/bc_steel_cosmetic_action/);
+ assert.match(api,/service:'cosmetics'/);
+ assert.match(api,/\/api\/steel\/extra/);
  assert.match(client,/localStorage\.setItem\(key,request\)/);
  assert.match(client,/localStorage\.removeItem\(key\)/);
  assert.match(client,/BCSteelCollection/);
