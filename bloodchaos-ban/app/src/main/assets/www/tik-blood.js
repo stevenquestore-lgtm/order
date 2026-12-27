@@ -9,7 +9,7 @@
   // Feed metadata comes from Railway; MP4 bytes always stream directly from Pixabay CDN.
   const FEED_URL = "https://bloodchaos-api-production.up.railway.app/api/tik-blood/feed";
   // Keep a small independent feed cache for every genre so switching tabs is instant.
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v9:";
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v10:";
   const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v8";
   const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"];
   const SEEN_KEY = "bc_tikblood_seen_v1";
@@ -171,8 +171,8 @@
     } catch (_) {}
     return null;
   }
-  // The full offline ZIP starts when Tik Blood is opened; the native downloader
-  // keeps a resumable partial file and reports progress without blocking video playback.
+  // The full offline ZIP is an optional download from the Music section only.
+  // Tik Blood never starts that large transfer while a video is streaming.
   async function loadSoundtrackLibrary() {
     if (soundtrackFiles.length) return soundtrackFiles;
     if (!soundtrackLoadPromise) {
@@ -633,8 +633,7 @@
     const entering = !active;
     active = true;
     if (entering) {
-      // Start/resume the complete offline library on entry. Video feed and playback
-      // continue independently while the native downloader works in the background.
+      // Keep entry focused on the feed; optional offline downloads stay in Music.
       syncSoundUI();
       // Keep video streaming ahead of optional offline music downloads; the full archive is fetched in Music.
       loadSoundtrackLibrary().then(() => {
