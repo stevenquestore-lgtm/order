@@ -45,13 +45,14 @@ test('Android pauses the WebView only after Tik Blood cleanup and preserves acti
 });
 
 
-test('Tik Blood starts the full music archive on entry, shows it separately from video playback, and pauses on exit', () => {
+test('Tik Blood keeps the full music archive out of video playback and preserves explicit Music downloads', () => {
   const tik = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const cleanup = tik.slice(tik.indexOf('function deactivateFeed()'), tik.indexOf('window.BCTikBloodCleanup'));
   const resume = tik.slice(tik.indexOf('window.BCTikBloodResume'), tik.indexOf('window.addEventListener("online"'));
   const playerEvents = tik.slice(tik.indexOf('function attachMediaEvents'), tik.indexOf('const categoryButtons'));
-  assert.match(tik, /BloodChaosMusicPack\?\.download\?\.\('tikblood'\)/);
-  assert.match(resume, /BloodChaosMusicPack\?\.download\?\.\("tikblood"\)/);
+  assert.doesNotMatch(tik, /BloodChaosMusicPack\?\.download\?\.\(['"]tikblood['"]\)/);
+  assert.match(tik, /Do not compete with active video playback for bandwidth\./);
+  assert.match(resume, /activateFeed\(\)/);
   assert.doesNotMatch(playerEvents, /downloadMusicPack|cancelDownload/);
   assert.match(cleanup, /BloodChaosMusicPack\?\.cancelDownload\?\.\("tikblood"\)/);
   assert.match(tik, /soundtrack\.loop = true/);

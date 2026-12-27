@@ -25,8 +25,9 @@ assert.match(gradle, /exclude 'www\/music\/tracks\/\*\*'/,
 assert.match(gradle, /createBloodChaosMusicPack/);
 assert.match(gradle, /BLOODCHAOS-music-pack\.zip/);
 
-// Tik Blood automatically starts the verified full archive on entry and pauses it on exit.
-assert.match(tik, /BloodChaosMusicPack\?\.download\?\.\('tikblood'\)/);
+// Tik Blood prioritizes video; the full archive remains an explicit download in Music.
+assert.doesNotMatch(tik, /BloodChaosMusicPack\?\.download\?\.\(['"]tikblood['"]\)/);
+assert.match(tik, /Do not compete with active video playback for bandwidth\./);
 assert.match(tik, /BloodChaosMusicPack\?\.cancelDownload\?\.\("tikblood"\)/);
 assert.match(tik, /BloodChaosMusicPack\.loadManifest\(\)/);
 assert.match(tik, /BloodChaosMusicPack\.trackUrl\(currentSoundtrack\)/);
@@ -82,5 +83,5 @@ assert.match(java, /registerDefaultNetworkCallback\(networkCallback\)/);
 assert.match(java, /NET_CAPABILITY_INTERNET/);
 assert.match(java, /@JavascriptInterface public String networkStatus\(\)/);
 
-console.log("Music checks passed: Tik Blood auto-downloads the full library, shows progress, resumes partial downloads, and switches to all tracks after verification.");
+console.log("Music checks passed: the optional archive remains verified and resumable, while Tik Blood keeps video playback first.");
 

@@ -18,7 +18,7 @@ const CONTENT_GROUPS = [
 const MIN_VIDEO_DURATION_SECONDS = 30;
 const MAX_VIDEOS_PER_GROUP = 24;
 const MIN_VIDEO_SHORT_SIDE = 720;
-const MAX_VIDEO_LONG_SIDE = 1920;
+const MAX_VIDEO_LONG_SIDE = 1280;
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 const QUERY_TIMEOUT = 9000;
 const cache = new Map<string, { until: number; videos: any[] }>();
@@ -66,7 +66,7 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
 async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
   const page = 1 + Math.floor(Math.random() * 3);
-  const key = "curated-v8-hd1080-genre3|" + group.id + "|" + term + "|" + page + "|" + order;
+  const key = "curated-v9-mobile720-genre3|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;

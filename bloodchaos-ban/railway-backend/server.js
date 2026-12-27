@@ -172,9 +172,11 @@ async function issueVerification(user){
   await pool.query("insert into bc_email_tokens(id,user_id,token_hash,purpose,expires_at) values($1,$2,$3,'verify',now()+interval '30 minutes')",[id,user.id,sha(token)]);
   await sendVerification(user.email,token);
 }
+const MIN_VIDEO_SHORT_SIDE = 720;
+const MAX_VIDEO_LONG_SIDE = 1280;
 function selectVideo(hit, group) {
   const variants=Object.values(hit?.videos||{}).filter(v=>v&&typeof v.url==="string"&&v.url.startsWith("https://")&&Number(v.width)>0&&Number(v.height)>0);
-  const hd=variants.filter(v=>Math.min(Number(v.width),Number(v.height))>=720&&Math.max(Number(v.width),Number(v.height))<=1920);
+  const hd=variants.filter(v=>Math.min(Number(v.width),Number(v.height))>=MIN_VIDEO_SHORT_SIDE&&Math.max(Number(v.width),Number(v.height))<=MAX_VIDEO_LONG_SIDE);
   if(!hd.length)return null;
   const portrait=hd.filter(v=>Number(v.height)>Number(v.width));
   const list=(portrait.length?portrait:hd).sort((a,b)=>Number(a.width)*Number(a.height)-Number(b.width)*Number(b.height));
@@ -189,11 +191,15 @@ async function queryPixabay(group,term,order,page) {
   try{const r=await fetch(u,{headers:{Accept:"application/json"},signal:controller.signal});if(!r.ok)throw new Error("Pixabay upstream HTTP "+r.status);const data=await r.json();return (Array.isArray(data.hits)?data.hits:[]).map(h=>selectVideo(h,group)).filter(v=>v&&v.duration>=30);}
   finally{clearTimeout(timer);}
 }
-async function feed(category,exclude) {
+async function feed(category,exclude,force=false) {
   const groups=category==="all"?shuffle(GROUPS).slice(0,5):[GROUPS.find(g=>g.id===category)].filter(Boolean);
   if(category!=="all"&&!groups.length)throw Object.assign(new Error("Неизвестный жанр ленты."),{status:400});
   const saved=cache.get(category);
-  if(saved&&saved.until>Date.now()){const videos=saved.body.videos.filter(v=>!exclude.has(v.id));return {...saved.body,videos,count:videos.length,cached:true};}
+  if(!force&&saved&&saved.until>Date.now()){
+    const videos=saved.body.videos.filter(v=>!exclude.has(v.id));
+    // Refresh when fewer than twelve unseen clips remain in this category.
+    if(videos.length>=12)return {...saved.body,videos,count:videos.length,cached:true};
+  }
   if(!PIXABAY_API_KEY)throw Object.assign(new Error("PIXABAY_API_KEY is not configured"),{status:503});
   const jobs=groups.flatMap(g=>{const terms=category==="all"?[shuffle(g.terms)[0]]:shuffle(g.terms).slice(0,3);return terms.map((term,i)=>queryPixabay(g,term,i===2?"popular":"latest",1+Math.floor(Math.random()*3)));});
   const results=await Promise.allSettled(jobs),selected=[];
@@ -1236,7 +1242,7 @@ const server=http.createServer(async(req,res)=>{
     return;
   }
   if(req.method==="GET"&&u.pathname==="/api/tik-blood/feed"){
-    try{const category=u.searchParams.get("category")||"all",exclude=new Set((u.searchParams.get("exclude")||"").split(",").filter(Boolean).slice(0,100));return send(res,200,await feed(category,exclude),{"Cache-Control":"public, max-age=120, stale-while-revalidate=300"});}
+    try{const category=u.searchParams.get("category")||"all",exclude=new Set((u.searchParams.get("exclude")||"").split(",").filter(Boolean).slice(0,100)),force=u.searchParams.get("refresh")==="1",cacheHeaders=force?{"Cache-Control":"no-store"}:{"Cache-Control":"public, max-age=120, stale-while-revalidate=300"};return send(res,200,await feed(category,exclude,force),cacheHeaders);}
     catch(e){return send(res,e.status||502,{error:e.message||"Feed unavailable"},{"Retry-After":e.status===429?"30":"8","Cache-Control":"no-store"});}
   }
   return send(res,404,{error:"Not found"});

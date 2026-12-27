@@ -35,7 +35,8 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  if(!cleanup.includes("clearMedia(video)")||!cleanup.includes("clearMedia(standby)"))throw new Error("Tik Blood exit must release both video elements");
  if(!cleanup.includes("soundtrack.pause()")||!cleanup.includes('soundtrack.removeAttribute("src")'))throw new Error("Tik Blood exit must stop and release soundtrack audio");
  if(!cleanup.includes('cancelDownload?.("tikblood")')||!cleanup.includes("Pause the Tik Blood-owned archive transfer on exit"))throw new Error("Tik Blood exit must pause its own archive transfer and preserve the partial download");
- if(!js.includes("download?.('tikblood')")||!js.includes('download?.("tikblood")'))throw new Error("Tik Blood entry and foreground resume must start or resume the full music pack");
+ if(js.includes("download?.('tikblood')")||js.includes('download?.("tikblood")'))throw new Error("Tik Blood must not download the full music pack while streaming video");
+  if(!js.includes("Do not compete with active video playback for bandwidth."))throw new Error("Tik Blood must prioritize video playback over archive downloads");
  if(!pack.includes("function paintTikBlood()")||!pack.includes("tbMusicPackProgress"))throw new Error("Tik Blood must show live full-library download progress");
  if(!pack.includes("native.cancelTikBloodMusicPackDownload()")||!pack.includes("owner==='tikblood'")||!pack.includes("tikBloodDownloadGeneration++")||!pack.includes("requestGeneration!==tikBloodDownloadGeneration"))throw new Error("Music pack cancellation must be owner-scoped and invalidate pending setup");
  if(!native.includes("musicPackStartedByTikBlood")||!native.includes("cancelTikBloodMusicPackDownload()")||!native.includes("ensureMusicPackDownloadActive()"))throw new Error("Native music pack transfer must support cooperative cancellation");
@@ -46,9 +47,9 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
 {
  const edge=read("bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts");
  if(!edge.includes("const hdCandidates = variants.filter(v =>"))throw new Error("Tik Blood must select HD variants first");
- if(!edge.includes("MAX_VIDEO_LONG_SIDE = 1920"))throw new Error("Tik Blood HD selection must cap streams at Full HD");
+ if(!edge.includes("MAX_VIDEO_LONG_SIDE = 1280"))throw new Error("Tik Blood HD selection must cap streams at Full HD");
  if(!edge.includes("candidates[candidates.length - 1]"))throw new Error("Tik Blood must choose the highest available HD rendition within the Full HD cap");
- if(!edge.includes("curated-v8-hd1080-genre3|"))throw new Error("Tik Blood HD feed cache namespace must be refreshed after the Full HD cap change");
+ if(!edge.includes("curated-v9-mobile720-genre3|"))throw new Error("Tik Blood HD feed cache namespace must be refreshed after the Full HD cap change");
 }
 
 {
@@ -56,10 +57,10 @@ console.log("Tik Blood 2.0 feed checks passed: " + ids.length + " category state
  const js=read("bloodchaos-ban/app/src/main/assets/www/tik-blood.js");
  if(!edge.includes("MIN_VIDEO_SHORT_SIDE = 720"))throw new Error("Tik Blood must require at least 720p short-side resolution");
  if(!edge.includes("if (!hdCandidates.length) return null"))throw new Error("Low-resolution videos must be rejected, never used as fallback");
- if(!edge.includes("curated-v8-hd1080-genre3|"))throw new Error("HD-only cache namespace must invalidate old low-resolution cache");
+ if(!edge.includes("curated-v9-mobile720-genre3|"))throw new Error("HD-only cache namespace must invalidate old low-resolution cache");
  if(!edge.includes("shuffle(group.terms).slice(0, 3)"))throw new Error("Selected genres must search three curated terms");
  if(!js.includes('data.category === category'))throw new Error("Client cache must be scoped to the selected genre");
  if(!js.includes('String(item.category || "") === activeCategory'))throw new Error("Client must reject cross-genre feed items");
  if(!js.includes('responseCategory !== activeCategory'))throw new Error("Client must validate the server's selected genre");
- if(!js.includes('bc_tikblood_pixabay_cache_v9:'))throw new Error("Category-aware cache version missing");
+ if(!js.includes('bc_tikblood_pixabay_cache_v10:'))throw new Error("Category-aware cache version missing");
 }
