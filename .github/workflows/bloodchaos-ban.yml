@@ -115,7 +115,7 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Verify Railway production API, database and Hikari voice before release
+      - name: Verify Railway production API and account registration database before release
         if: steps.signing.outputs.ready == 'true'
         env:
           RAILWAY_API_BASE: https://bloodchaos-api-production.up.railway.app
@@ -129,34 +129,22 @@ jobs:
             try {
               const healthResponse = await fetch(base + '/health', { signal: AbortSignal.timeout(10000), cache: 'no-store' });
               const health = await healthResponse.json().catch(() => ({}));
-              if (!healthResponse.ok || !health.ok || !health.databaseConfigured || !health.authConfigured || !health.speechifyConfigured) {
-                last = 'Railway health is not ready (database/auth/Speechify configuration)';
+              if (!healthResponse.ok || !health.ok || !health.databaseConfigured || !health.authConfigured) {
+                last = 'Railway API/database/auth configuration is not ready';
               } else {
                 const dbResponse = await fetch(base + '/health/db', { signal: AbortSignal.timeout(10000), cache: 'no-store' });
                 const db = await dbResponse.json().catch(() => ({}));
                 if (!dbResponse.ok || !db.ok || !db.authSchemaReady) {
                   last = 'Railway PostgreSQL auth schema is not ready';
                 } else {
-                  const voicesResponse = await fetch(base + '/api/hikari/tts', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'list_voices' }),
-                    signal: AbortSignal.timeout(20000),
-                    cache: 'no-store'
-                  });
-                  const voices = await voicesResponse.json().catch(() => ({}));
-                  if (!voicesResponse.ok || !Array.isArray(voices.voices) || voices.voices.length === 0) {
-                    last = 'Speechify voice catalogue is not available through Railway (HTTP ' + voicesResponse.status + ')';
-                  } else {
-                    console.log('Railway API, PostgreSQL auth schema and Hikari Speechify voice catalogue are ready.');
-                    process.exit(0);
-                  }
+                  console.log('Railway API, PostgreSQL and account registration schema are ready. Hikari Speechify voice catalogue is optional for this registration-test release.');
+                  process.exit(0);
                 }
               }
             } catch (error) {
               last = error.message || String(error);
             }
-            console.log('Waiting for Railway production readiness (' + attempt + '/60): ' + last);
+            console.log('Waiting for Railway account readiness (' + attempt + '/60): ' + last);
             await sleep(5000);
           }
           throw new Error('Refusing to publish APK: ' + last);
