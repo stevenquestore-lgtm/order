@@ -1117,7 +1117,7 @@ $('bcAdminBootstrap')?.addEventListener('click',async()=>{
  const result=await window.BloodChaosAdminAPI.bootstrap(token);
  if(button)button.disabled=false;
  if(result.error){bcAdminStatus(result.error.message);return}
- await bcAdminCheck();if(adminRole)await bcAdminLoad();
+ await bcAdminCheck();if(adminRole){await bcAdminLoad();window.dispatchEvent(new CustomEvent('bc:market-role-changed',{detail:{role:adminRole}}));}
 });
 $('bcAdminOpen').onclick=async()=>{$('bcAdminPanel').classList.remove('online-hidden');await bcAdminLoad()};
 $('bcAdminClose').onclick=()=>$('bcAdminPanel').classList.add('online-hidden');
