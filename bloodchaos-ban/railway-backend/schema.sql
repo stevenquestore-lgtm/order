@@ -2284,3 +2284,54 @@ end;$function$;
 
 revoke all on function public.bc_pet_action(uuid,text,jsonb,uuid) from public;
 revoke all on function public.bc_pet_import_legacy(uuid,jsonb) from public;
+
+
+-- Restore the pre-Railway public storefront catalog and the 17-review snapshot.
+-- The old Supabase project remains untouched; imports are idempotent and owned by
+-- the first Railway owner who claimed the app.
+do $bc_market_restore$
+declare
+  v_owner uuid;
+begin
+  select user_id into v_owner
+  from public.bc_admin_roles
+  where role='owner'
+  order by created_at asc
+  limit 1;
+
+  if v_owner is not null then
+    insert into public.bc_market_products
+      (id,title,category,description,price,currency,image_url,image_path,image_urls,image_paths,
+       is_active,is_featured,sort_order,created_by,created_at,updated_at)
+    select
+      p.id,p.title,p.category,p.description,p.price,p.currency,
+      p.image_urls->>0,null,p.image_urls,
+      coalesce((select jsonb_agg('null'::jsonb) from generate_series(1,jsonb_array_length(p.image_urls))), '[]'::jsonb),
+      true,p.is_featured,p.sort_order,v_owner,p.created_at,p.updated_at
+    from jsonb_to_recordset($products$
+    [
+      {"id":"404c9457-1d09-48c4-ac52-e020203d6e79","title":"Набор гиганта","category":"digital","description":"Жирный набор для вашего аккаунта.","price":4500,"currency":"RUB","is_featured":true,"sort_order":0,"created_at":"2026-12-22T20:53:33.793565Z","updated_at":"2026-12-22T21:45:13.676Z","image_urls":["https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/404c9457-1d09-48c4-ac52-e020203d6e79/8320655a-2470-4e19-bbc8-cb4d9dd24559.jpg"]},
+      {"id":"571249c0-f0c1-4ada-ab47-0398ded2adea","title":"Под основу жирный акк нулевка.","category":"accounts","description":"В ангаре - Т22СР, Т95Е6, Concept 1B, e50m, Chieftain Mk6, Fv217Bagder и по мелочи 8 уровни на скрине видно","price":2500,"currency":"RUB","is_featured":false,"sort_order":0,"created_at":"2026-12-22T21:44:49.06419Z","updated_at":"2026-12-22T21:44:48.762Z","image_urls":["https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/571249c0-f0c1-4ada-ab47-0398ded2adea/3389692a-19d6-41ed-a694-4578e82eb9de.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/571249c0-f0c1-4ada-ab47-0398ded2adea/6b572236-764b-48b1-bb75-2c1269bc1374.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/571249c0-f0c1-4ada-ab47-0398ded2adea/b8a3d71d-58f4-46c1-b6f5-30e352928c75.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/571249c0-f0c1-4ada-ab47-0398ded2adea/07d18997-1218-4068-9662-a5f3a1b9b46c.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/571249c0-f0c1-4ada-ab47-0398ded2adea/1e2875bb-ccc8-4674-b83c-6657816b49de.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/571249c0-f0c1-4ada-ab47-0398ded2adea/5e1aaac8-ae5b-4037-8a96-40649cc745b1.jpg"]},
+      {"id":"3155ab0b-7345-4d7a-bad0-e79e0707c3fa","title":"Жирный акк под основу нулевка.","category":"accounts","description":"В ангаре есть MBT-B очень лютый танк особенно в нубке будет сможете долбить всех кого видете. Так же уже прокачан Батчат 10 уровень. Можно еще восстановить танки. Вообщем под твинк или под основу кто начинает играть очень крутой акк.","price":800,"currency":"RUB","is_featured":false,"sort_order":0,"created_at":"2026-12-22T21:48:49.481671Z","updated_at":"2026-12-22T21:48:49.239Z","image_urls":["https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/3155ab0b-7345-4d7a-bad0-e79e0707c3fa/2fbfb556-a06d-4945-8ba1-18c0779d2fc6.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/3155ab0b-7345-4d7a-bad0-e79e0707c3fa/a195cc39-84a6-4cd7-8d46-2c6764a2e3cc.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/3155ab0b-7345-4d7a-bad0-e79e0707c3fa/a9f3682b-f1b6-4a48-a3bc-10a72f6490fc.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/3155ab0b-7345-4d7a-bad0-e79e0707c3fa/dddfbf70-cf65-4dd9-a3d4-b607ff9845e7.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/3155ab0b-7345-4d7a-bad0-e79e0707c3fa/8ae36221-56cb-4b2f-a2fc-3769b7c60721.jpg"]},
+      {"id":"05dcac35-3c2a-4dc6-9712-82d238a6ccc6","title":"Жирнейший акк с 87.000 золота, нулевка, много синих танков.","category":"accounts","description":"Описывать не чего, акк для жесткого нагибатора кто уже готов влетать с двух ног на новом аккаунте. Смотрите на скринах что там есть","price":4300,"currency":"RUB","is_featured":true,"sort_order":0,"created_at":"2026-12-22T21:51:12.07555Z","updated_at":"2026-12-22T21:51:11.867Z","image_urls":["https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/05dcac35-3c2a-4dc6-9712-82d238a6ccc6/134de331-0bde-43b3-977a-fcc8d62b246c.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/05dcac35-3c2a-4dc6-9712-82d238a6ccc6/845292dd-0c14-4d73-853c-1cde8828d39c.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/05dcac35-3c2a-4dc6-9712-82d238a6ccc6/8d0ddd74-e090-4434-9c75-890155910a3d.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/05dcac35-3c2a-4dc6-9712-82d238a6ccc6/4a47bb73-17bb-4167-a010-35cf212d6dc9.jpg","https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/05dcac35-3c2a-4dc6-9712-82d238a6ccc6/4e6cb5e0-e72c-42e4-8c6d-a1eb9ea7ff12.jpg"]},
+      {"id":"4b61fb62-82c0-4c3d-9fa2-0c5b29c9054d","title":"Набор Авторитета","category":"digital","description":"Жирный набор для вашего аккаунта.","price":2700,"currency":"RUB","is_featured":false,"sort_order":0,"created_at":"2026-12-22T21:52:33.866541Z","updated_at":"2026-12-22T21:52:33.64Z","image_urls":["https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/4b61fb62-82c0-4c3d-9fa2-0c5b29c9054d/8b5a8d40-33ad-4f1a-8efc-5483fd239fd8.jpg"]},
+      {"id":"d7211dc2-a737-47f4-a57b-5dd8fce555c3","title":"Набор Камикадзе","category":"digital","description":"Жирный набор на ваш аккаунт.","price":1500,"currency":"RUB","is_featured":false,"sort_order":0,"created_at":"2026-12-22T21:53:53.051117Z","updated_at":"2026-12-22T21:53:52.81Z","image_urls":["https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/d7211dc2-a737-47f4-a57b-5dd8fce555c3/9b904a18-1369-44bc-8d0b-f3a2f06d3668.jpg"]},
+      {"id":"e1aaa31d-62a6-41d2-87a0-59a3029122e1","title":"Набор фраера","category":"digital","description":"Жирный набор на ваш аккаунт","price":1900,"currency":"RUB","is_featured":false,"sort_order":0,"created_at":"2026-12-22T21:55:31.301777Z","updated_at":"2026-12-22T21:55:31.066Z","image_urls":["https://xqesmgtcxzafhsclwway.supabase.co/storage/v1/object/public/bc-market-images/53de3136-09b4-4756-a42c-6d8184f74882/e1aaa31d-62a6-41d2-87a0-59a3029122e1/38f65d15-66ac-4f10-8ec4-9d086e4dbe6c.jpg"]}
+    ]
+    $products$::jsonb)
+    as p(id uuid,title text,category text,description text,price numeric,currency text,is_featured boolean,sort_order integer,created_at timestamptz,updated_at timestamptz,image_urls jsonb)
+    on conflict(id) do nothing;
+
+    insert into public.bc_market_admin_reviews(id,author_name,body,created_at)
+    values
+      ('d7832c13-db34-4443-8ed9-213e5855c0cb','Andromeda','Взял набор все четко','2026-12-22T23:28:31.218511Z'),
+      ('de4815d8-14e2-48e3-b460-526606f39cc7','Анатолий','Наткнулся на ролик в тиктоке и решил попробовать взять набор, оплатил деньги и быстро получил свой товар! благодарю вас','2026-12-23T16:30:52.34181Z'),
+      ('bf08e174-edf9-4ed9-85fd-a5fe935d1a5b','Umi','Не кинули очень рад','2026-12-23T16:34:02.316543Z'),
+      ('e1c4fd36-f2eb-4550-8304-e3c4540ad298','Aleksey99','не обманули все сделано быстра','2026-12-23T18:22:38.718077Z'),
+      ('46733df4-4064-461d-8be6-3954261fe68d','ragehk','все хорошо, отличный продавец','2026-12-23T19:08:08.079392Z'),
+      ('dbde11d4-a504-42f8-833d-2450ef56e96d','CrazzyVenom','Пришлось понервничать потому что пропал после оплаты а потом выяснилось что у него были проблемы с впн и в конечном итоге все получил и продавец извинился рекомендую','2026-12-23T19:09:24.170267Z'),
+      ('791d5eca-bba6-4df3-a43a-4d777d95f2b1','Dmytsan','Доволен все хорошо и быстро. спасиб','2026-12-24T14:25:16.055836Z')
+    on conflict(id) do nothing;
+  end if;
+end
+$bc_market_restore$;
