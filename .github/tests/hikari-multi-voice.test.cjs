@@ -40,10 +40,11 @@ test('Speechify validates selected voice IDs against its current Russian female 
  assert.match(server,/hikariVoiceListRequests/);
 });
 
-test('Hikari multi-voice UI does not add browser or Android fallback speech',()=>{
+test('Hikari multi-voice UI avoids browser speech but permits native Android fallback',()=>{
  const voice=read('bloodchaos-ban/app/src/main/assets/www/hikari-voice.js');
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
- assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance|BloodChaos\.speak/);
+ assert.doesNotMatch(voice,/speechSynthesis|SpeechSynthesisUtterance/);
+ assert.match(voice,/window\.BloodChaos&&typeof window\.BloodChaos\.speak==='function'/);
  assert.match(html,/ГОЛОС ХИКАРИ/);
 });
 
