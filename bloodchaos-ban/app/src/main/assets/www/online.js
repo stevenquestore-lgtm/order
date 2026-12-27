@@ -791,7 +791,7 @@ $('signUp').onclick=async()=>{
   profile={id:user.id,username};
   window.BloodChaosDiagnostics?.configure(null,user.id,null);
   await syncProfile();
-  say('authStatus','АККАУНТ СОЗДАН! Подтверждение почты не требуется. Сохрани пароль в надёжном месте.');
+  say('authStatus','АККАУНТ СОЗДАН! Почта подтверждена автоматически, код не нужен. Сохрани пароль в надёжном месте.');
  }catch(error){
   console.error('BLOODCHAOS Railway signup:',error);
   say('authStatus',error?.message||'Не удалось создать аккаунт. Проверь интернет и повтори попытку.');
