@@ -2362,3 +2362,19 @@ create table if not exists bc_winter_tree_riddle_requests (
  created_at timestamptz not null default clock_timestamp(),
  primary key(user_id,request_id)
 );
+
+-- Server-authoritative Millionaire quiz sessions and one-time BCoin payouts.
+create table if not exists bc_millionaire_sessions (
+ session_id uuid primary key,
+ user_id uuid not null references bc_users(id) on delete cascade,
+ question_ids jsonb not null,
+ current_index integer not null default 0 check(current_index between 0 and 15),
+ safe_reward integer not null default 0 check(safe_reward in (0,5000,25000)),
+ status text not null default 'active' check(status in ('active','won','lost','cashed_out','expired')),
+ reward_bc integer not null default 0 check(reward_bc between 0 and 100000),
+ hints_used jsonb not null default '[]'::jsonb,
+ created_at timestamptz not null default now(),
+ expires_at timestamptz not null default now()+interval '2 hours',
+ finished_at timestamptz
+);
+create index if not exists bc_millionaire_sessions_user_created_idx on bc_millionaire_sessions(user_id,created_at desc);
