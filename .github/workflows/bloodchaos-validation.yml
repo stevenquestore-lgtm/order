@@ -123,6 +123,8 @@ jobs:
         run: node --check bloodchaos-ban/app/src/main/assets/www/burp-game.js && node .github/tests/burp-game.test.cjs
       - name: Test Steel Arena seven-wave Railway rewards and idempotent retries
         run: node --test .github/tests/steel-arena-seven-waves.test.cjs
+      - name: Test Steel Arena cinematic ground rendering and map details
+        run: node --test .github/tests/steel-arena-visual-overhaul.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
 
       - name: Test Steel Arena class signature abilities
         run: node --test .github/tests/steel-arena-class-abilities.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
