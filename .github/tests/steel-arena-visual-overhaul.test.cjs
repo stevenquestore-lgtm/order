@@ -13,7 +13,8 @@ test('Steel Arena uses cinematic color mapping without changing game rules',()=>
  assert.match(game,/saturate\(1\.08\) contrast\(1\.035\)/);
  assert.match(html,/steel-arena\.js/);
  assert.match(game,/if\(wave>=7\)/);
- assert.match(game,/runWaveRewards\[wave\]=reward/);\n assert.match(game,/claimWaveReward\(\)/);
+ assert.match(game,/runWaveRewards\[wave\]=reward/);
+ assert.match(game,/claimWaveReward\(\)/);
 });
 test('all three battle maps receive detailed procedural ground textures',()=>{
  assert.match(game,/function makeArenaGroundTexture\(mapName\)/);
