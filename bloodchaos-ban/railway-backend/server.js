@@ -1323,14 +1323,15 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==="POST"&&u.pathname==="/api/millionaire/answer"){
     const db=await pool.connect();
     try{
-      const user=await authUser(req),body=await readJson(req,8000),sessionId=String(body.sessionId||""),choice=Number(body.choice);
-      if(!/^[0-9a-f-]{36}$/i.test(sessionId)||!Number.isInteger(choice)||choice<0||choice>3)return send(res,400,{error:"Некорректный ответ."});
+      const user=await authUser(req),body=await readJson(req,8000),sessionId=String(body.sessionId||""),choice=Number(body.choice),questionNumber=Number(body.questionNumber);
+      if(!/^[0-9a-f-]{36}$/i.test(sessionId)||!Number.isInteger(choice)||choice<0||choice>3||!Number.isInteger(questionNumber)||questionNumber<1||questionNumber>15)return send(res,400,{error:"Некорректный ответ."});
       await db.query("begin");
       const result=await db.query("select * from bc_millionaire_sessions where session_id=$1 and user_id=$2 for update",[sessionId,user.id]);
       if(!result.rowCount){await db.query("rollback");return send(res,404,{error:"Игровая сессия не найдена."});}
       const game=result.rows[0];
       if(game.status!=="active"||new Date(game.expires_at)<=new Date()){await db.query("rollback");return send(res,409,{error:"Игровая сессия уже завершена или истекла."});}
       const ids=Array.isArray(game.question_ids)?game.question_ids:[],idx=Number(game.current_index);
+      if(questionNumber!==idx+1){await db.query("rollback");return send(res,409,{error:"Этот вопрос уже обработан. Обнови экран игры."});}
       if(idx<0||idx>=15||ids.length!==15){await db.query("rollback");return send(res,409,{error:"Состояние игры повреждено."});}
       const q=BC_MILLIONAIRE_QUESTIONS[Number(ids[idx])];
       if(!q){await db.query("rollback");return send(res,500,{error:"Вопрос не найден."});}
