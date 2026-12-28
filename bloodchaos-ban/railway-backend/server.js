@@ -249,8 +249,15 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==="GET"&&u.pathname==="/health")return send(res,200,{ok:true,service:"bloodchaos-api",databaseConfigured:!!pool,pixabayConfigured:!!PIXABAY_API_KEY,authConfigured:AUTH_JWT_SECRET.length>=32,speechifyConfigured:!!SPEECHIFY_API_KEY,emailConfigured:!!(RESEND_API_KEY&&EMAIL_FROM)});
   if(req.method==="GET"&&u.pathname==="/health/db"){
     if(!pool)return send(res,503,{ok:false,error:"DATABASE_URL is not configured"});
-    try{const r=await pool.query("select to_regclass('public.bc_users') is not null as auth_schema");return send(res,200,{ok:true,authSchemaReady:r.rows[0]?.auth_schema===true});}
-    catch{return send(res,503,{ok:false,error:"Database connection failed"});}
+    try{
+      const r=await pool.query("select to_regclass('public.bc_users') is not null as auth_schema,to_regclass('public.bc_email_tokens') is not null as reset_tokens,to_regclass('public.bc_user_state') is not null as user_state,to_regclass('public.bc_winter_tree_riddle_answers') is not null as winter_answers,to_regclass('public.bc_winter_tree_riddle_requests') is not null as winter_requests");
+      const revision=await pool.query("select exists(select 1 from information_schema.columns where table_schema='public' and table_name='bc_user_state' and column_name='revision') as ready");
+      const authSchemaReady=r.rows[0]?.auth_schema===true&&r.rows[0]?.reset_tokens===true;
+      const backupRevisionReady=r.rows[0]?.user_state===true&&revision.rows[0]?.ready===true;
+      const winterRiddleTablesReady=r.rows[0]?.winter_answers===true&&r.rows[0]?.winter_requests===true;
+      const ok=authSchemaReady&&backupRevisionReady&&winterRiddleTablesReady;
+      return send(res,ok?200:503,{ok,authSchemaReady,backupRevisionReady,winterRiddleTablesReady});
+    }catch{return send(res,503,{ok:false,error:"Database connection failed"});}
   }
   if(req.method==="POST"&&u.pathname==="/api/auth/signup"){
     try{
