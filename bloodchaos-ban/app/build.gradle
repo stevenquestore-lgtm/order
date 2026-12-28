@@ -10,8 +10,8 @@ android {
         applicationId 'com.bloodchaos.ban'
         minSdk 26
         targetSdk 35
-        versionCode 555
-        versionName '1.7.439'
+        versionCode 556
+        versionName '1.7.440'
     }
 
     // Package a small starter set; the complete offline music library is downloaded separately and retained in app-private storage.
