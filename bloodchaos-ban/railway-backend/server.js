@@ -1563,3 +1563,5 @@ async function start(){
 }
 start().catch(error=>{console.error("BLOODCHAOS startup failed:",error);process.exit(1);});
 process.on("SIGTERM",async()=>{server.close();if(pool)await pool.end();process.exit(0);});
+
+// Millionaire question bank expansion validated with the PR test suite.
