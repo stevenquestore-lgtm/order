@@ -70,7 +70,7 @@ function selectVideo(hit: any, group: { id: string; label: string }) {
 async function loadQuery(apiKey: string, term: string, order: string, group: { id: string; label: string }, forceFresh = false) {
   // Pixabay exposes at most 500 results per query: with 200 per page, pages 1–3 cover the full accessible range.
   const page = 1 + Math.floor(Math.random() * 3);
-  const key = "curated-v10-fallback-genre3|" + group.id + "|" + term + "|" + page + "|" + order;
+  const key = "curated-v11-mobile720-genre3|" + group.id + "|" + term + "|" + page + "|" + order;
   const saved = cache.get(key);
   if (!forceFresh && saved && saved.until > Date.now()) return { videos: saved.videos, cached: true };
   const flightKey = key;
