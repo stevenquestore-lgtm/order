@@ -252,7 +252,7 @@ test('Tik Blood samples fresh rotating Pixabay pages', () => {
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v11:"'));
-  assert.ok(js.includes('const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v8"'));
+  assert.ok(js.includes('const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v10"'));
   assert.ok(js.includes('localStorage.setItem(CACHE_KEY + activeCategory'));
   assert.ok(js.includes('const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"]'));
   assert.ok(js.includes('localStorage.getItem(legacyKey)'));
