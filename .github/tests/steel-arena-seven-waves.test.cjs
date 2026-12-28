@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const server=read('bloodchaos-ban/railway-backend/server.js');
 
 test('arcade mini-games launch locally before server rewards finish syncing',()=>{
  const js=read('bloodchaos-ban/app/src/main/assets/www/arcade-games.js');
