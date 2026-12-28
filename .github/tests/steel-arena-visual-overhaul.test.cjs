@@ -13,14 +13,14 @@ test('Steel Arena uses cinematic color mapping without changing game rules',()=>
  assert.match(game,/saturate\(1\.08\) contrast\(1\.035\)/);
  assert.match(html,/steel-arena\.js/);
  assert.match(game,/if\(wave>=7\)/);
- assert.match(game,/validKills/);
+ assert.match(game,/runWaveRewards\[wave\]=reward/);\n assert.match(game,/claimWaveReward\(\)/);
 });
 test('all three battle maps receive detailed procedural ground textures',()=>{
  assert.match(game,/function makeArenaGroundTexture\(mapName\)/);
  for(const map of ['depot','canyon','arctic'])assert.ok(game.includes(map+':'));
  assert.match(game,/new THREE\.CanvasTexture\(canvas\)/);
  assert.match(game,/texture\.anisotropy=Math\.min\(4/);
- assert.match(game,/floorMaterial\.map=makeArenaGroundTexture\(selectedMap\)/);
+ assert.match(game,/arenaGroundTexture=makeArenaGroundTexture\(selectedMap\)/);
 });
 test('battlefield surface markings and weather-aware material details are added without touching reward APIs',()=>{
  assert.match(game,/function addBattlefieldSurfaceDetails\(parent,mapName\)/);
