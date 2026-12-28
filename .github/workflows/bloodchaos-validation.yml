@@ -127,6 +127,8 @@ jobs:
         run: node --test .github/tests/steel-arena-visual-overhaul.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
       - name: Test Steel Arena cinematic tank geometry and combat effects
         run: node --test .github/tests/steel-arena-cinematic-effects.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
+      - name: Test Steel Arena atmospheric lighting and projectile effects
+        run: node --test .github/tests/steel-arena-atmospheric-fx.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
       - name: Test pinned BLOOD SPACE asset downloads retry transient failures
         run: node --test .github/tests/blastar-asset-download-retry.test.cjs
 
