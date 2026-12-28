@@ -298,7 +298,7 @@ const server=http.createServer(async(req,res)=>{
       const b=await readJson(req),email=String(b.email||"").trim().toLowerCase();
       const generic={ok:true,message:"Если аккаунт существует, письмо восстановления будет отправлено."};
       if(!pool||!RESEND_API_KEY||!EMAIL_FROM)return send(res,200,generic);
-      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return send(res,200,generic);
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(res,200,generic);
       if(!allowAttempt("password-reset:"+email,3,60*60*1000))return send(res,200,generic);
       const found=await pool.query("select id,email from bc_users where email=$1",[email]);
       if(found.rowCount){try{await issuePasswordReset(found.rows[0])}catch(error){console.error("BLOODCHAOS password reset delivery failed:",error.message)}}
