@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),API='https://bloodchaos-api-production.up.railway.app',SESSION_KEY='bc_railway_session_v1';
 const prizes=[500,1000,2000,3000,5000,7000,10000,15000,20000,25000,35000,45000,60000,80000,100000];
-const soundFiles=['1562056478_02621.mp3','1562056509_09017.mp3','1562056584_sound_01429.mp3','1562056652_z_uk-pet-iz-butylki-2-otryzhka.mp3','1562056727_6b494ebd093b438.mp3'];
+const soundFiles=["1562056478_02621.mp3","1562056509_09017.mp3","1562056584_sound_01429.mp3","1562056652_z_uk-pet-iz-butylki-2-otryzhka.mp3","1562056727_6b494ebd093b438.mp3","1562056861_8c546d493311c0c.mp3","1562056862_20d88a6a050a482.mp3","1562056970_a9697f341812ac0.mp3","1562056982_c9aa8c41d449908.mp3","1562057198_67434f473b2aba6.mp3","1562057522_simpsony-barni.mp3","1562057598_5ce1dd4a254d33a.mp3","1562057662_3eb6d1b43998aeb.mp3","1562057662_4ca9329904c8c96.mp3","1562057994_85d002ab0b52938.mp3","1562057997_45de5b140e0d0f9.mp3","1562058420_ab185d2410e2bbf.mp3","belching-12.mp3","belching-strong (1).mp3","belching-strong.mp3","nausea-severe-male-belching.mp3","option-1 (1).mp3","option-1.mp3","option-21 (1).mp3","option-21.mp3"];
 let game=null,index=0,earned=0,answered=false,finished=false;
 const fmt=n=>Number(n||0).toLocaleString('ru-RU'),say=t=>{$('millionaireFeedback').textContent=t};
 function playBurp(){try{const a=new Audio('./burp-sounds/'+soundFiles[Math.floor(Math.random()*soundFiles.length)]);a.volume=.32;a.play().catch(()=>{})}catch(e){}}
