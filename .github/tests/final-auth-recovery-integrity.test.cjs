@@ -30,8 +30,9 @@ test('password reset requests do not reveal whether an email is registered',()=>
  assert.match(route,/return send\(res,200,generic\)/);
  assert.match(route,/allowAttempt\("password-reset:"\+email,3,/);
  assert.match(route,/if\(found\.rowCount\)\{try\{await issuePasswordReset/);
- assert.match(route,/purpose,expires_at\) values\(\$1,\$2,\$3,'reset',now\(\)\+interval '30 minutes'\)/);
- assert.match(route,/sha\(token\)/);
+ const issuer=server.slice(server.indexOf('async function issuePasswordReset'),server.indexOf('async function issueVerification'));
+ assert.match(issuer,/purpose,expires_at\) values\(\$1,\$2,\$3,'reset',now\(\)\+interval '30 minutes'\)/);
+ assert.match(issuer,/sha\(token\)/);
 });
 
 test('reset confirmation is single-use, expires, hashes the new password and revokes existing sessions',()=>{
