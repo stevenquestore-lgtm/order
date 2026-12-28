@@ -664,6 +664,7 @@ const server=http.createServer(async(req,res)=>{
       await db.query("begin");
       await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
       let wallet=(await db.query("select * from bc_wallets where user_id=$1 for update",[user.id])).rows[0];
+      const today=String((await db.query("select current_date::text as today")).rows[0].today);
       const buildState=async()=>{
         const rows=await db.query("select question_id,correct,reward_bc from bc_winter_tree_riddle_answers where user_id=$1 and riddle_date=current_date order by answered_at",[user.id]);
         const answered=new Map(rows.rows.map(x=>[x.question_id,x]));
@@ -694,7 +695,7 @@ const server=http.createServer(async(req,res)=>{
       await db.query("insert into bc_winter_tree_riddle_answers(user_id,riddle_date,question_id,answer_id,correct,reward_bc,request_id) values($1,current_date,$2,$3,$4,$5,$6)",[user.id,questionId,answerId,correct,reward,requestId]);
       if(reward>0){
         wallet=(await db.query("update bc_wallets set balance=balance+$2,lifetime_earned=lifetime_earned+$2,daily_earned=daily_earned+$2,updated_at=now() where user_id=$1 returning *",[user.id,reward])).rows[0];
-        const key="winter-tree-riddle:"+new Date().toISOString().slice(0,10)+":"+questionId;
+        const key="winter-tree-riddle:"+today+":"+questionId;
         await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'winter_tree_riddle_reward',$3,$4,$5,'earn','winter_tree_riddle',$4,$6) on conflict do nothing",[user.id,reward,questionId,key,wallet.balance,"Загадка зимней ёлки"]);
       }
       const state=await buildState(),response={correct,reward_bc:reward,...state,balance:Number(wallet.balance||0)};
