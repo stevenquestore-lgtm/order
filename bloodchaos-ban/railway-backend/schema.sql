@@ -2335,3 +2335,28 @@ begin
   end if;
 end
 $bc_market_restore$;
+
+
+-- Daily home-screen winter tree riddles. One answer per account/question/day.
+create table if not exists bc_winter_tree_riddle_answers (
+ user_id uuid not null references bc_users(id) on delete cascade,
+ riddle_date date not null default current_date,
+ question_id text not null,
+ answer_id text not null,
+ correct boolean not null,
+ reward_bc integer not null default 0 check(reward_bc in (0,50)),
+ request_id uuid not null,
+ answered_at timestamptz not null default clock_timestamp(),
+ primary key(user_id,riddle_date,question_id),
+ unique(user_id,request_id)
+);
+create index if not exists bc_winter_tree_riddle_answers_user_day_idx
+ on bc_winter_tree_riddle_answers(user_id,riddle_date,answered_at desc);
+
+create table if not exists bc_winter_tree_riddle_requests (
+ user_id uuid not null references bc_users(id) on delete cascade,
+ request_id uuid not null,
+ response jsonb,
+ created_at timestamptz not null default clock_timestamp(),
+ primary key(user_id,request_id)
+);
