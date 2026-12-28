@@ -1312,6 +1312,7 @@ const server=http.createServer(async(req,res)=>{
     try{
       const user=await authUser(req),bank=BC_MILLIONAIRE_QUESTIONS,ids=[0,1,2,3,4].flatMap((start)=>shuffle(Array.from({length:5},(_,i)=>start*5+i)).slice(0,3)),sessionId=randomUUID();
       await db.query("begin");
+      await db.query("select id from bc_users where id=$1 for update",[user.id]);
       await db.query("update bc_millionaire_sessions set status='expired',finished_at=now() where user_id=$1 and status='active'",[user.id]);
       await db.query("insert into bc_millionaire_sessions(session_id,user_id,question_ids) values($1,$2,$3::jsonb)",[sessionId,user.id,JSON.stringify(ids)]);
       await db.query("commit");
