@@ -251,7 +251,7 @@ test('Tik Blood samples fresh rotating Pixabay pages', () => {
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
-  assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v10:"'));
+  assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v11:"'));
   assert.ok(js.includes('const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v8"'));
   assert.ok(js.includes('localStorage.setItem(CACHE_KEY + activeCategory'));
   assert.ok(js.includes('const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"]'));
@@ -486,7 +486,7 @@ test('Tik Blood tap on a paused player resumes the video instead of leaving the 
 test('Tik Blood selects HD renditions and invalidates the previous low-resolution feed cache',()=>{
  const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
  assert.ok(edge.includes('const hdCandidates = variants.filter(v =>'));
- assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 1920'));
+ assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 1280'));
  assert.ok(edge.includes('MIN_VIDEO_SHORT_SIDE = 720'));
  assert.ok(edge.includes('candidates[candidates.length - 1]'));
  assert.ok(edge.includes('curated-v10-fallback-genre3|'));
@@ -555,9 +555,9 @@ test('Tik Blood keeps archive downloads out of playback and preserves fallback v
   assert.doesNotMatch(js, /BloodChaosMusicPack\?\.download\?\.\(['\"]tikblood['\"]\)/);
   assert.match(js, /Do not compete with active video playback for bandwidth/);
   assert.match(html, /ЗАГРУЖАЕТСЯ В РАЗДЕЛЕ «МУЗЫКА»/);
-  assert.match(server, /MAX_VIDEO_LONG_SIDE = 1920/);
-  assert.match(server, /const usable=hd.length\?hd:variants/);
-  assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1920/);
+  assert.match(server, /MAX_VIDEO_LONG_SIDE = 1280/);
+  assert.match(server, /const usable=hd.length\?hd:\(capped.length\?capped:variants\)/);
+  assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1280/);
   assert.match(edge, /const usable = hdCandidates\.length \? hdCandidates : variants/);
   assert.match(edge, /curated-v10-fallback-genre3/);
   assert.match(css, /tb-category-strip\{display:none!important\}/);
