@@ -58,7 +58,7 @@ test('live Railway backend enforces seven-wave survival and the exact BCoin rewa
  assert.match(route,/Math\.min\(validKills\*3\+\(wave===7\?300:0\),Math\.max\(0,3000-/);
  assert.match(route,/bc_steel_wave_rewards/);
  assert.match(route,/bc_steel_wave_requests/);
- assert.match(route,/steel-wave:\+runId\+":"\+wave/);
+ assert.match(route,/steel-wave:"\+runId\+":"\+wave/);
  assert.match(route,/bc_coin_ledger/);
 });
 
