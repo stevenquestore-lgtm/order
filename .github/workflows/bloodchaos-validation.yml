@@ -120,7 +120,7 @@ jobs:
       - name: Test BLOODCHAOS priority range targets, seven tactical scenarios and casino contracts
         run: node --test .github/tests/arcade-priority-objectives.test.cjs .github/tests/casino-daily-contracts.test.cjs
       - name: Test 228-level Burp scenario game
-        run: node --check bloodchaos-ban/app/src/main/assets/www/burp-game.js && node .github/tests/burp-game.test.cjs
+        run: node --check bloodchaos-ban/app/src/main/assets/www/millionaire.js && node .github/tests/burp-game.test.cjs
       - name: Test Steel Arena seven-wave Railway rewards and idempotent retries
         run: node --test .github/tests/steel-arena-seven-waves.test.cjs
       - name: Test Steel Arena cinematic ground rendering and map details
