@@ -156,9 +156,9 @@ async function checkPassword(password,encoded){
   const expected=Buffer.from(keyHex,"hex"),actual=Buffer.from(await scrypt(password,Buffer.from(saltHex,"hex"),expected.length));
   return expected.length===actual.length&&timingSafeEqual(expected,actual);
 }
-async function createSession(user){
+async function createSession(user,executor=pool){
   const refresh=randomBytes(48).toString("base64url"),id=randomUUID();
-  await pool.query("insert into bc_sessions(id,user_id,refresh_token_hash,expires_at) values($1,$2,$3,now()+interval '30 days')",[id,user.id,sha(refresh)]);
+  await executor.query("insert into bc_sessions(id,user_id,refresh_token_hash,expires_at) values($1,$2,$3,now()+interval '30 days')",[id,user.id,sha(refresh)]);
   return {access_token:signAccessToken(user),refresh_token:refresh,token_type:"bearer",expires_in:900,user:{id:user.id,email:user.email,username:user.username||null}};
 }
 async function sendVerification(email,token){
@@ -166,6 +166,17 @@ async function sendVerification(email,token){
   const link=PUBLIC_API_URL+"/api/auth/verify?token="+encodeURIComponent(token);
   const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:EMAIL_FROM,to:[email],subject:"Подтверждение аккаунта BLOODCHAOS",html:'<div style="font-family:Arial,sans-serif"><h2>BLOODCHAOS</h2><p>Подтверди адрес электронной почты, чтобы активировать аккаунт.</p><p><a href="'+link+'">Подтвердить email</a></p><p>Ссылка действует 30 минут. Если ты не создавал аккаунт, просто проигнорируй письмо.</p></div>'})});
   if(!response.ok)throw Object.assign(new Error("Не удалось отправить письмо подтверждения"),{status:502});
+}
+async function sendPasswordReset(email,token){
+  if(!RESEND_API_KEY||!EMAIL_FROM)throw Object.assign(new Error("Email delivery is not configured yet"),{status:503});
+  const link=PUBLIC_API_URL+"/api/auth/reset?token="+encodeURIComponent(token);
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:EMAIL_FROM,to:[email],subject:"Восстановление пароля BLOODCHAOS",html:'<div style="font-family:Arial,sans-serif"><h2>BLOODCHAOS</h2><p>Для смены пароля открой ссылку ниже. Она действует 30 минут и используется один раз.</p><p><a href="'+link+'">Восстановить пароль</a></p><p>Если ты не запрашивал восстановление, просто проигнорируй письмо.</p></div>'})});
+  if(!response.ok)throw Object.assign(new Error("Не удалось отправить письмо восстановления"),{status:502});
+}
+async function issuePasswordReset(user){
+  const token=randomBytes(32).toString("base64url"),id=randomUUID();
+  await pool.query("insert into bc_email_tokens(id,user_id,token_hash,purpose,expires_at) values($1,$2,$3,'reset',now()+interval '30 minutes')",[id,user.id,sha(token)]);
+  await sendPasswordReset(user.email,token);
 }
 async function issueVerification(user){
   const token=randomBytes(32).toString("base64url"),id=randomUUID();
@@ -250,16 +261,16 @@ const server=http.createServer(async(req,res)=>{
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128||username.length<3||username.length>20)return send(res,400,{error:"Проверь email, пароль от 8 символов и ник 3–20 символов."});
       if(passwordConfirm&&password!==passwordConfirm)return send(res,400,{error:"Пароли не совпадают."});
       const id=randomUUID(),passwordHash=await hashPassword(password);
-      const db=await pool.connect();
+      const db=await pool.connect();let session;
       try{
         await db.query("begin");
         await db.query("insert into bc_users(id,email,password_hash,email_verified_at) values($1,$2,$3,now())",[id,email,passwordHash]);
         await db.query("insert into bc_profiles(user_id,username) values($1,$2)",[id,username]);
         await db.query("insert into bc_wallets(user_id,balance) values($1,0)",[id]);
+        session=await createSession({id,email,username},db);
         await db.query("commit");
       }catch(e){await db.query("rollback");if(e.code==="23505")return send(res,409,{error:"Email или ник уже используется"});throw e;}
       finally{db.release();}
-      const session=await createSession({id,email,username});
       return send(res,201,{ok:true,session,message:"Аккаунт создан. Сохрани пароль в надёжном месте."});
     }catch(e){return send(res,e.status||500,{error:e.message||"Registration failed"});}
   }
@@ -281,6 +292,41 @@ const server=http.createServer(async(req,res)=>{
       await pool.query("update bc_users set email_verified_at=coalesce(email_verified_at,now()),updated_at=now() where id=$1",[r.rows[0].user_id]);
       return sendHtml(res,200,"<!doctype html><meta name='viewport' content='width=device-width'><title>BLOODCHAOS</title><h2>Email подтверждён</h2><p>Вернись в приложение BLOODCHAOS и войди в аккаунт.</p>");
     }catch{return sendHtml(res,500,"Не удалось подтвердить email. Попробуй позже.");}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/auth/password-reset/request"){
+    try{
+      const b=await readJson(req),email=String(b.email||"").trim().toLowerCase();
+      const generic={ok:true,message:"Если аккаунт существует, письмо восстановления будет отправлено."};
+      if(!pool||!RESEND_API_KEY||!EMAIL_FROM)return send(res,200,generic);
+      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return send(res,200,generic);
+      if(!allowAttempt("password-reset:"+email,3,60*60*1000))return send(res,200,generic);
+      const found=await pool.query("select id,email from bc_users where email=$1",[email]);
+      if(found.rowCount){try{await issuePasswordReset(found.rows[0])}catch(error){console.error("BLOODCHAOS password reset delivery failed:",error.message)}}
+      return send(res,200,generic);
+    }catch(error){return send(res,200,{ok:true,message:"Если аккаунт существует, письмо восстановления будет отправлено."});}
+  }
+  if(req.method==="GET"&&u.pathname==="/api/auth/reset"){
+    const token=String(u.searchParams.get("token")||"");
+    if(!/^[A-Za-z0-9_-]{32,100}$/.test(token))return sendHtml(res,400,"Ссылка восстановления недействительна или устарела.");
+    const page="<!doctype html><html lang='ru'><meta name='viewport' content='width=device-width,initial-scale=1'><title>BLOODCHAOS · Новый пароль</title><body style='margin:0;background:#10131a;color:#fff;font:16px Arial;display:grid;place-items:center;min-height:100vh'><main style='width:min(90vw,420px);padding:24px;background:#1b202b;border-radius:16px'><h2>BLOODCHAOS</h2><p>Создай новый пароль длиной от 8 символов.</p><form id='f'><input id='p' type='password' minlength='8' maxlength='128' autocomplete='new-password' required placeholder='Новый пароль' style='box-sizing:border-box;width:100%;padding:14px;margin:8px 0'><input id='c' type='password' minlength='8' maxlength='128' autocomplete='new-password' required placeholder='Повтори пароль' style='box-sizing:border-box;width:100%;padding:14px;margin:8px 0'><button style='width:100%;padding:14px;margin-top:12px'>СОХРАНИТЬ НОВЫЙ ПАРОЛЬ</button></form><p id='s'></p></main><script>const token="+JSON.stringify(token)+";document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const p=document.getElementById('p').value,c=document.getElementById('c').value,s=document.getElementById('s');if(p.length<8||p.length>128||p!==c){s.textContent='Пароли не совпадают или слишком короткие.';return}const b=e.submitter;b.disabled=true;s.textContent='СОХРАНЯЮ…';try{const r=await fetch('/api/auth/password-reset/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password:p,passwordConfirm:c})});const d=await r.json();if(!r.ok)throw Error(d.error||'Ссылка недействительна или устарела.');s.textContent='Пароль изменён. Вернись в приложение и войди с новым паролем.'}catch(x){s.textContent=x.message}finally{b.disabled=false}})</script></body></html>";
+    return sendHtml(res,200,page);
+  }
+  if(req.method==="POST"&&u.pathname==="/api/auth/password-reset/confirm"){
+    try{
+      if(!pool)return send(res,503,{error:"Database unavailable"});
+      const b=await readJson(req),token=String(b.token||""),password=String(b.password||""),confirm=String(b.passwordConfirm||"");
+      if(!/^[A-Za-z0-9_-]{32,100}$/.test(token)||password.length<8||password.length>128||password!==confirm)return send(res,400,{error:"Проверь ссылку и введи одинаковые пароли длиной от 8 символов."});
+      const passwordHash=await hashPassword(password),db=await pool.connect();
+      try{
+        await db.query("begin");
+        const used=await db.query("update bc_email_tokens set used_at=now() where token_hash=$1 and purpose='reset' and used_at is null and expires_at>now() returning user_id",[sha(token)]);
+        if(!used.rowCount){await db.query("rollback");return send(res,400,{error:"Ссылка восстановления недействительна или устарела."});}
+        await db.query("update bc_users set password_hash=$1,updated_at=now() where id=$2",[passwordHash,used.rows[0].user_id]);
+        await db.query("update bc_sessions set revoked_at=now() where user_id=$1 and revoked_at is null",[used.rows[0].user_id]);
+        await db.query("commit");
+        return send(res,200,{ok:true});
+      }catch(error){await db.query("rollback");throw error;}finally{db.release();}
+    }catch(error){return send(res,error.status||500,{error:error.message||"Не удалось изменить пароль."});}
   }
   if(req.method==="POST"&&u.pathname==="/api/auth/login"){
     try{
