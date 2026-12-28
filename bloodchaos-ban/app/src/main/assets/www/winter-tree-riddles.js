@@ -9,7 +9,8 @@
  function render(){
   const p=state?.progress||{total:10,answered:0,correct:0,rewarded:0};
   progress.textContent=p.answered+'/'+p.total+' решено · '+p.correct+' верно · '+p.rewarded+' BC получено';
-  if(state?.complete||!state?.current){
+  if(!state){content.hidden=true;retry.hidden=true;return}
+  if(state.complete||!state.current){
    content.hidden=true;showStatus('✦ Все 10 загадок на сегодня пройдены. Ты получил '+p.rewarded+' BC из возможных 500. Возвращайся завтра!');
    retry.hidden=true;return;
   }
@@ -28,7 +29,7 @@
   try{
    const result=await api()?.action('load');
    if(!result||result.error||!result.data)throw result?.error||new Error('Сервис загадок временно недоступен.');
-   state=result.data;pending=null;render();
+   state=result.data;pending=null;status.textContent='';render();
   }catch(error){showStatus(error?.message||'Не удалось загрузить загадки. Проверь интернет и повтори.')}
   finally{busy=false;open.disabled=false;render()}
  }
