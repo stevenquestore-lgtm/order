@@ -111,3 +111,19 @@ The production workflow `.github/workflows/bloodchaos-ban.yml` is the production
 - For every UI change, inspect the rendered screen and interaction path on a mobile viewport. CI/source inspection is not visual acceptance.
 - A physical Android test is required before claiming device-level acceptance.
 - Only the production release workflow may publish the production APK.
+
+
+## 8. Production Railway deployment drift — verified after initial audit
+
+Read-only inspection of the production Railway project found:
+- Service: `BLOODCHAOS API`; latest deployment status is `SUCCESS`.
+- Public API: `https://bloodchaos-api-production.up.railway.app`.
+- Latest deployed backend commit: `de28278e75a3c39d8afed2f295008caf7cb82c7e`.
+- Current GitHub `main`: `5c2a4acaa920a4e6f7e3ffba90311ca4100c0304`, 13 commits ahead of the deployed Railway commit.
+- `bloodchaos-ban/railway-backend/schema.sql` and `package.json` match the deployed commit, but `server.js` does not.
+
+The current Android Tik Blood client builds video URLs through `/api/tik-blood/video`. The current `main` backend contains that proxy route, including a host allowlist for `cdn.pixabay.com`; the currently deployed Railway backend does not. A read-only Railway verifier requested the route with a non-Pixabay host and expected the route's 403 allowlist response, but production returned **404 Not Found**. This confirms deployment drift, not an APK compilation issue.
+
+The current backend also changes feed-cache refresh behavior. These backend changes must be tested against an isolated Railway deployment and then deployed to production as a separate, verified backend step. Do not treat the successful Android APK workflow as proof that Railway has deployed the matching backend.
+
+Railway sandbox creation was attempted for isolated verification but was refused because the connected Railway GitHub App cannot push to `stevenquestore-lgtm/order`. Production deployment was not attempted. Restore the required GitHub App repository permission before relying on Railway sandbox or deploy operations.
