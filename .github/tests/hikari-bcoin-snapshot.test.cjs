@@ -7,30 +7,28 @@ const path=require('node:path');
 const root=path.join(__dirname,'..','..','bloodchaos-ban','app','src','main','assets','www');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 
-test('BCOIN CENTRAL does not render or transfer the retired transaction ledger',()=>{
- const html=read('index.html');
- const central=read('bcoin-central.js');
- const css=read('bcoin-central.css');
- assert.doesNotMatch(html,/bcCentralLedgerPanel|id="bcCentralLedger"/);
- assert.doesNotMatch(central,/BloodChaosCentralSnapshot|recentLedger|state\.ledger/);
- assert.doesNotMatch(css,/bc-central-ledger/);
- assert.match(central,/BloodChaosCoinAPI,\['load',\{\},null\]/,'the existing wallet totals still load from the authenticated wallet RPC');
+test('active BCoin showcase reads the server-owned wallet and inventory',()=>{
+ const coins=read('bloodchaos-coins.js');
+ const online=read('online.js');
+ assert.match(coins,/BloodChaosCoinAPI/);
+ assert.match(coins,/BloodChaosCoinCasesAPI/);
+ assert.match(online,/railwayRequest\('\/api\/coin\/action'/);
+ assert.match(online,/railwayRequest\('\/api\/coin\/cases'/);
+ assert.doesNotMatch(coins,/localStorage\.setItem\([^,]*(?:balance|wallet)/i);
 });
 
-test('HIKARI reads only visible wallet totals and inventory from the active screen',()=>{
+test('HIKARI guide lists the active BCoin showcase, not the retired Central destination',()=>{
  const guide=read('hikari-guide.js');
- const ai=read('hikari-ai.js');
- assert.match(guide,/bcCentralWalletStatus','bcCentralBalance','bcCentralEarned','bcCentralSpent','bcCentralDaily','bcCentralInventoryCount/);
- assert.doesNotMatch(guide,/bcCentralLedger|recentLedger|историю операций|операции bcoin/);
- assert.match(ai,/подтверждённые данные кошелька BCoin, используй только показанные значения/);
- assert.doesNotMatch(ai,/recentLedger|снимок BCOIN CENTRAL/);
+ assert.match(guide,/id:'bcoins',label:'Витрина BCoin'/);
+ assert.doesNotMatch(guide,/id:'bcoin-central'|id:'command-center'|id:'underground'/);
+ assert.match(guide,/Витрина BCoin: единый серверный кошелёк/);
+ assert.match(guide,/Баланс и покупки подтверждаются сервером/);
 });
 
 test('HIKARI wallet guidance stays read-only and never invents missing account values',()=>{
  const guide=read('hikari-guide.js');
  const ai=read('hikari-ai.js');
- assert.match(guide,/bcCentralBalance/);
- assert.match(guide,/Кошелёк BCoin/);
+ assert.match(guide,/серверный BCoin-кошелёк/i);
  assert.match(ai,/Не придумывай функции, элементы интерфейса, состояние аккаунта или результаты операций/);
  assert.match(ai,/Не выполняй и не обещай покупки, траты BCoin/);
  assert.match(ai,/Не придумывай отсутствующие данные/);
