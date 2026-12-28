@@ -240,14 +240,17 @@ async function issueVerification(user){
   await sendVerification(user.email,token);
 }
 const MIN_VIDEO_SHORT_SIDE = 720;
-const MAX_VIDEO_LONG_SIDE = 1920;
+const MAX_VIDEO_LONG_SIDE = 1280;
 function selectVideo(hit, group) {
   const variants=Object.values(hit?.videos||{}).filter(v=>v&&typeof v.url==="string"&&v.url.startsWith("https://")&&Number(v.width)>0&&Number(v.height)>0);
   if(!variants.length)return null;
   // Prefer portrait HD, but never discard an otherwise playable clip just because
   // Pixabay does not expose a 720p rendition for it.
   const hd=variants.filter(v=>Math.min(Number(v.width),Number(v.height))>=MIN_VIDEO_SHORT_SIDE&&Math.max(Number(v.width),Number(v.height))<=MAX_VIDEO_LONG_SIDE);
-  const usable=hd.length?hd:variants;
+  const capped=variants.filter(v=>Math.max(Number(v.width),Number(v.height))<=MAX_VIDEO_LONG_SIDE);
+  // Prefer 720p-or-better sources capped at 1280px; if none exist, use the
+  // best rendition within that mobile cap before falling back to any source.
+  const usable=hd.length?hd:(capped.length?capped:variants);
   const portrait=usable.filter(v=>Number(v.height)>Number(v.width));
   const list=(portrait.length?portrait:usable).sort((a,b)=>Number(a.width)*Number(a.height)-Number(b.width)*Number(b.height));
   const v=list[list.length-1];
