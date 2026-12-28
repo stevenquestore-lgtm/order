@@ -9,9 +9,9 @@
   // Feed metadata comes from Railway; MP4 bytes stream through the Railway proxy from Pixabay CDN.
   const FEED_URL = "https://bloodchaos-api-production.up.railway.app/api/tik-blood/feed";
   // Keep a small cache for the single mixed feed so refreshes do not repeat cold searches.
-  const CACHE_KEY = "bc_tikblood_pixabay_cache_v10:";
-  const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v8";
-  const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"];
+  const CACHE_KEY = "bc_tikblood_pixabay_cache_v11:";
+  const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v10";
+  const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7", "bc_tikblood_pixabay_cache_v8", "bc_tikblood_pixabay_cache_v9", "bc_tikblood_pixabay_cache_v10"];
   const SEEN_KEY = "bc_tikblood_seen_v1";
   const SEEN_LIMIT = 10000;
   const SOUND_KEY = "bc_tikblood_sound_enabled_v2";
@@ -768,7 +768,7 @@
     element.addEventListener("timeupdate", () => {
       if (element === video && isPageActive()) preloadNext();
     });
-    const armRecovery = (delay = 9500) => {
+    const armRecovery = (delay = 18000) => {
       if (element === video) {
         if (bufferRecoveryTimer) window.clearTimeout(bufferRecoveryTimer);
         const startTime = Number(element.currentTime) || 0;
@@ -781,7 +781,7 @@
           // is intentionally paused or its playback clock actually moved.
           if (element.paused && element.readyState >= 2) return;
           if (progressed && element.readyState >= 2) return;
-          skipStalledVideo(element, "РОЛИК НЕ ЗАГРУЗИЛСЯ ЗА 10 СЕКУНД · ПЕРЕКЛЮЧАЮ…");
+          skipStalledVideo(element, "РОЛИК НЕ ЗАГРУЗИЛСЯ ЗА 18 СЕКУНД · ПЕРЕКЛЮЧАЮ…");
         }, delay);
       } else {
         if (standbyRecoveryTimer) window.clearTimeout(standbyRecoveryTimer);
