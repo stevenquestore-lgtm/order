@@ -246,7 +246,7 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v10-fallback-genre3|" + group.id + "|" + term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "curated-v11-mobile720-genre3|" + group.id + "|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
@@ -297,7 +297,7 @@ test('Tik Blood protects the active stream before warming one upcoming clip', ()
 test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous page-one catalog', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v10-fallback-genre3|" + group.id + "|" + term + "|" + page + "|" + order;'));
+  assert.ok(edge.includes('const key = "curated-v11-mobile720-genre3|" + group.id + "|" + term + "|" + page + "|" + order;'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
 });
 
@@ -306,7 +306,7 @@ test('Tik Blood feed excludes clips shorter than 30 seconds and uses a curated c
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 30'));
   assert.ok(edge.includes('video.duration >= MIN_VIDEO_DURATION_SECONDS'));
-  assert.ok(edge.includes('curated-v10-fallback-genre3|'));
+  assert.ok(edge.includes('curated-v11-mobile720-genre3|'));
 });
 
 test('Tik Blood keeps all separately uploaded music filenames in the shuffled library', () => {
@@ -489,7 +489,7 @@ test('Tik Blood selects HD renditions and invalidates the previous low-resolutio
  assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 1280'));
  assert.ok(edge.includes('MIN_VIDEO_SHORT_SIDE = 720'));
  assert.ok(edge.includes('candidates[candidates.length - 1]'));
- assert.ok(edge.includes('curated-v10-fallback-genre3|'));
+ assert.ok(edge.includes('curated-v11-mobile720-genre3|'));
  assert.ok(!edge.includes('curated-v5-mobile-lite-min30|'));
 });
 
@@ -559,6 +559,6 @@ test('Tik Blood keeps archive downloads out of playback and preserves fallback v
   assert.match(server, /const usable=hd.length\?hd:\(capped.length\?capped:variants\)/);
   assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1280/);
   assert.match(edge, /const usable = hdCandidates\.length \? hdCandidates : \(cappedCandidates\.length \? cappedCandidates : variants\)/);
-  assert.match(edge, /curated-v10-fallback-genre3/);
+  assert.match(edge, /curated-v11-mobile720-genre3/);
   assert.match(css, /tb-category-strip\{display:none!important\}/);
 });
