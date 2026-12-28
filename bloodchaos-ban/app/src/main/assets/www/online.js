@@ -798,6 +798,18 @@ $('signUp').onclick=async()=>{
   say('authStatus',error?.message||'Не удалось создать аккаунт. Проверь интернет и повтори попытку.');
  }finally{signUpBusy=false;if(button)button.disabled=false}
 };
+$('passwordResetRequest')?.addEventListener('click',async()=>{
+ const email=$('authEmail')?.value.trim().toLowerCase()||'',button=$('passwordResetRequest');
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){say('authStatus','СНАЧАЛА ВВЕДИ EMAIL АККАУНТА.');return}
+ if(button)button.disabled=true;say('authStatus','ОТПРАВЛЯЕМ ССЫЛКУ ВОССТАНОВЛЕНИЯ…');
+ try{
+  const response=await fetch(railwayApiBase+'/api/auth/password-reset/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(payload.error||'Не удалось запросить восстановление.');
+  say('authStatus','ЕСЛИ АККАУНТ СУЩЕСТВУЕТ, НА ЕГО ПОЧТУ ОТПРАВЛЕНА ССЫЛКА. ПРОВЕРЬ ВХОДЯЩИЕ И СПАМ.');
+ }catch(error){say('authStatus',error.message||'НЕ УДАЛОСЬ ОТПРАВИТЬ ССЫЛКУ. ПОПРОБУЙ ПОЗЖЕ.')}
+ finally{if(button)button.disabled=false}
+});
 let signInBusy=false;
 $('signIn').onclick=async()=>{
  if(signInBusy)return;
