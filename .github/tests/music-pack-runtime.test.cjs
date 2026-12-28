@@ -45,7 +45,8 @@ assert.match(manager, /if\(typeof status\.online==='boolean'\)return status\.onl
 assert.match(manager, /return typeof navigator==='undefined'\|\|navigator\.onLine!==false/);
 assert.match(manager, /if\(!canAttemptNetwork\(\)\)/);
 assert.doesNotMatch(manager, /if\(!navigator\.onLine\)/);
-assert.match(manager, /startDownload\('tikblood'\)/);
+assert.doesNotMatch(manager, /startDownload\('tikblood'\)/);
+assert.match(manager, /tikRetry\.addEventListener\('click',\(\)=>document\.querySelector\('\.tab\[data-tab="music"\]'\)\?\.click\(\)\)/);
 assert.match(manager, /localPack=!!\(state\.installed&&bundledTrackCount<100\)/);
 assert.match(manager, /'\/music-pack\/manifest\.json'/);
 assert.match(manager, /'\/music-pack\/'/);
