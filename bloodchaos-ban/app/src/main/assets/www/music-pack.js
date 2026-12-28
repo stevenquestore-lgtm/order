@@ -37,10 +37,10 @@
   const current=!!(config&&state.installed&&state.installedSha256&&state.installedSha256.toLowerCase()===config.sha256.toLowerCase());
   if(!bridge()){hint.textContent='ПОЛНАЯ ОФЛАЙН-БИБЛИОТЕКА ДОСТУПНА В ANDROID-ПРИЛОЖЕНИИ';progress.classList.add('hidden');retry?.classList.add('hidden');return;}
   if(state.downloading){
-   hint.textContent='ДОКАЧИВАЮ ПОЛНУЮ БИБЛИОТЕКУ · ЗАГРУЗКА НЕ МЕШАЕТ ПРОСМОТРУ';
+   hint.textContent='ЗАГРУЖАЕТСЯ АРХИВ · ПРИ ПЕРЕХОДЕ В ДРУГОЙ РАЗДЕЛ ЗАГРУЗКА ПРИОСТАНОВИТСЯ';
    status.textContent='ЗАГРУЗКА '+(config&&config.trackCount||176)+' ТРЕКОВ';
    if(percentNode)percentNode.textContent=percent+'%';if(fill)fill.style.width=percent+'%';
-   if(bytes)bytes.textContent=formatBytes(done)+' ИЗ '+formatBytes(total)+' · ОСТАВАЙСЯ В TIK BLOOD ДЛЯ ЗАГРУЗКИ';
+   if(bytes)bytes.textContent=formatBytes(done)+' ИЗ '+formatBytes(total)+' · ПРОГРЕСС СОХРАНЯЕТСЯ ДЛЯ ПРОДОЛЖЕНИЯ';
    progress.classList.remove('hidden');retry?.classList.add('hidden');return;
   }
   if(current){
