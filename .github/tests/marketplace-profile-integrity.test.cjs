@@ -79,5 +79,6 @@ test('profile shows the same server-owned BCoin snapshot and routes directly to 
  assert.match(coins,/window\.BloodChaosCoinSnapshot=\(\)=>state\?/);
  assert.match(app,/async function loadCommanderRatingSnapshot\(force=false\)/);
  assert.doesNotMatch(app,/BloodChaosOpenCommanderProfile/);
- const nav=html.slice(html.indexOf('<nav class="tabs"'),html.indexOf('</nav>',html.indexOf('<nav class="tabs"')));\n assert.doesNotMatch(nav,/data-tab="bcoin-central"/);
+ const nav=html.slice(html.indexOf('<nav class="tabs"'),html.indexOf('</nav>',html.indexOf('<nav class="tabs"')));
+ assert.doesNotMatch(nav,/data-tab="bcoin-central"/);
 });
