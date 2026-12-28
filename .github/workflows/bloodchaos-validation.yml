@@ -170,6 +170,9 @@ jobs:
       - name: Test BCoin-only rewards and XP retirement
         run: node --test .github/tests/bcoin-economy-xp-retirement.test.cjs
 
+      - name: Test Tik Blood mixed feed, video proxy and music lifecycle
+        run: node --test .github/tests/tik-blood-music-integration.test.cjs
+
       - name: Test Tik Blood video playback and feed lifecycle
         run: node --test .github/tests/tik-blood-runtime.test.cjs
       - name: Test optional offline music pack packaging and runtime
