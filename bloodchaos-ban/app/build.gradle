@@ -371,6 +371,7 @@ def downloadBlastarAssets = tasks.register('downloadBlastarAssets') {
                 } catch (Exception error) {
                     lastDownloadError = error.message ?: error.toString()
                     temp.delete()
+                    if (error instanceof GradleException && lastDownloadError.startsWith('BLOOD SPACE asset download failed (')) throw error
                     if (attempt == 5) throw new GradleException("BLOOD SPACE asset download failed after " + attempt + " attempts for " + item.source + ": " + lastDownloadError, error)
                     Thread.sleep(Math.min(15000L, 1000L * (1L << (attempt - 1))))
                 } finally {
