@@ -131,6 +131,9 @@ jobs:
       - name: Syntax-check BLOODCHAOS product marketplace runtime
         run: node --check bloodchaos-ban/app/src/main/assets/www/bloodchaos-market.js
 
+      - name: Test daily winter tree riddles and server BCoin rewards
+        run: node --test .github/tests/winter-tree-riddles.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/winter-tree-riddles.js
+
       - name: Test Winter Wonder gift confirmation and idempotent retry
         run: node --test .github/tests/winter-wonder-runtime.test.cjs
       - name: Test New Year 2027 contest registration, display and draw contract

@@ -656,6 +656,54 @@ const server=http.createServer(async(req,res)=>{
       const result=await pool.query("select public.bc_winter_wonder_completion_action($1,$2) as data",[user.id,action]);return send(res,200,result.rows[0]?.data||{});
     }catch(error){return send(res,error.status||400,{error:error.message||"Не удалось загрузить финал события."});}
   }
+  if(req.method==="POST"&&u.pathname==="/api/winter/tree-riddles"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req,5000),action=String(body.action||"load");
+      if(!["load","answer"].includes(action))return send(res,400,{error:"Неизвестное действие загадок."});
+      await db.query("begin");
+      await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      let wallet=(await db.query("select * from bc_wallets where user_id=$1 for update",[user.id])).rows[0];
+      const today=String((await db.query("select current_date::text as today")).rows[0].today);
+      const buildState=async()=>{
+        const rows=await db.query("select question_id,correct,reward_bc from bc_winter_tree_riddle_answers where user_id=$1 and riddle_date=current_date order by answered_at",[user.id]);
+        const answered=new Map(rows.rows.map(x=>[x.question_id,x]));
+        const current=WINTER_TREE_RIDDLES.find(q=>!answered.has(q.id));
+        return {progress:{total:WINTER_TREE_RIDDLES.length,answered:rows.rowCount,correct:rows.rows.filter(x=>x.correct).length,rewarded:rows.rows.reduce((sum,x)=>sum+Number(x.reward_bc||0),0)},current:current?{id:current.id,prompt:current.prompt,options:current.options}:null,complete:!current};
+      };
+      if(action==="load"){
+        const state=await buildState();await db.query("commit");return send(res,200,{...state,balance:Number(wallet.balance||0)});
+      }
+      const requestId=String(body.requestId||""),questionId=String(body.questionId||""),answerId=String(body.answerId||"");
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)){
+        await db.query("rollback");return send(res,400,{error:"Некорректный ID ответа."});
+      }
+      await db.query("insert into bc_winter_tree_riddle_requests(user_id,request_id) values($1,$2) on conflict(user_id,request_id) do nothing",[user.id,requestId]);
+      const request=await db.query("select response from bc_winter_tree_riddle_requests where user_id=$1 and request_id=$2 for update",[user.id,requestId]);
+      if(request.rows[0]?.response){await db.query("commit");return send(res,200,request.rows[0].response);}
+      const question=WINTER_TREE_RIDDLES.find(q=>q.id===questionId);
+      if(!question||!question.options.some(option=>option.id===answerId)){
+        await db.query("rollback");return send(res,400,{error:"Вопрос или вариант ответа не найден."});
+      }
+      const prior=await db.query("select correct,reward_bc from bc_winter_tree_riddle_answers where user_id=$1 and riddle_date=current_date and question_id=$2",[user.id,questionId]);
+      if(prior.rowCount){
+        const state=await buildState(),response={already_answered:true,correct:!!prior.rows[0].correct,reward_bc:0,...state,balance:Number(wallet.balance||0)};
+        await db.query("update bc_winter_tree_riddle_requests set response=$3::jsonb where user_id=$1 and request_id=$2",[user.id,requestId,JSON.stringify(response)]);
+        await db.query("commit");return send(res,200,response);
+      }
+      const correct=question.answer===answerId,reward=correct?50:0;
+      await db.query("insert into bc_winter_tree_riddle_answers(user_id,riddle_date,question_id,answer_id,correct,reward_bc,request_id) values($1,current_date,$2,$3,$4,$5,$6)",[user.id,questionId,answerId,correct,reward,requestId]);
+      if(reward>0){
+        wallet=(await db.query("update bc_wallets set balance=balance+$2,lifetime_earned=lifetime_earned+$2,daily_earned=daily_earned+$2,updated_at=now() where user_id=$1 returning *",[user.id,reward])).rows[0];
+        const key="winter-tree-riddle:"+today+":"+questionId;
+        await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'winter_tree_riddle_reward',$3,$4,$5,'earn','winter_tree_riddle',$4,$6) on conflict do nothing",[user.id,reward,questionId,key,wallet.balance,"Загадка зимней ёлки"]);
+      }
+      const state=await buildState(),response={correct,reward_bc:reward,...state,balance:Number(wallet.balance||0)};
+      await db.query("update bc_winter_tree_riddle_requests set response=$3::jsonb where user_id=$1 and request_id=$2",[user.id,requestId,JSON.stringify(response)]);
+      await db.query("commit");return send(res,200,response);
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Не удалось загрузить загадки."});}
+    finally{db.release();}
+  }
   if(req.method==="POST"&&u.pathname==="/api/casino/action"){
     try{
       const user=await authUser(req),body=await readJson(req,30000),action=String(body.action||"").trim().toLowerCase(),payload=body.payload&&typeof body.payload==="object"&&!Array.isArray(body.payload)?body.payload:{},requestId=String(body.requestId||"");
@@ -1250,6 +1298,20 @@ const server=http.createServer(async(req,res)=>{
   }
   return send(res,404,{error:"Not found"});
 });
+
+const WINTER_TREE_RIDDLES = [
+ {id:"frost-window",prompt:"Что появляется на стекле зимой и тает от тепла?",answer:"frost",options:[{id:"frost",text:"Иней"},{id:"rain",text:"Дождь"},{id:"dust",text:"Пыль"}]},
+ {id:"snowflake",prompt:"Что падает с неба зимой и состоит из ледяных кристалликов?",answer:"flake",options:[{id:"flake",text:"Снежинка"},{id:"leaf",text:"Лист"},{id:"sand",text:"Песок"}]},
+ {id:"evergreen",prompt:"Какое дерево остаётся зелёным даже зимой?",answer:"fir",options:[{id:"fir",text:"Ель"},{id:"birch",text:"Берёза"},{id:"maple",text:"Клён"}]},
+ {id:"garland",prompt:"Что вешают на ёлку, чтобы она сияла разноцветными огнями?",answer:"lights",options:[{id:"lights",text:"Гирлянду"},{id:"rope",text:"Верёвку"},{id:"paper",text:"Газету"}]},
+ {id:"mittens",prompt:"Что помогает сохранить тепло пальцев на морозе?",answer:"mittens",options:[{id:"mittens",text:"Варежки"},{id:"glasses",text:"Очки"},{id:"belt",text:"Ремень"}]},
+ {id:"blizzard",prompt:"Как называется сильный ветер, который кружит снег?",answer:"blizzard",options:[{id:"blizzard",text:"Метель"},{id:"роса",text:"Роса"},{id:"туман",text:"Туман"}]},
+ {id:"sled",prompt:"На чём можно съехать с заснеженной горки?",answer:"sled",options:[{id:"sled",text:"На санках"},{id:"boat",text:"На лодке"},{id:"bike",text:"На велосипеде"}]},
+ {id:"santa",prompt:"Кто по зимней сказке приносит детям подарки под ёлку?",answer:"santa",options:[{id:"santa",text:"Дед Мороз"},{id:"captain",text:"Капитан"},{id:"gardener",text:"Садовник"}]},
+ {id:"cocoa",prompt:"Как называется горячий шоколадный напиток, который часто пьют зимой?",answer:"cocoa",options:[{id:"cocoa",text:"Какао"},{id:"lemonade",text:"Лимонад"},{id:"kvass",text:"Квас"}]},
+ {id:"icicle",prompt:"Что зимой свисает с крыши в виде длинной ледяной сосульки?",answer:"icicle",options:[{id:"icicle",text:"Сосулька"},{id:"pinecone",text:"Шишка"},{id:"shell",text:"Ракушка"}]}
+];
+
 async function start(){
   if(pool){await initDatabase();console.log("BLOODCHAOS database schema ready");}
   server.listen(PORT,"0.0.0.0",()=>console.log("BLOODCHAOS API listening on "+PORT));
