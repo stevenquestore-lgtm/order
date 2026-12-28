@@ -110,6 +110,9 @@ jobs:
       - name: Test HIKARI UNDERGROUND story progression guidance
         run: node --test .github/tests/hikari-underground-story-guide.test.cjs
 
+      - name: Test atomic signup, one-time password recovery and conflict-safe Railway backups
+        run: node --test .github/tests/auth-recovery-atomicity.test.cjs .github/tests/railway-backup-concurrency.test.cjs
+
       - name: Test online account access verification recovery
         run: node --test .github/tests/online-auth-runtime.test.cjs
       - name: Test Android network startup and automatic reconnect recovery
