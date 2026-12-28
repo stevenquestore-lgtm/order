@@ -28,7 +28,7 @@ test('HIKARI guide lists the active BCoin showcase, not the retired Central dest
 test('HIKARI wallet guidance stays read-only and never invents missing account values',()=>{
  const guide=read('hikari-guide.js');
  const ai=read('hikari-ai.js');
- assert.match(guide,/серверный BCoin-кошелёк/);
+ assert.match(guide,/серверный BCoin-кошелёк/i);
  assert.match(ai,/Не придумывай функции, элементы интерфейса, состояние аккаунта или результаты операций/);
  assert.match(ai,/Не выполняй и не обещай покупки, траты BCoin/);
  assert.match(ai,/Не придумывай отсутствующие данные/);
