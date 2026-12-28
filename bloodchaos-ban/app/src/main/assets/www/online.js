@@ -238,22 +238,23 @@ async function syncRailwayBackup(){
   if(pending?.changes&&typeof pending.changes==='object')for(const [key,value] of Object.entries(pending.changes))if(!backupKeyExcluded(key))merged[key]=value;
   if(Array.isArray(pending?.deleted))for(const key of pending.deleted)delete merged[key];
   const before=localBackupSnapshot();
-  await railwayRequest('/api/state?namespace=app_backup',{method:'PUT',body:JSON.stringify({data:merged})});
+  const saved=await railwayRequest('/api/state?namespace=app_backup',{method:'PUT',body:JSON.stringify({data:merged,baseData:remote})});
   if(!user||user.id!==syncingUserId)return false;
+  const savedPayload=saved.data&&typeof saved.data==='object'&&!Array.isArray(saved.data)?saved.data:merged;
   const after=localBackupSnapshot(),changedDuring=new Set();
   for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
    if(before[key]!==after[key]||Object.prototype.hasOwnProperty.call(before,key)!==Object.prototype.hasOwnProperty.call(after,key))changedDuring.add(key);
   }
   backupApplying=true;
   try{
-   for(const key of new Set([...Object.keys(after),...Object.keys(merged)])){
+   for(const key of new Set([...Object.keys(after),...Object.keys(savedPayload)])){
     if(changedDuring.has(key)||backupKeyExcluded(key))continue;
-    if(typeof merged[key]==='string')localStorage.setItem(key,merged[key]);else localStorage.removeItem(key);
+    if(typeof savedPayload[key]==='string')localStorage.setItem(key,savedPayload[key]);else localStorage.removeItem(key);
    }
-   localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:merged}));
+   localStorage.setItem(backupBaseKey,JSON.stringify({userId:syncingUserId,payload:savedPayload,revision:Number(saved.revision||0)}));
    localStorage.removeItem(pendingKey);
   }finally{backupApplying=false}
-  backupInitialSnapshot=merged;backupDirty=changedDuring.size>0;retryForChanges=backupDirty;
+  backupInitialSnapshot=savedPayload;backupDirty=changedDuring.size>0;retryForChanges=backupDirty;
   say('authStatus','Аккаунт подключён · сохранения синхронизированы с Railway ✓');
   return true;
  }catch(error){
