@@ -191,7 +191,7 @@ async function queryPixabay(group,term,order,page) {
   u.searchParams.set("key",PIXABAY_API_KEY);u.searchParams.set("q",term);u.searchParams.set("lang","en");
   u.searchParams.set("safesearch","true");u.searchParams.set("per_page","200");u.searchParams.set("page",String(page));u.searchParams.set("order",order);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
-  try{const r=await fetch(u,{headers:{Accept:"application/json"},signal:controller.signal});if(!r.ok)throw new Error("Pixabay upstream HTTP "+r.status);const data=await r.json();return (Array.isArray(data.hits)?data.hits:[]).map(h=>selectVideo(h,group)).filter(v=>v&&v.duration>=8);}
+  try{const r=await fetch(u,{headers:{Accept:"application/json"},signal:controller.signal});if(!r.ok)throw new Error("Pixabay upstream HTTP "+r.status);const data=await r.json();return (Array.isArray(data.hits)?data.hits:[]).map(h=>selectVideo(h,group)).filter(v=>v&&v.duration>=30);}
   finally{clearTimeout(timer);}
 }
 async function feed(category,exclude,force=false) {
