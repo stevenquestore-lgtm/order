@@ -4325,3 +4325,25 @@ button:disabled{cursor:not-allowed}
 
 /* Single mixed Tik Blood feed: genres are intentionally hidden. */
 .bc-tikblood-page .tb-category-strip{display:none!important}
+
+
+/* WINTER TREE · DAILY RIDDLES */
+.tree-riddles-card{width:min(100%,620px);margin:14px auto 18px;padding:14px 16px;border:1px solid rgba(164,218,225,.24);border-radius:16px;background:linear-gradient(145deg,rgba(13,34,40,.94),rgba(17,26,38,.96));box-shadow:0 12px 30px rgba(0,0,0,.24);color:#eaf7f7;text-align:left}
+.tree-riddles-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tree-riddles-head>div{display:grid;gap:4px;min-width:0}
+.tree-riddles-head small{font-size:9px;letter-spacing:.18em;color:#9bc8ce}
+.tree-riddles-head b{font-size:15px;letter-spacing:.08em}
+.tree-riddles-head span{font-size:11px;color:#b5c9cc}
+#treeRiddleOpen{flex:0 0 auto;min-height:38px;padding:0 14px;border:1px solid rgba(193,229,226,.38);border-radius:10px;background:rgba(95,150,151,.2);color:#f2ffff;font-size:10px;font-weight:800;letter-spacing:.08em}
+#treeRiddleOpen:disabled,.tree-riddle-options button:disabled{opacity:.6}
+.tree-riddle-panel{margin-top:13px;padding-top:12px;border-top:1px solid rgba(164,218,225,.18)}
+.tree-riddle-status{font-size:12px;line-height:1.55;color:#d4e7e8}
+.tree-riddle-content{display:grid;gap:10px}
+.tree-riddle-count{font-size:9px;letter-spacing:.16em;color:#a8d7dc}
+.tree-riddle-content h3{margin:0;color:#fff;font-size:16px;line-height:1.4}
+.tree-riddle-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tree-riddle-options button{min-height:42px;padding:9px 10px;border:1px solid rgba(176,216,220,.24);border-radius:10px;background:rgba(255,255,255,.06);color:#f4ffff;font-size:12px;font-weight:700}
+.tree-riddle-options button:active{transform:scale(.985)}
+.tree-riddle-options button.correct{border-color:#86d6b3;background:rgba(53,145,111,.22)}
+.tree-riddle-options button.wrong{border-color:#df9a9a;background:rgba(145,53,53,.2)}
+@media(max-width:520px){.tree-riddles-card{padding:12px;margin:10px auto 14px}.tree-riddles-head b{font-size:13px}.tree-riddle-options{grid-template-columns:1fr}.tree-riddle-options button{min-height:40px}}
