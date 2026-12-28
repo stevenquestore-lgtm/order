@@ -137,6 +137,9 @@ jobs:
         run: node --test .github/tests/cluster-ban-runtime.test.cjs
 
 
+      - name: Test BCoin-only active economy and legacy XP compatibility
+        run: node --test .github/tests/bcoin-only-economy.test.cjs
+
       - name: Test Blastar BCoin integration
         run: node --test .github/tests/blastar-bcoin-integration.test.cjs
 
