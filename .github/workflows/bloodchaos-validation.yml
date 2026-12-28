@@ -125,6 +125,10 @@ jobs:
         run: node --test .github/tests/steel-arena-seven-waves.test.cjs
       - name: Test Steel Arena cinematic ground rendering and map details
         run: node --test .github/tests/steel-arena-visual-overhaul.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
+      - name: Test Steel Arena cinematic tank geometry and combat effects
+        run: node --test .github/tests/steel-arena-cinematic-effects.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js
+      - name: Test pinned BLOOD SPACE asset downloads retry transient failures
+        run: node --test .github/tests/blastar-asset-download-retry.test.cjs
 
       - name: Test Steel Arena class signature abilities
         run: node --test .github/tests/steel-arena-class-abilities.test.cjs && node --check bloodchaos-ban/app/src/main/assets/www/steel-arena.js

@@ -113,8 +113,24 @@ function buildTank(color,isPlayer=false,scale=1){
  for(const side of [-1,1]){
   box(hull,.42,.9,3.8,dark,side*1.25,.78,0);
   box(hull,.12,.58,3.35,steel,side*1.25,.78,0);
-  for(let z=-1.35;z<=1.36;z+=.52)cylinder(hull,.27,.27,.12,trim,side*1.25,.55,z,12).rotation.z=Math.PI/2;
-  for(let z=-1.45;z<=1.45;z+=.48)box(hull,.46,.12,.12,steel,side*1.25,.26,z);
+  // Continuous segmented track belt and road-wheel hubs give the vehicle a heavier, more readable silhouette.
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(1,.105,8,40),mat(0x171d1b,.12,.94));
+  belt.rotation.y=Math.PI/2;belt.scale.set(1.78,.57,1);belt.position.set(side*1.36,.62,0);belt.castShadow=true;hull.add(belt);
+  const beltEdge=new THREE.Mesh(new THREE.TorusGeometry(1,.035,6,40),mat(0x64716a,.48,.62));
+  beltEdge.rotation.y=Math.PI/2;beltEdge.scale.set(1.78,.57,1);beltEdge.position.set(side*1.405,.62,0);hull.add(beltEdge);
+  for(let z=-1.35;z<=1.36;z+=.52){
+   cylinder(hull,.27,.27,.12,trim,side*1.25,.55,z,12).rotation.z=Math.PI/2;
+   cylinder(hull,.135,.135,.08,steel,side*1.34,.55,z,12).rotation.z=Math.PI/2;
+   cylinder(hull,.055,.055,.09,mats.gold,side*1.39,.55,z,10).rotation.z=Math.PI/2;
+  }
+  for(let z=-1.45;z<=1.45;z+=.48){
+   box(hull,.46,.12,.12,steel,side*1.25,.26,z);
+   const bolt=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),mats.metal);bolt.position.set(side*1.49,.34,z);hull.add(bolt);
+  }
+  // Layered side skirts and recessed rear exhausts.
+  for(let z=-1.22;z<=.98;z+=.55){const skirt=box(hull,.16,.3,.48,paint,side*1.43,.98,z);skirt.rotation.y=side*.035}
+  const exhaust=box(hull,.28,.22,.42,trim,side*.72,1.35,1.63);exhaust.rotation.x=-.16;
+  const exhaustLip=box(hull,.3,.055,.45,steel,side*.72,1.47,1.63);
  }
  const turret=new THREE.Group();turret.position.set(0,1.48,-.12);group.add(turret);if(isPlayer&&['overlord','wraith','abyss','toxin'].includes(garageSave.paint))addVillainInsignia(turret,garageSave.paint);
  cylinder(turret,.72,.72,.28,trim,0,.05,0,24);
@@ -126,7 +142,17 @@ function buildTank(color,isPlayer=false,scale=1){
  box(barrel,.22,.07,.48,paint,0,-.05,-.8);
  cylinder(turret,.16,.16,.12,mats.gold,0,.59,.1,12);
  const hatch=box(turret,.38,.12,.4,trim,.4,.59,.1);hatch.rotation.z=-.1;
+ const hatchRing=new THREE.Mesh(new THREE.TorusGeometry(.24,.035,7,20),steel);hatchRing.rotation.x=Math.PI/2;hatchRing.position.set(.4,.68,.1);turret.add(hatchRing);
  const antenna=cylinder(turret,.018,.018,.8,steel,-.48,.78,.28,6);antenna.rotation.z=-.12;
+ // Commander optics, reinforced gun mantlet and subtle identification lamps.
+ const mantlet=box(turret,.58,.48,.28,trim,0,.26,-.62);mantlet.rotation.x=-.08;
+ const optic=box(turret,.32,.13,.2,steel,-.42,.58,-.04);optic.rotation.z=-.08;
+ for(const side of [-1,1]){
+  const lens=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),new THREE.MeshStandardMaterial({color:0x9bc7c3,metalness:.25,roughness:.18,emissive:0x244d4b,emissiveIntensity:.3}));
+  lens.position.set(side*.13,.59,-.15);turret.add(lens);
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.13,.09,.08),new THREE.MeshBasicMaterial({color:side===1?0xff5948:0x75b9d1}));
+  lamp.position.set(side*.92,.17,.48);turret.add(lamp);
+ }
  const lamps=box(hull,.35,.14,.12,mats.gold,0,.92,-1.79);
  if(isPlayer)addCollectionCosmetics(group,hull,turret);
  let healthBar=null,healthFill=null;if(isPlayer){const marker=new THREE.PointLight(0x9dd8ae,1.2,5);marker.position.set(0,2.4,0);group.add(marker)}else{healthBar=new THREE.Group();healthBar.position.set(0,3.15,0);const bg=box(healthBar,1.9,.13,.08,mats.dark,0,0,0);healthFill=box(healthBar,1.78,.075,.1,mat(0xc95b48,.1,.6),0,.015,-.015);group.add(healthBar)}
@@ -565,7 +591,19 @@ function fireBossSalvo(from){
  const flash=new THREE.PointLight(0xff7548,4,8);flash.position.copy(origin);scene.add(flash);effects.push({object:flash,life:.1});
 }
 function showHitMarker(killed=false){const m=$('hitMarker');if(!m)return;m.classList.remove('show','kill');void m.offsetWidth;m.classList.add('show');if(killed)m.classList.add('kill')}
-function burst(pos,color=0xe4b978,power=1){const g=new THREE.Group(),particles=[];for(let i=0;i<12;i++){const material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:1});const m=new THREE.Mesh(new THREE.SphereGeometry((.07+Math.random()*.12)*power,6,6),material);m.position.set((Math.random()-.5)*.45,Math.random()*.65,(Math.random()-.5)*.45);g.add(m);particles.push({mesh:m,vx:(Math.random()-.5)*5*power,vy:(.8+Math.random()*4)*power,vz:(Math.random()-.5)*5*power})}g.position.copy(pos);scene.add(g);effects.push({object:g,life:.72,burst:true,particles})}
+function burst(pos,color=0xe4b978,power=1){
+ const g=new THREE.Group(),particles=[];
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.055,7,28),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));
+ ring.rotation.x=Math.PI/2;ring.position.y=.12;g.add(ring);
+ for(let i=0;i<18;i++){
+  const spark=i<13,material=new THREE.MeshBasicMaterial({color:spark?color:0x454b47,transparent:true,opacity:spark?1:.42});
+  const radius=spark?(.055+Math.random()*.085)*power:(.18+Math.random()*.12)*power;
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,spark?7:9,spark?6:7),material);
+  mesh.position.set((Math.random()-.5)*.55,Math.random()*.65,(Math.random()-.5)*.55);g.add(mesh);
+  particles.push({mesh,vx:(Math.random()-.5)*(spark?7:1.6)*power,vy:(spark?1.2+Math.random()*5:.5+Math.random()*1.2)*power,vz:(Math.random()-.5)*(spark?7:1.6)*power,smoke:!spark});
+ }
+ g.position.copy(pos);scene.add(g);effects.push({object:g,life:.9,burst:true,ring,particles});
+}
 async function claimWaveReward(){
  const node=$('waveRewardNotice');if(!node)return;
  if(!activeRunId||!steelOnline||!activeRunUserId){node.textContent='ОФФЛАЙН · НАГРАДА ЗА ВОЛНУ НЕ СОХРАНЯЕТСЯ';return false}
@@ -753,7 +791,7 @@ function update(dt){
  }
  for(let i=shells.length-1;i>=0;i--){const sh=shells[i];sh.life-=dt;sh.mesh.position.addScaledVector(sh.dir,(sh.speed||(sh.enemy?24:36))*dt);let crateHit=-1;for(let ci=destructibles.length-1;ci>=0;ci--){const crate=destructibles[ci].mesh;if(Math.abs(sh.mesh.position.x-crate.position.x)<.58&&Math.abs(sh.mesh.position.z-crate.position.z)<.58&&Math.abs(sh.mesh.position.y-crate.position.y)<1.05){crateHit=ci;break}}if(crateHit>=0){const item=destructibles[crateHit];item.hp--;burst(sh.mesh.position,0xd7b16c,.7);if(item.hp<=0){const pos=item.mesh.position.clone();scene.remove(item.mesh);destructibles.splice(crateHit,1);burst(pos,0xc49b62,1.35)}scene.remove(sh.mesh);shells.splice(i,1);continue}if(blocked(sh.mesh.position.x,sh.mesh.position.z,.25)){burst(sh.mesh.position,0x9b9b80,.65);scene.remove(sh.mesh);shells.splice(i,1);continue}let hitTarget=null;if(sh.enemy){if((u.dodgeTime||0)<=0&&sh.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1,0)))<1.5)hitTarget=player;else for(const a of allies){if(sh.mesh.position.distanceTo(a.position.clone().add(new THREE.Vector3(0,1,0)))<1.8){hitTarget=a;break}}}else{for(const e of enemies){if(sh.mesh.position.distanceTo(e.position.clone().add(new THREE.Vector3(0,1,0)))<2.1){hitTarget=e;break}}}if(hitTarget){const armorImpact=getArmorImpact(hitTarget,sh.dir,hitTarget===player);if(hitTarget!==player){hitTarget.userData.hp-=sh.damage*armorImpact.multiplier;hitTarget.userData.lastArmorImpact=armorImpact.zone;if(!hitTarget.userData.ally)showHitMarker(hitTarget.userData.hp<=0)}const impactColor=armorImpact.zone==='front'?0x9bb7c8:armorImpact.zone==='rear'?0xffd18a:(sh.enemy?0xe35b43:0xe4b978);burst(sh.mesh.position,impactColor,armorImpact.zone==='rear'?1.15:.85);scene.remove(sh.mesh);shells.splice(i,1);if(hitTarget===player){damagePlayer(sh.damage,sh.dir);const flash=$('damageFlash');if(flash){flash.classList.remove('hit');void flash.offsetWidth;flash.classList.add('hit')}paintHud()}else if(hitTarget.userData.ally){if(hitTarget.userData.hp<=0){const ai=allies.indexOf(hitTarget);if(ai>=0)allies.splice(ai,1);scene.remove(hitTarget);updateAllyCount();burst(hitTarget.position,0x829b9b,1.2)}}else if(hitTarget.userData.hp<=0){const wasBoss=!!hitTarget.userData.boss;const idx=enemies.indexOf(hitTarget);if(idx>=0)enemies.splice(idx,1);scene.remove(hitTarget);kills++;waveKills++;if(wasBoss){bossKills++;hideBossIntro();burst(hitTarget.position,0xf0a65a,1.8)}paintHud()}continue}if(sh.life<=0||Math.abs(sh.mesh.position.x)>70||Math.abs(sh.mesh.position.z)>48){scene.remove(sh.mesh);shells.splice(i,1)}}
  updateWeather(dt);
- for(let i=effects.length-1;i>=0;i--){const f=effects[i];f.life-=dt;if(f.burst){for(const p of f.particles||[]){p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.vy-=9.5*dt;p.mesh.material.opacity=Math.max(0,f.life/.72)}f.object.scale.multiplyScalar(1+dt*.35)}if(f.life<=0){scene.remove(f.object);effects.splice(i,1)}}
+ for(let i=effects.length-1;i>=0;i--){const f=effects[i];f.life-=dt;if(f.burst){for(const p of f.particles||[]){p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.vy-=(p.smoke?1.4:9.5)*dt;if(p.smoke)p.mesh.scale.multiplyScalar(1+dt*1.8);p.mesh.material.opacity=Math.max(0,f.life/(p.smoke?.9:.72))}if(f.ring){f.ring.scale.multiplyScalar(1+dt*2.6);f.ring.material.opacity=Math.max(0,f.life/.9)}}if(f.life<=0){scene.remove(f.object);f.object.traverse?.(o=>{if(o.geometry&&o.geometry!==f.ring?.geometry)o.geometry.dispose();if(o.material&&o.material!==mats.dark)o.material.dispose()});effects.splice(i,1)}}
  if(selectedMode==='capture'){const inZone=Math.hypot(player.position.x,player.position.z)<7.1,contested=enemies.some(e=>Math.hypot(e.position.x,e.position.z)<9);if(inZone&&!contested)objectiveProgress=Math.min(100,objectiveProgress+dt*2.6);else if(contested)objectiveProgress=Math.max(0,objectiveProgress-dt*1.1);if(objectiveProgress>=100){operationWon=true;finish()}}
  if(selectedMode==='defense'){objectiveTime=Math.max(0,objectiveTime-dt);if(objectiveTime<=0){operationWon=true;finish()}}
  if(selectedMode!=='survival'){spawnTimer-=dt;if(spawnTimer<=0&&enemies.length<Math.min(3+Math.ceil(wave*.7),8)){spawnEnemy();spawnTimer=Math.max(1.05,2.45-wave*.06)}}

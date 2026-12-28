@@ -342,18 +342,43 @@ def downloadBlastarAssets = tasks.register('downloadBlastarAssets') {
             def temp = new File(target.parentFile, target.name + '.download')
             temp.delete()
             def sourceUrl = "https://raw.githubusercontent.com/" + manifest.repository + "/" + manifest.commit + "/" + item.source
-            def connection = new URL(sourceUrl).openConnection()
-            connection.connectTimeout = 20000
-            connection.readTimeout = 60000
-            connection.setRequestProperty('User-Agent', 'BLOODCHAOS-Android-Build/1.0')
-            if (connection instanceof java.net.HttpURLConnection) {
-                connection.instanceFollowRedirects = true
-                def code = connection.responseCode
-                if (code != 200) throw new GradleException("BLOOD SPACE asset download failed (" + code + "): " + item.source)
+            def lastDownloadError = null
+            def downloaded = false
+            for (int attempt = 1; attempt <= 5 && !downloaded; attempt++) {
+                temp.delete()
+                def connection = null
+                try {
+                    connection = new URL(sourceUrl).openConnection()
+                    connection.connectTimeout = 20000
+                    connection.readTimeout = 60000
+                    connection.setRequestProperty('User-Agent', 'BLOODCHAOS-Android-Build/1.0')
+                    if (connection instanceof java.net.HttpURLConnection) {
+                        connection.instanceFollowRedirects = true
+                        def code = connection.responseCode
+                        if (code != 200) {
+                            def retryable = code == 408 || code == 425 || code == 429 || code >= 500
+                            if (!retryable || attempt == 5) throw new GradleException("BLOOD SPACE asset download failed (" + code + "): " + item.source)
+                            lastDownloadError = "HTTP " + code
+                            connection.disconnect()
+                            Thread.sleep(Math.min(15000L, 1000L * (1L << (attempt - 1))))
+                            continue
+                        }
+                    }
+                    connection.inputStream.withCloseable { input ->
+                        temp.withOutputStream { output -> output << input }
+                    }
+                    downloaded = temp.isFile()
+                } catch (Exception error) {
+                    lastDownloadError = error.message ?: error.toString()
+                    temp.delete()
+                    if (error instanceof GradleException && lastDownloadError.startsWith('BLOOD SPACE asset download failed (')) throw error
+                    if (attempt == 5) throw new GradleException("BLOOD SPACE asset download failed after " + attempt + " attempts for " + item.source + ": " + lastDownloadError, error)
+                    Thread.sleep(Math.min(15000L, 1000L * (1L << (attempt - 1))))
+                } finally {
+                    if (connection instanceof java.net.HttpURLConnection) connection.disconnect()
+                }
             }
-            connection.inputStream.withCloseable { input ->
-                temp.withOutputStream { output -> output << input }
-            }
+            if (!downloaded) throw new GradleException("BLOOD SPACE asset download failed for " + item.source + ": " + lastDownloadError)
             if (!temp.isFile() || temp.length() != (item.size as long)) {
                 def actual = temp.exists() ? temp.length() : 0L
                 temp.delete()
