@@ -31,7 +31,7 @@ test('product gallery remains capped, account-scoped and stored in durable objec
  assert.match(market,/BloodChaosMarketAPI\.uploadImage/);
  assert.match(market,/image_urls:next\.map/);
  assert.match(market,/image_paths:next\.map/);
- assert.match(server,/paths\[i\]\.startsWith\(user\.id\+"\/"+id\+"\/"\)/);
+ assert.match(server,/String\(paths\[i\]\)\.startsWith\(user\.id\+"\/"+id\+"\/"\)/);
  assert.match(server,/bytes\.length>8\*1024\*1024/);
  assert.match(server,/marketS3Request\("PUT"/);
  assert.match(server,/marketS3Request\("DELETE"/);
