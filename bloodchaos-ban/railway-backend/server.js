@@ -1383,7 +1383,7 @@ const server=http.createServer(async(req,res)=>{
       else if(hint==="audience"){const votes=[8,8,8,8];votes[q.c]=76;data.votes=votes}
       else if(hint==="friend"){data.suggestion=q.c}
       else{
-        const excluded=new Set(ids.slice(0,idx+1).map(Number)),choices=shuffle(BC_MILLIONAIRE_QUESTIONS.map((_,i)=>i).filter(i=>!excluded.has(i)));
+        const excluded=new Set(ids.map(Number)),choices=shuffle(BC_MILLIONAIRE_QUESTIONS.map((_,i)=>i).filter(i=>!excluded.has(i)));
         if(!choices.length){await db.query("rollback");return send(res,409,{error:"Нет вопроса для замены."});}
         ids[idx]=choices[0];const replacement=BC_MILLIONAIRE_QUESTIONS[choices[0]];data.question={text:replacement.q,answers:replacement.a};
         await db.query("update bc_millionaire_sessions set question_ids=$2::jsonb where session_id=$1",[sessionId,JSON.stringify(ids)]);
