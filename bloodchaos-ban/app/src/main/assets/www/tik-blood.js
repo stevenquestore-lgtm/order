@@ -6,9 +6,9 @@
   const viewer = $("tbViewer"), page = $("tikblood");
   if (!video || !status || !counter || !viewer || !page) return;
 
-  // Feed metadata comes from Railway; MP4 bytes always stream directly from Pixabay CDN.
+  // Feed metadata comes from Railway; MP4 bytes stream through the Railway proxy from Pixabay CDN.
   const FEED_URL = "https://bloodchaos-api-production.up.railway.app/api/tik-blood/feed";
-  // Keep a small independent feed cache for every genre so switching tabs is instant.
+  // Keep a small cache for the single mixed feed so refreshes do not repeat cold searches.
   const CACHE_KEY = "bc_tikblood_pixabay_cache_v10:";
   const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v8";
   const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"];
