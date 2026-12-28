@@ -800,7 +800,7 @@ $('signUp').onclick=async()=>{
 };
 $('passwordResetRequest')?.addEventListener('click',async()=>{
  const email=$('authEmail')?.value.trim().toLowerCase()||'',button=$('passwordResetRequest');
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){say('authStatus','СНАЧАЛА ВВЕДИ EMAIL АККАУНТА.');return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('authStatus','СНАЧАЛА ВВЕДИ EMAIL АККАУНТА.');return}
  if(button)button.disabled=true;say('authStatus','ОТПРАВЛЯЕМ ССЫЛКУ ВОССТАНОВЛЕНИЯ…');
  try{
   const response=await fetch(railwayApiBase+'/api/auth/password-reset/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
