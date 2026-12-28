@@ -34,3 +34,4 @@ $('millionaireNext')?.addEventListener('click',()=>{if(!answered||!gameNextQuest
 $('millionaireCashout')?.addEventListener('click',cashout);
 document.querySelectorAll('[data-millionaire-hint]').forEach(b=>b.addEventListener('click',()=>hint(b.dataset.millionaireHint)));
 })();
+// Global show refresh regression coverage follows the existing Railway session contract.
