@@ -85,7 +85,7 @@ test('Tik Blood recovers from prolonged buffering and removes broken clips from 
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   assert.match(js, /bufferRecoveryTimer/);
   assert.match(js, /bufferRecoveryAttempts/);
-  assert.match(js, /9500/); assert.match(js, /const progressed = \(Number\(element\.currentTime\)/);
+  assert.match(js, /18000/); assert.match(js, /const progressed = \(Number\(element\.currentTime\)/);
   assert.match(js, /function skipStalledVideo\(/);
   assert.match(js, /ПОВТОРЯЮ ПОПЫТКУ/);
   assert.match(js, /videos = videos\.filter\(item => item && item\.url !== failedUrl\)/);
@@ -254,7 +254,7 @@ test('Tik Blood retires the previous feed cache and remembers its IDs as seen', 
   assert.ok(js.includes('const CACHE_KEY = "bc_tikblood_pixabay_cache_v11:"'));
   assert.ok(js.includes('const LEGACY_CACHE_KEY = "bc_tikblood_pixabay_cache_v10"'));
   assert.ok(js.includes('localStorage.setItem(CACHE_KEY + activeCategory'));
-  assert.ok(js.includes('const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7"]'));
+  assert.ok(js.includes('const LEGACY_CACHE_KEYS = ["bc_tikblood_pixabay_cache_v4", "bc_tikblood_pixabay_cache_v5", "bc_tikblood_pixabay_cache_v6", "bc_tikblood_pixabay_cache_v7", "bc_tikblood_pixabay_cache_v8", "bc_tikblood_pixabay_cache_v9", "bc_tikblood_pixabay_cache_v10"]'));
   assert.ok(js.includes('localStorage.getItem(legacyKey)'));
   assert.ok(js.includes('localStorage.removeItem(legacyKey)'));
   assert.ok(js.includes('const SEEN_LIMIT = 10000'));
