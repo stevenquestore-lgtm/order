@@ -57,10 +57,12 @@ create table if not exists bc_user_state (
   namespace varchar(64) not null,
   payload jsonb not null,
   updated_at timestamptz not null default now(),
+  revision bigint not null default 1 check (revision >= 1),
   primary key(user_id,namespace),
   check (char_length(namespace) between 1 and 64)
 );
 create index if not exists bc_user_state_updated_idx on bc_user_state(user_id,updated_at desc);
+alter table bc_user_state add column if not exists revision bigint not null default 1 check (revision >= 1);
 
 -- BCoin storefront and equipment, using the same Railway account and wallet.
 alter table bc_wallets
