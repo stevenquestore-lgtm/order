@@ -558,7 +558,7 @@ test('Tik Blood keeps archive downloads out of playback and preserves fallback v
   assert.match(server, /MAX_VIDEO_LONG_SIDE = 1280/);
   assert.match(server, /const usable=hd.length\?hd:\(capped.length\?capped:variants\)/);
   assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1280/);
-  assert.match(edge, /const usable = hdCandidates\.length \? hdCandidates : variants/);
+  assert.match(edge, /const usable = hdCandidates\.length \? hdCandidates : \(cappedCandidates\.length \? cappedCandidates : variants\)/);
   assert.match(edge, /curated-v10-fallback-genre3/);
   assert.match(css, /tb-category-strip\{display:none!important\}/);
 });
