@@ -213,7 +213,7 @@
  }
  function handleRequest(input){
   const raw=String(input||'').toLowerCase();
-  if(/bcoin[\\s_-]*central|command[\\s_-]*center|командн(?:ый|ого) центр|underground|андеграунд|подземелье|project[\\s_-]*blood|проект blood/.test(raw)){
+  if(/bcoin[\s_-]*central|command[\s_-]*center|командн(?:ый|ого) центр|underground|андеграунд|подземелье|project[\s_-]*blood|проект blood/.test(raw)){
    return {handled:true,answer:'Этот старый раздел больше не используется в текущей навигации. Для баланса и предметов открой «Ещё» → «Витрина BCoin». Для игровых режимов открой «Игры». Для сезонных подарков вернись на главную. Я могу провести тебя по действующим разделам.'};
   }
   const text=normalise(input);if(!text)return null;
