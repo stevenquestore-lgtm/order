@@ -69,8 +69,8 @@ jobs:
           node --check bloodchaos-ban/app/src/main/assets/www/online.js
           node --check bloodchaos-ban/app/src/main/assets/www/hikari-voice.js
           node --check bloodchaos-ban/app/src/main/assets/www/bc-diagnostics.js
-          node --check bloodchaos-ban/app/src/main/assets/www/burp-game.js
-          node .github/tests/burp-game.test.cjs
+          node --check bloodchaos-ban/app/src/main/assets/www/millionaire.js
+          node --test .github/tests/millionaire-client.test.cjs .github/tests/millionaire-server.test.cjs
           node .github/tests/tik-blood-feed.test.cjs
           node .github/tests/startup-screen-timing.test.cjs
           node .github/tests/music-pack-runtime.test.cjs

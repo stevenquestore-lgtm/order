@@ -22,6 +22,36 @@ const pool = process.env.DATABASE_URL ? new Pool({
   max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 5000
 }) : null;
 
+
+const BC_MILLIONAIRE_PRIZES=[500,1000,2000,3000,5000,7000,10000,15000,20000,25000,35000,45000,60000,80000,100000];
+const BC_MILLIONAIRE_QUESTIONS=[
+{q:"Какая планета Солнечной системы самая большая?",a:["Земля","Юпитер","Сатурн","Нептун"],c:1},
+{q:"Сколько сторон у правильного шестиугольника?",a:["Пять","Шесть","Семь","Восемь"],c:1},
+{q:"Какой океан самый большой на Земле?",a:["Атлантический","Индийский","Тихий","Северный Ледовитый"],c:2},
+{q:"Кто написал роман «Мастер и Маргарита»?",a:["Фёдор Достоевский","Михаил Булгаков","Лев Толстой","Антон Чехов"],c:1},
+{q:"Какой химический символ у золота?",a:["Ag","Gd","Au","Go"],c:2},
+{q:"В каком году пала Берлинская стена?",a:["1985","1987","1989","1991"],c:2},
+{q:"Как называется самая глубокая известная океаническая впадина?",a:["Пуэрто-Рико","Марианская","Японская","Тонга"],c:1},
+{q:"Какой язык программирования создал Гвидо ван Россум?",a:["Ruby","Python","Go","Swift"],c:1},
+{q:"Какой элемент имеет атомный номер 26?",a:["Медь","Железо","Никель","Цинк"],c:1},
+{q:"Кто сформулировал три закона движения?",a:["Галилей","Ньютон","Кеплер","Максвелл"],c:1},
+{q:"Какое государство первым ввело бумажные деньги?",a:["Индия","Китай","Персия","Египет"],c:1},
+{q:"Как называется точка на небесной сфере, противоположная зениту?",a:["Надир","Перигей","Апогей","Азимут"],c:0},
+{q:"Какой математик доказал последнюю теорему Ферма?",a:["Эндрю Уайлс","Алан Тьюринг","Григорий Перельман","Теренс Тао"],c:0},
+{q:"Какой договор 1648 года завершил Тридцатилетнюю войну?",a:["Утрехтский","Вестфальский мир","Версальский","Тильзитский"],c:1},
+{q:"Как называется предел отношения приращения функции к приращению аргумента?",a:["Интеграл","Производная","Детерминант","Ряд Фурье"],c:1},
+{q:"Какой спутник Сатурна обладает плотной азотной атмосферой?",a:["Европа","Титан","Ио","Энцелад"],c:1},
+{q:"Кто автор картины «Постоянство памяти»?",a:["Рене Магритт","Сальвадор Дали","Пабло Пикассо","Клод Моне"],c:1},
+{q:"Как называется раздел биологии, изучающий грибы?",a:["Микология","Бриология","Ихтиология","Орнитология"],c:0},
+{q:"Какой пролив разделяет Азию и Северную Америку?",a:["Гибралтарский","Берингов","Малаккский","Босфор"],c:1},
+{q:"Какое число является основанием натурального логарифма?",a:["π","φ","e","√2"],c:2},
+{q:"Какой физик ввёл термин «энтропия»?",a:["Джеймс Джоуль","Рудольф Клаузиус","Майкл Фарадей","Лорд Кельвин"],c:1},
+{q:"Кто сформулировал теоремы о неполноте в математической логике?",a:["Давид Гильберт","Курт Гёдель","Бертран Рассел","Готлоб Фреге"],c:1},
+{q:"Как называлась столица Хеттского царства?",a:["Угарит","Хаттуса","Ниневия","Вавилон"],c:1},
+{q:"Какой фермент синтезирует РНК на матрице ДНК?",a:["ДНК-лигаза","РНК-полимераза","Хеликаза","Теломераза"],c:1},
+{q:"Какой химический элемент обозначается символом W?",a:["Ванадий","Вольфрам","Висмут","Водород"],c:1}
+];
+
 const GROUPS = [
   { id:"learning", label:"ЗНАНИЯ", terms:["science experiment demonstration","astronomy space documentary","educational physics experiment","how things work engineering"] },
   { id:"nature", label:"ПРИРОДА", terms:["wildlife documentary","ocean life underwater documentary","forest wildlife nature","birds of prey in nature"] },
@@ -1275,6 +1305,113 @@ const server=http.createServer(async(req,res)=>{
       ]);
       return send(res,200,{balance:Number(wallet.rows[0]?.balance||0),updatedAt:wallet.rows[0]?.updated_at||null,history:ledger.rows});
     }catch(e){return send(res,e.status||500,{error:e.message||"Wallet load failed"});}
+  }
+
+  if(req.method==="POST"&&u.pathname==="/api/millionaire/start"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),bank=BC_MILLIONAIRE_QUESTIONS,ids=[0,1,2,3,4].flatMap((start)=>shuffle(Array.from({length:5},(_,i)=>start*5+i)).slice(0,3)),sessionId=randomUUID();
+      await db.query("begin");
+      await db.query("select id from bc_users where id=$1 for update",[user.id]);
+      await db.query("update bc_millionaire_sessions set status='expired',finished_at=now() where user_id=$1 and status='active'",[user.id]);
+      await db.query("insert into bc_millionaire_sessions(session_id,user_id,question_ids) values($1,$2,$3::jsonb)",[sessionId,user.id,JSON.stringify(ids)]);
+      await db.query("commit");
+      const q=bank[ids[0]];
+      return send(res,200,{sessionId,questionNumber:1,total:15,prizes:BC_MILLIONAIRE_PRIZES,question:{text:q.q,answers:q.a},safeMarks:[5,10]});
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Не удалось начать викторину."});}
+    finally{db.release()}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/millionaire/answer"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req,8000),sessionId=String(body.sessionId||""),choice=Number(body.choice),questionNumber=Number(body.questionNumber);
+      if(!/^[0-9a-f-]{36}$/i.test(sessionId)||!Number.isInteger(choice)||choice<0||choice>3||!Number.isInteger(questionNumber)||questionNumber<1||questionNumber>15)return send(res,400,{error:"Некорректный ответ."});
+      await db.query("begin");
+      const result=await db.query("select * from bc_millionaire_sessions where session_id=$1 and user_id=$2 for update",[sessionId,user.id]);
+      if(!result.rowCount){await db.query("rollback");return send(res,404,{error:"Игровая сессия не найдена."});}
+      const game=result.rows[0];
+      if(game.status!=="active"||new Date(game.expires_at)<=new Date()){await db.query("rollback");return send(res,409,{error:"Игровая сессия уже завершена или истекла."});}
+      const ids=Array.isArray(game.question_ids)?game.question_ids:[],idx=Number(game.current_index);
+      if(questionNumber!==idx+1){await db.query("rollback");return send(res,409,{error:"Этот вопрос уже обработан. Обнови экран игры."});}
+      if(idx<0||idx>=15||ids.length!==15){await db.query("rollback");return send(res,409,{error:"Состояние игры повреждено."});}
+      const q=BC_MILLIONAIRE_QUESTIONS[Number(ids[idx])];
+      if(!q){await db.query("rollback");return send(res,500,{error:"Вопрос не найден."});}
+      if(choice!==q.c){
+        const payout=Number(game.safe_reward||0),status="lost";
+        await db.query("update bc_millionaire_sessions set status=$2,reward_bc=$3,finished_at=now() where session_id=$1",[sessionId,status,payout]);
+        let balance=null;
+        if(payout>0){
+          await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+          await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key) values($1,$2,'millionaire_reward',$3,$4) on conflict(user_id,idempotency_key) do nothing",[user.id,payout,sessionId,"millionaire:"+sessionId]);
+          const wallet=await db.query("update bc_wallets set balance=balance+$2,updated_at=now() where user_id=$1 returning balance",[user.id,payout]);balance=Number(wallet.rows[0].balance);
+        }
+        await db.query("commit");
+        return send(res,200,{correct:false,finished:true,reward:payout,balance,questionNumber:idx+1,message:"Неверный ответ. Игра завершена."});
+      }
+      const nextIndex=idx+1,safe=nextIndex===5?5000:nextIndex===10?25000:Number(game.safe_reward||0);
+      if(nextIndex===15){
+        const payout=100000;
+        await db.query("update bc_millionaire_sessions set current_index=15,safe_reward=25000,status='won',reward_bc=$2,finished_at=now() where session_id=$1",[sessionId,payout]);
+        await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+        await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key) values($1,$2,'millionaire_reward',$3,$4) on conflict(user_id,idempotency_key) do nothing",[user.id,payout,sessionId,"millionaire:"+sessionId]);
+        const wallet=await db.query("update bc_wallets set balance=balance+$2,updated_at=now() where user_id=$1 returning balance",[user.id]);
+        await db.query("commit");
+        return send(res,200,{correct:true,finished:true,reward:payout,balance:Number(wallet.rows[0].balance),questionNumber:15,message:"Поздравляем! Главный приз — 100 000 BC!"});
+      }
+      await db.query("update bc_millionaire_sessions set current_index=$2,safe_reward=$3 where session_id=$1",[sessionId,nextIndex,safe]);
+      const next=BC_MILLIONAIRE_QUESTIONS[Number(ids[nextIndex])];
+      await db.query("commit");
+      return send(res,200,{correct:true,finished:false,reward:BC_MILLIONAIRE_PRIZES[idx],safeReward:safe,questionNumber:idx+1,nextQuestion:{text:next.q,answers:next.a},message:"Верно! Продолжай."});
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Не удалось проверить ответ."});}
+    finally{db.release()}
+  }
+
+  if(req.method==="POST"&&u.pathname==="/api/millionaire/hint"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req,4000),sessionId=String(body.sessionId||""),hint=String(body.hint||"");
+      if(!/^[0-9a-f-]{36}$/i.test(sessionId)||!["fifty","audience","friend","replace"].includes(hint))return send(res,400,{error:"Некорректная подсказка."});
+      await db.query("begin");
+      const result=await db.query("select * from bc_millionaire_sessions where session_id=$1 and user_id=$2 for update",[sessionId,user.id]);
+      if(!result.rowCount){await db.query("rollback");return send(res,404,{error:"Игровая сессия не найдена."});}
+      const game=result.rows[0],used=Array.isArray(game.hints_used)?game.hints_used:[];
+      if(game.status!=="active"||new Date(game.expires_at)<=new Date()||used.includes(hint)){await db.query("rollback");return send(res,409,{error:"Эта подсказка уже использована или игра завершена."});}
+      const ids=Array.isArray(game.question_ids)?game.question_ids:[],idx=Number(game.current_index),q=BC_MILLIONAIRE_QUESTIONS[Number(ids[idx])];
+      if(!q){await db.query("rollback");return send(res,409,{error:"Текущий вопрос недоступен."});}
+      let data={hint};
+      if(hint==="fifty"){data.remove=shuffle([0,1,2,3].filter(i=>i!==q.c)).slice(0,2)}
+      else if(hint==="audience"){const votes=[8,8,8,8];votes[q.c]=76;data.votes=votes}
+      else if(hint==="friend"){data.suggestion=q.c}
+      else{
+        const excluded=new Set(ids.map(Number)),choices=shuffle(BC_MILLIONAIRE_QUESTIONS.map((_,i)=>i).filter(i=>!excluded.has(i)));
+        if(!choices.length){await db.query("rollback");return send(res,409,{error:"Нет вопроса для замены."});}
+        ids[idx]=choices[0];const replacement=BC_MILLIONAIRE_QUESTIONS[choices[0]];data.question={text:replacement.q,answers:replacement.a};
+        await db.query("update bc_millionaire_sessions set question_ids=$2::jsonb where session_id=$1",[sessionId,JSON.stringify(ids)]);
+      }
+      used.push(hint);await db.query("update bc_millionaire_sessions set hints_used=$2::jsonb where session_id=$1",[sessionId,JSON.stringify(used)]);
+      await db.query("commit");return send(res,200,data);
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Не удалось использовать подсказку."});}
+    finally{db.release()}
+  }
+  if(req.method==="POST"&&u.pathname==="/api/millionaire/cashout"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req,4000),sessionId=String(body.sessionId||"");
+      if(!/^[0-9a-f-]{36}$/i.test(sessionId))return send(res,400,{error:"Некорректная игровая сессия."});
+      await db.query("begin");
+      const result=await db.query("select * from bc_millionaire_sessions where session_id=$1 and user_id=$2 for update",[sessionId,user.id]);
+      if(!result.rowCount){await db.query("rollback");return send(res,404,{error:"Игровая сессия не найдена."});}
+      const game=result.rows[0];
+      if(game.status!=="active"||Number(game.current_index)<1||new Date(game.expires_at)<=new Date()){await db.query("rollback");return send(res,409,{error:"Сейчас нельзя забрать выигрыш."});}
+      const payout=BC_MILLIONAIRE_PRIZES[Math.min(14,Number(game.current_index)-1)];
+      await db.query("update bc_millionaire_sessions set status='cashed_out',reward_bc=$2,finished_at=now() where session_id=$1",[sessionId,payout]);
+      await db.query("insert into bc_wallets(user_id) values($1) on conflict(user_id) do nothing",[user.id]);
+      await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key) values($1,$2,'millionaire_reward',$3,$4) on conflict(user_id,idempotency_key) do nothing",[user.id,payout,sessionId,"millionaire:"+sessionId]);
+      const wallet=await db.query("update bc_wallets set balance=balance+$2,updated_at=now() where user_id=$1 returning balance",[user.id]);
+      await db.query("commit");
+      return send(res,200,{finished:true,reward:payout,balance:Number(wallet.rows[0].balance),message:"Выигрыш успешно зачислен."});
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Не удалось забрать выигрыш."});}
+    finally{db.release()}
   }
   if(req.method==="POST"&&u.pathname==="/api/wallet/transactions"){
     const db=await pool.connect();
