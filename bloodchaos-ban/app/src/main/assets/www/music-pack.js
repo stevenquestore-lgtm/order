@@ -59,7 +59,7 @@
    status.textContent='ЗАГРУЗКА ПРИОСТАНОВЛЕНА';if(percentNode)percentNode.textContent=percent+'%';if(fill)fill.style.width=percent+'%';
    if(bytes)bytes.textContent=formatBytes(done)+' ИЗ '+formatBytes(total)+' · ПРОГРЕСС СОХРАНЁН';progress.classList.remove('hidden');retry?.classList.remove('hidden');return;
   }
-  hint.textContent='ПОЛНАЯ БИБЛИОТЕКА · '+(config&&config.trackCount||176)+' ТРЕКОВ · ЗАГРУЗКА СТАРТУЕТ ПРИ ВХОДЕ';
+  hint.textContent='ПОЛНАЯ БИБЛИОТЕКА · '+(config&&config.trackCount||176)+' ТРЕКОВ · ЗАГРУЗКА ПО ЗАПРОСУ В РАЗДЕЛЕ МУЗЫКА';
   status.textContent='ОЖИДАЮ ЗАПУСКА';if(percentNode)percentNode.textContent='0%';if(fill)fill.style.width='0%';
   if(bytes)bytes.textContent=formatBytes(total)+' · ПЕРВАЯ ЗАГРУЗКА';progress.classList.add('hidden');retry?.classList.add('hidden');
  }
@@ -138,7 +138,7 @@
    button.classList.remove('hidden');button.textContent='ПРОДОЛЖИТЬ ЗАГРУЗКУ';button.disabled=false;return;
   }
   const size=config?formatBytes(config.size):'';
-  status.textContent='ПОЛНЫЙ АРХИВ · '+(config?config.trackCount:'176')+' ТРЕКОВ · '+size+' · ЗАГРУЗКА ПРИ ВХОДЕ В TIK BLOOD';
+  status.textContent='ПОЛНЫЙ АРХИВ · '+(config?config.trackCount:'176')+' ТРЕКОВ · '+size+' · ЗАГРУЗКА ПО НАЖАТИЮ В РАЗДЕЛЕ МУЗЫКА';
   button.classList.remove('hidden');button.textContent='СКАЧАТЬ ПОЛНУЮ БИБЛИОТЕКУ';button.disabled=false;
  }
  async function startDownload(owner='manual'){
@@ -165,6 +165,11 @@
   }catch(error){state.error=error&&error.message?error.message:'Ошибка запуска загрузки';paint()}
  }
  function buttonBusy(value){const button=$('bcMusicPackDownload');if(button)button.disabled=!!value}
+ function pauseDownloadForNavigation(){
+  const native=bridge();if(!native||typeof native.pauseMusicPackDownload!=='function')return;
+  readNativeStatus();if(!state.downloading)return;
+  native.pauseMusicPackDownload();readNativeStatus();paint();
+ }
  function cancelDownload(owner){
   if(owner!=='tikblood')return false;
   // Invalidate a pending config fetch too, so it cannot start a download after exit.
@@ -179,12 +184,17 @@
  window.BloodChaosMusicPack={loadManifest,trackUrl,download:(owner)=>startDownload(owner||'manual'),cancelDownload,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
  const button=$('bcMusicPackDownload');if(button)button.addEventListener('click',()=>startDownload('manual'));
  const tikRetry=$('tbMusicPackRetry');if(tikRetry)tikRetry.addEventListener('click',()=>startDownload('tikblood'));
- window.addEventListener('online',async()=>{try{await loadConfig();state.error=''}catch(error){state.error=error.message}readNativeStatus();paint();if(isTikBloodVisible()&&!state.installed&&!state.downloading)startDownload('tikblood')});
+ // A restored network connection must not silently start a large archive transfer while Tik Blood is visible.
+ window.addEventListener('online',async()=>{try{await loadConfig();state.error=''}catch(error){state.error=error.message}readNativeStatus();paint()});
  window.addEventListener('bc:music-pack-updated',async()=>{
   readNativeStatus();paint();
   try{await loadConfig()}catch(_){}
   paint();
-  if(isTikBloodVisible()&&!state.installed&&!state.downloading&&!state.error)startDownload('tikblood');
+ });
+ // Leaving Music or opening Tik Blood pauses the archive and keeps its verified partial bytes for later resume.
+ window.addEventListener('bc-view-will-change',event=>{
+  const detail=event.detail||{};
+  if((detail.from==='music'&&detail.to!=='music')||detail.to==='tikblood')pauseDownloadForNavigation();
  });
  (async()=>{try{await loadConfig()}catch(error){state.error=error.message}try{const bundled=await fetch(new URL('music/tracks/manifest.json',document.baseURI).href,{cache:'no-store'});if(bundled.ok){const names=await bundled.json();if(Array.isArray(names))bundledTrackCount=names.filter(name=>typeof name==='string'&&/\.(mp3|m4a)$/i.test(name)).length}}catch(_){}readNativeStatus();paint();if(state.downloading){if(poll)clearInterval(poll);poll=setInterval(()=>{readNativeStatus();paint();if(!state.downloading){clearInterval(poll);poll=null;window.dispatchEvent(new Event('bc:music-pack-updated'))}},900)}})();
 })();
