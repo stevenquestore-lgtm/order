@@ -36,3 +36,15 @@ test('current Railway client sends the remote snapshot as a delta base and adopt
  assert.match(sync,/backupInitialSnapshot=savedPayload/);
  assert.match(sync,/changedDuring/);
 });
+
+test('database health endpoint verifies the new additive backup and winter-riddle tables',()=>{
+ const health=server.slice(server.indexOf('u.pathname==="/health/db"'),server.indexOf('u.pathname==="/api/auth/signup"'));
+ assert.match(health,/to_regclass\('public\.bc_email_tokens'\)/);
+ assert.match(health,/to_regclass\('public\.bc_user_state'\)/);
+ assert.match(health,/to_regclass\('public\.bc_winter_tree_riddle_answers'\)/);
+ assert.match(health,/to_regclass\('public\.bc_winter_tree_riddle_requests'\)/);
+ assert.match(health,/table_name='bc_user_state' and column_name='revision'/);
+ assert.match(health,/backupRevisionReady/);
+ assert.match(health,/winterRiddleTablesReady/);
+ assert.match(health,/return send\(res,ok\?200:503/);
+});
