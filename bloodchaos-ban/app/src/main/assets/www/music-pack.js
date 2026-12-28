@@ -52,10 +52,10 @@
   if(state.error){
    hint.textContent='ЗАГРУЗКА БИБЛИОТЕКИ ПРЕРВАНА · МОЖНО ПРОДОЛЖИТЬ';
    status.textContent='НЕ УДАЛОСЬ ЗАГРУЗИТЬ';if(percentNode)percentNode.textContent=percent+'%';if(fill)fill.style.width=percent+'%';
-   if(bytes)bytes.textContent=state.error;progress.classList.remove('hidden');retry?.classList.remove('hidden');return;
+   if(bytes)bytes.textContent=state.error;progress.classList.remove('hidden');if(retry){retry.textContent='ПОВТОРИТЬ В МУЗЫКЕ';retry.classList.remove('hidden')}return;
   }
   if(state.paused){
-   hint.textContent='ЧАСТЬ АРХИВА УЖЕ СОХРАНЕНА · ДОКАЧАЮ ПРИ ВХОДЕ';
+   hint.textContent='ЧАСТЬ АРХИВА СОХРАНЕНА · ПРОДОЛЖИТЕ В РАЗДЕЛЕ МУЗЫКА';
    status.textContent='ЗАГРУЗКА ПРИОСТАНОВЛЕНА';if(percentNode)percentNode.textContent=percent+'%';if(fill)fill.style.width=percent+'%';
    if(bytes)bytes.textContent=formatBytes(done)+' ИЗ '+formatBytes(total)+' · ПРОГРЕСС СОХРАНЁН';progress.classList.remove('hidden');retry?.classList.remove('hidden');return;
   }
@@ -134,7 +134,7 @@
   }
   if(state.paused){
    const percent=state.totalBytes>0?Math.min(100,Math.floor(state.downloadedBytes*100/state.totalBytes)):0;
-   status.textContent='ЗАГРУЗКА ПРИОСТАНОВЛЕНА · '+percent+'% СОХРАНЕНО · ПРОДОЛЖИТЕ В TIK BLOOD';
+   status.textContent='ЗАГРУЗКА ПРИОСТАНОВЛЕНА · '+percent+'% СОХРАНЕНО · ПРОДОЛЖИТЕ В РАЗДЕЛЕ МУЗЫКА';
    button.classList.remove('hidden');button.textContent='ПРОДОЛЖИТЬ ЗАГРУЗКУ';button.disabled=false;return;
   }
   const size=config?formatBytes(config.size):'';
@@ -183,7 +183,7 @@
 
  window.BloodChaosMusicPack={loadManifest,trackUrl,download:(owner)=>startDownload(owner||'manual'),cancelDownload,refresh:async()=>{readNativeStatus();paint();return state},status:()=>readNativeStatus()};
  const button=$('bcMusicPackDownload');if(button)button.addEventListener('click',()=>startDownload('manual'));
- const tikRetry=$('tbMusicPackRetry');if(tikRetry)tikRetry.addEventListener('click',()=>startDownload('tikblood'));
+ const tikRetry=$('tbMusicPackRetry');if(tikRetry){tikRetry.textContent='ПРОДОЛЖИТЬ В МУЗЫКЕ';tikRetry.addEventListener('click',()=>document.querySelector('.tab[data-tab="music"]')?.click())}
  // A restored network connection must not silently start a large archive transfer while Tik Blood is visible.
  window.addEventListener('online',async()=>{try{await loadConfig();state.error=''}catch(error){state.error=error.message}readNativeStatus();paint()});
  window.addEventListener('bc:music-pack-updated',async()=>{
