@@ -1363,6 +1363,34 @@ const server=http.createServer(async(req,res)=>{
     }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Не удалось проверить ответ."});}
     finally{db.release()}
   }
+
+  if(req.method==="POST"&&u.pathname==="/api/millionaire/hint"){
+    const db=await pool.connect();
+    try{
+      const user=await authUser(req),body=await readJson(req,4000),sessionId=String(body.sessionId||""),hint=String(body.hint||"");
+      if(!/^[0-9a-f-]{36}$/i.test(sessionId)||!["fifty","audience","friend","replace"].includes(hint))return send(res,400,{error:"Некорректная подсказка."});
+      await db.query("begin");
+      const result=await db.query("select * from bc_millionaire_sessions where session_id=$1 and user_id=$2 for update",[sessionId,user.id]);
+      if(!result.rowCount){await db.query("rollback");return send(res,404,{error:"Игровая сессия не найдена."});}
+      const game=result.rows[0],used=Array.isArray(game.hints_used)?game.hints_used:[];
+      if(game.status!=="active"||new Date(game.expires_at)<=new Date()||used.includes(hint)){await db.query("rollback");return send(res,409,{error:"Эта подсказка уже использована или игра завершена."});}
+      const ids=Array.isArray(game.question_ids)?game.question_ids:[],idx=Number(game.current_index),q=BC_MILLIONAIRE_QUESTIONS[Number(ids[idx])];
+      if(!q){await db.query("rollback");return send(res,409,{error:"Текущий вопрос недоступен."});}
+      let data={hint};
+      if(hint==="fifty"){data.remove=shuffle([0,1,2,3].filter(i=>i!==q.c)).slice(0,2)}
+      else if(hint==="audience"){const votes=[8,8,8,8];votes[q.c]=76;data.votes=votes}
+      else if(hint==="friend"){data.suggestion=q.c}
+      else{
+        const excluded=new Set(ids.slice(0,idx+1).map(Number)),choices=shuffle(BC_MILLIONAIRE_QUESTIONS.map((_,i)=>i).filter(i=>!excluded.has(i)));
+        if(!choices.length){await db.query("rollback");return send(res,409,{error:"Нет вопроса для замены."});}
+        ids[idx]=choices[0];const replacement=BC_MILLIONAIRE_QUESTIONS[choices[0]];data.question={text:replacement.q,answers:replacement.a};
+        await db.query("update bc_millionaire_sessions set question_ids=$2::jsonb where session_id=$1",[sessionId,JSON.stringify(ids)]);
+      }
+      used.push(hint);await db.query("update bc_millionaire_sessions set hints_used=$2::jsonb where session_id=$1",[sessionId,JSON.stringify(used)]);
+      await db.query("commit");return send(res,200,data);
+    }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Не удалось использовать подсказку."});}
+    finally{db.release()}
+  }
   if(req.method==="POST"&&u.pathname==="/api/millionaire/cashout"){
     const db=await pool.connect();
     try{
