@@ -71,7 +71,7 @@ test('HIKARI opens current BCoin storefront and explains server-owned balance',(
  assert.equal(opened.handled,true);
  assert.equal(state.getActive(),'bcoins');
  assert.match(opened.answer,/Витрина BCoin/);
- assert.match(state.api.getContext(),/единая активная валюта|сервере/);
+ assert.match(state.api.getContext(),/серверн|сервером|единая активная валюта/);
 });
 
 test('HIKARI understands the active assistant screen and voice/chat controls',()=>{
