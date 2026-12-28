@@ -25,31 +25,57 @@ const pool = process.env.DATABASE_URL ? new Pool({
 
 const BC_MILLIONAIRE_PRIZES=[500,1000,2000,3000,5000,7000,10000,15000,20000,25000,35000,45000,60000,80000,100000];
 const BC_MILLIONAIRE_QUESTIONS=[
-{q:"Какая планета Солнечной системы самая большая?",a:["Земля","Юпитер","Сатурн","Нептун"],c:1},
-{q:"Сколько сторон у правильного шестиугольника?",a:["Пять","Шесть","Семь","Восемь"],c:1},
-{q:"Какой океан самый большой на Земле?",a:["Атлантический","Индийский","Тихий","Северный Ледовитый"],c:2},
-{q:"Кто написал роман «Мастер и Маргарита»?",a:["Фёдор Достоевский","Михаил Булгаков","Лев Толстой","Антон Чехов"],c:1},
-{q:"Какой химический символ у золота?",a:["Ag","Gd","Au","Go"],c:2},
-{q:"В каком году пала Берлинская стена?",a:["1985","1987","1989","1991"],c:2},
-{q:"Как называется самая глубокая известная океаническая впадина?",a:["Пуэрто-Рико","Марианская","Японская","Тонга"],c:1},
-{q:"Какой язык программирования создал Гвидо ван Россум?",a:["Ruby","Python","Go","Swift"],c:1},
-{q:"Какой элемент имеет атомный номер 26?",a:["Медь","Железо","Никель","Цинк"],c:1},
-{q:"Кто сформулировал три закона движения?",a:["Галилей","Ньютон","Кеплер","Максвелл"],c:1},
-{q:"Какое государство первым ввело бумажные деньги?",a:["Индия","Китай","Персия","Египет"],c:1},
-{q:"Как называется точка на небесной сфере, противоположная зениту?",a:["Надир","Перигей","Апогей","Азимут"],c:0},
-{q:"Какой математик доказал последнюю теорему Ферма?",a:["Эндрю Уайлс","Алан Тьюринг","Григорий Перельман","Теренс Тао"],c:0},
-{q:"Какой договор 1648 года завершил Тридцатилетнюю войну?",a:["Утрехтский","Вестфальский мир","Версальский","Тильзитский"],c:1},
-{q:"Как называется предел отношения приращения функции к приращению аргумента?",a:["Интеграл","Производная","Детерминант","Ряд Фурье"],c:1},
-{q:"Какой спутник Сатурна обладает плотной азотной атмосферой?",a:["Европа","Титан","Ио","Энцелад"],c:1},
-{q:"Кто автор картины «Постоянство памяти»?",a:["Рене Магритт","Сальвадор Дали","Пабло Пикассо","Клод Моне"],c:1},
-{q:"Как называется раздел биологии, изучающий грибы?",a:["Микология","Бриология","Ихтиология","Орнитология"],c:0},
-{q:"Какой пролив разделяет Азию и Северную Америку?",a:["Гибралтарский","Берингов","Малаккский","Босфор"],c:1},
-{q:"Какое число является основанием натурального логарифма?",a:["π","φ","e","√2"],c:2},
-{q:"Какой физик ввёл термин «энтропия»?",a:["Джеймс Джоуль","Рудольф Клаузиус","Майкл Фарадей","Лорд Кельвин"],c:1},
-{q:"Кто сформулировал теоремы о неполноте в математической логике?",a:["Давид Гильберт","Курт Гёдель","Бертран Рассел","Готлоб Фреге"],c:1},
-{q:"Как называлась столица Хеттского царства?",a:["Угарит","Хаттуса","Ниневия","Вавилон"],c:1},
-{q:"Какой фермент синтезирует РНК на матрице ДНК?",a:["ДНК-лигаза","РНК-полимераза","Хеликаза","Теломераза"],c:1},
-{q:"Какой химический элемент обозначается символом W?",a:["Ванадий","Вольфрам","Висмут","Водород"],c:1}
+{q:"Какая планета Солнечной системы самая большая?",a:["Земля","Юпитер","Сатурн","Нептун"],c:1,category:"science",difficulty:1},
+{q:"Сколько сторон у правильного шестиугольника?",a:["Пять","Шесть","Семь","Восемь"],c:1,category:"history",difficulty:1},
+{q:"Какой океан самый большой на Земле?",a:["Атлантический","Индийский","Тихий","Северный Ледовитый"],c:2,category:"world",difficulty:1},
+{q:"Кто написал роман «Мастер и Маргарита»?",a:["Фёдор Достоевский","Михаил Булгаков","Лев Толстой","Антон Чехов"],c:1,category:"technology",difficulty:1},
+{q:"Какой химический символ у золота?",a:["Ag","Gd","Au","Go"],c:2,category:"culture",difficulty:1},
+{q:"В каком году пала Берлинская стена?",a:["1985","1987","1989","1991"],c:2,category:"science",difficulty:2},
+{q:"Как называется самая глубокая известная океаническая впадина?",a:["Пуэрто-Рико","Марианская","Японская","Тонга"],c:1,category:"history",difficulty:2},
+{q:"Какой язык программирования создал Гвидо ван Россум?",a:["Ruby","Python","Go","Swift"],c:1,category:"world",difficulty:2},
+{q:"Какой элемент имеет атомный номер 26?",a:["Медь","Железо","Никель","Цинк"],c:1,category:"technology",difficulty:2},
+{q:"Кто сформулировал три закона движения?",a:["Галилей","Ньютон","Кеплер","Максвелл"],c:1,category:"culture",difficulty:2},
+{q:"Какое государство первым ввело бумажные деньги?",a:["Индия","Китай","Персия","Египет"],c:1,category:"science",difficulty:3},
+{q:"Как называется точка на небесной сфере, противоположная зениту?",a:["Надир","Перигей","Апогей","Азимут"],c:0,category:"history",difficulty:3},
+{q:"Какой математик доказал последнюю теорему Ферма?",a:["Эндрю Уайлс","Алан Тьюринг","Григорий Перельман","Теренс Тао"],c:0,category:"world",difficulty:3},
+{q:"Какой договор 1648 года завершил Тридцатилетнюю войну?",a:["Утрехтский","Вестфальский мир","Версальский","Тильзитский"],c:1,category:"technology",difficulty:3},
+{q:"Как называется предел отношения приращения функции к приращению аргумента?",a:["Интеграл","Производная","Детерминант","Ряд Фурье"],c:1,category:"culture",difficulty:3},
+{q:"Какой спутник Сатурна обладает плотной азотной атмосферой?",a:["Европа","Титан","Ио","Энцелад"],c:1,category:"science",difficulty:4},
+{q:"Кто автор картины «Постоянство памяти»?",a:["Рене Магритт","Сальвадор Дали","Пабло Пикассо","Клод Моне"],c:1,category:"history",difficulty:4},
+{q:"Как называется раздел биологии, изучающий грибы?",a:["Микология","Бриология","Ихтиология","Орнитология"],c:0,category:"world",difficulty:4},
+{q:"Какой пролив разделяет Азию и Северную Америку?",a:["Гибралтарский","Берингов","Малаккский","Босфор"],c:1,category:"technology",difficulty:4},
+{q:"Какое число является основанием натурального логарифма?",a:["π","φ","e","√2"],c:2,category:"culture",difficulty:4},
+{q:"Какой физик ввёл термин «энтропия»?",a:["Джеймс Джоуль","Рудольф Клаузиус","Майкл Фарадей","Лорд Кельвин"],c:1,category:"science",difficulty:5},
+{q:"Кто сформулировал теоремы о неполноте в математической логике?",a:["Давид Гильберт","Курт Гёдель","Бертран Рассел","Готлоб Фреге"],c:1,category:"history",difficulty:5},
+{q:"Как называлась столица Хеттского царства?",a:["Угарит","Хаттуса","Ниневия","Вавилон"],c:1,category:"world",difficulty:5},
+{q:"Какой фермент синтезирует РНК на матрице ДНК?",a:["ДНК-лигаза","РНК-полимераза","Хеликаза","Теломераза"],c:1,category:"technology",difficulty:5},
+{q:"Какой химический элемент обозначается символом W?",a:["Ванадий","Вольфрам","Висмут","Водород"],c:1,category:"culture",difficulty:5}
+,
+{q:"Как называется сила, удерживающая предметы у поверхности Земли?",a:["Трение","Гравитация","Магнетизм","Инерция"],c:1,category:"science",difficulty:1},
+{q:"Какой древний народ построил пирамиды в Гизе?",a:["Египтяне","Римляне","Финикийцы","Шумеры"],c:0,category:"history",difficulty:1},
+{q:"Какой материк самый маленький по площади?",a:["Европа","Антарктида","Австралия","Южная Америка"],c:2,category:"world",difficulty:1},
+{q:"Какое устройство преобразует цифровой сигнал в изображение на экране?",a:["Монитор","Микрофон","Сканер","Роутер"],c:0,category:"technology",difficulty:1},
+{q:"Как называется человек, который руководит оркестром?",a:["Солист","Дирижёр","Композитор","Импресарио"],c:1,category:"culture",difficulty:1},
+{q:"Какой металл является жидким при комнатной температуре?",a:["Железо","Ртуть","Алюминий","Медь"],c:1,category:"science",difficulty:2},
+{q:"Как назывался торговый путь, соединявший Восточную Азию со Средиземноморьем?",a:["Янтарный путь","Шёлковый путь","Путь викингов","Королевская дорога"],c:1,category:"history",difficulty:2},
+{q:"В какой стране находится город Марракеш?",a:["Марокко","Тунис","Алжир","Египет"],c:0,category:"world",difficulty:2},
+{q:"Что из перечисленного является форматом сжатого изображения без потерь?",a:["JPEG","PNG","MP3","MP4"],c:1,category:"technology",difficulty:2},
+{q:"Какой театр является родиной оперы в её раннем виде?",a:["Флорентийская камера","Глобус","Ла Скала","Комеди Франсез"],c:0,category:"culture",difficulty:2},
+{q:"Как называется шкала кислотности и щёлочности раствора?",a:["Шкала Бофорта","Шкала pH","Шкала Рихтера","Шкала Мооса"],c:1,category:"science",difficulty:3},
+{q:"Какой город был столицей империи инков?",a:["Куско","Теночтитлан","Тикаль","Кито"],c:0,category:"history",difficulty:3},
+{q:"Какое море не имеет берегов и ограничено океаническими течениями?",a:["Карибское","Саргассово","Балтийское","Аравийское"],c:1,category:"world",difficulty:3},
+{q:"Как называется архитектура процессора с сокращённым набором команд?",a:["RISC","RAID","REST","RDF"],c:0,category:"technology",difficulty:3},
+{q:"Кто написал пьесу «В ожидании Годо»?",a:["Эжен Ионеско","Сэмюэл Беккет","Жан Ануй","Гарольд Пинтер"],c:1,category:"culture",difficulty:3},
+{q:"Какой тип излучения имеет наибольшую длину волны?",a:["Гамма-излучение","Рентгеновское","Радиоволны","Ультрафиолет"],c:2,category:"science",difficulty:4},
+{q:"Как называлась столица государства ацтеков?",a:["Паленке","Теночтитлан","Чичен-Ица","Теотиуакан"],c:1,category:"history",difficulty:4},
+{q:"Какой пролив отделяет остров Тасмания от материковой Австралии?",a:["Торресов","Бассов","Кука","Татарский"],c:1,category:"world",difficulty:4},
+{q:"Какой алгоритм поиска пути лежит в основе многих навигационных систем?",a:["A*","RSA","AES","SHA-256"],c:0,category:"technology",difficulty:4},
+{q:"Какой художник создал цикл гравюр «Капричос»?",a:["Франсиско Гойя","Эль Греко","Диего Веласкес","Хоакин Соролья"],c:0,category:"culture",difficulty:4},
+{q:"Как называется эффект изменения частоты света в гравитационном поле?",a:["Гравитационное красное смещение","Эффект Комптона","Эффект Зеемана","Дифракция Фраунгофера"],c:0,category:"science",difficulty:5},
+{q:"Какой договор 1713 года завершил значительную часть войны за испанское наследство?",a:["Утрехтский мир","Ништадтский мир","Карловицкий мир","Парижский мир"],c:0,category:"history",difficulty:5},
+{q:"Какое государство обладает суверенитетом над архипелагом Шпицберген по договору 1920 года?",a:["Дания","Норвегия","Россия","Исландия"],c:1,category:"world",difficulty:5},
+{q:"Как называется криптографический протокол обмена ключами, опубликованный в 1976 году?",a:["Диффи — Хеллман","Эль-Гамаль","Blowfish","Twofish"],c:0,category:"technology",difficulty:5},
+{q:"Кто написал роман «Человек без свойств»?",a:["Роберт Музиль","Герман Брох","Томас Манн","Стефан Цвейг"],c:0,category:"culture",difficulty:5}
 ];
 
 const GROUPS = [
@@ -1310,14 +1336,14 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==="POST"&&u.pathname==="/api/millionaire/start"){
     const db=await pool.connect();
     try{
-      const user=await authUser(req),bank=BC_MILLIONAIRE_QUESTIONS,ids=[0,1,2,3,4].flatMap((start)=>shuffle(Array.from({length:5},(_,i)=>start*5+i)).slice(0,3)),sessionId=randomUUID();
+      const user=await authUser(req),bank=BC_MILLIONAIRE_QUESTIONS,ids=[1,2,3,4,5].flatMap(level=>shuffle(bank.map((q,i)=>q.difficulty===level?i:-1).filter(i=>i>=0)).slice(0,3)),sessionId=randomUUID();
       await db.query("begin");
       await db.query("select id from bc_users where id=$1 for update",[user.id]);
       await db.query("update bc_millionaire_sessions set status='expired',finished_at=now() where user_id=$1 and status='active'",[user.id]);
       await db.query("insert into bc_millionaire_sessions(session_id,user_id,question_ids) values($1,$2,$3::jsonb)",[sessionId,user.id,JSON.stringify(ids)]);
       await db.query("commit");
       const q=bank[ids[0]];
-      return send(res,200,{sessionId,questionNumber:1,total:15,prizes:BC_MILLIONAIRE_PRIZES,question:{text:q.q,answers:q.a},safeMarks:[5,10]});
+      return send(res,200,{sessionId,questionNumber:1,total:15,prizes:BC_MILLIONAIRE_PRIZES,question:{text:q.q,answers:q.a,category:q.category},totalQuestions:bank.length,safeMarks:[5,10]});
     }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Не удалось начать викторину."});}
     finally{db.release()}
   }
@@ -1361,7 +1387,7 @@ const server=http.createServer(async(req,res)=>{
       await db.query("update bc_millionaire_sessions set current_index=$2,safe_reward=$3 where session_id=$1",[sessionId,nextIndex,safe]);
       const next=BC_MILLIONAIRE_QUESTIONS[Number(ids[nextIndex])];
       await db.query("commit");
-      return send(res,200,{correct:true,finished:false,reward:BC_MILLIONAIRE_PRIZES[idx],safeReward:safe,questionNumber:idx+1,nextQuestion:{text:next.q,answers:next.a},message:"Верно! Продолжай."});
+      return send(res,200,{correct:true,finished:false,reward:BC_MILLIONAIRE_PRIZES[idx],safeReward:safe,questionNumber:idx+1,nextQuestion:{text:next.q,answers:next.a,category:next.category},message:"Верно! Продолжай."});
     }catch(error){try{await db.query("rollback")}catch{}return send(res,error.status||500,{error:error.message||"Не удалось проверить ответ."});}
     finally{db.release()}
   }
@@ -1383,7 +1409,7 @@ const server=http.createServer(async(req,res)=>{
       else if(hint==="audience"){const votes=[8,8,8,8];votes[q.c]=76;data.votes=votes}
       else if(hint==="friend"){data.suggestion=q.c}
       else{
-        const excluded=new Set(ids.map(Number)),choices=shuffle(BC_MILLIONAIRE_QUESTIONS.map((_,i)=>i).filter(i=>!excluded.has(i)));
+        const excluded=new Set(ids.map(Number)),choices=shuffle(BC_MILLIONAIRE_QUESTIONS.map((item,i)=>i).filter(i=>!excluded.has(i)&&item.difficulty===q.difficulty));
         if(!choices.length){await db.query("rollback");return send(res,409,{error:"Нет вопроса для замены."});}
         ids[idx]=choices[0];const replacement=BC_MILLIONAIRE_QUESTIONS[choices[0]];data.question={text:replacement.q,answers:replacement.a};
         await db.query("update bc_millionaire_sessions set question_ids=$2::jsonb where session_id=$1",[sessionId,JSON.stringify(ids)]);
