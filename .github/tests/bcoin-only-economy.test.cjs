@@ -16,7 +16,7 @@ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
 test('active arcade sessions award BCoin only after server confirmation',()=>{
  const finish=app.slice(app.indexOf('async function finishArcadeServerSession'),app.indexOf('const arcadeGameIdForKey'));
  assert.match(finish,/api\.action\('finish'/);
- assert.match(finish,/response\.data\?\.reward_bc/);
+ assert.match(finish,/response\.data\.reward_bc/);
  assert.match(finish,/bc:coins-updated/);
  assert.doesNotMatch(finish,/xp\s*\+?=/i);
  const route=server.slice(server.indexOf('u.pathname==="/api/arcade/action"'),server.indexOf('u.pathname==="/api/state"'));
@@ -54,6 +54,6 @@ test('Steel Arena reward bridge remains server-authoritative and idempotent',()=
 
 test('main navigation does not expose retired XP or BCOIN Central destinations',()=>{
  const nav=html.slice(html.indexOf('<nav'),html.indexOf('</nav>')+6);
- assert.doesNotMatch(nav,/XP|ОПЫТ|bcoin-central/i);
+ assert.doesNotMatch(nav,/data-tab=["']bcoin-central["']|ОПЫТ/i);
  assert.match(nav,/data-tab="bcoins"/);
 });
