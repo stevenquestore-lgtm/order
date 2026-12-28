@@ -4321,3 +4321,7 @@ button:disabled{cursor:not-allowed}
  .bc-tikblood-page .tb-track-button{min-height:44px;padding:6px}
 }
 
+
+
+/* Single mixed Tik Blood feed: genres are intentionally hidden. */
+.bc-tikblood-page .tb-category-strip{display:none!important}

@@ -520,7 +520,7 @@
       try {
         const feedRequestUrl = new URL(FEED_URL);
         if (excluded.length) feedRequestUrl.searchParams.set("exclude", excluded.join(","));
-        if (force) feedRequestUrl.searchParams.set("refresh", "1");
+        // Reuse the server-side pool first; exclusions rotate unseen clips without forcing a cold upstream search.
         if (activeCategory !== "all") feedRequestUrl.searchParams.set("category", activeCategory);
         // Use a header-free GET: Android WebView was sending OPTIONS but never following it with POST.
         // The public Edge Function keeps Pixabay credentials server-side.

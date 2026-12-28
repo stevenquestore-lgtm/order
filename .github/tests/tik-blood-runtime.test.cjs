@@ -246,7 +246,7 @@ test('Tik Blood remembers viewed videos across restarts and never replays seen i
 test('Tik Blood samples fresh rotating Pixabay pages', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v9-mobile720-genre3|" + group.id + "|" + term + "|" + page + "|" + order'));
+  assert.ok(edge.includes('const key = "curated-v10-fallback-genre3|" + group.id + "|" + term + "|" + page + "|" + order'));
 });
 
 test('Tik Blood retires the previous feed cache and remembers its IDs as seen', () => {
@@ -297,7 +297,7 @@ test('Tik Blood protects the active stream before warming one upcoming clip', ()
 test('Tik Blood starts on fresh Pixabay pages and does not reuse the previous page-one catalog', () => {
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const page = 1 + Math.floor(Math.random() * 3);'));
-  assert.ok(edge.includes('const key = "curated-v9-mobile720-genre3|" + group.id + "|" + term + "|" + page + "|" + order;'));
+  assert.ok(edge.includes('const key = "curated-v10-fallback-genre3|" + group.id + "|" + term + "|" + page + "|" + order;'));
   assert.ok(edge.includes('url.searchParams.set("per_page", "200")'));
 });
 
@@ -306,7 +306,7 @@ test('Tik Blood feed excludes clips shorter than 30 seconds and uses a curated c
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
   assert.ok(edge.includes('const MIN_VIDEO_DURATION_SECONDS = 30'));
   assert.ok(edge.includes('video.duration >= MIN_VIDEO_DURATION_SECONDS'));
-  assert.ok(edge.includes('curated-v9-mobile720-genre3|'));
+  assert.ok(edge.includes('curated-v10-fallback-genre3|'));
 });
 
 test('Tik Blood keeps all separately uploaded music filenames in the shuffled library', () => {
@@ -486,10 +486,10 @@ test('Tik Blood tap on a paused player resumes the video instead of leaving the 
 test('Tik Blood selects HD renditions and invalidates the previous low-resolution feed cache',()=>{
  const edge=read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
  assert.ok(edge.includes('const hdCandidates = variants.filter(v =>'));
- assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 1280'));
+ assert.ok(edge.includes('MAX_VIDEO_LONG_SIDE = 1920'));
  assert.ok(edge.includes('MIN_VIDEO_SHORT_SIDE = 720'));
  assert.ok(edge.includes('candidates[candidates.length - 1]'));
- assert.ok(edge.includes('curated-v9-mobile720-genre3|'));
+ assert.ok(edge.includes('curated-v10-fallback-genre3|'));
  assert.ok(!edge.includes('curated-v5-mobile-lite-min30|'));
 });
 
@@ -537,7 +537,7 @@ test('Tik Blood can lock one soundtrack across clips and resume shuffled tracks 
 test('Tik Blood forces a genuinely fresh server collection and avoids duplicate reconnect refreshes', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const server = read('bloodchaos-ban/railway-backend/server.js');
-  assert.match(js, /feedRequestUrl\.searchParams\.set\("refresh", "1"\)/);
+  assert.doesNotMatch(js, /feedRequestUrl\.searchParams\.set\("refresh", "1"\)/, "New collections must reuse cached unseen clips instead of forcing cold upstream searches.");
   assert.match(server, /force=u\.searchParams\.get\("refresh"\)==="1"/);
   assert.match(server, /async function feed\(category,exclude,force=false\)/);
   assert.match(server, /if\(!force&&saved&&saved\.until>Date\.now\(\)\)/);
@@ -546,15 +546,19 @@ test('Tik Blood forces a genuinely fresh server collection and avoids duplicate 
   assert.equal(onlineHandlers.length, 1, 'Only one online handler should refresh the feed.');
 });
 
-test('Tik Blood does not auto-download the music archive and uses mobile-friendly HD streams', () => {
+test('Tik Blood keeps archive downloads out of playback and preserves fallback video renditions', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const html = read('bloodchaos-ban/app/src/main/assets/www/index.html');
   const server = read('bloodchaos-ban/railway-backend/server.js');
   const edge = read('bloodchaos-ban/supabase/functions/tik-blood-feed/index.ts');
+  const css = read('bloodchaos-ban/app/src/main/assets/www/style.css');
   assert.doesNotMatch(js, /BloodChaosMusicPack\?\.download\?\.\(['\"]tikblood['\"]\)/);
   assert.match(js, /Do not compete with active video playback for bandwidth/);
   assert.match(html, /ЗАГРУЖАЕТСЯ В РАЗДЕЛЕ «МУЗЫКА»/);
-  assert.match(server, /MAX_VIDEO_LONG_SIDE = 1280/);
-  assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1280/);
-  assert.match(edge, /curated-v9-mobile720-genre3/);
+  assert.match(server, /MAX_VIDEO_LONG_SIDE = 1920/);
+  assert.match(server, /const usable=hd.length\?hd:variants/);
+  assert.match(edge, /MAX_VIDEO_LONG_SIDE = 1920/);
+  assert.match(edge, /const usable = hdCandidates\.length \? hdCandidates : variants/);
+  assert.match(edge, /curated-v10-fallback-genre3/);
+  assert.match(css, /tb-category-strip\{display:none!important\}/);
 });
