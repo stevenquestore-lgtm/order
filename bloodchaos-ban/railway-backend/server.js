@@ -1294,15 +1294,44 @@ const server=http.createServer(async(req,res)=>{
       const user=await authUser(req),namespace=String(u.searchParams.get("namespace")||"app").trim();
       if(!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(namespace))return send(res,400,{error:"Invalid namespace"});
       if(req.method==="GET"){
-        const r=await pool.query("select payload,updated_at from bc_user_state where user_id=$1 and namespace=$2",[user.id,namespace]);
-        return send(res,200,{namespace,data:r.rows[0]?.payload??null,updatedAt:r.rows[0]?.updated_at??null});
+        const r=await pool.query("select payload,updated_at,revision from bc_user_state where user_id=$1 and namespace=$2",[user.id,namespace]);
+        return send(res,200,{namespace,data:r.rows[0]?.payload??null,updatedAt:r.rows[0]?.updated_at??null,revision:Number(r.rows[0]?.revision||0)});
       }
       const b=await readJson(req,1500000);
       if(!Object.prototype.hasOwnProperty.call(b,"data"))return send(res,400,{error:"Missing data"});
       const encoded=JSON.stringify(b.data);
       if(encoded.length>1500000)return send(res,413,{error:"State payload too large"});
-      const r=await pool.query("insert into bc_user_state(user_id,namespace,payload) values($1,$2,$3::jsonb) on conflict(user_id,namespace) do update set payload=excluded.payload,updated_at=now() returning updated_at",[user.id,namespace,encoded]);
-      return send(res,200,{ok:true,namespace,updatedAt:r.rows[0].updated_at});
+      const db=await pool.connect();
+      try{
+        await db.query("begin");
+        await db.query("insert into bc_user_state(user_id,namespace,payload) values($1,$2,'{}'::jsonb) on conflict(user_id,namespace) do nothing",[user.id,namespace]);
+        const existing=await db.query("select payload,revision from bc_user_state where user_id=$1 and namespace=$2 for update",[user.id,namespace]);
+        const current=existing.rows[0]?.payload&&typeof existing.rows[0].payload==="object"&&!Array.isArray(existing.rows[0].payload)?existing.rows[0].payload:{};
+        const baseData=b.baseData&&typeof b.baseData==="object"&&!Array.isArray(b.baseData)?b.baseData:null;
+        const nextData=b.data&&typeof b.data==="object"&&!Array.isArray(b.data)?b.data:null;
+        if(!nextData){await db.query("rollback");return send(res,400,{error:"State payload must be an object"});}
+        let merged;
+        if(!baseData){
+          // Backwards compatibility for older clients that still send full-document PUTs.
+          merged=nextData;
+        }else{
+          // Apply only this device's delta over the latest locked server document.
+          // Concurrent changes to unrelated keys are preserved instead of being overwritten.
+          merged={...current};
+          const keys=new Set([...Object.keys(baseData),...Object.keys(nextData)]);
+          for(const key of keys){
+            const had=Object.prototype.hasOwnProperty.call(baseData,key),has=Object.prototype.hasOwnProperty.call(nextData,key);
+            const changed=had!==has||(had&&JSON.stringify(baseData[key])!==JSON.stringify(nextData[key]));
+            if(!changed)continue;
+            if(has)merged[key]=nextData[key];else delete merged[key];
+          }
+        }
+        const payload=JSON.stringify(merged);
+        if(payload.length>1500000){await db.query("rollback");return send(res,413,{error:"State payload too large"});}
+        const saved=await db.query("update bc_user_state set payload=$3::jsonb,revision=revision+1,updated_at=now() where user_id=$1 and namespace=$2 returning updated_at,revision,payload",[user.id,namespace,payload]);
+        await db.query("commit");
+        return send(res,200,{ok:true,namespace,data:saved.rows[0].payload,revision:Number(saved.rows[0].revision),updatedAt:saved.rows[0].updated_at});
+      }catch(error){try{await db.query("rollback")}catch{}throw error;}finally{db.release();}
     }catch(e){return send(res,e.status||500,{error:e.message||"State sync failed"});}
   }
   if((req.method==="GET"||req.method==="HEAD")&&u.pathname==="/api/tik-blood/video"){
