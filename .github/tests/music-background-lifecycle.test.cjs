@@ -41,6 +41,7 @@ test('Android pauses the WebView only after Tik Blood cleanup and preserves acti
   assert.match(pause, /if\s*\(!keepMusicAlive && web != null\)/);
   assert.match(pause, /web\.onPause\(\)/);
   assert.match(pause, /web\.pauseTimers\(\)/);
+  assert.ok(pause.indexOf('pauseMusicPackDownload(false)') < pause.indexOf('web.evaluateJavascript'));
   assert.ok(pause.indexOf('web.evaluateJavascript') < pause.indexOf('web.pauseTimers()'));
 });
 
@@ -65,3 +66,19 @@ test('Returning to the app advances or resumes a BLOODCHAOS MUSIC track that end
   assert.match(app, /if\(audio\.ended\)\{trackAdvancePending=false;next\(\)/);
   assert.match(java, /BloodChaosMusicOnForeground/);
 });
+
+
+test('Leaving Music or entering Tik Blood pauses the full archive and preserves resumable progress', () => {
+  const java = read('bloodchaos-ban/app/src/main/java/com/bloodchaos/ban/MainActivity.java');
+  const manager = read('bloodchaos-ban/app/src/main/assets/www/music-pack.js');
+  assert.match(java, /private void pauseMusicPackDownload\(boolean tikBloodOnly\)/);
+  assert.match(java, /musicPackPauseRequested = true/);
+  assert.match(java, /musicPackCancelRequested = true/);
+  assert.match(java, /if \(musicPackPauseRequested\)[\s\S]*?preservePartialArchive = archive\.isFile\(\) && archive\.length\(\) > 0L/);
+  assert.match(manager, /bc-view-will-change/);
+  assert.match(manager, /detail\.from==='music'&&detail\.to!=='music'/);
+  assert.match(manager, /detail\.to==='tikblood'/);
+  assert.match(manager, /native\.pauseMusicPackDownload\(\)/);
+  assert.doesNotMatch(manager, /if\(isTikBloodVisible\(\)&&!state\.installed&&!state\.downloading\)startDownload\('tikblood'\)/);
+});
+

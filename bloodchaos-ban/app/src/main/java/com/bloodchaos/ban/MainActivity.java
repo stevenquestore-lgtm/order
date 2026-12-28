@@ -1026,14 +1026,11 @@ public class MainActivity extends Activity {
             }
             new Thread(() -> downloadAndInstallMusicPack(safeUrl, safeHash, size), "BLOODCHAOS-Music-Pack").start();
         }
+        @JavascriptInterface public void pauseMusicPackDownload() {
+            MainActivity.this.pauseMusicPackDownload(false);
+        }
         private void pauseTikBloodMusicPackDownload() {
-            synchronized (musicPackDownloadLock) {
-                if (!musicPackDownloading || !musicPackStartedByTikBlood) return;
-                musicPackPauseRequested = true;
-                musicPackCancelRequested = true;
-                HttpURLConnection connection = musicPackConnection;
-                if (connection != null) connection.disconnect();
-            }
+            MainActivity.this.pauseMusicPackDownload(true);
         }
         @JavascriptInterface public void cancelTikBloodMusicPackDownload() {
             pauseTikBloodMusicPackDownload();
@@ -1256,6 +1253,17 @@ public class MainActivity extends Activity {
     private void ensureMusicPackDownloadActive() throws IOException {
         if (musicPackCancelRequested || Thread.currentThread().isInterrupted()) {
             throw new java.io.InterruptedIOException("Загрузка музыкальной библиотеки отменена.");
+        }
+    }
+
+    private void pauseMusicPackDownload(boolean tikBloodOnly) {
+        synchronized (musicPackDownloadLock) {
+            if (!musicPackDownloading || (tikBloodOnly && !musicPackStartedByTikBlood)) return;
+            // Keep the verified partial archive so the user can resume from the Music section.
+            musicPackPauseRequested = true;
+            musicPackCancelRequested = true;
+            HttpURLConnection connection = musicPackConnection;
+            if (connection != null) connection.disconnect();
         }
     }
 
@@ -2005,7 +2013,8 @@ public class MainActivity extends Activity {
         // timers alive only while the user-started BLOODCHAOS MUSIC playlist is
         // active, so its ended handler can load and play the next offline track.
         // Otherwise pause the WebView after the cleanup script has actually run.
-        if (musicPackStartedByTikBlood) new Bridge().pauseTikBloodMusicPackDownload();
+        // Pause every archive transfer before the WebView timers are suspended; preserve the partial file for manual resume.
+        pauseMusicPackDownload(false);
         if (web != null) {
             web.evaluateJavascript(
                     "window.dispatchEvent(new Event('bc:app-background'));"
