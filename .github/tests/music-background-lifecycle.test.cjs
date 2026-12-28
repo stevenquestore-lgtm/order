@@ -81,3 +81,4 @@ test('Leaving Music or entering Tik Blood pauses the full archive and preserves 
   assert.match(manager, /native\.pauseMusicPackDownload\(\)/);
   assert.doesNotMatch(manager, /if\(isTikBloodVisible\(\)&&!state\.installed&&!state\.downloading\)startDownload\('tikblood'\)/);
 });
+
