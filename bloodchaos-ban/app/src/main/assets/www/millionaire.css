@@ -14,3 +14,74 @@
 .millionaire-rung{font-variant-numeric:tabular-nums}.millionaire-rung.active{box-shadow:0 0 14px #4ba9ff55}
 @keyframes millionaireSweep{0%{transform:translateX(-65%)}100%{transform:translateX(65%)}}
 @media(max-width:370px){.millionaire-stats{gap:3px}.millionaire-stats>div{padding:7px 1px}.millionaire-stats small{font-size:7px}.millionaire-answer{min-height:58px;padding:8px 7px;font-size:11px}}
+
+
+/* Millionaire — cinematic show animations and mobile visual polish */
+.millionaire-card{isolation:isolate;min-height:0;animation:millionaireStageIn .75s cubic-bezier(.2,.8,.2,1) both}
+.millionaire-card:after{content:"";position:absolute;z-index:0;inset:-35% -15% auto;height:62%;pointer-events:none;background:radial-gradient(ellipse at 50% 70%,#76baff20 0,transparent 68%);filter:blur(8px);animation: millionaireSpotlight 5.5s ease-in-out infinite alternate}
+.millionaire-card>*{z-index:1}
+.millionaire-card .game-top{align-items:center}
+.millionaire-card .game-tag{border:1px solid #e8c87988;box-shadow:0 0 15px #e8c87928,inset 0 0 10px #e8c87916}
+.millionaire-card h3{animation: millionaireTitleIn .8s .12s both}
+.millionaire-lobby,.millionaire-match,.millionaire-result{transform-origin:50% 20%;animation: millionairePanelIn .48s cubic-bezier(.18,.75,.25,1) both}
+.millionaire-grand-prize{position:relative;overflow:hidden}
+.millionaire-grand-prize:after{content:"";position:absolute;inset:-60% auto -60% -45%;width:30%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#fff5,transparent);animation: millionaireGoldSweep 4.8s ease-in-out infinite}
+.millionaire-grand-prize b{animation: millionairePrizeGlow 3s ease-in-out infinite alternate}
+.millionaire-rules span{transition:transform .2s,border-color .2s,background .2s}
+.millionaire-rules span:active{transform:scale(.97)}
+.millionaire-primary{position:relative;overflow:hidden;box-shadow:0 7px 22px #d4a84b35,inset 0 1px #fff8;transition:transform .18s,filter .18s,box-shadow .18s}
+.millionaire-primary:before{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(105deg,transparent 20%,#fff8 50%,transparent 80%);animation: millionaireButtonShine 4.5s ease-in-out infinite}
+.millionaire-primary:active{transform:translateY(1px) scale(.985);filter:brightness(1.12)}
+.millionaire-match-top{align-items:center;padding:8px 10px;border:1px solid #d5b66b45;border-radius:11px;background:linear-gradient(100deg,#152b47,#0c1729);box-shadow:inset 0 0 18px #76baff0a}
+.millionaire-progress{height:6px;box-shadow:0 0 12px #0008,inset 0 1px 2px #0008}
+.millionaire-progress i{position:relative;background:linear-gradient(90deg,#9b7536,#e7c56e,#fff0b5);box-shadow:0 0 13px #f4d17c99}
+.millionaire-question{position:relative;overflow:hidden;animation: millionaireQuestionIn .55s cubic-bezier(.2,.8,.2,1) both}
+.millionaire-question:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 30px #77baff12;animation: millionaireQuestionPulse 4s ease-in-out infinite}
+.millionaire-category{box-shadow:0 0 15px #d8b66f18;animation: millionaireCategoryIn .35s .12s both}
+.millionaire-answers{perspective:700px}
+.millionaire-answer{position:relative;overflow:hidden;box-shadow:0 5px 13px #0003,inset 0 1px #ffffff12;transition:transform .2s,border-color .2s,background .2s,box-shadow .2s;animation: millionaireAnswerIn .38s both}
+.millionaire-answer:nth-child(2){animation-delay:.045s}.millionaire-answer:nth-child(3){animation-delay:.09s}.millionaire-answer:nth-child(4){animation-delay:.135s}
+.millionaire-answer:not(:disabled):hover{transform:translateY(-2px);border-color:#e6c477;box-shadow:0 8px 20px #0005,0 0 14px #e6c47720}
+.millionaire-answer.correct{animation: millionaireCorrect .65s ease both;border-color:#7af0b2;background:linear-gradient(130deg,#14543f,#12372f);box-shadow:0 0 25px #5be09b55,inset 0 0 18px #5be09b1c}
+.millionaire-answer.wrong{animation: millionaireWrong .48s ease both;border-color:#ff8991;background:linear-gradient(130deg,#5c2534,#351725);box-shadow:0 0 22px #ff647355}
+.millionaire-answer.removed{animation: millionaireFadeOut .22s ease both}
+.millionaire-hint-row{margin-top:12px}
+.millionaire-hint-row button{position:relative;overflow:hidden;box-shadow:0 4px 12px #0003,inset 0 1px #fff2;transition:transform .18s,border-color .18s,filter .18s}
+.millionaire-hint-row button:not(:disabled):hover{transform:translateY(-2px);border-color:#ffe2a0;filter:brightness(1.16)}
+.millionaire-hint-row button:active{transform:scale(.96)}
+.millionaire-hint-row button:disabled{filter:grayscale(.55);opacity:.38}
+.millionaire-feedback{border:1px solid #9db9e422;box-shadow:inset 0 0 18px #8fc5ff08;transition:background .2s,border-color .2s}
+.millionaire-match-actions button{box-shadow:0 5px 14px #0004;transition:transform .18s,filter .18s,box-shadow .18s}
+.millionaire-match-actions button:not(:disabled):active,.millionaire-result button:active{transform:scale(.98);filter:brightness(1.12)}
+.millionaire-ladder{padding:7px;border:1px solid #9db9e422;border-radius:12px;background:linear-gradient(180deg,#0c1729cc,#080d17cc);box-shadow:inset 0 0 24px #70a9e90b}
+.millionaire-rung{transition:background .25s,border-color .25s,transform .25s,color .25s}
+.millionaire-rung.active{transform:scale(1.035);background:linear-gradient(110deg,#24527b,#183c62);border-color:#b9ddff;box-shadow:0 0 18px #4ba9ff66,inset 0 0 12px #fff2;animation: millionaireRungPulse 1.8s ease-in-out infinite}
+.millionaire-rung.safe{background:linear-gradient(110deg,#59451f88,#32281788);border-color:#d6b35f;color:#ffe8aa}
+.millionaire-result{position:relative;overflow:hidden;min-height:240px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;box-shadow:0 0 40px #d6b35f20,inset 0 0 35px #fff1}
+.millionaire-result:before,.millionaire-result:after{content:"✦  ·  ✧  ·  ✦";position:absolute;left:0;right:0;color:#ffe6a4;letter-spacing:1.1em;font-size:16px;opacity:.5;pointer-events:none;animation: millionaireCelebration 5s linear infinite}
+.millionaire-result:before{top:12px}.millionaire-result:after{bottom:12px;animation-delay:-2.5s}
+.millionaire-result>b{animation: millionaireResultPrize .7s cubic-bezier(.15,.85,.25,1) both;text-shadow:0 0 24px #ffdc8c88}
+.millionaire-result p{max-width:34em;margin:0 auto}
+.millionaire-stats>div{transition:transform .2s,border-color .2s,background .2s}
+.millionaire-stats>div:hover{transform:translateY(-2px);border-color:#d5b66b88;background:#d5b66b10}
+.millionaire-card:has(.millionaire-match:not(.hidden)) .millionaire-grand-prize{display:none}
+.millionaire-card:has(.millionaire-result:not(.hidden)){border-color:#e5c779;box-shadow:0 0 45px #e5c7792c,0 18px 46px #000b}
+@keyframes millionaireStageIn{from{opacity:0;transform:translateY(16px) scale(.985);filter:brightness(.7)}to{opacity:1;transform:none;filter:none}}
+@keyframes millionaireSpotlight{from{opacity:.35;transform:translateY(-3%)}to{opacity:1;transform:translateY(5%)}}
+@keyframes millionaireTitleIn{from{opacity:0;letter-spacing:.18em;transform:translateY(8px)}to{opacity:1;letter-spacing:.035em;transform:none}}
+@keyframes millionairePanelIn{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes millionaireGoldSweep{0%,55%{left:-45%}85%,100%{left:130%}}
+@keyframes millionairePrizeGlow{from{text-shadow:0 0 10px #ffdb8550}to{text-shadow:0 0 28px #ffdb85c0,0 0 48px #e7b95855}}
+@keyframes millionaireButtonShine{0%,65%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
+@keyframes millionaireQuestionIn{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@keyframes millionaireQuestionPulse{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes millionaireCategoryIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes millionaireAnswerIn{from{opacity:0;transform:translateY(10px) rotateX(-4deg)}to{opacity:1;transform:none}}
+@keyframes millionaireCorrect{0%{transform:scale(1)}35%{transform:scale(1.025)}100%{transform:scale(1)}}
+@keyframes millionaireWrong{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+@keyframes millionaireFadeOut{to{opacity:0;transform:scale(.92)}}
+@keyframes millionaireRungPulse{0%,100%{box-shadow:0 0 10px #4ba9ff35}50%{box-shadow:0 0 21px #4ba9ff75}}
+@keyframes millionaireResultPrize{from{opacity:0;transform:translateY(12px) scale(.88)}to{opacity:1;transform:none}}
+@keyframes millionaireCelebration{0%{opacity:0;transform:translateY(8px)}20%,80%{opacity:.65}100%{opacity:0;transform:translateY(-8px)}}
+@media(max-width:390px){.millionaire-card{padding:12px}.millionaire-match-top{font-size:9px;padding:7px}.millionaire-question{min-height:112px;padding:15px 10px}.millionaire-answers{gap:6px}.millionaire-answer{min-height:60px;padding:8px 7px;font-size:11px}.millionaire-hint-row{gap:4px}.millionaire-hint-row button{min-height:43px;padding:5px 2px}.millionaire-ladder{gap:3px;padding:5px}.millionaire-rung{font-size:8px;padding:6px 1px}}
+@media(prefers-reduced-motion:reduce){.millionaire-card,.millionaire-card:before,.millionaire-card:after,.millionaire-card h3,.millionaire-lobby,.millionaire-match,.millionaire-result,.millionaire-grand-prize:after,.millionaire-grand-prize b,.millionaire-primary:before,.millionaire-question,.millionaire-question:after,.millionaire-category,.millionaire-answer,.millionaire-answer.correct,.millionaire-answer.wrong,.millionaire-answer.removed,.millionaire-rung.active,.millionaire-result>b,.millionaire-result:before,.millionaire-result:after{animation:none!important;transition:none!important}}
