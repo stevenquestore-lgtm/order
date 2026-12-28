@@ -25,7 +25,7 @@ test('home tree exposes ten daily riddles and the correct maximum daily reward',
 test('Railway keeps the riddle bank and correct answers server-side',()=>{
  assert.match(server,/const WINTER_TREE_RIDDLES = \[/);
  const bank=server.slice(server.indexOf('const WINTER_TREE_RIDDLES = ['),server.indexOf('];',server.indexOf('const WINTER_TREE_RIDDLES = ['))+2);
- assert.equal((bank.match(/\{id:/g)||[]).length,10);
+ assert.equal((bank.match(/^ \{id:/gm)||[]).length,10);
  assert.match(server,/u\.pathname==="\/api\/winter\/tree-riddles"/);
  assert.match(server,/question\.answer===answerId/);
  assert.match(server,/reward=correct\?50:0/);
