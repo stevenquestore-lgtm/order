@@ -126,6 +126,9 @@ jobs:
 
       - name: Test owner-only diagnostics privacy and lifecycle
         run: node --test .github/tests/owner-diagnostics-runtime.test.cjs
+      - name: Test Railway marketplace and profile integrity
+        run: node --test .github/tests/marketplace-profile-integrity.test.cjs
+
       - name: Test BLOODCHAOS product marketplace and owner-only catalog controls
         run: node --test .github/tests/bloodchaos-marketplace.test.cjs
       - name: Syntax-check BLOODCHAOS product marketplace runtime
