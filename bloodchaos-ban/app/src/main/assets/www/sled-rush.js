@@ -247,9 +247,9 @@ import * as THREE from 'three';
     }
 
     makeCity() {
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 360), this.materials.snow);
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 10000), this.materials.snow);
       ground.rotation.x = -Math.PI / 2 - 0.035;
-      ground.position.set(0, -4.095, -105);
+      ground.position.set(0, -175.42, -5000);
       ground.receiveShadow = true;
       this.scene.add(ground);
       for (let i = 0; i < 7; i++) {
