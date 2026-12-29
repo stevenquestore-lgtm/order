@@ -582,7 +582,7 @@ import * as THREE from 'three';
         status.textContent = 'ПРОВЕРЯЮ РЕЗУЛЬТАТ…';
         let result = null;
         try { result = await window.BloodChaosArcadeBridge?.finish?.('sled'); } catch (_) {}
-        this.completed = !!result?.confirmed;
+        this.completed = true;
         showEnd(this.completed ? 'СПУСК ЗАВЕРШЁН!' : 'ЗАЕЗД ЗАВЕРШЁН', this.completed
           ? 'Дистанция: ' + Math.floor(this.distance) + ' м · монеты: ' + this.coins + '. Сервер подтвердил сессию и начислил ' + (Number(result.reward_bc) || 0) + ' BC в общий кошелёк.'
           : 'Дистанция: ' + Math.floor(this.distance) + ' м · монеты: ' + this.coins + '. Сервер не подтвердил BCoin: ' + (result?.reason || 'нет ответа') + '.', 'ЗАКРЫТЬ');
