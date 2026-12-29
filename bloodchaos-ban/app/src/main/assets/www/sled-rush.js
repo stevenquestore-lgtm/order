@@ -194,13 +194,23 @@ import * as THREE from 'three';
       this.box(width + 0.35, 0.55, depth + 0.35, this.materials.snow, 0, height / 2 + 0.18, 0, shell);
       const facadeX = side < 0 ? width / 2 + 0.025 : -width / 2 - 0.025;
       const floors = Math.floor(height / 3.1);
+      const windows = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 1.15, 1.45), this.materials.darkWindow, floors * 2);
+      const windowTransform = new THREE.Object3D();
+      let windowIndex = 0;
       for (let floor = 0; floor < floors; floor++) {
         for (let col = 0; col < 2; col++) {
           const wy = -height / 2 + 2.2 + floor * 3.0;
           const wz = (col - 0.5) * (depth * 0.34);
-          this.box(0.08, 1.15, 1.45, (floor + col + seed) % 4 === 0 ? this.materials.window : this.materials.darkWindow, facadeX, wy, wz, shell);
+          windowTransform.position.set(facadeX, wy, wz);
+          windowTransform.updateMatrix();
+          windows.setMatrixAt(windowIndex, windowTransform.matrix);
+          windows.setColorAt(windowIndex, new THREE.Color((floor + col + seed) % 4 === 0 ? 0xffd99b : 0x344d66));
+          windowIndex++;
         }
       }
+      windows.castShadow = false;
+      windows.receiveShadow = false;
+      shell.add(windows);
       this.box(width * 0.42, 1.2, 0.18, this.materials.roadEdge, 0, -height / 2 + 0.7, side < 0 ? depth / 2 + 0.1 : -depth / 2 - 0.1, shell);
       return shell;
     }
