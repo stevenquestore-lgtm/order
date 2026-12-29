@@ -794,7 +794,7 @@ import * as THREE from 'three';
       this.running = false;
       if (this.raf) cancelAnimationFrame(this.raf);
       if (this.session && !this.completed) {
-        try { await window.BloodChaosArcadeBridge?.abandon?.('sled'); } catch (_) {}
+        try { void window.BloodChaosArcadeBridge?.abandon?.('sled'); } catch (_) {}
       }
       window.removeEventListener('resize', this.resize);
       document.removeEventListener('visibilitychange', this.onVisibility);
