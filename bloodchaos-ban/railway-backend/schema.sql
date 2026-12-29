@@ -131,13 +131,16 @@ alter table bc_wallets
 create table if not exists bc_arcade_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references bc_users(id) on delete cascade,
-  game text not null check (game in ('range','quiz','blastar','brick_blast','snappy_frog')),
+  game text not null check (game in ('range','quiz','blastar','brick_blast','snappy_frog','sled_rush')),
   status text not null default 'active' check (status in ('active','completed','rejected','expired','abandoned')),
   started_at timestamptz not null default clock_timestamp(),
   finished_at timestamptz,
   elapsed_seconds integer not null default 0 check (elapsed_seconds >= 0),
   reward_bc integer not null default 0 check (reward_bc between 0 and 10)
 );
+alter table bc_arcade_sessions drop constraint if exists bc_arcade_sessions_game_check;
+alter table bc_arcade_sessions add constraint bc_arcade_sessions_game_check
+  check (game in ('range','quiz','blastar','brick_blast','snappy_frog','sled_rush'));
 create index if not exists bc_arcade_sessions_user_started_idx on bc_arcade_sessions(user_id,started_at desc);
 create unique index if not exists bc_arcade_one_active_session_idx on bc_arcade_sessions(user_id) where status='active';
 create table if not exists bc_arcade_requests (

@@ -170,6 +170,8 @@ jobs:
 
       - name: Test Brick Blast and Snappy Frog BCoin Arcade integration
         run: node --test .github/tests/blood-arcade-games.test.cjs
+      - name: Test ICE RUSH 3D sled game and BCoin integration
+        run: node --check bloodchaos-ban/app/src/main/assets/www/sled-rush.js && node --test .github/tests/sled-rush.test.cjs
       - name: Test Hikari Durak gameplay, server rewards and mobile UI
         run: node --test .github/tests/hikari-durak.test.cjs
       - name: Syntax-check Hikari Durak and online RPC bridge
@@ -442,9 +444,9 @@ jobs:
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 240 \
             -H "Accept: application/octet-stream" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/902181681" \
-            --output "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.284.apk"
-          test -s "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.284.apk"
+            "https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/962441835" \
+            --output "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.448.apk"
+          test -s "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.448.apk"
 
       - name: Verify old-to-new APK update compatibility
         if: steps.signing.outputs.ready == 'true'

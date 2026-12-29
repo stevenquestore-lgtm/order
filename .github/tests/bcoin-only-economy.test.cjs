@@ -24,7 +24,7 @@ test('active arcade sessions award BCoin only after server confirmation',()=>{
  assert.match(route,/lifetime_earned=lifetime_earned\+\$2/);
  assert.match(route,/bc_coin_ledger/);
  assert.match(route,/arcade-session:/);
- assert.match(route,/rawReward=\{range:5,quiz:7,blastar:10,brick_blast:5,snappy_frog:5\}/);
+ assert.match(route,/rawReward=\{range:5,quiz:7,blastar:10,brick_blast:5,snappy_frog:5,sled_rush:5\}/);
 });
 
 test('legacy arcade XP is read-only compatibility data, not an active reward currency',()=>{
