@@ -9,11 +9,11 @@ test('ICE RUSH is an isolated local Three.js downhill game with touch controls',
  const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
  const js=read('bloodchaos-ban/app/src/main/assets/www/sled-rush.js');
  const css=read('bloodchaos-ban/app/src/main/assets/www/sled-rush.css');
- for(const id of ['bcSledRushLaunch','bcSledRushOverlay','bcSledRushViewport','bcSledRushExit','bcSledRushLeft','bcSledRushRight','bcSledRushJump','bcSledRushBoost'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const id of ['bcSledRushLaunch','bcSledRushOverlay','bcSledRushViewport','bcSledRushExit','bcSledRushMute','bcSledRushLeft','bcSledRushRight','bcSledRushJump','bcSledRushBoost'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(html,/type="module" src="sled-rush\.js"/);
  assert.match(html,/href="sled-rush\.css"/);
  assert.match(js,/from 'three'/);
- assert.match(js,/WebGLRenderer/);
+ assert.match(js,/WebGLRenderer/);assert.match(js,/AudioContext/);assert.match(js,/toggleMute\(\)/);
  assert.match(js,/BloodChaosArcadeBridge\?\.start\?\.\('sled'\)/);
  assert.match(js,/BloodChaosArcadeBridge\?\.finish\?\.\('sled'\)/);
  assert.match(js,/pointerdown/);assert.match(js,/pointerup/);assert.match(js,/requestAnimationFrame/);
