@@ -248,7 +248,7 @@ import * as THREE from 'three';
 
     makeCity() {
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 360), this.materials.snow);
-      ground.rotation.x = -Math.PI / 2 + 0.035;
+      ground.rotation.x = -Math.PI / 2 - 0.035;
       ground.position.set(0, -4.095, -105);
       ground.receiveShadow = true;
       this.scene.add(ground);
