@@ -248,7 +248,7 @@ import * as THREE from 'three';
 
     makeCity() {
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 360), this.materials.snow);
-      ground.rotation.x = -Math.PI / 2 - 0.035;
+      ground.rotation.x = -Math.PI / 2 + 0.035;
       ground.position.set(0, -4.095, -105);
       ground.receiveShadow = true;
       this.scene.add(ground);
@@ -645,6 +645,7 @@ import * as THREE from 'three';
       this.rider.rotation.x = Math.sin(this.elapsed * 9) * 0.025;
       for (const chunk of this.chunks) {
         chunk.position.z += this.speed * dt;
+        chunk.position.y = chunk.position.z * 0.035;
         if (chunk.position.z > 48) {
           const minZ = Math.min(...this.chunks.map(c => c.position.z));
           chunk.position.z = minZ - 48;
