@@ -244,9 +244,12 @@ import * as THREE from 'three';
         const chunk = new THREE.Group();
         chunk.position.z = -i * 48;
         this.scene.add(chunk);
-        this.box(14.8, 0.42, 49, this.materials.road, 0, -0.04, -22, chunk);
-        this.box(1.3, 0.3, 49, this.materials.roadEdge, -8.0, -0.08, -22, chunk);
-        this.box(1.3, 0.3, 49, this.materials.roadEdge, 8.0, -0.08, -22, chunk);
+        const roadway = this.box(14.8, 0.42, 49, this.materials.road, 0, -0.04, -22, chunk);
+        roadway.rotation.x = -0.035;
+        const leftWalk = this.box(1.3, 0.3, 49, this.materials.roadEdge, -8.0, -0.08, -22, chunk);
+        const rightWalk = this.box(1.3, 0.3, 49, this.materials.roadEdge, 8.0, -0.08, -22, chunk);
+        leftWalk.rotation.x = -0.035;
+        rightWalk.rotation.x = -0.035;
         for (const x of [-2.25, 2.25]) {
           const line = this.box(0.055, 0.015, 3.8, this.materials.white, x, 0.19, -22, chunk);
           line.castShadow = false;
