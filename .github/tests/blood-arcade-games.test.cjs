@@ -25,7 +25,7 @@ test('Brick Blast and Snappy Frog are isolated offline arcade modes',()=>{
 test('new arcade modes keep the existing BCoin-only server wallet and no XP references',()=>{
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  assert.match(app,/BloodChaosArcadeBridge/);
- assert.match(app,/brick:'brick_blast',frog:'snappy_frog'/);
+ assert.match(app,/brick:'brick_blast',frog:'snappy_frog',sled:'sled_rush'/);
  assert.match(app,/finishArcadeServerSession\(game\)/);
  assert.doesNotMatch(app,/arcadeGamesXP|arcade_xp/);
 });
