@@ -187,7 +187,7 @@ import * as THREE from 'three';
       const depth = 14 + (seed % 3) * 4;
       const x = side * (11.4 + (seed % 3) * 1.4);
       const shell = new THREE.Group();
-      shell.position.set(x, height / 2 - 0.2, z);
+      shell.position.set(x, height / 2 - 0.2 + z * 0.035, z);
       parent.add(shell);
       const body = this.box(width, height, depth, this.materials.building[seed % this.materials.building.length], 0, 0, 0, shell);
       body.castShadow = true;
@@ -217,7 +217,7 @@ import * as THREE from 'three';
 
     makeLamp(parent, x, z) {
       const g = new THREE.Group();
-      g.position.set(x, 0, z);
+      g.position.set(x, z * 0.035, z);
       parent.add(g);
       this.box(0.16, 5.2, 0.16, this.materials.metal, 0, 2.6, 0, g);
       const arm = this.box(1.25, 0.14, 0.14, this.materials.metal, x < 0 ? 0.55 : -0.55, 5.12, 0, g);
@@ -229,7 +229,7 @@ import * as THREE from 'three';
 
     makeTree(parent, x, z, scale = 1) {
       const tree = new THREE.Group();
-      tree.position.set(x, 0, z);
+      tree.position.set(x, z * 0.035, z);
       tree.scale.setScalar(scale);
       parent.add(tree);
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 1.25, 7), this.materials.metal);
@@ -248,25 +248,27 @@ import * as THREE from 'three';
 
     makeCity() {
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 360), this.materials.snow);
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.set(0, -0.42, -105);
+      ground.rotation.x = -Math.PI / 2 - 0.035;
+      ground.position.set(0, -4.095, -105);
       ground.receiveShadow = true;
       this.scene.add(ground);
       for (let i = 0; i < 7; i++) {
         const chunk = new THREE.Group();
         chunk.position.z = -i * 48;
+        chunk.position.y = chunk.position.z * 0.035;
         this.scene.add(chunk);
-        const roadway = this.box(14.8, 0.42, 49, this.materials.road, 0, -0.04, -22, chunk);
+        const roadway = this.box(14.8, 0.42, 49, this.materials.road, 0, -0.81, -22, chunk);
         roadway.rotation.x = -0.035;
         roadway.receiveShadow = true;
-        const leftWalk = this.box(1.3, 0.3, 49, this.materials.roadEdge, -8.0, -0.08, -22, chunk);
-        const rightWalk = this.box(1.3, 0.3, 49, this.materials.roadEdge, 8.0, -0.08, -22, chunk);
+        const leftWalk = this.box(1.3, 0.3, 49, this.materials.roadEdge, -8.0, -0.85, -22, chunk);
+        const rightWalk = this.box(1.3, 0.3, 49, this.materials.roadEdge, 8.0, -0.85, -22, chunk);
         leftWalk.rotation.x = -0.035;
         rightWalk.rotation.x = -0.035;
         leftWalk.receiveShadow = true;
         rightWalk.receiveShadow = true;
         for (const x of [-2.25, 2.25]) {
-          const line = this.box(0.055, 0.015, 3.8, this.materials.white, x, 0.19, -22, chunk);
+          const line = this.box(0.055, 0.015, 3.8, this.materials.white, x, -0.62, -22, chunk);
+          line.rotation.x = -0.035;
           line.castShadow = false;
           line.receiveShadow = false;
         }
@@ -283,7 +285,7 @@ import * as THREE from 'three';
       const far = new THREE.Group();
       for (let i = 0; i < 18; i++) {
         const h = 16 + (i % 6) * 5;
-        this.box(8, h, 9, this.materials.building[i % this.materials.building.length], (i - 9) * 10, h / 2 - 1, -170 - (i % 3) * 16, far);
+        this.box(8, h, 9, this.materials.building[i % this.materials.building.length], (i - 9) * 10, h / 2 - 1 + (-170 - (i % 3) * 16) * 0.035, -170 - (i % 3) * 16, far);
       }
       this.scene.add(far);
     }
@@ -372,7 +374,7 @@ import * as THREE from 'three';
 
     makeHazard(kind, lane, z) {
       const group = new THREE.Group();
-      group.position.set((lane - 1) * 2.5, 0, z);
+      group.position.set((lane - 1) * 2.5, z * 0.035, z);
       group.userData.kind = kind;
       if (kind === 'car') {
         this.makeCar(group, lane === 0 ? this.materials.blue : this.materials.red);
@@ -395,7 +397,7 @@ import * as THREE from 'three';
 
     makeNpc(lane, z, variant) {
       const rider = new THREE.Group();
-      rider.position.set((lane - 1) * 2.5, 0.1, z);
+      rider.position.set((lane - 1) * 2.5, 0.1 + z * 0.035, z);
       rider.userData.phase = variant * 1.7;
       const boardMaterial = variant % 2 ? this.materials.blue : this.materials.red;
       this.box(0.95, 0.13, 1.85, boardMaterial, 0, 0.18, 0, rider);
@@ -422,7 +424,7 @@ import * as THREE from 'three';
 
     makeCoin(lane, z) {
       const group = new THREE.Group();
-      group.position.set((lane - 1) * 2.5, 1.15, z);
+      group.position.set((lane - 1) * 2.5, 1.15 + z * 0.035, z);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.105, 10, 20), this.materials.gold);
       ring.rotation.y = Math.PI / 2;
       ring.castShadow = true;
@@ -646,14 +648,17 @@ import * as THREE from 'three';
         if (chunk.position.z > 48) {
           const minZ = Math.min(...this.chunks.map(c => c.position.z));
           chunk.position.z = minZ - 48;
+          chunk.position.y = chunk.position.z * 0.035;
         }
       }
       for (const hazard of this.hazards) {
         hazard.position.z += this.speed * dt;
+        hazard.position.y = hazard.position.z * 0.035;
         if (hazard.position.z > 8) {
           const lane = Math.floor(Math.random() * 3);
           hazard.position.x = (lane - 1) * 2.5;
           hazard.position.z = -155 - Math.random() * 55;
+          hazard.position.y = hazard.position.z * 0.035;
           const kind = Math.random() < 0.36 ? 'car' : (Math.random() < 0.55 ? 'barrier' : 'snowbank');
           if (hazard.userData.kind !== kind) {
             this.scene.remove(hazard);
@@ -672,18 +677,22 @@ import * as THREE from 'three';
       }
       for (const npc of this.npcs) {
         npc.position.z += this.speed * dt * 0.82;
+        npc.position.y = 0.1 + npc.position.z * 0.035;
         npc.rotation.z = Math.sin(this.elapsed * 2.7 + npc.userData.phase) * 0.08;
         if (npc.position.z > 14) {
           npc.position.z = -145 - Math.random() * 75;
+          npc.position.y = 0.1 + npc.position.z * 0.035;
           npc.position.x = (Math.floor(Math.random() * 3) - 1) * 2.5;
         }
       }
       for (const coin of this.pickups) {
         coin.position.z += this.speed * dt;
+        coin.position.y = 1.15 + coin.position.z * 0.035;
         coin.rotation.y += dt * 3.2;
         coin.rotation.z = Math.sin(this.elapsed * 3 + coin.position.z) * 0.12;
         if (coin.position.z > 5) {
           coin.position.z = -180 - Math.random() * 50;
+          coin.position.y = 1.15 + coin.position.z * 0.035;
           coin.position.x = (Math.floor(Math.random() * 3) - 1) * 2.5;
         }
         if (Math.abs(coin.position.x - this.player.position.x) < 1.05 && Math.abs(coin.position.z - 1.7) < 1.35 && this.playerY < 2.6) {
