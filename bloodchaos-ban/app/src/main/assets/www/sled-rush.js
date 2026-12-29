@@ -173,8 +173,8 @@ import * as THREE from 'three';
     box(w, h, d, material, x = 0, y = 0, z = 0, parent = this.scene) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
       mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
       parent.add(mesh);
       return mesh;
     }
@@ -406,10 +406,17 @@ import * as THREE from 'three';
       const jump = () => this.jump();
       const boost = () => this.boost();
       const left = $('bcSledRushLeft'), right = $('bcSledRushRight'), up = $('bcSledRushJump'), turbo = $('bcSledRushBoost');
-      left?.addEventListener('pointerdown', e => { e.preventDefault(); move(-1); });
-      right?.addEventListener('pointerdown', e => { e.preventDefault(); move(1); });
-      up?.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
-      turbo?.addEventListener('pointerdown', e => { e.preventDefault(); boost(); });
+      this.controlHandlers = [];
+      const bindControl = (element, action) => {
+        if (!element) return;
+        const handler = event => { event.preventDefault(); action(); };
+        element.addEventListener('pointerdown', handler);
+        this.controlHandlers.push([element, handler]);
+      };
+      bindControl(left, () => move(-1));
+      bindControl(right, () => move(1));
+      bindControl(up, jump);
+      bindControl(turbo, boost);
       this.pointerDown = e => { this.touchStart = { x: e.clientX, y: e.clientY }; };
       this.pointerUp = e => {
         if (!this.touchStart) return;
@@ -631,6 +638,8 @@ import * as THREE from 'three';
       window.removeEventListener('resize', this.resize);
       document.removeEventListener('visibilitychange', this.onVisibility);
       window.removeEventListener('keydown', this.keyDown);
+      for (const [element, handler] of this.controlHandlers || []) element.removeEventListener('pointerdown', handler);
+      this.controlHandlers = [];
       this.renderer.domElement.removeEventListener('pointerdown', this.pointerDown);
       this.renderer.domElement.removeEventListener('pointerup', this.pointerUp);
       this.renderer.domElement.removeEventListener('pointercancel', this.pointerUp);
