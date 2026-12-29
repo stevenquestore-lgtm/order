@@ -446,7 +446,7 @@ jobs:
             -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/stevenquestore-lgtm/order/releases/assets/962441835" \
             --output "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.448.apk"
-          test -s "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.284.apk"
+          test -s "$RUNNER_TEMP/bloodchaos-previous/BLOODCHAOS-1.7.448.apk"
 
       - name: Verify old-to-new APK update compatibility
         if: steps.signing.outputs.ready == 'true'
