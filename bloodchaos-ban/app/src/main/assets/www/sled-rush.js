@@ -514,6 +514,9 @@ import * as THREE from 'three';
     start() {
       this.running = true;
       this.seedTraffic();
+      this.makeNpc(0, -42, 0);
+      this.makeNpc(2, -78, 1);
+      this.makeNpc(1, -122, 2);
       this.lastFrame = performance.now();
       this.raf = requestAnimationFrame(this.frame);
     }
@@ -627,11 +630,12 @@ import * as THREE from 'three';
         status.textContent = 'ПРОВЕРЯЮ РЕЗУЛЬТАТ…';
         let result = null;
         try { result = await window.BloodChaosArcadeBridge?.finish?.('sled'); } catch (_) {}
+        const confirmed = !!result?.confirmed;
         this.completed = true;
-        showEnd(this.completed ? 'СПУСК ЗАВЕРШЁН!' : 'ЗАЕЗД ЗАВЕРШЁН', this.completed
+        showEnd(confirmed ? 'СПУСК ЗАВЕРШЁН!' : 'ЗАЕЗД ЗАВЕРШЁН', confirmed
           ? 'Дистанция: ' + Math.floor(this.distance) + ' м · монеты: ' + this.coins + '. Сервер подтвердил сессию и начислил ' + (Number(result.reward_bc) || 0) + ' BC в общий кошелёк.'
           : 'Дистанция: ' + Math.floor(this.distance) + ' м · монеты: ' + this.coins + '. Сервер не подтвердил BCoin: ' + (result?.reason || 'нет ответа') + '.', 'ЗАКРЫТЬ');
-        if (this.completed) status.textContent = 'BCOIN · +' + (Number(result.reward_bc) || 0) + ' ПОДТВЕРЖДЕНО';
+        status.textContent = confirmed ? 'BCOIN · +' + (Number(result.reward_bc) || 0) + ' ПОДТВЕРЖДЕНО' : 'ЗАЕЗД СОХРАНЁН · БЕЗ НАГРАДЫ';
       } else if (survived >= 30) {
         this.completed = true;
         showEnd('КРУТОЙ СПУСК!', 'Дистанция: ' + Math.floor(this.distance) + ' м · монеты: ' + this.coins + '. Гостевой режим: рекорд локальный, BCoin не начисляется.', 'ЗАКРЫТЬ');
