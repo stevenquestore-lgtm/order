@@ -431,7 +431,6 @@ import * as THREE from 'three';
       this.renderer.domElement.addEventListener('pointerup', this.pointerUp);
       this.renderer.domElement.addEventListener('pointercancel', this.pointerUp);
       window.addEventListener('keydown', this.keyDown);
-      this.seedTraffic();
     }
 
     setSession(value) { this.session = value; }
