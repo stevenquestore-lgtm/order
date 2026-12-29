@@ -13,7 +13,8 @@ test('Diagnostics exposes live Android transport, internet validation and Railwa
  const ui=read('bloodchaos-ban/app/src/main/assets/www/network-status-ui.js');
  for(const id of ['bcNetworkCard','bcNetworkDot','bcNetworkHeadline','bcNetworkDetail','bcNetworkTransport','bcNetworkInternet','bcNetworkBackend','refreshNetworkButton','networkRefreshStatus'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(html.indexOf('id="refreshNetworkButton"')<html.indexOf('id="system"')+5000);
- assert.match(html,/<script src="online\.js"><\/script><script src="network-status-ui\.js"><\/script>/);
+ assert.ok(html.indexOf('<script src="online.js"></script>')<html.indexOf('<script src="hikari-durak.js"></script>'));
+ assert.ok(html.indexOf('<script src="hikari-durak.js"></script>')<html.indexOf('<script src="network-status-ui.js"></script>'));
  assert.match(online,/window\.BloodChaosRefreshNetwork=refreshWholeNetwork/);
  assert.match(online,/getElementById\('refreshNetworkButton'\)\?\.addEventListener/);
  assert.match(ui,/bc:native-network/);
