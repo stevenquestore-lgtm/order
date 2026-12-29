@@ -110,6 +110,7 @@ import * as THREE from 'three';
       this.chunks = [];
       this.hazards = [];
       this.pickups = [];
+      this.npcs = [];
       this.snow = null;
       this.touchStart = null;
       this.materials = {};
@@ -377,6 +378,32 @@ import * as THREE from 'three';
       return group;
     }
 
+    makeNpc(lane, z, variant) {
+      const rider = new THREE.Group();
+      rider.position.set((lane - 1) * 2.5, 0.1, z);
+      rider.userData.phase = variant * 1.7;
+      const boardMaterial = variant % 2 ? this.materials.blue : this.materials.red;
+      this.box(0.95, 0.13, 1.85, boardMaterial, 0, 0.18, 0, rider);
+      for (const x of [-0.36, 0.36]) {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.95, 6), this.materials.metal);
+        rail.rotation.x = Math.PI / 2;
+        rail.position.set(x, 0.08, 0);
+        rider.add(rail);
+      }
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.5, 3, 7), variant % 2 ? this.materials.jacket : this.materials.red);
+      torso.position.set(0, 0.75, -0.12);
+      torso.rotation.x = -0.72;
+      rider.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), this.materials.skin);
+      head.position.set(0, 1.23, -0.34);
+      rider.add(head);
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 9), variant % 2 ? this.materials.helmet : this.materials.gold);
+      helmet.position.set(0, 1.31, -0.35);
+      rider.add(helmet);
+      this.scene.add(rider);
+      this.npcs.push(rider);
+    }
+
     makeCoin(lane, z) {
       const group = new THREE.Group();
       group.position.set((lane - 1) * 2.5, 1.15, z);
@@ -443,7 +470,7 @@ import * as THREE from 'three';
       window.addEventListener('keydown', this.keyDown);
     }
 
-    setSession(value) { this.session = value; }
+    setSession(value) { this.session = value; this.startedAt = Date.now(); }
 
     changeLane(direction) {
       if (this.over || this.paused) return;
@@ -534,6 +561,14 @@ import * as THREE from 'three';
         if (sameLane && hazard.position.z > 0.2 && hazard.position.z < 2.8) {
           const cleared = hazard.userData.kind === 'barrier' && this.playerY > 0.8;
           if (!cleared) { this.crash(); return; }
+        }
+      }
+      for (const npc of this.npcs) {
+        npc.position.z += this.speed * dt * 0.82;
+        npc.rotation.z = Math.sin(this.elapsed * 2.7 + npc.userData.phase) * 0.08;
+        if (npc.position.z > 14) {
+          npc.position.z = -145 - Math.random() * 75;
+          npc.position.x = (Math.floor(Math.random() * 3) - 1) * 2.5;
         }
       }
       for (const coin of this.pickups) {
