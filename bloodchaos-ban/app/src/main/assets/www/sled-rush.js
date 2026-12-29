@@ -630,7 +630,7 @@ import * as THREE from 'three';
       this.elapsed += dt;
       this.distance += this.speed * dt;
       this.speed = Math.min(42, this.baseSpeed + this.distance * 0.012 + (this.boostLeft > 0 ? 12 : 0));
-      if (this.windFilter && this.audioCtx) this.windFilter.frequency.setTargetAtTime(650 + this.speed * 45, this.audioCtx.currentTime, 0.16);
+      if (this.windFilter && this.audioCtx) this.windFilter.frequency.value = 650 + this.speed * 45;
       if (this.boostLeft > 0) this.boostLeft = Math.max(0, this.boostLeft - dt);
       if (this.boostCooldown > 0) this.boostCooldown = Math.max(0, this.boostCooldown - dt);
       this.targetX = (this.lane - 1) * 2.5;
