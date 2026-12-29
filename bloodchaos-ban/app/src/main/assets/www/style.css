@@ -4347,3 +4347,25 @@ button:disabled{cursor:not-allowed}
 .tree-riddle-options button.correct{border-color:#86d6b3;background:rgba(53,145,111,.22)}
 .tree-riddle-options button.wrong{border-color:#df9a9a;background:rgba(145,53,53,.2)}
 @media(max-width:520px){.tree-riddles-card{padding:12px;margin:10px auto 14px}.tree-riddles-head b{font-size:13px}.tree-riddle-options{grid-template-columns:1fr}.tree-riddle-options button{min-height:40px}}
+
+
+/* GLOBAL NETWORK HEALTH · native Android route and Railway backend */
+.bc-network-card{margin:12px 0;padding:14px;border:1px solid #36536a;border-radius:13px;background:linear-gradient(145deg,#132638,#0b1722);box-shadow:inset 0 1px #c5efff0b}
+.bc-network-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bc-network-heading>div{display:flex;flex-direction:column;gap:4px}
+.bc-network-heading small{color:#8eabc0;font:600 9px Oswald;letter-spacing:1.3px}
+.bc-network-heading b{color:#eaf6ff;font:700 12px Oswald;letter-spacing:1px}
+.bc-network-pulse{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#a9b5c0;box-shadow:0 0 10px #a9b5c055}
+.bc-network-card.is-online .bc-network-pulse{background:#65d9a0;box-shadow:0 0 12px #65d9a088}
+.bc-network-card.is-warning .bc-network-pulse{background:#e8bd68;box-shadow:0 0 12px #e8bd6888}
+.bc-network-card.is-offline .bc-network-pulse{background:#e36c76;box-shadow:0 0 12px #e36c7688}
+.bc-network-summary{display:flex;flex-direction:column;gap:5px;margin:12px 0}
+.bc-network-summary>b{color:#e7f2fa;font:700 12px Oswald;letter-spacing:.7px}
+.bc-network-summary>span,.bc-network-foot{color:#91a9bc;font-size:10px;line-height:1.45}
+.bc-network-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.bc-network-grid>div{min-width:0;padding:9px 7px;border:1px solid #2b4357;border-radius:8px;background:#081522}
+.bc-network-grid small{display:block;color:#7792a8;font:600 8px Oswald;letter-spacing:.7px}
+.bc-network-grid b{display:block;overflow-wrap:anywhere;margin-top:5px;color:#dcebf6;font:700 10px Oswald}
+.bc-network-card button{width:100%;margin:2px 0 8px}
+.bc-network-foot{display:block}
+@media(max-width:360px){.bc-network-grid{gap:5px}.bc-network-grid>div{padding:8px 5px}.bc-network-grid b{font-size:9px}}
