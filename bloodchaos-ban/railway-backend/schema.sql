@@ -131,7 +131,7 @@ alter table bc_wallets
 create table if not exists bc_arcade_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references bc_users(id) on delete cascade,
-  game text not null check (game in ('range','quiz','blastar','brick_blast','snappy_frog')),
+  game text not null check (game in ('range','quiz','blastar','brick_blast','snappy_frog','sled_rush')),
   status text not null default 'active' check (status in ('active','completed','rejected','expired','abandoned')),
   started_at timestamptz not null default clock_timestamp(),
   finished_at timestamptz,
