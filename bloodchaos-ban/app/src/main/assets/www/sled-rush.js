@@ -746,11 +746,11 @@ import * as THREE from 'three';
       this.raf = 0;
       const survived = Math.floor((Date.now() - this.startedAt) / 1000);
       if (survived >= 30 && this.session) {
+        this.completed = true;
         status.textContent = 'ПРОВЕРЯЮ РЕЗУЛЬТАТ…';
         let result = null;
         try { result = await window.BloodChaosArcadeBridge?.finish?.('sled'); } catch (_) {}
         const confirmed = !!result?.confirmed;
-        this.completed = true;
         showEnd(confirmed ? 'СПУСК ЗАВЕРШЁН!' : 'ЗАЕЗД ЗАВЕРШЁН', confirmed
           ? 'Дистанция: ' + Math.floor(this.distance) + ' м · монеты: ' + this.coins + '. Сервер подтвердил сессию и начислил ' + (Number(result.reward_bc) || 0) + ' BC в общий кошелёк.'
           : 'Дистанция: ' + Math.floor(this.distance) + ' м · монеты: ' + this.coins + '. Сервер не подтвердил BCoin: ' + (result?.reason || 'нет ответа') + '.', 'ЗАКРЫТЬ');
