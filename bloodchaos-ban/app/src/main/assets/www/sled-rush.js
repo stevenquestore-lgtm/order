@@ -258,10 +258,13 @@ import * as THREE from 'three';
         this.scene.add(chunk);
         const roadway = this.box(14.8, 0.42, 49, this.materials.road, 0, -0.04, -22, chunk);
         roadway.rotation.x = -0.035;
+        roadway.receiveShadow = true;
         const leftWalk = this.box(1.3, 0.3, 49, this.materials.roadEdge, -8.0, -0.08, -22, chunk);
         const rightWalk = this.box(1.3, 0.3, 49, this.materials.roadEdge, 8.0, -0.08, -22, chunk);
         leftWalk.rotation.x = -0.035;
         rightWalk.rotation.x = -0.035;
+        leftWalk.receiveShadow = true;
+        rightWalk.receiveShadow = true;
         for (const x of [-2.25, 2.25]) {
           const line = this.box(0.055, 0.015, 3.8, this.materials.white, x, 0.19, -22, chunk);
           line.castShadow = false;
@@ -332,6 +335,7 @@ import * as THREE from 'three';
         arm.castShadow = true;
         rider.add(arm);
       }
+      this.player.traverse(object => { if (object.isMesh) object.castShadow = true; });
     }
 
     makeSnow() {
@@ -411,6 +415,7 @@ import * as THREE from 'three';
       const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 9), variant % 2 ? this.materials.helmet : this.materials.gold);
       helmet.position.set(0, 1.31, -0.35);
       rider.add(helmet);
+      rider.traverse(object => { if (object.isMesh) object.castShadow = true; });
       this.scene.add(rider);
       this.npcs.push(rider);
     }
