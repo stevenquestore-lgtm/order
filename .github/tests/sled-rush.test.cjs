@@ -1,0 +1,32 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+test('ICE RUSH is an isolated local Three.js downhill game with touch controls',()=>{
+ const html=read('bloodchaos-ban/app/src/main/assets/www/index.html');
+ const js=read('bloodchaos-ban/app/src/main/assets/www/sled-rush.js');
+ const css=read('bloodchaos-ban/app/src/main/assets/www/sled-rush.css');
+ for(const id of ['bcSledRushLaunch','bcSledRushOverlay','bcSledRushViewport','bcSledRushExit','bcSledRushLeft','bcSledRushRight','bcSledRushJump','bcSledRushBoost'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(html,/type="module" src="sled-rush\.js"/);
+ assert.match(html,/href="sled-rush\.css"/);
+ assert.match(js,/from 'three'/);
+ assert.match(js,/WebGLRenderer/);
+ assert.match(js,/BloodChaosArcadeBridge\?\.start\?\.\('sled'\)/);
+ assert.match(js,/BloodChaosArcadeBridge\?\.finish\?\.\('sled'\)/);
+ assert.match(js,/pointerdown/);assert.match(js,/pointerup/);assert.match(js,/requestAnimationFrame/);
+ assert.match(css,/bc-sled-overlay/);assert.match(css,/touch-action:none/);
+});
+test('ICE RUSH is connected to the same server-timed 5 BC arcade economy',()=>{
+ const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
+ const railway=read('bloodchaos-ban/railway-backend/server.js');
+ const schema=read('bloodchaos-ban/railway-backend/schema.sql');
+ const migration=read('bloodchaos-ban/supabase/migrations/20261229190000_add_ice_rush_arcade_game.sql');
+ assert.match(app,/sled:'sled_rush'/);
+ assert.match(railway,/sled_rush:30/);assert.match(railway,/sled_rush:5/);assert.match(railway,/Завершение ICE RUSH/);
+ assert.match(railway,/['"]sled_rush['"]/);assert.match(schema,/sled_rush/);
+ assert.match(migration,/sled_rush/);assert.match(migration,/when 'sled_rush' then 30/);assert.match(migration,/when 'sled_rush' then 5/);
+ assert.match(migration,/25-v_account\.daily_earned/);
+});
