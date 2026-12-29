@@ -121,6 +121,7 @@ import * as THREE from 'three';
       this.makePlayer();
       this.makeSnow();
       this.bindControls();
+      this.initAudio();
       this.resize = this.resize.bind(this);
       this.frame = this.frame.bind(this);
       this.onVisibility = this.onVisibility.bind(this);
@@ -435,7 +436,7 @@ import * as THREE from 'three';
       const move = direction => this.changeLane(direction);
       const jump = () => this.jump();
       const boost = () => this.boost();
-      const left = $('bcSledRushLeft'), right = $('bcSledRushRight'), up = $('bcSledRushJump'), turbo = $('bcSledRushBoost');
+      const left = $('bcSledRushLeft'), right = $('bcSledRushRight'), up = $('bcSledRushJump'), turbo = $('bcSledRushBoost'), mute = $('bcSledRushMute');
       this.controlHandlers = [];
       const bindControl = (element, action) => {
         if (!element) return;
@@ -447,6 +448,7 @@ import * as THREE from 'three';
       bindControl(right, () => move(1));
       bindControl(up, jump);
       bindControl(turbo, boost);
+      bindControl(mute, () => this.toggleMute());
       this.pointerDown = e => { this.touchStart = { x: e.clientX, y: e.clientY }; };
       this.pointerUp = e => {
         if (!this.touchStart) return;
@@ -470,6 +472,89 @@ import * as THREE from 'three';
       window.addEventListener('keydown', this.keyDown);
     }
 
+    initAudio() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      try {
+        this.audioCtx = new AudioContextClass();
+        this.masterGain = this.audioCtx.createGain();
+        this.masterGain.gain.value = 0.28;
+        this.masterGain.connect(this.audioCtx.destination);
+        const length = Math.floor(this.audioCtx.sampleRate * 2);
+        const buffer = this.audioCtx.createBuffer(1, length, this.audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * 0.55;
+        const noise = this.audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+        this.windFilter = this.audioCtx.createBiquadFilter();
+        this.windFilter.type = 'lowpass';
+        this.windFilter.frequency.value = 900;
+        this.windGain = this.audioCtx.createGain();
+        this.windGain.gain.value = 0.035;
+        noise.connect(this.windFilter);
+        this.windFilter.connect(this.windGain);
+        this.windGain.connect(this.masterGain);
+        noise.start();
+        this.windSource = noise;
+        this.audioCtx.resume().catch(() => {});
+      } catch (_) {
+        this.audioCtx = null;
+      }
+    }
+
+    playTone(startFrequency, endFrequency, duration, volume = 0.16, type = 'sine') {
+      if (!this.audioCtx || !this.masterGain || this.muted) return;
+      try {
+        const now = this.audioCtx.currentTime;
+        const oscillator = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(startFrequency, now);
+        oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, endFrequency), now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        oscillator.connect(gain);
+        gain.connect(this.masterGain);
+        oscillator.start(now);
+        oscillator.stop(now + duration + 0.025);
+      } catch (_) {}
+    }
+
+    playNoise(duration = 0.22, volume = 0.18) {
+      if (!this.audioCtx || !this.masterGain || this.muted) return;
+      try {
+        const now = this.audioCtx.currentTime;
+        const length = Math.max(1, Math.floor(this.audioCtx.sampleRate * duration));
+        const buffer = this.audioCtx.createBuffer(1, length, this.audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+        const source = this.audioCtx.createBufferSource();
+        const filter = this.audioCtx.createBiquadFilter();
+        const gain = this.audioCtx.createGain();
+        source.buffer = buffer;
+        filter.type = 'lowpass';
+        filter.frequency.value = 1100;
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        source.start(now);
+      } catch (_) {}
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.masterGain && this.audioCtx) this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.28, this.audioCtx.currentTime, 0.035);
+      const button = $('bcSledRushMute');
+      if (button) {
+        button.textContent = this.muted ? '♫̸' : '♫';
+        button.setAttribute('aria-label', this.muted ? 'Включить звук' : 'Выключить звук');
+      }
+    }
+
     setSession(value) { this.session = value; this.startedAt = Date.now(); }
 
     changeLane(direction) {
@@ -481,12 +566,15 @@ import * as THREE from 'three';
     jump() {
       if (this.over || this.paused || this.playerY > 0.04) return;
       this.jumpVelocity = 9.2;
+      this.playTone(430, 760, 0.18, 0.12, 'triangle');
     }
 
     boost() {
       if (this.over || this.paused || this.boostCooldown > 0) return;
       this.boostLeft = 2.7;
       this.boostCooldown = 11;
+      this.playNoise(0.55, 0.12);
+      this.playTone(180, 520, 0.42, 0.12, 'sawtooth');
       status.textContent = 'ТУРБО · МАКСИМАЛЬНЫЙ РАЗГОН!';
     }
 
@@ -525,6 +613,7 @@ import * as THREE from 'three';
       this.elapsed += dt;
       this.distance += this.speed * dt;
       this.speed = Math.min(42, this.baseSpeed + this.distance * 0.012 + (this.boostLeft > 0 ? 12 : 0));
+      if (this.windFilter && this.audioCtx) this.windFilter.frequency.setTargetAtTime(650 + this.speed * 45, this.audioCtx.currentTime, 0.16);
       if (this.boostLeft > 0) this.boostLeft = Math.max(0, this.boostLeft - dt);
       if (this.boostCooldown > 0) this.boostCooldown = Math.max(0, this.boostCooldown - dt);
       this.targetX = (this.lane - 1) * 2.5;
@@ -584,6 +673,8 @@ import * as THREE from 'three';
         }
         if (Math.abs(coin.position.x - this.player.position.x) < 1.05 && Math.abs(coin.position.z - 1.7) < 1.35 && this.playerY < 2.6) {
           this.coins++;
+          this.playTone(900, 1450, 0.12, 0.11, 'sine');
+          try { navigator.vibrate?.(8); } catch (_) {}
           coin.position.z = -210 - Math.random() * 70;
           coin.position.x = (Math.floor(Math.random() * 3) - 1) * 2.5;
           coinsNode.textContent = String(this.coins);
@@ -622,6 +713,9 @@ import * as THREE from 'three';
     async crash() {
       if (this.over) return;
       this.over = true;
+      this.playNoise(0.38, 0.28);
+      this.playTone(180, 55, 0.34, 0.22, 'triangle');
+      try { navigator.vibrate?.(65); } catch (_) {}
       this.running = false;
       if (this.raf) cancelAnimationFrame(this.raf);
       this.raf = 0;
@@ -694,6 +788,7 @@ import * as THREE from 'three';
       });
       this.renderer.dispose();
       this.renderer.domElement.remove();
+      try { this.audioCtx?.close(); } catch (_) {}
       this.renderer = null;
     }
   }
