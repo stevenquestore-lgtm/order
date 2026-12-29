@@ -28,5 +28,5 @@ test('ICE RUSH is connected to the same server-timed 5 BC arcade economy',()=>{
  assert.match(railway,/sled_rush:30/);assert.match(railway,/sled_rush:5/);assert.match(railway,/Завершение ICE RUSH/);
  assert.match(railway,/['"]sled_rush['"]/);assert.match(schema,/sled_rush/);
  assert.match(migration,/sled_rush/);assert.match(migration,/when 'sled_rush' then 30/);assert.match(migration,/when 'sled_rush' then 5/);
- assert.match(migration,/25-v_account\.daily_earned/);
+ assert.match(migration,/bc_coin_award_verified_game/);
 });
