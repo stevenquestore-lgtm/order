@@ -17,7 +17,7 @@ function startAmbient(){stopAmbient();if(!soundEnabled)return;const c=audio();if
 function syncSoundButtons(){[$('millionaireSoundToggle'),$('millionaireSoundToggleGame')].filter(Boolean).forEach(b=>{b.textContent=soundEnabled?'♫ ЗВУК ВКЛ':'♫ ЗВУК ВЫКЛ';b.setAttribute('aria-pressed',String(soundEnabled));b.classList.toggle('sound-off',!soundEnabled)})}
 function toggleSound(){soundEnabled=!soundEnabled;try{localStorage.setItem('bc_millionaire_sound_v1',soundEnabled?'on':'off')}catch{}syncSoundButtons();if(soundEnabled){audio();sfx('intro');if(game&&!finished)startAmbient()}else stopAmbient()}
 function revealQuestion(){const q=$('millionaireQuestion');q.classList.remove('question-reveal');void q.offsetWidth;q.classList.add('question-reveal')}
-function celebrate(){const layer=$('millionaireCelebration');if(!layer)return;layer.innerHTML=Array.from({length:34},(_,i)=>'<i style="--i:'+i+'"></i>').join('');layer.classList.remove('celebrate');void layer.offsetWidth;layer.classList.add('celebrate')}
+function celebrate(){const layer=$('millionaireCelebration');if(!layer)return;layer.innerHTML=Array.from({length:34},(_,i)=>'<i style="left:'+((i*29+7)%100)+'%;--hue:'+(i*37%360)+';--delay:'+(i*.035)+'s"></i>').join('');layer.classList.remove('celebrate');void layer.offsetWidth;layer.classList.add('celebrate')}
 
 function playBurp(){if(!soundEnabled)return;try{const choices=soundFiles.filter(x=>x!==lastBurp),name=choices[Math.floor(Math.random()*choices.length)];lastBurp=name;const a=new Audio('./burp-sounds/'+name);a.volume=.42;a.play().catch(()=>{})}catch(e){}}
 function session(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{return null}}
