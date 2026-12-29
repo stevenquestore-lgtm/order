@@ -141,22 +141,22 @@ test('Tik Blood manual refresh preserves the current clip until a replacement fe
   const refresh = js.slice(js.indexOf('$("tbRefresh")'), js.indexOf('const categoryButtons'));
   assert.match(js, /refreshQueued/);
   assert.match(refresh, /forcedExclusions/);
-  assert.match(refresh, /fetchFeed\\(true\\)/);
-  assert.doesNotMatch(refresh, /videos = \\[\\]/);
-  assert.doesNotMatch(refresh, /clearMedia\\(video\\)/);
-  assert.match(js, /if \\(force && !fresh\\.length\\)/);
-  assert.match(js, /tik\\.feed\\.recycled/);
+  assert.match(refresh, /fetchFeed\(true\)/);
+  assert.doesNotMatch(refresh, /videos = \[\]/);
+  assert.doesNotMatch(refresh, /clearMedia\(video\)/);
+  assert.match(js, /if \(force && !fresh\.length\)/);
+  assert.match(js, /tik\.feed\.recycled/);
   assert.match(js, /function retireStandby/);
-  assert.match(js, /addEventListener\\("loadstart"/);
-  assert.match(js, /videos\\.length - 8/);
+  assert.match(js, /addEventListener\("loadstart"/);
+  assert.match(js, /videos\.length - 8/);
 });
 
 test('Tik Blood retires a stalled active player even when it is paused at HAVE_CURRENT_DATA', () => {
   const js = read('bloodchaos-ban/app/src/main/assets/www/tik-blood.js');
   const recovery = js.slice(js.indexOf('const armRecovery'), js.indexOf('element.addEventListener("loadstart"'));
-  assert.match(recovery, /progressed && element\\.readyState >= 2/);
-  assert.doesNotMatch(recovery, /element\\.paused && element\\.readyState >= 2/);
-  assert.match(js, /skipStalledVideo\\(element, "ВИДЕО НЕ ЗАПУСТИЛОСЬ · ПРОБУЮ СЛЕДУЮЩЕЕ…"/);
+  assert.match(recovery, /progressed && element\.readyState >= 2/);
+  assert.doesNotMatch(recovery, /element\.paused && element\.readyState >= 2/);
+  assert.match(js, /skipStalledVideo\(element, "ВИДЕО НЕ ЗАПУСТИЛОСЬ · ПРОБУЮ СЛЕДУЮЩЕЕ…"/);
 });
 
 
