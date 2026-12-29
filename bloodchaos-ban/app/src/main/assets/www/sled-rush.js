@@ -130,11 +130,57 @@ import * as THREE from 'three';
       this.resize();
     }
 
+    makeSurfaceTexture(base, accent, repeatX, repeatY, density = 4200, tireMarks = false) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < density; i++) {
+        const size = Math.random() > 0.94 ? 2 : 1;
+        ctx.globalAlpha = 0.04 + Math.random() * 0.2;
+        ctx.fillStyle = Math.random() > 0.5 ? accent : '#ffffff';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, size, size);
+      }
+      if (tireMarks) {
+        ctx.globalAlpha = 0.18;
+        ctx.strokeStyle = '#172b3b';
+        ctx.lineWidth = 5;
+        for (const x of [72, 184]) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x + 5, 256);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 0.1;
+        ctx.strokeStyle = '#c9d9e7';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(22, 256);
+        ctx.moveTo(235, 0);
+        ctx.lineTo(224, 256);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(repeatX, repeatY);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+      return texture;
+    }
+
     makeMaterials() {
       const mat = (color, roughness = 0.85, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-      this.materials.snow = mat(0xeaf5ff);
-      this.materials.snowShadow = mat(0xc5d9e8);
-      this.materials.road = mat(0x394b60, 0.95);
+      const snowTexture = this.makeSurfaceTexture('#eaf5ff', '#a9c5d9', 18, 180, 5200);
+      const roadTexture = this.makeSurfaceTexture('#394b60', '#8ca0b2', 1.5, 10, 6200, true);
+      this.materials.snow = new THREE.MeshStandardMaterial({ color: 0xffffff, map: snowTexture || undefined, roughness: 0.96 });
+      this.materials.snowShadow = new THREE.MeshStandardMaterial({ color: 0xc5d9e8, map: snowTexture || undefined, roughness: 0.98 });
+      this.materials.road = new THREE.MeshStandardMaterial({ color: 0xffffff, map: roadTexture || undefined, roughness: 0.95 });
       this.materials.roadEdge = mat(0x8298aa);
       this.materials.ice = mat(0x9bd5ed, 0.25, 0.18);
       this.materials.building = [mat(0x9aa9b8), mat(0xb9a58f), mat(0x788da3), mat(0xd0c8b7), mat(0x8a98a6)];
@@ -808,7 +854,7 @@ import * as THREE from 'three';
         if (obj.geometry) obj.geometry.dispose();
         if (obj.material) {
           const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
-          materials.forEach(m => m.dispose());
+          materials.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
         }
       });
       this.renderer.dispose();
