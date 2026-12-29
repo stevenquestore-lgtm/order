@@ -403,16 +403,25 @@
 
   function playActive() {
     if (!isPageActive() || !videos.length) return;
-    video.playbackRate = 1;
-    video.defaultPlaybackRate = 1;
-    video.muted = true;
+    const element = video;
+    element.playbackRate = 1;
+    element.defaultPlaybackRate = 1;
+    element.muted = true;
     const generation = lifecycleGeneration;
-    const result = video.play();
+    const result = element.play();
     if (result && result.then) result.then(() => {
-      if (generation !== lifecycleGeneration || !isPageActive()) {
-        try { video.pause(); } catch (_) {}
+      if (generation !== lifecycleGeneration || !isPageActive() || element !== video) {
+        try { element.pause(); } catch (_) {}
       }
-    }).catch(error => { if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) { setStatus("НАЖМИ НА ВИДЕО, ЧТОБЫ НАЧАТЬ ВОСПРОИЗВЕДЕНИЕ"); return; } setStatus("НЕ УДАЛОСЬ ЗАПУСТИТЬ ВИДЕО · ПРОВЕРЯЮ ПОТОК…"); });
+    }).catch(error => {
+      if (generation !== lifecycleGeneration || !isPageActive() || element !== video) return;
+      if (error && error.name === "NotAllowedError") {
+        setStatus("НАЖМИ НА ВИДЕО, ЧТОБЫ НАЧАТЬ ВОСПРОИЗВЕДЕНИЕ");
+        return;
+      }
+      if (error && error.name === "AbortError") return;
+      skipStalledVideo(element, "ВИДЕО НЕ ЗАПУСТИЛОСЬ · ПРОБУЮ СЛЕДУЮЩЕЕ…");
+    });
   }
 
   function updateVideoBackdrop(item) {
@@ -575,12 +584,22 @@
         if (!isPageActive()) return null;
         const seen = new Set(readSeenHistory());
         const currentKeys = new Set(videos.map(videoKey));
-        const fresh = uniqueIncoming.filter(item => {
+        let fresh = uniqueIncoming.filter(item => {
           const key = videoKey(item);
           return key && !seen.has(key) && !currentKeys.has(key);
         });
+        // Pixabay's finite query buckets can eventually return only older clips
+        // already present in long-term history. Keep recent/current clips out,
+        // but allow older seen clips as a last resort so refresh never dead-ends.
+        if (force && !fresh.length) {
+          fresh = uniqueIncoming.filter(item => {
+            const key = videoKey(item);
+            return key && !currentKeys.has(key);
+          });
+          if (fresh.length) diag("tik.feed.recycled", { count: fresh.length });
+        }
         if ((force || !videos.length) && !fresh.length) {
-          throw new Error("ПОКА НЕТ НОВЫХ НЕПРОСМОТРЕННЫХ РОЛИКОВ · ПОВТОРЯЮ ПОИСК…");
+          throw new Error("ПОКА НЕТ ДОСТУПНЫХ ДРУГИХ РОЛИКОВ · СОХРАНЯЮ ТЕКУЩУЮ ПОДБОРКУ…");
         }
         if (force) {
           videos = shuffle(fresh);
@@ -776,10 +795,9 @@
           bufferRecoveryTimer = 0;
           if (!isPageActive() || element !== video) return;
           const progressed = (Number(element.currentTime) || 0) > startTime + 0.15;
-          // HAVE_CURRENT_DATA (readyState 2) is not proof that playback is advancing.
-          // A waiting/stalled player can sit at state 2 forever; retire it unless it
-          // is intentionally paused or its playback clock actually moved.
-          if (element.paused && element.readyState >= 2) return;
+          // Tik Blood has no pause control: a paused active player after a
+          // waiting/stalled event is not an intentional pause. Only real clock
+          // progress proves that the stream recovered.
           if (progressed && element.readyState >= 2) return;
           skipStalledVideo(element, "РОЛИК НЕ ЗАГРУЗИЛСЯ ЗА 18 СЕКУНД · ПЕРЕКЛЮЧАЮ…");
         }, delay);
@@ -858,12 +876,10 @@
     forcedExclusions = Array.from(new Set(forcedExclusions.concat(
       videos.map(item => String(item.id || "")).filter(Boolean)
     ))).slice(-100);
-    videos = [];
-    index = 0;
-    clearMedia(video);
-    clearMedia(standby);
-    counter.textContent = "ПОЛУЧАЮ НОВЫЕ РОЛИКИ…";
-    setStatus("СОБИРАЮ НОВУЮ ПОДБОРКУ…");
+    // Keep the current clip alive until a replacement feed is ready. A failed
+    // refresh must never blank the viewer or destroy the only working video.
+    counter.textContent = "ПОДБОРКА ОБНОВЛЯЕТСЯ…";
+    setStatus("СОБИРАЮ НОВУЮ ПОДБОРКУ · ТЕКУЩЕЕ ВИДЕО ОСТАЁТСЯ…");
     fetchFeed(true);
   });
   const categoryButtons = Array.from(page.querySelectorAll("[data-tb-category]"));
