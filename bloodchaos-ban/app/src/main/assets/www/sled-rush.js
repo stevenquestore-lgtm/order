@@ -850,11 +850,24 @@ import * as THREE from 'three';
       this.renderer.domElement.removeEventListener('pointerdown', this.pointerDown);
       this.renderer.domElement.removeEventListener('pointerup', this.pointerUp);
       this.renderer.domElement.removeEventListener('pointercancel', this.pointerUp);
+      const disposedGeometries = new Set(), disposedMaterials = new Set(), disposedTextures = new Set();
       this.scene.traverse(obj => {
-        if (obj.geometry) obj.geometry.dispose();
+        if (obj.geometry && !disposedGeometries.has(obj.geometry)) {
+          disposedGeometries.add(obj.geometry);
+          obj.geometry.dispose();
+        }
         if (obj.material) {
           const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
-          materials.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+          materials.forEach(material => {
+            if (material.map && !disposedTextures.has(material.map)) {
+              disposedTextures.add(material.map);
+              material.map.dispose();
+            }
+            if (!disposedMaterials.has(material)) {
+              disposedMaterials.add(material);
+              material.dispose();
+            }
+          });
         }
       });
       this.renderer.dispose();
