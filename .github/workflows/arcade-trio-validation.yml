@@ -46,7 +46,7 @@ jobs:
           echo "$RUNNER_TEMP/godot3" >> "$GITHUB_PATH"
 
       - name: Export touch-enabled OPEN TARGET
-        run: bash scripts/build-arcade-trio.sh godot3
+        run: GODOT_BIN="$RUNNER_TEMP/godot3/godot" bash scripts/build-arcade-trio.sh godot3
 
       - name: Validate arcade build script and game exports
         run: |
