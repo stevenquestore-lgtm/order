@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-STAGE="${1:-all}"
+STAGE="${1:-godot4}"
 GODOT_BIN="${GODOT_BIN:-godot}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/bloodchaos-arcade-trio"
@@ -21,7 +21,7 @@ clone_at() {
   git -C "$dest" checkout --quiet --detach "$sha"
   test "$(git -C "$dest" rev-parse HEAD)" = "$sha"
 }
-if [[ "$STAGE" == "godot4" || "$STAGE" == "all" ]]; then
+if [[ "$STAGE" == "godot4" ]]; then
   GODOT_VERSION="$("$GODOT_BIN" --version)"
   [[ "$GODOT_VERSION" == 4.7.2* ]] || { echo "Expected Godot 4.7.2, got $GODOT_VERSION" >&2; exit 1; }
   INV="$WORK/invade"; SURV="$WORK/survival"
@@ -54,7 +54,7 @@ PY
   cp "$SURV/LICENSE-ART.md" "$LICENSES/survival/LICENSE-ART-CC0.md"
   printf '%s\n' "INVADE $INV_SHA" "SURVIVAL WARS $SURV_SHA" > "$LICENSES/SOURCE-REVISIONS.txt"
 fi
-if [[ "$STAGE" == "godot3" || "$STAGE" == "all" ]]; then
+if [[ "$STAGE" == "godot3" ]]; then
   GODOT_VERSION="$(godot --version)"
   [[ "$GODOT_VERSION" == 3.5.3* ]] || { echo "Expected Godot 3.5.3, got $GODOT_VERSION" >&2; exit 1; }
   TARGET="$WORK/open-target"
