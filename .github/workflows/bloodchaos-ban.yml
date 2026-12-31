@@ -110,6 +110,15 @@ jobs:
       - name: Build touch-enabled Open Target Shooter web game
         run: bash scripts/build-arcade-trio.sh godot3
 
+      - name: Validate arcade trio exports and integration contracts
+        run: |
+          bash -n scripts/build-arcade-trio.sh
+          node --check bloodchaos-ban/app/src/main/assets/www/arcade-trio.js
+          node --test .github/tests/arcade-trio.test.cjs .github/tests/bcoin-only-economy.test.cjs
+          test -s bloodchaos-ban/app/src/main/assets/www/games/invade/index.html
+          test -s bloodchaos-ban/app/src/main/assets/www/games/survival/index.html
+          test -s bloodchaos-ban/app/src/main/assets/www/games/open-target/index.html
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
