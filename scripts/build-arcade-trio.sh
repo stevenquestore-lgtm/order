@@ -44,9 +44,9 @@ p.write_text(p.read_text(encoding="utf-8").replace('config/name="Survivors Workb
 PY
   mkdir -p "$GAMES/invade" "$GAMES/survival" "$LICENSES/invade" "$LICENSES/survival"
   "$GODOT_BIN" --headless --editor --path "$INV" --import --quit
-  godot --headless --path "$INV" --export-release "Web" "$GAMES/invade/index.html"
-  godot --headless --editor --path "$SURV/workbook-2/projects/ch10" --import --quit
-  godot --headless --path "$SURV/workbook-2/projects/ch10" --export-release "Web" "$GAMES/survival/index.html"
+  "$GODOT_BIN" --headless --path "$INV" --export-release "Web" "$GAMES/invade/index.html"
+  "$GODOT_BIN" --headless --editor --path "$SURV/workbook-2/projects/ch10" --import --quit
+  "$GODOT_BIN" --headless --path "$SURV/workbook-2/projects/ch10" --export-release "Web" "$GAMES/survival/index.html"
   cp "$INV/LICENSE" "$LICENSES/invade/LICENSE-APACHE-2.0.txt"
   cp "$INV/NOTICE" "$LICENSES/invade/NOTICE.txt"
   cp "$INV/assets/legal/notices.txt" "$LICENSES/invade/THIRD-PARTY-NOTICES.txt"
@@ -55,7 +55,9 @@ PY
   printf '%s\n' "INVADE $INV_SHA" "SURVIVAL WARS $SURV_SHA" > "$LICENSES/SOURCE-REVISIONS.txt"
 fi
 if [[ "$STAGE" == "godot3" ]]; then
-  GODOT_VERSION="$(godot --version)"
+  echo "Checking Godot 3 binary: $GODOT_BIN"
+  GODOT_VERSION="$("$GODOT_BIN" --no-window --version)"
+  echo "Godot 3 version: $GODOT_VERSION"
   [[ "$GODOT_VERSION" == 3.5.3* ]] || { echo "Expected Godot 3.5.3, got $GODOT_VERSION" >&2; exit 1; }
   TARGET="$WORK/open-target"
   echo "Cloning pinned Open Target source $TARGET_SHA"
