@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-STAGE="\${1:-all}"
+STAGE="${1:-all}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WORK="\${RUNNER_TEMP:-\${TMPDIR:-/tmp}}/bloodchaos-arcade-trio"
+WORK="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/bloodchaos-arcade-trio"
 WWW="$ROOT/bloodchaos-ban/app/src/main/assets/www"
 GAMES="$WWW/games"
 LICENSES="$WWW/licenses/arcade-trio"
@@ -174,7 +174,7 @@ PRESET
   godot --no-window --path "$TARGET" --export "HTML5" "$GAMES/open-target/index.html"
   cp "$TARGET/LICENSE" "$LICENSES/open-target/LICENSE-MIT.txt"
   find "$TARGET/raw_assets" -type f -name "LICENSE.txt" -print0 | while IFS= read -r -d '' license; do
-    relative="\${license#"$TARGET/raw_assets/"}"
+    relative="${license#"$TARGET/raw_assets/"}"
     destination="$LICENSES/open-target/assets/$relative"
     mkdir -p "$(dirname "$destination")"
     cp "$license" "$destination"
