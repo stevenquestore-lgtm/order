@@ -29,7 +29,7 @@ if [[ "$STAGE" == "godot4" ]]; then
   clone_at "$SURV_REPO" "$SURV_SHA" "$SURV"
   python3 - "$INV" "$SURV" <<'PY'
 from pathlib import Path
-import re, sys
+import re, shutil, sys
 inv, surv = map(Path, sys.argv[1:])
 p = inv / "project.godot"
 p.write_text(p.read_text(encoding="utf-8").replace('config/name="invade.io"', 'config/name="BLOODCHAOS INVADE"'), encoding="utf-8")
@@ -39,6 +39,7 @@ s = re.sub(r'const APTABASE_KEY := "[^"]*"', 'const APTABASE_KEY := ""', s)
 s = re.sub(r'const SENTRY_DSN := "[^"]*"', 'const SENTRY_DSN := ""', s)
 s = re.sub(r'const DONATE_URL := "[^"]*"', 'const DONATE_URL := ""', s)
 p.write_text(s, encoding="utf-8")
+shutil.rmtree(inv / "addons/sentry", ignore_errors=True)
 p = surv / "workbook-2/projects/ch10/project.godot"
 p.write_text(p.read_text(encoding="utf-8").replace('config/name="Survivors Workbook"', 'config/name="BLOODCHAOS SURVIVAL WARS"'), encoding="utf-8")
 PY
