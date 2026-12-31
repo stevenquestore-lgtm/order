@@ -1216,7 +1216,7 @@ const server=http.createServer(async(req,res)=>{
       let response={};
       if(action==="start"){
         const game=String(payload.game||"");
-        if(!["range","quiz","blastar","brick_blast","snappy_frog"].includes(game)){await db.query("rollback");return send(res,400,{error:"Неизвестный режим аркады."});}
+        if(!["range","quiz","blastar","brick_blast","snappy_frog","invade","survival_wars","open_target"].includes(game)){await db.query("rollback");return send(res,400,{error:"Неизвестный режим аркады."});}
         if(Number(w.daily_sessions||0)>=10){await db.query("rollback");return send(res,429,{error:"Дневной лимит подтверждённых аркадных сессий исчерпан."});}
         await db.query("update bc_arcade_sessions set status='expired',finished_at=clock_timestamp() where user_id=$1 and status='active' and started_at<clock_timestamp()-interval '30 minutes'",[user.id]);
         const active=await db.query("select id from bc_arcade_sessions where user_id=$1 and status='active' limit 1",[user.id]);
