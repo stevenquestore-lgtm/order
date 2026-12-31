@@ -108,7 +108,7 @@ jobs:
           echo "$RUNNER_TEMP/godot3" >> "$GITHUB_PATH"
 
       - name: Build touch-enabled Open Target Shooter web game
-        run: bash scripts/build-arcade-trio.sh godot3
+        run: GODOT_BIN="$RUNNER_TEMP/godot3/godot" bash scripts/build-arcade-trio.sh godot3
 
       - name: Validate arcade trio exports and integration contracts
         run: |
