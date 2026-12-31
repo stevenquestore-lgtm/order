@@ -63,19 +63,12 @@ if [[ "$STAGE" == "godot3" ]]; then
   TARGET="$WORK/open-target"
   echo "Cloning pinned Open Target source $TARGET_SHA"
   clone_at "$TARGET_REPO" "$TARGET_SHA" "$TARGET"
-  python3 - "$TARGET" <<'PY'
-from pathlib import Path
-import sys
-root = Path(sys.argv[1])
-p = root / "project.godot"
-p.write_text(p.read_text(encoding="utf-8").replace('config/name="open_target_shooter"', 'config/name="BLOODCHAOS OPEN TARGET"'), encoding="utf-8")
-p = root / "src/actor/player/player.gd"
-s = p.read_text(encoding="utf-8")
-needle = '\t_hud.update_weapon_icon(current_weapon.icon)\n\t_reload_current_weapon()'
-replacement = '\t_hud.update_weapon_icon(current_weapon.icon)\n\tif OS.has_touchscreen_ui_hint() or OS.get_name() == "HTML5":\n\t\tvar touch_controls = Control.new()\n\t\ttouch_controls.set_script(load("res://src/ui/touch_controls.gd"))\n\t\t_hud.add_child(touch_controls)\n\t_reload_current_weapon()'
-if needle not in s: raise SystemExit("Open Target player initialization patch did not match")
-p.write_text(s.replace(needle, replacement, 1), encoding="utf-8")
-touch = r'''extends Control
+  sed -i 's/config\/name="open_target_shooter"/config\/name="BLOODCHAOS OPEN TARGET"/' "$TARGET/project.godot"
+  player="$TARGET/src/actor/player/player.gd"
+  perl -0pi -e 's#\t_hud\.update_weapon_icon\(current_weapon\.icon\)\n\t_reload_current_weapon\(\)#\t_hud.update_weapon_icon(current_weapon.icon)\n\tif OS.has_touchscreen_ui_hint() or OS.get_name() == "HTML5":\n\t\tvar touch_controls = Control.new()\n\t\ttouch_controls.set_script(load("res://src/ui/touch_controls.gd"))\n\t\t_hud.add_child(touch_controls)\n\t_reload_current_weapon()#s' "$player"
+  grep -q 'touch_controls.set_script' "$player" || { echo "Open Target touch controls patch failed" >&2; exit 1; }
+  cat > "$TARGET/src/ui/touch_controls.gd" <<'TOUCH'
+extends Control
 func _ready() -> void:
     set_anchors_and_margins_preset(Control.PRESET_WIDE)
     mouse_filter = Control.MOUSE_FILTER_PASS
@@ -133,24 +126,15 @@ func _notification(what: int) -> void:
     if what == NOTIFICATION_PAUSED:
         for action in ["player_forward", "player_backward", "player_left", "player_right", "player_shoot", "player_aim", "player_jump", "player_roll", "player_run", "player_reload", "player_next_weapon"]:
             Input.action_release(action)
-'''
-(root / "src/ui/touch_controls.gd").write_text(touch, encoding="utf-8")
-for name in ["follow_player.gd", "follow_player_aiming.gd"]:
-    p = root / "src/camera_systems/level_camera/state_machine/states" / name
-    s = p.read_text(encoding="utf-8")
-    old = 'if event is InputEventMouseMotion && Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:\n\t\t_handle_input_mouse_motion(event)'
-    new = 'if event is InputEventMouseMotion && Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:\n\t\t_handle_input_mouse_motion(event.relative)\n\telif event is InputEventScreenDrag:\n\t\t_handle_input_mouse_motion(event.relative)'
-    if old not in s: raise SystemExit("Open Target camera input patch did not match " + name)
-    s = s.replace(old, new, 1)
-    s = s.replace('func _handle_input_mouse_motion(event: InputEventMouseMotion) -> void:\n\tvar last_mouse_motion := event.relative * 0.004 * UserPreferences.mouse_sensitivity',
-                  'func _handle_input_mouse_motion(relative: Vector2) -> void:\n\tvar last_mouse_motion := relative * 0.004 * UserPreferences.mouse_sensitivity')
-    p.write_text(s, encoding="utf-8")
-p = root / "src/camera_systems/level_camera/level_cam_sys.gd"
-s = p.read_text(encoding="utf-8")
-s = s.replace('if not Engine.editor_hint:\n\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation',
-              'if not Engine.editor_hint:\n\t\tif not OS.has_touchscreen_ui_hint():\n\t\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation')
-p.write_text(s, encoding="utf-8")
-PY
+TOUCH
+  for name in follow_player.gd follow_player_aiming.gd; do
+    camera="$TARGET/src/camera_systems/level_camera/state_machine/states/$name"
+    perl -0pi -e 's#if event is InputEventMouseMotion && Input\.get_mouse_mode\(\) == Input\.MOUSE_MODE_CAPTURED:\n\t\t_handle_input_mouse_motion\(event\)#if event is InputEventMouseMotion && Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:\n\t\t_handle_input_mouse_motion(event.relative)\n\telif event is InputEventScreenDrag:\n\t\t_handle_input_mouse_motion(event.relative)#s' "$camera"
+    perl -0pi -e 's#func _handle_input_mouse_motion\(event: InputEventMouseMotion\) -> void:\n\tvar last_mouse_motion := event\.relative \* 0\.004 \* UserPreferences\.mouse_sensitivity#func _handle_input_mouse_motion(relative: Vector2) -> void:\n\tvar last_mouse_motion := relative * 0.004 * UserPreferences.mouse_sensitivity#s' "$camera"
+    grep -q 'InputEventScreenDrag' "$camera" || { echo "Open Target touch camera patch failed: $name" >&2; exit 1; }
+  done
+  camera="$TARGET/src/camera_systems/level_camera/level_cam_sys.gd"
+  perl -0pi -e 's#if not Engine\.editor_hint:\n\t\tInput\.set_mouse_mode\(Input\.MOUSE_MODE_CAPTURED\)\n\t\tanchor_y_rotation_target = anchor_y\.rotation#if not Engine.editor_hint:\n\t\tif not OS.has_touchscreen_ui_hint():\n\t\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation#s' "$camera"
   cat > "$TARGET/export_presets.cfg" <<'PRESET'
 [preset.0]
 
