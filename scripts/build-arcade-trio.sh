@@ -173,11 +173,14 @@ PRESET
   godot --no-window --editor --path "$TARGET" --quit
   godot --no-window --path "$TARGET" --export "HTML5" "$GAMES/open-target/index.html"
   cp "$TARGET/LICENSE" "$LICENSES/open-target/LICENSE-MIT.txt"
+  : > "$LICENSES/open-target/ASSET-LICENSES.txt"
   find "$TARGET/raw_assets" -type f -name "LICENSE.txt" -print0 | while IFS= read -r -d '' license; do
     relative="${license#"$TARGET/raw_assets/"}"
     destination="$LICENSES/open-target/assets/$relative"
     mkdir -p "$(dirname "$destination")"
     cp "$license" "$destination"
+    printf '\n--- %s ---\n' "$relative" >> "$LICENSES/open-target/ASSET-LICENSES.txt"
+    cat "$license" >> "$LICENSES/open-target/ASSET-LICENSES.txt"
   done
   printf '%s\n' "OPEN TARGET $TARGET_SHA" >> "$LICENSES/SOURCE-REVISIONS.txt"
 fi
