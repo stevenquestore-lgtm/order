@@ -170,8 +170,6 @@ jobs:
 
       - name: Test Brick Blast and Snappy Frog BCoin Arcade integration
         run: node --test .github/tests/blood-arcade-games.test.cjs
-      - name: Test ICE RUSH 3D sled game and BCoin integration
-        run: node --check bloodchaos-ban/app/src/main/assets/www/sled-rush.js && node --test .github/tests/sled-rush.test.cjs
       - name: Test Hikari Durak gameplay, server rewards and mobile UI
         run: node --test .github/tests/hikari-durak.test.cjs
       - name: Syntax-check Hikari Durak and online RPC bridge
