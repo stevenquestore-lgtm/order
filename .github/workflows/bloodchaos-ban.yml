@@ -94,33 +94,15 @@ jobs:
       - name: Build pinned Godot 4 arcade games
         run: bash scripts/build-arcade-trio.sh godot4
 
-      - name: Install Godot 3.5.3 and HTML5 export templates
+      - name: Export touch-enabled OPEN TARGET with Godot 3.6.2
         run: |
-          mkdir -p "$RUNNER_TEMP/godot3" "$RUNNER_TEMP/godot3-templates"
-          curl -L --fail --retry 5 "https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_linux_headless.64.zip" -o "$RUNNER_TEMP/godot3-editor.zip"
-          unzip -q "$RUNNER_TEMP/godot3-editor.zip" -d "$RUNNER_TEMP/godot3"
-          mv "$RUNNER_TEMP/godot3/Godot_v3.5.3-stable_linux_headless.64" "$RUNNER_TEMP/godot3/godot"
-          chmod +x "$RUNNER_TEMP/godot3/godot"
-          curl -L --fail --retry 5 "https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_export_templates.tpz" -o "$RUNNER_TEMP/godot3-templates.tpz"
-          unzip -q "$RUNNER_TEMP/godot3-templates.tpz" -d "$RUNNER_TEMP/godot3-templates"
-          mkdir -p "$HOME/.local/share/godot/templates/3.5.3.stable"
-          cp -a "$RUNNER_TEMP/godot3-templates/templates/." "$HOME/.local/share/godot/templates/3.5.3.stable/"
-          echo "$RUNNER_TEMP/godot3" >> "$GITHUB_PATH"
-
-      - name: Diagnose Godot 3.5.3 headless binary
-        run: |
-          file "$RUNNER_TEMP/godot3/godot"
-          ldd "$RUNNER_TEMP/godot3/godot" || true
-          set +e
-          "$RUNNER_TEMP/godot3/godot" --version
-          echo "Godot 3.5.3 --version exit: $?"
-          "$RUNNER_TEMP/godot3/godot" --no-window --version
-          echo "Godot 3.5.3 --no-window --version exit: $?"
-          set -e
-
-      - name: Build touch-enabled Open Target Shooter web game
-        run: GODOT_BIN="$RUNNER_TEMP/godot3/godot" bash scripts/build-arcade-trio.sh godot3
-
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$RUNNER_TEMP:/tmp/runner" \
+            -w /workspace \
+            -e RUNNER_TEMP=/tmp/runner \
+            barichello/godot-ci:3.6.2 \
+            bash scripts/build-arcade-trio.sh godot3
       - name: Validate arcade trio exports and integration contracts
         run: |
           bash -n scripts/build-arcade-trio.sh
