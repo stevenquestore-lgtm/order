@@ -34,7 +34,8 @@ test('new arcade modes keep the existing BCoin-only server wallet and no XP refe
 test('Brick Blast and Snappy Frog use distinct server game IDs in the one BCoin arcade economy',()=>{
  const app=read('bloodchaos-ban/app/src/main/assets/www/app.js');
  const migration=read('bloodchaos-ban/supabase/migrations/20261222120000_unified_bcoin_arcade_games.sql');
- assert.match(app,/brick:'brick_blast',frog:'snappy_frog',sled:'sled_rush'/);
+ assert.match(app,/brick:'brick_blast',frog:'snappy_frog'/);
+ assert.doesNotMatch(app,/sled_rush|sled-rush/);
  assert.match(app,/pending\.game!==game/);
  assert.match(app,/reward_bc/);
  assert.match(migration,/'brick_blast'::text,'snappy_frog'::text/);
