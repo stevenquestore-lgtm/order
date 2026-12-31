@@ -58,6 +58,7 @@ if [[ "$STAGE" == "godot3" ]]; then
   GODOT_VERSION="$(godot --version)"
   [[ "$GODOT_VERSION" == 3.5.3* ]] || { echo "Expected Godot 3.5.3, got $GODOT_VERSION" >&2; exit 1; }
   TARGET="$WORK/open-target"
+  echo "Cloning pinned Open Target source $TARGET_SHA"
   clone_at "$TARGET_REPO" "$TARGET_SHA" "$TARGET"
   python3 - "$TARGET" <<'PY'
 from pathlib import Path
@@ -172,7 +173,8 @@ progressive_web_app/enabled=false
 PRESET
   mkdir -p "$GAMES/open-target" "$LICENSES/open-target/assets"
   "$GODOT_BIN" --no-window --editor --path "$TARGET" --quit
-  godot --no-window --path "$TARGET" --export "HTML5" "$GAMES/open-target/index.html"
+  echo "Exporting Open Target HTML5 build"
+  "$GODOT_BIN" --no-window --path "$TARGET" --export "HTML5" "$GAMES/open-target/index.html"
   cp "$TARGET/LICENSE" "$LICENSES/open-target/LICENSE-MIT.txt"
   : > "$LICENSES/open-target/ASSET-LICENSES.txt"
   find "$TARGET/raw_assets" -type f -name "LICENSE.txt" -print0 | while IFS= read -r -d '' license; do
