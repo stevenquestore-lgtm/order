@@ -94,15 +94,22 @@ jobs:
       - name: Build pinned Godot 4 arcade games
         run: bash scripts/build-arcade-trio.sh godot4
 
-      - name: Export touch-enabled OPEN TARGET with Godot 3.6.2
+      - name: Install Godot 3.6.2 headless and HTML5 export templates
         run: |
-          docker run --rm \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -v "$RUNNER_TEMP:/tmp/runner" \
-            -w /workspace \
-            -e RUNNER_TEMP=/tmp/runner \
-            barichello/godot-ci:3.6.2 \
-            bash -lc 'mkdir -p /root/.local/share/godot/templates/3.6.2.stable; if [ -d /root/.local/share/godot/export_templates/3.6.2.stable ]; then cp -a /root/.local/share/godot/export_templates/3.6.2.stable/. /root/.local/share/godot/templates/3.6.2.stable/; fi; if [ ! -f /root/.local/share/godot/templates/3.6.2.stable/webassembly_release.zip ]; then wget -q https://github.com/godotengine/godot/releases/download/3.6.2-stable/Godot_v3.6.2-stable_export_templates.tpz -O /tmp/godot3-templates.tpz; mkdir -p /tmp/godot3-templates; unzip -q /tmp/godot3-templates.tpz -d /tmp/godot3-templates; cp -a /tmp/godot3-templates/templates/. /root/.local/share/godot/templates/3.6.2.stable/; fi; bash scripts/build-arcade-trio.sh godot3'
+          mkdir -p "$RUNNER_TEMP/godot3" "$RUNNER_TEMP/godot3-templates"
+          curl -L --fail --retry 5 "https://github.com/godotengine/godot/releases/download/3.6.2-stable/Godot_v3.6.2-stable_linux_headless.64.zip" -o "$RUNNER_TEMP/godot3-editor.zip"
+          unzip -q "$RUNNER_TEMP/godot3-editor.zip" -d "$RUNNER_TEMP/godot3"
+          mv "$RUNNER_TEMP/godot3/Godot_v3.6.2-stable_linux_headless.64" "$RUNNER_TEMP/godot3/godot"
+          chmod +x "$RUNNER_TEMP/godot3/godot"
+          curl -L --fail --retry 5 "https://github.com/godotengine/godot/releases/download/3.6.2-stable/Godot_v3.6.2-stable_export_templates.tpz" -o "$RUNNER_TEMP/godot3-templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot3-templates.tpz" -d "$RUNNER_TEMP/godot3-templates"
+          mkdir -p "$HOME/.local/share/godot/templates/3.6.2.stable"
+          cp -a "$RUNNER_TEMP/godot3-templates/templates/." "$HOME/.local/share/godot/templates/3.6.2.stable/"
+          ldd "$RUNNER_TEMP/godot3/godot" || true
+          "$RUNNER_TEMP/godot3/godot" --version
+
+      - name: Export touch-enabled OPEN TARGET
+        run: GODOT_BIN="$RUNNER_TEMP/godot3/godot" bash scripts/build-arcade-trio.sh godot3
       - name: Validate arcade trio exports and integration contracts
         run: |
           bash -n scripts/build-arcade-trio.sh
