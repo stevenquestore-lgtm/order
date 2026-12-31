@@ -143,7 +143,7 @@ for name in ["follow_player.gd", "follow_player_aiming.gd"]:
 p = root / "src/camera_systems/level_camera/level_cam_sys.gd"
 s = p.read_text(encoding="utf-8")
 s = s.replace('if not Engine.editor_hint:\n\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation',
-              'if not Engine.editor_hint:\n\t\tif not OS.has_touchscreen_ui_hint() and OS.get_name() != "HTML5":\n\t\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation')
+              'if not Engine.editor_hint:\n\t\tif not OS.has_touchscreen_ui_hint():\n\t\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation')
 p.write_text(s, encoding="utf-8")
 PY
   cat > "$TARGET/export_presets.cfg" <<'PRESET'
