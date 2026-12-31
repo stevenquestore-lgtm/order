@@ -1,4 +1,5 @@
 const fs=require('node:fs');
+const {test}=require('node:test');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..');
