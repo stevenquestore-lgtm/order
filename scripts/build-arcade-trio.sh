@@ -115,9 +115,15 @@ func _button(label: String, action: String, right: bool, left: float, top: float
     button.connect("button_up", self, "_release", [action])
     add_child(button)
 func _press(action: String) -> void:
-    Input.action_press(action)
+    var event = InputEventAction.new()
+    event.action = action
+    event.pressed = true
+    Input.parse_input_event(event)
 func _release(action: String) -> void:
-    Input.action_release(action)
+    var event = InputEventAction.new()
+    event.action = action
+    event.pressed = false
+    Input.parse_input_event(event)
 func _notification(what: int) -> void:
     if what == NOTIFICATION_PAUSED:
         for action in ["player_forward", "player_backward", "player_left", "player_right", "player_shoot", "player_aim", "player_jump", "player_roll", "player_run", "player_reload", "player_next_weapon"]:
