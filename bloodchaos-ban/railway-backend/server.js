@@ -1247,7 +1247,7 @@ const server=http.createServer(async(req,res)=>{
             await db.query("update bc_arcade_sessions set status='expired',finished_at=clock_timestamp(),elapsed_seconds=$2 where id=$1",[sessionId,elapsed]);
             response={confirmed:false,reason:"expired",elapsed_seconds:elapsed,reward_bc:0};
           }else{
-            const rawReward={range:5,quiz:7,blastar:10,brick_blast:5,snappy_frog:5}[current.game]||0;
+            const rawReward={range:5,quiz:7,blastar:10,brick_blast:5,snappy_frog:5,invade:5,survival_wars:5,open_target:5}[current.game]||0;
             const awarded=Math.min(rawReward,Math.max(0,25-Number(w.daily_earned||0)));
             const updated=await db.query("update bc_wallets set verified_sessions=verified_sessions+1,daily_sessions=daily_sessions+1,balance=balance+$2,lifetime_earned=lifetime_earned+$2,daily_earned=daily_earned+$2,updated_at=now() where user_id=$1 returning *",[user.id,awarded]);
             await db.query("update bc_arcade_sessions set status='completed',finished_at=clock_timestamp(),elapsed_seconds=$2,reward_bc=$3 where id=$1",[sessionId,elapsed,awarded]);
