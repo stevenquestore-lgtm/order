@@ -1239,7 +1239,7 @@ const server=http.createServer(async(req,res)=>{
           response={confirmed:current.status==="completed",reason:current.status,reward_bc:Number(paid.rows[0]?.amount||0)};
         }else{
           const elapsed=Math.max(0,Math.floor((Date.now()-new Date(current.started_at).getTime())/1000));
-          const minElapsed={range:10,quiz:8,blastar:30,brick_blast:30,snappy_frog:30}[current.game]||30;
+          const minElapsed={range:10,quiz:8,blastar:30,brick_blast:30,snappy_frog:30,invade:30,survival_wars:30,open_target:30}[current.game]||30;
           if(elapsed<minElapsed){
             await db.query("update bc_arcade_sessions set status='rejected',finished_at=clock_timestamp(),elapsed_seconds=$2 where id=$1",[sessionId,elapsed]);
             response={confirmed:false,reason:"too_short",elapsed_seconds:elapsed,reward_bc:0};
