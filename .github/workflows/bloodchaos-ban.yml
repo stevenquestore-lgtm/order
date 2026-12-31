@@ -107,6 +107,17 @@ jobs:
           cp -a "$RUNNER_TEMP/godot3-templates/templates/." "$HOME/.local/share/godot/templates/3.5.3.stable/"
           echo "$RUNNER_TEMP/godot3" >> "$GITHUB_PATH"
 
+      - name: Diagnose Godot 3.5.3 headless binary
+        run: |
+          file "$RUNNER_TEMP/godot3/godot"
+          ldd "$RUNNER_TEMP/godot3/godot" || true
+          set +e
+          "$RUNNER_TEMP/godot3/godot" --version
+          echo "Godot 3.5.3 --version exit: $?"
+          "$RUNNER_TEMP/godot3/godot" --no-window --version
+          echo "Godot 3.5.3 --no-window --version exit: $?"
+          set -e
+
       - name: Build touch-enabled Open Target Shooter web game
         run: GODOT_BIN="$RUNNER_TEMP/godot3/godot" bash scripts/build-arcade-trio.sh godot3
 
