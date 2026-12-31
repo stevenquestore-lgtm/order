@@ -40,7 +40,7 @@ jobs:
             -w /workspace \
             -e RUNNER_TEMP=/tmp/runner \
             barichello/godot-ci:3.6.2 \
-            bash -lc "apt-get update -qq && apt-get install -y -qq python3 && bash scripts/build-arcade-trio.sh godot3"
+            bash -lc 'if ! command -v python3 >/dev/null || ! command -v wget >/dev/null || ! command -v unzip >/dev/null; then apt-get update -qq && apt-get install -y -qq python3 wget unzip; fi; mkdir -p /root/.local/share/godot/templates; if [ ! -d /root/.local/share/godot/templates/3.6.2.stable ] && [ -d /root/.local/share/godot/export_templates/3.6.2.stable ]; then mv /root/.local/share/godot/export_templates/3.6.2.stable /root/.local/share/godot/templates/3.6.2.stable; fi; if [ ! -d /root/.local/share/godot/templates/3.6.2.stable ]; then wget -q https://github.com/godotengine/godot/releases/download/3.6.2-stable/Godot_v3.6.2-stable_export_templates.tpz -O /tmp/godot3-templates.tpz; mkdir -p /tmp/godot3-templates; unzip -q /tmp/godot3-templates.tpz -d /tmp/godot3-templates; cp -a /tmp/godot3-templates/templates/. /root/.local/share/godot/templates/3.6.2.stable/; fi; bash scripts/build-arcade-trio.sh godot3'
       - name: Validate arcade build script and game exports
         run: |
           bash -n scripts/build-arcade-trio.sh
