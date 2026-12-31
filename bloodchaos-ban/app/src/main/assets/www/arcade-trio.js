@@ -7,7 +7,7 @@ const games={
  survival:{key:'survival',title:'SURVIVAL WARS',path:'./games/survival/index.html',landscape:false},
  openTarget:{key:'openTarget',title:'OPEN TARGET',path:'./games/open-target/index.html',landscape:true}
 };
-let current=null,startedAt=0,tick=0,sessionResult=null,finished=false,busy=false,launchToken=0;
+let current=null,startedAt=0,tick=0,sessionResult=null,sessionReady=false,finished=false,busy=false,launchToken=0;
 function orientation(active,landscape){
  if(window.BloodChaos&&typeof window.BloodChaos.setGameOrientation==='function'){window.BloodChaos.setGameOrientation(!!active);return}
  if(!screen.orientation)return;
@@ -20,7 +20,7 @@ function paint(){
  const elapsed=Math.max(0,Math.floor((Date.now()-startedAt)/1000));
  timer.textContent=formatTime(elapsed);
  if(finished){finish.disabled=true;return}
- finish.disabled=busy||elapsed<30;
+ finish.disabled=busy||!sessionReady||elapsed<30;
  finish.textContent=elapsed<30?'ЕЩЁ '+(30-elapsed)+' СЕКУНД':busy?'ПРОВЕРЯЕМ…':'ЗАВЕРШИТЬ · ПРОВЕРИТЬ BCOIN';
 }
 function close(){
@@ -28,7 +28,7 @@ function close(){
  const old=current,token=launchToken;
  clearInterval(tick);tick=0;
  if(!finished)Promise.resolve(window.BloodChaosArcadeBridge?.abandon?.(old.key)).catch(()=>{});
- current=null;sessionResult=null;finished=false;busy=false;
+ current=null;sessionResult=null;sessionReady=false;finished=false;busy=false;
  overlay.classList.add('hidden');document.body.classList.remove('bc-trio-playing');
  frame.src='about:blank';loading.classList.remove('hidden');
  status.textContent='ЗАКРЫТО';finish.disabled=true;finish.textContent='ЕЩЁ 30 СЕКУНД';timer.textContent='00:00';
@@ -63,7 +63,7 @@ async function complete(){
 function launch(game){
  if(current)return;
  const token=++launchToken;
- current=game;startedAt=Date.now();sessionResult=null;finished=false;busy=false;
+ current=game;startedAt=Date.now();sessionResult=null;sessionReady=false;finished=false;busy=false;
  title.textContent=game.title;status.textContent='ЗАПУСК';hint.textContent='Загружаем локальную сборку. Для BCoin проведи в игре не менее 30 секунд.';
  overlay.classList.remove('hidden');document.body.classList.add('bc-trio-playing');
  loading.classList.remove('hidden');frame.src=game.path;finish.onclick=complete;finish.disabled=true;finish.textContent='ЕЩЁ 30 СЕКУНД';timer.textContent='00:00';
@@ -73,10 +73,10 @@ function launch(game){
  tick=setInterval(paint,1000);paint();
  Promise.resolve().then(()=>window.BloodChaosArcadeBridge?.start?.(game.key)).then(result=>{
   if(token!==launchToken||!current||current!==game){if(result?.sessionId)void window.BloodChaosArcadeBridge?.abandon?.(game.key);return}
-  sessionResult=result||null;
+  sessionResult=result||null;sessionReady=true;
   startedAt=Date.now();paint();
   status.textContent=result?.sessionId?'BCOIN · СЕССИЯ ОТКРЫТА':result?.guest?'ГОСТЕВОЙ РЕЖИМ · БЕЗ НАГРАД':'ИГРА ДОСТУПНА · BCOIN ОЖИДАЕТ СВЯЗИ';
- }).catch(()=>{if(token===launchToken&&current)status.textContent='ИГРА ДОСТУПНА · BCOIN ОФЛАЙН'});
+ }).catch(()=>{if(token===launchToken&&current){sessionReady=true;status.textContent='ИГРА ДОСТУПНА · BCOIN ОФЛАЙН';paint()}});
 }
 $('launchInvade')?.addEventListener('click',()=>launch(games.invade));
 $('launchSurvivalWars')?.addEventListener('click',()=>launch(games.survival));
