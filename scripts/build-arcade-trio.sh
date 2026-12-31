@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 STAGE="${1:-all}"
+GODOT_BIN="${GODOT_BIN:-godot}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/bloodchaos-arcade-trio"
 WWW="$ROOT/bloodchaos-ban/app/src/main/assets/www"
@@ -21,7 +22,7 @@ clone_at() {
   test "$(git -C "$dest" rev-parse HEAD)" = "$sha"
 }
 if [[ "$STAGE" == "godot4" || "$STAGE" == "all" ]]; then
-  GODOT_VERSION="$(godot --version)"
+  GODOT_VERSION="$("$GODOT_BIN" --version)"
   [[ "$GODOT_VERSION" == 4.7.2* ]] || { echo "Expected Godot 4.7.2, got $GODOT_VERSION" >&2; exit 1; }
   INV="$WORK/invade"; SURV="$WORK/survival"
   clone_at "$INV_REPO" "$INV_SHA" "$INV"
@@ -42,7 +43,7 @@ p = surv / "workbook-2/projects/ch10/project.godot"
 p.write_text(p.read_text(encoding="utf-8").replace('config/name="Survivors Workbook"', 'config/name="BLOODCHAOS SURVIVAL WARS"'), encoding="utf-8")
 PY
   mkdir -p "$GAMES/invade" "$GAMES/survival" "$LICENSES/invade" "$LICENSES/survival"
-  godot --headless --editor --path "$INV" --import --quit
+  "$GODOT_BIN" --headless --editor --path "$INV" --import --quit
   godot --headless --path "$INV" --export-release "Web" "$GAMES/invade/index.html"
   godot --headless --editor --path "$SURV/workbook-2/projects/ch10" --import --quit
   godot --headless --path "$SURV/workbook-2/projects/ch10" --export-release "Web" "$GAMES/survival/index.html"
@@ -170,7 +171,7 @@ html/experimental_virtual_keyboard=false
 progressive_web_app/enabled=false
 PRESET
   mkdir -p "$GAMES/open-target" "$LICENSES/open-target/assets"
-  godot --no-window --editor --path "$TARGET" --quit
+  "$GODOT_BIN" --no-window --editor --path "$TARGET" --quit
   godot --no-window --path "$TARGET" --export "HTML5" "$GAMES/open-target/index.html"
   cp "$TARGET/LICENSE" "$LICENSES/open-target/LICENSE-MIT.txt"
   : > "$LICENSES/open-target/ASSET-LICENSES.txt"
