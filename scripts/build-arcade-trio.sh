@@ -132,9 +132,11 @@ TOUCH
     perl -0pi -e 's#if event is InputEventMouseMotion && Input\.get_mouse_mode\(\) == Input\.MOUSE_MODE_CAPTURED:\n\t\t_handle_input_mouse_motion\(event\)#if event is InputEventMouseMotion && Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:\n\t\t_handle_input_mouse_motion(event.relative)\n\telif event is InputEventScreenDrag:\n\t\t_handle_input_mouse_motion(event.relative)#s' "$camera"
     perl -0pi -e 's#func _handle_input_mouse_motion\(event: InputEventMouseMotion\) -> void:\n\tvar last_mouse_motion := event\.relative \* 0\.004 \* UserPreferences\.mouse_sensitivity#func _handle_input_mouse_motion(relative: Vector2) -> void:\n\tvar last_mouse_motion := relative * 0.004 * UserPreferences.mouse_sensitivity#s' "$camera"
     grep -q 'InputEventScreenDrag' "$camera" || { echo "Open Target touch camera patch failed: $name" >&2; exit 1; }
+    grep -q 'func _handle_input_mouse_motion(relative: Vector2)' "$camera" || { echo "Open Target touch camera helper patch failed: $name" >&2; exit 1; }
   done
   camera="$TARGET/src/camera_systems/level_camera/level_cam_sys.gd"
   perl -0pi -e 's#if not Engine\.editor_hint:\n\t\tInput\.set_mouse_mode\(Input\.MOUSE_MODE_CAPTURED\)\n\t\tanchor_y_rotation_target = anchor_y\.rotation#if not Engine.editor_hint:\n\t\tif not OS.has_touchscreen_ui_hint():\n\t\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation#s' "$camera"
+  grep -q 'if not OS.has_touchscreen_ui_hint()' "$camera" || { echo "Open Target mobile mouse-mode patch failed" >&2; exit 1; }
   cat > "$TARGET/export_presets.cfg" <<'PRESET'
 [preset.0]
 
