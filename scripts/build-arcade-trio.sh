@@ -175,7 +175,7 @@ html/experimental_virtual_keyboard=false
 progressive_web_app/enabled=false
 PRESET
   mkdir -p "$GAMES/open-target" "$LICENSES/open-target/assets"
-  "$GODOT_BIN" --no-window --editor --path "$TARGET" --quit
+  "$GODOT_BIN" --no-window --editor --path "$TARGET" --import --quit
   echo "Exporting Open Target HTML5 build"
   "$GODOT_BIN" --no-window --path "$TARGET" --export "HTML5" "$GAMES/open-target/index.html"
   cp "$TARGET/LICENSE" "$LICENSES/open-target/LICENSE-MIT.txt"
