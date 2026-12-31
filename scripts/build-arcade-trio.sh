@@ -59,7 +59,7 @@ if [[ "$STAGE" == "godot3" ]]; then
   echo "Checking Godot 3 binary: $GODOT_BIN"
   GODOT_VERSION="$("$GODOT_BIN" --no-window --version)"
   echo "Godot 3 version: $GODOT_VERSION"
-  [[ "$GODOT_VERSION" == 3.5.3* ]] || { echo "Expected Godot 3.5.3, got $GODOT_VERSION" >&2; exit 1; }
+  [[ "$GODOT_VERSION" == 3.6.2* ]] || { echo "Expected Godot 3.6.2, got $GODOT_VERSION" >&2; exit 1; }
   TARGET="$WORK/open-target"
   echo "Cloning pinned Open Target source $TARGET_SHA"
   clone_at "$TARGET_REPO" "$TARGET_SHA" "$TARGET"
