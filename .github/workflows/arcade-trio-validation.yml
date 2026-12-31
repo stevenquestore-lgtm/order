@@ -48,6 +48,14 @@ jobs:
       - name: Export touch-enabled OPEN TARGET
         run: bash scripts/build-arcade-trio.sh godot3
 
+      - name: Validate arcade build script and game exports
+        run: |
+          bash -n scripts/build-arcade-trio.sh
+          test -s bloodchaos-ban/app/src/main/assets/www/games/invade/index.html
+          test -s bloodchaos-ban/app/src/main/assets/www/games/survival/index.html
+          test -s bloodchaos-ban/app/src/main/assets/www/games/open-target/index.html
+          test -s bloodchaos-ban/app/src/main/assets/www/licenses/arcade-trio/open-target/ASSET-LICENSES.txt
+
       - name: Validate arcade launcher JavaScript
         run: |
           node --check bloodchaos-ban/app/src/main/assets/www/arcade-trio.js
