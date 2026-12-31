@@ -74,6 +74,7 @@ function launch(game){
  Promise.resolve().then(()=>window.BloodChaosArcadeBridge?.start?.(game.key)).then(result=>{
   if(token!==launchToken||!current||current!==game){if(result?.sessionId)void window.BloodChaosArcadeBridge?.abandon?.(game.key);return}
   sessionResult=result||null;
+  startedAt=Date.now();paint();
   status.textContent=result?.sessionId?'BCOIN · СЕССИЯ ОТКРЫТА':result?.guest?'ГОСТЕВОЙ РЕЖИМ · БЕЗ НАГРАД':'ИГРА ДОСТУПНА · BCOIN ОЖИДАЕТ СВЯЗИ';
  }).catch(()=>{if(token===launchToken&&current)status.textContent='ИГРА ДОСТУПНА · BCOIN ОФЛАЙН'});
 }
