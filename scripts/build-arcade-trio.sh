@@ -67,7 +67,7 @@ p.write_text(p.read_text(encoding="utf-8").replace('config/name="open_target_sho
 p = root / "src/actor/player/player.gd"
 s = p.read_text(encoding="utf-8")
 needle = '\t_hud.update_weapon_icon(current_weapon.icon)\n\t_reload_current_weapon()'
-replacement = '\t_hud.update_weapon_icon(current_weapon.icon)\n\tif OS.has_touchscreen_ui_hint():\n\t\tvar touch_controls = Control.new()\n\t\ttouch_controls.set_script(load("res://src/ui/touch_controls.gd"))\n\t\t_hud.add_child(touch_controls)\n\t_reload_current_weapon()'
+replacement = '\t_hud.update_weapon_icon(current_weapon.icon)\n\tif OS.has_touchscreen_ui_hint() or OS.get_name() == "HTML5":\n\t\tvar touch_controls = Control.new()\n\t\ttouch_controls.set_script(load("res://src/ui/touch_controls.gd"))\n\t\t_hud.add_child(touch_controls)\n\t_reload_current_weapon()'
 if needle not in s: raise SystemExit("Open Target player initialization patch did not match")
 p.write_text(s.replace(needle, replacement, 1), encoding="utf-8")
 touch = r'''extends Control
@@ -143,7 +143,7 @@ for name in ["follow_player.gd", "follow_player_aiming.gd"]:
 p = root / "src/camera_systems/level_camera/level_cam_sys.gd"
 s = p.read_text(encoding="utf-8")
 s = s.replace('if not Engine.editor_hint:\n\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation',
-              'if not Engine.editor_hint:\n\t\tif not OS.has_touchscreen_ui_hint():\n\t\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation')
+              'if not Engine.editor_hint:\n\t\tif not OS.has_touchscreen_ui_hint() and OS.get_name() != "HTML5":\n\t\t\tInput.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)\n\t\tanchor_y_rotation_target = anchor_y.rotation')
 p.write_text(s, encoding="utf-8")
 PY
   cat > "$TARGET/export_presets.cfg" <<'PRESET'
