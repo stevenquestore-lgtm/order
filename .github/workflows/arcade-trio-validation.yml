@@ -11,6 +11,10 @@ on:
       - '.github/workflows/arcade-trio-validation.yml'
   workflow_dispatch:
 
+concurrency:
+  group: arcade-trio-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
