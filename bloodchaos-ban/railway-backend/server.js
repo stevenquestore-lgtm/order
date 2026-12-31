@@ -1216,7 +1216,7 @@ const server=http.createServer(async(req,res)=>{
       let response={};
       if(action==="start"){
         const game=String(payload.game||"");
-        if(!["range","quiz","blastar","brick_blast","snappy_frog","sled_rush"].includes(game)){await db.query("rollback");return send(res,400,{error:"Неизвестный режим аркады."});}
+        if(!["range","quiz","blastar","brick_blast","snappy_frog"].includes(game)){await db.query("rollback");return send(res,400,{error:"Неизвестный режим аркады."});}
         if(Number(w.daily_sessions||0)>=10){await db.query("rollback");return send(res,429,{error:"Дневной лимит подтверждённых аркадных сессий исчерпан."});}
         await db.query("update bc_arcade_sessions set status='expired',finished_at=clock_timestamp() where user_id=$1 and status='active' and started_at<clock_timestamp()-interval '30 minutes'",[user.id]);
         const active=await db.query("select id from bc_arcade_sessions where user_id=$1 and status='active' limit 1",[user.id]);
@@ -1239,7 +1239,7 @@ const server=http.createServer(async(req,res)=>{
           response={confirmed:current.status==="completed",reason:current.status,reward_bc:Number(paid.rows[0]?.amount||0)};
         }else{
           const elapsed=Math.max(0,Math.floor((Date.now()-new Date(current.started_at).getTime())/1000));
-          const minElapsed={range:10,quiz:8,blastar:30,brick_blast:30,snappy_frog:30,sled_rush:30}[current.game]||30;
+          const minElapsed={range:10,quiz:8,blastar:30,brick_blast:30,snappy_frog:30}[current.game]||30;
           if(elapsed<minElapsed){
             await db.query("update bc_arcade_sessions set status='rejected',finished_at=clock_timestamp(),elapsed_seconds=$2 where id=$1",[sessionId,elapsed]);
             response={confirmed:false,reason:"too_short",elapsed_seconds:elapsed,reward_bc:0};
@@ -1247,11 +1247,11 @@ const server=http.createServer(async(req,res)=>{
             await db.query("update bc_arcade_sessions set status='expired',finished_at=clock_timestamp(),elapsed_seconds=$2 where id=$1",[sessionId,elapsed]);
             response={confirmed:false,reason:"expired",elapsed_seconds:elapsed,reward_bc:0};
           }else{
-            const rawReward={range:5,quiz:7,blastar:10,brick_blast:5,snappy_frog:5,sled_rush:5}[current.game]||0;
+            const rawReward={range:5,quiz:7,blastar:10,brick_blast:5,snappy_frog:5}[current.game]||0;
             const awarded=Math.min(rawReward,Math.max(0,25-Number(w.daily_earned||0)));
             const updated=await db.query("update bc_wallets set verified_sessions=verified_sessions+1,daily_sessions=daily_sessions+1,balance=balance+$2,lifetime_earned=lifetime_earned+$2,daily_earned=daily_earned+$2,updated_at=now() where user_id=$1 returning *",[user.id,awarded]);
             await db.query("update bc_arcade_sessions set status='completed',finished_at=clock_timestamp(),elapsed_seconds=$2,reward_bc=$3 where id=$1",[sessionId,elapsed,awarded]);
-            if(awarded>0)await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'arcade_reward',$3,$4,$5,'earn','mini_game',$4,$6) on conflict do nothing",[user.id,awarded,sessionId,"arcade-session:"+sessionId,updated.rows[0].balance,({range:"Завершение боевого тира",quiz:"Завершение тактической викторины",blastar:"Завершение BLOOD SPACE",brick_blast:"Завершение BRICK BLAST",snappy_frog:"Завершение SNAPPY FROG",sled_rush:"Завершение ICE RUSH"})[current.game]]);
+            if(awarded>0)await db.query("insert into bc_coin_ledger(user_id,amount,reason,reference,idempotency_key,balance_after,kind,source,source_key,description) values($1,$2,'arcade_reward',$3,$4,$5,'earn','mini_game',$4,$6) on conflict do nothing",[user.id,awarded,sessionId,"arcade-session:"+sessionId,updated.rows[0].balance,({range:"Завершение боевого тира",quiz:"Завершение тактической викторины",blastar:"Завершение BLOOD SPACE",brick_blast:"Завершение BRICK BLAST",snappy_frog:"Завершение SNAPPY FROG"})[current.game]]);
             let missionClaimed=!!updated.rows[0].daily_mission_claimed,missionReward=0;
             if(Number(updated.rows[0].daily_sessions)>=3&&!missionClaimed){
               const mission=await db.query("update bc_wallets set balance=balance+15,lifetime_earned=lifetime_earned+15,daily_mission_claimed=true,updated_at=now() where user_id=$1 returning balance",[user.id]);
