@@ -52,6 +52,7 @@ jobs:
         run: |
           node --check bloodchaos-ban/app/src/main/assets/www/arcade-trio.js
           node --check bloodchaos-ban/app/src/main/assets/www/app.js
+          node --test .github/tests/arcade-trio.test.cjs .github/tests/bcoin-only-economy.test.cjs
 
       - name: Upload all three web exports and licenses
         uses: actions/upload-artifact@v4
