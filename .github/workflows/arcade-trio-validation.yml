@@ -40,7 +40,7 @@ jobs:
             -w /workspace \
             -e RUNNER_TEMP=/tmp/runner \
             barichello/godot-ci:3.6.2 \
-            bash scripts/build-arcade-trio.sh godot3
+            bash -lc "apt-get update -qq && apt-get install -y -qq python3 && bash scripts/build-arcade-trio.sh godot3"
       - name: Validate arcade build script and game exports
         run: |
           bash -n scripts/build-arcade-trio.sh
